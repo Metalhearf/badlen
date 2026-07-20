@@ -1,0 +1,236 @@
+// Badlen data model.
+// Everything is scoped by `userId` so the mono-user app can become multi-user without a rewrite.
+// Money is stored as Decimal, never float. Base valuation currency is EUR.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  username     String   @unique
+  passwordHash String
+  role         String   @default("user")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  accounts       Account[]
+  assets         Asset[]
+  categories     Category[]
+  credentials    Credential[]
+  refreshTokens  RefreshToken[]
+  snapshots      NetWorthSnapshot[]
+  importBatches  ImportBatch[]
+  mappingProfiles MappingProfile[]
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Account {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  type          String // AccountType: checking|savings|cto|pea|av|crypto_wallet|crowdlending|other
+  institution   String?
+  currency      String   @default("EUR")
+  syncMode      String   @default("manual") // manual|connector
+  connectorId   String? // FK-ish to a Credential (e.g. a crypto address), nullable
+  connectorMeta Json?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  holdings       Holding[]
+  manualBalances ManualBalance[]
+  transactions   Transaction[]
+
+  @@index([userId])
+}
+
+model Asset {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind        String // etf|fund|stock|crypto
+  isin        String?
+  ticker      String?
+  coingeckoId String?
+  name        String
+  currency    String   @default("EUR")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  holdings Holding[]
+  prices   PriceHistory[]
+
+  @@index([userId])
+  @@index([isin])
+}
+
+model Holding {
+  id        String   @id @default(cuid())
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  assetId   String
+  asset     Asset    @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  quantity  Decimal  @db.Decimal(38, 18)
+  costBasis Decimal? @db.Decimal(38, 2) // total amount invested, in account currency
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([accountId])
+}
+
+// For simple accounts (checking, savings) tracked by a dated balance history.
+model ManualBalance {
+  id        String   @id @default(cuid())
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  date      DateTime
+  balance   Decimal  @db.Decimal(38, 2)
+  currency  String   @default("EUR")
+  createdAt DateTime @default(now())
+
+  @@unique([accountId, date])
+  @@index([accountId])
+}
+
+model Transaction {
+  id         String    @id @default(cuid())
+  accountId  String
+  account    Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  date       DateTime
+  amount     Decimal   @db.Decimal(38, 2) // signed: negative = money out
+  currency   String    @default("EUR")
+  label      String
+  type       String? // TransactionType
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  source     String? // parser / mapping profile id
+  dedupHash  String
+  createdAt  DateTime  @default(now())
+
+  @@unique([accountId, dedupHash])
+  @@index([accountId])
+  @@index([categoryId])
+}
+
+model Category {
+  id       String     @id @default(cuid())
+  userId   String
+  user     User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name     String
+  parentId String?
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children Category[] @relation("CategoryTree")
+
+  transactions Transaction[]
+
+  @@unique([userId, name, parentId])
+  @@index([userId])
+}
+
+model PriceHistory {
+  id       String   @id @default(cuid())
+  assetId  String
+  asset    Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  date     DateTime
+  price    Decimal  @db.Decimal(38, 8)
+  currency String   @default("EUR")
+
+  @@unique([assetId, date, currency])
+  @@index([assetId])
+}
+
+// Daily point of total net worth, powering the evolution charts (24h/7d/1m/3m/ytd/1y/all).
+model NetWorthSnapshot {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date        DateTime
+  gross       Decimal  @db.Decimal(38, 2)
+  liabilities Decimal  @db.Decimal(38, 2)
+  net         Decimal  @db.Decimal(38, 2)
+  breakdown   Json? // per asset class and per account
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, date])
+  @@index([userId])
+}
+
+// Encrypted secrets: crypto addresses, provider API keys, Claude key.
+model Credential {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider   String // btc_address|eth_address|coingecko|moralis|alchemy|claude|...
+  label      String?
+  ciphertext String
+  iv         String
+  authTag    String
+  meta       Json?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model ImportBatch {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source    String
+  status    String   @default("staged") // staged|committed|discarded
+  createdAt DateTime @default(now())
+
+  staged StagedTransaction[]
+
+  @@index([userId])
+}
+
+model StagedTransaction {
+  id              String  @id @default(cuid())
+  batchId         String
+  batch           ImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  targetAccountId String?
+  date            DateTime
+  amount          Decimal @db.Decimal(38, 2)
+  currency        String  @default("EUR")
+  label           String
+  type            String?
+  category        String?
+  dedupHash       String
+  isDuplicate     Boolean @default(false)
+  include         Boolean @default(true)
+
+  @@index([batchId])
+}
+
+model MappingProfile {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  institution String?
+  mapping     Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+}

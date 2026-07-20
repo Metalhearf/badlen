@@ -1,0 +1,19 @@
+import { Body, Controller, Post } from '@nestjs/common';
+import { CurrentUser, type AuthUser } from '../auth/decorators';
+import { ImportService } from './import.service';
+import { PreviewImportDto, CommitImportDto } from './dto';
+
+@Controller('import')
+export class ImportController {
+  constructor(private readonly service: ImportService) {}
+
+  @Post('preview')
+  preview(@CurrentUser() user: AuthUser, @Body() dto: PreviewImportDto) {
+    return this.service.preview(user.id, dto.accountId, dto.csv, dto.mapping);
+  }
+
+  @Post('commit')
+  commit(@CurrentUser() user: AuthUser, @Body() dto: CommitImportDto) {
+    return this.service.commit(user.id, dto.accountId, dto.items);
+  }
+}

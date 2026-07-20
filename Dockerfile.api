@@ -1,0 +1,20 @@
+# Multi-stage build for the NestJS API in the pnpm monorepo.
+FROM node:22-alpine AS build
+RUN corepack enable && apk add --no-cache openssl
+WORKDIR /repo
+COPY . .
+RUN pnpm install --frozen-lockfile \
+  && pnpm --filter @badlen/shared build \
+  && pnpm --filter @badlen/api exec prisma generate \
+  && pnpm --filter @badlen/api build
+
+FROM node:22-alpine AS runtime
+RUN corepack enable && apk add --no-cache openssl
+ENV NODE_ENV=production
+WORKDIR /repo
+# Copy the whole resolved workspace (preserves pnpm symlinks and the generated Prisma client).
+COPY --from=build /repo /repo
+WORKDIR /repo/apps/api
+EXPOSE 3001
+# Apply migrations, then start. Idempotent on restart.
+CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && node dist/main.js"]

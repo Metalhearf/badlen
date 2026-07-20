@@ -1,0 +1,132 @@
+import { useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/AuthProvider';
+import { ApiError } from '../lib/api';
+import { Button, TextField } from '../components/ui';
+
+export function Login() {
+  const { login, register } = useAuth();
+  const navigate = useNavigate();
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+    const form = new FormData(e.currentTarget);
+    try {
+      if (mode === 'login') {
+        await login(String(form.get('identifier')), String(form.get('password')));
+      } else {
+        await register(
+          String(form.get('email')),
+          String(form.get('username')),
+          String(form.get('password')),
+        );
+      }
+      navigate('/', { replace: true });
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Une erreur est survenue');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="grid min-h-screen grid-cols-2 max-md:grid-cols-1">
+      {/* Editorial brand panel */}
+      <div className="bg-grain relative hidden flex-col justify-between border-r border-line bg-surface p-12 md:flex">
+        <div className="flex items-baseline gap-2">
+          <span className="font-display text-3xl font-semibold tracking-tight">Badlen</span>
+          <span className="h-2 w-2 rounded-full bg-brand" />
+        </div>
+        <div className="max-w-md">
+          <h1 className="font-display text-5xl leading-[1.05] tracking-tight">
+            Votre patrimoine, <span className="text-brand">clair</span> et à jour.
+          </h1>
+          <p className="mt-5 text-ink-soft">
+            Comptes, livrets, ETF, crypto. Réunis dans un tableau de bord sobre, chiffré, que vous
+            hébergez vous-même.
+          </p>
+        </div>
+        <p className="text-xs text-ink-faint">
+          Auto-hébergé · Open source · Vos données restent chez vous
+        </p>
+      </div>
+
+      {/* Form panel */}
+      <div className="grid place-items-center px-6 py-12">
+        <div className="w-full max-w-sm animate-rise">
+          <h2 className="font-display text-2xl tracking-tight">
+            {mode === 'login' ? 'Connexion' : 'Créer un compte'}
+          </h2>
+          <p className="mb-8 mt-1 text-sm text-ink-soft">
+            {mode === 'login'
+              ? 'Accédez à votre patrimoine.'
+              : 'Un compte pour vous, vos données isolées.'}
+          </p>
+
+          <form onSubmit={onSubmit} className="flex flex-col gap-4">
+            {mode === 'register' && (
+              <>
+                <TextField
+                  id="email"
+                  name="email"
+                  type="email"
+                  label="Email"
+                  required
+                  autoComplete="email"
+                />
+                <TextField id="username" name="username" label="Nom d'utilisateur" required />
+              </>
+            )}
+            {mode === 'login' && (
+              <TextField
+                id="identifier"
+                name="identifier"
+                label="Email ou nom d'utilisateur"
+                required
+                autoComplete="username"
+              />
+            )}
+            <TextField
+              id="password"
+              name="password"
+              type="password"
+              label="Mot de passe"
+              required
+              minLength={10}
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+            />
+
+            {error && <p className="text-sm text-negative">{error}</p>}
+
+            <Button type="submit" disabled={busy} className="mt-2 w-full">
+              {busy ? '…' : mode === 'login' ? 'Se connecter' : 'Créer le compte'}
+            </Button>
+          </form>
+
+          <button
+            onClick={() => {
+              setMode((m) => (m === 'login' ? 'register' : 'login'));
+              setError(null);
+            }}
+            className="mt-6 text-sm text-ink-soft hover:text-ink"
+          >
+            {mode === 'login' ? (
+              <>
+                Pas encore de compte ? <span className="text-brand">Créer un compte</span>
+              </>
+            ) : (
+              <>
+                Déjà inscrit ? <span className="text-brand">Se connecter</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

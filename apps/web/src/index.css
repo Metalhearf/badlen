@@ -1,0 +1,141 @@
+@import 'tailwindcss';
+
+/*
+ * Badlen design tokens. Refined editorial-financial minimalism:
+ * warm paper neutrals, one deep pine-green brand accent, terracotta for losses.
+ * Fraunces (display) / IBM Plex Sans (UI) / IBM Plex Mono (figures).
+ */
+
+:root {
+  --paper: #f6f4ef;
+  --surface: #fffdf8;
+  --surface-2: #f0ede4;
+  --ink: #1b1b17;
+  --ink-soft: #57564f;
+  --ink-faint: #8a887e;
+  --line: #e4e0d7;
+  --line-strong: #d3cec1;
+
+  --brand: #1f6f53;
+  --brand-soft: #e7efe9;
+  --positive: #1f6f53;
+  --negative: #b4462f;
+  --gold: #b08d4f;
+
+  /* Categorical palette for asset-class charts (cash, bonds, equities, crypto, real estate, other). */
+  --c-cash: #6b8f71;
+  --c-bonds: #b08d4f;
+  --c-equities: #1f6f53;
+  --c-crypto: #c1743a;
+  --c-real-estate: #7a6f9b;
+  --c-other: #9a978c;
+
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow-card: 0 1px 2px rgba(27, 27, 23, 0.04), 0 8px 24px -12px rgba(27, 27, 23, 0.12);
+}
+
+[data-theme='dark'] {
+  --paper: #121210;
+  --surface: #1a1a16;
+  --surface-2: #23231d;
+  --ink: #ece9df;
+  --ink-soft: #a3a092;
+  --ink-faint: #6f6d63;
+  --line: #2c2b25;
+  --line-strong: #3a382f;
+
+  --brand: #57b394;
+  --brand-soft: #1b2b25;
+  --positive: #57b394;
+  --negative: #dd8368;
+  --gold: #cba968;
+
+  --c-cash: #7fa585;
+  --c-bonds: #cba968;
+  --c-equities: #57b394;
+  --c-crypto: #d98f5c;
+  --c-real-estate: #9c90bf;
+  --c-other: #a8a599;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px -14px rgba(0, 0, 0, 0.6);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-gold: var(--gold);
+
+  --font-display: 'Fraunces Variable', Georgia, serif;
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --radius-card: var(--radius);
+}
+
+* {
+  border-color: var(--line);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv05', 'ss01';
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Tabular figures everywhere numbers matter. */
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+/* Subtle grain/texture on the paper background for depth without noise. */
+.bg-grain {
+  background-image: radial-gradient(var(--line) 0.5px, transparent 0.5px);
+  background-size: 22px 22px;
+  background-position: -11px -11px;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-rise {
+  animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}

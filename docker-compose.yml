@@ -1,0 +1,57 @@
+# Self-hosted stack. Put your own Traefik (or any reverse proxy) in front for HTTPS,
+# pointing it at the `web` service / published WEB_PORT. Copy .env.example to .env first.
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-badlen}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-badlen}
+      POSTGRES_DB: ${POSTGRES_DB:-badlen}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-badlen}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: postgresql://${POSTGRES_USER:-badlen}:${POSTGRES_PASSWORD:-badlen}@postgres:5432/${POSTGRES_DB:-badlen}?schema=public
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set in .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set in .env}
+      SECRET_ENCRYPTION_KEY: ${SECRET_ENCRYPTION_KEY:?set in .env}
+      ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL:-15m}
+      REFRESH_TOKEN_TTL_DAYS: ${REFRESH_TOKEN_TTL_DAYS:-7}
+      WEB_ORIGIN: ${PUBLIC_URL:-http://localhost:8080}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - '${WEB_PORT:-8080}:80'
+    # Example labels if you attach this to an existing Traefik network:
+    # labels:
+    #   - traefik.enable=true
+    #   - traefik.http.routers.badlen.rule=Host(`patrimoine.example.com`)
+    #   - traefik.http.routers.badlen.entrypoints=websecure
+    #   - traefik.http.routers.badlen.tls.certresolver=letsencrypt
+    #   - traefik.http.services.badlen.loadbalancer.server.port=80
+
+volumes:
+  pgdata:

@@ -1,0 +1,25 @@
+import { IsEmail, IsString, MinLength, MaxLength, Matches } from 'class-validator';
+
+export class RegisterDto {
+  @IsEmail()
+  email!: string;
+
+  @IsString()
+  @MinLength(3)
+  @MaxLength(32)
+  @Matches(/^[a-zA-Z0-9_.-]+$/, { message: 'username: letters, digits, . _ - only' })
+  username!: string;
+
+  @IsString()
+  @MinLength(10, { message: 'password must be at least 10 characters' })
+  @MaxLength(200)
+  password!: string;
+}
+
+export class LoginDto {
+  @IsString()
+  identifier!: string; // email or username
+
+  @IsString()
+  password!: string;
+}

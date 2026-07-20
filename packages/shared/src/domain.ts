@@ -1,0 +1,76 @@
+/**
+ * Domain enums shared between the API and the web app.
+ * Kept framework-agnostic so both Prisma and the frontend can rely on the same source of truth.
+ */
+
+export const ACCOUNT_TYPES = [
+  'checking', // compte courant
+  'savings', // livret
+  'cto', // compte-titres ordinaire
+  'pea', // plan d'epargne en actions
+  'av', // assurance-vie
+  'crypto_wallet',
+  'crowdlending',
+  'other',
+] as const;
+export type AccountType = (typeof ACCOUNT_TYPES)[number];
+
+export const ASSET_KINDS = ['etf', 'fund', 'stock', 'crypto'] as const;
+export type AssetKind = (typeof ASSET_KINDS)[number];
+
+export const TRANSACTION_TYPES = [
+  'debit',
+  'credit',
+  'buy',
+  'sell',
+  'dividend',
+  'interest',
+  'fee',
+  'transfer',
+] as const;
+export type TransactionType = (typeof TRANSACTION_TYPES)[number];
+
+export const SYNC_MODES = ['manual', 'connector'] as const;
+export type SyncMode = (typeof SYNC_MODES)[number];
+
+/** Buckets used for the allocation pie chart. */
+export const ASSET_CLASSES = [
+  'cash',
+  'bonds',
+  'equities',
+  'crypto',
+  'real_estate',
+  'other',
+] as const;
+export type AssetClass = (typeof ASSET_CLASSES)[number];
+
+/** Default asset class for a whole account, used when it holds no line-item positions. */
+export function accountAssetClass(type: AccountType): AssetClass {
+  switch (type) {
+    case 'checking':
+    case 'savings':
+      return 'cash';
+    case 'cto':
+    case 'pea':
+    case 'av':
+      return 'equities';
+    case 'crypto_wallet':
+      return 'crypto';
+    case 'crowdlending':
+      return 'real_estate';
+    case 'other':
+      return 'other';
+  }
+}
+
+/** Asset class for an individual position, derived from the asset kind. */
+export function assetKindClass(kind: AssetKind): AssetClass {
+  switch (kind) {
+    case 'etf':
+    case 'fund':
+    case 'stock':
+      return 'equities';
+    case 'crypto':
+      return 'crypto';
+  }
+}
