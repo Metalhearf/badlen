@@ -532,11 +532,18 @@ function AddEtfCard({ accounts, onDone }: { accounts: AccountRow[]; onDone: () =
   const targets = accounts.filter((a) => INVESTMENT_TYPES.includes(a.type));
 
   const mut = useMutation({
-    mutationFn: (body: { accountId: string; isin: string; quantity: number; costBasis?: number }) =>
+    mutationFn: (body: {
+      accountId: string;
+      isin: string;
+      quantity: number;
+      costBasis?: number;
+      feesTotal?: number;
+    }) =>
       api.post(`/accounts/${body.accountId}/holdings`, {
         isin: body.isin,
         quantity: body.quantity,
         costBasis: body.costBasis,
+        feesTotal: body.feesTotal,
       }),
     onSuccess: () => {
       setError(null);
@@ -551,11 +558,13 @@ function AddEtfCard({ accounts, onDone }: { accounts: AccountRow[]; onDone: () =
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const costRaw = Number(f.get('cost'));
+    const feesRaw = Number(f.get('fees'));
     mut.mutate({
       accountId: acctId,
       isin: String(f.get('isin')).trim().toUpperCase(),
       quantity: Number(f.get('quantity')),
       costBasis: Number.isNaN(costRaw) || costRaw === 0 ? undefined : costRaw,
+      feesTotal: Number.isNaN(feesRaw) || feesRaw === 0 ? undefined : feesRaw,
     });
     e.currentTarget.reset();
   }
@@ -600,6 +609,14 @@ function AddEtfCard({ accounts, onDone }: { accounts: AccountRow[]; onDone: () =
               placeholder="6000"
             />
           </div>
+          <TextField
+            id="e-fees"
+            name="fees"
+            type="number"
+            step="0.01"
+            label="Frais (€)"
+            placeholder="0.00"
+          />
           {error && <p className="text-sm text-negative">{error}</p>}
           <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">
             {mut.isPending ? 'Ajout…' : 'Ajouter la ligne'}

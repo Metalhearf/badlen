@@ -12,6 +12,8 @@ export interface PreviewItem {
   currency: string;
   label: string;
   category?: string;
+  fee?: string;
+  tax?: string;
   dedupHash: string;
   isDuplicate: boolean;
 }
@@ -63,6 +65,9 @@ export class ImportService {
       currency: t.currency ?? 'EUR',
       label: t.label,
       source: 'import',
+      // Decimal columns accept a decimal string as-is; null when the source carried no fee/tax.
+      fee: t.fee ?? null,
+      tax: t.tax ?? null,
       dedupHash: t.dedupHash ?? dedupKey({ date: t.date, amount: t.amount, label: t.label }),
     }));
 
@@ -99,6 +104,8 @@ export class ImportService {
         currency: t.currency ?? 'EUR',
         label: t.label,
         category: t.category,
+        fee: t.fee,
+        tax: t.tax,
         dedupHash,
         isDuplicate,
       };

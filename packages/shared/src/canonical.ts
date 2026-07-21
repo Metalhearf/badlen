@@ -23,6 +23,16 @@ export const canonicalTransactionSchema = z.object({
   category: z.string().optional(),
   /** Optional counterparty / merchant, when the source distinguishes it from the label. */
   counterparty: z.string().optional(),
+  /** Optional transaction fee (brokerage, commission). Non-negative decimal string, money never float. */
+  fee: z
+    .string()
+    .regex(/^\d+(\.\d+)?$/)
+    .optional(),
+  /** Optional tax withheld (CSG/CRDS, impôt prélevé à la source). Non-negative decimal string. */
+  tax: z
+    .string()
+    .regex(/^\d+(\.\d+)?$/)
+    .optional(),
 });
 export type CanonicalTransaction = z.infer<typeof canonicalTransactionSchema>;
 

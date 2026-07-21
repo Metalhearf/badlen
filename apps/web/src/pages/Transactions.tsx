@@ -14,6 +14,8 @@ interface PreviewItem {
   amount: string;
   currency: string;
   label: string;
+  fee?: string;
+  tax?: string;
   dedupHash: string;
   isDuplicate: boolean;
 }
@@ -35,6 +37,8 @@ interface TxRow {
   label: string;
   accountName: string;
   categoryId: string | null;
+  fee?: string | null;
+  tax?: string | null;
 }
 
 interface PreviewMeta {
@@ -248,6 +252,13 @@ export function Transactions() {
                           doublon
                         </span>
                       )}
+                      {(r.item.fee || r.item.tax) && (
+                        <div className="mt-0.5 text-xs text-ink-faint">
+                          {r.item.fee && <span>frais {formatEur(r.item.fee)}</span>}
+                          {r.item.fee && r.item.tax && <span> · </span>}
+                          {r.item.tax && <span>impôt {formatEur(r.item.tax)}</span>}
+                        </div>
+                      )}
                     </td>
                     <td
                       className={`py-2.5 pr-5 text-right tnum ${signClass(Number(r.item.amount))}`}
@@ -286,6 +297,13 @@ export function Transactions() {
                     <td className="py-2.5">
                       {t.label}
                       <span className="ml-2 text-xs text-ink-faint">{t.accountName}</span>
+                      {(Number(t.fee ?? 0) !== 0 || Number(t.tax ?? 0) !== 0) && (
+                        <div className="mt-0.5 text-xs text-ink-faint">
+                          {Number(t.fee ?? 0) !== 0 && <span>frais {formatEur(t.fee!)}</span>}
+                          {Number(t.fee ?? 0) !== 0 && Number(t.tax ?? 0) !== 0 && <span> · </span>}
+                          {Number(t.tax ?? 0) !== 0 && <span>impôt {formatEur(t.tax!)}</span>}
+                        </div>
+                      )}
                     </td>
                     <td className="py-2.5">
                       <select

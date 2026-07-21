@@ -6,6 +6,7 @@ import {
   IsOptional,
   IsString,
   MaxLength,
+  Min,
   MinLength,
 } from 'class-validator';
 import { ACCOUNT_TYPES, type AccountType } from '@badlen/shared';
@@ -78,4 +79,10 @@ export class AddHoldingDto {
   @IsOptional()
   @IsNumber()
   costBasis?: number;
+
+  // Informational total of acquisition fees (courtage). Does not affect valuation or gain for now.
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  feesTotal?: number;
 }

@@ -5,6 +5,8 @@ export interface CsvMapping {
   dateColumn?: string;
   amountColumn?: string;
   labelColumn?: string;
+  feeColumn?: string;
+  taxColumn?: string;
 }
 
 export interface ParseResult {
@@ -24,6 +26,8 @@ const LABEL_HINTS = [
   'operation',
   'opération',
 ];
+const FEE_HINTS = ['frais', 'fee', 'commission', 'courtage'];
+const TAX_HINTS = ['impôt', 'impot', 'taxe', 'tax', 'csg', 'crds', 'prélèvement', 'prelevement'];
 
 /** Parse a bank CSV into canonical transactions. Auto-detects delimiter and columns,
  *  with optional overrides via `mapping`. Pure and unit-tested. */
@@ -47,6 +51,8 @@ export function parseCsv(text: string, mapping: CsvMapping = {}): ParseResult {
   const dateIdx = resolveColumn(header, lower, mapping.dateColumn, DATE_HINTS);
   const amountIdx = resolveColumn(header, lower, mapping.amountColumn, AMOUNT_HINTS);
   const labelIdx = resolveColumn(header, lower, mapping.labelColumn, LABEL_HINTS);
+  const feeIdx = resolveColumn(header, lower, mapping.feeColumn, FEE_HINTS);
+  const taxIdx = resolveColumn(header, lower, mapping.taxColumn, TAX_HINTS);
 
   const transactions: CanonicalTransaction[] = [];
   let skipped = 0;
@@ -60,7 +66,13 @@ export function parseCsv(text: string, mapping: CsvMapping = {}): ParseResult {
       skipped++;
       continue;
     }
-    transactions.push({ date, amount, currency: 'EUR', label });
+    const tx: CanonicalTransaction = { date, amount, currency: 'EUR', label };
+    // Fees/taxes are stored as non-negative amounts; drop the sign banks sometimes carry.
+    const fee = feeIdx >= 0 ? parseAmount(cells[feeIdx] ?? '') : null;
+    if (fee && Number(fee) !== 0) tx.fee = fee.replace('-', '');
+    const tax = taxIdx >= 0 ? parseAmount(cells[taxIdx] ?? '') : null;
+    if (tax && Number(tax) !== 0) tx.tax = tax.replace('-', '');
+    transactions.push(tx);
   }
 
   return {

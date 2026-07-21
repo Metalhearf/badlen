@@ -28,6 +28,8 @@ export class StagedItemDto {
   @IsString() label!: string;
   @IsOptional() @IsString() currency?: string;
   @IsOptional() @IsString() category?: string;
+  @IsOptional() @IsString() fee?: string;
+  @IsOptional() @IsString() tax?: string;
   @IsOptional() @IsString() dedupHash?: string;
 }
 

@@ -21,6 +21,8 @@ export class TransactionsService {
       amount: t.amount.toString(),
       currency: t.currency,
       label: t.label,
+      fee: t.fee?.toString() ?? null,
+      tax: t.tax?.toString() ?? null,
       accountName: t.account.name,
       categoryId: t.categoryId,
       categoryName: t.category?.name ?? null,

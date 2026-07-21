@@ -171,6 +171,7 @@ export class AccountsService {
         assetId: asset.id,
         quantity: dto.quantity,
         costBasis: dto.costBasis ?? null,
+        feesTotal: dto.feesTotal ?? null,
       },
     });
     await this.priceEtf(asset.id, asset.ticker);
