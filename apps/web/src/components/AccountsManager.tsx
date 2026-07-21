@@ -107,7 +107,8 @@ export function AccountsManager() {
         ) : (accounts ?? []).length === 0 ? (
           <p className="px-5 py-6 text-sm text-ink-faint">Aucun compte. Ajoutez-en un ci-dessus.</p>
         ) : (
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[36rem] text-sm">
             <thead>
               <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
                 <SortHeader label="Compte" col="name" sort={sort} onClick={toggleSort} className="pl-5 text-left" />
@@ -185,6 +186,7 @@ export function AccountsManager() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </Card>
 

@@ -269,7 +269,8 @@ function AccountsCard({ accounts }: { accounts: DashboardData['accounts'] }) {
           </button>
         )}
       </div>
-      <table className="w-full text-sm">
+      <div className="overflow-x-auto">
+      <table className="w-full min-w-[32rem] text-sm">
         <thead>
           <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
             <Th label="Compte" col="name" />
@@ -307,6 +308,7 @@ function AccountsCard({ accounts }: { accounts: DashboardData['accounts'] }) {
           ))}
         </tbody>
       </table>
+      </div>
     </Card>
   );
 }

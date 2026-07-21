@@ -244,7 +244,7 @@ export function Transactions() {
             </span>
           </div>
           <div className="max-h-96 overflow-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[30rem] text-sm">
               <tbody>
                 {rows.map((r, idx) => (
                   <tr
@@ -326,7 +326,7 @@ export function Transactions() {
             </div>
           </div>
           <div className="max-h-[32rem] overflow-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[34rem] text-sm">
               <tbody>
                 {txs.map((t) => (
                   <tr key={t.id} className="border-b border-line last:border-0 hover:bg-surface-2">

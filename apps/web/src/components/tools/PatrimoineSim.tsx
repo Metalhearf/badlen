@@ -85,7 +85,7 @@ export function PatrimoineSim() {
           <NumberField label="Investissements annuels" value={annual} onChange={setAnnual} step={500} unit="€" />
           <SplitSlider label="Répartition des investissements" leftLabel="Bourse" rightLabel="Autre" value={investSplit} onChange={setInvestSplit} />
           <NumberField label="Nombre d'années d'épargne" value={years} onChange={setYears} step={1} min={1} max={60} unit="ans" />
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
             <NumberField label="Rendement bourse" value={retBourse} onChange={setRetBourse} step={0.5} min={0} max={30} unit="%" decimals={2} />
             <NumberField label="Rendement autre" value={retAutre} onChange={setRetAutre} step={0.5} min={0} max={30} unit="%" decimals={2} />
             <NumberField label="Imposition bourse" value={taxBourse} onChange={setTaxBourse} step={0.1} min={0} max={100} unit="%" decimals={1} />
