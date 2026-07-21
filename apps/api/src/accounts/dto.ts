@@ -60,3 +60,17 @@ export class AddBalanceDto {
   @IsISO8601()
   date?: string;
 }
+
+export class AddHoldingDto {
+  @IsString()
+  @MinLength(12)
+  @MaxLength(12)
+  isin!: string;
+
+  @IsNumber()
+  quantity!: number;
+
+  @IsOptional()
+  @IsNumber()
+  costBasis?: number;
+}

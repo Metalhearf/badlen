@@ -3,7 +3,7 @@ import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { AccountsService } from './accounts.service';
 import { ValuationService } from './valuation.service';
 import { SnapshotsService } from './snapshots.service';
-import { CreateAccountDto, PatchAccountDto, AddBalanceDto } from './dto';
+import { CreateAccountDto, PatchAccountDto, AddBalanceDto, AddHoldingDto } from './dto';
 
 @Controller('accounts')
 export class AccountsController {
@@ -39,7 +39,7 @@ export class AccountsController {
 
   @Post(':id/sync')
   async sync(@CurrentUser() user: AuthUser, @Param('id') id: string) {
-    const res = await this.accounts.sync(user.id, id);
+    const res = await this.accounts.refresh(user.id, id);
     await this.snapshots.runForUser(user.id);
     return res;
   }
@@ -51,6 +51,17 @@ export class AccountsController {
     @Body() dto: AddBalanceDto,
   ) {
     const res = await this.accounts.addBalance(user.id, id, dto);
+    await this.snapshots.runForUser(user.id);
+    return res;
+  }
+
+  @Post(':id/holdings')
+  async addHolding(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: AddHoldingDto,
+  ) {
+    const res = await this.accounts.addHolding(user.id, id, dto);
     await this.snapshots.runForUser(user.id);
     return res;
   }

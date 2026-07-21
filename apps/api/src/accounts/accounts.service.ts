@@ -5,8 +5,10 @@ import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { BtcService } from '../integrations/btc.service';
 import { EthService } from '../integrations/eth.service';
 import { PriceService } from '../integrations/price.service';
+import { OpenFigiService } from '../integrations/openfigi.service';
+import { EtfPriceService } from '../integrations/etf-price.service';
 import type { ChainBalanceResult } from '../integrations/chain.types';
-import type { CreateAccountDto, PatchAccountDto, AddBalanceDto } from './dto';
+import type { CreateAccountDto, PatchAccountDto, AddBalanceDto, AddHoldingDto } from './dto';
 
 interface CryptoMeta {
   chain: 'BTC' | 'ETH';
@@ -21,6 +23,8 @@ export class AccountsService {
     private readonly btc: BtcService,
     private readonly eth: EthService,
     private readonly price: PriceService,
+    private readonly openFigi: OpenFigiService,
+    private readonly etfPrice: EtfPriceService,
   ) {}
 
   async create(userId: string, dto: CreateAccountDto) {
@@ -133,6 +137,78 @@ export class AccountsService {
     });
 
     return { synced: result.balances.length };
+  }
+
+  /** Dispatch a refresh: crypto wallets re-sync on-chain, investment accounts re-price ETFs. */
+  async refresh(userId: string, id: string): Promise<{ refreshed: number }> {
+    const account = await this.ownedAccount(userId, id);
+    if (account.type === 'crypto_wallet') {
+      const r = await this.sync(userId, id);
+      return { refreshed: r.synced };
+    }
+    return this.refreshHoldingPrices(id);
+  }
+
+  /** Add an ETF/stock line to an investment account, resolving its price by ISIN. */
+  async addHolding(userId: string, id: string, dto: AddHoldingDto) {
+    await this.ownedAccount(userId, id);
+    const asset = await this.resolveEtfAsset(userId, dto.isin);
+
+    const holding = await this.prisma.holding.create({
+      data: {
+        accountId: id,
+        assetId: asset.id,
+        quantity: dto.quantity,
+        costBasis: dto.costBasis ?? null,
+      },
+    });
+    await this.priceEtf(asset.id, asset.ticker);
+    return holding;
+  }
+
+  private async refreshHoldingPrices(accountId: string): Promise<{ refreshed: number }> {
+    const holdings = await this.prisma.holding.findMany({
+      where: { accountId },
+      include: { asset: true },
+    });
+    let refreshed = 0;
+    for (const h of holdings) {
+      if (['etf', 'stock', 'fund'].includes(h.asset.kind) && h.asset.ticker) {
+        if (await this.priceEtf(h.asset.id, h.asset.ticker)) refreshed++;
+      }
+    }
+    return { refreshed };
+  }
+
+  private async resolveEtfAsset(userId: string, isin: string) {
+    const clean = isin.trim().toUpperCase();
+    const existing = await this.prisma.asset.findFirst({ where: { userId, isin: clean } });
+    if (existing) return existing;
+    const resolved = await this.openFigi.resolveIsin(clean);
+    return this.prisma.asset.create({
+      data: {
+        userId,
+        kind: 'etf',
+        isin: clean,
+        ticker: resolved.yahooSymbol,
+        name: resolved.name,
+        currency: 'EUR',
+      },
+    });
+  }
+
+  /** Fetch and store today's price for an ETF asset. Returns true on success. */
+  private async priceEtf(assetId: string, yahooSymbol: string | null): Promise<boolean> {
+    if (!yahooSymbol) return false;
+    const quote = await this.etfPrice.getQuote(yahooSymbol);
+    if (!quote) return false;
+    const today = this.utcToday();
+    await this.prisma.priceHistory.upsert({
+      where: { assetId_date_currency: { assetId, date: today, currency: quote.currency } },
+      create: { assetId, date: today, price: quote.price, currency: quote.currency },
+      update: { price: quote.price },
+    });
+    return true;
   }
 
   private async upsertCryptoAsset(

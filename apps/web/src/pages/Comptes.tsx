@@ -50,9 +50,10 @@ export function Comptes() {
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
+      <div className="grid grid-cols-3 gap-6 max-lg:grid-cols-1">
         <AddCryptoCard onDone={invalidate} />
         <AddManualCard onDone={invalidate} />
+        <AddEtfCard accounts={accounts ?? []} onDone={invalidate} />
       </div>
 
       <Card className="animate-rise overflow-hidden !p-0">
@@ -253,6 +254,93 @@ function AddManualCard({ onDone }: { onDone: () => void }) {
           {mut.isPending ? 'Ajout…' : 'Ajouter'}
         </Button>
       </form>
+    </Card>
+  );
+}
+
+const INVESTMENT_TYPES = ['cto', 'pea', 'av'];
+
+function AddEtfCard({ accounts, onDone }: { accounts: AccountRow[]; onDone: () => void }) {
+  const [error, setError] = useState<string | null>(null);
+  const targets = accounts.filter((a) => INVESTMENT_TYPES.includes(a.type));
+
+  const mut = useMutation({
+    mutationFn: (body: { accountId: string; isin: string; quantity: number; costBasis?: number }) =>
+      api.post(`/accounts/${body.accountId}/holdings`, {
+        isin: body.isin,
+        quantity: body.quantity,
+        costBasis: body.costBasis,
+      }),
+    onSuccess: () => {
+      setError(null);
+      onDone();
+    },
+    onError: (e) => setError(e instanceof ApiError ? e.message : 'Échec'),
+  });
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const costRaw = Number(f.get('cost'));
+    mut.mutate({
+      accountId: String(f.get('accountId')),
+      isin: String(f.get('isin')).trim().toUpperCase(),
+      quantity: Number(f.get('quantity')),
+      costBasis: Number.isNaN(costRaw) || costRaw === 0 ? undefined : costRaw,
+    });
+    e.currentTarget.reset();
+  }
+
+  return (
+    <Card className="animate-rise">
+      <h3 className="mb-4 font-display text-lg tracking-tight">Ligne ETF</h3>
+      {targets.length === 0 ? (
+        <p className="text-sm text-ink-faint">
+          Créez d'abord un compte PEA, CTO ou assurance-vie pour y ajouter des ETF par ISIN.
+        </p>
+      ) : (
+        <form onSubmit={submit} className="flex flex-col gap-3">
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
+              Compte
+            </span>
+            <select
+              name="accountId"
+              className="w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm"
+            >
+              {targets.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <TextField id="e-isin" name="isin" label="ISIN" placeholder="LU1681043599" required />
+          <div className="grid grid-cols-2 gap-3">
+            <TextField
+              id="e-qty"
+              name="quantity"
+              type="number"
+              step="0.0001"
+              label="Quantité"
+              placeholder="10"
+              required
+            />
+            <TextField
+              id="e-cost"
+              name="cost"
+              type="number"
+              step="0.01"
+              label="Prix de revient (€)"
+              placeholder="6000"
+            />
+          </div>
+          {error && <p className="text-sm text-negative">{error}</p>}
+          <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">
+            {mut.isPending ? 'Ajout…' : 'Ajouter la ligne'}
+          </Button>
+        </form>
+      )}
     </Card>
   );
 }

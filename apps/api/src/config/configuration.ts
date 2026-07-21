@@ -19,6 +19,8 @@ const envSchema = z.object({
   COOKIE_SECURE: z.coerce.boolean().default(false),
   // Optional free CoinGecko Demo key; raises rate limits for price lookups.
   COINGECKO_DEMO_KEY: z.string().optional(),
+  // Optional free OpenFIGI key; raises ISIN->ticker mapping rate limits.
+  OPENFIGI_API_KEY: z.string().optional(),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;
