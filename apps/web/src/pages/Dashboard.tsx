@@ -8,7 +8,7 @@ import { Button, Card, Chip, Select } from '../components/ui';
 import { IconArrowUp, IconArrowDown, IconCaretUp } from '../components/icons';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { ASSET_CLASS_COLOR } from '../lib/assetClasses';
-import { readDefaultWindow } from '../lib/prefs';
+import { readDefaultWindow, readDateFormat, formatDate } from '../lib/prefs';
 import { AllocationCard } from '../components/AllocationCard';
 
 const WINDOW_LABELS: Record<TimeWindow, string> = {
@@ -84,6 +84,12 @@ export function Dashboard() {
   const changePct = data.change?.pct ?? 0;
   const changeAbs = Number(data.change?.abs ?? 0);
   const chartData = data.series.map((s) => ({ date: s.date, value: Number(s[mode]) }));
+  const dateFmt = readDateFormat();
+  // Ticks compacts: "jj mois" pour le format local, sinon le format préféré.
+  const formatTick = (v: string) =>
+    dateFmt === 'locale'
+      ? new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short' }).format(new Date(v))
+      : formatDate(v, dateFmt);
 
   return (
     <div className="flex flex-col gap-6">
@@ -160,6 +166,7 @@ export function Dashboard() {
                 axisLine={false}
                 tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
                 minTickGap={40}
+                tickFormatter={formatTick}
               />
               <YAxis
                 width={48}
@@ -177,6 +184,7 @@ export function Dashboard() {
                   fontSize: 13,
                   color: 'var(--ink)',
                 }}
+                labelFormatter={(label) => formatDate(String(label))}
                 formatter={(v: number) => [formatEur(v), 'Patrimoine']}
               />
               <Area

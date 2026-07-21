@@ -8,7 +8,7 @@ import { formatEur, signClass } from '../lib/format';
 import { AllocationCard } from '../components/AllocationCard';
 import { AccountsManager } from '../components/AccountsManager';
 import { IconCaretUp } from '../components/icons';
-import { readDefaultWindow } from '../lib/prefs';
+import { readDefaultWindow, readDateFormat, formatDate } from '../lib/prefs';
 
 const WINDOW_LABELS: Record<TimeWindow, string> = {
   '24h': '24h',
@@ -51,6 +51,12 @@ export function Patrimoine() {
   const changePct = data.change?.pct ?? 0;
   const changeAbs = Number(data.change?.abs ?? 0);
   const chartData = data.series.map((s) => ({ date: s.date, value: Number(s.net) }));
+  const dateFmt = readDateFormat();
+  // Ticks compacts: "jj mois" pour le format local, sinon le format préféré.
+  const formatTick = (v: string) =>
+    dateFmt === 'locale'
+      ? new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short' }).format(new Date(v))
+      : formatDate(v, dateFmt);
 
   return (
     <div className="flex flex-col gap-6">
@@ -106,6 +112,7 @@ export function Patrimoine() {
                 axisLine={false}
                 tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
                 minTickGap={40}
+                tickFormatter={formatTick}
               />
               <YAxis
                 width={48}
@@ -123,6 +130,7 @@ export function Patrimoine() {
                   fontSize: 13,
                   color: 'var(--ink)',
                 }}
+                labelFormatter={(label) => formatDate(String(label))}
                 formatter={(v: number) => [formatEur(v), 'Patrimoine']}
               />
               <Area type="monotone" dataKey="value" stroke="var(--brand)" strokeWidth={2} fill="url(#pw)" />
