@@ -139,10 +139,14 @@ export class AccountsService {
     return { synced: result.balances.length };
   }
 
-  /** Dispatch a refresh: crypto wallets re-sync on-chain, investment accounts re-price ETFs. */
+  /**
+   * Dispatch a refresh: on-chain wallets (with a stored address) re-sync from the chain;
+   * every other account (exchange crypto, PEA/CTO/AV) just re-prices its manual holdings.
+   */
   async refresh(userId: string, id: string): Promise<{ refreshed: number }> {
     const account = await this.ownedAccount(userId, id);
-    if (account.type === 'crypto_wallet') {
+    const meta = account.connectorMeta as unknown as CryptoMeta | null;
+    if (account.type === 'crypto_wallet' && meta?.address) {
       const r = await this.sync(userId, id);
       return { refreshed: r.synced };
     }
@@ -172,6 +176,27 @@ export class AccountsService {
       include: { asset: true },
     });
     let refreshed = 0;
+
+    // Crypto holdings (e.g. held on an exchange) are priced in one CoinGecko call.
+    const cryptoIds = holdings
+      .filter((h) => h.asset.kind === 'crypto' && h.asset.coingeckoId)
+      .map((h) => h.asset.coingeckoId!);
+    if (cryptoIds.length > 0) {
+      const prices = await this.price.getCryptoPricesEur(cryptoIds);
+      const today = this.utcToday();
+      for (const h of holdings) {
+        const id = h.asset.coingeckoId;
+        if (h.asset.kind === 'crypto' && id && prices[id] !== undefined) {
+          await this.prisma.priceHistory.upsert({
+            where: { assetId_date_currency: { assetId: h.asset.id, date: today, currency: 'EUR' } },
+            create: { assetId: h.asset.id, date: today, price: prices[id]!, currency: 'EUR' },
+            update: { price: prices[id]! },
+          });
+          refreshed++;
+        }
+      }
+    }
+
     for (const h of holdings) {
       if (['etf', 'stock', 'fund'].includes(h.asset.kind) && h.asset.ticker) {
         if (await this.priceEtf(h.asset.id, h.asset.ticker)) refreshed++;
