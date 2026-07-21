@@ -928,7 +928,8 @@ function DataCard() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `badlen-export-${new Date().toISOString().slice(0, 10)}.json`;
+      // Horodatage complet (AAAA-MM-JJ_HH-MM-SS) pour ne pas écraser un export du même jour.
+      a.download = `badlen-export-${new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-')}.json`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {
