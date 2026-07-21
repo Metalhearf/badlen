@@ -2,17 +2,36 @@
 
 Gestion de patrimoine financier, auto-hébergée et open source. Réunit comptes courants, livrets,
 CTO, PEA, assurances-vie, ETF et crypto dans un tableau de bord sobre: patrimoine net/brut,
-évolution, répartition par classe d'actif, performance par ligne.
+évolution, allocation par actif/type/classe (camembert ou Mondrian), performance par ligne.
 
-Les données sont **déclaratives** (saisie manuelle et import CSV/PDF). Deux intégrations
-automatiques gratuites sont prévues: soldes crypto depuis vos adresses BTC/ETH, et prix des ETF par
-ISIN. Vous hébergez le tout, vos données restent chez vous.
+Les données sont **déclaratives** (saisie manuelle et import CSV/PDF), avec deux intégrations
+automatiques gratuites: soldes crypto depuis vos adresses BTC/ETH, et prix des ETF par ISIN. Une
+couche IA optionnelle (votre propre clé Claude) extrait les transactions de relevés. Vous hébergez
+le tout, vos données restent chez vous.
+
+## Fonctionnalités
+
+- **Synthèse & Patrimoine**: patrimoine net/brut, courbe d'évolution (24h → tout, historique
+  reconstruit), allocation par actif/type/classe (camembert/Mondrian), comptes valorisés et
+  éditables (ajout, édition, archivage, suppression), performance par ligne depuis l'acquisition.
+- **Crypto automatique**: soldes BTC (mempool.space/blostream) et ETH natif + ERC-20 (RPC public /
+  Moralis), prix en euros (CoinGecko).
+- **ETF par ISIN**: résolution OpenFIGI puis cours Yahoo (keyless), cost basis et plus-value.
+- **Transactions & catégories**: import CSV (aperçu, dédoublonnage), catégorisation, répartition
+  des dépenses. Import IA optionnel (clé Claude) pour extraire des relevés.
+- **Réalisations**: plus-value latente, équivalent SMIC, classe dominante, plus grosse dépense.
+- **Outils**: calculateurs d'intérêts composés, simulateur de patrimoine (rendements nets
+  d'inflation), prêt immobilier, budget mensuel (diagramme de Sankey, export PNG).
+- **Réglages**: profil, mot de passe, 2FA (TOTP), sessions/appareils connectés, clés d'API
+  chiffrées, préférences (thème clair/sombre/système, format de date, période par défaut),
+  export/import de vos données (JSON).
 
 ## Stack
 
 - **Monorepo** pnpm (`apps/api`, `apps/web`, `packages/shared`)
-- **API**: NestJS + Prisma + PostgreSQL, auth Argon2 + JWT (cookies HttpOnly), secrets chiffrés AES-256-GCM
-- **Web**: React + Vite + PWA, Tailwind v4 (design tokens custom), Recharts
+- **API**: NestJS + Prisma + PostgreSQL, auth Argon2 + JWT (cookies HttpOnly) + refresh rotation,
+  2FA TOTP (otplib), secrets chiffrés AES-256-GCM, import IA via `@anthropic-ai/sdk` (optionnel)
+- **Web**: React + Vite + PWA, Tailwind v4 (design tokens custom), Recharts, icônes lucide
 - **Partagé**: types, schéma canonique d'import, calculs (Decimal) de patrimoine et de performance
 
 ## Développement local
