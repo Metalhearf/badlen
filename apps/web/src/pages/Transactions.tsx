@@ -40,6 +40,11 @@ interface TxRow {
   fee?: string | null;
   tax?: string | null;
 }
+interface AutoCategorizeResult {
+  scanned: number;
+  categorized: number;
+  byCategory: Record<string, number>;
+}
 
 interface PreviewMeta {
   detected?: { delimiter: string; date: string; amount: string; label: string };
@@ -114,6 +119,21 @@ export function Transactions() {
       api.patch(`/transactions/${id}`, { categoryId }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['transactions'] });
+      void qc.invalidateQueries({ queryKey: ['categories', 'summary'] });
+    },
+  });
+
+  const [autoResult, setAutoResult] = useState<string | null>(null);
+  const autoCategorize = useMutation<AutoCategorizeResult, Error>({
+    mutationFn: () => api.post<AutoCategorizeResult>('/transactions/auto-categorize', {}),
+    onSuccess: (res) => {
+      setAutoResult(
+        res.categorized > 0
+          ? `${res.categorized.toLocaleString('fr-FR')} opérations catégorisées`
+          : 'Aucune nouvelle opération à catégoriser',
+      );
+      void qc.invalidateQueries({ queryKey: ['transactions'] });
+      void qc.invalidateQueries({ queryKey: ['categories'] });
       void qc.invalidateQueries({ queryKey: ['categories', 'summary'] });
     },
   });
@@ -284,9 +304,26 @@ export function Transactions() {
 
       {txs && txs.length > 0 && (
         <Card className="animate-rise overflow-hidden !p-0">
-          <div className="flex items-center justify-between border-b border-line px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
             <h3 className="font-display text-lg tracking-tight">Opérations</h3>
-            <span className="text-xs text-ink-faint">{txs.length}</span>
+            <div className="flex items-center gap-3">
+              {autoResult && <span className="text-xs text-positive">{autoResult}</span>}
+              {autoCategorize.isError && (
+                <span className="text-xs text-negative">Échec de la catégorisation</span>
+              )}
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setAutoResult(null);
+                  autoCategorize.mutate();
+                }}
+                disabled={autoCategorize.isPending}
+                title="Classe les opérations non catégorisées par enseigne et mots-clés"
+              >
+                {autoCategorize.isPending ? 'Catégorisation…' : 'Catégoriser automatiquement'}
+              </Button>
+              <span className="text-xs text-ink-faint">{txs.length}</span>
+            </div>
           </div>
           <div className="max-h-[32rem] overflow-auto">
             <table className="w-full text-sm">
