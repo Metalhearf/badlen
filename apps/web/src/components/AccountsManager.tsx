@@ -4,17 +4,16 @@ import type { AssetClass } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
 import { Button, Card, Select, TextField } from './ui';
 import { formatEur, formatPct, signClass } from '../lib/format';
-import { ACCOUNT_TYPE_LABEL, ASSET_CLASS_COLOR } from '../lib/assetClasses';
+import { ACCOUNT_TYPE_LABEL } from '../lib/assetClasses';
 import {
   IconRefresh,
   IconArchive,
   IconArchiveRestore,
   IconTrash,
   IconEdit,
-  IconArrowUp,
-  IconArrowDown,
   IconPlus,
 } from './icons';
+import { useAccountSort, SortHeader, AccountColorDot, ArchivedBadge } from './accountsTable';
 
 interface AccountRow {
   id: string;
@@ -31,8 +30,6 @@ interface AccountRow {
 
 const MANUAL_TYPES = ['checking', 'savings', 'cto', 'pea', 'av', 'crowdlending', 'other'];
 
-type SortKey = 'name' | 'institution' | 'valueEur' | 'gainPct';
-
 export function AccountsManager() {
   const qc = useQueryClient();
   const invalidate = () => {
@@ -45,10 +42,7 @@ export function AccountsManager() {
     queryFn: () => api.get<AccountRow[]>('/accounts'),
   });
 
-  const [sort, setSort] = useState<{ key: SortKey; dir: 'asc' | 'desc' }>({
-    key: 'valueEur',
-    dir: 'desc',
-  });
+  const { sort, toggleSort, sortAccounts } = useAccountSort();
   const [toDelete, setToDelete] = useState<AccountRow | null>(null);
   const [toEdit, setToEdit] = useState<AccountRow | null>(null);
   const [showAdd, setShowAdd] = useState(false);
@@ -72,25 +66,7 @@ export function AccountsManager() {
 
   const total = (accounts ?? []).reduce((s, a) => s + Number(a.valueEur), 0);
 
-  const sorted = useMemo(() => {
-    const rows = [...(accounts ?? [])];
-    const dir = sort.dir === 'asc' ? 1 : -1;
-    rows.sort((a, b) => {
-      let cmp = 0;
-      if (sort.key === 'name') cmp = a.name.localeCompare(b.name);
-      else if (sort.key === 'institution')
-        cmp = (a.institution ?? '').localeCompare(b.institution ?? '');
-      else if (sort.key === 'valueEur') cmp = Number(a.valueEur) - Number(b.valueEur);
-      else cmp = (a.gainPct ?? -Infinity) - (b.gainPct ?? -Infinity);
-      return cmp * dir;
-    });
-    return rows;
-  }, [accounts, sort]);
-
-  const toggleSort = (key: SortKey) =>
-    setSort((s) =>
-      s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'desc' },
-    );
+  const sorted = useMemo(() => sortAccounts(accounts ?? []), [accounts, sortAccounts]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -125,19 +101,12 @@ export function AccountsManager() {
                   className={`border-b border-line last:border-0 hover:bg-surface-2 ${a.archived ? 'opacity-55' : ''}`}
                 >
                   <td className="py-3 pl-5">
-                    <span
-                      className="mr-3 inline-block h-2 w-2 rounded-full align-middle"
-                      style={{ background: ASSET_CLASS_COLOR[a.assetClass] }}
-                    />
+                    <AccountColorDot assetClass={a.assetClass} />
                     <span className="font-medium">{a.name}</span>
                     <span className="ml-2 text-xs text-ink-faint">
                       {ACCOUNT_TYPE_LABEL[a.type] ?? a.type}
                     </span>
-                    {a.archived && (
-                      <span className="ml-2 rounded-full border border-line px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-ink-faint">
-                        Archivé
-                      </span>
-                    )}
+                    {a.archived && <ArchivedBadge />}
                   </td>
                   <td className="py-3 text-ink-faint">{a.institution ?? '—'}</td>
                   <td className="py-3 text-right tnum font-medium">{formatEur(a.valueEur)}</td>
@@ -227,38 +196,6 @@ export function AccountsManager() {
         />
       )}
     </div>
-  );
-}
-
-function SortHeader({
-  label,
-  col,
-  sort,
-  onClick,
-  className,
-}: {
-  label: string;
-  col: SortKey;
-  sort: { key: SortKey; dir: 'asc' | 'desc' };
-  onClick: (k: SortKey) => void;
-  className?: string;
-}) {
-  const active = sort.key === col;
-  return (
-    <th className={`py-2.5 font-medium ${className ?? ''}`}>
-      <button
-        onClick={() => onClick(col)}
-        className={`inline-flex items-center gap-1 hover:text-ink ${active ? 'text-ink' : ''}`}
-      >
-        {label}
-        {active &&
-          (sort.dir === 'asc' ? (
-            <IconArrowUp width={12} height={12} />
-          ) : (
-            <IconArrowDown width={12} height={12} />
-          ))}
-      </button>
-    </th>
   );
 }
 
