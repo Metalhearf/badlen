@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { TIME_WINDOWS, type AssetClass, type TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
-import { Card, Chip } from '../components/ui';
+import { Card, Chip, Select } from '../components/ui';
 import { formatEur, signClass } from '../lib/format';
 import { AllocationCard } from '../components/AllocationCard';
 import { AccountsManager } from '../components/AccountsManager';
@@ -56,14 +56,15 @@ export function Patrimoine() {
     <div className="flex flex-col gap-6">
       <Card className="animate-rise">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-          <select
+          <Select
             value={mode}
-            onChange={(e) => setMode(e.target.value as 'net' | 'gross')}
-            className="rounded-[var(--radius-sm)] bg-transparent py-1 pr-6 font-display text-lg tracking-tight text-ink focus:outline-none"
-          >
-            <option value="net">Patrimoine net</option>
-            <option value="gross">Patrimoine brut</option>
-          </select>
+            onChange={setMode}
+            options={[
+              { value: 'net', label: 'Patrimoine net' },
+              { value: 'gross', label: 'Patrimoine brut' },
+            ]}
+            buttonClassName="inline-flex items-center gap-1.5 font-display text-lg tracking-tight text-ink"
+          />
           <div className="flex gap-1 rounded-full border border-line bg-surface p-1">
             {TIME_WINDOWS.map((w) => (
               <Chip key={w} active={w === window} onClick={() => setWindow(w)}>

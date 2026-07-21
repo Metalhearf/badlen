@@ -12,7 +12,7 @@ import {
   formatDate,
   type DateFormat,
 } from '../lib/prefs';
-import { Button, Card, Chip, TextField } from '../components/ui';
+import { Button, Card, Chip, Select, TextField } from '../components/ui';
 import { IconTrash } from '../components/icons';
 
 interface TotpStatus {
@@ -205,9 +205,6 @@ function CredentialsTab() {
   );
 }
 
-const SELECT_CLASS =
-  'rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink';
-
 function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWindow, string> }) {
   const { mode, setMode } = useTheme();
   const [win, setWin] = usePersistentState<TimeWindow>(PREF_WINDOW_KEY, '1y');
@@ -233,36 +230,35 @@ function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWindow, st
           </div>
         </Pref>
         <Pref label="Langue" help="L'anglais arrive bientôt.">
-          <select
+          <Select
             value={lang}
-            onChange={(e) => setLang(e.target.value)}
-            className={SELECT_CLASS}
-          >
-            <option value="fr">Français</option>
-            <option value="en" disabled>
-              English (à venir)
-            </option>
-          </select>
+            onChange={setLang}
+            align="right"
+            options={[
+              { value: 'fr', label: 'Français' },
+              { value: 'en', label: 'English (à venir)' },
+            ]}
+          />
         </Pref>
         <Pref label="Format de date" help={`Aperçu : ${formatDate(new Date(), dateFmt)}`}>
-          <select
+          <Select
             value={dateFmt}
-            onChange={(e) => setDateFmt(e.target.value as DateFormat)}
-            className={SELECT_CLASS}
-          >
-            <option value="locale">Localité (fr-FR)</option>
-            <option value="dmy">JJ/MM/AAAA</option>
-            <option value="iso">AAAA-MM-JJ</option>
-          </select>
+            onChange={setDateFmt}
+            align="right"
+            options={[
+              { value: 'locale', label: 'Localité (fr-FR)' },
+              { value: 'dmy', label: 'JJ/MM/AAAA' },
+              { value: 'iso', label: 'AAAA-MM-JJ' },
+            ]}
+          />
         </Pref>
         <Pref label="Période par défaut" help="Fenêtre affichée à l'ouverture du tableau de bord et du patrimoine.">
-          <select value={win} onChange={(e) => setWin(e.target.value as TimeWindow)} className={SELECT_CLASS}>
-            {TIME_WINDOWS.map((w) => (
-              <option key={w} value={w}>
-                {windowLabels[w]}
-              </option>
-            ))}
-          </select>
+          <Select
+            value={win}
+            onChange={setWin}
+            align="right"
+            options={TIME_WINDOWS.map((w) => ({ value: w, label: windowLabels[w] }))}
+          />
         </Pref>
         <Pref label="Devise" help="Base de valorisation (multidevise à venir).">
           <span className="tnum rounded-[var(--radius-sm)] border border-line px-3 py-2 text-sm text-ink-soft">

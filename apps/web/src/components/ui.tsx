@@ -1,5 +1,6 @@
 import { clsx } from 'clsx';
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
+import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
+import { IconCaretUp } from './icons';
 
 export function Button({
   variant = 'primary',
@@ -55,6 +56,87 @@ export function Card({ className, children }: { className?: string; children: Re
       )}
     >
       {children}
+    </div>
+  );
+}
+
+export interface SelectOption<T extends string> {
+  value: T;
+  label: string;
+}
+
+/**
+ * Themed dropdown replacing the native <select>, so the popover matches the
+ * site (surface, borders, brand accent) instead of the OS widget. Closes on
+ * outside click; `buttonClassName` lets callers restyle the trigger (e.g. the
+ * large display variant used for net/gross).
+ */
+export function Select<T extends string>({
+  value,
+  onChange,
+  options,
+  buttonClassName,
+  align = 'left',
+  ariaLabel,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  options: SelectOption<T>[];
+  buttonClassName?: string;
+  align?: 'left' | 'right';
+  ariaLabel?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const current = options.find((o) => o.value === value);
+  return (
+    <div className="relative inline-block">
+      <button
+        type="button"
+        aria-label={ariaLabel}
+        onClick={() => setOpen((v) => !v)}
+        className={clsx(
+          buttonClassName ??
+            'inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink-soft hover:text-ink',
+        )}
+      >
+        <span className="truncate">{current?.label ?? value}</span>
+        <IconCaretUp
+          width={13}
+          height={13}
+          className={clsx('shrink-0 transition-transform', !open && 'rotate-180')}
+        />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+          <div
+            role="listbox"
+            className={clsx(
+              'absolute z-20 mt-1 max-h-72 min-w-[11rem] overflow-auto rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]',
+              align === 'right' ? 'right-0' : 'left-0',
+            )}
+          >
+            {options.map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                onClick={() => {
+                  onChange(o.value);
+                  setOpen(false);
+                }}
+                className={clsx(
+                  'flex w-full items-center rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-sm transition-colors',
+                  o.value === value
+                    ? 'bg-surface-2 font-medium text-ink'
+                    : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
+                )}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

@@ -6,7 +6,7 @@ import {
   type AccountType,
   type AssetClass,
 } from '@badlen/shared';
-import { Card } from './ui';
+import { Card, Select } from './ui';
 import { IconPie, IconGrid } from './icons';
 import { formatEur } from '../lib/format';
 import { ASSET_CLASS_COLOR, ASSET_CLASS_LABEL, CATEGORY_COLOR, PALETTE } from '../lib/assetClasses';
@@ -79,17 +79,14 @@ export function AllocationCard({ accounts }: { accounts: AllocAccount[] }) {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h3 className="font-display text-lg tracking-tight">Allocation</h3>
         <div className="flex items-center gap-2">
-        <select
+        <Select
           value={group}
-          onChange={(e) => setGroup(e.target.value as Grouping)}
-          className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-2.5 py-1.5 text-xs text-ink-soft"
-        >
-          {(Object.keys(GROUP_LABEL) as Grouping[]).map((g) => (
-            <option key={g} value={g}>
-              {GROUP_LABEL[g]}
-            </option>
-          ))}
-        </select>
+          onChange={setGroup}
+          options={(Object.keys(GROUP_LABEL) as Grouping[]).map((g) => ({
+            value: g,
+            label: GROUP_LABEL[g],
+          }))}
+        />
         <div className="flex gap-1 rounded-[var(--radius-sm)] border border-line p-0.5">
           <button
             onClick={() => setView('pie')}

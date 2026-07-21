@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { CATEGORY_LABEL, TIME_WINDOWS, type AssetClass, type TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
-import { Button, Card, Chip } from '../components/ui';
+import { Button, Card, Chip, Select } from '../components/ui';
 import { IconArrowUp, IconArrowDown } from '../components/icons';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { ASSET_CLASS_COLOR } from '../lib/assetClasses';
@@ -90,26 +90,24 @@ export function Dashboard() {
       {/* Net-worth card: gross/net + category + window all live here */}
       <Card className="animate-rise">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-          <select
+          <Select
             value={mode}
-            onChange={(e) => setMode(e.target.value as 'net' | 'gross')}
-            className="rounded-[var(--radius-sm)] bg-transparent py-1 pr-6 font-display text-lg tracking-tight text-ink focus:outline-none"
-          >
-            <option value="net">Patrimoine net</option>
-            <option value="gross">Patrimoine brut</option>
-          </select>
+            onChange={setMode}
+            options={[
+              { value: 'net', label: 'Patrimoine net' },
+              { value: 'gross', label: 'Patrimoine brut' },
+            ]}
+            buttonClassName="inline-flex items-center gap-1.5 font-display text-lg tracking-tight text-ink"
+          />
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <Select
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-1.5 text-xs text-ink-soft"
-            >
-              {CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c === 'all' ? 'Toutes les catégories' : CATEGORY_LABEL[c]}
-                </option>
-              ))}
-            </select>
+              onChange={setCategory}
+              options={CATEGORIES.map((c) => ({
+                value: c,
+                label: c === 'all' ? 'Toutes les catégories' : (CATEGORY_LABEL[c] ?? c),
+              }))}
+            />
             <div className="flex gap-1 rounded-full border border-line bg-surface p-1">
               {TIME_WINDOWS.map((w) => (
                 <Chip key={w} active={w === window} onClick={() => setWindow(w)}>
