@@ -51,9 +51,21 @@ describe('matchCategory', () => {
     // Épargne & investissement
     ['BB12 K40X QPLM ZRTW KRAKEN.COM', 'Épargne & investissement'],
     ['VIR SEPA PARQUET DIRECT VRT PARQUET DIRECT 58210394', 'Épargne & investissement'],
+    // PayPal (processeur générique) -> Achats faute de mieux
+    ['PRLV PayPal Europe S.a.r.l. et C', 'Achats'],
+    // Loyer de la studette (bénéficiaire récurrent)
+    ['VIR SEPA MR JEAN DUPONT', 'Logement'],
+    // Informatique / cloud
+    ['CB SCALEWAY INVOICE', 'Informatique'],
+    ['PRLV SEPA OVH SAS', 'Informatique'],
+    ['CB AMAZON WEB SERVICES', 'Informatique'],
+    // Transport (VTC / Navigo)
+    ['CB HEETCH PARIS', 'Transport'],
+    // Restauration (bars / distributeurs)
+    ['CB LA BINOUZE', 'Restauration'],
+    ['CB IVS FRANCE PARIS', 'Restauration'],
+    ['CB SARL LE COMPTOIR', 'Restauration'],
     // Ambigu / inconnu -> non catégorisé (null)
-    ['PRLV PayPal Europe S.a.r.l. et C', null],
-    ['VIR SEPA MR JEAN DUPONT', null],
     ['VIR SEPA LEROY REMBOURSEMENT 10/22', null],
     ['CBAEURXGQJATOU', null],
   ];

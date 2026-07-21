@@ -7,8 +7,8 @@
  * le "UBER" transport, ou "AMAZON PRIME" avant "AMAZON" achats).
  *
  * Les noms de catégorie doivent correspondre soit aux catégories par défaut du
- * seed (voir categories.service.ts), soit aux 3 catégories créées au besoin par
- * la catégorisation: "Restauration", "Achats" et "Retraits".
+ * seed (voir categories.service.ts), soit aux catégories créées au besoin par
+ * la catégorisation: "Restauration", "Achats", "Retraits" et "Informatique".
  *
  * Ruleset volontairement exporté et lisible: ajouter une enseigne = ajouter un
  * motif dans le bon groupe.
@@ -55,6 +55,7 @@ export const CATEGORY_RULES: CategoryRule[] = [
     category: 'Logement',
     patterns: [
       /\bLOYER/,
+      /DUPONT/,
       /\bEDF\b/,
       /ELECTRICITE DE FRANCE/,
       /\bENGIE\b/,
@@ -93,6 +94,9 @@ export const CATEGORY_RULES: CategoryRule[] = [
       /CREPERIE/,
       /NINKASI/,
       /\bGELATO\b/,
+      /LA BINOUZE/,
+      /\bIVS FRANCE/,
+      /SARL LE COMPTOIR/,
     ],
   },
 
@@ -106,6 +110,8 @@ export const CATEGORY_RULES: CategoryRule[] = [
       /\bRATP\b/,
       /\bUBER\b/,
       /\bKAPTEN\b/,
+      /HEETCH/,
+      /BOUQUET LIBERTE/,
       /BLABLACAR/,
       /\bVELIB\b/,
       /\bLIME\b/,
@@ -174,15 +180,14 @@ export const CATEGORY_RULES: CategoryRule[] = [
     ],
   },
 
-  // Abonnements (streaming, télécom, cloud, jeux vidéo, sport). Avant "Achats"
-  // pour capter "AMAZON PRIME" avant le "AMAZON" générique.
+  // Abonnements (streaming, télécom, jeux vidéo, sport). Avant "Achats" pour
+  // capter "AMAZON PRIME" avant le "AMAZON" générique.
   {
     category: 'Abonnements',
     patterns: [
       /NETFLIX/,
       /SPOTIFY/,
       /DISNEY/,
-      /\bOVH/,
       /FREE MOBILE/,
       /FREE TELECOM/,
       /\bSFR\b/,
@@ -211,6 +216,30 @@ export const CATEGORY_RULES: CategoryRule[] = [
       /SPORTS? CLUB/,
       /CMG SPORTS/,
       /\bGYM\b/,
+    ],
+  },
+
+  // Informatique / cloud: hébergement, serveurs, seedbox, abonnements dev.
+  // Avant "Achats" pour capter "AMAZON WEB SERVICES" avant le "AMAZON" générique.
+  {
+    category: 'Informatique',
+    patterns: [
+      /NUAGE\.?BOX/,
+      /SCALEWAY/,
+      /\bOVH/,
+      /NUAGEBOX/,
+      /AMAZON WEB SERVICES/,
+      /\bAWS\b/,
+      /GOOGLE CLOUD/,
+      /\bGCP\b/,
+      /ORACLE CLOUD/,
+      /HETZNER/,
+      /SCALEWAY/,
+      /DIGITAL ?OCEAN/,
+      /\bVULTR\b/,
+      /\bLINODE\b/,
+      /HOSTINGER/,
+      /CLOUDFLARE/,
     ],
   },
 
@@ -244,6 +273,7 @@ export const CATEGORY_RULES: CategoryRule[] = [
       /\bLEGO\b/,
       /\bPUMA\b/,
       /SHEIN/,
+      /PAYPAL/,
     ],
   },
 
