@@ -55,7 +55,6 @@ export const CATEGORY_RULES: CategoryRule[] = [
     category: 'Logement',
     patterns: [
       /\bLOYER/,
-      /DUPONT/,
       /\bEDF\b/,
       /ELECTRICITE DE FRANCE/,
       /\bENGIE\b/,
@@ -72,7 +71,7 @@ export const CATEGORY_RULES: CategoryRule[] = [
   {
     category: 'Restauration',
     patterns: [
-      /UBER[ *]*EATS/,
+      /UBER[ *_A-Z]*EATS/,
       /DELIVEROO/,
       /JUST ?EAT/,
       /FRICHTI/,
@@ -94,9 +93,7 @@ export const CATEGORY_RULES: CategoryRule[] = [
       /CREPERIE/,
       /NINKASI/,
       /\bGELATO\b/,
-      /LA BINOUZE/,
       /\bIVS FRANCE/,
-      /SARL LE COMPTOIR/,
     ],
   },
 
@@ -111,7 +108,8 @@ export const CATEGORY_RULES: CategoryRule[] = [
       /\bUBER\b/,
       /\bKAPTEN\b/,
       /HEETCH/,
-      /BOUQUET LIBERTE/,
+      /TAXIFY/,
+      /\bBOLT\b/,
       /BLABLACAR/,
       /\bVELIB\b/,
       /\bLIME\b/,
