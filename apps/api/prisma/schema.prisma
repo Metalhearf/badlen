@@ -36,6 +36,7 @@ model User {
   importBatches  ImportBatch[]
   mappingProfiles MappingProfile[]
   apiKeys        ApiKey[]
+  trades         Trade[]
 }
 
 // Scoped, revocable API keys for programmatic read-only access (the /v1 surface).
@@ -89,6 +90,7 @@ model Account {
   holdings       Holding[]
   manualBalances ManualBalance[]
   transactions   Transaction[]
+  trades         Trade[]
 
   @@index([userId])
 }
@@ -108,9 +110,40 @@ model Asset {
 
   holdings Holding[]
   prices   PriceHistory[]
+  trades   Trade[]
 
   @@index([userId])
   @@index([isin])
+}
+
+// A dated buy/sell lot for a security (the "fil d'achats"). Distinct from the
+// cash-flow Transaction: this carries a quantity and a unit price and drives the
+// per-line lot history and real quantity-over-time. `assetId` links to a held
+// Asset when available; `isin`/`securityName` keep the identity for securities
+// that are no longer held (fully sold lines).
+model Trade {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId    String
+  account      Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  assetId      String?
+  asset        Asset?   @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  isin         String?
+  securityName String?
+  date         DateTime
+  side         String // buy|sell
+  quantity     Decimal  @db.Decimal(38, 8)
+  unitPrice    Decimal  @db.Decimal(38, 8)
+  amount       Decimal  @db.Decimal(38, 2)
+  fee          Decimal? @db.Decimal(38, 2)
+  currency     String   @default("EUR")
+  source       String? // pp|boursedirect|manual
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+  @@index([assetId])
+  @@index([accountId])
 }
 
 model Holding {

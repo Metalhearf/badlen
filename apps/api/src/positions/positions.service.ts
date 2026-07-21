@@ -146,8 +146,28 @@ export class PositionsService {
     }
     const history = [...byMonth.values()];
 
-    // Lots are empty by design: dated buy/sell lots are not reconstructed yet.
-    return { history, lots: [] };
+    // Dated buy/sell lots from the Trade table (the reconstructed "fil d'achats").
+    // perfSince compares the lot unit price to the latest known price.
+    const latest = prices.length ? new Decimal(prices[prices.length - 1]!.price.toString()) : null;
+    const trades = holding.assetId
+      ? await this.prisma.trade.findMany({
+          where: { asset: { id: holding.assetId }, account: { userId } },
+          orderBy: { date: 'asc' },
+          select: { date: true, side: true, quantity: true, unitPrice: true },
+        })
+      : [];
+    const lots = trades.map((t) => {
+      const unit = new Decimal(t.unitPrice.toString());
+      return {
+        date: t.date.toISOString().slice(0, 10),
+        type: t.side === 'sell' ? ('sell' as const) : ('buy' as const),
+        quantity: Number(t.quantity.toString()),
+        unitPrice: round2(unit),
+        perfSince:
+          latest && !unit.isZero() ? round2(latest.minus(unit).div(unit).mul(100)) : null,
+      };
+    });
+    return { history, lots };
   }
 }
 

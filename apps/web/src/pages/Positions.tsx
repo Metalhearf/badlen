@@ -343,15 +343,56 @@ function PositionDetailPanel({ id, name }: { id: string; name: string }) {
         )}
       </div>
 
+      {data && (
       <div>
         <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">
-          Historique des lots
+          Historique des lots {data.lots.length > 0 && `(${data.lots.length})`}
         </p>
-        <div className="rounded-[var(--radius-sm)] border border-dashed border-line px-4 py-6 text-sm text-ink-faint">
-          Historique des lots à venir: reconstruction des achats datés (achats/ventes par quantité)
-          pas encore disponible.
-        </div>
+        {data.lots.length === 0 ? (
+          <div className="rounded-[var(--radius-sm)] border border-dashed border-line px-4 py-6 text-sm text-ink-faint">
+            Aucun lot daté pour cette ligne.
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-[var(--radius-sm)] border border-line">
+            <table className="w-full min-w-[26rem] text-sm">
+              <thead>
+                <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
+                  <th className="py-2 pl-3 text-left font-medium">Date</th>
+                  <th className="py-2 text-left font-medium">Type</th>
+                  <th className="py-2 text-right font-medium">Qté</th>
+                  <th className="py-2 text-right font-medium">Prix unit.</th>
+                  <th className="py-2 pr-3 text-right font-medium">Perf. depuis</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.lots.map((l, i) => (
+                  <tr key={i} className="border-b border-line last:border-0">
+                    <td className="py-2 pl-3 tnum">{formatDate(l.date)}</td>
+                    <td className="py-2">
+                      <span
+                        className={clsx(
+                          'rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wide',
+                          l.type === 'sell'
+                            ? 'bg-negative/10 text-negative'
+                            : 'bg-brand-soft text-brand',
+                        )}
+                      >
+                        {l.type === 'sell' ? 'Vente' : 'Achat'}
+                      </span>
+                    </td>
+                    <td className="py-2 text-right tnum">{formatQty(l.quantity)}</td>
+                    <td className="py-2 text-right tnum">{formatEur(l.unitPrice)}</td>
+                    <td className={clsx('py-2 pr-3 text-right tnum', l.perfSince !== null ? signClass(l.perfSince) : 'text-ink-faint')}>
+                      {l.perfSince !== null ? formatPct(l.perfSince) : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
+      )}
     </div>
   );
 }
