@@ -25,6 +25,7 @@ interface AccountRow {
   valueEur: string;
   gainAbs: string | null;
   gainPct: number | null;
+  costBasis: string | null;
   archived: boolean;
 }
 
@@ -298,10 +299,15 @@ function EditDialog({
 }) {
   const [name, setName] = useState(account.name);
   const [institution, setInstitution] = useState(account.institution ?? '');
+  const [costBasis, setCostBasis] = useState(account.costBasis ?? '');
   const [error, setError] = useState<string | null>(null);
   const mut = useMutation({
     mutationFn: () =>
-      api.patch(`/accounts/${account.id}`, { name, institution: institution || undefined }),
+      api.patch(`/accounts/${account.id}`, {
+        name,
+        institution: institution || undefined,
+        costBasis: costBasis === '' ? undefined : Number(costBasis),
+      }),
     onSuccess: () => {
       onSaved();
       onClose();
@@ -324,6 +330,15 @@ function EditDialog({
             value={institution}
             onChange={(e) => setInstitution(e.target.value)}
             placeholder="Boursorama"
+          />
+          <TextField
+            id="edit-costbasis"
+            type="number"
+            step="0.01"
+            label="Prix de revient (€, optionnel)"
+            value={costBasis}
+            onChange={(e) => setCostBasis(e.target.value)}
+            placeholder="Montant investi de votre poche"
           />
         </div>
         {error && <p className="mt-3 text-sm text-negative">{error}</p>}

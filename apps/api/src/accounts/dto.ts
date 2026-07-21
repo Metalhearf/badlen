@@ -56,6 +56,10 @@ export class PatchAccountDto {
   @IsOptional()
   @IsBoolean()
   archived?: boolean;
+
+  @IsOptional()
+  @IsNumber()
+  costBasis?: number;
 }
 
 export class AddBalanceDto {

@@ -21,6 +21,7 @@ export interface AccountValuation {
   valueEur: string;
   gainAbs: string | null;
   gainPct: number | null;
+  costBasis: string | null;
   archived: boolean;
 }
 
@@ -80,6 +81,12 @@ export class ValuationService {
         });
       }
 
+      // Holdings carry their own cost basis; a manual investment account (e.g. crowdlending)
+      // can instead carry an account-level cost basis (out-of-pocket invested).
+      if (!hasCostBasis && account.costBasis !== null) {
+        hasCostBasis = true;
+        costBasis = new Decimal(account.costBasis.toString());
+      }
       const gainAbs = hasCostBasis ? value.minus(costBasis) : null;
       const gainPct =
         hasCostBasis && costBasis.gt(0)
@@ -95,6 +102,7 @@ export class ValuationService {
         valueEur: value.toFixed(2),
         gainAbs: gainAbs ? gainAbs.toFixed(2) : null,
         gainPct,
+        costBasis: account.costBasis !== null ? new Decimal(account.costBasis.toString()).toFixed(2) : null,
         archived: account.archivedAt !== null,
       });
     }

@@ -82,6 +82,7 @@ model Account {
   connectorId   String? // FK-ish to a Credential (e.g. a crypto address), nullable
   connectorMeta Json?
   archivedAt    DateTime? // closed/archived account: greyed in UI, still counts for history
+  costBasis     Decimal? @db.Decimal(38, 2) // out-of-pocket invested (for manual investment accounts like crowdlending) -> drives +/- value
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
