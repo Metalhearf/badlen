@@ -14,6 +14,7 @@ interface AccountRow {
   assetClass: AssetClass;
   valueEur: string;
   gainPct: number | null;
+  archived: boolean;
 }
 
 const MANUAL_TYPES = ['checking', 'savings', 'cto', 'pea', 'av', 'crowdlending', 'other'];
@@ -36,6 +37,11 @@ export function Comptes() {
   });
   const deleteMut = useMutation({
     mutationFn: (id: string) => api.del(`/accounts/${id}`),
+    onSuccess: invalidate,
+  });
+  const archiveMut = useMutation({
+    mutationFn: ({ id, archived }: { id: string; archived: boolean }) =>
+      api.patch(`/accounts/${id}`, { archived }),
     onSuccess: invalidate,
   });
 
@@ -69,7 +75,10 @@ export function Comptes() {
           <table className="w-full text-sm">
             <tbody>
               {accounts!.map((a) => (
-                <tr key={a.id} className="border-b border-line last:border-0 hover:bg-surface-2">
+                <tr
+                  key={a.id}
+                  className={`border-b border-line last:border-0 hover:bg-surface-2 ${a.archived ? 'opacity-55' : ''}`}
+                >
                   <td className="py-3 pl-5">
                     <span
                       className="mr-3 inline-block h-2 w-2 rounded-full align-middle"
@@ -79,6 +88,11 @@ export function Comptes() {
                     <span className="ml-2 text-xs text-ink-faint">
                       {ACCOUNT_TYPE_LABEL[a.type] ?? a.type}
                     </span>
+                    {a.archived && (
+                      <span className="ml-2 rounded-full border border-line px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-ink-faint">
+                        Archivé
+                      </span>
+                    )}
                   </td>
                   <td className="py-3 text-ink-faint">{a.institution ?? '—'}</td>
                   <td className="py-3 text-right tnum font-medium">{formatEur(a.valueEur)}</td>
@@ -98,6 +112,13 @@ export function Comptes() {
                           Sync
                         </button>
                       )}
+                      <button
+                        onClick={() => archiveMut.mutate({ id: a.id, archived: !a.archived })}
+                        disabled={archiveMut.isPending}
+                        className="rounded px-2 py-1 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink"
+                      >
+                        {a.archived ? 'Réactiver' : 'Archiver'}
+                      </button>
                       <button
                         onClick={() => deleteMut.mutate(a.id)}
                         disabled={deleteMut.isPending}

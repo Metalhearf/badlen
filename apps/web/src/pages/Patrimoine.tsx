@@ -35,6 +35,7 @@ interface Account {
   valueEur: string;
   gainAbs: string | null;
   gainPct: number | null;
+  archived: boolean;
 }
 interface DashboardData {
   netWorth: { gross: string; net: string };
@@ -205,10 +206,18 @@ function GroupRows({
         <td className="py-2.5 pr-5 text-right tnum font-semibold">{formatEur(group.subtotal)}</td>
       </tr>
       {group.accts.map((a) => (
-        <tr key={a.id} className="border-t border-line hover:bg-surface-2">
+        <tr
+          key={a.id}
+          className={`border-t border-line hover:bg-surface-2 ${a.archived ? 'opacity-55' : ''}`}
+        >
           <td className="py-2.5 pl-9">
             <span className="font-medium">{a.name}</span>
             {a.institution && <span className="ml-2 text-xs text-ink-faint">{a.institution}</span>}
+            {a.archived && (
+              <span className="ml-2 rounded-full border border-line px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-ink-faint">
+                Archivé
+              </span>
+            )}
           </td>
           <td className="py-2.5 text-right tnum text-ink-faint">
             {total > 0 ? ((Number(a.valueEur) / total) * 100).toFixed(1) : 0}&nbsp;%

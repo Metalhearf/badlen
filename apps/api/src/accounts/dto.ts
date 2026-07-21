@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsIn,
   IsISO8601,
   IsNumber,
@@ -50,6 +51,10 @@ export class PatchAccountDto {
   @IsString()
   @MaxLength(80)
   institution?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  archived?: boolean;
 }
 
 export class AddBalanceDto {

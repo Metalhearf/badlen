@@ -21,6 +21,7 @@ export interface AccountValuation {
   valueEur: string;
   gainAbs: string | null;
   gainPct: number | null;
+  archived: boolean;
 }
 
 export interface UserValuation {
@@ -94,6 +95,7 @@ export class ValuationService {
         valueEur: value.toFixed(2),
         gainAbs: gainAbs ? gainAbs.toFixed(2) : null,
         gainPct,
+        archived: account.archivedAt !== null,
       });
     }
 

@@ -56,7 +56,14 @@ export class AccountsService {
 
   async patch(userId: string, id: string, dto: PatchAccountDto) {
     await this.ownedAccount(userId, id);
-    return this.prisma.account.update({ where: { id }, data: dto });
+    const { archived, ...rest } = dto;
+    return this.prisma.account.update({
+      where: { id },
+      data: {
+        ...rest,
+        ...(archived !== undefined ? { archivedAt: archived ? new Date() : null } : {}),
+      },
+    });
   }
 
   async remove(userId: string, id: string): Promise<void> {
