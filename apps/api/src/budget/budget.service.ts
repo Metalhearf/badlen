@@ -214,6 +214,10 @@ export class BudgetService {
     });
     const catById = new Map(cats.map((c) => [c.id, c]));
 
+    // Internal transfers between the user's own accounts are not real cashflow.
+    // Detect them by pairing offsetting amounts across accounts, then exclude.
+    const internalIds = await this.findInternalTransferIds(userId, period);
+
     const txs =
       scopedIds.length === 0
         ? []
@@ -222,7 +226,7 @@ export class BudgetService {
               accountId: { in: scopedIds },
               date: { gte: period.start, lte: period.end },
             },
-            select: { date: true, amount: true, label: true, categoryId: true },
+            select: { id: true, date: true, amount: true, label: true, categoryId: true },
           });
 
     let income = new Decimal(0);
@@ -235,6 +239,7 @@ export class BudgetService {
     >();
 
     for (const tx of txs) {
+      if (internalIds.has(tx.id)) continue; // netted internal transfer
       const amount = new Decimal(tx.amount.toString());
 
       if (amount.gt(0)) {
@@ -308,6 +313,56 @@ export class BudgetService {
       recurring,
       sankey,
     };
+  }
+
+  /**
+   * Identify transactions that are internal transfers between the user's own accounts:
+   * a transfer-like outflow on one account paired with an equal inflow on another
+   * account within a few days. Both legs are returned so the caller can exclude them.
+   */
+  private async findInternalTransferIds(userId: string, period: BudgetPeriod): Promise<Set<string>> {
+    const rows = await this.prisma.transaction.findMany({
+      where: { account: { userId }, date: { gte: period.start, lte: period.end } },
+      select: { id: true, accountId: true, date: true, amount: true, label: true },
+    });
+    const isTransfer = (label: string) => /\bvir(ement)?\b/i.test(label);
+    const DAY = 86_400_000;
+    const WINDOW = 4 * DAY;
+
+    const credits = rows
+      .filter((r) => isTransfer(r.label) && new Decimal(r.amount.toString()).gt(0))
+      .map((r) => ({ ...r, abs: new Decimal(r.amount.toString()).toFixed(2) }));
+    const debits = rows
+      .filter((r) => isTransfer(r.label) && new Decimal(r.amount.toString()).lt(0))
+      .map((r) => ({ ...r, abs: new Decimal(r.amount.toString()).abs().toFixed(2) }));
+
+    // Group debits by absolute amount for quick pairing.
+    const debitsByAmount = new Map<string, typeof debits>();
+    for (const d of debits) {
+      const list = debitsByAmount.get(d.abs);
+      if (list) list.push(d);
+      else debitsByAmount.set(d.abs, [d]);
+    }
+
+    const internal = new Set<string>();
+    const usedDebit = new Set<string>();
+    for (const c of credits) {
+      const candidates = (debitsByAmount.get(c.abs) ?? [])
+        .filter((d) => !usedDebit.has(d.id) && d.accountId !== c.accountId)
+        .filter((d) => Math.abs(d.date.getTime() - c.date.getTime()) <= WINDOW)
+        .sort(
+          (a, b) =>
+            Math.abs(a.date.getTime() - c.date.getTime()) -
+            Math.abs(b.date.getTime() - c.date.getTime()),
+        );
+      const match = candidates[0];
+      if (match) {
+        usedDebit.add(match.id);
+        internal.add(c.id);
+        internal.add(match.id);
+      }
+    }
+    return internal;
   }
 
   private topLevelCategoryName(
