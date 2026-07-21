@@ -4,6 +4,8 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    // Parsed response body, kept so callers can read extra fields (e.g. totpRequired).
+    public body: Record<string, unknown> = {},
   ) {
     super(message);
   }
@@ -17,9 +19,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
 
   if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as { message?: string | string[] };
+    const body = (await res.json().catch(() => ({}))) as {
+      message?: string | string[];
+      [k: string]: unknown;
+    };
     const msg = Array.isArray(body.message) ? body.message.join(', ') : body.message;
-    throw new ApiError(res.status, msg ?? res.statusText);
+    throw new ApiError(res.status, msg ?? res.statusText, body);
   }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;

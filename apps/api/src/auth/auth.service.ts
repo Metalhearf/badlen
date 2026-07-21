@@ -1,11 +1,18 @@
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomBytes } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
+import { SecretCryptoService, type EncryptedSecret } from '../crypto/secret-crypto.service';
 import type { AppConfig } from '../config/configuration';
 import type { RegisterDto, LoginDto } from './dto';
+import { buildOtpauthUrl, generateTotpSecret, otpauthQrDataUrl, verifyTotpCode } from './totp';
 
 export interface TokenPair {
   accessToken: string;
@@ -20,12 +27,19 @@ export interface PublicUser {
   role: string;
 }
 
+export interface TotpSetup {
+  otpauthUrl: string;
+  secret: string;
+  qrDataUrl: string;
+}
+
 @Injectable()
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService<AppConfig, true>,
+    private readonly secrets: SecretCryptoService,
   ) {}
 
   async register(dto: RegisterDto): Promise<PublicUser> {
@@ -49,6 +63,15 @@ export class AuthService {
     const hash = user?.passwordHash ?? DUMMY_HASH;
     const ok = await argon2.verify(hash, dto.password).catch(() => false);
     if (!user || !ok) throw new UnauthorizedException('Invalid credentials');
+
+    // Second factor. When 2FA is on we never issue tokens on the password alone.
+    // A missing and an invalid code return the same body so neither is distinguishable.
+    if (user.totpEnabled) {
+      const valid = dto.code ? this.checkUserTotp(user.totpSecret, dto.code) : false;
+      if (!valid) {
+        throw new UnauthorizedException({ totpRequired: true, message: 'Code requis' });
+      }
+    }
     return this.toPublic(user);
   }
 
@@ -124,6 +147,63 @@ export class AuthService {
       where: { tokenHash: hashToken(refreshToken), revokedAt: null },
       data: { revokedAt: new Date() },
     });
+  }
+
+  // --- TOTP two-factor auth ---
+
+  /** Generate a fresh secret, store it encrypted as PENDING (not yet enabled), return the setup. */
+  async setupTotp(userId: string): Promise<TotpSetup> {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const secret = generateTotpSecret();
+    const enc = this.secrets.encrypt(secret);
+    await this.prisma.user.update({
+      where: { id: userId },
+      // Store the pending secret but keep 2FA disabled until a code is confirmed.
+      data: { totpSecret: JSON.stringify(enc), totpEnabled: false },
+    });
+    const otpauthUrl = buildOtpauthUrl(user.username, secret);
+    return { otpauthUrl, secret, qrDataUrl: await otpauthQrDataUrl(otpauthUrl) };
+  }
+
+  /** Verify the code against the pending secret and, on success, turn 2FA on. */
+  async enableTotp(userId: string, code: string): Promise<void> {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (user.totpEnabled) throw new BadRequestException('2FA deja active');
+    if (!user.totpSecret) throw new BadRequestException('Aucune configuration 2FA en attente');
+    if (!this.checkUserTotp(user.totpSecret, code)) {
+      throw new BadRequestException('Code invalide');
+    }
+    await this.prisma.user.update({ where: { id: userId }, data: { totpEnabled: true } });
+  }
+
+  /** Verify the code, then clear the secret and turn 2FA off. */
+  async disableTotp(userId: string, code: string): Promise<void> {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (!user.totpEnabled) throw new BadRequestException("2FA n'est pas active");
+    if (!this.checkUserTotp(user.totpSecret, code)) {
+      throw new BadRequestException('Code invalide');
+    }
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { totpSecret: null, totpEnabled: false },
+    });
+  }
+
+  async totpStatus(userId: string): Promise<{ enabled: boolean }> {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    return { enabled: user.totpEnabled };
+  }
+
+  /** Decrypt the stored secret (JSON EncryptedSecret) and verify a code against it. */
+  private checkUserTotp(storedSecret: string | null, code: string): boolean {
+    if (!storedSecret) return false;
+    let secret: string;
+    try {
+      secret = this.secrets.decrypt(JSON.parse(storedSecret) as EncryptedSecret);
+    } catch {
+      return false;
+    }
+    return verifyTotpCode(secret, code);
   }
 
   async me(userId: string): Promise<PublicUser> {

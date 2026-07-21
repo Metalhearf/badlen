@@ -8,10 +8,14 @@ export interface User {
   role: string;
 }
 
+interface LoginResult {
+  totpRequired: boolean;
+}
+
 interface AuthCtx {
   user: User | null;
   loading: boolean;
-  login: (identifier: string, password: string) => Promise<void>;
+  login: (identifier: string, password: string, code?: string) => Promise<LoginResult>;
   register: (email: string, username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -34,8 +38,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoading(false));
   }, []);
 
-  const login = async (identifier: string, password: string) => {
-    setUser(await api.post<User>('/auth/login', { identifier, password }));
+  const login = async (identifier: string, password: string, code?: string) => {
+    try {
+      setUser(await api.post<User>('/auth/login', { identifier, password, code }));
+      return { totpRequired: false };
+    } catch (err) {
+      // 2FA accounts return 401 with { totpRequired: true } and no cookies; prompt for a code.
+      if (err instanceof ApiError && err.status === 401 && err.body.totpRequired === true) {
+        return { totpRequired: true };
+      }
+      throw err;
+    }
   };
   const register = async (email: string, username: string, password: string) => {
     setUser(await api.post<User>('/auth/register', { email, username, password }));

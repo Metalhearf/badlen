@@ -13,7 +13,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response, CookieOptions } from 'express';
 import { AuthService, type TokenPair } from './auth.service';
-import { RegisterDto, LoginDto, UpdateProfileDto, ChangePasswordDto } from './dto';
+import { RegisterDto, LoginDto, UpdateProfileDto, ChangePasswordDto, TotpCodeDto } from './dto';
 import { Public, CurrentUser, type AuthUser } from './decorators';
 import type { AppConfig } from '../config/configuration';
 
@@ -75,6 +75,30 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() user: AuthUser) {
     return this.auth.me(user.id);
+  }
+
+  // --- TOTP two-factor auth (authenticated) ---
+
+  @Get('2fa/status')
+  totpStatus(@CurrentUser() user: AuthUser) {
+    return this.auth.totpStatus(user.id);
+  }
+
+  @Post('2fa/setup')
+  setupTotp(@CurrentUser() user: AuthUser) {
+    return this.auth.setupTotp(user.id);
+  }
+
+  @Post('2fa/enable')
+  async enableTotp(@CurrentUser() user: AuthUser, @Body() dto: TotpCodeDto) {
+    await this.auth.enableTotp(user.id, dto.code);
+    return { ok: true };
+  }
+
+  @Post('2fa/disable')
+  async disableTotp(@CurrentUser() user: AuthUser, @Body() dto: TotpCodeDto) {
+    await this.auth.disableTotp(user.id, dto.code);
+    return { ok: true };
   }
 
   @Patch('me')

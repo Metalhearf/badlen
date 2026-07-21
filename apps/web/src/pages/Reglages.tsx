@@ -15,6 +15,15 @@ import {
 import { Button, Card, Chip, TextField } from '../components/ui';
 import { IconTrash } from '../components/icons';
 
+interface TotpStatus {
+  enabled: boolean;
+}
+interface TotpSetup {
+  otpauthUrl: string;
+  secret: string;
+  qrDataUrl: string;
+}
+
 interface CredentialInfo {
   provider: string;
   label: string | null;
@@ -370,21 +379,171 @@ function SecurityTab() {
         )}
       </Card>
 
-      <Card className="animate-rise">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h3 className="font-display text-lg tracking-tight">Double authentification (2FA)</h3>
-            <p className="mt-1 max-w-prose text-sm text-ink-soft">
-              Ajoutez un code temporel (TOTP) via une app d'authentification pour sécuriser la
-              connexion.
-            </p>
-          </div>
-          <span className="shrink-0 rounded-full bg-surface-2 px-2.5 py-1 text-xs text-ink-faint">
-            à venir
-          </span>
-        </div>
-      </Card>
+      <TwoFactorCard />
     </div>
+  );
+}
+
+function TwoFactorCard() {
+  const qc = useQueryClient();
+  const { data: status } = useQuery({
+    queryKey: ['totp-status'],
+    queryFn: () => api.get<TotpStatus>('/auth/2fa/status'),
+  });
+
+  // Local flow state: the pending setup (secret + QR) and the code being typed.
+  const [setup, setSetup] = useState<TotpSetup | null>(null);
+  const [code, setCode] = useState('');
+  const [disabling, setDisabling] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const invalidate = () => qc.invalidateQueries({ queryKey: ['totp-status'] });
+  const onlyDigits = (v: string) => v.replace(/\D/g, '').slice(0, 6);
+
+  const startSetup = useMutation({
+    mutationFn: () => api.post<TotpSetup>('/auth/2fa/setup'),
+    onSuccess: (s) => {
+      setError(null);
+      setCode('');
+      setSetup(s);
+    },
+    onError: (e) => setError(e instanceof ApiError ? e.message : 'Échec de la configuration'),
+  });
+
+  const enable = useMutation({
+    mutationFn: () => api.post('/auth/2fa/enable', { code }),
+    onSuccess: () => {
+      setSetup(null);
+      setCode('');
+      setError(null);
+      void invalidate();
+    },
+    onError: (e) => setError(e instanceof ApiError ? e.message : 'Code invalide'),
+  });
+
+  const disable = useMutation({
+    mutationFn: () => api.post('/auth/2fa/disable', { code }),
+    onSuccess: () => {
+      setDisabling(false);
+      setCode('');
+      setError(null);
+      void invalidate();
+    },
+    onError: (e) => setError(e instanceof ApiError ? e.message : 'Code invalide'),
+  });
+
+  function cancel() {
+    setSetup(null);
+    setDisabling(false);
+    setCode('');
+    setError(null);
+  }
+
+  const enabled = status?.enabled ?? false;
+
+  return (
+    <Card className="animate-rise">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <h3 className="font-display text-lg tracking-tight">Double authentification (2FA)</h3>
+            {enabled ? (
+              <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">
+                activée
+              </span>
+            ) : (
+              <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-ink-faint">
+                désactivée
+              </span>
+            )}
+          </div>
+          <p className="mt-1 max-w-prose text-sm text-ink-soft">
+            Protégez votre compte avec un code à usage unique généré par une application
+            d'authentification (Google Authenticator, Aegis, etc.).
+          </p>
+        </div>
+        {enabled && !disabling && (
+          <Button variant="outline" onClick={() => setDisabling(true)}>
+            Désactiver
+          </Button>
+        )}
+        {!enabled && !setup && (
+          <Button onClick={() => startSetup.mutate()} disabled={startSetup.isPending}>
+            {startSetup.isPending ? '…' : 'Activer'}
+          </Button>
+        )}
+      </div>
+
+      {/* Setup step: show the QR + secret, then confirm with a code. */}
+      {!enabled && setup && (
+        <div className="mt-5 flex flex-col gap-4 border-t border-line pt-5 sm:flex-row sm:items-start">
+          <img
+            src={setup.qrDataUrl}
+            alt="QR code de configuration 2FA"
+            className="h-40 w-40 shrink-0 rounded-[var(--radius-sm)] border border-line bg-paper p-2"
+          />
+          <div className="flex-1">
+            <p className="text-sm text-ink-soft">
+              Scannez ce QR code, ou saisissez cette clé manuellement :
+            </p>
+            <code className="mt-2 block break-all rounded-[var(--radius-sm)] bg-surface-2 px-3 py-2 font-mono text-sm">
+              {setup.secret}
+            </code>
+            <div className="mt-4 flex items-end gap-3">
+              <div className="flex-1">
+                <TextField
+                  id="totp-enable-code"
+                  label="Code à 6 chiffres"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  value={code}
+                  onChange={(e) => setCode(onlyDigits(e.target.value))}
+                  placeholder="000000"
+                />
+              </div>
+              <Button
+                onClick={() => enable.mutate()}
+                disabled={code.length !== 6 || enable.isPending}
+              >
+                {enable.isPending ? '…' : 'Confirmer'}
+              </Button>
+              <Button variant="ghost" onClick={cancel}>
+                Annuler
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Disable step: confirm with a code. */}
+      {enabled && disabling && (
+        <div className="mt-5 flex items-end gap-3 border-t border-line pt-5">
+          <div className="flex-1 sm:max-w-xs">
+            <TextField
+              id="totp-disable-code"
+              label="Code à 6 chiffres pour désactiver"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              value={code}
+              onChange={(e) => setCode(onlyDigits(e.target.value))}
+              placeholder="000000"
+            />
+          </div>
+          <Button
+            variant="outline"
+            onClick={() => disable.mutate()}
+            disabled={code.length !== 6 || disable.isPending}
+          >
+            {disable.isPending ? '…' : 'Confirmer la désactivation'}
+          </Button>
+          <Button variant="ghost" onClick={cancel}>
+            Annuler
+          </Button>
+        </div>
+      )}
+
+      {error && <p className="mt-3 text-sm text-negative">{error}</p>}
+    </Card>
   );
 }
 

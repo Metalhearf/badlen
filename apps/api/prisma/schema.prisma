@@ -17,6 +17,10 @@ model User {
   username     String   @unique
   passwordHash String
   role         String   @default("user")
+  // TOTP two-factor auth. `totpSecret` holds the AES-256-GCM encrypted secret
+  // (JSON: ciphertext/iv/authTag), null when 2FA has never been set up.
+  totpSecret   String?
+  totpEnabled  Boolean  @default(false)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

@@ -22,6 +22,19 @@ export class LoginDto {
 
   @IsString()
   password!: string;
+
+  // Optional TOTP code, required only when the account has 2FA enabled.
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{6}$/, { message: 'code: 6 digits' })
+  code?: string;
+}
+
+// A standalone 6-digit TOTP code, used to enable/disable 2FA.
+export class TotpCodeDto {
+  @IsString()
+  @Matches(/^\d{6}$/, { message: 'code: 6 digits' })
+  code!: string;
 }
 
 export class UpdateProfileDto {

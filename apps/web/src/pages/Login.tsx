@@ -10,6 +10,15 @@ export function Login() {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Second step of login: hold the credentials while the user types their 2FA code.
+  const [pending, setPending] = useState<{ identifier: string; password: string } | null>(null);
+  const [code, setCode] = useState('');
+
+  function resetToStart() {
+    setPending(null);
+    setCode('');
+    setError(null);
+  }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -17,14 +26,24 @@ export function Login() {
     setBusy(true);
     const form = new FormData(e.currentTarget);
     try {
-      if (mode === 'login') {
-        await login(String(form.get('identifier')), String(form.get('password')));
-      } else {
+      if (mode === 'register') {
         await register(
           String(form.get('email')),
           String(form.get('username')),
           String(form.get('password')),
         );
+        navigate('/', { replace: true });
+        return;
+      }
+
+      const identifier = pending?.identifier ?? String(form.get('identifier'));
+      const password = pending?.password ?? String(form.get('password'));
+      const result = await login(identifier, password, pending ? code : undefined);
+      if (result.totpRequired) {
+        // Move to the code step. If we were already on it, the code was wrong.
+        setError(pending ? 'Code invalide, réessayez.' : null);
+        setPending({ identifier, password });
+        return;
       }
       navigate('/', { replace: true });
     } catch (err) {
@@ -60,16 +79,37 @@ export function Login() {
       <div className="grid place-items-center px-6 py-12">
         <div className="w-full max-w-sm animate-rise">
           <h2 className="font-display text-2xl tracking-tight">
-            {mode === 'login' ? 'Connexion' : 'Créer un compte'}
+            {pending
+              ? 'Vérification en deux étapes'
+              : mode === 'login'
+                ? 'Connexion'
+                : 'Créer un compte'}
           </h2>
           <p className="mb-8 mt-1 text-sm text-ink-soft">
-            {mode === 'login'
-              ? 'Accédez à votre patrimoine.'
-              : 'Un compte pour vous, vos données isolées.'}
+            {pending
+              ? 'Saisissez le code à 6 chiffres de votre application d’authentification.'
+              : mode === 'login'
+                ? 'Accédez à votre patrimoine.'
+                : 'Un compte pour vous, vos données isolées.'}
           </p>
 
           <form onSubmit={onSubmit} className="flex flex-col gap-4">
-            {mode === 'register' && (
+            {pending && (
+              <TextField
+                id="code"
+                name="code"
+                label="Code d'authentification"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="\d{6}"
+                maxLength={6}
+                required
+                autoFocus
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              />
+            )}
+            {!pending && mode === 'register' && (
               <>
                 <TextField
                   id="email"
@@ -82,7 +122,7 @@ export function Login() {
                 <TextField id="username" name="username" label="Nom d'utilisateur" required />
               </>
             )}
-            {mode === 'login' && (
+            {!pending && mode === 'login' && (
               <TextField
                 id="identifier"
                 name="identifier"
@@ -91,40 +131,54 @@ export function Login() {
                 autoComplete="username"
               />
             )}
-            <TextField
-              id="password"
-              name="password"
-              type="password"
-              label="Mot de passe"
-              required
-              minLength={10}
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-            />
+            {!pending && (
+              <TextField
+                id="password"
+                name="password"
+                type="password"
+                label="Mot de passe"
+                required
+                minLength={10}
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              />
+            )}
 
             {error && <p className="text-sm text-negative">{error}</p>}
 
             <Button type="submit" disabled={busy} className="mt-2 w-full">
-              {busy ? '…' : mode === 'login' ? 'Se connecter' : 'Créer le compte'}
+              {busy
+                ? '…'
+                : pending
+                  ? 'Vérifier'
+                  : mode === 'login'
+                    ? 'Se connecter'
+                    : 'Créer le compte'}
             </Button>
           </form>
 
-          <button
-            onClick={() => {
-              setMode((m) => (m === 'login' ? 'register' : 'login'));
-              setError(null);
-            }}
-            className="mt-6 text-sm text-ink-soft hover:text-ink"
-          >
-            {mode === 'login' ? (
-              <>
-                Pas encore de compte ? <span className="text-brand">Créer un compte</span>
-              </>
-            ) : (
-              <>
-                Déjà inscrit ? <span className="text-brand">Se connecter</span>
-              </>
-            )}
-          </button>
+          {pending ? (
+            <button onClick={resetToStart} className="mt-6 text-sm text-ink-soft hover:text-ink">
+              <span className="text-brand">Revenir à la connexion</span>
+            </button>
+          ) : (
+            <button
+              onClick={() => {
+                setMode((m) => (m === 'login' ? 'register' : 'login'));
+                setError(null);
+              }}
+              className="mt-6 text-sm text-ink-soft hover:text-ink"
+            >
+              {mode === 'login' ? (
+                <>
+                  Pas encore de compte ? <span className="text-brand">Créer un compte</span>
+                </>
+              ) : (
+                <>
+                  Déjà inscrit ? <span className="text-brand">Se connecter</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </div>
