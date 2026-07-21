@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentType } from 'react';
+import { Suspense, useEffect, useState, type ComponentType } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { clsx } from 'clsx';
 import { TOOLS } from './tools/registry';
@@ -335,7 +335,15 @@ export function AppLayout() {
         </header>
 
         <div className="mx-auto max-w-6xl px-6 py-8 max-md:px-4">
-          <Outlet />
+          <Suspense
+            fallback={
+              <div className="grid min-h-[50vh] place-items-center text-sm text-ink-faint">
+                <span className="animate-pulse">Chargement…</span>
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </div>
       </main>
     </div>

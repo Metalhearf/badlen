@@ -254,6 +254,7 @@ export function Transactions() {
                     <td className="py-2.5 pl-5">
                       <input
                         type="checkbox"
+                        aria-label={`Inclure la transaction ${r.item.label}`}
                         checked={r.include}
                         onChange={(e) =>
                           setRows((prev) =>

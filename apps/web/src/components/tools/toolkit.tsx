@@ -90,6 +90,7 @@ export function SplitSlider({
         min={0}
         max={100}
         value={value}
+        aria-label={label}
         onChange={(e) => onChange(Number(e.target.value))}
         className="w-full accent-[var(--brand)]"
       />

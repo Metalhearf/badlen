@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { TOOLS } from './components/tools/registry';
@@ -5,15 +6,22 @@ import { ThemeProvider } from './theme/ThemeProvider';
 import { AuthProvider } from './auth/AuthProvider';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AppLayout } from './components/AppLayout';
+// Login reste en import statique pour un premier rendu rapide de la connexion.
 import { Login } from './pages/Login';
-import { Dashboard } from './pages/Dashboard';
-import { Transactions } from './pages/Transactions';
-import { Reglages } from './pages/Reglages';
-import { Categories } from './pages/Categories';
-import { Budget } from './pages/Budget';
-import { Realisations } from './pages/Realisations';
-import { Patrimoine } from './pages/Patrimoine';
-import { Outils } from './pages/Outils';
+
+// Pages protégées chargées à la demande (code-splitting par route).
+const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })));
+const Transactions = lazy(() =>
+  import('./pages/Transactions').then((m) => ({ default: m.Transactions })),
+);
+const Reglages = lazy(() => import('./pages/Reglages').then((m) => ({ default: m.Reglages })));
+const Categories = lazy(() => import('./pages/Categories').then((m) => ({ default: m.Categories })));
+const Budget = lazy(() => import('./pages/Budget').then((m) => ({ default: m.Budget })));
+const Realisations = lazy(() =>
+  import('./pages/Realisations').then((m) => ({ default: m.Realisations })),
+);
+const Patrimoine = lazy(() => import('./pages/Patrimoine').then((m) => ({ default: m.Patrimoine })));
+const Outils = lazy(() => import('./pages/Outils').then((m) => ({ default: m.Outils })));
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },

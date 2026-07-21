@@ -39,6 +39,20 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        // Split large, stable dependencies into their own cacheable chunks so
+        // the initial bundle stays small and vendor code is not re-downloaded
+        // on every app deploy.
+        manualChunks: {
+          react: ['react', 'react-dom', 'react-router-dom'],
+          recharts: ['recharts'],
+          query: ['@tanstack/react-query'],
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
       // Consume the shared package's TS source directly for instant HMR.

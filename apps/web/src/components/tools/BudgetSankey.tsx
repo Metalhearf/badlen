@@ -173,12 +173,14 @@ function Row({ item, onChange, onDelete }: { item: Item; onChange: (i: Item) => 
     <div className="flex items-center gap-2 border-b border-line py-2 last:border-0">
       <input
         value={item.name}
+        aria-label="Nom du poste"
         onChange={(e) => onChange({ ...item, name: e.target.value })}
         className="flex-1 bg-transparent text-sm text-ink focus:outline-none"
       />
       <input
         type="number"
         value={item.amount}
+        aria-label={`Montant · ${item.name}`}
         onChange={(e) => onChange({ ...item, amount: Math.max(0, Number(e.target.value)) })}
         className="no-spinner tnum w-24 bg-transparent text-right text-sm text-ink focus:outline-none"
       />
@@ -222,6 +224,7 @@ function GroupEditor({ groups, setGroups }: { groups: Group[]; setGroups: (g: Gr
         <Card key={g.id} className="!p-4">
           <input
             value={g.name}
+            aria-label="Nom du groupe"
             onChange={(e) => patch(g.id, (x) => ({ ...x, name: e.target.value }))}
             className="mb-2 w-full bg-transparent font-display text-lg tracking-tight text-ink focus:outline-none"
           />
