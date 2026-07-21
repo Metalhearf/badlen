@@ -32,6 +32,26 @@ model User {
   snapshots      NetWorthSnapshot[]
   importBatches  ImportBatch[]
   mappingProfiles MappingProfile[]
+  apiKeys        ApiKey[]
+}
+
+// Scoped, revocable API keys for programmatic read-only access (the /v1 surface).
+// Only the SHA-256 hash of the opaque key is stored, like RefreshToken.tokenHash.
+// The raw key is shown once at creation and never persisted in plaintext.
+model ApiKey {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  keyHash    String    @unique // SHA-256 of the opaque key
+  prefix     String // first chars, shown in the UI to identify the key (e.g. "sk_a1b2c3")
+  scopes     String[] // e.g. ["accounts:read","transactions:read"]
+  expiresAt  DateTime?
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
 }
 
 model RefreshToken {

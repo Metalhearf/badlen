@@ -8,5 +8,6 @@ import { InsightsController } from './insights.controller';
   imports: [AccountsModule, CategoriesModule],
   controllers: [InsightsController],
   providers: [InsightsService],
+  exports: [InsightsService],
 })
 export class InsightsModule {}

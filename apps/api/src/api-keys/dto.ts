@@ -1,0 +1,31 @@
+import {
+  ArrayNotEmpty,
+  ArrayUnique,
+  IsArray,
+  IsIn,
+  IsISO8601,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
+import { API_KEY_SCOPES, type ApiKeyScope } from '@badlen/shared';
+
+export class CreateApiKeyDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  name!: string;
+
+  // Non-empty subset of the allowed read-only scopes. Anything outside the set is rejected.
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayUnique()
+  @IsIn(API_KEY_SCOPES as readonly string[], { each: true })
+  scopes!: ApiKeyScope[];
+
+  // Optional ISO date; the key becomes invalid past this instant.
+  @IsOptional()
+  @IsISO8601()
+  expiresAt?: string;
+}

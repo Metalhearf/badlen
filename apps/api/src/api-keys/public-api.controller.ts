@@ -1,0 +1,98 @@
+import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { CurrentUser, Public, type AuthUser } from '../auth/decorators';
+import { PrismaService } from '../prisma/prisma.service';
+import { ValuationService } from '../accounts/valuation.service';
+import { InsightsService } from '../insights/insights.service';
+import { TransactionsService } from '../transactions/transactions.service';
+import { ApiKeyGuard } from './api-key.guard';
+import { Scopes } from './scopes.decorator';
+
+/**
+ * Programmatic read-only surface, authenticated by a scoped API key.
+ *
+ * Each route is marked @Public() so the global JwtAuthGuard skips it entirely
+ * (no JWT cookie is ever consulted here), and then ApiKeyGuard is the only
+ * authenticator: it verifies the bearer key, checks the required @Scopes and
+ * sets req.user from the key's owner. A logged-in browser session cannot reach
+ * these routes without also presenting a valid bearer key.
+ *
+ * Full URL under the global "api" prefix: /api/v1/...
+ * These are static bearer credentials: serve over HTTPS in production. The app
+ * defaults to cleartext localhost (COOKIE_SECURE=false, WEB_ORIGIN localhost).
+ */
+@Public()
+@UseGuards(ApiKeyGuard)
+@Controller('v1')
+export class PublicApiController {
+  constructor(
+    private readonly valuation: ValuationService,
+    private readonly insights: InsightsService,
+    private readonly transactions: TransactionsService,
+    private readonly prisma: PrismaService,
+  ) {}
+
+  @Get('net-worth')
+  @Scopes('dashboard:read')
+  async netWorth(@CurrentUser() user: AuthUser) {
+    const v = await this.valuation.computeForUser(user.id);
+    return { netWorth: v.netWorth, allocation: v.allocation };
+  }
+
+  @Get('accounts')
+  @Scopes('accounts:read')
+  async accounts(@CurrentUser() user: AuthUser) {
+    const v = await this.valuation.computeForUser(user.id);
+    return { accounts: v.accounts };
+  }
+
+  @Get('insights')
+  @Scopes('insights:read')
+  insightsCards(@CurrentUser() user: AuthUser) {
+    return this.insights.build(user.id);
+  }
+
+  @Get('transactions')
+  @Scopes('transactions:read')
+  recentTransactions(
+    @CurrentUser() user: AuthUser,
+    @Query('accountId') accountId?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const parsed = limit ? Number.parseInt(limit, 10) : undefined;
+    const take = parsed && Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+    return this.transactions.list(user.id, accountId, take);
+  }
+
+  @Get('prices')
+  @Scopes('prices:read')
+  async prices(@CurrentUser() user: AuthUser) {
+    const rows = await this.prisma.priceHistory.findMany({
+      where: { asset: { userId: user.id }, currency: 'EUR' },
+      orderBy: { date: 'desc' },
+      select: {
+        price: true,
+        date: true,
+        currency: true,
+        asset: { select: { name: true, isin: true, ticker: true, kind: true } },
+      },
+    });
+    // Keep only the most recent point per asset.
+    const seen = new Set<string>();
+    const latest = [];
+    for (const r of rows) {
+      const id = `${r.asset.name}|${r.asset.isin ?? ''}|${r.asset.ticker ?? ''}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      latest.push({
+        name: r.asset.name,
+        isin: r.asset.isin,
+        ticker: r.asset.ticker,
+        kind: r.asset.kind,
+        price: r.price.toString(),
+        currency: r.currency,
+        date: r.date.toISOString().slice(0, 10),
+      });
+    }
+    return { prices: latest };
+  }
+}

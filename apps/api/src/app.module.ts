@@ -16,6 +16,7 @@ import { CategoriesModule } from './categories/categories.module';
 import { TransactionsModule } from './transactions/transactions.module';
 import { InsightsModule } from './insights/insights.module';
 import { DataIoModule } from './data-io/data-io.module';
+import { ApiKeysModule } from './api-keys/api-keys.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { DataIoModule } from './data-io/data-io.module';
     TransactionsModule,
     InsightsModule,
     DataIoModule,
+    ApiKeysModule,
   ],
   controllers: [HealthController],
   providers: [
