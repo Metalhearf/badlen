@@ -11,7 +11,9 @@ import {
   IconBudget,
   IconAward,
   IconLayers,
-  IconTool,
+  IconPositions,
+  IconTrend,
+  IconFlag,
   IconSettings,
   IconChevronLeft,
   IconCaretUp,
@@ -22,27 +24,48 @@ import {
   IconClose,
 } from './icons';
 
-interface NavItem {
+interface NavEntry {
   to: string;
   label: string;
   icon: ComponentType<{ width?: number; height?: number; className?: string }>;
   end?: boolean;
-  children?: { to: string; label: string }[];
-  separatorBefore?: boolean;
+}
+interface NavSection {
+  title: string;
+  items: NavEntry[];
 }
 
-const NAV: NavItem[] = [
-  { to: '/', label: 'Synthèse', icon: IconDashboard, end: true },
-  { to: '/patrimoine', label: 'Patrimoine', icon: IconLayers },
-  { to: '/transactions', label: 'Transactions', icon: IconList },
-  { to: '/categories', label: 'Catégories', icon: IconPie },
-  { to: '/budget', label: 'Budget', icon: IconBudget },
-  { to: '/realisations', label: 'Réalisations', icon: IconAward, separatorBefore: true },
+const SECTIONS: NavSection[] = [
   {
-    to: '/outils',
-    label: 'Outils',
-    icon: IconTool,
-    children: TOOLS.map((t) => ({ to: `/outils/${t.slug}`, label: t.label })),
+    title: 'État actuel',
+    items: [
+      { to: '/', label: 'Synthèse', icon: IconDashboard, end: true },
+      { to: '/patrimoine', label: 'Patrimoine', icon: IconLayers },
+      { to: '/positions', label: 'Positions', icon: IconPositions },
+    ],
+  },
+  {
+    title: 'Quotidien',
+    items: [
+      { to: '/transactions', label: 'Transactions', icon: IconList },
+      { to: '/categories', label: 'Catégories', icon: IconPie },
+      { to: '/budget', label: 'Budget', icon: IconBudget },
+    ],
+  },
+  {
+    title: 'Historique',
+    items: [
+      { to: '/evolution', label: 'Évolution', icon: IconTrend },
+      { to: '/realisations', label: 'Réalisations', icon: IconAward },
+    ],
+  },
+  {
+    title: 'Prévisions',
+    items: [{ to: '/projections', label: 'Projections', icon: IconFlag }],
+  },
+  {
+    title: 'Simulateurs',
+    items: TOOLS.map((t) => ({ to: `/outils/${t.slug}`, label: t.label, icon: t.icon })),
   },
 ];
 
@@ -58,22 +81,27 @@ function NavList({
   collapsed?: boolean;
   onNavigate?: () => void;
 }) {
-  const location = useLocation();
   return (
-    <nav className={clsx('flex flex-1 flex-col gap-0.5', collapsed && 'mt-8')}>
-      {NAV.map(({ to, label, icon: Icon, end, children, separatorBefore }) => {
-        const sectionActive = location.pathname === to || location.pathname.startsWith(`${to}/`);
-        return (
-          <div key={to}>
-            {separatorBefore && <div className="my-2 border-t border-line" />}
+    <nav className={clsx('flex min-h-0 flex-1 flex-col overflow-y-auto', collapsed ? 'mt-6 gap-2' : 'gap-4')}>
+      {SECTIONS.map((section) => (
+        <div key={section.title} className="flex flex-col gap-0.5">
+          {collapsed ? (
+            <div className="mx-auto my-1 h-px w-6 bg-line" />
+          ) : (
+            <span className="px-3 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-faint">
+              {section.title}
+            </span>
+          )}
+          {section.items.map(({ to, label, icon: Icon, end }) => (
             <NavLink
+              key={to}
               to={to}
               end={end}
               onClick={onNavigate}
               title={collapsed ? label : undefined}
               className={({ isActive }) =>
                 clsx(
-                  'flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2.5 text-sm transition-colors',
+                  'flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors',
                   collapsed && 'justify-center px-0',
                   isActive
                     ? 'bg-brand-soft font-medium text-brand'
@@ -83,38 +111,10 @@ function NavList({
             >
               <Icon />
               {!collapsed && <span className="flex-1">{label}</span>}
-              {!collapsed && children && (
-                <IconChevronLeft
-                  width={14}
-                  height={14}
-                  className={clsx('transition-transform', sectionActive ? '-rotate-90' : '')}
-                />
-              )}
             </NavLink>
-            {!collapsed && children && sectionActive && (
-              <div className="mt-0.5 mb-1 ml-5 flex flex-col gap-0.5 border-l border-line pl-3">
-                {children.map((c) => (
-                  <NavLink
-                    key={c.to}
-                    to={c.to}
-                    onClick={onNavigate}
-                    className={({ isActive }) =>
-                      clsx(
-                        'rounded-[var(--radius-sm)] px-3 py-1.5 text-sm transition-colors',
-                        isActive
-                          ? 'font-medium text-brand'
-                          : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
-                      )
-                    }
-                  >
-                    {c.label}
-                  </NavLink>
-                ))}
-              </div>
-            )}
-          </div>
-        );
-      })}
+          ))}
+        </div>
+      ))}
     </nav>
   );
 }

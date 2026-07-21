@@ -22,6 +22,11 @@ const Realisations = lazy(() =>
 );
 const Patrimoine = lazy(() => import('./pages/Patrimoine').then((m) => ({ default: m.Patrimoine })));
 const Outils = lazy(() => import('./pages/Outils').then((m) => ({ default: m.Outils })));
+const Positions = lazy(() => import('./pages/Positions').then((m) => ({ default: m.Positions })));
+const Evolution = lazy(() => import('./pages/Evolution').then((m) => ({ default: m.Evolution })));
+const Projections = lazy(() =>
+  import('./pages/Projections').then((m) => ({ default: m.Projections })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
@@ -40,10 +45,13 @@ export function App() {
                   <Route index element={<Dashboard />} />
                   <Route path="patrimoine" element={<Patrimoine />} />
                   <Route path="comptes" element={<Navigate to="/patrimoine" replace />} />
+                  <Route path="positions" element={<Positions />} />
                   <Route path="transactions" element={<Transactions />} />
                   <Route path="categories" element={<Categories />} />
                   <Route path="budget" element={<Budget />} />
+                  <Route path="evolution" element={<Evolution />} />
                   <Route path="realisations" element={<Realisations />} />
+                  <Route path="projections" element={<Projections />} />
                   <Route path="outils" element={<Navigate to={`/outils/${TOOLS[0]!.slug}`} replace />} />
                   <Route path="outils/:slug" element={<Outils />} />
                   <Route path="reglages" element={<Reglages />} />

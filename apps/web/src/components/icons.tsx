@@ -25,6 +25,16 @@ import {
   PiggyBank,
   Menu,
   X,
+  CandlestickChart,
+  TrendingUp,
+  TrendingDown,
+  Flag,
+  Target,
+  Percent,
+  LineChart,
+  Home,
+  Calculator,
+  Timer,
   type LucideProps,
 } from 'lucide-react';
 
@@ -65,3 +75,13 @@ export const IconLogout = make(LogOut);
 export const IconBudget = make(PiggyBank);
 export const IconMenu = make(Menu);
 export const IconClose = make(X);
+export const IconPositions = make(CandlestickChart);
+export const IconTrend = make(TrendingUp);
+export const IconTrendDown = make(TrendingDown);
+export const IconFlag = make(Flag);
+export const IconTarget = make(Target);
+export const IconPercent = make(Percent);
+export const IconLineChart = make(LineChart);
+export const IconHome = make(Home);
+export const IconCalculator = make(Calculator);
+export const IconTimer = make(Timer);
