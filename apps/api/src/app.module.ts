@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { validateEnv } from './config/configuration';
 import { PrismaModule } from './prisma/prisma.module';
@@ -18,10 +19,18 @@ import { InsightsModule } from './insights/insights.module';
 import { DataIoModule } from './data-io/data-io.module';
 import { ApiKeysModule } from './api-keys/api-keys.module';
 
+// Generous global rate limit for self-hosting: 300 requests per minute per IP.
+const THROTTLE_TTL_MS = 60000;
+const THROTTLE_LIMIT = 300;
+
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
     ScheduleModule.forRoot(),
+    // Global rate limit per IP. Intentionally generous for self-hosting;
+    // tighten if exposed publicly. A stricter per-route limit on login
+    // (@Throttle) could be added later.
+    ThrottlerModule.forRoot([{ ttl: THROTTLE_TTL_MS, limit: THROTTLE_LIMIT }]),
     PrismaModule,
     CryptoModule,
     AuthModule,
@@ -37,6 +46,8 @@ import { ApiKeysModule } from './api-keys/api-keys.module';
   ],
   controllers: [HealthController],
   providers: [
+    // Rate limit runs first, then auth. Both compose as global guards.
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
     // Auth required by default; opt out per-route with @Public().
     { provide: APP_GUARD, useClass: JwtAuthGuard },
   ],
