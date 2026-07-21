@@ -1,5 +1,5 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import { computeWindowChange, TIME_WINDOWS, type TimeWindow } from '@badlen/shared';
+import { computeWindowChange, windowStart, TIME_WINDOWS, type TimeWindow } from '@badlen/shared';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from './valuation.service';
@@ -30,18 +30,24 @@ export class DashboardController {
       gross: s.gross.toString(),
     }));
 
+    // Change is computed on the full series (baseline = last point at/before the window start).
     const change = computeWindowChange(
       series.map((s) => ({ date: s.date, value: s.net })),
       window,
       new Date(),
     );
 
+    // The chart shows only the selected window.
+    const start = windowStart(new Date(), window);
+    const startStr = start ? start.toISOString().slice(0, 10) : null;
+    const visibleSeries = startStr ? series.filter((s) => s.date >= startStr) : series;
+
     return {
       window,
       netWorth: valuation.netWorth,
       allocation: valuation.allocation,
       accounts: valuation.accounts,
-      series,
+      series: visibleSeries,
       change,
     };
   }
