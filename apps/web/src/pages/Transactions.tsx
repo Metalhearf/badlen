@@ -24,6 +24,18 @@ interface PreviewResult {
   duplicates: number;
   items: PreviewItem[];
 }
+interface Category {
+  id: string;
+  name: string;
+}
+interface TxRow {
+  id: string;
+  date: string;
+  amount: string;
+  label: string;
+  accountName: string;
+  categoryId: string | null;
+}
 
 export function Transactions() {
   const qc = useQueryClient();
@@ -55,6 +67,24 @@ export function Transactions() {
       setCommitted(res);
       setRows([]);
       void qc.invalidateQueries({ queryKey: ['dashboard'] });
+      void qc.invalidateQueries({ queryKey: ['transactions'] });
+    },
+  });
+
+  const { data: categories } = useQuery({
+    queryKey: ['categories'],
+    queryFn: () => api.get<Category[]>('/categories'),
+  });
+  const { data: txs } = useQuery({
+    queryKey: ['transactions'],
+    queryFn: () => api.get<TxRow[]>('/transactions'),
+  });
+  const setCategory = useMutation({
+    mutationFn: ({ id, categoryId }: { id: string; categoryId: string | null }) =>
+      api.patch(`/transactions/${id}`, { categoryId }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['transactions'] });
+      void qc.invalidateQueries({ queryKey: ['categories', 'summary'] });
     },
   });
 
@@ -197,6 +227,49 @@ export function Transactions() {
             >
               {commit.isPending ? 'Import…' : `Importer ${selectedCount}`}
             </Button>
+          </div>
+        </Card>
+      )}
+
+      {txs && txs.length > 0 && (
+        <Card className="animate-rise overflow-hidden !p-0">
+          <div className="flex items-center justify-between border-b border-line px-5 py-4">
+            <h3 className="font-display text-lg tracking-tight">Opérations</h3>
+            <span className="text-xs text-ink-faint">{txs.length}</span>
+          </div>
+          <div className="max-h-[32rem] overflow-auto">
+            <table className="w-full text-sm">
+              <tbody>
+                {txs.map((t) => (
+                  <tr key={t.id} className="border-b border-line last:border-0 hover:bg-surface-2">
+                    <td className="py-2.5 pl-5 tnum text-ink-faint">{t.date}</td>
+                    <td className="py-2.5">
+                      {t.label}
+                      <span className="ml-2 text-xs text-ink-faint">{t.accountName}</span>
+                    </td>
+                    <td className="py-2.5">
+                      <select
+                        value={t.categoryId ?? ''}
+                        onChange={(e) =>
+                          setCategory.mutate({ id: t.id, categoryId: e.target.value || null })
+                        }
+                        className="rounded-[var(--radius-sm)] border border-line bg-surface px-2 py-1 text-xs text-ink-soft"
+                      >
+                        <option value="">Non catégorisé</option>
+                        {(categories ?? []).map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className={`py-2.5 pr-5 text-right tnum ${signClass(Number(t.amount))}`}>
+                      {formatEur(t.amount)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </Card>
       )}

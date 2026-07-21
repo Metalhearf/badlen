@@ -9,7 +9,7 @@ import { Dashboard } from './pages/Dashboard';
 import { Comptes } from './pages/Comptes';
 import { Transactions } from './pages/Transactions';
 import { Reglages } from './pages/Reglages';
-import { PagePlaceholder } from './pages/Placeholder';
+import { Categories } from './pages/Categories';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
@@ -28,15 +28,7 @@ export function App() {
                   <Route index element={<Dashboard />} />
                   <Route path="comptes" element={<Comptes />} />
                   <Route path="transactions" element={<Transactions />} />
-                  <Route
-                    path="categories"
-                    element={
-                      <PagePlaceholder
-                        title="Catégories"
-                        description="Visualisez la répartition de vos dépenses par catégorie sur la période de votre choix."
-                      />
-                    }
-                  />
+                  <Route path="categories" element={<Categories />} />
                   <Route path="reglages" element={<Reglages />} />
                 </Route>
               </Route>
