@@ -11,6 +11,7 @@ import { Transactions } from './pages/Transactions';
 import { Reglages } from './pages/Reglages';
 import { Categories } from './pages/Categories';
 import { Realisations } from './pages/Realisations';
+import { Patrimoine } from './pages/Patrimoine';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
@@ -27,6 +28,7 @@ export function App() {
               <Route element={<ProtectedRoute />}>
                 <Route element={<AppLayout />}>
                   <Route index element={<Dashboard />} />
+                  <Route path="patrimoine" element={<Patrimoine />} />
                   <Route path="comptes" element={<Comptes />} />
                   <Route path="transactions" element={<Transactions />} />
                   <Route path="categories" element={<Categories />} />

@@ -18,6 +18,30 @@ export const ASSET_CLASS_COLOR: Record<AssetClass, string> = {
   other: 'var(--c-other)',
 };
 
+// Colour per account category (used by the "Par type d'actif" grouping).
+export const CATEGORY_COLOR: Record<string, string> = {
+  investissement: 'var(--c-equities)',
+  courant: 'var(--c-cash)',
+  livret: '#5c7a8a',
+  crypto: 'var(--c-crypto)',
+  crowdlending: 'var(--c-real-estate)',
+  autre: 'var(--c-other)',
+};
+
+// Rotating palette for per-asset segments (many items, distinct shades).
+export const PALETTE = [
+  'var(--c-equities)',
+  'var(--c-cash)',
+  '#5c7a8a',
+  'var(--c-crypto)',
+  'var(--c-real-estate)',
+  'var(--c-bonds)',
+  '#8a6f5c',
+  '#6f8a5c',
+  '#8a5c6f',
+  'var(--c-other)',
+];
+
 export const ACCOUNT_TYPE_LABEL: Record<string, string> = {
   checking: 'Compte courant',
   savings: 'Livret',

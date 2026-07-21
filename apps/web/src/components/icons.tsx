@@ -46,12 +46,27 @@ export const IconAward = (p: SVGProps<SVGSVGElement>) => (
     <path d="M8.2 13.9 7 22l5-3 5 3-1.2-8.1" />
   </svg>
 );
+export const IconLayers = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}>
+    <path d="M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+  </svg>
+);
+export const IconChevronLeft = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}>
+    <path d="M15 18l-6-6 6-6" />
+  </svg>
+);
 export const IconGrid = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base} {...p}>
     <rect x="3" y="3" width="8" height="11" rx="1" />
     <rect x="13" y="3" width="8" height="7" rx="1" />
     <rect x="3" y="16" width="8" height="5" rx="1" />
     <rect x="13" y="12" width="8" height="9" rx="1" />
+  </svg>
+);
+export const IconCaretUp = (p: SVGProps<SVGSVGElement>) => (
+  <svg width={12} height={12} viewBox="0 0 24 24" fill="currentColor" {...p}>
+    <path d="M12 7l7 10H5z" />
   </svg>
 );
 export const IconSun = (p: SVGProps<SVGSVGElement>) => (

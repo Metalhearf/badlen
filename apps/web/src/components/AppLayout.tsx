@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { clsx } from 'clsx';
 import { useAuth } from '../auth/AuthProvider';
@@ -8,13 +9,16 @@ import {
   IconList,
   IconPie,
   IconAward,
+  IconLayers,
   IconSettings,
+  IconChevronLeft,
   IconSun,
   IconMoon,
 } from './icons';
 
 const NAV = [
   { to: '/', label: 'Tableau de bord', icon: IconDashboard, end: true },
+  { to: '/patrimoine', label: 'Patrimoine', icon: IconLayers, end: false },
   { to: '/comptes', label: 'Comptes', icon: IconWallet, end: false },
   { to: '/transactions', label: 'Transactions', icon: IconList, end: false },
   { to: '/categories', label: 'Catégories', icon: IconPie, end: false },
@@ -25,25 +29,57 @@ const NAV = [
 export function AppLayout() {
   const { user, logout } = useAuth();
   const { theme, toggle } = useTheme();
+  const [collapsed, setCollapsed] = useState(
+    () => localStorage.getItem('badlen-sidebar') === 'collapsed',
+  );
+  useEffect(() => {
+    localStorage.setItem('badlen-sidebar', collapsed ? 'collapsed' : 'expanded');
+  }, [collapsed]);
 
   return (
-    <div className="grid min-h-screen grid-cols-[260px_1fr] max-md:grid-cols-1">
-      <aside className="sticky top-0 hidden h-screen flex-col border-r border-line bg-surface px-4 py-6 md:flex">
-        <div className="flex items-baseline gap-2 px-2">
-          <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
-          <span className="h-1.5 w-1.5 rounded-full bg-brand" />
-        </div>
-        <p className="mb-8 px-2 text-xs text-ink-faint">Patrimoine</p>
+    <div className="flex min-h-screen">
+      <aside
+        className={clsx(
+          'group sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-surface py-6 transition-[width] duration-200 md:flex',
+          collapsed ? 'w-[72px] px-2' : 'w-[248px] px-4',
+        )}
+      >
+        {/* Collapse toggle — hidden until the sidebar is hovered */}
+        <button
+          onClick={() => setCollapsed((c) => !c)}
+          aria-label={collapsed ? 'Déplier le menu' : 'Replier le menu'}
+          className="absolute -right-3 top-8 z-10 grid h-6 w-6 place-items-center rounded-full border border-line-strong bg-surface text-ink-soft opacity-0 transition-opacity hover:text-ink group-hover:opacity-100"
+        >
+          <IconChevronLeft
+            width={14}
+            height={14}
+            className={clsx('transition-transform', collapsed && 'rotate-180')}
+          />
+        </button>
 
-        <nav className="flex flex-1 flex-col gap-0.5">
+        <div className={clsx('flex items-baseline gap-2 px-2', collapsed && 'justify-center px-0')}>
+          {collapsed ? (
+            <span className="font-display text-2xl font-semibold text-brand">S</span>
+          ) : (
+            <>
+              <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
+              <span className="h-1.5 w-1.5 rounded-full bg-brand" />
+            </>
+          )}
+        </div>
+        {!collapsed && <p className="mb-8 px-2 text-xs text-ink-faint">Patrimoine</p>}
+
+        <nav className={clsx('flex flex-1 flex-col gap-0.5', collapsed && 'mt-8')}>
           {NAV.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
+              title={collapsed ? label : undefined}
               className={({ isActive }) =>
                 clsx(
                   'flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2.5 text-sm transition-colors',
+                  collapsed && 'justify-center px-0',
                   isActive
                     ? 'bg-brand-soft font-medium text-brand'
                     : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
@@ -51,18 +87,25 @@ export function AppLayout() {
               }
             >
               <Icon />
-              {label}
+              {!collapsed && label}
             </NavLink>
           ))}
         </nav>
 
-        <div className="mt-4 flex items-center justify-between border-t border-line pt-4">
-          <div className="min-w-0 px-2">
-            <p className="truncate text-sm font-medium">{user?.username}</p>
-            <button onClick={logout} className="text-xs text-ink-faint hover:text-negative">
-              Se déconnecter
-            </button>
-          </div>
+        <div
+          className={clsx(
+            'mt-4 flex items-center border-t border-line pt-4',
+            collapsed ? 'justify-center' : 'justify-between',
+          )}
+        >
+          {!collapsed && (
+            <div className="min-w-0 px-2">
+              <p className="truncate text-sm font-medium">{user?.username}</p>
+              <button onClick={logout} className="text-xs text-ink-faint hover:text-negative">
+                Se déconnecter
+              </button>
+            </div>
+          )}
           <button
             onClick={toggle}
             aria-label="Changer de thème"
@@ -73,7 +116,7 @@ export function AppLayout() {
         </div>
       </aside>
 
-      <main className="bg-grain min-w-0">
+      <main className="bg-grain min-w-0 flex-1">
         <div className="mx-auto max-w-6xl px-6 py-8 max-md:px-4">
           <Outlet />
         </div>
