@@ -15,6 +15,12 @@ import {
   Trash2,
   Download,
   Plus,
+  RefreshCw,
+  Archive,
+  ArchiveRestore,
+  ArrowUp,
+  ArrowDown,
+  Pencil,
   type LucideProps,
 } from 'lucide-react';
 
@@ -45,3 +51,9 @@ export const IconTrash = make(Trash2);
 export const IconDownload = make(Download);
 export const IconPlus = make(Plus);
 export const IconCaretUp = make(ChevronUp);
+export const IconRefresh = make(RefreshCw);
+export const IconArchive = make(Archive);
+export const IconArchiveRestore = make(ArchiveRestore);
+export const IconArrowUp = make(ArrowUp);
+export const IconArrowDown = make(ArrowDown);
+export const IconEdit = make(Pencil);

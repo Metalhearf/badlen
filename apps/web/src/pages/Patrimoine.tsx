@@ -48,6 +48,7 @@ interface DashboardData {
 export function Patrimoine() {
   const [window, setWindow] = useState<TimeWindow>(readDefaultWindow);
   const [mode, setMode] = useState<'net' | 'gross'>('net');
+  const [showArchived, setShowArchived] = useState(false);
   const { data, isLoading } = useQuery({
     queryKey: ['dashboard', window, 'all'],
     queryFn: () => api.get<DashboardData>(`/dashboard?window=${window}&category=all`),
@@ -57,10 +58,15 @@ export function Patrimoine() {
     () => (data ? data.accounts.reduce((s, a) => s + Number(a.valueEur), 0) : 0),
     [data],
   );
+  const archivedCount = useMemo(
+    () => (data ? data.accounts.filter((a) => a.archived).length : 0),
+    [data],
+  );
   const groups = useMemo(() => {
     if (!data) return [];
+    const visible = showArchived ? data.accounts : data.accounts.filter((a) => !a.archived);
     const by = new Map<string, Account[]>();
-    for (const a of data.accounts) {
+    for (const a of visible) {
       const cat = ACCOUNT_CATEGORY[a.type as AccountType] ?? 'autre';
       (by.get(cat) ?? by.set(cat, []).get(cat)!).push(a);
     }
@@ -69,7 +75,7 @@ export function Patrimoine() {
       const subtotal = accts.reduce((s, a) => s + Number(a.valueEur), 0);
       return { cat, accts, subtotal };
     });
-  }, [data]);
+  }, [data, showArchived]);
 
   if (isLoading || !data) return <p className="text-sm text-ink-faint">Chargement…</p>;
 
@@ -163,7 +169,17 @@ export function Patrimoine() {
         <Card className="animate-rise overflow-hidden !p-0">
           <div className="flex items-center justify-between border-b border-line px-5 py-4">
             <h3 className="font-display text-lg tracking-tight">Décomposition</h3>
-            <span className="tnum text-sm font-medium">{formatEur(total)}</span>
+            <div className="flex items-center gap-3">
+              {archivedCount > 0 && (
+                <button
+                  onClick={() => setShowArchived((v) => !v)}
+                  className="text-xs text-ink-faint hover:text-ink"
+                >
+                  {showArchived ? 'Masquer' : 'Afficher'} les archivés ({archivedCount})
+                </button>
+              )}
+              <span className="tnum text-sm font-medium">{formatEur(total)}</span>
+            </div>
           </div>
           <table className="w-full text-sm">
             <thead>

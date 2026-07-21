@@ -1,10 +1,19 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AssetClass } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
 import { Button, Card, TextField } from '../components/ui';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { ACCOUNT_TYPE_LABEL, ASSET_CLASS_COLOR } from '../lib/assetClasses';
+import {
+  IconRefresh,
+  IconArchive,
+  IconArchiveRestore,
+  IconTrash,
+  IconEdit,
+  IconArrowUp,
+  IconArrowDown,
+} from '../components/icons';
 
 interface AccountRow {
   id: string;
@@ -13,11 +22,14 @@ interface AccountRow {
   institution: string | null;
   assetClass: AssetClass;
   valueEur: string;
+  gainAbs: string | null;
   gainPct: number | null;
   archived: boolean;
 }
 
 const MANUAL_TYPES = ['checking', 'savings', 'cto', 'pea', 'av', 'crowdlending', 'other'];
+
+type SortKey = 'name' | 'institution' | 'valueEur' | 'gainPct';
 
 export function Comptes() {
   const qc = useQueryClient();
@@ -31,13 +43,23 @@ export function Comptes() {
     queryFn: () => api.get<AccountRow[]>('/accounts'),
   });
 
+  const [sort, setSort] = useState<{ key: SortKey; dir: 'asc' | 'desc' }>({
+    key: 'valueEur',
+    dir: 'desc',
+  });
+  const [toDelete, setToDelete] = useState<AccountRow | null>(null);
+  const [toEdit, setToEdit] = useState<AccountRow | null>(null);
+
   const syncMut = useMutation({
     mutationFn: (id: string) => api.post(`/accounts/${id}/sync`),
     onSuccess: invalidate,
   });
   const deleteMut = useMutation({
     mutationFn: (id: string) => api.del(`/accounts/${id}`),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      setToDelete(null);
+      invalidate();
+    },
   });
   const archiveMut = useMutation({
     mutationFn: ({ id, archived }: { id: string; archived: boolean }) =>
@@ -46,6 +68,26 @@ export function Comptes() {
   });
 
   const total = (accounts ?? []).reduce((s, a) => s + Number(a.valueEur), 0);
+
+  const sorted = useMemo(() => {
+    const rows = [...(accounts ?? [])];
+    const dir = sort.dir === 'asc' ? 1 : -1;
+    rows.sort((a, b) => {
+      let cmp = 0;
+      if (sort.key === 'name') cmp = a.name.localeCompare(b.name);
+      else if (sort.key === 'institution')
+        cmp = (a.institution ?? '').localeCompare(b.institution ?? '');
+      else if (sort.key === 'valueEur') cmp = Number(a.valueEur) - Number(b.valueEur);
+      else cmp = (a.gainPct ?? -Infinity) - (b.gainPct ?? -Infinity);
+      return cmp * dir;
+    });
+    return rows;
+  }, [accounts, sort]);
+
+  const toggleSort = (key: SortKey) =>
+    setSort((s) =>
+      s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'desc' },
+    );
 
   return (
     <div className="flex flex-col gap-6">
@@ -64,7 +106,10 @@ export function Comptes() {
 
       <Card className="animate-rise overflow-hidden !p-0">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <h3 className="font-display text-lg tracking-tight">Vos comptes</h3>
+          <div>
+            <h3 className="font-display text-lg tracking-tight">Vos comptes</h3>
+            <p className="text-xs text-ink-faint">Performance calculée depuis l'acquisition.</p>
+          </div>
           <span className="tnum text-sm font-medium">{formatEur(total)}</span>
         </div>
         {isLoading ? (
@@ -73,8 +118,17 @@ export function Comptes() {
           <p className="px-5 py-6 text-sm text-ink-faint">Aucun compte. Ajoutez-en un ci-dessus.</p>
         ) : (
           <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
+                <SortHeader label="Compte" col="name" sort={sort} onClick={toggleSort} className="pl-5 text-left" />
+                <SortHeader label="Établissement" col="institution" sort={sort} onClick={toggleSort} className="text-left" />
+                <SortHeader label="Valeur" col="valueEur" sort={sort} onClick={toggleSort} className="text-right" />
+                <SortHeader label="+/- value" col="gainPct" sort={sort} onClick={toggleSort} className="text-right" />
+                <th className="py-2.5 pr-5 pl-4 text-right font-medium">Actions</th>
+              </tr>
+            </thead>
             <tbody>
-              {accounts!.map((a) => (
+              {sorted.map((a) => (
                 <tr
                   key={a.id}
                   className={`border-b border-line last:border-0 hover:bg-surface-2 ${a.archived ? 'opacity-55' : ''}`}
@@ -97,35 +151,44 @@ export function Comptes() {
                   <td className="py-3 text-ink-faint">{a.institution ?? '—'}</td>
                   <td className="py-3 text-right tnum font-medium">{formatEur(a.valueEur)}</td>
                   <td
-                    className={`w-16 py-3 text-right tnum ${a.gainPct !== null ? signClass(a.gainPct) : 'text-ink-faint'}`}
+                    className={`py-3 text-right tnum ${a.gainPct !== null ? signClass(a.gainPct) : 'text-ink-faint'}`}
                   >
-                    {a.gainPct !== null ? formatPct(a.gainPct) : '—'}
+                    {a.gainAbs !== null && a.gainPct !== null ? (
+                      <div className="leading-tight">
+                        <div>
+                          {Number(a.gainAbs) >= 0 ? '+' : ''}
+                          {formatEur(a.gainAbs)}
+                        </div>
+                        <div className="text-xs opacity-80">{formatPct(a.gainPct)}</div>
+                      </div>
+                    ) : (
+                      '—'
+                    )}
                   </td>
                   <td className="py-3 pr-5 pl-4 text-right">
-                    <div className="flex justify-end gap-1">
+                    <div className="flex justify-end gap-0.5">
                       {a.type === 'crypto_wallet' && (
-                        <button
-                          onClick={() => syncMut.mutate(a.id)}
-                          disabled={syncMut.isPending}
-                          className="rounded px-2 py-1 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink"
-                        >
-                          Sync
-                        </button>
+                        <IconBtn label="Synchroniser" onClick={() => syncMut.mutate(a.id)} disabled={syncMut.isPending}>
+                          <IconRefresh width={16} height={16} />
+                        </IconBtn>
                       )}
-                      <button
+                      <IconBtn label="Modifier" onClick={() => setToEdit(a)}>
+                        <IconEdit width={16} height={16} />
+                      </IconBtn>
+                      <IconBtn
+                        label={a.archived ? 'Réactiver' : 'Archiver'}
                         onClick={() => archiveMut.mutate({ id: a.id, archived: !a.archived })}
                         disabled={archiveMut.isPending}
-                        className="rounded px-2 py-1 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink"
                       >
-                        {a.archived ? 'Réactiver' : 'Archiver'}
-                      </button>
-                      <button
-                        onClick={() => deleteMut.mutate(a.id)}
-                        disabled={deleteMut.isPending}
-                        className="rounded px-2 py-1 text-xs text-ink-faint hover:bg-surface-2 hover:text-negative"
-                      >
-                        Suppr.
-                      </button>
+                        {a.archived ? (
+                          <IconArchiveRestore width={16} height={16} />
+                        ) : (
+                          <IconArchive width={16} height={16} />
+                        )}
+                      </IconBtn>
+                      <IconBtn label="Supprimer" danger onClick={() => setToDelete(a)}>
+                        <IconTrash width={16} height={16} />
+                      </IconBtn>
                     </div>
                   </td>
                 </tr>
@@ -134,6 +197,182 @@ export function Comptes() {
           </table>
         )}
       </Card>
+
+      {toEdit && (
+        <EditDialog account={toEdit} onClose={() => setToEdit(null)} onSaved={invalidate} />
+      )}
+
+      {toDelete && (
+        <ConfirmDialog
+          title="Supprimer ce compte ?"
+          body={
+            <>
+              <b className="text-ink">{toDelete.name}</b> et toutes ses données (positions, soldes,
+              transactions) seront définitivement supprimés. Cette action est irréversible.
+            </>
+          }
+          confirmLabel={deleteMut.isPending ? 'Suppression…' : 'Supprimer'}
+          onCancel={() => setToDelete(null)}
+          onConfirm={() => deleteMut.mutate(toDelete.id)}
+          pending={deleteMut.isPending}
+        />
+      )}
+    </div>
+  );
+}
+
+function SortHeader({
+  label,
+  col,
+  sort,
+  onClick,
+  className,
+}: {
+  label: string;
+  col: SortKey;
+  sort: { key: SortKey; dir: 'asc' | 'desc' };
+  onClick: (k: SortKey) => void;
+  className?: string;
+}) {
+  const active = sort.key === col;
+  return (
+    <th className={`py-2.5 font-medium ${className ?? ''}`}>
+      <button
+        onClick={() => onClick(col)}
+        className={`inline-flex items-center gap-1 hover:text-ink ${active ? 'text-ink' : ''}`}
+      >
+        {label}
+        {active &&
+          (sort.dir === 'asc' ? (
+            <IconArrowUp width={12} height={12} />
+          ) : (
+            <IconArrowDown width={12} height={12} />
+          ))}
+      </button>
+    </th>
+  );
+}
+
+function IconBtn({
+  label,
+  onClick,
+  disabled,
+  danger,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  danger?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className={`rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 disabled:opacity-40 ${
+        danger ? 'hover:text-negative' : 'hover:text-ink'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function EditDialog({
+  account,
+  onClose,
+  onSaved,
+}: {
+  account: AccountRow;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [name, setName] = useState(account.name);
+  const [institution, setInstitution] = useState(account.institution ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const mut = useMutation({
+    mutationFn: () =>
+      api.patch(`/accounts/${account.id}`, { name, institution: institution || undefined }),
+    onSuccess: () => {
+      onSaved();
+      onClose();
+    },
+    onError: (e) => setError(e instanceof ApiError ? e.message : 'Échec'),
+  });
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
+      <div
+        className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 className="mb-4 font-display text-lg tracking-tight">Modifier le compte</h3>
+        <div className="flex flex-col gap-3">
+          <TextField id="edit-name" label="Nom" value={name} onChange={(e) => setName(e.target.value)} />
+          <TextField
+            id="edit-inst"
+            label="Établissement"
+            value={institution}
+            onChange={(e) => setInstitution(e.target.value)}
+            placeholder="Boursorama"
+          />
+        </div>
+        {error && <p className="mt-3 text-sm text-negative">{error}</p>}
+        <div className="mt-5 flex justify-end gap-3">
+          <Button variant="outline" onClick={onClose} disabled={mut.isPending}>
+            Annuler
+          </Button>
+          <Button onClick={() => mut.mutate()} disabled={!name.trim() || mut.isPending}>
+            {mut.isPending ? '…' : 'Enregistrer'}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ConfirmDialog({
+  title,
+  body,
+  confirmLabel,
+  onCancel,
+  onConfirm,
+  pending,
+}: {
+  title: string;
+  body: ReactNode;
+  confirmLabel: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+  pending?: boolean;
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4"
+      onClick={onCancel}
+    >
+      <div
+        className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 className="font-display text-lg tracking-tight">{title}</h3>
+        <p className="mt-2 text-sm text-ink-soft">{body}</p>
+        <div className="mt-5 flex justify-end gap-3">
+          <Button variant="outline" onClick={onCancel} disabled={pending}>
+            Annuler
+          </Button>
+          <button
+            onClick={onConfirm}
+            disabled={pending}
+            className="inline-flex items-center justify-center rounded-[var(--radius-sm)] bg-negative px-4 py-2.5 text-sm font-medium text-paper hover:brightness-110 disabled:opacity-50"
+          >
+            {confirmLabel}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

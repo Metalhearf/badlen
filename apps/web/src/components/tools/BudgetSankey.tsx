@@ -138,7 +138,7 @@ export function BudgetSankey() {
               data={sankey}
               nodePadding={26}
               nodeWidth={12}
-              iterations={0}
+              sort={false}
               linkCurvature={0.5}
               margin={{ top: 10, right: 140, bottom: 10, left: 90 }}
               node={<SankeyNode />}
