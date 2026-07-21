@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatEur } from '../../lib/format';
+import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
 
 interface Point {
@@ -26,10 +27,10 @@ function project(initial: number, monthly: number, years: number, ratePct: numbe
 }
 
 export function CompoundInterest() {
-  const [initial, setInitial] = useState(10000);
-  const [monthly, setMonthly] = useState(100);
-  const [years, setYears] = useState(20);
-  const [rate, setRate] = useState(5);
+  const [initial, setInitial] = usePersistentState('badlen:outils:ci:initial', 10000);
+  const [monthly, setMonthly] = usePersistentState('badlen:outils:ci:monthly', 100);
+  const [years, setYears] = usePersistentState('badlen:outils:ci:years', 20);
+  const [rate, setRate] = usePersistentState('badlen:outils:ci:rate', 5);
 
   const data = useMemo(
     () => project(initial, monthly, years, rate),

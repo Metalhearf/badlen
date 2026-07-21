@@ -129,11 +129,12 @@ export function ToolShell({ inputs, result }: { inputs: ReactNode; result: React
   );
 }
 
+// On-brand palette: pine green (the accent), terracotta and a neutral taupe.
 export const TOOL_COLORS = {
-  initial: 'var(--c-equities)',
-  contributions: 'var(--c-real-estate)',
-  interest: 'var(--c-bonds)',
-  capital: 'var(--c-crypto)',
-  insurance: 'var(--c-bonds)',
-  interestLoan: 'var(--c-real-estate)',
+  initial: 'var(--c-other)',
+  contributions: 'var(--c-crypto)',
+  interest: 'var(--brand)',
+  capital: 'var(--brand)',
+  insurance: 'var(--c-other)',
+  interestLoan: 'var(--c-crypto)',
 };

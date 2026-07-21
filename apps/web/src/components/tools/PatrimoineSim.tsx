@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatEur } from '../../lib/format';
+import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, SplitSlider, ToolShell, TOOL_COLORS } from './toolkit';
 
 interface Point {
@@ -18,17 +19,17 @@ function fv(principal: number, annual: number, ratePct: number, years: number) {
 }
 
 export function PatrimoineSim() {
-  const [wealth, setWealth] = useState(100000);
-  const [wealthSplit, setWealthSplit] = useState(50); // % bourse
-  const [annual, setAnnual] = useState(6000);
-  const [investSplit, setInvestSplit] = useState(50); // % bourse
-  const [years, setYears] = useState(20);
-  const [retBourse, setRetBourse] = useState(8);
-  const [retAutre, setRetAutre] = useState(5);
-  const [taxBourse, setTaxBourse] = useState(18.6);
-  const [taxAutre, setTaxAutre] = useState(31.4);
-  const [withdrawal, setWithdrawal] = useState(4);
-  const [inflation, setInflation] = useState(3);
+  const [wealth, setWealth] = usePersistentState('badlen:outils:sim:wealth', 100000);
+  const [wealthSplit, setWealthSplit] = usePersistentState('badlen:outils:sim:wealthSplit', 50);
+  const [annual, setAnnual] = usePersistentState('badlen:outils:sim:annual', 6000);
+  const [investSplit, setInvestSplit] = usePersistentState('badlen:outils:sim:investSplit', 50);
+  const [years, setYears] = usePersistentState('badlen:outils:sim:years', 20);
+  const [retBourse, setRetBourse] = usePersistentState('badlen:outils:sim:retBourse', 8);
+  const [retAutre, setRetAutre] = usePersistentState('badlen:outils:sim:retAutre', 5);
+  const [taxBourse, setTaxBourse] = usePersistentState('badlen:outils:sim:taxBourse', 18.6);
+  const [taxAutre, setTaxAutre] = usePersistentState('badlen:outils:sim:taxAutre', 31.4);
+  const [withdrawal, setWithdrawal] = usePersistentState('badlen:outils:sim:withdrawal', 4);
+  const [inflation, setInflation] = usePersistentState('badlen:outils:sim:inflation', 3);
 
   const { data, future, plusValue, netValue, monthly } = useMemo(() => {
     const initB = (wealth * wealthSplit) / 100;

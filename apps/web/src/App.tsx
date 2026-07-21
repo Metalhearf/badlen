@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { TOOLS } from './components/tools/registry';
 import { ThemeProvider } from './theme/ThemeProvider';
 import { AuthProvider } from './auth/AuthProvider';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -34,7 +35,8 @@ export function App() {
                   <Route path="transactions" element={<Transactions />} />
                   <Route path="categories" element={<Categories />} />
                   <Route path="realisations" element={<Realisations />} />
-                  <Route path="outils" element={<Outils />} />
+                  <Route path="outils" element={<Navigate to={`/outils/${TOOLS[0]!.slug}`} replace />} />
+                  <Route path="outils/:slug" element={<Outils />} />
                   <Route path="reglages" element={<Reglages />} />
                 </Route>
               </Route>

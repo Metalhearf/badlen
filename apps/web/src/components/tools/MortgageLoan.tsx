@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatEur } from '../../lib/format';
+import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
 
 interface YearBar {
@@ -44,10 +45,10 @@ function amortize(amount: number, years: number, ratePct: number, insPct: number
 }
 
 export function MortgageLoan() {
-  const [amount, setAmount] = useState(100000);
-  const [years, setYears] = useState(20);
-  const [rate, setRate] = useState(3.5);
-  const [insurance, setInsurance] = useState(0.15);
+  const [amount, setAmount] = usePersistentState('badlen:outils:pret:amount', 100000);
+  const [years, setYears] = usePersistentState('badlen:outils:pret:years', 20);
+  const [rate, setRate] = usePersistentState('badlen:outils:pret:rate', 3.5);
+  const [insurance, setInsurance] = usePersistentState('badlen:outils:pret:insurance', 0.15);
 
   const r = useMemo(() => amortize(amount, years, rate, insurance), [amount, years, rate, insurance]);
 

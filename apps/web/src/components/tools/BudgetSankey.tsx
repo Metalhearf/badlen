@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { ResponsiveContainer, Sankey, Tooltip } from 'recharts';
 import { formatEur } from '../../lib/format';
+import { usePersistentState } from '../../lib/usePersistentState';
 import { Card, Chip } from '../ui';
 import { IconDownload, IconPlus, IconTrash } from '../icons';
 import { PALETTE } from '../../lib/assetClasses';
@@ -40,16 +41,16 @@ const START_DEPENSES: Group[] = [
 ];
 
 type Tab = 'revenus' | 'investissements' | 'depenses';
-const COL_REVENU = 'var(--c-real-estate)';
+const COL_REVENU = 'var(--c-cash)';
 const COL_BUDGET = 'var(--brand)';
-const COL_INVEST = 'var(--c-bonds)';
-const COL_RESTE = 'var(--c-cash)';
+const COL_INVEST = 'var(--c-crypto)';
+const COL_RESTE = 'var(--brand)';
 
 export function BudgetSankey() {
   const [tab, setTab] = useState<Tab>('revenus');
-  const [revenus, setRevenus] = useState<Item[]>(START_REVENUS);
-  const [invest, setInvest] = useState<Item[]>(START_INVEST);
-  const [depenses, setDepenses] = useState<Group[]>(START_DEPENSES);
+  const [revenus, setRevenus] = usePersistentState<Item[]>('badlen:outils:budget:revenus', START_REVENUS);
+  const [invest, setInvest] = usePersistentState<Item[]>('badlen:outils:budget:invest', START_INVEST);
+  const [depenses, setDepenses] = usePersistentState<Group[]>('badlen:outils:budget:depenses', START_DEPENSES);
   const chartRef = useRef<HTMLDivElement>(null);
 
   const revenusTotal = revenus.reduce((s, r) => s + r.amount, 0);

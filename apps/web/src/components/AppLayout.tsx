@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { useEffect, useState, type ComponentType } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { clsx } from 'clsx';
+import { TOOLS } from './tools/registry';
 import { useAuth } from '../auth/AuthProvider';
 import { useTheme } from '../theme/ThemeProvider';
 import {
@@ -17,20 +18,34 @@ import {
   IconMoon,
 } from './icons';
 
-const NAV = [
+interface NavItem {
+  to: string;
+  label: string;
+  icon: ComponentType<{ width?: number; height?: number; className?: string }>;
+  end?: boolean;
+  children?: { to: string; label: string }[];
+}
+
+const NAV: NavItem[] = [
   { to: '/', label: 'Tableau de bord', icon: IconDashboard, end: true },
-  { to: '/patrimoine', label: 'Patrimoine', icon: IconLayers, end: false },
-  { to: '/comptes', label: 'Comptes', icon: IconWallet, end: false },
-  { to: '/transactions', label: 'Transactions', icon: IconList, end: false },
-  { to: '/categories', label: 'Catégories', icon: IconPie, end: false },
-  { to: '/realisations', label: 'Réalisations', icon: IconAward, end: false },
-  { to: '/outils', label: 'Outils', icon: IconTool, end: false },
-  { to: '/reglages', label: 'Réglages', icon: IconSettings, end: false },
+  { to: '/patrimoine', label: 'Patrimoine', icon: IconLayers },
+  { to: '/comptes', label: 'Comptes', icon: IconWallet },
+  { to: '/transactions', label: 'Transactions', icon: IconList },
+  { to: '/categories', label: 'Catégories', icon: IconPie },
+  { to: '/realisations', label: 'Réalisations', icon: IconAward },
+  {
+    to: '/outils',
+    label: 'Outils',
+    icon: IconTool,
+    children: TOOLS.map((t) => ({ to: `/outils/${t.slug}`, label: t.label })),
+  },
+  { to: '/reglages', label: 'Réglages', icon: IconSettings },
 ];
 
 export function AppLayout() {
   const { user, logout } = useAuth();
   const { theme, toggle } = useTheme();
+  const location = useLocation();
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem('badlen-sidebar') === 'collapsed',
   );
@@ -72,26 +87,57 @@ export function AppLayout() {
         {!collapsed && <p className="mb-8 px-2 text-xs text-ink-faint">Patrimoine</p>}
 
         <nav className={clsx('flex flex-1 flex-col gap-0.5', collapsed && 'mt-8')}>
-          {NAV.map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              title={collapsed ? label : undefined}
-              className={({ isActive }) =>
-                clsx(
-                  'flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2.5 text-sm transition-colors',
-                  collapsed && 'justify-center px-0',
-                  isActive
-                    ? 'bg-brand-soft font-medium text-brand'
-                    : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
-                )
-              }
-            >
-              <Icon />
-              {!collapsed && label}
-            </NavLink>
-          ))}
+          {NAV.map(({ to, label, icon: Icon, end, children }) => {
+            const sectionActive = location.pathname === to || location.pathname.startsWith(`${to}/`);
+            return (
+              <div key={to}>
+                <NavLink
+                  to={to}
+                  end={end}
+                  title={collapsed ? label : undefined}
+                  className={({ isActive }) =>
+                    clsx(
+                      'flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2.5 text-sm transition-colors',
+                      collapsed && 'justify-center px-0',
+                      isActive
+                        ? 'bg-brand-soft font-medium text-brand'
+                        : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
+                    )
+                  }
+                >
+                  <Icon />
+                  {!collapsed && <span className="flex-1">{label}</span>}
+                  {!collapsed && children && (
+                    <IconChevronLeft
+                      width={14}
+                      height={14}
+                      className={clsx('transition-transform', sectionActive ? '-rotate-90' : '')}
+                    />
+                  )}
+                </NavLink>
+                {!collapsed && children && sectionActive && (
+                  <div className="mt-0.5 mb-1 ml-5 flex flex-col gap-0.5 border-l border-line pl-3">
+                    {children.map((c) => (
+                      <NavLink
+                        key={c.to}
+                        to={c.to}
+                        className={({ isActive }) =>
+                          clsx(
+                            'rounded-[var(--radius-sm)] px-3 py-1.5 text-sm transition-colors',
+                            isActive
+                              ? 'font-medium text-brand'
+                              : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
+                          )
+                        }
+                      >
+                        {c.label}
+                      </NavLink>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </nav>
 
         <div
