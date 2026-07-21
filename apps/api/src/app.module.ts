@@ -15,6 +15,7 @@ import { CredentialsModule } from './credentials/credentials.module';
 import { CategoriesModule } from './categories/categories.module';
 import { TransactionsModule } from './transactions/transactions.module';
 import { InsightsModule } from './insights/insights.module';
+import { DataIoModule } from './data-io/data-io.module';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { InsightsModule } from './insights/insights.module';
     CategoriesModule,
     TransactionsModule,
     InsightsModule,
+    DataIoModule,
   ],
   controllers: [HealthController],
   providers: [

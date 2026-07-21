@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { Decimal } from 'decimal.js';
 import { TRANSACTION_TYPES } from './domain.js';
 
 /**
@@ -42,5 +43,8 @@ export type CanonicalImport = z.infer<typeof canonicalImportSchema>;
  */
 export function dedupKey(tx: Pick<CanonicalTransaction, 'date' | 'amount' | 'label'>): string {
   const normLabel = tx.label.trim().toLowerCase().replace(/\s+/g, ' ');
-  return `${tx.date}|${tx.amount}|${normLabel}`;
+  // Normalise the amount so "-750.00", "-750", "-750.0" all hash identically
+  // (Prisma Decimal.toString() drops trailing zeros, CSV input keeps them).
+  const normAmount = new Decimal(tx.amount).toString();
+  return `${tx.date}|${normAmount}|${normLabel}`;
 }

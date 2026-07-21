@@ -38,9 +38,13 @@ describe('computeAllocation', () => {
 });
 
 describe('dedupKey', () => {
-  it('normalises label whitespace and case', () => {
+  it('normalises label whitespace/case and amount trailing zeros', () => {
     expect(dedupKey({ date: '2026-07-01', amount: '-12.50', label: '  Café   DU coin ' })).toBe(
-      '2026-07-01|-12.50|café du coin',
+      '2026-07-01|-12.5|café du coin',
+    );
+    // Same operation, different amount formatting -> identical hash.
+    expect(dedupKey({ date: '2026-07-01', amount: '-12.5', label: 'Café du coin' })).toBe(
+      dedupKey({ date: '2026-07-01', amount: '-12.50', label: 'Café du coin' }),
     );
   });
 });

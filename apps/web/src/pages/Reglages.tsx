@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, type ChangeEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '../lib/api';
+import { api, ApiError } from '../lib/api';
 import { useAuth } from '../auth/AuthProvider';
 import { Button, Card, TextField } from '../components/ui';
 
@@ -67,7 +67,77 @@ export function Reglages() {
           />
         ))}
       </div>
+
+      <DataCard />
     </div>
+  );
+}
+
+function DataCard() {
+  const qc = useQueryClient();
+  const [result, setResult] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function exportData() {
+    setError(null);
+    try {
+      const data = await api.get<unknown>('/data/export?scope=personal');
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `badlen-export-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Échec de l’export');
+    }
+  }
+
+  const importMut = useMutation({
+    mutationFn: (data: unknown) =>
+      api.post<Record<string, number>>('/data/import', data as Record<string, unknown>),
+    onSuccess: (r) => {
+      setResult(
+        `${r.accounts} comptes, ${r.holdings} lignes, ${r.balances} soldes, ${r.transactions} transactions, ${r.categories} catégories importés.`,
+      );
+      void qc.invalidateQueries();
+    },
+    onError: (e) => setError(e instanceof ApiError ? e.message : 'Échec de l’import'),
+  });
+
+  async function onFile(e: ChangeEvent<HTMLInputElement>) {
+    setError(null);
+    setResult(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      importMut.mutate(JSON.parse(await file.text()));
+    } catch {
+      setError('Fichier JSON invalide');
+    }
+    e.target.value = '';
+  }
+
+  return (
+    <Card className="animate-rise">
+      <h3 className="font-display text-lg tracking-tight">Vos données</h3>
+      <p className="mt-1 max-w-prose text-sm text-ink-soft">
+        Sauvegardez ou transférez vos comptes, positions, soldes et transactions (hors historiques
+        de prix récupérés automatiquement). Le fichier JSON est éditable et réimportable.
+      </p>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Button onClick={exportData}>Exporter mes données</Button>
+        <label className="cursor-pointer text-sm text-ink-soft">
+          <span className="rounded-[var(--radius-sm)] border border-line-strong px-4 py-2.5 hover:bg-surface-2">
+            {importMut.isPending ? 'Import…' : 'Importer un fichier'}
+          </span>
+          <input type="file" accept=".json" onChange={onFile} className="hidden" />
+        </label>
+      </div>
+      {result && <p className="mt-3 text-sm text-positive">{result}</p>}
+      {error && <p className="mt-3 text-sm text-negative">{error}</p>}
+    </Card>
   );
 }
 
