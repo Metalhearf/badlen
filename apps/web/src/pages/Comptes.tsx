@@ -13,6 +13,7 @@ import {
   IconEdit,
   IconArrowUp,
   IconArrowDown,
+  IconPlus,
 } from '../components/icons';
 
 interface AccountRow {
@@ -49,6 +50,7 @@ export function Comptes() {
   });
   const [toDelete, setToDelete] = useState<AccountRow | null>(null);
   const [toEdit, setToEdit] = useState<AccountRow | null>(null);
+  const [showAdd, setShowAdd] = useState(false);
 
   const syncMut = useMutation({
     mutationFn: (id: string) => api.post(`/accounts/${id}/sync`),
@@ -96,12 +98,6 @@ export function Comptes() {
         <p className="mt-1 text-sm text-ink-soft">
           Portefeuilles crypto synchronisés on-chain et comptes déclaratifs.
         </p>
-      </div>
-
-      <div className="grid grid-cols-3 gap-6 max-lg:grid-cols-1">
-        <AddCryptoCard onDone={invalidate} />
-        <AddManualCard onDone={invalidate} />
-        <AddEtfCard accounts={accounts ?? []} onDone={invalidate} />
       </div>
 
       <Card className="animate-rise overflow-hidden !p-0">
@@ -197,6 +193,23 @@ export function Comptes() {
           </table>
         )}
       </Card>
+
+      <div>
+        <button
+          onClick={() => setShowAdd((v) => !v)}
+          className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] border border-line-strong px-4 py-2.5 text-sm font-medium text-ink-soft hover:bg-surface-2 hover:text-ink"
+        >
+          <IconPlus width={16} height={16} />
+          {showAdd ? 'Masquer' : 'Ajouter un compte ou une ligne'}
+        </button>
+        {showAdd && (
+          <div className="mt-4 grid grid-cols-3 gap-6 max-lg:grid-cols-1">
+            <AddCryptoCard onDone={invalidate} />
+            <AddManualCard onDone={invalidate} />
+            <AddEtfCard accounts={accounts ?? []} onDone={invalidate} />
+          </div>
+        )}
+      </div>
 
       {toEdit && (
         <EditDialog account={toEdit} onClose={() => setToEdit(null)} onSaved={invalidate} />

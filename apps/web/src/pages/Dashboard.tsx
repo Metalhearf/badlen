@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
@@ -16,7 +16,7 @@ import {
 import { CATEGORY_LABEL, TIME_WINDOWS, type AssetClass, type TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
 import { Button, Card, Chip } from '../components/ui';
-import { IconPie, IconGrid } from '../components/icons';
+import { IconPie, IconGrid, IconArrowUp, IconArrowDown } from '../components/icons';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { ASSET_CLASS_COLOR, ASSET_CLASS_LABEL } from '../lib/assetClasses';
 import { readDefaultWindow } from '../lib/prefs';
@@ -55,6 +55,7 @@ interface DashboardData {
     assetClass: AssetClass;
     valueEur: string;
     gainPct: number | null;
+    archived: boolean;
   }[];
   series: { date: string; net: string; gross: string }[];
   change: { startValue: string; endValue: string; abs: string; pct: number } | null;
@@ -260,36 +261,109 @@ export function Dashboard() {
         </Card>
 
         {/* Accounts */}
-        <Card className="animate-rise overflow-hidden !p-0">
-          <div className="flex items-center justify-between border-b border-line px-5 py-4">
-            <h3 className="font-display text-lg tracking-tight">Comptes</h3>
-            <span className="text-xs text-ink-faint">{data.accounts.length} lignes</span>
-          </div>
-          <table className="w-full text-sm">
-            <tbody>
-              {data.accounts.map((a) => (
-                <tr key={a.id} className="border-b border-line last:border-0 hover:bg-surface-2">
-                  <td className="py-3 pl-5">
-                    <span
-                      className="mr-3 inline-block h-2 w-2 rounded-full align-middle"
-                      style={{ background: ASSET_CLASS_COLOR[a.assetClass] }}
-                    />
-                    <span className="font-medium">{a.name}</span>
-                  </td>
-                  <td className="py-3 text-ink-faint">{a.institution ?? '—'}</td>
-                  <td className="py-3 pr-5 text-right tnum font-medium">{formatEur(a.valueEur)}</td>
-                  <td
-                    className={`w-20 py-3 pr-5 text-right tnum ${a.gainPct !== null ? signClass(a.gainPct) : 'text-ink-faint'}`}
-                  >
-                    {a.gainPct !== null ? formatPct(a.gainPct) : '—'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
+        <AccountsCard accounts={data.accounts} />
       </div>
     </div>
+  );
+}
+
+type AcctSortKey = 'name' | 'institution' | 'valueEur' | 'gainPct';
+
+function AccountsCard({ accounts }: { accounts: DashboardData['accounts'] }) {
+  const [sort, setSort] = useState<{ key: AcctSortKey; dir: 'asc' | 'desc' }>({
+    key: 'valueEur',
+    dir: 'desc',
+  });
+  const [showArchived, setShowArchived] = useState(false);
+  const archivedCount = accounts.filter((a) => a.archived).length;
+
+  const rows = useMemo(() => {
+    const list = showArchived ? accounts : accounts.filter((a) => !a.archived);
+    const dir = sort.dir === 'asc' ? 1 : -1;
+    return [...list].sort((a, b) => {
+      let cmp = 0;
+      if (sort.key === 'name') cmp = a.name.localeCompare(b.name);
+      else if (sort.key === 'institution')
+        cmp = (a.institution ?? '').localeCompare(b.institution ?? '');
+      else if (sort.key === 'valueEur') cmp = Number(a.valueEur) - Number(b.valueEur);
+      else cmp = (a.gainPct ?? -Infinity) - (b.gainPct ?? -Infinity);
+      return cmp * dir;
+    });
+  }, [accounts, sort, showArchived]);
+
+  const toggleSort = (key: AcctSortKey) =>
+    setSort((s) =>
+      s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'desc' },
+    );
+  const Th = ({ label, col, align = 'left' }: { label: string; col: AcctSortKey; align?: 'left' | 'right' }) => (
+    <th className={`py-2.5 font-medium ${align === 'right' ? 'text-right' : 'text-left'} ${col === 'name' ? 'pl-5' : ''} ${col === 'gainPct' ? 'pr-5' : ''}`}>
+      <button
+        onClick={() => toggleSort(col)}
+        className={`inline-flex items-center gap-1 hover:text-ink ${sort.key === col ? 'text-ink' : ''}`}
+      >
+        {label}
+        {sort.key === col &&
+          (sort.dir === 'asc' ? (
+            <IconArrowUp width={12} height={12} />
+          ) : (
+            <IconArrowDown width={12} height={12} />
+          ))}
+      </button>
+    </th>
+  );
+
+  return (
+    <Card className="animate-rise overflow-hidden !p-0">
+      <div className="flex items-center justify-between border-b border-line px-5 py-4">
+        <h3 className="font-display text-lg tracking-tight">Comptes</h3>
+        {archivedCount > 0 && (
+          <button
+            onClick={() => setShowArchived((v) => !v)}
+            className="text-xs text-ink-faint hover:text-ink"
+          >
+            {showArchived ? 'Masquer' : 'Afficher'} les archivés ({archivedCount})
+          </button>
+        )}
+      </div>
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
+            <Th label="Compte" col="name" />
+            <Th label="Établissement" col="institution" />
+            <Th label="Valeur" col="valueEur" align="right" />
+            <Th label="+/- value" col="gainPct" align="right" />
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((a) => (
+            <tr
+              key={a.id}
+              className={`border-b border-line last:border-0 hover:bg-surface-2 ${a.archived ? 'opacity-55' : ''}`}
+            >
+              <td className="py-3 pl-5">
+                <span
+                  className="mr-3 inline-block h-2 w-2 rounded-full align-middle"
+                  style={{ background: ASSET_CLASS_COLOR[a.assetClass] }}
+                />
+                <span className="font-medium">{a.name}</span>
+                {a.archived && (
+                  <span className="ml-2 rounded-full border border-line px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-ink-faint">
+                    Archivé
+                  </span>
+                )}
+              </td>
+              <td className="py-3 text-ink-faint">{a.institution ?? '—'}</td>
+              <td className="py-3 pr-5 text-right tnum font-medium">{formatEur(a.valueEur)}</td>
+              <td
+                className={`w-20 py-3 pr-5 text-right tnum ${a.gainPct !== null ? signClass(a.gainPct) : 'text-ink-faint'}`}
+              >
+                {a.gainPct !== null ? formatPct(a.gainPct) : '—'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Card>
   );
 }
 
