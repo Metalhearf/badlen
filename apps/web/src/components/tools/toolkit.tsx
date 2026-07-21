@@ -1,0 +1,139 @@
+import type { ReactNode } from 'react';
+import { IconCaretUp } from '../icons';
+import { Card } from '../ui';
+
+/** Big editorial number input with unit and up/down steppers (used across calculators). */
+export function NumberField({
+  label,
+  value,
+  onChange,
+  step = 1,
+  min = 0,
+  max,
+  unit,
+  decimals = 0,
+}: {
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+  step?: number;
+  min?: number;
+  max?: number;
+  unit?: string;
+  decimals?: number;
+}) {
+  const clamp = (v: number) => {
+    if (Number.isNaN(v)) return min;
+    let n = v;
+    if (min !== undefined) n = Math.max(min, n);
+    if (max !== undefined) n = Math.min(max, n);
+    return Math.round(n * 10 ** decimals) / 10 ** decimals;
+  };
+  return (
+    <label className="block">
+      <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-ink-faint">
+        {label}
+      </span>
+      <div className="flex items-center gap-2 border-b border-line-strong py-1 focus-within:border-brand">
+        <input
+          type="number"
+          value={value}
+          step={step}
+          onChange={(e) => onChange(clamp(Number(e.target.value)))}
+          className="tnum w-full bg-transparent font-display text-2xl tracking-tight text-ink focus:outline-none"
+        />
+        {unit && <span className="shrink-0 text-sm text-ink-soft">{unit}</span>}
+        <div className="flex shrink-0 flex-col">
+          <button
+            type="button"
+            aria-label="Augmenter"
+            onClick={() => onChange(clamp(value + step))}
+            className="text-ink-faint hover:text-ink"
+          >
+            <IconCaretUp width={12} height={12} />
+          </button>
+          <button
+            type="button"
+            aria-label="Diminuer"
+            onClick={() => onChange(clamp(value - step))}
+            className="text-ink-faint hover:text-ink"
+          >
+            <IconCaretUp width={12} height={12} className="rotate-180" />
+          </button>
+        </div>
+      </div>
+    </label>
+  );
+}
+
+/** A 0-100 split slider with a label on each side (e.g. Bourse 50 % / Autre 50 %). */
+export function SplitSlider({
+  label,
+  leftLabel,
+  rightLabel,
+  value,
+  onChange,
+}: {
+  label: string;
+  leftLabel: string;
+  rightLabel: string;
+  value: number;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <div>
+      <span className="mb-2 block text-xs font-medium uppercase tracking-wider text-ink-faint">
+        {label}
+      </span>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full accent-[var(--brand)]"
+      />
+      <div className="mt-1 flex justify-between text-sm text-ink-soft">
+        <span>
+          {leftLabel} <b className="tnum text-ink">{value} %</b>
+        </span>
+        <span>
+          {rightLabel} <b className="tnum text-ink">{100 - value} %</b>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function Pill({ color, label, value }: { color: string; label: string; value: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs font-medium">
+      <span className="h-2 w-2 rounded-full" style={{ background: color }} />
+      <span className="text-ink-soft">{label}</span>
+      <span className="tnum text-ink">{value}</span>
+    </span>
+  );
+}
+
+/** Two-column layout shared by the projection calculators: inputs left, result right. */
+export function ToolShell({ inputs, result }: { inputs: ReactNode; result: ReactNode }) {
+  return (
+    <Card className="animate-rise overflow-hidden !p-0">
+      <div className="grid grid-cols-2 max-lg:grid-cols-1">
+        <div className="flex flex-col gap-5 border-r border-line p-6 max-lg:border-r-0 max-lg:border-b">
+          {inputs}
+        </div>
+        <div className="flex flex-col p-6">{result}</div>
+      </div>
+    </Card>
+  );
+}
+
+export const TOOL_COLORS = {
+  initial: 'var(--c-equities)',
+  contributions: 'var(--c-real-estate)',
+  interest: 'var(--c-bonds)',
+  capital: 'var(--c-crypto)',
+  insurance: 'var(--c-bonds)',
+  interestLoan: 'var(--c-real-estate)',
+};
