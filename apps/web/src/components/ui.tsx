@@ -78,6 +78,7 @@ export function Select<T extends string>({
   buttonClassName,
   align = 'left',
   ariaLabel,
+  fullWidth = false,
 }: {
   value: T;
   onChange: (v: T) => void;
@@ -85,18 +86,21 @@ export function Select<T extends string>({
   buttonClassName?: string;
   align?: 'left' | 'right';
   ariaLabel?: string;
+  fullWidth?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const current = options.find((o) => o.value === value);
   return (
-    <div className="relative inline-block">
+    <div className={clsx('relative', fullWidth ? 'block w-full' : 'inline-block')}>
       <button
         type="button"
         aria-label={ariaLabel}
         onClick={() => setOpen((v) => !v)}
         className={clsx(
           buttonClassName ??
-            'inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink-soft hover:text-ink',
+            (fullWidth
+              ? 'flex w-full items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink'
+              : 'inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink-soft hover:text-ink'),
         )}
       >
         <span className="truncate">{current?.label ?? value}</span>

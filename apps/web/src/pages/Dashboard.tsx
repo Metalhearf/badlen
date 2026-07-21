@@ -5,7 +5,7 @@ import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'rec
 import { CATEGORY_LABEL, TIME_WINDOWS, type AssetClass, type TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
 import { Button, Card, Chip, Select } from '../components/ui';
-import { IconArrowUp, IconArrowDown } from '../components/icons';
+import { IconArrowUp, IconArrowDown, IconCaretUp } from '../components/icons';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { ASSET_CLASS_COLOR } from '../lib/assetClasses';
 import { readDefaultWindow } from '../lib/prefs';
@@ -121,10 +121,23 @@ export function Dashboard() {
         <p className="tnum font-display text-5xl tracking-tight">
           {formatEur(data.netWorth[mode])}
         </p>
-        <p className={`mt-1 text-sm tnum ${signClass(changePct)}`}>
-          {formatPct(changePct)} · {changeAbs >= 0 ? '+' : ''}
-          {formatEur(changeAbs)} sur la période
-        </p>
+        <div className="mt-2 flex items-center gap-2.5 text-sm">
+          <span className={`tnum font-medium ${signClass(changeAbs)}`}>
+            {changeAbs >= 0 ? '+' : ''}
+            {formatEur(changeAbs)}
+          </span>
+          <span
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium tnum ${
+              changePct >= 0 ? 'bg-positive/10 text-positive' : 'bg-negative/10 text-negative'
+            }`}
+          >
+            <IconCaretUp className={changePct >= 0 ? '' : 'rotate-180'} />
+            {Math.abs(changePct).toFixed(2).replace('.', ',')}&nbsp;%
+          </span>
+          <span className="text-ink-faint">
+            Variation {window === 'all' ? 'depuis le début' : 'sur la période'}
+          </span>
+        </div>
 
         {data.series.length < 2 && (
           <p className="mt-2 text-xs text-ink-faint">

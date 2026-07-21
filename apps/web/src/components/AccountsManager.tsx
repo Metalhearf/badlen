@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AssetClass } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
-import { Button, Card, TextField } from './ui';
+import { Button, Card, Select, TextField } from './ui';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { ACCOUNT_TYPE_LABEL, ASSET_CLASS_COLOR } from '../lib/assetClasses';
 import {
@@ -385,6 +385,7 @@ function ConfirmDialog({
 
 function AddCryptoCard({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState<string | null>(null);
+  const [chain, setChain] = useState<'BTC' | 'ETH'>('BTC');
   const mut = useMutation({
     mutationFn: (body: { name: string; chain: string; address: string }) =>
       api.post('/accounts', { ...body, type: 'crypto_wallet' }),
@@ -400,7 +401,7 @@ function AddCryptoCard({ onDone }: { onDone: () => void }) {
     const f = new FormData(e.currentTarget);
     mut.mutate({
       name: String(f.get('name')),
-      chain: String(f.get('chain')),
+      chain,
       address: String(f.get('address')).trim(),
     });
     e.currentTarget.reset();
@@ -415,13 +416,15 @@ function AddCryptoCard({ onDone }: { onDone: () => void }) {
           <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
             Chaîne
           </span>
-          <select
-            name="chain"
-            className="w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm"
-          >
-            <option value="BTC">Bitcoin (BTC)</option>
-            <option value="ETH">Ethereum (ETH)</option>
-          </select>
+          <Select
+            fullWidth
+            value={chain}
+            onChange={setChain}
+            options={[
+              { value: 'BTC', label: 'Bitcoin (BTC)' },
+              { value: 'ETH', label: 'Ethereum (ETH)' },
+            ]}
+          />
         </label>
         <TextField
           id="c-addr"
@@ -442,6 +445,7 @@ function AddCryptoCard({ onDone }: { onDone: () => void }) {
 
 function AddManualCard({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState<string | null>(null);
+  const [type, setType] = useState('checking');
   const mut = useMutation({
     mutationFn: async (body: {
       name: string;
@@ -470,7 +474,7 @@ function AddManualCard({ onDone }: { onDone: () => void }) {
     const f = new FormData(e.currentTarget);
     mut.mutate({
       name: String(f.get('name')),
-      type: String(f.get('type')),
+      type,
       institution: String(f.get('institution') ?? ''),
       balance: Number(f.get('balance')),
     });
@@ -487,16 +491,12 @@ function AddManualCard({ onDone }: { onDone: () => void }) {
             <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
               Type
             </span>
-            <select
-              name="type"
-              className="w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm"
-            >
-              {MANUAL_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {ACCOUNT_TYPE_LABEL[t]}
-                </option>
-              ))}
-            </select>
+            <Select
+              fullWidth
+              value={type}
+              onChange={setType}
+              options={MANUAL_TYPES.map((t) => ({ value: t, label: ACCOUNT_TYPE_LABEL[t] ?? t }))}
+            />
           </label>
         </div>
         <div className="grid grid-cols-2 gap-3">
@@ -528,6 +528,7 @@ const INVESTMENT_TYPES = ['cto', 'pea', 'av'];
 
 function AddEtfCard({ accounts, onDone }: { accounts: AccountRow[]; onDone: () => void }) {
   const [error, setError] = useState<string | null>(null);
+  const [accountId, setAccountId] = useState('');
   const targets = accounts.filter((a) => INVESTMENT_TYPES.includes(a.type));
 
   const mut = useMutation({
@@ -544,12 +545,14 @@ function AddEtfCard({ accounts, onDone }: { accounts: AccountRow[]; onDone: () =
     onError: (e) => setError(e instanceof ApiError ? e.message : 'Échec'),
   });
 
+  const acctId = accountId || targets[0]?.id || '';
+
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const costRaw = Number(f.get('cost'));
     mut.mutate({
-      accountId: String(f.get('accountId')),
+      accountId: acctId,
       isin: String(f.get('isin')).trim().toUpperCase(),
       quantity: Number(f.get('quantity')),
       costBasis: Number.isNaN(costRaw) || costRaw === 0 ? undefined : costRaw,
@@ -570,16 +573,12 @@ function AddEtfCard({ accounts, onDone }: { accounts: AccountRow[]; onDone: () =
             <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
               Compte
             </span>
-            <select
-              name="accountId"
-              className="w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm"
-            >
-              {targets.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
+            <Select
+              fullWidth
+              value={acctId}
+              onChange={setAccountId}
+              options={targets.map((a) => ({ value: a.id, label: a.name }))}
+            />
           </label>
           <TextField id="e-isin" name="isin" label="ISIN" placeholder="LU1681043599" required />
           <div className="grid grid-cols-2 gap-3">
