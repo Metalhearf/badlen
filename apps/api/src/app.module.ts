@@ -11,6 +11,7 @@ import { HealthController } from './health/health.controller';
 import { CryptoWalletsModule } from './crypto-wallets/crypto-wallets.module';
 import { AccountsModule } from './accounts/accounts.module';
 import { ImportModule } from './import/import.module';
+import { CredentialsModule } from './credentials/credentials.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { ImportModule } from './import/import.module';
     CryptoWalletsModule,
     AccountsModule,
     ImportModule,
+    CredentialsModule,
   ],
   controllers: [HealthController],
   providers: [

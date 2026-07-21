@@ -1,0 +1,81 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { SecretCryptoService } from '../crypto/secret-crypto.service';
+
+// Providers whose secrets the app knows how to use.
+export const CREDENTIAL_PROVIDERS = ['moralis', 'claude', 'coingecko', 'openfigi'] as const;
+export type CredentialProvider = (typeof CREDENTIAL_PROVIDERS)[number];
+
+export interface CredentialInfo {
+  provider: string;
+  label: string | null;
+  hint: string | null;
+  configured: boolean;
+  updatedAt: Date;
+}
+
+@Injectable()
+export class CredentialsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly secrets: SecretCryptoService,
+  ) {}
+
+  async list(userId: string): Promise<CredentialInfo[]> {
+    const creds = await this.prisma.credential.findMany({ where: { userId } });
+    return creds.map((c) => ({
+      provider: c.provider,
+      label: c.label,
+      hint: (c.meta as { hint?: string } | null)?.hint ?? null,
+      configured: true,
+      updatedAt: c.updatedAt,
+    }));
+  }
+
+  async set(userId: string, provider: string, value: string, label?: string): Promise<void> {
+    if (!CREDENTIAL_PROVIDERS.includes(provider as CredentialProvider)) {
+      throw new BadRequestException(`Fournisseur inconnu: ${provider}`);
+    }
+    const trimmed = value.trim();
+    if (!trimmed) throw new BadRequestException('Valeur vide');
+
+    const enc = this.secrets.encrypt(trimmed);
+    const meta = { hint: trimmed.slice(-4) } as unknown as Prisma.InputJsonValue;
+    const existing = await this.prisma.credential.findFirst({ where: { userId, provider } });
+
+    if (existing) {
+      await this.prisma.credential.update({
+        where: { id: existing.id },
+        data: { ciphertext: enc.ciphertext, iv: enc.iv, authTag: enc.authTag, label, meta },
+      });
+    } else {
+      await this.prisma.credential.create({
+        data: {
+          userId,
+          provider,
+          label,
+          ciphertext: enc.ciphertext,
+          iv: enc.iv,
+          authTag: enc.authTag,
+          meta,
+        },
+      });
+    }
+  }
+
+  async remove(userId: string, provider: string): Promise<void> {
+    await this.prisma.credential.deleteMany({ where: { userId, provider } });
+  }
+
+  /** Decrypt a stored secret for internal use; null if not configured. */
+  async get(userId: string, provider: string): Promise<string | null> {
+    const cred = await this.prisma.credential.findFirst({ where: { userId, provider } });
+    if (!cred) return null;
+    return this.secrets.decrypt({
+      ciphertext: cred.ciphertext,
+      iv: cred.iv,
+      authTag: cred.authTag,
+    });
+  }
+}

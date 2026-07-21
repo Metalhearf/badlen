@@ -8,6 +8,7 @@ import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
 import { Comptes } from './pages/Comptes';
 import { Transactions } from './pages/Transactions';
+import { Reglages } from './pages/Reglages';
 import { PagePlaceholder } from './pages/Placeholder';
 
 const queryClient = new QueryClient({
@@ -36,15 +37,7 @@ export function App() {
                       />
                     }
                   />
-                  <Route
-                    path="reglages"
-                    element={
-                      <PagePlaceholder
-                        title="Réglages"
-                        description="Vos clés d'API (chiffrées), adresses crypto, clé Claude et paramètres de compte."
-                      />
-                    }
-                  />
+                  <Route path="reglages" element={<Reglages />} />
                 </Route>
               </Route>
             </Routes>
