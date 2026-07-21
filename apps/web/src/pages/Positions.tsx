@@ -1,4 +1,96 @@
+import { Fragment, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { clsx } from 'clsx';
+import {
+  Area,
+  AreaChart,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { api } from '../lib/api';
+import { Card } from '../components/ui';
+import { formatEur, formatPct, signClass } from '../lib/format';
+import { readDateFormat, formatDate } from '../lib/prefs';
+import { IconArrowUp, IconArrowDown } from '../components/icons';
+
+interface PositionRow {
+  id: string;
+  name: string;
+  ticker: string | null;
+  isin: string | null;
+  kind: string;
+  accountName: string;
+  accountType: string;
+  quantity: number;
+  costBasisUnit: number | null;
+  price: number;
+  value: number;
+  weight: number;
+  gainAbs: number | null;
+  gainPct: number | null;
+  spark: number[];
+}
+interface PositionsData {
+  summary: { unrealized: number; realized: number; total: number };
+  positions: PositionRow[];
+}
+interface PositionDetail {
+  history: { date: string; value: number }[];
+  lots: { date: string; type: string; quantity: number; unitPrice: number; perfSince: number | null }[];
+}
+
+// French label + tone for each asset kind badge.
+const KIND_LABEL: Record<string, string> = {
+  etf: 'ETF',
+  crypto: 'Crypto',
+  fund: 'Fonds',
+  stock: 'Action',
+};
+
+type SortKey = 'name' | 'kind' | 'quantity' | 'costBasisUnit' | 'price' | 'value' | 'weight' | 'gainAbs' | 'gainPct';
+
+// Format a quantity with up to 4 decimals, French style.
+function formatQty(q: number): string {
+  return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 4 }).format(q);
+}
+function formatWeight(w: number): string {
+  return `${w.toFixed(1).replace('.', ',')} %`;
+}
+
 export function Positions() {
+  const { data, isLoading } = useQuery({
+    queryKey: ['positions'],
+    queryFn: () => api.get<PositionsData>('/positions'),
+  });
+  const [sort, setSort] = useState<{ key: SortKey; dir: 'asc' | 'desc' }>({
+    key: 'value',
+    dir: 'desc',
+  });
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  const toggleSort = (key: SortKey) =>
+    setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'desc' }));
+
+  const sorted = useMemo(() => {
+    const rows = data?.positions ?? [];
+    const dir = sort.dir === 'asc' ? 1 : -1;
+    return [...rows].sort((a, b) => {
+      let cmp = 0;
+      if (sort.key === 'name') cmp = a.name.localeCompare(b.name);
+      else if (sort.key === 'kind') cmp = a.kind.localeCompare(b.kind);
+      else {
+        const av = (a[sort.key] ?? -Infinity) as number;
+        const bv = (b[sort.key] ?? -Infinity) as number;
+        cmp = av - bv;
+      }
+      return cmp * dir;
+    });
+  }, [data, sort]);
+
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -7,7 +99,259 @@ export function Positions() {
           Vue par titre, performance et historique des lots.
         </p>
       </div>
-      <p className="text-sm text-ink-faint">Bientôt.</p>
+
+      {isLoading || !data ? (
+        <p className="text-sm text-ink-faint">Chargement…</p>
+      ) : (
+        <>
+          <div className="grid grid-cols-3 gap-5 max-md:grid-cols-1">
+            <SummaryCard title="Plus-value latente" value={data.summary.unrealized} tone />
+            <SummaryCard
+              title="Plus-value réalisée"
+              value={data.summary.realized}
+              note="Les ventes ne sont pas encore suivies."
+            />
+            <SummaryCard title="Plus-value totale" value={data.summary.total} tone />
+          </div>
+
+          <Card className="animate-rise overflow-hidden !p-0">
+            <div className="flex items-center justify-between border-b border-line px-5 py-4">
+              <div>
+                <h3 className="font-display text-lg tracking-tight">Vos titres</h3>
+                <p className="text-xs text-ink-faint">Valorisés au dernier cours connu.</p>
+              </div>
+              <span className="tnum text-sm font-medium">
+                {formatEur(sorted.reduce((s, p) => s + p.value, 0))}
+              </span>
+            </div>
+
+            {sorted.length === 0 ? (
+              <p className="px-5 py-6 text-sm text-ink-faint">
+                Aucune position. Ajoutez une ligne ETF ou un portefeuille crypto depuis Patrimoine.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[52rem] text-sm">
+                  <thead>
+                    <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
+                      <SortTh label="Titre" col="name" sort={sort} onClick={toggleSort} className="pl-5 text-left" />
+                      <SortTh label="Type" col="kind" sort={sort} onClick={toggleSort} className="text-left" />
+                      <SortTh label="Qté" col="quantity" sort={sort} onClick={toggleSort} className="text-right" />
+                      <SortTh label="PRU" col="costBasisUnit" sort={sort} onClick={toggleSort} className="text-right" />
+                      <SortTh label="Cours" col="price" sort={sort} onClick={toggleSort} className="text-right" />
+                      <SortTh label="Valeur" col="value" sort={sort} onClick={toggleSort} className="text-right" />
+                      <SortTh label="Poids" col="weight" sort={sort} onClick={toggleSort} className="text-right" />
+                      <SortTh label="Gain €" col="gainAbs" sort={sort} onClick={toggleSort} className="text-right" />
+                      <SortTh label="Gain %" col="gainPct" sort={sort} onClick={toggleSort} className="text-right" />
+                      <th className="py-2.5 pr-5 pl-4 text-right font-medium">Tendance</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sorted.map((p) => (
+                      <Fragment key={p.id}>
+                        <tr
+                          onClick={() => setExpanded((e) => (e === p.id ? null : p.id))}
+                          className="cursor-pointer border-b border-line last:border-0 hover:bg-surface-2"
+                        >
+                          <td className="py-3 pl-5">
+                            <span className="font-medium">{p.name}</span>
+                            {p.ticker && <span className="ml-2 text-xs text-ink-faint">{p.ticker}</span>}
+                          </td>
+                          <td className="py-3">
+                            <span className="rounded-full border border-line px-2 py-0.5 text-[10px] uppercase tracking-wide text-ink-soft">
+                              {KIND_LABEL[p.kind] ?? p.kind}
+                            </span>
+                          </td>
+                          <td className="py-3 text-right tnum">{formatQty(p.quantity)}</td>
+                          <td className="py-3 text-right tnum">
+                            {p.costBasisUnit !== null ? formatEur(p.costBasisUnit) : '—'}
+                          </td>
+                          <td className="py-3 text-right tnum">{formatEur(p.price)}</td>
+                          <td className="py-3 text-right tnum font-medium">{formatEur(p.value)}</td>
+                          <td className="py-3 text-right tnum text-ink-soft">{formatWeight(p.weight)}</td>
+                          <td className={clsx('py-3 text-right tnum', p.gainAbs !== null ? signClass(p.gainAbs) : 'text-ink-faint')}>
+                            {p.gainAbs !== null ? `${p.gainAbs >= 0 ? '+' : ''}${formatEur(p.gainAbs)}` : '—'}
+                          </td>
+                          <td className={clsx('py-3 text-right tnum', p.gainPct !== null ? signClass(p.gainPct) : 'text-ink-faint')}>
+                            {p.gainPct !== null ? formatPct(p.gainPct) : '—'}
+                          </td>
+                          <td className="py-3 pr-5 pl-4">
+                            <div className="ml-auto h-8 w-24">
+                              <Sparkline data={p.spark} up={(p.gainAbs ?? 0) >= 0} />
+                            </div>
+                          </td>
+                        </tr>
+                        {expanded === p.id && (
+                          <tr className="border-b border-line bg-surface-2/40">
+                            <td colSpan={10} className="px-5 py-5">
+                              <PositionDetailPanel id={p.id} name={p.name} />
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        </>
+      )}
+    </div>
+  );
+}
+
+function SummaryCard({
+  title,
+  value,
+  tone,
+  note,
+}: {
+  title: string;
+  value: number;
+  tone?: boolean;
+  note?: string;
+}) {
+  const toneClass = tone ? signClass(value) : 'text-ink';
+  return (
+    <Card className="animate-rise flex flex-col gap-2">
+      <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">{title}</p>
+      <p className={clsx('font-display text-3xl tracking-tight tnum', toneClass)}>
+        {tone && value >= 0 ? '+' : ''}
+        {formatEur(value)}
+      </p>
+      {note && <p className="text-xs text-ink-faint">{note}</p>}
+    </Card>
+  );
+}
+
+// Sortable header cell (local: the positions table has more columns than accounts).
+function SortTh({
+  label,
+  col,
+  sort,
+  onClick,
+  className,
+}: {
+  label: string;
+  col: SortKey;
+  sort: { key: SortKey; dir: 'asc' | 'desc' };
+  onClick: (k: SortKey) => void;
+  className?: string;
+}) {
+  const active = sort.key === col;
+  return (
+    <th className={clsx('py-2.5 font-medium', className)}>
+      <button
+        onClick={() => onClick(col)}
+        className={clsx('inline-flex items-center gap-1 hover:text-ink', active && 'text-ink')}
+      >
+        {label}
+        {active &&
+          (sort.dir === 'asc' ? (
+            <IconArrowUp width={12} height={12} />
+          ) : (
+            <IconArrowDown width={12} height={12} />
+          ))}
+      </button>
+    </th>
+  );
+}
+
+// Mini trend line, no axes.
+function Sparkline({ data, up }: { data: number[]; up: boolean }) {
+  if (data.length < 2) return <span className="block text-right text-xs text-ink-faint">—</span>;
+  const color = up ? 'var(--positive)' : 'var(--negative)';
+  const chartData = data.map((value, i) => ({ i, value }));
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <LineChart data={chartData} margin={{ top: 2, right: 2, bottom: 2, left: 2 }}>
+        <Line type="monotone" dataKey="value" stroke={color} strokeWidth={1.5} dot={false} isAnimationActive={false} />
+      </LineChart>
+    </ResponsiveContainer>
+  );
+}
+
+function PositionDetailPanel({ id, name }: { id: string; name: string }) {
+  const { data, isLoading } = useQuery({
+    queryKey: ['position', id],
+    queryFn: () => api.get<PositionDetail>(`/positions/${id}`),
+  });
+  const dateFmt = readDateFormat();
+  const formatTick = (v: string) =>
+    dateFmt === 'locale'
+      ? new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit' }).format(new Date(v))
+      : formatDate(v, dateFmt);
+
+  return (
+    <div className="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
+      <div>
+        <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">
+          Valeur dans le temps — {name}
+        </p>
+        {isLoading || !data ? (
+          <p className="text-sm text-ink-faint">Chargement…</p>
+        ) : data.history.length < 2 ? (
+          <p className="text-sm text-ink-faint">Pas encore assez d'historique de prix.</p>
+        ) : (
+          <div className="h-48">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={data.history} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+                <defs>
+                  <linearGradient id={`pos-${id}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.22} />
+                    <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <XAxis
+                  dataKey="date"
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+                  minTickGap={32}
+                  tickFormatter={formatTick}
+                />
+                <YAxis
+                  width={48}
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+                  tickFormatter={(v: number) => formatEur(v, { compact: true })}
+                />
+                <Tooltip
+                  cursor={{ stroke: 'var(--line-strong)' }}
+                  contentStyle={{
+                    background: 'var(--surface)',
+                    border: '1px solid var(--line-strong)',
+                    borderRadius: 8,
+                    fontSize: 13,
+                    color: 'var(--ink)',
+                  }}
+                  labelFormatter={(label) => formatDate(String(label))}
+                  formatter={(v: number) => [formatEur(v), 'Valeur']}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="value"
+                  stroke="var(--brand)"
+                  strokeWidth={2}
+                  fill={`url(#pos-${id})`}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+      </div>
+
+      <div>
+        <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">
+          Historique des lots
+        </p>
+        <div className="rounded-[var(--radius-sm)] border border-dashed border-line px-4 py-6 text-sm text-ink-faint">
+          Historique des lots à venir: reconstruction des achats datés (achats/ventes par quantité)
+          pas encore disponible.
+        </div>
+      </div>
     </div>
   );
 }

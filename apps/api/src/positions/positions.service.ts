@@ -1,0 +1,157 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { Decimal } from 'decimal.js';
+import { PrismaService } from '../prisma/prisma.service';
+
+export interface PositionRow {
+  id: string; // holding id
+  name: string;
+  ticker: string | null;
+  isin: string | null;
+  kind: string; // 'etf' | 'crypto' | 'fund' | 'stock'
+  accountName: string;
+  accountType: string;
+  quantity: number;
+  costBasisUnit: number | null; // PRU = costBasis / quantity
+  price: number; // latest unit price ("cours")
+  value: number;
+  weight: number; // percent of total positions value
+  gainAbs: number | null;
+  gainPct: number | null;
+  spark: number[]; // last ~30 points of quantity*price, oldest -> newest
+}
+
+export interface PositionsResponse {
+  summary: { unrealized: number; realized: number; total: number };
+  positions: PositionRow[];
+}
+
+export interface PositionDetail {
+  history: { date: string; value: number }[];
+  lots: { date: string; type: 'buy' | 'sell'; quantity: number; unitPrice: number; perfSince: number | null }[];
+}
+
+const SPARK_POINTS = 30;
+
+/** Per-security positions: holdings valued at the latest EUR price, with per-line gain. */
+@Injectable()
+export class PositionsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async computeForUser(userId: string): Promise<PositionsResponse> {
+    // Positions = holdings only (ETF/crypto/fund/stock). Pure cash/manual accounts have no holdings.
+    const holdings = await this.prisma.holding.findMany({
+      where: { account: { userId } },
+      include: { asset: true, account: true },
+    });
+
+    // EUR price rows, newest first. Reused for both the latest price and the sparkline.
+    const priceRows = await this.prisma.priceHistory.findMany({
+      where: { asset: { userId }, currency: 'EUR' },
+      orderBy: { date: 'desc' },
+      select: { assetId: true, price: true, date: true },
+    });
+    const byAsset = new Map<string, Decimal[]>();
+    for (const r of priceRows) {
+      const arr = byAsset.get(r.assetId) ?? [];
+      arr.push(new Decimal(r.price.toString()));
+      byAsset.set(r.assetId, arr);
+    }
+
+    // First pass: value each holding.
+    interface Computed extends PositionRow {
+      valueDec: Decimal;
+    }
+    const computed: Computed[] = [];
+    let totalValue = new Decimal(0);
+
+    for (const h of holdings) {
+      const prices = byAsset.get(h.assetId) ?? [];
+      const price = prices[0] ?? new Decimal(0); // latest (rows are date desc)
+      const qty = new Decimal(h.quantity.toString());
+      const value = qty.mul(price);
+      totalValue = totalValue.plus(value);
+
+      const costBasis = h.costBasis !== null ? new Decimal(h.costBasis.toString()) : null;
+      const costBasisUnit = costBasis && qty.gt(0) ? costBasis.div(qty) : null;
+      const gainAbs = costBasis ? value.minus(costBasis) : null;
+      const gainPct =
+        costBasis && costBasis.gt(0) ? value.minus(costBasis).div(costBasis).mul(100).toNumber() : null;
+
+      // Sparkline: last ~30 unit prices (oldest -> newest) times current quantity.
+      const spark = prices
+        .slice(0, SPARK_POINTS)
+        .reverse()
+        .map((p) => round2(qty.mul(p)));
+
+      computed.push({
+        id: h.id,
+        name: h.asset.name,
+        ticker: h.asset.ticker,
+        isin: h.asset.isin,
+        kind: h.asset.kind,
+        accountName: h.account.name,
+        accountType: h.account.type,
+        quantity: qty.toNumber(),
+        costBasisUnit: costBasisUnit ? round2(costBasisUnit) : null,
+        price: round2(price),
+        value: round2(value),
+        weight: 0, // filled below once the total is known
+        gainAbs: gainAbs ? round2(gainAbs) : null,
+        gainPct,
+        spark,
+        valueDec: value,
+      });
+    }
+
+    // Second pass: weights + summary.
+    let unrealized = new Decimal(0);
+    for (const c of computed) {
+      c.weight = totalValue.gt(0) ? round2(c.valueDec.div(totalValue).mul(100)) : 0;
+      if (c.gainAbs !== null) unrealized = unrealized.plus(c.gainAbs);
+    }
+
+    const positions = computed
+      .sort((a, b) => b.valueDec.comparedTo(a.valueDec))
+      .map(({ valueDec: _valueDec, ...rest }) => rest);
+
+    // Realized gains are 0: sells are not tracked yet (no dated lots).
+    const realized = 0;
+    return {
+      summary: { unrealized: round2(unrealized), realized, total: round2(unrealized.plus(realized)) },
+      positions,
+    };
+  }
+
+  async getPosition(userId: string, holdingId: string): Promise<PositionDetail> {
+    const holding = await this.prisma.holding.findFirst({
+      where: { id: holdingId, account: { userId } },
+      include: { asset: true },
+    });
+    if (!holding) throw new NotFoundException('Position introuvable');
+
+    const prices = await this.prisma.priceHistory.findMany({
+      where: { assetId: holding.assetId, currency: 'EUR' },
+      orderBy: { date: 'asc' },
+      select: { date: true, price: true },
+    });
+
+    // Value over time = current quantity * historical unit price, sampled at month-end
+    // (rows are asc so the last row of a month wins).
+    const qty = new Decimal(holding.quantity.toString());
+    const byMonth = new Map<string, { date: string; value: number }>();
+    for (const r of prices) {
+      const iso = r.date.toISOString().slice(0, 10);
+      const monthKey = iso.slice(0, 7);
+      byMonth.set(monthKey, { date: iso, value: round2(qty.mul(new Decimal(r.price.toString()))) });
+    }
+    const history = [...byMonth.values()];
+
+    // Lots are empty by design: dated buy/sell lots are not reconstructed yet.
+    return { history, lots: [] };
+  }
+}
+
+/** Round a Decimal to 2 places and return a plain number for JSON. */
+function round2(d: Decimal): number {
+  return Number(d.toFixed(2));
+}

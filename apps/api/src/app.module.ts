@@ -20,6 +20,7 @@ import { BudgetModule } from './budget/budget.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { DataIoModule } from './data-io/data-io.module';
 import { ApiKeysModule } from './api-keys/api-keys.module';
+import { PositionsModule } from './positions/positions.module';
 
 // Generous global rate limit for self-hosting: 300 requests per minute per IP.
 const THROTTLE_TTL_MS = 60000;
@@ -47,6 +48,7 @@ const THROTTLE_LIMIT = 300;
     AnalyticsModule,
     DataIoModule,
     ApiKeysModule,
+    PositionsModule,
   ],
   controllers: [HealthController],
   providers: [
