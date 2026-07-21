@@ -55,7 +55,10 @@ export const ASSET_CLASS_LABEL: Record<AssetClass, string> = {
 };
 
 /** Default asset class for a whole account, used when it holds no line-item positions. */
-export function accountAssetClass(type: AccountType): AssetClass {
+// Accepts the raw string stored by Prisma; unknown values map to 'other'.
+export function accountAssetClass(type: AccountType): AssetClass;
+export function accountAssetClass(type: string): AssetClass;
+export function accountAssetClass(type: string): AssetClass {
   switch (type) {
     case 'checking':
     case 'savings':
@@ -70,11 +73,14 @@ export function accountAssetClass(type: AccountType): AssetClass {
       return 'real_estate';
     case 'other':
       return 'other';
+    default:
+      return 'other';
   }
 }
 
 /** User-facing categories for the dashboard filter (grouping of account types). */
-export const ACCOUNT_CATEGORY: Record<AccountType, string> = {
+// Exhaustive over AccountType, but also indexable by the raw string Prisma stores.
+export const ACCOUNT_CATEGORY: Record<AccountType, string> & Record<string, string> = {
   checking: 'courant',
   savings: 'livret',
   cto: 'investissement',
@@ -95,7 +101,10 @@ export const CATEGORY_LABEL: Record<string, string> = {
 };
 
 /** Asset class for an individual position, derived from the asset kind. */
-export function assetKindClass(kind: AssetKind): AssetClass {
+// Accepts the raw string stored by Prisma; unknown values map to 'other'.
+export function assetKindClass(kind: AssetKind): AssetClass;
+export function assetKindClass(kind: string): AssetClass;
+export function assetKindClass(kind: string): AssetClass {
   switch (kind) {
     case 'etf':
     case 'fund':
@@ -103,5 +112,7 @@ export function assetKindClass(kind: AssetKind): AssetClass {
       return 'equities';
     case 'crypto':
       return 'crypto';
+    default:
+      return 'other';
   }
 }

@@ -62,7 +62,7 @@ export class ValuationService {
         const holdingValue = qty.mul(price);
         value = value.plus(holdingValue);
         positions.push({
-          assetClass: assetKindClass(holding.asset.kind as never),
+          assetClass: assetKindClass(holding.asset.kind),
           valueEur: holdingValue.toString(),
         });
         if (holding.costBasis !== null) {
@@ -76,7 +76,7 @@ export class ValuationService {
         const bal = new Decimal(balance.balance.toString());
         value = value.plus(bal);
         positions.push({
-          assetClass: accountAssetClass(account.type as never),
+          assetClass: accountAssetClass(account.type),
           valueEur: bal.toString(),
         });
       }
@@ -98,7 +98,7 @@ export class ValuationService {
         name: account.name,
         type: account.type,
         institution: account.institution,
-        assetClass: accountAssetClass(account.type as never),
+        assetClass: accountAssetClass(account.type),
         valueEur: value.toFixed(2),
         gainAbs: gainAbs ? gainAbs.toFixed(2) : null,
         gainPct,

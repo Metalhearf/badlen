@@ -5,7 +5,7 @@ import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
 import { PriceService } from '../integrations/price.service';
 import { EtfPriceService } from '../integrations/etf-price.service';
-import { ACCOUNT_CATEGORY, type AccountType } from '@badlen/shared';
+import { ACCOUNT_CATEGORY } from '@badlen/shared';
 import { ValuationService } from './valuation.service';
 import { utcToday } from '../common/date-utc';
 import { toJson } from '../common/json';
@@ -35,7 +35,7 @@ export class SnapshotsService {
     const date = utcToday();
     const byCat: Record<string, Decimal> = {};
     for (const a of v.accounts) {
-      const cat = ACCOUNT_CATEGORY[a.type as AccountType] ?? 'autre';
+      const cat = ACCOUNT_CATEGORY[a.type] ?? 'autre';
       byCat[cat] = (byCat[cat] ?? new Decimal(0)).plus(a.valueEur);
     }
     const byCatStr = Object.fromEntries(Object.entries(byCat).map(([k, v]) => [k, v.toFixed(2)]));
@@ -144,7 +144,7 @@ export class SnapshotsService {
     const priceSeries = new Map<string, { cat: string; pts: Array<[number, Decimal]> }>();
     const holdingCat = new Map<string, string>();
     for (const h of holdings) {
-      holdingCat.set(h.assetId, ACCOUNT_CATEGORY[h.account.type as AccountType] ?? 'autre');
+      holdingCat.set(h.assetId, ACCOUNT_CATEGORY[h.account.type] ?? 'autre');
     }
     for (const p of prices) {
       const entry = priceSeries.get(p.assetId) ?? {
@@ -158,7 +158,7 @@ export class SnapshotsService {
     const balSeries = new Map<string, { cat: string; pts: Array<[number, Decimal]> }>();
     for (const b of balances) {
       const entry = balSeries.get(b.accountId) ?? {
-        cat: ACCOUNT_CATEGORY[b.account.type as AccountType] ?? 'autre',
+        cat: ACCOUNT_CATEGORY[b.account.type] ?? 'autre',
         pts: [],
       };
       entry.pts.push([b.date.getTime(), new Decimal(b.balance.toString())]);
