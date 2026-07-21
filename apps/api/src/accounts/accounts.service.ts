@@ -1,5 +1,4 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { BtcService } from '../integrations/btc.service';
@@ -9,11 +8,8 @@ import { OpenFigiService } from '../integrations/openfigi.service';
 import { EtfPriceService } from '../integrations/etf-price.service';
 import type { ChainBalanceResult } from '../integrations/chain.types';
 import type { CreateAccountDto, PatchAccountDto, AddBalanceDto, AddHoldingDto } from './dto';
-
-interface CryptoMeta {
-  chain: 'BTC' | 'ETH';
-  address: string;
-}
+import { utcToday, startOfUtcDay } from '../common/date-utc';
+import { toJson, readConnectorMeta, type CryptoMeta } from '../common/json';
 
 @Injectable()
 export class AccountsService {
@@ -44,9 +40,7 @@ export class AccountsService {
         institution: dto.institution,
         currency: dto.currency ?? 'EUR',
         syncMode: dto.type === 'crypto_wallet' ? 'connector' : 'manual',
-        connectorMeta: connectorMeta
-          ? (connectorMeta as unknown as Prisma.InputJsonValue)
-          : undefined,
+        connectorMeta: connectorMeta ? toJson(connectorMeta) : undefined,
       },
     });
 
@@ -74,7 +68,7 @@ export class AccountsService {
   async addBalance(userId: string, id: string, dto: AddBalanceDto) {
     const account = await this.ownedAccount(userId, id);
     const date = dto.date ? new Date(dto.date) : new Date();
-    const day = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+    const day = startOfUtcDay(date);
     return this.prisma.manualBalance.upsert({
       where: { accountId_date: { accountId: id, date: day } },
       create: { accountId: id, date: day, balance: dto.balance, currency: account.currency },
@@ -85,7 +79,7 @@ export class AccountsService {
   /** Refresh a crypto wallet account: fetch on-chain balances, upsert assets/holdings/prices. */
   async sync(userId: string, id: string): Promise<{ synced: number }> {
     const account = await this.ownedAccount(userId, id);
-    const meta = account.connectorMeta as unknown as CryptoMeta | null;
+    const meta = readConnectorMeta(account);
     if (account.type !== 'crypto_wallet' || !meta?.address) {
       throw new BadRequestException("Ce compte n'est pas un portefeuille crypto synchronisable");
     }
@@ -100,7 +94,7 @@ export class AccountsService {
 
     const priceIds = result.balances.map((b) => b.coingeckoId).filter((x): x is string => !!x);
     const prices = await this.price.getCryptoPricesEur(priceIds);
-    const today = this.utcToday();
+    const today = utcToday();
     const keptAssetIds: string[] = [];
 
     for (const bal of result.balances) {
@@ -123,18 +117,7 @@ export class AccountsService {
       }
 
       if (bal.coingeckoId && prices[bal.coingeckoId] !== undefined) {
-        await this.prisma.priceHistory.upsert({
-          where: {
-            assetId_date_currency: { assetId: asset.id, date: today, currency: 'EUR' },
-          },
-          create: {
-            assetId: asset.id,
-            date: today,
-            price: prices[bal.coingeckoId]!,
-            currency: 'EUR',
-          },
-          update: { price: prices[bal.coingeckoId]! },
-        });
+        await this.upsertDailyPrice(asset.id, today, prices[bal.coingeckoId]!, 'EUR');
       }
     }
 
@@ -152,7 +135,7 @@ export class AccountsService {
    */
   async refresh(userId: string, id: string): Promise<{ refreshed: number }> {
     const account = await this.ownedAccount(userId, id);
-    const meta = account.connectorMeta as unknown as CryptoMeta | null;
+    const meta = readConnectorMeta(account);
     if (account.type === 'crypto_wallet' && meta?.address) {
       const r = await this.sync(userId, id);
       return { refreshed: r.synced };
@@ -191,15 +174,11 @@ export class AccountsService {
       .map((h) => h.asset.coingeckoId!);
     if (cryptoIds.length > 0) {
       const prices = await this.price.getCryptoPricesEur(cryptoIds);
-      const today = this.utcToday();
+      const today = utcToday();
       for (const h of holdings) {
         const id = h.asset.coingeckoId;
         if (h.asset.kind === 'crypto' && id && prices[id] !== undefined) {
-          await this.prisma.priceHistory.upsert({
-            where: { assetId_date_currency: { assetId: h.asset.id, date: today, currency: 'EUR' } },
-            create: { assetId: h.asset.id, date: today, price: prices[id]!, currency: 'EUR' },
-            update: { price: prices[id]! },
-          });
+          await this.upsertDailyPrice(h.asset.id, today, prices[id]!, 'EUR');
           refreshed++;
         }
       }
@@ -235,12 +214,8 @@ export class AccountsService {
     if (!yahooSymbol) return false;
     const quote = await this.etfPrice.getQuote(yahooSymbol);
     if (!quote) return false;
-    const today = this.utcToday();
-    await this.prisma.priceHistory.upsert({
-      where: { assetId_date_currency: { assetId, date: today, currency: quote.currency } },
-      create: { assetId, date: today, price: quote.price, currency: quote.currency },
-      update: { price: quote.price },
-    });
+    const today = utcToday();
+    await this.upsertDailyPrice(assetId, today, quote.price, quote.currency);
     return true;
   }
 
@@ -275,8 +250,17 @@ export class AccountsService {
     });
   }
 
-  private utcToday(): Date {
-    const d = new Date();
-    return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  /** Enregistre (ou met à jour) le prix du jour d'un actif dans une devise donnée. */
+  private async upsertDailyPrice(
+    assetId: string,
+    date: Date,
+    price: number,
+    currency: string,
+  ): Promise<void> {
+    await this.prisma.priceHistory.upsert({
+      where: { assetId_date_currency: { assetId, date, currency } },
+      create: { assetId, date, price, currency },
+      update: { price },
+    });
   }
 }

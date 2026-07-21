@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { computeWindowChange } from '@badlen/shared';
+import { computeWindowChange, formatEur, ASSET_CLASS_LABEL } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
 import { CategoriesService } from '../categories/categories.service';
@@ -141,22 +141,10 @@ export class InsightsService {
   }
 
   private eur(v: Decimal.Value): string {
-    return new Intl.NumberFormat('fr-FR', {
-      style: 'currency',
-      currency: 'EUR',
-      maximumFractionDigits: 2,
-    }).format(new Decimal(v).toNumber());
+    return formatEur(v);
   }
 
   private classLabel(c: string): string {
-    const labels: Record<string, string> = {
-      cash: 'Les liquidités',
-      bonds: 'Les obligations',
-      equities: 'Les actions / ETF',
-      crypto: 'La crypto',
-      real_estate: "L'immobilier / crowdlending",
-      other: 'La catégorie « autre »',
-    };
-    return labels[c] ?? c;
+    return (ASSET_CLASS_LABEL as Record<string, string>)[c] ?? c;
   }
 }

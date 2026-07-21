@@ -40,6 +40,21 @@ export function pctChange(base: Decimal.Value, current: Decimal.Value): number {
   return new Decimal(current).minus(b).div(b).mul(100).toNumber();
 }
 
+/**
+ * Formatage EUR partagé (locale fr-FR), source unique pour le web et l'API.
+ * Reproduit exactement le comportement historique: style monnaie EUR, notation
+ * compacte optionnelle, 1 décimale en compact et 2 sinon.
+ */
+export function formatEur(value: Decimal.Value, opts: { compact?: boolean } = {}): string {
+  const n = new Decimal(value).toNumber();
+  return new Intl.NumberFormat('fr-FR', {
+    style: 'currency',
+    currency: 'EUR',
+    notation: opts.compact ? 'compact' : 'standard',
+    maximumFractionDigits: opts.compact ? 1 : 2,
+  }).format(n);
+}
+
 /** Locale-aware formatting for display. Falls back gracefully for unknown currencies. */
 export function formatMoney(m: Money, locale = 'fr-FR'): string {
   const value = toDecimal(m).toNumber();

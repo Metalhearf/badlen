@@ -9,16 +9,7 @@ import { AllocationCard } from '../components/AllocationCard';
 import { AccountsManager } from '../components/AccountsManager';
 import { IconCaretUp } from '../components/icons';
 import { readDefaultWindow, readDateFormat, formatDate } from '../lib/prefs';
-
-const WINDOW_LABELS: Record<TimeWindow, string> = {
-  '24h': '24h',
-  '7d': '7J',
-  '1m': '1M',
-  '3m': '3M',
-  ytd: 'YTD',
-  '1y': '1A',
-  all: 'Tout',
-};
+import { WINDOW_LABELS_SHORT } from '../lib/windows';
 
 interface Account {
   id: string;
@@ -74,7 +65,7 @@ export function Patrimoine() {
           <div className="flex gap-1 rounded-full border border-line bg-surface p-1">
             {TIME_WINDOWS.map((w) => (
               <Chip key={w} active={w === window} onClick={() => setWindow(w)}>
-                {WINDOW_LABELS[w]}
+                {WINDOW_LABELS_SHORT[w]}
               </Chip>
             ))}
           </div>

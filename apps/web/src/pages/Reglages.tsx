@@ -18,6 +18,9 @@ import {
   formatDate,
   type DateFormat,
 } from '../lib/prefs';
+import { WINDOW_LABELS_LONG } from '../lib/windows';
+import { copyText } from '../lib/clipboard';
+import { downloadBlob } from '../lib/download';
 import { Button, Card, Chip, Select, TextField } from '../components/ui';
 import { IconTrash } from '../components/icons';
 
@@ -70,16 +73,6 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]['key'];
 
-const WINDOW_LABELS: Record<TimeWindow, string> = {
-  '24h': '24 heures',
-  '7d': '7 jours',
-  '1m': '1 mois',
-  '3m': '3 mois',
-  ytd: 'Depuis janvier',
-  '1y': '1 an',
-  all: 'Tout',
-};
-
 export function Reglages() {
   const [tab, setTab] = useState<Tab>('compte');
 
@@ -109,7 +102,7 @@ export function Reglages() {
         </div>
       )}
       {tab === 'cles' && <CredentialsTab />}
-      {tab === 'preferences' && <PreferencesCard windowLabels={WINDOW_LABELS} />}
+      {tab === 'preferences' && <PreferencesCard windowLabels={WINDOW_LABELS_LONG} />}
       {tab === 'securite' && <SecurityTab />}
       {tab === 'apropos' && <AboutCard />}
     </div>
@@ -279,12 +272,7 @@ function ApiKeysCard() {
 
   async function copyFresh() {
     if (!fresh) return;
-    try {
-      await navigator.clipboard.writeText(fresh.key);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
+    setCopied(await copyText(fresh.key));
   }
 
   const canCreate = name.trim().length > 0 && scopes.length > 0 && !create.isPending;
@@ -825,22 +813,11 @@ function RecoveryCodesBox({ codes, onDismiss }: { codes: string[]; onDismiss: ()
   const text = codes.join('\n');
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
+    setCopied(await copyText(text));
   }
 
   function download() {
-    const blob = new Blob([`${text}\n`], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'badlen-codes-recuperation.txt';
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob('badlen-codes-recuperation.txt', `${text}\n`, 'text/plain');
   }
 
   return (
@@ -924,14 +901,9 @@ function DataCard() {
     setError(null);
     try {
       const data = await api.get<unknown>('/data/export?scope=personal');
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
       // Horodatage complet (AAAA-MM-JJ_HH-MM-SS) pour ne pas écraser un export du même jour.
-      a.download = `badlen-export-${new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-')}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
+      const filename = `badlen-export-${new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-')}.json`;
+      downloadBlob(filename, JSON.stringify(data, null, 2), 'application/json');
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Échec de l’export');
     }

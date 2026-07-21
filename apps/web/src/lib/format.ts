@@ -1,15 +1,5 @@
-import { Decimal } from 'decimal.js';
-
-/** Compact and full money formatting for the fr-FR locale. */
-export function formatEur(value: Decimal.Value, opts: { compact?: boolean } = {}): string {
-  const n = new Decimal(value).toNumber();
-  return new Intl.NumberFormat('fr-FR', {
-    style: 'currency',
-    currency: 'EUR',
-    notation: opts.compact ? 'compact' : 'standard',
-    maximumFractionDigits: opts.compact ? 1 : 2,
-  }).format(n);
-}
+/** Formatage EUR délégué au paquet partagé (source unique). */
+export { formatEur } from '@badlen/shared';
 
 /** Signed percentage, e.g. "+12.5 %" / "-3.2 %". */
 export function formatPct(pct: number): string {

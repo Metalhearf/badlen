@@ -7,6 +7,8 @@ import { PriceService } from '../integrations/price.service';
 import { EtfPriceService } from '../integrations/etf-price.service';
 import { ACCOUNT_CATEGORY, type AccountType } from '@badlen/shared';
 import { ValuationService } from './valuation.service';
+import { utcToday } from '../common/date-utc';
+import { toJson } from '../common/json';
 
 // CoinGecko id -> Binance EUR symbol, for long price history (back to ~2019).
 const BINANCE_EUR: Record<string, string> = {
@@ -30,18 +32,18 @@ export class SnapshotsService {
 
   async runForUser(userId: string): Promise<void> {
     const v = await this.valuation.computeForUser(userId);
-    const date = this.utcToday();
+    const date = utcToday();
     const byCat: Record<string, Decimal> = {};
     for (const a of v.accounts) {
       const cat = ACCOUNT_CATEGORY[a.type as AccountType] ?? 'autre';
       byCat[cat] = (byCat[cat] ?? new Decimal(0)).plus(a.valueEur);
     }
     const byCatStr = Object.fromEntries(Object.entries(byCat).map(([k, v]) => [k, v.toFixed(2)]));
-    const breakdown = {
+    const breakdown = toJson({
       byCat: byCatStr,
       allocation: v.allocation,
       accounts: v.accounts,
-    } as unknown as Prisma.InputJsonValue;
+    });
     await this.prisma.netWorthSnapshot.upsert({
       where: { userId_date: { userId, date } },
       create: {
@@ -201,18 +203,13 @@ export class SnapshotsService {
         gross: net.toFixed(2),
         liabilities: '0',
         net: net.toFixed(2),
-        breakdown: { reconstructed: true, byCat: byCatStr } as unknown as Prisma.InputJsonValue,
+        breakdown: toJson({ reconstructed: true, byCat: byCatStr }),
       });
     }
     if (rows.length > 0) {
       await this.prisma.netWorthSnapshot.createMany({ data: rows, skipDuplicates: true });
     }
     return { points: rows.length };
-  }
-
-  private utcToday(): Date {
-    const d = new Date();
-    return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
   }
 }
 

@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  endOfUtcDay,
+  firstOfMonthUtc,
+  lastOfMonthUtc,
+  startOfUtcDay,
+  subMonths,
+} from '../common/date-utc';
 import type {
   BudgetPeriod,
   BudgetQueryDto,
@@ -110,36 +117,6 @@ export function normalizeIncomeSource(label: string): string {
   const rest = tokens.slice(i).filter((t) => !isNumberish(t) && t.length > 1);
   const picked = rest.slice(0, 3).join(' ').trim();
   return picked ? titleCase(picked) : OTHER_SOURCE;
-}
-
-function startOfUtcDay(d: Date): Date {
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0, 0, 0, 0));
-}
-
-function endOfUtcDay(d: Date): Date {
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 23, 59, 59, 999));
-}
-
-function subMonths(d: Date, n: number): Date {
-  return new Date(
-    Date.UTC(
-      d.getUTCFullYear(),
-      d.getUTCMonth() - n,
-      d.getUTCDate(),
-      d.getUTCHours(),
-      d.getUTCMinutes(),
-      d.getUTCSeconds(),
-      d.getUTCMilliseconds(),
-    ),
-  );
-}
-
-function firstOfMonthUtc(d: Date): Date {
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1, 0, 0, 0, 0));
-}
-
-function lastOfMonthUtc(d: Date): Date {
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0, 23, 59, 59, 999));
 }
 
 function ymd(d: Date): string {

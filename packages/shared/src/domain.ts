@@ -44,6 +44,16 @@ export const ASSET_CLASSES = [
 ] as const;
 export type AssetClass = (typeof ASSET_CLASSES)[number];
 
+/** Libellés lisibles des classes d'actifs (source unique partagée). */
+export const ASSET_CLASS_LABEL: Record<AssetClass, string> = {
+  cash: 'Les liquidités',
+  bonds: 'Les obligations',
+  equities: 'Les actions / ETF',
+  crypto: 'La crypto',
+  real_estate: "L'immobilier / crowdlending",
+  other: 'La catégorie « autre »',
+};
+
 /** Default asset class for a whole account, used when it holds no line-item positions. */
 export function accountAssetClass(type: AccountType): AssetClass {
   switch (type) {

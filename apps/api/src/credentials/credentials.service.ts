@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
+import { toJson } from '../common/json';
 
 // Providers whose secrets the app knows how to use.
 export const CREDENTIAL_PROVIDERS = ['moralis', 'claude', 'coingecko', 'openfigi'] as const;
@@ -41,7 +41,7 @@ export class CredentialsService {
     if (!trimmed) throw new BadRequestException('Valeur vide');
 
     const enc = this.secrets.encrypt(trimmed);
-    const meta = { hint: trimmed.slice(-4) } as unknown as Prisma.InputJsonValue;
+    const meta = toJson({ hint: trimmed.slice(-4) });
     const existing = await this.prisma.credential.findFirst({ where: { userId, provider } });
 
     if (existing) {

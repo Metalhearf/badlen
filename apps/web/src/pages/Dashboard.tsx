@@ -9,17 +9,8 @@ import { IconArrowUp, IconArrowDown, IconCaretUp } from '../components/icons';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { ASSET_CLASS_COLOR } from '../lib/assetClasses';
 import { readDefaultWindow, readDateFormat, formatDate } from '../lib/prefs';
+import { WINDOW_LABELS_SHORT } from '../lib/windows';
 import { AllocationCard } from '../components/AllocationCard';
-
-const WINDOW_LABELS: Record<TimeWindow, string> = {
-  '24h': '24h',
-  '7d': '7J',
-  '1m': '1M',
-  '3m': '3M',
-  ytd: 'YTD',
-  '1y': '1A',
-  all: 'Tout',
-};
 
 // Order of the category filter dropdown.
 const CATEGORIES = [
@@ -117,7 +108,7 @@ export function Dashboard() {
             <div className="flex gap-1 rounded-full border border-line bg-surface p-1">
               {TIME_WINDOWS.map((w) => (
                 <Chip key={w} active={w === window} onClick={() => setWindow(w)}>
-                  {WINDOW_LABELS[w]}
+                  {WINDOW_LABELS_SHORT[w]}
                 </Chip>
               ))}
             </div>

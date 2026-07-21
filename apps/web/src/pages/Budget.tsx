@@ -5,13 +5,14 @@ import { api } from '../lib/api';
 import { Card, Chip, Select } from '../components/ui';
 import { formatEur, signClass } from '../lib/format';
 import { PALETTE } from '../lib/assetClasses';
+import { WINDOW_LABELS_SHORT } from '../lib/windows';
 
 type Window = '1m' | '3m' | '1y' | 'custom';
 
 const WINDOW_LABELS: Record<Window, string> = {
-  '1m': '1M',
-  '3m': '3M',
-  '1y': '1A',
+  '1m': WINDOW_LABELS_SHORT['1m'],
+  '3m': WINDOW_LABELS_SHORT['3m'],
+  '1y': WINDOW_LABELS_SHORT['1y'],
   custom: 'Perso',
 };
 
