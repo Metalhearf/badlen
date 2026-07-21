@@ -91,14 +91,20 @@ export class AuthController {
 
   @Post('2fa/enable')
   async enableTotp(@CurrentUser() user: AuthUser, @Body() dto: TotpCodeDto) {
-    await this.auth.enableTotp(user.id, dto.code);
-    return { ok: true };
+    // Returns the initial recovery codes in clear; they are shown to the user once.
+    return this.auth.enableTotp(user.id, dto.code);
   }
 
   @Post('2fa/disable')
   async disableTotp(@CurrentUser() user: AuthUser, @Body() dto: TotpCodeDto) {
     await this.auth.disableTotp(user.id, dto.code);
     return { ok: true };
+  }
+
+  @Post('2fa/recovery-codes')
+  regenerateRecoveryCodes(@CurrentUser() user: AuthUser) {
+    // Fresh set, shown once; the previous set is invalidated.
+    return this.auth.regenerateRecoveryCodes(user.id);
   }
 
   @Patch('me')

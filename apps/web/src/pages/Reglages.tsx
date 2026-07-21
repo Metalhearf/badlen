@@ -23,6 +23,10 @@ import { IconTrash } from '../components/icons';
 
 interface TotpStatus {
   enabled: boolean;
+  recoveryCodesLeft: number;
+}
+interface RecoveryCodesResponse {
+  recoveryCodes: string[];
 }
 interface TotpSetup {
   otpauthUrl: string;
@@ -626,6 +630,8 @@ function TwoFactorCard() {
   const [code, setCode] = useState('');
   const [disabling, setDisabling] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Freshly minted recovery codes, shown exactly once until dismissed.
+  const [freshCodes, setFreshCodes] = useState<string[] | null>(null);
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ['totp-status'] });
   const onlyDigits = (v: string) => v.replace(/\D/g, '').slice(0, 6);
@@ -641,11 +647,12 @@ function TwoFactorCard() {
   });
 
   const enable = useMutation({
-    mutationFn: () => api.post('/auth/2fa/enable', { code }),
-    onSuccess: () => {
+    mutationFn: () => api.post<RecoveryCodesResponse>('/auth/2fa/enable', { code }),
+    onSuccess: (r) => {
       setSetup(null);
       setCode('');
       setError(null);
+      setFreshCodes(r.recoveryCodes);
       void invalidate();
     },
     onError: (e) => setError(e instanceof ApiError ? e.message : 'Code invalide'),
@@ -657,9 +664,20 @@ function TwoFactorCard() {
       setDisabling(false);
       setCode('');
       setError(null);
+      setFreshCodes(null);
       void invalidate();
     },
     onError: (e) => setError(e instanceof ApiError ? e.message : 'Code invalide'),
+  });
+
+  const regenerate = useMutation({
+    mutationFn: () => api.post<RecoveryCodesResponse>('/auth/2fa/recovery-codes'),
+    onSuccess: (r) => {
+      setError(null);
+      setFreshCodes(r.recoveryCodes);
+      void invalidate();
+    },
+    onError: (e) => setError(e instanceof ApiError ? e.message : 'Échec de la régénération'),
   });
 
   function cancel() {
@@ -772,8 +790,89 @@ function TwoFactorCard() {
         </div>
       )}
 
+      {/* Freshly minted recovery codes: shown exactly once. */}
+      {freshCodes && (
+        <RecoveryCodesBox codes={freshCodes} onDismiss={() => setFreshCodes(null)} />
+      )}
+
+      {/* Recovery codes management, visible once 2FA is on. */}
+      {enabled && !disabling && !freshCodes && (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
+          <div>
+            <p className="text-sm font-medium">Codes de récupération</p>
+            <p className="max-w-prose text-xs text-ink-faint">
+              Codes restants : {status?.recoveryCodesLeft ?? 0}. Utilisez-en un si vous perdez
+              l'accès à votre application d'authentification.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            onClick={() => regenerate.mutate()}
+            disabled={regenerate.isPending}
+          >
+            {regenerate.isPending ? '…' : 'Régénérer les codes'}
+          </Button>
+        </div>
+      )}
+
       {error && <p className="mt-3 text-sm text-negative">{error}</p>}
     </Card>
+  );
+}
+
+function RecoveryCodesBox({ codes, onDismiss }: { codes: string[]; onDismiss: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const text = codes.join('\n');
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  function download() {
+    const blob = new Blob([`${text}\n`], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'badlen-codes-recuperation.txt';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <div className="mt-5 rounded-[var(--radius-sm)] border border-brand bg-brand-soft p-4">
+      <p className="text-sm font-medium text-brand">
+        Conservez ces codes de récupération en lieu sûr. Ils ne seront plus jamais affichés et les
+        anciens codes ne sont plus valides.
+      </p>
+      <p className="mt-1 text-xs text-ink-soft">
+        Chaque code ne fonctionne qu'une seule fois, en remplacement de votre application
+        d'authentification.
+      </p>
+      <ul className="mt-3 grid grid-cols-2 gap-2 max-sm:grid-cols-1">
+        {codes.map((c) => (
+          <li
+            key={c}
+            className="rounded-[var(--radius-sm)] bg-surface px-3 py-2 text-center font-mono text-sm tracking-wider"
+          >
+            {c}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <Button onClick={copy}>{copied ? 'Copié' : 'Copier'}</Button>
+        <Button variant="outline" onClick={download}>
+          Télécharger
+        </Button>
+        <Button variant="ghost" onClick={onDismiss}>
+          J'ai sauvegardé mes codes
+        </Button>
+      </div>
+    </div>
   );
 }
 

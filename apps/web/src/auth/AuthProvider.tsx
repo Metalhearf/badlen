@@ -15,7 +15,12 @@ interface LoginResult {
 interface AuthCtx {
   user: User | null;
   loading: boolean;
-  login: (identifier: string, password: string, code?: string) => Promise<LoginResult>;
+  login: (
+    identifier: string,
+    password: string,
+    code?: string,
+    recoveryCode?: string,
+  ) => Promise<LoginResult>;
   register: (email: string, username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
@@ -38,9 +43,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoading(false));
   }, []);
 
-  const login = async (identifier: string, password: string, code?: string) => {
+  const login = async (
+    identifier: string,
+    password: string,
+    code?: string,
+    recoveryCode?: string,
+  ) => {
     try {
-      setUser(await api.post<User>('/auth/login', { identifier, password, code }));
+      setUser(await api.post<User>('/auth/login', { identifier, password, code, recoveryCode }));
       return { totpRequired: false };
     } catch (err) {
       // 2FA accounts return 401 with { totpRequired: true } and no cookies; prompt for a code.

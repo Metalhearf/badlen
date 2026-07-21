@@ -13,10 +13,15 @@ export function Login() {
   // Second step of login: hold the credentials while the user types their 2FA code.
   const [pending, setPending] = useState<{ identifier: string; password: string } | null>(null);
   const [code, setCode] = useState('');
+  // On the code step the user can switch to a one-time recovery code instead.
+  const [useRecovery, setUseRecovery] = useState(false);
+  const [recovery, setRecovery] = useState('');
 
   function resetToStart() {
     setPending(null);
     setCode('');
+    setRecovery('');
+    setUseRecovery(false);
     setError(null);
   }
 
@@ -38,7 +43,12 @@ export function Login() {
 
       const identifier = pending?.identifier ?? String(form.get('identifier'));
       const password = pending?.password ?? String(form.get('password'));
-      const result = await login(identifier, password, pending ? code : undefined);
+      const result = await login(
+        identifier,
+        password,
+        pending && !useRecovery ? code : undefined,
+        pending && useRecovery ? recovery.trim() : undefined,
+      );
       if (result.totpRequired) {
         // Move to the code step. If we were already on it, the code was wrong.
         setError(pending ? 'Code invalide, réessayez.' : null);
@@ -87,14 +97,16 @@ export function Login() {
           </h2>
           <p className="mb-8 mt-1 text-sm text-ink-soft">
             {pending
-              ? 'Saisissez le code à 6 chiffres de votre application d’authentification.'
+              ? useRecovery
+                ? 'Saisissez un de vos codes de récupération à usage unique.'
+                : 'Saisissez le code à 6 chiffres de votre application d’authentification.'
               : mode === 'login'
                 ? 'Accédez à votre patrimoine.'
                 : 'Un compte pour vous, vos données isolées.'}
           </p>
 
           <form onSubmit={onSubmit} className="flex flex-col gap-4">
-            {pending && (
+            {pending && !useRecovery && (
               <TextField
                 id="code"
                 name="code"
@@ -107,6 +119,20 @@ export function Login() {
                 autoFocus
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              />
+            )}
+            {pending && useRecovery && (
+              <TextField
+                id="recovery-code"
+                name="recoveryCode"
+                label="Code de récupération"
+                autoComplete="one-time-code"
+                spellCheck={false}
+                required
+                autoFocus
+                placeholder="xxxx-xxxx"
+                value={recovery}
+                onChange={(e) => setRecovery(e.target.value)}
               />
             )}
             {!pending && mode === 'register' && (
@@ -157,9 +183,29 @@ export function Login() {
           </form>
 
           {pending ? (
-            <button onClick={resetToStart} className="mt-6 text-sm text-ink-soft hover:text-ink">
-              <span className="text-brand">Revenir à la connexion</span>
-            </button>
+            <div className="mt-6 flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setUseRecovery((v) => !v);
+                  setError(null);
+                }}
+                className="text-left text-sm text-ink-soft hover:text-ink"
+              >
+                <span className="text-brand">
+                  {useRecovery
+                    ? 'Utiliser un code d’authentification'
+                    : 'Utiliser un code de récupération'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={resetToStart}
+                className="text-left text-sm text-ink-soft hover:text-ink"
+              >
+                <span className="text-brand">Revenir à la connexion</span>
+              </button>
+            </div>
           ) : (
             <button
               onClick={() => {

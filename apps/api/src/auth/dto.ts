@@ -28,6 +28,13 @@ export class LoginDto {
   @IsString()
   @Matches(/^\d{6}$/, { message: 'code: 6 digits' })
   code?: string;
+
+  // Optional recovery (backup) code, an alternative to the TOTP code when 2FA is on.
+  // Format like "abcd-2345"; dashes and case are normalized server side.
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  recoveryCode?: string;
 }
 
 // A standalone 6-digit TOTP code, used to enable/disable 2FA.

@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomInt } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService, type EncryptedSecret } from '../crypto/secret-crypto.service';
@@ -67,8 +67,11 @@ export class AuthService {
     // Second factor. When 2FA is on we never issue tokens on the password alone.
     // A missing and an invalid code return the same body so neither is distinguishable.
     if (user.totpEnabled) {
-      const valid = dto.code ? this.checkUserTotp(user.totpSecret, dto.code) : false;
-      if (!valid) {
+      const totpOk = dto.code ? this.checkUserTotp(user.totpSecret, dto.code) : false;
+      // A recovery code is a one-time fallback when the authenticator is unavailable.
+      const recoveryOk =
+        !totpOk && dto.recoveryCode ? await this.consumeRecoveryCode(user.id, dto.recoveryCode) : false;
+      if (!totpOk && !recoveryOk) {
         throw new UnauthorizedException({ totpRequired: true, message: 'Code requis' });
       }
     }
@@ -165,15 +168,23 @@ export class AuthService {
     return { otpauthUrl, secret, qrDataUrl: await otpauthQrDataUrl(otpauthUrl) };
   }
 
-  /** Verify the code against the pending secret and, on success, turn 2FA on. */
-  async enableTotp(userId: string, code: string): Promise<void> {
+  /**
+   * Verify the code against the pending secret and, on success, turn 2FA on.
+   * Also mints the initial set of recovery codes, returned once in clear.
+   */
+  async enableTotp(userId: string, code: string): Promise<{ recoveryCodes: string[] }> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (user.totpEnabled) throw new BadRequestException('2FA deja active');
     if (!user.totpSecret) throw new BadRequestException('Aucune configuration 2FA en attente');
     if (!this.checkUserTotp(user.totpSecret, code)) {
       throw new BadRequestException('Code invalide');
     }
-    await this.prisma.user.update({ where: { id: userId }, data: { totpEnabled: true } });
+    const recoveryCodes = generateRecoveryCodes();
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { totpEnabled: true, recoveryCodes: recoveryCodes.map(hashRecoveryCode) },
+    });
+    return { recoveryCodes };
   }
 
   /** Verify the code, then clear the secret and turn 2FA off. */
@@ -185,13 +196,42 @@ export class AuthService {
     }
     await this.prisma.user.update({
       where: { id: userId },
-      data: { totpSecret: null, totpEnabled: false },
+      // Clearing 2FA also voids any leftover recovery codes.
+      data: { totpSecret: null, totpEnabled: false, recoveryCodes: [] },
     });
   }
 
-  async totpStatus(userId: string): Promise<{ enabled: boolean }> {
+  async totpStatus(userId: string): Promise<{ enabled: boolean; recoveryCodesLeft: number }> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
-    return { enabled: user.totpEnabled };
+    return { enabled: user.totpEnabled, recoveryCodesLeft: user.recoveryCodes.length };
+  }
+
+  /** Mint a fresh set of recovery codes for an enabled account, invalidating the old set. */
+  async regenerateRecoveryCodes(userId: string): Promise<{ recoveryCodes: string[] }> {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (!user.totpEnabled) throw new BadRequestException("2FA n'est pas active");
+    const recoveryCodes = generateRecoveryCodes();
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { recoveryCodes: recoveryCodes.map(hashRecoveryCode) },
+    });
+    return { recoveryCodes };
+  }
+
+  /**
+   * Hash the supplied code and, if it matches a stored recovery code, remove it
+   * (one-time use) and return true. Returns false when no code matches.
+   */
+  async consumeRecoveryCode(userId: string, code: string): Promise<boolean> {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const target = hashRecoveryCode(code);
+    const remaining = user.recoveryCodes.filter((h) => h !== target);
+    if (remaining.length === user.recoveryCodes.length) return false;
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { recoveryCodes: remaining },
+    });
+    return true;
   }
 
   /** Decrypt the stored secret (JSON EncryptedSecret) and verify a code against it. */
@@ -259,6 +299,37 @@ export class AuthService {
 
 function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
+}
+
+// --- Recovery (backup) codes ---
+
+// Unambiguous lowercase alphabet: no 0/o, 1/l/i to avoid transcription errors.
+const RECOVERY_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+const RECOVERY_CODE_COUNT = 10;
+const RECOVERY_GROUP_LEN = 4;
+const RECOVERY_GROUPS = 2;
+
+/** Generate a set of readable one-time recovery codes like "abcd-2345". */
+export function generateRecoveryCodes(count = RECOVERY_CODE_COUNT): string[] {
+  const codes = new Set<string>();
+  while (codes.size < count) {
+    const groups: string[] = [];
+    for (let g = 0; g < RECOVERY_GROUPS; g++) {
+      let chunk = '';
+      for (let i = 0; i < RECOVERY_GROUP_LEN; i++) {
+        chunk += RECOVERY_ALPHABET[randomInt(RECOVERY_ALPHABET.length)];
+      }
+      groups.push(chunk);
+    }
+    codes.add(groups.join('-'));
+  }
+  return [...codes];
+}
+
+/** Normalize (drop dashes/whitespace, lowercase) then SHA-256 a recovery code for storage/lookup. */
+export function hashRecoveryCode(code: string): string {
+  const normalized = code.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return createHash('sha256').update(normalized).digest('hex');
 }
 
 // Precomputed argon2id hash of a random string, used to equalize timing for unknown users.
