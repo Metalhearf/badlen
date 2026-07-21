@@ -14,6 +14,7 @@ import { Card, Chip } from '../components/ui';
 import { formatEur, signClass } from '../lib/format';
 import { AllocationCard } from '../components/AllocationCard';
 import { IconCaretUp } from '../components/icons';
+import { readDefaultWindow } from '../lib/prefs';
 
 const WINDOW_LABELS: Record<TimeWindow, string> = {
   '24h': '24h',
@@ -45,7 +46,7 @@ interface DashboardData {
 }
 
 export function Patrimoine() {
-  const [window, setWindow] = useState<TimeWindow>('1y');
+  const [window, setWindow] = useState<TimeWindow>(readDefaultWindow);
   const [mode, setMode] = useState<'net' | 'gross'>('net');
   const { data, isLoading } = useQuery({
     queryKey: ['dashboard', window, 'all'],

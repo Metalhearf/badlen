@@ -1,8 +1,19 @@
-import { Body, Controller, Get, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Req,
+  Res,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response, CookieOptions } from 'express';
 import { AuthService, type TokenPair } from './auth.service';
-import { RegisterDto, LoginDto } from './dto';
+import { RegisterDto, LoginDto, UpdateProfileDto, ChangePasswordDto } from './dto';
 import { Public, CurrentUser, type AuthUser } from './decorators';
 import type { AppConfig } from '../config/configuration';
 
@@ -18,18 +29,26 @@ export class AuthController {
 
   @Public()
   @Post('register')
-  async register(@Body() dto: RegisterDto, @Res({ passthrough: true }) res: Response) {
+  async register(
+    @Body() dto: RegisterDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const user = await this.auth.register(dto);
-    const tokens = await this.auth.issueTokens(user.id);
+    const tokens = await this.auth.issueTokens(user.id, req.headers['user-agent']);
     this.setCookies(res, tokens);
     return user;
   }
 
   @Public()
   @Post('login')
-  async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
+  async login(
+    @Body() dto: LoginDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const user = await this.auth.validateUser(dto);
-    const tokens = await this.auth.issueTokens(user.id);
+    const tokens = await this.auth.issueTokens(user.id, req.headers['user-agent']);
     this.setCookies(res, tokens);
     return user;
   }
@@ -56,6 +75,43 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() user: AuthUser) {
     return this.auth.me(user.id);
+  }
+
+  @Patch('me')
+  updateProfile(@CurrentUser() user: AuthUser, @Body() dto: UpdateProfileDto) {
+    return this.auth.updateProfile(user.id, dto);
+  }
+
+  @Post('password')
+  async changePassword(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: ChangePasswordDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.auth.changePassword(user.id, dto.currentPassword, dto.newPassword);
+    // Old sessions were revoked; refresh the current one so the user stays logged in.
+    this.setCookies(res, await this.auth.issueTokens(user.id, req.headers['user-agent']));
+    return { ok: true };
+  }
+
+  @Get('sessions')
+  sessions(@CurrentUser() user: AuthUser, @Req() req: Request) {
+    const token = (req.cookies as Record<string, string>)?.[REFRESH_COOKIE];
+    return this.auth.listSessions(user.id, token);
+  }
+
+  @Post('sessions/revoke-others')
+  async revokeOthers(@CurrentUser() user: AuthUser, @Req() req: Request) {
+    const token = (req.cookies as Record<string, string>)?.[REFRESH_COOKIE];
+    await this.auth.revokeOtherSessions(user.id, token);
+    return { ok: true };
+  }
+
+  @Delete('sessions/:id')
+  async revokeSession(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    await this.auth.revokeSession(user.id, id);
+    return { ok: true };
   }
 
   private setCookies(res: Response, tokens: TokenPair): void {

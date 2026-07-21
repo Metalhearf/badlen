@@ -19,6 +19,7 @@ import { Button, Card, Chip } from '../components/ui';
 import { IconPie, IconGrid } from '../components/icons';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { ASSET_CLASS_COLOR, ASSET_CLASS_LABEL } from '../lib/assetClasses';
+import { readDefaultWindow } from '../lib/prefs';
 
 const WINDOW_LABELS: Record<TimeWindow, string> = {
   '24h': '24h',
@@ -60,7 +61,7 @@ interface DashboardData {
 }
 
 export function Dashboard() {
-  const [window, setWindow] = useState<TimeWindow>('1y');
+  const [window, setWindow] = useState<TimeWindow>(readDefaultWindow);
   const [category, setCategory] = useState('all');
   const [mode, setMode] = useState<'net' | 'gross'>('net');
   const [allocView, setAllocView] = useState<'pie' | 'treemap'>('pie');

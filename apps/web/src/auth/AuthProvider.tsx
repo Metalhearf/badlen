@@ -14,6 +14,7 @@ interface AuthCtx {
   login: (identifier: string, password: string) => Promise<void>;
   register: (email: string, username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  refresh: () => Promise<void>;
 }
 
 const Ctx = createContext<AuthCtx | null>(null);
@@ -43,8 +44,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await api.post('/auth/logout');
     setUser(null);
   };
+  const refresh = async () => {
+    setUser(await api.get<User>('/auth/me'));
+  };
 
-  return <Ctx.Provider value={{ user, loading, login, register, logout }}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={{ user, loading, login, register, logout, refresh }}>
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 export function useAuth(): AuthCtx {

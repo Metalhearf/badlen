@@ -65,19 +65,16 @@ export function BudgetSankey() {
     const links: Array<{ source: number; target: number; value: number }> = [];
     const add = (name: string, color: string) => nodes.push({ name, color }) - 1;
 
+    // Node insertion order drives the vertical stacking (we disable the Sankey
+    // relaxation with iterations=0), so add each parent immediately followed by
+    // its children to keep groups contiguous: Reste, dépenses…, investissements.
     const revIdx = revenus.map((r) => add(r.name, COL_REVENU));
     const budgetIdx = add('Budget', COL_BUDGET);
     revenus.forEach((r, i) => {
       if (r.amount > 0) links.push({ source: revIdx[i]!, target: budgetIdx, value: r.amount });
     });
 
-    if (investTotal > 0) {
-      const bucketIdx = add('Investissements mensuels', COL_INVEST);
-      links.push({ source: budgetIdx, target: bucketIdx, value: investTotal });
-      invest.forEach((it) => {
-        if (it.amount > 0) links.push({ source: bucketIdx, target: add(it.name, COL_INVEST), value: it.amount });
-      });
-    }
+    if (reste > 0) links.push({ source: budgetIdx, target: add('Reste disponible', COL_RESTE), value: reste });
 
     depenses.forEach((g, gi) => {
       const total = g.items.reduce((t, i) => t + i.amount, 0);
@@ -90,7 +87,13 @@ export function BudgetSankey() {
       });
     });
 
-    if (reste > 0) links.push({ source: budgetIdx, target: add('Reste disponible', COL_RESTE), value: reste });
+    if (investTotal > 0) {
+      const bucketIdx = add('Investissements mensuels', COL_INVEST);
+      links.push({ source: budgetIdx, target: bucketIdx, value: investTotal });
+      invest.forEach((it) => {
+        if (it.amount > 0) links.push({ source: bucketIdx, target: add(it.name, COL_INVEST), value: it.amount });
+      });
+    }
 
     return { nodes, links };
   }, [revenus, invest, depenses, investTotal, reste]);
@@ -135,6 +138,7 @@ export function BudgetSankey() {
               data={sankey}
               nodePadding={26}
               nodeWidth={12}
+              iterations={0}
               linkCurvature={0.5}
               margin={{ top: 10, right: 140, bottom: 10, left: 90 }}
               node={<SankeyNode />}

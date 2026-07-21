@@ -52,7 +52,7 @@ export class AuthService {
     return this.toPublic(user);
   }
 
-  async issueTokens(userId: string): Promise<TokenPair> {
+  async issueTokens(userId: string, userAgent?: string): Promise<TokenPair> {
     const accessToken = await this.jwt.signAsync({ sub: userId });
 
     const refreshToken = randomBytes(48).toString('hex');
@@ -60,9 +60,48 @@ export class AuthService {
       Date.now() + this.config.get('REFRESH_TOKEN_TTL_DAYS', { infer: true }) * 86_400_000,
     );
     await this.prisma.refreshToken.create({
-      data: { userId, tokenHash: hashToken(refreshToken), expiresAt: refreshExpiresAt },
+      data: {
+        userId,
+        tokenHash: hashToken(refreshToken),
+        expiresAt: refreshExpiresAt,
+        userAgent: userAgent?.slice(0, 300) ?? null,
+      },
     });
     return { accessToken, refreshToken, refreshExpiresAt };
+  }
+
+  async listSessions(userId: string, currentToken?: string) {
+    const currentHash = currentToken ? hashToken(currentToken) : null;
+    const rows = await this.prisma.refreshToken.findMany({
+      where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, userAgent: true, createdAt: true, expiresAt: true, tokenHash: true },
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      userAgent: r.userAgent,
+      createdAt: r.createdAt,
+      expiresAt: r.expiresAt,
+      current: currentHash !== null && r.tokenHash === currentHash,
+    }));
+  }
+
+  async revokeSession(userId: string, id: string): Promise<void> {
+    await this.prisma.refreshToken.updateMany({
+      where: { id, userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  }
+
+  async revokeOtherSessions(userId: string, currentToken?: string): Promise<void> {
+    await this.prisma.refreshToken.updateMany({
+      where: {
+        userId,
+        revokedAt: null,
+        ...(currentToken ? { tokenHash: { not: hashToken(currentToken) } } : {}),
+      },
+      data: { revokedAt: new Date() },
+    });
   }
 
   /** Validate a refresh token, revoke it, and issue a rotated pair. */
@@ -77,7 +116,7 @@ export class AuthService {
       where: { id: record.id },
       data: { revokedAt: new Date() },
     });
-    return this.issueTokens(record.userId);
+    return this.issueTokens(record.userId, record.userAgent ?? undefined);
   }
 
   async revoke(refreshToken: string): Promise<void> {
@@ -90,6 +129,42 @@ export class AuthService {
   async me(userId: string): Promise<PublicUser> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     return this.toPublic(user);
+  }
+
+  async updateProfile(
+    userId: string,
+    dto: { email?: string; username?: string },
+  ): Promise<PublicUser> {
+    if (dto.email || dto.username) {
+      const clash = await this.prisma.user.findFirst({
+        where: {
+          id: { not: userId },
+          OR: [
+            ...(dto.email ? [{ email: dto.email }] : []),
+            ...(dto.username ? [{ username: dto.username }] : []),
+          ],
+        },
+      });
+      if (clash) throw new ConflictException('Email or username already in use');
+    }
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: { email: dto.email, username: dto.username },
+    });
+    return this.toPublic(user);
+  }
+
+  async changePassword(userId: string, currentPassword: string, newPassword: string): Promise<void> {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const ok = await argon2.verify(user.passwordHash, currentPassword).catch(() => false);
+    if (!ok) throw new UnauthorizedException('Mot de passe actuel incorrect');
+    const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
+    await this.prisma.user.update({ where: { id: userId }, data: { passwordHash } });
+    // Revoke every other session so a compromised password can't linger.
+    await this.prisma.refreshToken.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
   }
 
   private toPublic(user: {

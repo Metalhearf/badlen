@@ -39,7 +39,6 @@ const NAV: NavItem[] = [
     icon: IconTool,
     children: TOOLS.map((t) => ({ to: `/outils/${t.slug}`, label: t.label })),
   },
-  { to: '/reglages', label: 'Réglages', icon: IconSettings },
 ];
 
 export function AppLayout() {
@@ -78,13 +77,12 @@ export function AppLayout() {
           {collapsed ? (
             <span className="font-display text-2xl font-semibold text-brand">S</span>
           ) : (
-            <>
-              <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
-              <span className="h-1.5 w-1.5 rounded-full bg-brand" />
-            </>
+            <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
           )}
         </div>
-        {!collapsed && <p className="mb-8 px-2 text-xs text-ink-faint">Patrimoine</p>}
+        {!collapsed && (
+          <p className="mb-8 px-2 text-xs text-ink-faint">Gestionnaire de patrimoine</p>
+        )}
 
         <nav className={clsx('flex flex-1 flex-col gap-0.5', collapsed && 'mt-8')}>
           {NAV.map(({ to, label, icon: Icon, end, children }) => {
@@ -154,13 +152,30 @@ export function AppLayout() {
               </button>
             </div>
           )}
-          <button
-            onClick={toggle}
-            aria-label="Changer de thème"
-            className="rounded-[var(--radius-sm)] p-2 text-ink-soft hover:bg-surface-2 hover:text-ink"
-          >
-            {theme === 'dark' ? <IconSun /> : <IconMoon />}
-          </button>
+          <div className={clsx('flex gap-1', collapsed && 'flex-col')}>
+            <NavLink
+              to="/reglages"
+              aria-label="Réglages"
+              title="Réglages"
+              className={({ isActive }) =>
+                clsx(
+                  'rounded-[var(--radius-sm)] p-2 transition-colors',
+                  isActive
+                    ? 'bg-brand-soft text-brand'
+                    : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
+                )
+              }
+            >
+              <IconSettings />
+            </NavLink>
+            <button
+              onClick={toggle}
+              aria-label="Changer de thème"
+              className="rounded-[var(--radius-sm)] p-2 text-ink-soft hover:bg-surface-2 hover:text-ink"
+            >
+              {theme === 'dark' ? <IconSun /> : <IconMoon />}
+            </button>
+          </div>
         </div>
       </aside>
 
