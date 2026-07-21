@@ -18,8 +18,8 @@ interface PreviewItem {
   isDuplicate: boolean;
 }
 interface PreviewResult {
-  detected: { delimiter: string; date: string; amount: string; label: string };
-  skipped: number;
+  detected?: { delimiter: string; date: string; amount: string; label: string };
+  skipped?: number;
   total: number;
   duplicates: number;
   items: PreviewItem[];
@@ -37,24 +37,50 @@ interface TxRow {
   categoryId: string | null;
 }
 
+interface PreviewMeta {
+  detected?: { delimiter: string; date: string; amount: string; label: string };
+  skipped?: number;
+  total: number;
+  duplicates: number;
+}
+
 export function Transactions() {
   const qc = useQueryClient();
   const [accountId, setAccountId] = useState('');
   const [csv, setCsv] = useState('');
   const [rows, setRows] = useState<Array<{ item: PreviewItem; include: boolean }>>([]);
+  const [meta, setMeta] = useState<PreviewMeta | null>(null);
   const [committed, setCommitted] = useState<{ imported: number; skipped: number } | null>(null);
 
   const { data: accounts } = useQuery({
     queryKey: ['accounts'],
     queryFn: () => api.get<AccountRow[]>('/accounts'),
   });
+  const { data: creds } = useQuery({
+    queryKey: ['credentials'],
+    queryFn: () => api.get<Array<{ provider: string }>>('/credentials'),
+  });
+  const hasClaudeKey = (creds ?? []).some((c) => c.provider === 'claude');
+
+  function applyPreview(res: PreviewResult) {
+    setCommitted(null);
+    setMeta({
+      detected: res.detected,
+      skipped: res.skipped,
+      total: res.total,
+      duplicates: res.duplicates,
+    });
+    setRows(res.items.map((item) => ({ item, include: !item.isDuplicate })));
+  }
 
   const preview = useMutation<PreviewResult, Error>({
     mutationFn: () => api.post<PreviewResult>('/import/preview', { accountId, csv }),
-    onSuccess: (res) => {
-      setCommitted(null);
-      setRows(res.items.map((item) => ({ item, include: !item.isDuplicate })));
-    },
+    onSuccess: applyPreview,
+  });
+
+  const aiPreview = useMutation<PreviewResult, Error>({
+    mutationFn: () => api.post<PreviewResult>('/import/ai-preview', { accountId, content: csv }),
+    onSuccess: applyPreview,
   });
 
   const commit = useMutation({
@@ -142,13 +168,28 @@ export function Transactions() {
             className="h-36 w-full resize-y rounded-[var(--radius-sm)] border border-line-strong bg-surface p-3 font-mono text-xs text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
           />
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Button onClick={() => preview.mutate()} disabled={!canPreview || preview.isPending}>
-              {preview.isPending ? 'Analyse…' : 'Prévisualiser'}
+              {preview.isPending ? 'Analyse…' : 'Prévisualiser (CSV)'}
             </Button>
-            {preview.isError && (
+            <Button
+              variant="outline"
+              onClick={() => aiPreview.mutate()}
+              disabled={!canPreview || aiPreview.isPending || !hasClaudeKey}
+              title={hasClaudeKey ? undefined : 'Configurez une clé Claude dans Réglages'}
+            >
+              {aiPreview.isPending ? 'Extraction IA…' : 'Analyser avec l’IA (Claude)'}
+            </Button>
+            {!hasClaudeKey && (
+              <span className="text-xs text-ink-faint">
+                L’extraction IA nécessite une clé Claude (Réglages).
+              </span>
+            )}
+            {(preview.isError || aiPreview.isError) && (
               <span className="text-sm text-negative">
-                {preview.error instanceof ApiError ? preview.error.message : 'Échec'}
+                {(preview.error ?? aiPreview.error) instanceof ApiError
+                  ? (preview.error ?? aiPreview.error)!.message
+                  : 'Échec'}
               </span>
             )}
           </div>
@@ -166,17 +207,16 @@ export function Transactions() {
         </Card>
       )}
 
-      {preview.data && rows.length > 0 && (
+      {meta && rows.length > 0 && (
         <Card className="animate-rise overflow-hidden !p-0">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
-            <h3 className="font-display text-lg tracking-tight">
-              Aperçu · {preview.data.total} lignes
-            </h3>
+            <h3 className="font-display text-lg tracking-tight">Aperçu · {meta.total} lignes</h3>
             <span className="text-xs text-ink-faint">
-              colonnes détectées: {preview.data.detected.date} / {preview.data.detected.label} /{' '}
-              {preview.data.detected.amount}
-              {preview.data.duplicates > 0 && ` · ${preview.data.duplicates} doublons`}
-              {preview.data.skipped > 0 && ` · ${preview.data.skipped} ignorées`}
+              {meta.detected
+                ? `colonnes: ${meta.detected.date} / ${meta.detected.label} / ${meta.detected.amount}`
+                : 'extraction IA'}
+              {meta.duplicates > 0 && ` · ${meta.duplicates} doublons`}
+              {meta.skipped ? ` · ${meta.skipped} ignorées` : ''}
             </span>
           </div>
           <div className="max-h-96 overflow-auto">

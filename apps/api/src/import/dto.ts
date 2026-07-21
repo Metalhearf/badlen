@@ -31,6 +31,15 @@ export class StagedItemDto {
   @IsOptional() @IsString() dedupHash?: string;
 }
 
+export class AiPreviewDto {
+  @IsString()
+  accountId!: string;
+
+  @IsString()
+  @MaxLength(500_000)
+  content!: string;
+}
+
 export class CommitImportDto {
   @IsString()
   accountId!: string;

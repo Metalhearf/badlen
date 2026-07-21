@@ -1,7 +1,7 @@
 import { Body, Controller, Post } from '@nestjs/common';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { ImportService } from './import.service';
-import { PreviewImportDto, CommitImportDto } from './dto';
+import { PreviewImportDto, CommitImportDto, AiPreviewDto } from './dto';
 
 @Controller('import')
 export class ImportController {
@@ -10,6 +10,11 @@ export class ImportController {
   @Post('preview')
   preview(@CurrentUser() user: AuthUser, @Body() dto: PreviewImportDto) {
     return this.service.preview(user.id, dto.accountId, dto.csv, dto.mapping);
+  }
+
+  @Post('ai-preview')
+  aiPreview(@CurrentUser() user: AuthUser, @Body() dto: AiPreviewDto) {
+    return this.service.aiPreview(user.id, dto.accountId, dto.content);
   }
 
   @Post('commit')

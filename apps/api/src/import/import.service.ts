@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { dedupKey } from '@badlen/shared';
+import { dedupKey, type CanonicalTransaction } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
+import { CredentialsService } from '../credentials/credentials.service';
+import { AiExtractService } from '../integrations/ai-extract.service';
 import { parseCsv, type CsvMapping } from './csv-parser';
 import type { StagedItemDto } from './dto';
 
@@ -9,43 +11,42 @@ export interface PreviewItem {
   amount: string;
   currency: string;
   label: string;
+  category?: string;
   dedupHash: string;
   isDuplicate: boolean;
 }
 
 @Injectable()
 export class ImportService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly credentials: CredentialsService,
+    private readonly ai: AiExtractService,
+  ) {}
 
   async preview(userId: string, accountId: string, csv: string, mapping?: CsvMapping) {
     await this.ownedAccount(userId, accountId);
     const parsed = parseCsv(csv, mapping);
-
-    const hashes = parsed.transactions.map((t) => dedupKey(t));
-    const existing = await this.prisma.transaction.findMany({
-      where: { accountId, dedupHash: { in: hashes } },
-      select: { dedupHash: true },
-    });
-    const existingSet = new Set(existing.map((e) => e.dedupHash));
-
-    const seen = new Set<string>();
-    const items: PreviewItem[] = parsed.transactions.map((t) => {
-      const dedupHash = dedupKey(t);
-      const isDuplicate = existingSet.has(dedupHash) || seen.has(dedupHash);
-      seen.add(dedupHash);
-      return {
-        date: t.date,
-        amount: t.amount,
-        currency: t.currency ?? 'EUR',
-        label: t.label,
-        dedupHash,
-        isDuplicate,
-      };
-    });
-
+    const items = await this.buildItems(accountId, parsed.transactions);
     return {
       detected: parsed.detected,
       skipped: parsed.skipped,
+      total: items.length,
+      duplicates: items.filter((i) => i.isDuplicate).length,
+      items,
+    };
+  }
+
+  /** Extract transactions from a raw statement with the user's Claude key, then dedup as usual. */
+  async aiPreview(userId: string, accountId: string, content: string) {
+    await this.ownedAccount(userId, accountId);
+    const apiKey = await this.credentials.get(userId, 'claude');
+    if (!apiKey) {
+      throw new NotFoundException('Aucune clé Claude configurée (voir Réglages)');
+    }
+    const transactions = await this.ai.extract(apiKey, content);
+    const items = await this.buildItems(accountId, transactions);
+    return {
       total: items.length,
       duplicates: items.filter((i) => i.isDuplicate).length,
       items,
@@ -61,7 +62,7 @@ export class ImportService {
       amount: t.amount,
       currency: t.currency ?? 'EUR',
       label: t.label,
-      source: 'csv',
+      source: 'import',
       dedupHash: t.dedupHash ?? dedupKey({ date: t.date, amount: t.amount, label: t.label }),
     }));
 
@@ -73,6 +74,35 @@ export class ImportService {
 
     const imported = after - before;
     return { received: items.length, imported, skipped: items.length - imported };
+  }
+
+  /** Attach dedup hashes and flag duplicates (intra-batch and against the DB). */
+  private async buildItems(
+    accountId: string,
+    transactions: CanonicalTransaction[],
+  ): Promise<PreviewItem[]> {
+    const hashes = transactions.map((t) => dedupKey(t));
+    const existing = await this.prisma.transaction.findMany({
+      where: { accountId, dedupHash: { in: hashes } },
+      select: { dedupHash: true },
+    });
+    const existingSet = new Set(existing.map((e) => e.dedupHash));
+
+    const seen = new Set<string>();
+    return transactions.map((t) => {
+      const dedupHash = dedupKey(t);
+      const isDuplicate = existingSet.has(dedupHash) || seen.has(dedupHash);
+      seen.add(dedupHash);
+      return {
+        date: t.date,
+        amount: t.amount,
+        currency: t.currency ?? 'EUR',
+        label: t.label,
+        category: t.category,
+        dedupHash,
+        isDuplicate,
+      };
+    });
   }
 
   private async ownedAccount(userId: string, id: string) {
