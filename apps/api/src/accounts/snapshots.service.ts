@@ -5,6 +5,7 @@ import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
 import { PriceService } from '../integrations/price.service';
 import { EtfPriceService } from '../integrations/etf-price.service';
+import { ACCOUNT_CATEGORY, type AccountType } from '@badlen/shared';
 import { ValuationService } from './valuation.service';
 
 // CoinGecko id -> Binance EUR symbol, for long price history (back to ~2019).
@@ -30,7 +31,14 @@ export class SnapshotsService {
   async runForUser(userId: string): Promise<void> {
     const v = await this.valuation.computeForUser(userId);
     const date = this.utcToday();
+    const byCat: Record<string, Decimal> = {};
+    for (const a of v.accounts) {
+      const cat = ACCOUNT_CATEGORY[a.type as AccountType] ?? 'autre';
+      byCat[cat] = (byCat[cat] ?? new Decimal(0)).plus(a.valueEur);
+    }
+    const byCatStr = Object.fromEntries(Object.entries(byCat).map(([k, v]) => [k, v.toFixed(2)]));
     const breakdown = {
+      byCat: byCatStr,
       allocation: v.allocation,
       accounts: v.accounts,
     } as unknown as Prisma.InputJsonValue;
@@ -116,12 +124,12 @@ export class SnapshotsService {
   private async reconstruct(userId: string): Promise<{ points: number }> {
     const holdings = await this.prisma.holding.findMany({
       where: { account: { userId } },
-      select: { assetId: true, quantity: true },
+      select: { assetId: true, quantity: true, account: { select: { type: true } } },
     });
     const balances = await this.prisma.manualBalance.findMany({
       where: { account: { userId } },
       orderBy: { date: 'asc' },
-      select: { accountId: true, date: true, balance: true },
+      select: { accountId: true, date: true, balance: true, account: { select: { type: true } } },
     });
     const prices = await this.prisma.priceHistory.findMany({
       where: { asset: { userId }, currency: 'EUR' },
@@ -130,19 +138,29 @@ export class SnapshotsService {
     });
     if (prices.length === 0) return { points: 0 };
 
-    // assetId -> ascending [time, price]
-    const priceSeries = new Map<string, Array<[number, Decimal]>>();
-    for (const p of prices) {
-      const arr = priceSeries.get(p.assetId) ?? [];
-      arr.push([p.date.getTime(), new Decimal(p.price.toString())]);
-      priceSeries.set(p.assetId, arr);
+    // assetId -> { cat, ascending [time, price] } — cat is the account category holding this asset
+    const priceSeries = new Map<string, { cat: string; pts: Array<[number, Decimal]> }>();
+    const holdingCat = new Map<string, string>();
+    for (const h of holdings) {
+      holdingCat.set(h.assetId, ACCOUNT_CATEGORY[h.account.type as AccountType] ?? 'autre');
     }
-    // accountId -> ascending [time, balance]
-    const balSeries = new Map<string, Array<[number, Decimal]>>();
+    for (const p of prices) {
+      const entry = priceSeries.get(p.assetId) ?? {
+        cat: holdingCat.get(p.assetId) ?? 'autre',
+        pts: [],
+      };
+      entry.pts.push([p.date.getTime(), new Decimal(p.price.toString())]);
+      priceSeries.set(p.assetId, entry);
+    }
+    // accountId -> { cat, ascending [time, balance] }
+    const balSeries = new Map<string, { cat: string; pts: Array<[number, Decimal]> }>();
     for (const b of balances) {
-      const arr = balSeries.get(b.accountId) ?? [];
-      arr.push([b.date.getTime(), new Decimal(b.balance.toString())]);
-      balSeries.set(b.accountId, arr);
+      const entry = balSeries.get(b.accountId) ?? {
+        cat: ACCOUNT_CATEGORY[b.account.type as AccountType] ?? 'autre',
+        pts: [],
+      };
+      entry.pts.push([b.date.getTime(), new Decimal(b.balance.toString())]);
+      balSeries.set(b.accountId, entry);
     }
 
     const dates = [...new Set(prices.map((p) => p.date.getTime()))].sort((a, b) => a - b);
@@ -161,22 +179,29 @@ export class SnapshotsService {
     for (const t of dates) {
       if (existingTimes.has(t)) continue;
       let net = new Decimal(0);
+      const byCat: Record<string, Decimal> = {};
+      const add = (cat: string, v: Decimal) => {
+        net = net.plus(v);
+        byCat[cat] = (byCat[cat] ?? new Decimal(0)).plus(v);
+      };
       for (const h of holdings) {
-        const price = lastAtOrBefore(priceSeries.get(h.assetId), t);
-        if (price) net = net.plus(new Decimal(h.quantity.toString()).mul(price));
+        const s = priceSeries.get(h.assetId);
+        const price = lastAtOrBefore(s?.pts, t);
+        if (s && price) add(s.cat, new Decimal(h.quantity.toString()).mul(price));
       }
-      for (const [, series] of balSeries) {
-        const bal = lastAtOrBefore(series, t);
-        if (bal) net = net.plus(bal);
+      for (const [, s] of balSeries) {
+        const bal = lastAtOrBefore(s.pts, t);
+        if (bal) add(s.cat, bal);
       }
       if (net.lte(0)) continue;
+      const byCatStr = Object.fromEntries(Object.entries(byCat).map(([k, v]) => [k, v.toFixed(2)]));
       rows.push({
         userId,
         date: new Date(t),
         gross: net.toFixed(2),
         liabilities: '0',
         net: net.toFixed(2),
-        breakdown: { reconstructed: true } as unknown as Prisma.InputJsonValue,
+        breakdown: { reconstructed: true, byCat: byCatStr } as unknown as Prisma.InputJsonValue,
       });
     }
     if (rows.length > 0) {

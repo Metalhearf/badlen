@@ -46,6 +46,14 @@ export const IconAward = (p: SVGProps<SVGSVGElement>) => (
     <path d="M8.2 13.9 7 22l5-3 5 3-1.2-8.1" />
   </svg>
 );
+export const IconGrid = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}>
+    <rect x="3" y="3" width="8" height="11" rx="1" />
+    <rect x="13" y="3" width="8" height="7" rx="1" />
+    <rect x="3" y="16" width="8" height="5" rx="1" />
+    <rect x="13" y="12" width="8" height="9" rx="1" />
+  </svg>
+);
 export const IconSun = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base} {...p}>
     <circle cx="12" cy="12" r="4" />

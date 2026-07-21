@@ -9,12 +9,14 @@ import {
   PieChart,
   ResponsiveContainer,
   Tooltip,
+  Treemap,
   XAxis,
   YAxis,
 } from 'recharts';
-import { TIME_WINDOWS, type AssetClass, type TimeWindow } from '@badlen/shared';
+import { CATEGORY_LABEL, TIME_WINDOWS, type AssetClass, type TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
 import { Button, Card, Chip } from '../components/ui';
+import { IconPie, IconGrid } from '../components/icons';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { ASSET_CLASS_COLOR, ASSET_CLASS_LABEL } from '../lib/assetClasses';
 
@@ -28,8 +30,20 @@ const WINDOW_LABELS: Record<TimeWindow, string> = {
   all: 'Tout',
 };
 
+// Order of the category filter dropdown.
+const CATEGORIES = [
+  'all',
+  'investissement',
+  'courant',
+  'livret',
+  'crypto',
+  'crowdlending',
+  'autre',
+];
+
 interface DashboardData {
   window: TimeWindow;
+  category: string;
   netWorth: { gross: string; liabilities: string; net: string };
   allocation: { assetClass: AssetClass; valueEur: string; pct: number }[];
   accounts: {
@@ -47,25 +61,25 @@ interface DashboardData {
 
 export function Dashboard() {
   const [window, setWindow] = useState<TimeWindow>('1y');
+  const [category, setCategory] = useState('all');
+  const [mode, setMode] = useState<'net' | 'gross'>('net');
+  const [allocView, setAllocView] = useState<'pie' | 'treemap'>('pie');
+
   const { data, isLoading } = useQuery({
-    queryKey: ['dashboard', window],
-    queryFn: () => api.get<DashboardData>(`/dashboard?window=${window}`),
+    queryKey: ['dashboard', window, category],
+    queryFn: () => api.get<DashboardData>(`/dashboard?window=${window}&category=${category}`),
   });
 
-  if (isLoading || !data) {
-    return <p className="text-sm text-ink-faint">Chargement…</p>;
-  }
+  if (isLoading || !data) return <p className="text-sm text-ink-faint">Chargement…</p>;
 
-  const hasData = data.accounts.length > 0;
-  if (!hasData) {
+  if (data.accounts.length === 0 && category === 'all') {
     return (
       <div className="flex flex-col gap-6">
         <h2 className="font-display text-3xl tracking-tight">Tableau de bord</h2>
         <Card className="animate-rise">
           <div className="flex flex-col items-start gap-3 py-8">
             <p className="max-w-prose text-ink-soft">
-              Aucun compte pour l'instant. Ajoutez un portefeuille crypto ou un compte manuel pour
-              voir votre patrimoine.
+              Aucun compte pour l'instant. Ajoutez un portefeuille crypto ou un compte manuel.
             </p>
             <Link to="/comptes">
               <Button>Ajouter un compte</Button>
@@ -78,41 +92,59 @@ export function Dashboard() {
 
   const changePct = data.change?.pct ?? 0;
   const changeAbs = Number(data.change?.abs ?? 0);
-  const chartData = data.series.map((s) => ({ date: s.date, value: Number(s.net) }));
+  const chartData = data.series.map((s) => ({ date: s.date, value: Number(s[mode]) }));
   const donut = data.allocation;
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">
-            Patrimoine net
-          </p>
-          <p className="tnum font-display text-5xl tracking-tight">
-            {formatEur(data.netWorth.net)}
-          </p>
-          <p className={`mt-1 text-sm tnum ${signClass(changePct)}`}>
-            {formatPct(changePct)} · {changeAbs >= 0 ? '+' : ''}
-            {formatEur(changeAbs)} sur la période
-          </p>
-        </div>
-        <div className="flex gap-1 rounded-full border border-line bg-surface p-1">
-          {TIME_WINDOWS.map((w) => (
-            <Chip key={w} active={w === window} onClick={() => setWindow(w)}>
-              {WINDOW_LABELS[w]}
-            </Chip>
-          ))}
-        </div>
-      </header>
-
-      {data.series.length < 2 && (
-        <p className="-mt-3 text-xs text-ink-faint">
-          L'historique se construit jour après jour. La courbe s'étoffera au fil des snapshots.
-        </p>
-      )}
-
+      {/* Net-worth card: gross/net + category + window all live here */}
       <Card className="animate-rise">
-        <div className="h-72">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+          <select
+            value={mode}
+            onChange={(e) => setMode(e.target.value as 'net' | 'gross')}
+            className="rounded-[var(--radius-sm)] bg-transparent py-1 pr-6 font-display text-lg tracking-tight text-ink focus:outline-none"
+          >
+            <option value="net">Patrimoine net</option>
+            <option value="gross">Patrimoine brut</option>
+          </select>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-1.5 text-xs text-ink-soft"
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c === 'all' ? 'Toutes les catégories' : CATEGORY_LABEL[c]}
+                </option>
+              ))}
+            </select>
+            <div className="flex gap-1 rounded-full border border-line bg-surface p-1">
+              {TIME_WINDOWS.map((w) => (
+                <Chip key={w} active={w === window} onClick={() => setWindow(w)}>
+                  {WINDOW_LABELS[w]}
+                </Chip>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <p className="tnum font-display text-5xl tracking-tight">
+          {formatEur(data.netWorth[mode])}
+        </p>
+        <p className={`mt-1 text-sm tnum ${signClass(changePct)}`}>
+          {formatPct(changePct)} · {changeAbs >= 0 ? '+' : ''}
+          {formatEur(changeAbs)} sur la période
+        </p>
+
+        {data.series.length < 2 && (
+          <p className="mt-2 text-xs text-ink-faint">
+            L'historique s'étoffe au fil des snapshots quotidiens.
+          </p>
+        )}
+
+        <div className="mt-4 h-72">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
               <defs>
@@ -126,7 +158,7 @@ export function Dashboard() {
                 tickLine={false}
                 axisLine={false}
                 tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                minTickGap={24}
+                minTickGap={40}
               />
               <YAxis
                 width={48}
@@ -160,46 +192,73 @@ export function Dashboard() {
       </Card>
 
       <div className="grid grid-cols-[340px_1fr] gap-6 max-lg:grid-cols-1">
+        {/* Allocation with pie / treemap toggle */}
         <Card className="animate-rise">
-          <h3 className="mb-4 font-display text-lg tracking-tight">Répartition</h3>
-          <div className="flex items-center gap-6">
-            <div className="relative h-40 w-40 shrink-0">
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="font-display text-lg tracking-tight">Allocation</h3>
+            <div className="flex gap-1 rounded-[var(--radius-sm)] border border-line p-0.5">
+              <button
+                onClick={() => setAllocView('pie')}
+                aria-label="Camembert"
+                className={`rounded p-1.5 ${allocView === 'pie' ? 'bg-surface-2 text-ink' : 'text-ink-faint'}`}
+              >
+                <IconPie width={16} height={16} />
+              </button>
+              <button
+                onClick={() => setAllocView('treemap')}
+                aria-label="Blocs"
+                className={`rounded p-1.5 ${allocView === 'treemap' ? 'bg-surface-2 text-ink' : 'text-ink-faint'}`}
+              >
+                <IconGrid width={16} height={16} />
+              </button>
+            </div>
+          </div>
+
+          {allocView === 'pie' ? (
+            <div className="flex items-center gap-6">
+              <div className="h-40 w-40 shrink-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={donut}
+                      dataKey="pct"
+                      nameKey="assetClass"
+                      innerRadius={52}
+                      outerRadius={78}
+                      paddingAngle={2}
+                      stroke="none"
+                      isAnimationActive={false}
+                    >
+                      {donut.map((d) => (
+                        <Cell key={d.assetClass} fill={ASSET_CLASS_COLOR[d.assetClass]} />
+                      ))}
+                    </Pie>
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <AllocLegend donut={donut} />
+            </div>
+          ) : (
+            <div className="h-52 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={donut}
-                    dataKey="pct"
-                    nameKey="assetClass"
-                    innerRadius={52}
-                    outerRadius={78}
-                    paddingAngle={2}
-                    stroke="none"
-                    isAnimationActive={false}
-                  >
-                    {donut.map((d) => (
-                      <Cell key={d.assetClass} fill={ASSET_CLASS_COLOR[d.assetClass]} />
-                    ))}
-                  </Pie>
-                </PieChart>
+                <Treemap
+                  data={donut.map((d) => ({
+                    name: ASSET_CLASS_LABEL[d.assetClass],
+                    size: Number(d.valueEur),
+                    pct: d.pct,
+                    fill: ASSET_CLASS_COLOR[d.assetClass],
+                  }))}
+                  dataKey="size"
+                  stroke="var(--surface)"
+                  isAnimationActive={false}
+                  content={<TreeCell />}
+                />
               </ResponsiveContainer>
             </div>
-            <ul className="flex-1 space-y-2">
-              {donut.map((d) => (
-                <li key={d.assetClass} className="flex items-center gap-2 text-sm">
-                  <span
-                    className="h-2.5 w-2.5 rounded-full"
-                    style={{ background: ASSET_CLASS_COLOR[d.assetClass] }}
-                  />
-                  <span className="flex-1 text-ink-soft">{ASSET_CLASS_LABEL[d.assetClass]}</span>
-                  <span className="shrink-0 whitespace-nowrap tnum text-ink-faint">
-                    {d.pct.toFixed(0)}&nbsp;%
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          )}
         </Card>
 
+        {/* Accounts */}
         <Card className="animate-rise overflow-hidden !p-0">
           <div className="flex items-center justify-between border-b border-line px-5 py-4">
             <h3 className="font-display text-lg tracking-tight">Comptes</h3>
@@ -230,5 +289,53 @@ export function Dashboard() {
         </Card>
       </div>
     </div>
+  );
+}
+
+function AllocLegend({ donut }: { donut: DashboardData['allocation'] }) {
+  return (
+    <ul className="flex-1 space-y-2">
+      {donut.map((d) => (
+        <li key={d.assetClass} className="flex items-center gap-2 text-sm">
+          <span
+            className="h-2.5 w-2.5 rounded-full"
+            style={{ background: ASSET_CLASS_COLOR[d.assetClass] }}
+          />
+          <span className="flex-1 text-ink-soft">{ASSET_CLASS_LABEL[d.assetClass]}</span>
+          <span className="shrink-0 whitespace-nowrap tnum text-ink-faint">
+            {d.pct.toFixed(0)}&nbsp;%
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+interface TreeCellProps {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  name?: string;
+  pct?: number;
+  fill?: string;
+}
+
+function TreeCell({ x = 0, y = 0, width = 0, height = 0, name, pct, fill }: TreeCellProps) {
+  const show = width > 54 && height > 26;
+  return (
+    <g>
+      <rect x={x} y={y} width={width} height={height} fill={fill} rx={4} />
+      {show && (
+        <>
+          <text x={x + 8} y={y + 18} fill="var(--paper)" fontSize={12} fontWeight={600}>
+            {name}
+          </text>
+          <text x={x + 8} y={y + 34} fill="var(--paper)" fontSize={11} opacity={0.85}>
+            {pct?.toFixed(0)} %
+          </text>
+        </>
+      )}
+    </g>
   );
 }

@@ -63,6 +63,27 @@ export function accountAssetClass(type: AccountType): AssetClass {
   }
 }
 
+/** User-facing categories for the dashboard filter (grouping of account types). */
+export const ACCOUNT_CATEGORY: Record<AccountType, string> = {
+  checking: 'courant',
+  savings: 'livret',
+  cto: 'investissement',
+  pea: 'investissement',
+  av: 'investissement',
+  crypto_wallet: 'crypto',
+  crowdlending: 'crowdlending',
+  other: 'autre',
+};
+
+export const CATEGORY_LABEL: Record<string, string> = {
+  courant: 'Comptes courants',
+  livret: 'Livrets',
+  investissement: 'Actions & Fonds',
+  crypto: 'Crypto',
+  crowdlending: 'Crowdlending',
+  autre: 'Autre',
+};
+
 /** Asset class for an individual position, derived from the asset kind. */
 export function assetKindClass(kind: AssetKind): AssetClass {
   switch (kind) {
