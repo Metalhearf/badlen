@@ -40,7 +40,7 @@ export function NumberField({
           value={value}
           step={step}
           onChange={(e) => onChange(clamp(Number(e.target.value)))}
-          className="tnum w-full bg-transparent font-display text-2xl tracking-tight text-ink focus:outline-none"
+          className="no-spinner tnum w-full bg-transparent font-display text-2xl tracking-tight text-ink focus:outline-none"
         />
         {unit && <span className="shrink-0 text-sm text-ink-soft">{unit}</span>}
         <div className="flex shrink-0 flex-col">

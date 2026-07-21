@@ -175,7 +175,7 @@ function Row({ item, onChange, onDelete }: { item: Item; onChange: (i: Item) => 
         type="number"
         value={item.amount}
         onChange={(e) => onChange({ ...item, amount: Math.max(0, Number(e.target.value)) })}
-        className="tnum w-24 bg-transparent text-right text-sm text-ink focus:outline-none"
+        className="no-spinner tnum w-24 bg-transparent text-right text-sm text-ink focus:outline-none"
       />
       <span className="text-sm text-ink-faint">€</span>
       <button onClick={onDelete} aria-label="Supprimer" className="text-ink-faint hover:text-negative">
