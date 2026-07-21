@@ -44,4 +44,29 @@ export class PriceService {
     }
     return [...byDay.entries()].map(([date, price]) => ({ date, price }));
   }
+
+  /**
+   * Long daily EUR history from Binance klines (paginated), reaching back further than the
+   * CoinGecko free tier. Binance EUR pairs (e.g. BTCEUR, ETHEUR) start around 2019.
+   */
+  async getBinanceDailyEur(
+    symbol: string,
+    sinceMs = Date.UTC(2017, 0, 1),
+  ): Promise<Array<{ date: string; price: number }>> {
+    const out: Array<{ date: string; price: number }> = [];
+    let start = sinceMs;
+    for (let i = 0; i < 40; i++) {
+      const url = `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=1d&startTime=${start}&limit=1000`;
+      const data = await fetchJson<Array<[number, string, string, string, string]>>(url, {}).catch(
+        () => null,
+      );
+      if (!data || data.length === 0) break;
+      for (const k of data) {
+        out.push({ date: new Date(k[0]).toISOString().slice(0, 10), price: parseFloat(k[4]) });
+      }
+      if (data.length < 1000) break;
+      start = data[data.length - 1]![0] + 86_400_000;
+    }
+    return out;
+  }
 }

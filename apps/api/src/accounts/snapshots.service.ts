@@ -7,6 +7,14 @@ import { PriceService } from '../integrations/price.service';
 import { EtfPriceService } from '../integrations/etf-price.service';
 import { ValuationService } from './valuation.service';
 
+// CoinGecko id -> Binance EUR symbol, for long price history (back to ~2019).
+const BINANCE_EUR: Record<string, string> = {
+  bitcoin: 'BTCEUR',
+  ethereum: 'ETHEUR',
+  litecoin: 'LTCEUR',
+  solana: 'SOLEUR',
+};
+
 /** Records a daily net-worth point per user, powering the evolution charts. */
 @Injectable()
 export class SnapshotsService {
@@ -71,10 +79,14 @@ export class SnapshotsService {
     for (const asset of assets) {
       try {
         if (asset.kind === 'crypto' && asset.coingeckoId) {
-          const hist = await this.price.getMarketChartEur(asset.coingeckoId, 365);
+          // Prefer Binance long history (EUR pairs, back to ~2019); fall back to CoinGecko 365d.
+          const binance = BINANCE_EUR[asset.coingeckoId];
+          let hist = binance ? await this.price.getBinanceDailyEur(binance) : [];
+          if (hist.length === 0) hist = await this.price.getMarketChartEur(asset.coingeckoId, 365);
           await this.storePrices(asset.id, hist);
         } else if (['etf', 'stock', 'fund'].includes(asset.kind) && asset.ticker) {
-          const hist = await this.etfPrice.getHistory(asset.ticker, '2y');
+          // 'max' reaches back to the fund's inception.
+          const hist = await this.etfPrice.getHistory(asset.ticker, 'max');
           await this.storePrices(
             asset.id,
             hist.map((h) => ({ date: h.date, price: h.close })),
