@@ -334,7 +334,7 @@ export function AppLayout() {
           </button>
         </header>
 
-        <div className="mx-auto max-w-6xl px-6 py-8 max-md:px-4">
+        <div className="px-6 py-8 max-md:px-4">
           <Suspense
             fallback={
               <div className="grid min-h-[50vh] place-items-center text-sm text-ink-faint">
