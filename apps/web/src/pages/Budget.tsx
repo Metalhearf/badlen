@@ -1,0 +1,374 @@
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { ResponsiveContainer, Sankey, Tooltip } from 'recharts';
+import { api } from '../lib/api';
+import { Card, Chip, Select } from '../components/ui';
+import { formatEur, signClass } from '../lib/format';
+import { PALETTE } from '../lib/assetClasses';
+
+type Window = '1m' | '3m' | '1y' | 'custom';
+
+const WINDOW_LABELS: Record<Window, string> = {
+  '1m': '1M',
+  '3m': '3M',
+  '1y': '1A',
+  custom: 'Perso',
+};
+
+type NodeKind = 'income' | 'budget' | 'expense' | 'available';
+
+interface BudgetData {
+  period: { start: string; end: string };
+  accounts: { id: string; name: string; institution: string | null }[];
+  accountId: string | null;
+  income: string;
+  expenses: string;
+  available: string;
+  savingsRate: number;
+  expensesByCategory: { category: string; amount: string }[];
+  incomeBySource: { label: string; amount: string }[];
+  recurring: { label: string; avgAmount: string; count: number; kind: 'expense' }[];
+  sankey: {
+    nodes: { name: string; kind: NodeKind }[];
+    links: { source: number; target: number; value: number }[];
+  };
+}
+
+const KIND_COLOR: Record<Exclude<NodeKind, 'expense'>, string> = {
+  income: 'var(--c-cash)',
+  budget: 'var(--brand)',
+  available: 'var(--c-equities)',
+};
+
+/** Colour a node by its kind, rotating through the palette for expenses. */
+function colourNodes(nodes: { name: string; kind: NodeKind }[]) {
+  let expenseIdx = 0;
+  return nodes.map((n) => ({
+    ...n,
+    color: n.kind === 'expense' ? PALETTE[expenseIdx++ % PALETTE.length]! : KIND_COLOR[n.kind],
+  }));
+}
+
+export function Budget() {
+  const [window, setWindow] = useState<Window>('3m');
+  const [accountId, setAccountId] = useState('all');
+  const [monthAligned, setMonthAligned] = useState(false);
+  const [start, setStart] = useState('');
+  const [end, setEnd] = useState('');
+
+  const custom = window === 'custom';
+  // For a custom window, hold the query until both bounds are provided.
+  const customReady = !custom || (Boolean(start) && Boolean(end));
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['budget', window, accountId, monthAligned, start, end],
+    queryFn: () => {
+      const params = new URLSearchParams({ window });
+      if (accountId !== 'all') params.set('accountId', accountId);
+      if (monthAligned) params.set('monthAligned', 'true');
+      if (custom) {
+        if (start) params.set('start', start);
+        if (end) params.set('end', end);
+      }
+      return api.get<BudgetData>(`/budget?${params.toString()}`);
+    },
+    enabled: customReady,
+  });
+
+  const accountOptions = useMemo(() => {
+    const list = data?.accounts ?? [];
+    return [
+      { value: 'all', label: 'Tous les comptes courants' },
+      ...list.map((a) => ({
+        value: a.id,
+        label: a.institution ? `${a.name} · ${a.institution}` : a.name,
+      })),
+    ];
+  }, [data?.accounts]);
+
+  const income = Number(data?.income ?? 0);
+  const expenses = Number(data?.expenses ?? 0);
+  const available = Number(data?.available ?? 0);
+  const savingsRate = data?.savingsRate ?? 0;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <h2 className="font-display text-3xl tracking-tight">Budget</h2>
+        <p className="mt-1 text-sm text-ink-soft">Flux de trésorerie de vos comptes courants.</p>
+      </div>
+
+      {/* Controls */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex gap-1 rounded-full border border-line bg-surface p-1">
+          {(['1m', '3m', '1y', 'custom'] as Window[]).map((w) => (
+            <Chip key={w} active={w === window} onClick={() => setWindow(w)}>
+              {WINDOW_LABELS[w]}
+            </Chip>
+          ))}
+        </div>
+        <Select value={accountId} onChange={setAccountId} options={accountOptions} />
+        <Chip active={monthAligned} onClick={() => setMonthAligned((v) => !v)}>
+          Aligné sur le début de mois
+        </Chip>
+        {custom && (
+          <div className="flex items-center gap-2">
+            <input
+              type="date"
+              value={start}
+              onChange={(e) => setStart(e.target.value)}
+              aria-label="Début"
+              className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+            />
+            <span className="text-ink-faint">→</span>
+            <input
+              type="date"
+              value={end}
+              onChange={(e) => setEnd(e.target.value)}
+              aria-label="Fin"
+              className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+            />
+          </div>
+        )}
+      </div>
+
+      {isLoading || !data ? (
+        <p className="text-sm text-ink-faint">Chargement…</p>
+      ) : data.accounts.length === 0 ? (
+        <Card className="animate-rise">
+          <p className="py-8 text-center text-ink-soft">Aucun compte courant.</p>
+        </Card>
+      ) : (
+        <>
+          {/* Stat row */}
+          <Card className="animate-rise">
+            <div className="grid grid-cols-4 gap-4 max-md:grid-cols-2">
+              <Figure label="Entrées" value={formatEur(income)} className="text-positive" />
+              <Figure label="Sorties" value={formatEur(-expenses)} className="text-negative" />
+              <Figure
+                label="Disponible"
+                value={formatEur(available)}
+                className={signClass(available)}
+              />
+              <Figure
+                label="Taux d'épargne"
+                value={`${savingsRate} %`}
+                className={signClass(savingsRate)}
+              />
+            </div>
+          </Card>
+
+          {/* Summary sentence */}
+          <p className="text-sm leading-relaxed text-ink-soft">
+            Sur la période, <b className="tnum text-ink">{formatEur(income)}</b> d'entrées,{' '}
+            <b className="tnum text-ink">{formatEur(expenses)}</b> de sorties, il vous reste{' '}
+            <b className={`tnum ${signClass(available)}`}>{formatEur(available)}</b> (taux d'épargne{' '}
+            <b className="text-ink">{savingsRate} %</b>).
+          </p>
+
+          {/* Sankey */}
+          <SankeyCard sankey={data.sankey} />
+
+          <div className="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
+            <DistributionCard items={data.expensesByCategory} total={expenses} />
+            <RecurringCard items={data.recurring} />
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Figure({ label, value, className }: { label: string; value: string; className?: string }) {
+  return (
+    <div>
+      <p className="text-xs uppercase tracking-wider text-ink-faint">{label}</p>
+      <p className={`tnum mt-1 font-display text-2xl tracking-tight ${className ?? ''}`}>{value}</p>
+    </div>
+  );
+}
+
+function SankeyCard({ sankey }: { sankey: BudgetData['sankey'] }) {
+  const data = useMemo(
+    () => ({ nodes: colourNodes(sankey.nodes), links: sankey.links }),
+    [sankey],
+  );
+  return (
+    <Card className="animate-rise">
+      <h3 className="mb-4 font-display text-lg tracking-tight">Flux de trésorerie</h3>
+      <div className="h-96 bg-surface">
+        {sankey.links.length > 0 ? (
+          <ResponsiveContainer width="100%" height="100%">
+            <Sankey
+              data={data}
+              nodePadding={24}
+              nodeWidth={12}
+              sort={false}
+              linkCurvature={0.5}
+              margin={{ top: 10, right: 150, bottom: 10, left: 120 }}
+              node={<SankeyNode />}
+              link={<SankeyLink />}
+            >
+              <Tooltip content={<SankeyTooltip />} />
+            </Sankey>
+          </ResponsiveContainer>
+        ) : (
+          <p className="grid h-full place-items-center text-sm text-ink-faint">
+            Pas assez de données sur la période.
+          </p>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function DistributionCard({
+  items,
+  total,
+}: {
+  items: BudgetData['expensesByCategory'];
+  total: number;
+}) {
+  return (
+    <Card className="animate-rise">
+      <h3 className="mb-4 font-display text-lg tracking-tight">Répartition des dépenses</h3>
+      {items.length === 0 ? (
+        <p className="py-4 text-sm text-ink-faint">Aucune dépense sur la période.</p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {items.map((it, i) => {
+            const amount = Number(it.amount);
+            const share = total > 0 ? amount / total : 0;
+            const color = PALETTE[i % PALETTE.length]!;
+            return (
+              <li key={it.category}>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="flex items-center gap-2 text-ink">
+                    <span
+                      className="inline-block h-2 w-2 shrink-0 rounded-full"
+                      style={{ background: color }}
+                    />
+                    {it.category}
+                  </span>
+                  <span className="tnum text-ink-soft">{formatEur(amount)}</span>
+                </div>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2">
+                  <div
+                    className="h-full rounded-full"
+                    style={{ width: `${Math.max(share * 100, 1)}%`, background: color }}
+                  />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function RecurringCard({ items }: { items: BudgetData['recurring'] }) {
+  return (
+    <Card className="animate-rise">
+      <h3 className="mb-4 font-display text-lg tracking-tight">Dépenses récurrentes détectées</h3>
+      {items.length === 0 ? (
+        <p className="py-4 text-sm text-ink-faint">Aucune dépense récurrente détectée.</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-line">
+          {items.map((it) => (
+            <li key={it.label} className="flex items-center justify-between py-2.5 text-sm">
+              <span className="text-ink">{it.label}</span>
+              <span className="tnum text-ink-soft">
+                {formatEur(it.avgAmount)} · {it.count} fois
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+/* ---- sankey renderers ---- */
+
+interface NodeProps {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  payload?: { name: string; value: number; color?: string };
+  containerWidth?: number;
+}
+function SankeyNode({ x = 0, y = 0, width = 0, height = 0, payload, containerWidth = 0 }: NodeProps) {
+  const color = payload?.color ?? 'var(--c-other)';
+  const leftHalf = x < containerWidth / 2;
+  const tx = leftHalf ? x + width + 6 : x - 6;
+  return (
+    <g>
+      <rect x={x} y={y} width={width} height={height} rx={2} fill={color} />
+      <text
+        x={tx}
+        y={y + height / 2}
+        textAnchor={leftHalf ? 'start' : 'end'}
+        dominantBaseline="middle"
+        fontSize={11}
+        fill="var(--ink)"
+      >
+        <tspan fontWeight={500}>{payload?.name}</tspan>
+        <tspan fill="var(--ink-faint)"> {formatEur(payload?.value ?? 0, { compact: true })}</tspan>
+      </text>
+    </g>
+  );
+}
+
+interface LinkProps {
+  sourceX?: number;
+  targetX?: number;
+  sourceY?: number;
+  targetY?: number;
+  sourceControlX?: number;
+  targetControlX?: number;
+  linkWidth?: number;
+  payload?: { target: { color?: string } };
+}
+function SankeyLink({
+  sourceX = 0,
+  targetX = 0,
+  sourceY = 0,
+  targetY = 0,
+  sourceControlX = 0,
+  targetControlX = 0,
+  linkWidth = 0,
+  payload,
+}: LinkProps) {
+  const color = payload?.target?.color ?? 'var(--ink-faint)';
+  return (
+    <path
+      d={`M${sourceX},${sourceY} C${sourceControlX},${sourceY} ${targetControlX},${targetY} ${targetX},${targetY}`}
+      fill="none"
+      stroke={color}
+      strokeWidth={Math.max(1, linkWidth)}
+      strokeOpacity={0.28}
+    />
+  );
+}
+
+function SankeyTooltip({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: Array<{
+    payload: { name?: string; value?: number; source?: { name: string }; target?: { name: string } };
+  }>;
+}) {
+  if (!active || !payload?.length) return null;
+  const p = payload[0]!.payload;
+  const label = p.source && p.target ? `${p.source.name} → ${p.target.name}` : p.name;
+  return (
+    <div className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-xs shadow-[var(--shadow-card)]">
+      <span className="text-ink-soft">{label} · </span>
+      <span className="tnum font-medium text-ink">{formatEur(p.value ?? 0)}</span>
+    </div>
+  );
+}

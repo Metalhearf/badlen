@@ -22,6 +22,7 @@ import {
   ArrowDown,
   Pencil,
   LogOut,
+  PiggyBank,
   type LucideProps,
 } from 'lucide-react';
 
@@ -59,3 +60,4 @@ export const IconArrowUp = make(ArrowUp);
 export const IconArrowDown = make(ArrowDown);
 export const IconEdit = make(Pencil);
 export const IconLogout = make(LogOut);
+export const IconBudget = make(PiggyBank);

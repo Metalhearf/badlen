@@ -16,6 +16,7 @@ import { CredentialsModule } from './credentials/credentials.module';
 import { CategoriesModule } from './categories/categories.module';
 import { TransactionsModule } from './transactions/transactions.module';
 import { InsightsModule } from './insights/insights.module';
+import { BudgetModule } from './budget/budget.module';
 import { DataIoModule } from './data-io/data-io.module';
 import { ApiKeysModule } from './api-keys/api-keys.module';
 
@@ -41,6 +42,7 @@ const THROTTLE_LIMIT = 300;
     CategoriesModule,
     TransactionsModule,
     InsightsModule,
+    BudgetModule,
     DataIoModule,
     ApiKeysModule,
   ],

@@ -1,0 +1,388 @@
+import { Injectable } from '@nestjs/common';
+import { Decimal } from 'decimal.js';
+import { PrismaService } from '../prisma/prisma.service';
+import type {
+  BudgetPeriod,
+  BudgetQueryDto,
+  BudgetResponse,
+  BudgetWindow,
+  ExpenseCategoryRow,
+  IncomeSourceRow,
+  RecurringRow,
+  SankeyLink,
+  SankeyNode,
+} from './dto';
+
+const UNCATEGORIZED = 'Non catégorisé';
+const OTHER_SOURCE = 'Autres';
+const INCOME_TOP = 8;
+const RECURRING_TOP = 12;
+const RECURRING_MIN_MONTHS = 3;
+
+// Leading transaction-type tokens and generic bank noise we strip from labels
+// to recover the counterparty / merchant.
+const TYPE_TOKENS = new Set([
+  'VIR',
+  'VIREMENT',
+  'SEPA',
+  'INST',
+  'INSTANTANE',
+  'INSTANTANEE',
+  'PRLV',
+  'PRELEVEMENT',
+  'PRELVT',
+  'CARTE',
+  'CB',
+  'RETRAIT',
+  'RET',
+  'DAB',
+  'PAIEMENT',
+  'PAIMT',
+  'ACHAT',
+  'CHEQUE',
+  'CHQ',
+  'COTISATION',
+  'COMMISSION',
+  'FRAIS',
+  'RECU',
+  'EMIS',
+  'DE',
+  'RECEIVED',
+]);
+
+// Tokens that flag a salary inflow whatever the counterparty is.
+const SALARY_RE = /salaire|salary|\bpaie\b|\bpaye\b|payroll|remuneration|rémunération/i;
+
+function isNumberish(token: string): boolean {
+  return /\d/.test(token);
+}
+
+/** Split a bank label into normalized tokens, breaking card markers and dates apart. */
+function tokenize(label: string): string[] {
+  return label
+    .replace(/\*/g, ' ')
+    .split(/[\s/.,;:_\\|()-]+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+}
+
+function titleCase(s: string): string {
+  return s
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w[0]!.toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ');
+}
+
+/**
+ * Merchant key for recurring detection: uppercase, drop anything with a digit
+ * (dates, card numbers, amounts), drop type prefixes and single letters, collapse.
+ */
+export function normalizeRecurringKey(label: string): string {
+  return tokenize(label)
+    .map((t) => t.toUpperCase())
+    .filter((t) => !isNumberish(t))
+    .filter((t) => !TYPE_TOKENS.has(t))
+    .filter((t) => t.length > 1)
+    .join(' ')
+    .trim();
+}
+
+/** Human readable form of a recurring key. */
+export function cleanRecurringLabel(key: string): string {
+  return titleCase(key);
+}
+
+/**
+ * Readable income source from a label: "Salaire" for salary tokens, otherwise the
+ * counterparty (leading type tokens and date fragments stripped, first 3 words, Title Cased).
+ */
+export function normalizeIncomeSource(label: string): string {
+  if (SALARY_RE.test(label)) return 'Salaire';
+  const tokens = tokenize(label);
+  let i = 0;
+  while (
+    i < tokens.length &&
+    (TYPE_TOKENS.has(tokens[i]!.toUpperCase()) || isNumberish(tokens[i]!))
+  ) {
+    i++;
+  }
+  const rest = tokens.slice(i).filter((t) => !isNumberish(t) && t.length > 1);
+  const picked = rest.slice(0, 3).join(' ').trim();
+  return picked ? titleCase(picked) : OTHER_SOURCE;
+}
+
+function startOfUtcDay(d: Date): Date {
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0, 0, 0, 0));
+}
+
+function endOfUtcDay(d: Date): Date {
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 23, 59, 59, 999));
+}
+
+function subMonths(d: Date, n: number): Date {
+  return new Date(
+    Date.UTC(
+      d.getUTCFullYear(),
+      d.getUTCMonth() - n,
+      d.getUTCDate(),
+      d.getUTCHours(),
+      d.getUTCMinutes(),
+      d.getUTCSeconds(),
+      d.getUTCMilliseconds(),
+    ),
+  );
+}
+
+function firstOfMonthUtc(d: Date): Date {
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1, 0, 0, 0, 0));
+}
+
+function lastOfMonthUtc(d: Date): Date {
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0, 23, 59, 59, 999));
+}
+
+function ymd(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+
+function monthKey(d: Date): string {
+  return d.toISOString().slice(0, 7);
+}
+
+/**
+ * Resolve [start, end] from the window relative to `now`. Custom uses start/end
+ * (falling back to now / now-3m). monthAligned snaps to whole calendar months.
+ */
+export function computePeriod(
+  window: BudgetWindow,
+  now: Date,
+  opts: { start?: string; end?: string; monthAligned?: boolean } = {},
+): BudgetPeriod {
+  let rawStart: Date;
+  let rawEnd: Date;
+
+  if (window === 'custom') {
+    rawEnd = opts.end ? new Date(opts.end) : now;
+    rawStart = opts.start ? new Date(opts.start) : subMonths(rawEnd, 3);
+  } else {
+    rawEnd = now;
+    const months = window === '1m' ? 1 : window === '1y' ? 12 : 3;
+    rawStart = subMonths(now, months);
+  }
+
+  let start = startOfUtcDay(rawStart);
+  let end = endOfUtcDay(rawEnd);
+
+  if (opts.monthAligned) {
+    start = firstOfMonthUtc(start);
+    end = lastOfMonthUtc(end);
+  }
+
+  return { start, end };
+}
+
+@Injectable()
+export class BudgetService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async build(userId: string, query: BudgetQueryDto, now: Date): Promise<BudgetResponse> {
+    const window: BudgetWindow = query.window ?? '3m';
+    const period = computePeriod(window, now, {
+      start: query.start,
+      end: query.end,
+      monthAligned: query.monthAligned === 'true',
+    });
+
+    // All checking accounts of the user (for the UI selector).
+    const checking = await this.prisma.account.findMany({
+      where: { userId, type: 'checking' },
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true, institution: true },
+    });
+    const checkingIds = new Set(checking.map((a) => a.id));
+
+    // Resolve the selected scope. A specific accountId only counts if it is one
+    // of the user's checking accounts; otherwise fall back to all.
+    const selected = query.accountId && checkingIds.has(query.accountId) ? query.accountId : null;
+    const scopedIds = selected ? [selected] : checking.map((a) => a.id);
+
+    // Category tree (id -> name/parentId) so we can group at the top level.
+    const cats = await this.prisma.category.findMany({
+      where: { userId },
+      select: { id: true, name: true, parentId: true },
+    });
+    const catById = new Map(cats.map((c) => [c.id, c]));
+
+    const txs =
+      scopedIds.length === 0
+        ? []
+        : await this.prisma.transaction.findMany({
+            where: {
+              accountId: { in: scopedIds },
+              date: { gte: period.start, lte: period.end },
+            },
+            select: { date: true, amount: true, label: true, categoryId: true },
+          });
+
+    let income = new Decimal(0);
+    let expenses = new Decimal(0);
+    const byCategory = new Map<string, Decimal>();
+    const bySource = new Map<string, Decimal>();
+    const recurringAgg = new Map<
+      string,
+      { total: Decimal; count: number; months: Set<string> }
+    >();
+
+    for (const tx of txs) {
+      const amount = new Decimal(tx.amount.toString());
+
+      if (amount.gt(0)) {
+        income = income.plus(amount);
+        const src = normalizeIncomeSource(tx.label);
+        bySource.set(src, (bySource.get(src) ?? new Decimal(0)).plus(amount));
+        continue;
+      }
+      if (amount.lt(0)) {
+        const out = amount.abs();
+        expenses = expenses.plus(out);
+
+        // Expense grouping at top-level category name.
+        const name = this.topLevelCategoryName(tx.categoryId, catById);
+        byCategory.set(name, (byCategory.get(name) ?? new Decimal(0)).plus(out));
+
+        // Recurring aggregation.
+        const key = normalizeRecurringKey(tx.label);
+        if (key) {
+          const agg = recurringAgg.get(key) ?? {
+            total: new Decimal(0),
+            count: 0,
+            months: new Set<string>(),
+          };
+          agg.total = agg.total.plus(out);
+          agg.count += 1;
+          agg.months.add(monthKey(tx.date));
+          recurringAgg.set(key, agg);
+        }
+      }
+    }
+
+    const available = income.minus(expenses);
+    const savingsRate = income.gt(0)
+      ? Math.round(available.div(income).mul(100).toNumber())
+      : 0;
+
+    const expensesByCategory: ExpenseCategoryRow[] = [...byCategory.entries()]
+      .filter(([, v]) => v.gt(0))
+      .map(([category, v]) => ({ category, amount: v.toFixed(2) }))
+      .sort((a, b) => new Decimal(b.amount).comparedTo(new Decimal(a.amount)));
+
+    const incomeBySource = this.buildIncomeBySource(bySource);
+
+    const recurring: RecurringRow[] = [...recurringAgg.entries()]
+      .filter(([, v]) => v.months.size >= RECURRING_MIN_MONTHS)
+      .map(([key, v]) => ({
+        label: cleanRecurringLabel(key),
+        avgAmount: v.total.div(v.count).toFixed(2),
+        count: v.count,
+        kind: 'expense' as const,
+      }))
+      .sort(
+        (a, b) =>
+          b.count - a.count || new Decimal(b.avgAmount).comparedTo(new Decimal(a.avgAmount)),
+      )
+      .slice(0, RECURRING_TOP);
+
+    const sankey = this.buildSankey(incomeBySource, expensesByCategory, available);
+
+    return {
+      period: { start: ymd(period.start), end: ymd(period.end) },
+      accounts: checking.map((a) => ({ id: a.id, name: a.name, institution: a.institution })),
+      accountId: selected,
+      income: income.toFixed(2),
+      expenses: expenses.toFixed(2),
+      available: available.toFixed(2),
+      savingsRate,
+      expensesByCategory,
+      incomeBySource,
+      recurring,
+      sankey,
+    };
+  }
+
+  private topLevelCategoryName(
+    categoryId: string | null,
+    catById: Map<string, { id: string; name: string; parentId: string | null }>,
+  ): string {
+    if (!categoryId) return UNCATEGORIZED;
+    const cat = catById.get(categoryId);
+    if (!cat) return UNCATEGORIZED;
+    if (cat.parentId) {
+      const parent = catById.get(cat.parentId);
+      if (parent) return parent.name;
+    }
+    return cat.name;
+  }
+
+  private buildIncomeBySource(bySource: Map<string, Decimal>): IncomeSourceRow[] {
+    const sorted = [...bySource.entries()]
+      .filter(([, v]) => v.gt(0))
+      .sort((a, b) => b[1].comparedTo(a[1]));
+
+    const top = sorted.slice(0, INCOME_TOP);
+    const rest = sorted.slice(INCOME_TOP);
+
+    const rows: IncomeSourceRow[] = top.map(([label, v]) => ({ label, amount: v.toFixed(2) }));
+    if (rest.length > 0) {
+      const other = rest.reduce((s, [, v]) => s.plus(v), new Decimal(0));
+      if (other.gt(0)) rows.push({ label: OTHER_SOURCE, amount: other.toFixed(2) });
+    }
+    return rows;
+  }
+
+  private buildSankey(
+    incomeBySource: IncomeSourceRow[],
+    expensesByCategory: ExpenseCategoryRow[],
+    available: Decimal,
+  ): { nodes: SankeyNode[]; links: SankeyLink[] } {
+    const nodes: SankeyNode[] = [];
+    const links: SankeyLink[] = [];
+
+    // 1) income source nodes
+    const incomeNodes = incomeBySource.filter((r) => new Decimal(r.amount).gt(0));
+    for (const r of incomeNodes) nodes.push({ name: r.label, kind: 'income' });
+
+    // 2) budget node
+    const budgetIndex = nodes.length;
+    nodes.push({ name: 'Budget', kind: 'budget' });
+
+    // 3) expense category nodes
+    const expenseNodes = expensesByCategory.filter((r) => new Decimal(r.amount).gt(0));
+    const expenseStart = nodes.length;
+    for (const r of expenseNodes) nodes.push({ name: r.category, kind: 'expense' });
+
+    // 4) available node (only if positive)
+    const hasAvailable = available.gt(0);
+    const availableIndex = hasAvailable ? nodes.length : -1;
+    if (hasAvailable) nodes.push({ name: 'Disponible', kind: 'available' });
+
+    // income -> Budget
+    incomeNodes.forEach((r, i) => {
+      const value = new Decimal(r.amount).toNumber();
+      if (value > 0) links.push({ source: i, target: budgetIndex, value });
+    });
+
+    // Budget -> expense categories
+    expenseNodes.forEach((r, i) => {
+      const value = new Decimal(r.amount).toNumber();
+      if (value > 0) links.push({ source: budgetIndex, target: expenseStart + i, value });
+    });
+
+    // Budget -> Disponible
+    if (hasAvailable) {
+      links.push({ source: budgetIndex, target: availableIndex, value: available.toNumber() });
+    }
+
+    return { nodes, links };
+  }
+}

@@ -8,6 +8,7 @@ import {
   IconDashboard,
   IconList,
   IconPie,
+  IconBudget,
   IconAward,
   IconLayers,
   IconTool,
@@ -33,6 +34,7 @@ const NAV: NavItem[] = [
   { to: '/patrimoine', label: 'Patrimoine', icon: IconLayers },
   { to: '/transactions', label: 'Transactions', icon: IconList },
   { to: '/categories', label: 'Catégories', icon: IconPie },
+  { to: '/budget', label: 'Budget', icon: IconBudget },
   { to: '/realisations', label: 'Réalisations', icon: IconAward, separatorBefore: true },
   {
     to: '/outils',

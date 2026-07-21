@@ -10,6 +10,7 @@ import { Dashboard } from './pages/Dashboard';
 import { Transactions } from './pages/Transactions';
 import { Reglages } from './pages/Reglages';
 import { Categories } from './pages/Categories';
+import { Budget } from './pages/Budget';
 import { Realisations } from './pages/Realisations';
 import { Patrimoine } from './pages/Patrimoine';
 import { Outils } from './pages/Outils';
@@ -33,6 +34,7 @@ export function App() {
                   <Route path="comptes" element={<Navigate to="/patrimoine" replace />} />
                   <Route path="transactions" element={<Transactions />} />
                   <Route path="categories" element={<Categories />} />
+                  <Route path="budget" element={<Budget />} />
                   <Route path="realisations" element={<Realisations />} />
                   <Route path="outils" element={<Navigate to={`/outils/${TOOLS[0]!.slug}`} replace />} />
                   <Route path="outils/:slug" element={<Outils />} />
