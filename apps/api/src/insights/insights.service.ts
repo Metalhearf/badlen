@@ -1,0 +1,162 @@
+import { Injectable } from '@nestjs/common';
+import { Decimal } from 'decimal.js';
+import { computeWindowChange } from '@badlen/shared';
+import { PrismaService } from '../prisma/prisma.service';
+import { ValuationService } from '../accounts/valuation.service';
+import { CategoriesService } from '../categories/categories.service';
+
+// Approximate French net monthly SMIC (2026), used only as a relatable reference.
+const SMIC_NET_MONTHLY = 1426;
+
+export type Tone = 'positive' | 'negative' | 'neutral' | 'brand';
+
+export interface InsightCard {
+  id: string;
+  title: string;
+  value: string;
+  detail: string;
+  tone: Tone;
+}
+
+@Injectable()
+export class InsightsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly valuation: ValuationService,
+    private readonly categories: CategoriesService,
+  ) {}
+
+  async build(userId: string): Promise<{ smicNetMonthly: number; cards: InsightCard[] }> {
+    const v = await this.valuation.computeForUser(userId);
+    const cards: InsightCard[] = [];
+
+    // 1. Net worth headline.
+    cards.push({
+      id: 'net-worth',
+      title: 'Patrimoine net',
+      value: this.eur(v.netWorth.net),
+      detail: `Réparti sur ${v.accounts.length} compte${v.accounts.length > 1 ? 's' : ''}.`,
+      tone: 'brand',
+    });
+
+    // 2. Net worth change over the year (needs at least two snapshots).
+    const snapshots = await this.prisma.netWorthSnapshot.findMany({
+      where: { userId },
+      orderBy: { date: 'asc' },
+      select: { date: true, net: true },
+    });
+    if (snapshots.length >= 2) {
+      const change = computeWindowChange(
+        snapshots.map((s) => ({
+          date: s.date.toISOString().slice(0, 10),
+          value: s.net.toString(),
+        })),
+        '1y',
+        new Date(),
+      );
+      if (change) {
+        const abs = new Decimal(change.abs);
+        cards.push({
+          id: 'year-change',
+          title: 'Évolution sur 1 an',
+          value: `${abs.gte(0) ? '+' : ''}${this.eur(change.abs)}`,
+          detail: `${change.pct >= 0 ? '+' : ''}${change.pct.toFixed(1)} % sur la période.`,
+          tone: abs.gte(0) ? 'positive' : 'negative',
+        });
+      }
+    }
+
+    // 3. Unrealised investment gains (accounts that carry a cost basis).
+    let gain = new Decimal(0);
+    let cost = new Decimal(0);
+    for (const a of v.accounts) {
+      if (a.gainAbs !== null) {
+        gain = gain.plus(a.gainAbs);
+        cost = cost.plus(new Decimal(a.valueEur).minus(a.gainAbs));
+      }
+    }
+    if (cost.gt(0)) {
+      const pct = gain.div(cost).mul(100).toNumber();
+      const months = gain.div(SMIC_NET_MONTHLY);
+      cards.push({
+        id: 'investment-gain',
+        title: 'Plus-value latente investie',
+        value: `${gain.gte(0) ? '+' : ''}${this.eur(gain.toFixed(2))}`,
+        detail: gain.gt(0)
+          ? `Soit ${pct.toFixed(1)} %, l'équivalent de ${months.toFixed(1)} mois de SMIC net.`
+          : `${pct.toFixed(1)} % sur votre prix de revient.`,
+        tone: gain.gte(0) ? 'positive' : 'negative',
+      });
+    }
+
+    // 4. Allocation highlight (largest asset class).
+    if (v.allocation.length > 0) {
+      const top = v.allocation[0]!;
+      cards.push({
+        id: 'allocation',
+        title: 'Classe dominante',
+        value: `${top.pct.toFixed(0)} %`,
+        detail: `${this.classLabel(top.assetClass)} pèse le plus dans votre patrimoine (${this.eur(top.valueEur)}).`,
+        tone: 'neutral',
+      });
+    }
+
+    // 5. Biggest expenses (largest individual outflows).
+    const expenses = await this.prisma.transaction.findMany({
+      where: { account: { userId }, amount: { lt: 0 } },
+      orderBy: { amount: 'asc' }, // most negative first
+      take: 3,
+      select: { label: true, amount: true, date: true },
+    });
+    if (expenses.length > 0) {
+      const top = expenses[0]!;
+      cards.push({
+        id: 'top-expense',
+        title: 'Plus grosse dépense',
+        value: this.eur(new Decimal(top.amount.toString()).abs().toFixed(2)),
+        detail: `${top.label}. Puis ${expenses
+          .slice(1)
+          .map((e) => e.label)
+          .join(', ')}`.trim(),
+        tone: 'neutral',
+      });
+    }
+
+    // 6. Main spending category.
+    const catSummary = await this.categories.summary(userId);
+    if (catSummary.length > 0) {
+      const top = catSummary[0]!;
+      const total = catSummary.reduce((s, c) => s.plus(c.total), new Decimal(0));
+      const pct = total.gt(0) ? new Decimal(top.total).div(total).mul(100).toNumber() : 0;
+      cards.push({
+        id: 'top-category',
+        title: 'Poste de dépense principal',
+        value: top.name,
+        detail: `${this.eur(top.total)} (${pct.toFixed(0)} % de vos dépenses catégorisées).`,
+        tone: 'neutral',
+      });
+    }
+
+    return { smicNetMonthly: SMIC_NET_MONTHLY, cards };
+  }
+
+  private eur(v: Decimal.Value): string {
+    return new Intl.NumberFormat('fr-FR', {
+      style: 'currency',
+      currency: 'EUR',
+      maximumFractionDigits: 2,
+    }).format(new Decimal(v).toNumber());
+  }
+
+  private classLabel(c: string): string {
+    const labels: Record<string, string> = {
+      cash: 'Les liquidités',
+      bonds: 'Les obligations',
+      equities: 'Les actions / ETF',
+      crypto: 'La crypto',
+      real_estate: "L'immobilier / crowdlending",
+      other: 'La catégorie « autre »',
+    };
+    return labels[c] ?? c;
+  }
+}

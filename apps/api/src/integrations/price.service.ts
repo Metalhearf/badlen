@@ -23,4 +23,25 @@ export class PriceService {
     const data = await fetchJson<Record<string, { eur: number }>>(url, { headers });
     return Object.fromEntries(Object.entries(data).map(([id, v]) => [id, v.eur]));
   }
+
+  /** Daily EUR price history for a coin (free tier caps at ~365 days). */
+  async getMarketChartEur(
+    coingeckoId: string,
+    days = 365,
+  ): Promise<Array<{ date: string; price: number }>> {
+    const url = `https://api.coingecko.com/api/v3/coins/${coingeckoId}/market_chart?vs_currency=eur&days=${days}&interval=daily`;
+    const headers: Record<string, string> = { accept: 'application/json' };
+    if (this.demoKey) headers['x-cg-demo-api-key'] = this.demoKey;
+
+    const data = await fetchJson<{ prices: [number, number][] }>(url, { headers }).catch(
+      () => null,
+    );
+    if (!data?.prices) return [];
+    // Keep one point per day (the CoinGecko daily series already is), latest wins.
+    const byDay = new Map<string, number>();
+    for (const [ts, price] of data.prices) {
+      byDay.set(new Date(ts).toISOString().slice(0, 10), price);
+    }
+    return [...byDay.entries()].map(([date, price]) => ({ date, price }));
+  }
 }

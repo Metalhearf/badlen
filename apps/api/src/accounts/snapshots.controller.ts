@@ -12,4 +12,10 @@ export class SnapshotsController {
     await this.snapshots.runForUser(user.id);
     return { ok: true };
   }
+
+  /** Reconstruct historical net worth from crypto/ETF price history. */
+  @Post('backfill')
+  async backfill(@CurrentUser() user: AuthUser) {
+    return this.snapshots.backfillForUser(user.id);
+  }
 }

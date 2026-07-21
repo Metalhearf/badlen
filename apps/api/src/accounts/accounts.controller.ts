@@ -40,6 +40,7 @@ export class AccountsController {
   @Post(':id/sync')
   async sync(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     const res = await this.accounts.refresh(user.id, id);
+    await this.snapshots.backfillForUser(user.id);
     await this.snapshots.runForUser(user.id);
     return res;
   }
@@ -62,6 +63,7 @@ export class AccountsController {
     @Body() dto: AddHoldingDto,
   ) {
     const res = await this.accounts.addHolding(user.id, id, dto);
+    await this.snapshots.backfillForUser(user.id);
     await this.snapshots.runForUser(user.id);
     return res;
   }

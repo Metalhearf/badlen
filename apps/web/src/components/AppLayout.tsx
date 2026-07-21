@@ -7,6 +7,7 @@ import {
   IconWallet,
   IconList,
   IconPie,
+  IconAward,
   IconSettings,
   IconSun,
   IconMoon,
@@ -17,6 +18,7 @@ const NAV = [
   { to: '/comptes', label: 'Comptes', icon: IconWallet, end: false },
   { to: '/transactions', label: 'Transactions', icon: IconList, end: false },
   { to: '/categories', label: 'Catégories', icon: IconPie, end: false },
+  { to: '/realisations', label: 'Réalisations', icon: IconAward, end: false },
   { to: '/reglages', label: 'Réglages', icon: IconSettings, end: false },
 ];
 

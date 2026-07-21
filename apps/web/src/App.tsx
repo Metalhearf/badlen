@@ -10,6 +10,7 @@ import { Comptes } from './pages/Comptes';
 import { Transactions } from './pages/Transactions';
 import { Reglages } from './pages/Reglages';
 import { Categories } from './pages/Categories';
+import { Realisations } from './pages/Realisations';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
@@ -29,6 +30,7 @@ export function App() {
                   <Route path="comptes" element={<Comptes />} />
                   <Route path="transactions" element={<Transactions />} />
                   <Route path="categories" element={<Categories />} />
+                  <Route path="realisations" element={<Realisations />} />
                   <Route path="reglages" element={<Reglages />} />
                 </Route>
               </Route>
