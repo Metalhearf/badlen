@@ -3,6 +3,9 @@ import { CompoundInterest } from './CompoundInterest';
 import { PatrimoineSim } from './PatrimoineSim';
 import { MortgageLoan } from './MortgageLoan';
 import { BudgetSankey } from './BudgetSankey';
+import { RuleOf72 } from './RuleOf72';
+import { Inflation } from './Inflation';
+import { SavingsGoal } from './SavingsGoal';
 
 export interface ToolDef {
   slug: string;
@@ -40,5 +43,26 @@ export const TOOLS: ToolDef[] = [
     title: 'Calculateur de budget mensuel',
     desc: 'Renseignez vos revenus, investissements et dépenses pour visualiser votre budget et votre taux d’épargne.',
     render: () => <BudgetSankey />,
+  },
+  {
+    slug: 'regle-72',
+    label: 'Règle des 72',
+    title: 'Règle des 72',
+    desc: 'Estimez le temps nécessaire pour doubler votre capital à un taux donné.',
+    render: () => <RuleOf72 />,
+  },
+  {
+    slug: 'erosion-monetaire',
+    label: 'Érosion monétaire',
+    title: 'Érosion monétaire',
+    desc: "Voyez ce que l'inflation retire à votre pouvoir d'achat au fil des années.",
+    render: () => <Inflation />,
+  },
+  {
+    slug: 'objectif-epargne',
+    label: "Objectif d'épargne",
+    title: "Objectif d'épargne",
+    desc: "Trouvez l'épargne mensuelle nécessaire pour atteindre un objectif de capital.",
+    render: () => <SavingsGoal />,
   },
 ];
