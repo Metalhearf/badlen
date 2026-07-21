@@ -76,7 +76,9 @@ export function AllocationCard({ accounts }: { accounts: AllocAccount[] }) {
 
   return (
     <Card className="animate-rise">
-      <div className="mb-4 flex items-center justify-between gap-2">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h3 className="font-display text-lg tracking-tight">Allocation</h3>
+        <div className="flex items-center gap-2">
         <select
           value={group}
           onChange={(e) => setGroup(e.target.value as Grouping)}
@@ -103,6 +105,7 @@ export function AllocationCard({ accounts }: { accounts: AllocAccount[] }) {
           >
             <IconGrid width={16} height={16} />
           </button>
+        </div>
         </div>
       </div>
 

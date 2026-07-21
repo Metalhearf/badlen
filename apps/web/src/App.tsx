@@ -7,7 +7,6 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import { AppLayout } from './components/AppLayout';
 import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
-import { Comptes } from './pages/Comptes';
 import { Transactions } from './pages/Transactions';
 import { Reglages } from './pages/Reglages';
 import { Categories } from './pages/Categories';
@@ -31,7 +30,7 @@ export function App() {
                 <Route element={<AppLayout />}>
                   <Route index element={<Dashboard />} />
                   <Route path="patrimoine" element={<Patrimoine />} />
-                  <Route path="comptes" element={<Comptes />} />
+                  <Route path="comptes" element={<Navigate to="/patrimoine" replace />} />
                   <Route path="transactions" element={<Transactions />} />
                   <Route path="categories" element={<Categories />} />
                   <Route path="realisations" element={<Realisations />} />

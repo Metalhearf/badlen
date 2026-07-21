@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AssetClass } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
-import { Button, Card, TextField } from '../components/ui';
+import { Button, Card, TextField } from './ui';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { ACCOUNT_TYPE_LABEL, ASSET_CLASS_COLOR } from '../lib/assetClasses';
 import {
@@ -14,7 +14,7 @@ import {
   IconArrowUp,
   IconArrowDown,
   IconPlus,
-} from '../components/icons';
+} from './icons';
 
 interface AccountRow {
   id: string;
@@ -32,7 +32,7 @@ const MANUAL_TYPES = ['checking', 'savings', 'cto', 'pea', 'av', 'crowdlending',
 
 type SortKey = 'name' | 'institution' | 'valueEur' | 'gainPct';
 
-export function Comptes() {
+export function AccountsManager() {
   const qc = useQueryClient();
   const invalidate = () => {
     void qc.invalidateQueries({ queryKey: ['accounts'] });
@@ -93,13 +93,6 @@ export function Comptes() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h2 className="font-display text-3xl tracking-tight">Comptes</h2>
-        <p className="mt-1 text-sm text-ink-soft">
-          Portefeuilles crypto synchronisés on-chain et comptes déclaratifs.
-        </p>
-      </div>
-
       <Card className="animate-rise overflow-hidden !p-0">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <div>

@@ -6,7 +6,6 @@ import { useAuth } from '../auth/AuthProvider';
 import { useTheme } from '../theme/ThemeProvider';
 import {
   IconDashboard,
-  IconWallet,
   IconList,
   IconPie,
   IconAward,
@@ -26,15 +25,15 @@ interface NavItem {
   icon: ComponentType<{ width?: number; height?: number; className?: string }>;
   end?: boolean;
   children?: { to: string; label: string }[];
+  separatorBefore?: boolean;
 }
 
 const NAV: NavItem[] = [
-  { to: '/', label: 'Tableau de bord', icon: IconDashboard, end: true },
+  { to: '/', label: 'Synthèse', icon: IconDashboard, end: true },
   { to: '/patrimoine', label: 'Patrimoine', icon: IconLayers },
-  { to: '/comptes', label: 'Comptes', icon: IconWallet },
   { to: '/transactions', label: 'Transactions', icon: IconList },
   { to: '/categories', label: 'Catégories', icon: IconPie },
-  { to: '/realisations', label: 'Réalisations', icon: IconAward },
+  { to: '/realisations', label: 'Réalisations', icon: IconAward, separatorBefore: true },
   {
     to: '/outils',
     label: 'Outils',
@@ -88,10 +87,11 @@ export function AppLayout() {
         )}
 
         <nav className={clsx('flex flex-1 flex-col gap-0.5', collapsed && 'mt-8')}>
-          {NAV.map(({ to, label, icon: Icon, end, children }) => {
+          {NAV.map(({ to, label, icon: Icon, end, children, separatorBefore }) => {
             const sectionActive = location.pathname === to || location.pathname.startsWith(`${to}/`);
             return (
               <div key={to}>
+                {separatorBefore && <div className="my-2 border-t border-line" />}
                 <NavLink
                   to={to}
                   end={end}
