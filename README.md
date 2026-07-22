@@ -2,8 +2,10 @@
 
 Self-hosted, open-source personal wealth manager (in the spirit of ). Badlen aggregates
 your checking and savings accounts, brokerage accounts (CTO), tax-advantaged equity accounts (PEA),
-life insurance (assurance-vie), ETFs, crypto and crowdlending into a single clean dashboard: net and
-gross worth, evolution over time, allocation by asset, type or class, and per-line performance.
+life insurance (assurance-vie), ETFs, crypto, crowdlending, real estate and loans into a single
+clean dashboard: net and gross worth (with liabilities subtracted from net worth), evolution over
+time, allocation by asset, type or class, and per-line performance. The interface is available in
+French and English.
 
 Data entry is **declarative first** (manual entry plus CSV and PDF import), with a few free
 automatic integrations: crypto balances from your BTC and ETH addresses, ETF prices by ISIN, and
@@ -17,7 +19,8 @@ transactions from statements. You host everything yourself, so your data stays w
   editable accounts (add, edit, archive, delete), per-line performance since acquisition.
 - **Positions, Evolution and Projections**: holdings by security with latent, realized and total
   gains, monthly securities and cash series, allocation drift, drawdown, milestones reached and
-  projected, and performance metrics (IRR, time-weighted return, volatility, Sharpe).
+  projected, performance metrics (IRR, time-weighted return, volatility, Sharpe), a benchmark
+  against a world index, and forward projections with a scenario cone.
 - **Automatic crypto**: BTC balances (mempool.space and blockstream.info) and native ETH plus
   ERC-20 tokens (public RPC or optional Moralis), prices in euros (CoinGecko).
 - **ETF prices by ISIN**: OpenFIGI resolution then Yahoo quotes (keyless), with cost basis and
@@ -27,7 +30,8 @@ transactions from statements. You host everything yourself, so your data stays w
   transactions from statements.
 - **Budget**: cashflow view of your checking and savings accounts (inflows, outflows, savings rate,
   Sankey diagram, breakdown by category, recurring expenses).
-- **Insights**: latent gain, dominant asset class, largest expense, main spending category.
+- **Insights**: latent gain and its SMIC equivalent, dominant asset class, largest expenses,
+  cost of ownership, FIRE progress, estimated taxation on sale, and data completeness.
 - **Tools**: static calculators including compound interest, wealth simulator (returns net of
   inflation), mortgage, monthly budget (editable Sankey diagram, PNG export), rule of 72, monetary
   erosion and savings goal.
@@ -82,7 +86,8 @@ docker compose up -d --build
 
 The `web` service (port `WEB_PORT`, 8080 by default) serves the app and proxies the API. Put your
 own reverse proxy (Traefik, Caddy and similar) in front for HTTPS, and set `COOKIE_SECURE=true`.
-Example Traefik labels are commented in `docker-compose.yml`.
+Example Traefik labels are commented in `docker-compose.yml`. Set `REGISTRATION_ENABLED=false` to
+close sign-ups once your own account exists.
 
 ## Data sources
 
