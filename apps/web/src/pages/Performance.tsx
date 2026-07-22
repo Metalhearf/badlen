@@ -458,7 +458,18 @@ function MonthlyHeatmapCard({ monthly }: { monthly: PerformanceMonthly[] }) {
           </tbody>
         </table>
       </div>
-      <p className="mt-4 text-xs text-ink-faint">{t('evolution.monthly.note')}</p>
+      <div className="mt-4 flex items-center gap-2 text-xs text-ink-faint">
+        <span>{t('evolution.monthly.scaleNeg')}</span>
+        <span
+          className="h-2.5 w-24 rounded-full"
+          style={{
+            background:
+              'linear-gradient(90deg, var(--negative), var(--surface-2), var(--positive))',
+          }}
+        />
+        <span>{t('evolution.monthly.scalePos')}</span>
+        <span className="ml-3">{t('evolution.monthly.note')}</span>
+      </div>
     </Card>
   );
 }

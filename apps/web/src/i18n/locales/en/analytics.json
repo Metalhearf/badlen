@@ -50,7 +50,9 @@
         "OCT",
         "NOV",
         "DEC"
-      ]
+      ],
+      "scaleNeg": "Loss",
+      "scalePos": "Gain"
     },
     "annual": {
       "title": "Annual summary",
