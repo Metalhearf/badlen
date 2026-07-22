@@ -16,6 +16,9 @@ export interface InsightCard {
   value: string;
   detail: string;
   tone: Tone;
+  // Optional ranked list (e.g. top expenses): rendered as a medal podium
+  // instead of the value + detail line.
+  items?: { label: string; value: string }[];
 }
 
 @Injectable()
@@ -116,19 +119,16 @@ export class InsightsService {
       select: { label: true, amount: true, date: true },
     });
     if (expenses.length > 0) {
-      const top = expenses[0]!;
       const abs = (v: Decimal.Value) => this.eur(new Decimal(v.toString()).abs().toFixed(2));
-      const short = (s: string) => (s.length > 30 ? `${s.slice(0, 29)}…` : s);
-      const others = expenses
-        .slice(1)
-        .map((e) => `${short(e.label)} (${abs(e.amount)})`)
-        .join(', ');
+      const short = (s: string) => (s.length > 34 ? `${s.slice(0, 33)}…` : s);
+      const items = expenses.map((e) => ({ value: abs(e.amount), label: short(e.label) }));
       cards.push({
         id: 'top-expense',
-        title: 'Plus grosse dépense',
-        value: abs(top.amount),
-        detail: others ? `${short(top.label)}. Puis ${others}` : short(top.label),
+        title: 'Plus grosses dépenses',
+        value: abs(expenses[0]!.amount),
+        detail: '',
         tone: 'neutral',
+        items,
       });
     }
 

@@ -14,7 +14,10 @@ interface InsightCard {
   value: string;
   detail: string;
   tone: Tone;
+  items?: { label: string; value: string }[];
 }
+
+const MEDALS = ['🥇', '🥈', '🥉'];
 
 interface InsightsData {
   smicNetMonthly: number;
@@ -107,10 +110,31 @@ export function InsightsGrid() {
                 <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">
                   {c.title}
                 </p>
-                <p className={clsx('font-display text-3xl tracking-tight tnum', TONE_VALUE[c.tone])}>
-                  {c.value}
-                </p>
-                <p className="text-sm text-ink-soft">{c.detail}</p>
+                {c.items && c.items.length > 0 ? (
+                  <ul className="mt-1 flex flex-col gap-2">
+                    {c.items.map((it, i) => (
+                      <li key={i} className="flex items-center gap-2.5 text-sm">
+                        <span className="w-5 shrink-0 text-center text-base leading-none">
+                          {MEDALS[i] ?? `${i + 1}`}
+                        </span>
+                        <span className="tnum shrink-0 font-medium text-ink">{it.value}</span>
+                        <span className="truncate text-ink-soft">{it.label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <>
+                    <p
+                      className={clsx(
+                        'font-display text-3xl tracking-tight tnum',
+                        TONE_VALUE[c.tone],
+                      )}
+                    >
+                      {c.value}
+                    </p>
+                    <p className="text-sm text-ink-soft">{c.detail}</p>
+                  </>
+                )}
               </Card>
             );
           })}
