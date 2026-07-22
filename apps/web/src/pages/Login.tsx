@@ -16,6 +16,7 @@ export function Login() {
   // On the code step the user can switch to a one-time recovery code instead.
   const [useRecovery, setUseRecovery] = useState(false);
   const [recovery, setRecovery] = useState('');
+  const [remember, setRemember] = useState(true);
 
   function resetToStart() {
     setPending(null);
@@ -43,11 +44,15 @@ export function Login() {
 
       const identifier = pending?.identifier ?? String(form.get('identifier'));
       const password = pending?.password ?? String(form.get('password'));
+      // Read the checkbox on the first step, then reuse the choice on the 2FA step.
+      const rememberMe = pending ? remember : form.get('rememberMe') === 'on';
+      if (!pending) setRemember(rememberMe);
       const result = await login(
         identifier,
         password,
         pending && !useRecovery ? code : undefined,
         pending && useRecovery ? recovery.trim() : undefined,
+        rememberMe,
       );
       if (result.totpRequired) {
         // Move to the code step. If we were already on it, the code was wrong.
@@ -167,6 +172,18 @@ export function Login() {
                 minLength={10}
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
               />
+            )}
+
+            {!pending && mode === 'login' && (
+              <label className="flex items-center gap-2 text-sm text-ink-soft">
+                <input
+                  type="checkbox"
+                  name="rememberMe"
+                  defaultChecked
+                  className="h-4 w-4 accent-[var(--brand)]"
+                />
+                Se souvenir de moi
+              </label>
             )}
 
             {error && <p className="text-sm text-negative">{error}</p>}

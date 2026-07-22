@@ -1,4 +1,12 @@
-import { IsEmail, IsOptional, IsString, MinLength, MaxLength, Matches } from 'class-validator';
+import {
+  IsEmail,
+  IsOptional,
+  IsString,
+  MinLength,
+  MaxLength,
+  Matches,
+  IsBoolean,
+} from 'class-validator';
 
 export class RegisterDto {
   @IsEmail()
@@ -35,6 +43,12 @@ export class LoginDto {
   @IsString()
   @MaxLength(64)
   recoveryCode?: string;
+
+  // "Remember me": when true (default), the refresh cookie is persistent (survives
+  // browser restarts); when false it is a session cookie cleared on browser close.
+  @IsOptional()
+  @IsBoolean()
+  rememberMe?: boolean;
 }
 
 // A standalone 6-digit TOTP code, used to enable/disable 2FA.

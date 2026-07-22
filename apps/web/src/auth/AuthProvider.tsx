@@ -20,6 +20,7 @@ interface AuthCtx {
     password: string,
     code?: string,
     recoveryCode?: string,
+    rememberMe?: boolean,
   ) => Promise<LoginResult>;
   register: (email: string, username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -33,14 +34,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api
-      .get<User>('/auth/me')
-      .then(setUser)
-      .catch((err) => {
-        if (!(err instanceof ApiError && err.status === 401)) console.error(err);
-        setUser(null);
-      })
-      .finally(() => setLoading(false));
+    let cancelled = false;
+    void (async () => {
+      try {
+        const me = await api.get<User>('/auth/me');
+        if (!cancelled) setUser(me);
+      } catch (err) {
+        // The access cookie may have expired (it is a session cookie) while a
+        // persistent refresh cookie is still valid: attempt one silent refresh
+        // before giving up, so "remember me" keeps the session across restarts.
+        if (err instanceof ApiError && err.status === 401) {
+          try {
+            await api.post('/auth/refresh');
+            const me = await api.get<User>('/auth/me');
+            if (!cancelled) setUser(me);
+            return;
+          } catch {
+            /* refresh failed: genuinely logged out */
+          }
+        } else {
+          console.error(err);
+        }
+        if (!cancelled) setUser(null);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const login = async (
@@ -48,9 +70,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     password: string,
     code?: string,
     recoveryCode?: string,
+    rememberMe = true,
   ) => {
     try {
-      setUser(await api.post<User>('/auth/login', { identifier, password, code, recoveryCode }));
+      setUser(
+        await api.post<User>('/auth/login', {
+          identifier,
+          password,
+          code,
+          recoveryCode,
+          rememberMe,
+        }),
+      );
       return { totpRequired: false };
     } catch (err) {
       // 2FA accounts return 401 with { totpRequired: true } and no cookies; prompt for a code.

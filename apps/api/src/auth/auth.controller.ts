@@ -49,7 +49,7 @@ export class AuthController {
   ) {
     const user = await this.auth.validateUser(dto);
     const tokens = await this.auth.issueTokens(user.id, req.headers['user-agent']);
-    this.setCookies(res, tokens);
+    this.setCookies(res, tokens, dto.rememberMe !== false);
     return user;
   }
 
@@ -144,11 +144,13 @@ export class AuthController {
     return { ok: true };
   }
 
-  private setCookies(res: Response, tokens: TokenPair): void {
+  private setCookies(res: Response, tokens: TokenPair, persistent = true): void {
     res.cookie(ACCESS_COOKIE, tokens.accessToken, this.baseCookie());
+    // Persistent (remember me): a dated cookie that survives browser restarts.
+    // Otherwise a session cookie cleared when the browser closes.
     res.cookie(REFRESH_COOKIE, tokens.refreshToken, {
       ...this.baseCookie(),
-      expires: tokens.refreshExpiresAt,
+      ...(persistent ? { expires: tokens.refreshExpiresAt } : {}),
     });
   }
 
