@@ -58,6 +58,7 @@ export function AccountsManager() {
   const [toDelete, setToDelete] = useState<AccountRow | null>(null);
   const [toEdit, setToEdit] = useState<AccountRow | null>(null);
   const [showAdd, setShowAdd] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
 
   const syncMut = useMutation({
     mutationFn: (id: string) => api.post(`/accounts/${id}/sync`),
@@ -77,8 +78,12 @@ export function AccountsManager() {
   });
 
   const total = (accounts ?? []).reduce((s, a) => s + Number(a.valueEur), 0);
+  const archivedCount = (accounts ?? []).filter((a) => a.archived).length;
 
-  const sorted = useMemo(() => sortAccounts(accounts ?? []), [accounts, sortAccounts]);
+  const sorted = useMemo(() => {
+    const list = showArchived ? (accounts ?? []) : (accounts ?? []).filter((a) => !a.archived);
+    return sortAccounts(list);
+  }, [accounts, sortAccounts, showArchived]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -88,7 +93,19 @@ export function AccountsManager() {
             <h3 className="font-display text-lg tracking-tight">{t('manager.title')}</h3>
             <p className="text-xs text-ink-faint">{t('manager.subtitle')}</p>
           </div>
-          <span className="tnum text-sm font-medium">{formatEur(total)}</span>
+          <div className="flex items-center gap-4">
+            {archivedCount > 0 && (
+              <button
+                onClick={() => setShowArchived((v) => !v)}
+                className="text-xs text-ink-faint hover:text-ink"
+              >
+                {showArchived
+                  ? t('dashAccounts.hideArchived', { count: archivedCount })
+                  : t('dashAccounts.showArchived', { count: archivedCount })}
+              </button>
+            )}
+            <span className="tnum text-sm font-medium">{formatEur(total)}</span>
+          </div>
         </div>
         {isLoading ? (
           <p className="px-5 py-6 text-sm text-ink-faint">{t('loading')}</p>
