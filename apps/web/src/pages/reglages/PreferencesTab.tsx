@@ -1,4 +1,5 @@
 import { type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { TIME_WINDOWS, type TimeWindow } from '@badlen/shared';
 import { useTheme, type ThemeMode } from '../../theme/ThemeProvider';
 import { usePersistentState } from '../../lib/usePersistentState';
@@ -13,30 +14,31 @@ import { Card, Chip, Select } from '../../components/ui';
 import i18n from '../../i18n';
 
 export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWindow, string> }) {
+  const { t } = useTranslation('settings');
   const { mode, setMode } = useTheme();
   const [win, setWin] = usePersistentState<TimeWindow>(PREF_WINDOW_KEY, '1y');
   const [dateFmt, setDateFmt] = usePersistentState<DateFormat>(PREF_DATE_KEY, 'locale');
   const [lang, setLang] = usePersistentState<string>(PREF_LANG_KEY, 'fr');
   const themeModes: { key: ThemeMode; label: string }[] = [
-    { key: 'light', label: 'Clair' },
-    { key: 'dark', label: 'Sombre' },
-    { key: 'system', label: 'Système' },
+    { key: 'light', label: t('preferences.theme.light') },
+    { key: 'dark', label: t('preferences.theme.dark') },
+    { key: 'system', label: t('preferences.theme.system') },
   ];
 
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">Préférences</h3>
+      <h3 className="mb-4 font-display text-lg tracking-tight">{t('preferences.title')}</h3>
       <div className="flex flex-col gap-6">
-        <Pref label="Apparence" help="Thème clair, sombre, ou suivant votre système.">
+        <Pref label={t('preferences.appearance.label')} help={t('preferences.appearance.help')}>
           <div className="flex gap-1 rounded-full border border-line p-1">
-            {themeModes.map((t) => (
-              <Chip key={t.key} active={mode === t.key} onClick={() => setMode(t.key)}>
-                {t.label}
+            {themeModes.map((m) => (
+              <Chip key={m.key} active={mode === m.key} onClick={() => setMode(m.key)}>
+                {m.label}
               </Chip>
             ))}
           </div>
         </Pref>
-        <Pref label="Langue" help="Français ou anglais.">
+        <Pref label={t('preferences.language.label')} help={t('preferences.language.help')}>
           <Select
             value={lang}
             onChange={(v) => {
@@ -50,19 +52,25 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
             ]}
           />
         </Pref>
-        <Pref label="Format de date" help={`Aperçu : ${formatDate(new Date(), dateFmt)}`}>
+        <Pref
+          label={t('preferences.dateFormat.label')}
+          help={t('preferences.dateFormat.help', { preview: formatDate(new Date(), dateFmt) })}
+        >
           <Select
             value={dateFmt}
             onChange={setDateFmt}
             align="right"
             options={[
-              { value: 'locale', label: 'Localité (fr-FR)' },
-              { value: 'dmy', label: 'JJ/MM/AAAA' },
-              { value: 'iso', label: 'AAAA-MM-JJ' },
+              { value: 'locale', label: t('preferences.dateFormat.locale') },
+              { value: 'dmy', label: t('preferences.dateFormat.dmy') },
+              { value: 'iso', label: t('preferences.dateFormat.iso') },
             ]}
           />
         </Pref>
-        <Pref label="Période par défaut" help="Fenêtre affichée à l'ouverture du tableau de bord et du patrimoine.">
+        <Pref
+          label={t('preferences.defaultPeriod.label')}
+          help={t('preferences.defaultPeriod.help')}
+        >
           <Select
             value={win}
             onChange={setWin}
@@ -70,7 +78,7 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
             options={TIME_WINDOWS.map((w) => ({ value: w, label: windowLabels[w] }))}
           />
         </Pref>
-        <Pref label="Devise" help="Base de valorisation (multidevise à venir).">
+        <Pref label={t('preferences.currency.label')} help={t('preferences.currency.help')}>
           <span className="tnum rounded-[var(--radius-sm)] border border-line px-3 py-2 text-sm text-ink-soft">
             EUR (€)
           </span>

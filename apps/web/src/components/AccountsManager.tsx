@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import type { AssetClass } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
 import { Button, Card, Select, TextField } from './ui';
@@ -41,6 +42,7 @@ const MANUAL_TYPES = [
 ];
 
 export function AccountsManager() {
+  const { t } = useTranslation('wealth');
   const qc = useQueryClient();
   const invalidate = () => {
     void qc.invalidateQueries({ queryKey: ['accounts'] });
@@ -83,25 +85,25 @@ export function AccountsManager() {
       <Card className="animate-rise overflow-hidden !p-0">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <div>
-            <h3 className="font-display text-lg tracking-tight">Vos comptes</h3>
-            <p className="text-xs text-ink-faint">Performance calculée depuis l'acquisition.</p>
+            <h3 className="font-display text-lg tracking-tight">{t('manager.title')}</h3>
+            <p className="text-xs text-ink-faint">{t('manager.subtitle')}</p>
           </div>
           <span className="tnum text-sm font-medium">{formatEur(total)}</span>
         </div>
         {isLoading ? (
-          <p className="px-5 py-6 text-sm text-ink-faint">Chargement…</p>
+          <p className="px-5 py-6 text-sm text-ink-faint">{t('loading')}</p>
         ) : (accounts ?? []).length === 0 ? (
-          <p className="px-5 py-6 text-sm text-ink-faint">Aucun compte. Ajoutez-en un ci-dessus.</p>
+          <p className="px-5 py-6 text-sm text-ink-faint">{t('manager.empty')}</p>
         ) : (
           <div className="overflow-x-auto">
           <table className="w-full min-w-[36rem] text-sm">
             <thead>
               <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
-                <SortHeader label="Compte" col="name" sort={sort} onClick={toggleSort} className="pl-5 text-left" />
-                <SortHeader label="Établissement" col="institution" sort={sort} onClick={toggleSort} className="text-left" />
-                <SortHeader label="Valeur" col="valueEur" sort={sort} onClick={toggleSort} className="text-right" />
-                <SortHeader label="+/- value" col="gainPct" sort={sort} onClick={toggleSort} className="text-right" />
-                <th className="py-2.5 pr-5 pl-4 text-right font-medium">Actions</th>
+                <SortHeader label={t('accountsCol.name')} col="name" sort={sort} onClick={toggleSort} className="pl-5 text-left" />
+                <SortHeader label={t('accountsCol.institution')} col="institution" sort={sort} onClick={toggleSort} className="text-left" />
+                <SortHeader label={t('accountsCol.value')} col="valueEur" sort={sort} onClick={toggleSort} className="text-right" />
+                <SortHeader label={t('accountsCol.gain')} col="gainPct" sort={sort} onClick={toggleSort} className="text-right" />
+                <th className="py-2.5 pr-5 pl-4 text-right font-medium">{t('accountsCol.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -142,15 +144,15 @@ export function AccountsManager() {
                   <td className="py-3 pr-5 pl-4 text-right">
                     <div className="flex justify-end gap-0.5">
                       {a.type === 'crypto_wallet' && (
-                        <IconBtn label="Synchroniser" onClick={() => syncMut.mutate(a.id)} disabled={syncMut.isPending}>
+                        <IconBtn label={t('manager.actionSync')} onClick={() => syncMut.mutate(a.id)} disabled={syncMut.isPending}>
                           <IconRefresh width={16} height={16} />
                         </IconBtn>
                       )}
-                      <IconBtn label="Modifier" onClick={() => setToEdit(a)}>
+                      <IconBtn label={t('manager.actionEdit')} onClick={() => setToEdit(a)}>
                         <IconEdit width={16} height={16} />
                       </IconBtn>
                       <IconBtn
-                        label={a.archived ? 'Réactiver' : 'Archiver'}
+                        label={a.archived ? t('manager.actionUnarchive') : t('manager.actionArchive')}
                         onClick={() => archiveMut.mutate({ id: a.id, archived: !a.archived })}
                         disabled={archiveMut.isPending}
                       >
@@ -160,7 +162,7 @@ export function AccountsManager() {
                           <IconArchive width={16} height={16} />
                         )}
                       </IconBtn>
-                      <IconBtn label="Supprimer" danger onClick={() => setToDelete(a)}>
+                      <IconBtn label={t('manager.actionDelete')} danger onClick={() => setToDelete(a)}>
                         <IconTrash width={16} height={16} />
                       </IconBtn>
                     </div>
@@ -179,7 +181,7 @@ export function AccountsManager() {
           className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] border border-line-strong px-4 py-2.5 text-sm font-medium text-ink-soft hover:bg-surface-2 hover:text-ink"
         >
           <IconPlus width={16} height={16} />
-          {showAdd ? 'Masquer' : 'Ajouter un compte ou une ligne'}
+          {showAdd ? t('manager.addToggleHide') : t('manager.addToggleShow')}
         </button>
         {showAdd && (
           <div className="mt-4 grid grid-cols-3 gap-6 max-lg:grid-cols-1">
@@ -196,14 +198,13 @@ export function AccountsManager() {
 
       {toDelete && (
         <ConfirmDialog
-          title="Supprimer ce compte ?"
+          title={t('deleteDialog.title')}
           body={
             <>
-              <b className="text-ink">{toDelete.name}</b> et toutes ses données (positions, soldes,
-              transactions) seront définitivement supprimés. Cette action est irréversible.
+              <b className="text-ink">{toDelete.name}</b> {t('deleteDialog.bodySuffix')}
             </>
           }
-          confirmLabel={deleteMut.isPending ? 'Suppression…' : 'Supprimer'}
+          confirmLabel={deleteMut.isPending ? t('deleteDialog.deleting') : t('deleteDialog.confirm')}
           onCancel={() => setToDelete(null)}
           onConfirm={() => deleteMut.mutate(toDelete.id)}
           pending={deleteMut.isPending}
@@ -250,6 +251,7 @@ function EditDialog({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { t } = useTranslation('wealth');
   const [name, setName] = useState(account.name);
   const [institution, setInstitution] = useState(account.institution ?? '');
   const [costBasis, setCostBasis] = useState(account.costBasis ?? '');
@@ -265,7 +267,7 @@ function EditDialog({
       onSaved();
       onClose();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : 'Échec'),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
   });
 
   return (
@@ -274,33 +276,33 @@ function EditDialog({
         className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="mb-4 font-display text-lg tracking-tight">Modifier le compte</h3>
+        <h3 className="mb-4 font-display text-lg tracking-tight">{t('editDialog.title')}</h3>
         <div className="flex flex-col gap-3">
-          <TextField id="edit-name" label="Nom" value={name} onChange={(e) => setName(e.target.value)} />
+          <TextField id="edit-name" label={t('editDialog.name')} value={name} onChange={(e) => setName(e.target.value)} />
           <TextField
             id="edit-inst"
-            label="Établissement"
+            label={t('editDialog.institution')}
             value={institution}
             onChange={(e) => setInstitution(e.target.value)}
-            placeholder="Boursorama"
+            placeholder={t('editDialog.institutionPlaceholder')}
           />
           <TextField
             id="edit-costbasis"
             type="number"
             step="0.01"
-            label="Prix de revient (€, optionnel)"
+            label={t('editDialog.costBasis')}
             value={costBasis}
             onChange={(e) => setCostBasis(e.target.value)}
-            placeholder="Montant investi de votre poche"
+            placeholder={t('editDialog.costBasisPlaceholder')}
           />
         </div>
         {error && <p className="mt-3 text-sm text-negative">{error}</p>}
         <div className="mt-5 flex justify-end gap-3">
           <Button variant="outline" onClick={onClose} disabled={mut.isPending}>
-            Annuler
+            {t('cancel')}
           </Button>
           <Button onClick={() => mut.mutate()} disabled={!name.trim() || mut.isPending}>
-            {mut.isPending ? '…' : 'Enregistrer'}
+            {mut.isPending ? t('editDialog.saving') : t('save')}
           </Button>
         </div>
       </div>
@@ -323,6 +325,7 @@ function ConfirmDialog({
   onConfirm: () => void;
   pending?: boolean;
 }) {
+  const { t } = useTranslation('wealth');
   return (
     <div
       className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4"
@@ -336,7 +339,7 @@ function ConfirmDialog({
         <p className="mt-2 text-sm text-ink-soft">{body}</p>
         <div className="mt-5 flex justify-end gap-3">
           <Button variant="outline" onClick={onCancel} disabled={pending}>
-            Annuler
+            {t('cancel')}
           </Button>
           <button
             onClick={onConfirm}
@@ -352,6 +355,7 @@ function ConfirmDialog({
 }
 
 function AddCryptoCard({ onDone }: { onDone: () => void }) {
+  const { t } = useTranslation('wealth');
   const [error, setError] = useState<string | null>(null);
   const [chain, setChain] = useState<'BTC' | 'ETH'>('BTC');
   const mut = useMutation({
@@ -361,7 +365,7 @@ function AddCryptoCard({ onDone }: { onDone: () => void }) {
       setError(null);
       onDone();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : 'Échec'),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
   });
 
   function submit(e: FormEvent<HTMLFormElement>) {
@@ -377,12 +381,12 @@ function AddCryptoCard({ onDone }: { onDone: () => void }) {
 
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">Portefeuille crypto</h3>
+      <h3 className="mb-4 font-display text-lg tracking-tight">{t('addCrypto.title')}</h3>
       <form onSubmit={submit} className="flex flex-col gap-3">
-        <TextField id="c-name" name="name" label="Nom" placeholder="Portefeuille BTC" required />
+        <TextField id="c-name" name="name" label={t('addCrypto.name')} placeholder={t('addCrypto.namePlaceholder')} required />
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
-            Chaîne
+            {t('addCrypto.chain')}
           </span>
           <Select
             fullWidth
@@ -397,14 +401,14 @@ function AddCryptoCard({ onDone }: { onDone: () => void }) {
         <TextField
           id="c-addr"
           name="address"
-          label="Adresse publique"
+          label={t('addCrypto.address')}
           placeholder="bc1… / 0x…"
           required
           spellCheck={false}
         />
         {error && <p className="text-sm text-negative">{error}</p>}
         <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">
-          {mut.isPending ? 'Ajout…' : 'Ajouter et synchroniser'}
+          {mut.isPending ? t('addCrypto.submitting') : t('addCrypto.submit')}
         </Button>
       </form>
     </Card>
@@ -412,6 +416,7 @@ function AddCryptoCard({ onDone }: { onDone: () => void }) {
 }
 
 function AddManualCard({ onDone }: { onDone: () => void }) {
+  const { t } = useTranslation('wealth');
   const [error, setError] = useState<string | null>(null);
   const [type, setType] = useState('checking');
   const mut = useMutation({
@@ -434,7 +439,7 @@ function AddManualCard({ onDone }: { onDone: () => void }) {
       setError(null);
       onDone();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : 'Échec'),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
   });
 
   function submit(e: FormEvent<HTMLFormElement>) {
@@ -451,19 +456,19 @@ function AddManualCard({ onDone }: { onDone: () => void }) {
 
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">Compte déclaratif</h3>
+      <h3 className="mb-4 font-display text-lg tracking-tight">{t('addManual.title')}</h3>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-3">
-          <TextField id="m-name" name="name" label="Nom" placeholder="Livret A" required />
+          <TextField id="m-name" name="name" label={t('addManual.name')} placeholder={t('addManual.namePlaceholder')} required />
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
-              Type
+              {t('addManual.type')}
             </span>
             <Select
               fullWidth
               value={type}
               onChange={setType}
-              options={MANUAL_TYPES.map((t) => ({ value: t, label: ACCOUNT_TYPE_LABEL[t] ?? t }))}
+              options={MANUAL_TYPES.map((mt) => ({ value: mt, label: ACCOUNT_TYPE_LABEL[mt] ?? mt }))}
             />
           </label>
         </div>
@@ -471,26 +476,24 @@ function AddManualCard({ onDone }: { onDone: () => void }) {
           <TextField
             id="m-inst"
             name="institution"
-            label="Établissement"
-            placeholder="Boursorama"
+            label={t('addManual.institution')}
+            placeholder={t('addManual.institutionPlaceholder')}
           />
           <TextField
             id="m-bal"
             name="balance"
             type="number"
             step="0.01"
-            label={type === 'loan' ? 'Capital restant dû (€)' : type === 'real_estate' ? 'Valeur (€)' : 'Solde (€)'}
+            label={type === 'loan' ? t('addManual.balanceLoan') : type === 'real_estate' ? t('addManual.balanceRealEstate') : t('addManual.balanceDefault')}
             placeholder="0.00"
           />
         </div>
         {type === 'loan' && (
-          <p className="text-xs text-ink-faint">
-            Un prêt est un passif : ce montant est soustrait de votre patrimoine net.
-          </p>
+          <p className="text-xs text-ink-faint">{t('addManual.loanNote')}</p>
         )}
         {error && <p className="text-sm text-negative">{error}</p>}
         <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">
-          {mut.isPending ? 'Ajout…' : 'Ajouter'}
+          {mut.isPending ? t('addManual.submitting') : t('addManual.submit')}
         </Button>
       </form>
     </Card>
@@ -500,6 +503,7 @@ function AddManualCard({ onDone }: { onDone: () => void }) {
 const INVESTMENT_TYPES = ['cto', 'pea', 'av'];
 
 function AddEtfCard({ accounts, onDone }: { accounts: AccountRow[]; onDone: () => void }) {
+  const { t } = useTranslation('wealth');
   const [error, setError] = useState<string | null>(null);
   const [accountId, setAccountId] = useState('');
   const targets = accounts.filter((a) => INVESTMENT_TYPES.includes(a.type));
@@ -522,7 +526,7 @@ function AddEtfCard({ accounts, onDone }: { accounts: AccountRow[]; onDone: () =
       setError(null);
       onDone();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : 'Échec'),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
   });
 
   const acctId = accountId || targets[0]?.id || '';
@@ -544,16 +548,14 @@ function AddEtfCard({ accounts, onDone }: { accounts: AccountRow[]; onDone: () =
 
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">Ligne ETF</h3>
+      <h3 className="mb-4 font-display text-lg tracking-tight">{t('addEtf.title')}</h3>
       {targets.length === 0 ? (
-        <p className="text-sm text-ink-faint">
-          Créez d'abord un compte PEA, CTO ou assurance-vie pour y ajouter des ETF par ISIN.
-        </p>
+        <p className="text-sm text-ink-faint">{t('addEtf.noTarget')}</p>
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-3">
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
-              Compte
+              {t('addEtf.account')}
             </span>
             <Select
               fullWidth
@@ -569,7 +571,7 @@ function AddEtfCard({ accounts, onDone }: { accounts: AccountRow[]; onDone: () =
               name="quantity"
               type="number"
               step="0.0001"
-              label="Quantité"
+              label={t('addEtf.quantity')}
               placeholder="10"
               required
             />
@@ -578,7 +580,7 @@ function AddEtfCard({ accounts, onDone }: { accounts: AccountRow[]; onDone: () =
               name="cost"
               type="number"
               step="0.01"
-              label="Prix de revient (€)"
+              label={t('addEtf.costBasis')}
               placeholder="6000"
             />
           </div>
@@ -587,12 +589,12 @@ function AddEtfCard({ accounts, onDone }: { accounts: AccountRow[]; onDone: () =
             name="fees"
             type="number"
             step="0.01"
-            label="Frais (€)"
+            label={t('addEtf.fees')}
             placeholder="0.00"
           />
           {error && <p className="text-sm text-negative">{error}</p>}
           <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">
-            {mut.isPending ? 'Ajout…' : 'Ajouter la ligne'}
+            {mut.isPending ? t('addEtf.submitting') : t('addEtf.submit')}
           </Button>
         </form>
       )}

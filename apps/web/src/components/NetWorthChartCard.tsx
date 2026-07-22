@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { TimeWindow } from '@badlen/shared';
 import { Card, Select } from './ui';
@@ -37,6 +38,7 @@ export function NetWorthChartCard({
   controls?: ReactNode;
   note?: ReactNode;
 }) {
+  const { t } = useTranslation('wealth');
   const dateFmt = readDateFormat();
   // Compact ticks: day + month for the local format, otherwise the preferred format.
   const formatTick = (v: string) =>
@@ -51,8 +53,8 @@ export function NetWorthChartCard({
           value={mode}
           onChange={onModeChange}
           options={[
-            { value: 'net', label: 'Patrimoine net' },
-            { value: 'gross', label: 'Patrimoine brut' },
+            { value: 'net', label: t('netWorth.net') },
+            { value: 'gross', label: t('netWorth.gross') },
           ]}
           buttonClassName="inline-flex items-center gap-1.5 font-display text-lg tracking-tight text-ink"
         />
@@ -74,7 +76,7 @@ export function NetWorthChartCard({
           {Math.abs(changePct).toFixed(2).replace('.', ',')}&nbsp;%
         </span>
         <span className="text-ink-faint">
-          Variation {window === 'all' ? 'depuis le début' : 'sur la période'}
+          {window === 'all' ? t('netWorth.variationSinceStart') : t('netWorth.variationOverPeriod')}
         </span>
       </div>
 
@@ -114,7 +116,7 @@ export function NetWorthChartCard({
                 color: 'var(--ink)',
               }}
               labelFormatter={(label) => formatDate(String(label))}
-              formatter={(v: number) => [formatEur(v), 'Patrimoine']}
+              formatter={(v: number) => [formatEur(v), t('netWorth.tooltipLabel')]}
             />
             <Area
               type="monotone"

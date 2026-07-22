@@ -1,11 +1,13 @@
 import { useState, type ChangeEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../../lib/api';
 import { useAuth } from '../../auth/AuthProvider';
 import { downloadBlob } from '../../lib/download';
 import { Button, Card, TextField } from '../../components/ui';
 
 export function ProfileCard() {
+  const { t } = useTranslation('settings');
   const { user, refresh } = useAuth();
   const [username, setUsername] = useState(user?.username ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
@@ -17,11 +19,11 @@ export function ProfileCard() {
     onSuccess: async () => {
       setErr(null);
       await refresh();
-      setMsg('Profil mis à jour.');
+      setMsg(t('profile.saved'));
     },
     onError: (e) => {
       setMsg(null);
-      setErr(e instanceof ApiError ? e.message : 'Échec');
+      setErr(e instanceof ApiError ? e.message : t('common.failure'));
     },
   });
 
@@ -29,14 +31,14 @@ export function ProfileCard() {
 
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">Profil</h3>
+      <h3 className="mb-4 font-display text-lg tracking-tight">{t('profile.title')}</h3>
       <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-        <TextField id="p-username" label="Nom d'utilisateur" value={username} onChange={(e) => setUsername(e.target.value)} spellCheck={false} />
-        <TextField id="p-email" label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} spellCheck={false} />
+        <TextField id="p-username" label={t('profile.username')} value={username} onChange={(e) => setUsername(e.target.value)} spellCheck={false} />
+        <TextField id="p-email" label={t('profile.email')} type="email" value={email} onChange={(e) => setEmail(e.target.value)} spellCheck={false} />
       </div>
       <div className="mt-4 flex items-center gap-3">
         <Button onClick={() => mut.mutate()} disabled={!dirty || mut.isPending}>
-          {mut.isPending ? '…' : 'Enregistrer'}
+          {mut.isPending ? '…' : t('profile.save')}
         </Button>
         {msg && <span className="text-sm text-positive">{msg}</span>}
         {err && <span className="text-sm text-negative">{err}</span>}
@@ -46,6 +48,7 @@ export function ProfileCard() {
 }
 
 export function PasswordCard() {
+  const { t } = useTranslation('settings');
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -59,11 +62,11 @@ export function PasswordCard() {
       setCurrent('');
       setNext('');
       setConfirm('');
-      setMsg('Mot de passe changé.');
+      setMsg(t('password.changed'));
     },
     onError: (e) => {
       setMsg(null);
-      setErr(e instanceof ApiError ? e.message : 'Échec');
+      setErr(e instanceof ApiError ? e.message : t('common.failure'));
     },
   });
 
@@ -72,17 +75,17 @@ export function PasswordCard() {
 
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">Mot de passe</h3>
+      <h3 className="mb-4 font-display text-lg tracking-tight">{t('password.title')}</h3>
       <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
-        <TextField id="pw-cur" label="Mot de passe actuel" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
-        <TextField id="pw-new" label="Nouveau (10 car. min)" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
-        <TextField id="pw-cfm" label="Confirmer" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
+        <TextField id="pw-cur" label={t('password.current')} type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
+        <TextField id="pw-new" label={t('password.new')} type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
+        <TextField id="pw-cfm" label={t('password.confirm')} type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
       </div>
       <div className="mt-4 flex items-center gap-3">
         <Button onClick={() => mut.mutate()} disabled={!canSubmit}>
-          {mut.isPending ? '…' : 'Changer le mot de passe'}
+          {mut.isPending ? '…' : t('password.submit')}
         </Button>
-        {mismatch && <span className="text-sm text-negative">Les mots de passe ne correspondent pas.</span>}
+        {mismatch && <span className="text-sm text-negative">{t('password.mismatch')}</span>}
         {msg && <span className="text-sm text-positive">{msg}</span>}
         {err && <span className="text-sm text-negative">{err}</span>}
       </div>
@@ -91,6 +94,7 @@ export function PasswordCard() {
 }
 
 export function DataCard() {
+  const { t } = useTranslation('settings');
   const qc = useQueryClient();
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -103,7 +107,7 @@ export function DataCard() {
       const filename = `badlen-export-${new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-')}.json`;
       downloadBlob(filename, JSON.stringify(data, null, 2), 'application/json');
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Échec de l’export');
+      setError(e instanceof ApiError ? e.message : t('data.exportFailed'));
     }
   }
 
@@ -112,11 +116,17 @@ export function DataCard() {
       api.post<Record<string, number>>('/data/import', data as Record<string, unknown>),
     onSuccess: (r) => {
       setResult(
-        `${r.accounts} comptes, ${r.holdings} lignes, ${r.balances} soldes, ${r.transactions} transactions, ${r.categories} catégories importés.`,
+        t('data.imported', {
+          accounts: r.accounts,
+          holdings: r.holdings,
+          balances: r.balances,
+          transactions: r.transactions,
+          categories: r.categories,
+        }),
       );
       void qc.invalidateQueries();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : 'Échec de l’import'),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('data.importFailed')),
   });
 
   async function onFile(e: ChangeEvent<HTMLInputElement>) {
@@ -127,23 +137,20 @@ export function DataCard() {
     try {
       importMut.mutate(JSON.parse(await file.text()));
     } catch {
-      setError('Fichier JSON invalide');
+      setError(t('data.invalidJson'));
     }
     e.target.value = '';
   }
 
   return (
     <Card className="animate-rise">
-      <h3 className="font-display text-lg tracking-tight">Vos données</h3>
-      <p className="mt-1 max-w-prose text-sm text-ink-soft">
-        Sauvegardez ou transférez vos comptes, positions, soldes et transactions (hors historiques
-        de prix récupérés automatiquement). Le fichier JSON est éditable et réimportable.
-      </p>
+      <h3 className="font-display text-lg tracking-tight">{t('data.title')}</h3>
+      <p className="mt-1 max-w-prose text-sm text-ink-soft">{t('data.description')}</p>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <Button onClick={exportData}>Exporter mes données</Button>
+        <Button onClick={exportData}>{t('data.export')}</Button>
         <label className="cursor-pointer text-sm text-ink-soft">
           <span className="rounded-[var(--radius-sm)] border border-line-strong px-4 py-2.5 hover:bg-surface-2">
-            {importMut.isPending ? 'Import…' : 'Importer un fichier'}
+            {importMut.isPending ? t('data.importing') : t('data.import')}
           </span>
           <input type="file" accept=".json" onChange={onFile} className="hidden" />
         </label>

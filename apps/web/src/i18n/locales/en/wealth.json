@@ -1,0 +1,172 @@
+{
+  "loading": "Loading…",
+  "cancel": "Cancel",
+  "save": "Save",
+  "errorFallback": "Failed",
+  "dashboard": {
+    "title": "Dashboard",
+    "empty": "No account yet. Add a crypto wallet or a manual account.",
+    "addAccount": "Add an account",
+    "allCategories": "All categories",
+    "snapshotNote": "The history builds up as daily snapshots accumulate."
+  },
+  "perf": {
+    "title": "Investment performance",
+    "subtitle": "Invested portfolio (Stocks & Funds)",
+    "loading": "Loading performance…",
+    "invested": {
+      "label": "Invested",
+      "info": "Total net amount you put in (buys minus sells), excluding gains."
+    },
+    "investedValue": {
+      "label": "Invested value",
+      "info": "Current market value of your securities (Stocks & Funds)."
+    },
+    "unrealizedGain": {
+      "label": "Unrealized gain",
+      "info": "Unrealized gain: current value minus the amount invested (as long as you have not sold)."
+    },
+    "tri": {
+      "label": "IRR",
+      "info": "Internal rate of return (money-weighted): annualized return that accounts for the date and amount of each contribution. Answers: how much did my money really earn?"
+    },
+    "ttwr": {
+      "label": "TWR",
+      "info": "Time-weighted return: the pure performance of the portfolio, neutral to contributions and withdrawals. Used to compare against an index."
+    },
+    "volatility": {
+      "label": "Volatility",
+      "info": "Amplitude of monthly variations, annualized. The higher it is, the more it moves (risk)."
+    },
+    "sharpe": {
+      "label": "Sharpe",
+      "info": "Return above the risk-free rate, relative to the risk taken. The higher it is, the better the return to risk ratio (> 1 = good)."
+    }
+  },
+  "accountsCol": {
+    "name": "Account",
+    "institution": "Institution",
+    "value": "Value",
+    "gain": "+/- gain",
+    "actions": "Actions"
+  },
+  "dashAccounts": {
+    "title": "Accounts",
+    "showArchived": "Show archived ({{count}})",
+    "hideArchived": "Hide archived ({{count}})"
+  },
+  "manager": {
+    "title": "Your accounts",
+    "subtitle": "Performance computed since acquisition.",
+    "empty": "No account. Add one above.",
+    "actionSync": "Sync",
+    "actionEdit": "Edit",
+    "actionArchive": "Archive",
+    "actionUnarchive": "Reactivate",
+    "actionDelete": "Delete",
+    "addToggleHide": "Hide",
+    "addToggleShow": "Add an account or a line"
+  },
+  "editDialog": {
+    "title": "Edit account",
+    "name": "Name",
+    "institution": "Institution",
+    "institutionPlaceholder": "Boursorama",
+    "costBasis": "Cost basis (€, optional)",
+    "costBasisPlaceholder": "Amount invested out of pocket",
+    "saving": "…"
+  },
+  "deleteDialog": {
+    "title": "Delete this account?",
+    "bodySuffix": "and all its data (positions, balances, transactions) will be permanently deleted. This action cannot be undone.",
+    "confirm": "Delete",
+    "deleting": "Deleting…"
+  },
+  "addCrypto": {
+    "title": "Crypto wallet",
+    "name": "Name",
+    "namePlaceholder": "BTC wallet",
+    "chain": "Chain",
+    "address": "Public address",
+    "submit": "Add and sync",
+    "submitting": "Adding…"
+  },
+  "addManual": {
+    "title": "Declarative account",
+    "name": "Name",
+    "namePlaceholder": "Savings account",
+    "type": "Type",
+    "institution": "Institution",
+    "institutionPlaceholder": "Boursorama",
+    "balanceLoan": "Outstanding balance (€)",
+    "balanceRealEstate": "Value (€)",
+    "balanceDefault": "Balance (€)",
+    "loanNote": "A loan is a liability: this amount is subtracted from your net worth.",
+    "submit": "Add",
+    "submitting": "Adding…"
+  },
+  "addEtf": {
+    "title": "ETF line",
+    "noTarget": "First create a PEA, CTO or life insurance account to add ETFs by ISIN.",
+    "account": "Account",
+    "quantity": "Quantity",
+    "costBasis": "Cost basis (€)",
+    "fees": "Fees (€)",
+    "submit": "Add the line",
+    "submitting": "Adding…"
+  },
+  "positions": {
+    "title": "Positions",
+    "subtitle": "View by security, performance and lot history.",
+    "summaryUnrealized": "Unrealized gain",
+    "summaryRealized": "Realized gain",
+    "summaryRealizedNote": "Since dated sells (average cost).",
+    "summaryTotal": "Total gain",
+    "tableTitle": "Your securities",
+    "tableSubtitle": "Valued at the latest known price.",
+    "empty": "No position. Add an ETF line or a crypto wallet from Wealth.",
+    "colName": "Security",
+    "colKind": "Type",
+    "colQuantity": "Qty",
+    "colCostBasis": "Avg cost",
+    "colPrice": "Price",
+    "colValue": "Value",
+    "colWeight": "Weight",
+    "colGainAbs": "Gain €",
+    "colGainPct": "Gain %",
+    "colTrend": "Trend",
+    "kind": {
+      "etf": "ETF",
+      "crypto": "Crypto",
+      "fund": "Fund",
+      "stock": "Stock"
+    },
+    "valueOverTime": "Value over time: {{name}}",
+    "notEnoughHistory": "Not enough price history yet.",
+    "tooltipValue": "Value",
+    "lotsTitle": "Lot history",
+    "lotsEmpty": "No dated lot for this line.",
+    "lotDate": "Date",
+    "lotType": "Type",
+    "lotQuantity": "Qty",
+    "lotUnitPrice": "Unit price",
+    "lotPerfSince": "Perf. since",
+    "lotSell": "Sell",
+    "lotBuy": "Buy"
+  },
+  "allocation": {
+    "title": "Allocation",
+    "groupByAsset": "By asset",
+    "groupByType": "By asset type",
+    "groupByClass": "By asset class",
+    "viewPie": "Pie",
+    "viewTreemap": "Blocks"
+  },
+  "netWorth": {
+    "net": "Net worth",
+    "gross": "Gross worth",
+    "variationSinceStart": "Change since inception",
+    "variationOverPeriod": "Change over the period",
+    "tooltipLabel": "Net worth"
+  }
+}

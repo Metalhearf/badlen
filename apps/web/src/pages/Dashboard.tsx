@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { CATEGORY_LABEL, TIME_WINDOWS, type AssetClass, type TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
@@ -54,6 +55,7 @@ interface DashboardData {
 }
 
 export function Dashboard() {
+  const { t } = useTranslation('wealth');
   const [window, setWindow] = useState<TimeWindow>(readDefaultWindow);
   const [category, setCategory] = useState('all');
   const [mode, setMode] = useState<'net' | 'gross'>('net');
@@ -68,19 +70,17 @@ export function Dashboard() {
     queryFn: () => api.get<PerformanceData>('/analytics/performance'),
   });
 
-  if (isLoading || !data) return <p className="text-sm text-ink-faint">Chargement…</p>;
+  if (isLoading || !data) return <p className="text-sm text-ink-faint">{t('loading')}</p>;
 
   if (data.accounts.length === 0 && category === 'all') {
     return (
       <div className="flex flex-col gap-6">
-        <h2 className="font-display text-3xl tracking-tight">Tableau de bord</h2>
+        <h2 className="font-display text-3xl tracking-tight">{t('dashboard.title')}</h2>
         <Card className="animate-rise">
           <div className="flex flex-col items-start gap-3 py-8">
-            <p className="max-w-prose text-ink-soft">
-              Aucun compte pour l'instant. Ajoutez un portefeuille crypto ou un compte manuel.
-            </p>
+            <p className="max-w-prose text-ink-soft">{t('dashboard.empty')}</p>
             <Link to="/comptes">
-              <Button>Ajouter un compte</Button>
+              <Button>{t('dashboard.addAccount')}</Button>
             </Link>
           </div>
         </Card>
@@ -113,7 +113,7 @@ export function Dashboard() {
               onChange={setCategory}
               options={CATEGORIES.map((c) => ({
                 value: c,
-                label: c === 'all' ? 'Toutes les catégories' : (CATEGORY_LABEL[c] ?? c),
+                label: c === 'all' ? t('dashboard.allCategories') : (CATEGORY_LABEL[c] ?? c),
               }))}
             />
             <div className="flex gap-1 rounded-full border border-line bg-surface p-1">
@@ -127,9 +127,7 @@ export function Dashboard() {
         }
         note={
           data.series.length < 2 ? (
-            <p className="mt-2 text-xs text-ink-faint">
-              L'historique s'étoffe au fil des snapshots quotidiens.
-            </p>
+            <p className="mt-2 text-xs text-ink-faint">{t('dashboard.snapshotNote')}</p>
           ) : null
         }
       />
@@ -152,61 +150,62 @@ export function Dashboard() {
  * global net worth. Compact tile grid, null values shown as a dash.
  */
 function PerformanceInvestmentsCard({ perf }: { perf: PerformanceData | undefined }) {
+  const { t } = useTranslation('wealth');
   const s = perf?.summary;
   const gainClass = s?.unrealizedGain != null ? signClass(s.unrealizedGain) : 'text-ink';
 
   return (
     <Card className="animate-rise">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-display text-lg tracking-tight">Performance des investissements</h3>
+        <h3 className="font-display text-lg tracking-tight">{t('perf.title')}</h3>
         <span className="text-xs uppercase tracking-wider text-ink-faint">
-          Portefeuille investi (Actions &amp; Fonds)
+          {t('perf.subtitle')}
         </span>
       </div>
 
       {!perf ? (
-        <p className="py-6 text-sm text-ink-faint">Chargement des performances…</p>
+        <p className="py-6 text-sm text-ink-faint">{t('perf.loading')}</p>
       ) : (
         <>
           <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-md:grid-cols-1">
             <StatTile
-              label="Investi"
+              label={t('perf.invested.label')}
               value={formatEur(s!.contributionsNet ?? 0)}
-              info="Total net que vous avez placé (achats moins ventes), hors plus-values."
+              info={t('perf.invested.info')}
             />
             <StatTile
-              label="Valeur investie"
+              label={t('perf.investedValue.label')}
               value={formatEur(s!.investedValue ?? 0)}
-              info="Valeur de marché actuelle de vos titres (Actions & Fonds)."
+              info={t('perf.investedValue.info')}
             />
             <StatTile
-              label="Plus-value latente"
+              label={t('perf.unrealizedGain.label')}
               value={s!.unrealizedGain != null ? formatEur(s!.unrealizedGain) : '—'}
               valueClass={gainClass}
               sub={s!.unrealizedGainPct != null ? formatPct(s!.unrealizedGainPct) : undefined}
-              info="Gain non réalisé: valeur actuelle moins le montant investi (tant que vous n'avez pas vendu)."
+              info={t('perf.unrealizedGain.info')}
             />
             <StatTile
-              label="TRI"
+              label={t('perf.tri.label')}
               value={perfPctSigned(s!.tri)}
               valueClass={s!.tri != null ? signClass(s!.tri) : 'text-ink'}
-              info="Taux de rendement interne (pondéré par l'argent): rendement annualisé qui tient compte de la date et du montant de chaque apport. Répond à: combien mon argent m'a-t-il vraiment rapporté ?"
+              info={t('perf.tri.info')}
             />
             <StatTile
-              label="TTWR"
+              label={t('perf.ttwr.label')}
               value={perfPctSigned(s!.ttwr)}
               valueClass={s!.ttwr != null ? signClass(s!.ttwr) : 'text-ink'}
-              info="Rendement pondéré dans le temps: la performance pure du portefeuille, neutralisée des apports et retraits. Sert à se comparer à un indice."
+              info={t('perf.ttwr.info')}
             />
             <StatTile
-              label="Volatilité"
+              label={t('perf.volatility.label')}
               value={perfPct(s!.volatility)}
-              info="Amplitude des variations mensuelles, annualisée. Plus c'est élevé, plus ça bouge (risque)."
+              info={t('perf.volatility.info')}
             />
             <StatTile
-              label="Sharpe"
+              label={t('perf.sharpe.label')}
               value={perfNum2(s!.sharpe)}
-              info="Rendement au-delà du taux sans risque, rapporté au risque pris. Plus c'est haut, meilleur est le rapport rendement/risque (> 1 = bon)."
+              info={t('perf.sharpe.info')}
             />
           </div>
           {perf.note && <p className="mt-4 text-xs text-ink-faint">{perf.note}</p>}
@@ -250,6 +249,7 @@ function StatTile({
 }
 
 function AccountsCard({ accounts }: { accounts: DashboardData['accounts'] }) {
+  const { t } = useTranslation('wealth');
   const { sort, toggleSort, sortAccounts } = useAccountSort();
   const [showArchived, setShowArchived] = useState(false);
   const archivedCount = accounts.filter((a) => a.archived).length;
@@ -262,13 +262,15 @@ function AccountsCard({ accounts }: { accounts: DashboardData['accounts'] }) {
   return (
     <Card className="animate-rise overflow-hidden !p-0">
       <div className="flex items-center justify-between border-b border-line px-5 py-4">
-        <h3 className="font-display text-lg tracking-tight">Comptes</h3>
+        <h3 className="font-display text-lg tracking-tight">{t('dashAccounts.title')}</h3>
         {archivedCount > 0 && (
           <button
             onClick={() => setShowArchived((v) => !v)}
             className="text-xs text-ink-faint hover:text-ink"
           >
-            {showArchived ? 'Masquer' : 'Afficher'} les archivés ({archivedCount})
+            {showArchived
+              ? t('dashAccounts.hideArchived', { count: archivedCount })
+              : t('dashAccounts.showArchived', { count: archivedCount })}
           </button>
         )}
       </div>
@@ -276,10 +278,10 @@ function AccountsCard({ accounts }: { accounts: DashboardData['accounts'] }) {
       <table className="w-full min-w-[32rem] text-sm">
         <thead>
           <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
-            <SortHeader label="Compte" col="name" sort={sort} onClick={toggleSort} className="text-left pl-5" />
-            <SortHeader label="Établissement" col="institution" sort={sort} onClick={toggleSort} className="text-left" />
-            <SortHeader label="Valeur" col="valueEur" sort={sort} onClick={toggleSort} className="text-right" />
-            <SortHeader label="+/- value" col="gainPct" sort={sort} onClick={toggleSort} className="text-right pr-5" />
+            <SortHeader label={t('accountsCol.name')} col="name" sort={sort} onClick={toggleSort} className="text-left pl-5" />
+            <SortHeader label={t('accountsCol.institution')} col="institution" sort={sort} onClick={toggleSort} className="text-left" />
+            <SortHeader label={t('accountsCol.value')} col="valueEur" sort={sort} onClick={toggleSort} className="text-right" />
+            <SortHeader label={t('accountsCol.gain')} col="gainPct" sort={sort} onClick={toggleSort} className="text-right pr-5" />
           </tr>
         </thead>
         <tbody>

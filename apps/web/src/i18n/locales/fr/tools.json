@@ -1,0 +1,202 @@
+{
+  "common": {
+    "today": "Aujourd'hui",
+    "inYears_one": "Dans {{count}} an",
+    "inYears_other": "Dans {{count}} ans",
+    "increment": "Augmenter",
+    "decrement": "Diminuer",
+    "interest": "Intérêts",
+    "contributions": "Versements",
+    "unitYears": "ans",
+    "yearsLabel": "{{years}} ans",
+    "axisFuture": "dans {{years}} ans"
+  },
+  "registry": {
+    "compound": {
+      "label": "Intérêts composés",
+      "title": "Calculatrice d'intérêts composés",
+      "desc": "Calculez simplement les intérêts composés que vous pouvez générer grâce à vos investissements."
+    },
+    "sim": {
+      "label": "Simulateur de patrimoine",
+      "title": "Simulateur de patrimoine",
+      "desc": "Voyez combien de revenu passif mensuel vous pouvez générer en fonction de votre patrimoine et de vos investissements."
+    },
+    "mortgage": {
+      "label": "Prêt immobilier",
+      "title": "Calculateur de prêt immobilier",
+      "desc": "Estimez vos mensualités et le coût total de votre crédit immobilier, assurance comprise."
+    },
+    "budget": {
+      "label": "Budget mensuel",
+      "title": "Calculateur de budget mensuel",
+      "desc": "Renseignez vos revenus, investissements et dépenses pour visualiser votre budget et votre taux d'épargne."
+    },
+    "rule72": {
+      "label": "Règle des 72",
+      "title": "Règle des 72",
+      "desc": "Estimez le temps nécessaire pour doubler votre capital à un taux donné."
+    },
+    "inflation": {
+      "label": "Érosion monétaire",
+      "title": "Érosion monétaire",
+      "desc": "Voyez ce que l'inflation retire à votre pouvoir d'achat au fil des années."
+    },
+    "savings": {
+      "label": "Objectif d'épargne",
+      "title": "Objectif d'épargne",
+      "desc": "Trouvez l'épargne mensuelle nécessaire pour atteindre un objectif de capital."
+    }
+  },
+  "compound": {
+    "field": {
+      "initial": "Capital initial",
+      "monthly": "Épargne mensuelle",
+      "horizon": "Horizon de placement",
+      "rate": "Taux d'intérêt"
+    },
+    "finalCapital": "Capital final",
+    "afterYears": "après {{years}} ans",
+    "summary": "Avec un capital initial de <b>{{initial}}</b> et en investissant mensuellement <b>{{monthly}}</b> pendant <b>{{years}} ans</b> à <b>{{rate}} %</b>, vous obtenez un capital de <b>{{final}}</b>.",
+    "convention": "Convention : le taux saisi est un taux annuel effectif ; les versements mensuels sont investis en fin de mois au taux mensuel équivalent."
+  },
+  "sim": {
+    "field": {
+      "wealth": "Patrimoine actuel",
+      "annual": "Investissements annuels",
+      "years": "Nombre d'années d'épargne",
+      "retBourse": "Rendement bourse",
+      "retAutre": "Rendement autre",
+      "taxBourse": "Imposition bourse",
+      "taxAutre": "Imposition autre",
+      "withdrawal": "Taux de retrait",
+      "inflation": "Taux d'inflation"
+    },
+    "split": {
+      "wealth": "Répartition de votre patrimoine initial",
+      "invest": "Répartition des investissements",
+      "left": "Bourse",
+      "right": "Autre"
+    },
+    "netValueIn": "Valeur nette dans {{years}} ans",
+    "passiveIncome": "soit un revenu passif d'environ <b>{{monthly}}</b> / mois",
+    "pill": {
+      "initial": "Patrimoine initial",
+      "netInterest": "Intérêts nets"
+    },
+    "stat": {
+      "futureValue": "Valeur future",
+      "ofWhichGain": "Dont plus-value",
+      "netValue": "Valeur nette",
+      "monthlyIncome": "Revenu mensuel"
+    },
+    "inflationNote": "Montants exprimés en euros d'aujourd'hui : les rendements sont nets d'inflation ({{inflation}} %)."
+  },
+  "mortgage": {
+    "field": {
+      "amount": "Montant emprunté",
+      "years": "Durée de remboursement",
+      "rate": "Taux d'intérêt",
+      "insurance": "Taux d'assurance"
+    },
+    "monthlyPayment": "Mensualités",
+    "ofWhichInsurance": "Dont assurance {{amount}}/mois",
+    "totalCost": "Coût total du crédit",
+    "ofWhichInsuranceLabel": "Dont assurance",
+    "pill": {
+      "capital": "Capital",
+      "interest": "Intérêts",
+      "insurance": "Assurance"
+    },
+    "summary": "Pour un emprunt de <b>{{amount}}</b> sur <b>{{years}} ans</b>, votre mensualité s'élève à <b>{{monthly}}</b>.",
+    "tooltipTitle": "Année {{year}} · par mois"
+  },
+  "rule72": {
+    "field": {
+      "rate": "Taux annuel"
+    },
+    "doublingIn": "Doublement en",
+    "col": {
+      "rate": "Taux",
+      "doubling": "Doublement (règle 72)"
+    },
+    "resultTitle": "Temps de doublement selon le taux",
+    "resultSubtitle": "Règle des 72 : un capital double environ en 72 / taux années.",
+    "tooltipLabel": "Doublement"
+  },
+  "inflation": {
+    "field": {
+      "capital": "Capital initial",
+      "rate": "Taux d'inflation annuel",
+      "horizon": "Horizon"
+    },
+    "residualPower": "Pouvoir d'achat résiduel",
+    "resultTitle": "Érosion du pouvoir d'achat",
+    "resultSubtitle": "{{capital}} conservés {{years}} ans à {{rate}} % d'inflation valent {{residual}} d'aujourd'hui.",
+    "pill": {
+      "nominal": "Valeur nominale",
+      "power": "Pouvoir d'achat",
+      "lost": "Perdu"
+    }
+  },
+  "savings": {
+    "field": {
+      "target": "Objectif",
+      "start": "Capital de départ",
+      "rate": "Taux annuel",
+      "horizon": "Horizon"
+    },
+    "monthlyRequired": "Épargne mensuelle requise",
+    "resultTitle": "Trajectoire vers l'objectif",
+    "resultReachable": "Pour atteindre {{target}} en {{years}} ans, épargnez {{monthly}} par mois.",
+    "resultUnreachable": "Votre capital de départ dépasse déjà l'objectif : aucune épargne mensuelle nécessaire.",
+    "pill": {
+      "start": "Capital de départ",
+      "target": "Objectif"
+    },
+    "tooltipCapital": "Capital"
+  },
+  "budget": {
+    "tab": {
+      "revenus": "Revenus",
+      "investissements": "Investissements",
+      "depenses": "Dépenses"
+    },
+    "add": {
+      "revenu": "Ajouter une source de revenu",
+      "investissement": "Ajouter un investissement",
+      "depense": "Ajouter une dépense",
+      "categorie": "Ajouter une catégorie"
+    },
+    "node": {
+      "budget": "Budget",
+      "reste": "Reste disponible",
+      "invest": "Investissements mensuels"
+    },
+    "summary": "Votre taux d'épargne est de <b>{{rate}} %</b> (taux d'épargne possible : <b>{{possible}} %</b>). Vous avez un revenu total de <b>{{income}}</b>, des dépenses de <b>{{expenses}}</b> et investissez <b>{{invest}}</b> tous les mois, il vous reste <b>{{left}}</b> disponible.",
+    "export": "Exporter le graphique",
+    "empty": "Ajoutez des montants pour visualiser votre budget.",
+    "aria": {
+      "itemName": "Nom du poste",
+      "amount": "Montant · {{name}}",
+      "delete": "Supprimer",
+      "groupName": "Nom du groupe"
+    },
+    "newItem": "Nouveau",
+    "newCategory": "Nouvelle catégorie",
+    "seed": {
+      "salary": "Salaire",
+      "actions": "Actions",
+      "assuranceVie": "Assurance vie",
+      "logement": "Logement",
+      "loyer": "Loyer",
+      "charges": "Charges",
+      "vieQuotidienne": "Vie quotidienne",
+      "courses": "Courses",
+      "restaurants": "Restaurants",
+      "abonnements": "Abonnements",
+      "internet": "Internet / Téléphone",
+      "sport": "Sport"
+    }
+  }
+}

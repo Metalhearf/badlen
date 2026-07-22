@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatEur } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
@@ -45,6 +46,7 @@ function amortize(amount: number, years: number, ratePct: number, insPct: number
 }
 
 export function MortgageLoan() {
+  const { t } = useTranslation('tools');
   const [amount, setAmount] = usePersistentState('badlen:outils:pret:amount', 100000);
   const [years, setYears] = usePersistentState('badlen:outils:pret:years', 20);
   const [rate, setRate] = usePersistentState('badlen:outils:pret:rate', 3.5);
@@ -56,33 +58,33 @@ export function MortgageLoan() {
     <ToolShell
       inputs={
         <>
-          <NumberField label="Montant emprunté" value={amount} onChange={setAmount} step={5000} unit="€" />
-          <NumberField label="Durée de remboursement" value={years} onChange={setYears} step={1} min={1} max={30} unit="ans" />
-          <NumberField label="Taux d'intérêt" value={rate} onChange={setRate} step={0.1} min={0} max={20} unit="%" decimals={2} />
-          <NumberField label="Taux d'assurance" value={insurance} onChange={setInsurance} step={0.05} min={0} max={5} unit="%" decimals={2} />
+          <NumberField label={t('mortgage.field.amount')} value={amount} onChange={setAmount} step={5000} unit="€" />
+          <NumberField label={t('mortgage.field.years')} value={years} onChange={setYears} step={1} min={1} max={30} unit={t('common.unitYears')} />
+          <NumberField label={t('mortgage.field.rate')} value={rate} onChange={setRate} step={0.1} min={0} max={20} unit="%" decimals={2} />
+          <NumberField label={t('mortgage.field.insurance')} value={insurance} onChange={setInsurance} step={0.05} min={0} max={5} unit="%" decimals={2} />
         </>
       }
       result={
         <>
-          <p className="text-center text-sm text-ink-faint">Mensualités</p>
+          <p className="text-center text-sm text-ink-faint">{t('mortgage.monthlyPayment')}</p>
           <p className="tnum text-center font-display text-5xl tracking-tight">{formatEur(r.monthly)}</p>
           <p className="mb-4 text-center text-sm text-ink-faint">
-            Dont assurance {formatEur(r.insuranceMonthly)}/mois
+            {t('mortgage.ofWhichInsurance', { amount: formatEur(r.insuranceMonthly) })}
           </p>
           <dl className="mb-4 space-y-1.5 text-sm">
             <div className="flex justify-between">
-              <dt className="text-ink-soft">Coût total du crédit</dt>
+              <dt className="text-ink-soft">{t('mortgage.totalCost')}</dt>
               <dd className="tnum font-medium">{formatEur(r.totalCost)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-ink-soft">Dont assurance</dt>
+              <dt className="text-ink-soft">{t('mortgage.ofWhichInsuranceLabel')}</dt>
               <dd className="tnum font-medium">{formatEur(r.totalInsurance)}</dd>
             </div>
           </dl>
           <div className="mb-4 flex justify-center gap-2">
-            <Pill color={TOOL_COLORS.capital} label="Capital" value="" />
-            <Pill color={TOOL_COLORS.interestLoan} label="Intérêts" value="" />
-            <Pill color={TOOL_COLORS.insurance} label="Assurance" value="" />
+            <Pill color={TOOL_COLORS.capital} label={t('mortgage.pill.capital')} value="" />
+            <Pill color={TOOL_COLORS.interestLoan} label={t('mortgage.pill.interest')} value="" />
+            <Pill color={TOOL_COLORS.insurance} label={t('mortgage.pill.insurance')} value="" />
           </div>
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
@@ -92,7 +94,7 @@ export function MortgageLoan() {
                   tickLine={false}
                   axisLine={false}
                   tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                  tickFormatter={(y: number) => (y === 1 ? "Aujourd'hui" : y === years ? `${years} ans` : '')}
+                  tickFormatter={(y: number) => (y === 1 ? t('common.today') : y === years ? t('common.yearsLabel', { years }) : '')}
                   ticks={[1, years]}
                 />
                 <YAxis
@@ -110,9 +112,12 @@ export function MortgageLoan() {
             </ResponsiveContainer>
           </div>
           <p className="mt-5 text-center text-sm leading-relaxed text-ink-soft">
-            Pour un emprunt de <b className="text-ink">{formatEur(amount)}</b> sur{' '}
-            <b className="text-ink">{years} ans</b>, votre mensualité s'élève à{' '}
-            <b className="text-ink">{formatEur(r.monthly)}</b>.
+            <Trans
+              t={t}
+              i18nKey="mortgage.summary"
+              values={{ amount: formatEur(amount), years, monthly: formatEur(r.monthly) }}
+              components={{ b: <b className="text-ink" /> }}
+            />
           </p>
         </>
       }
@@ -121,16 +126,17 @@ export function MortgageLoan() {
 }
 
 function LoanTooltip({ active, payload }: { active?: boolean; payload?: Array<{ payload: YearBar }> }) {
+  const { t } = useTranslation('tools');
   if (!active || !payload?.length) return null;
   const p = payload[0]!.payload;
   const rows: Array<[string, number, string]> = [
-    ['Capital', p.capital, TOOL_COLORS.capital],
-    ['Intérêts', p.interest, TOOL_COLORS.interestLoan],
-    ['Assurance', p.insurance, TOOL_COLORS.insurance],
+    [t('mortgage.pill.capital'), p.capital, TOOL_COLORS.capital],
+    [t('mortgage.pill.interest'), p.interest, TOOL_COLORS.interestLoan],
+    [t('mortgage.pill.insurance'), p.insurance, TOOL_COLORS.insurance],
   ];
   return (
     <div className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-xs shadow-[var(--shadow-card)]">
-      <p className="mb-1 font-medium text-ink">Année {p.year} · par mois</p>
+      <p className="mb-1 font-medium text-ink">{t('mortgage.tooltipTitle', { year: p.year })}</p>
       {rows.map(([label, value, color]) => (
         <p key={label} className="flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full" style={{ background: color }} />

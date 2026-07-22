@@ -1,4 +1,5 @@
 import { useMemo, useState, type ChangeEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
 import { Button, Card } from '../components/ui';
@@ -54,6 +55,7 @@ interface PreviewMeta {
 }
 
 export function Transactions() {
+  const { t } = useTranslation('pages');
   const qc = useQueryClient();
   const [accountId, setAccountId] = useState('');
   const [csv, setCsv] = useState('');
@@ -129,8 +131,8 @@ export function Transactions() {
     onSuccess: (res) => {
       setAutoResult(
         res.categorized > 0
-          ? `${res.categorized.toLocaleString('fr-FR')} opérations catégorisées`
-          : 'Aucune nouvelle opération à catégoriser',
+          ? t('transactions.autoResult.categorized', { n: res.categorized })
+          : t('transactions.autoResult.none'),
       );
       void qc.invalidateQueries({ queryKey: ['transactions'] });
       void qc.invalidateQueries({ queryKey: ['categories'] });
@@ -150,10 +152,8 @@ export function Transactions() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="font-display text-3xl tracking-tight">Transactions</h2>
-        <p className="mt-1 text-sm text-ink-soft">
-          Importez un relevé CSV. Prévisualisez, écartez les doublons, puis validez.
-        </p>
+        <h2 className="font-display text-3xl tracking-tight">{t('transactions.title')}</h2>
+        <p className="mt-1 text-sm text-ink-soft">{t('transactions.subtitle')}</p>
       </div>
 
       <Card className="animate-rise">
@@ -161,14 +161,14 @@ export function Transactions() {
           <div className="flex flex-wrap items-end gap-4">
             <label className="block">
               <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
-                Compte cible
+                {t('transactions.targetAccount')}
               </span>
               <select
                 value={accountId}
                 onChange={(e) => setAccountId(e.target.value)}
                 className="min-w-56 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm"
               >
-                <option value="">Choisir…</option>
+                <option value="">{t('transactions.choose')}</option>
                 {(accounts ?? []).map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name}
@@ -178,7 +178,7 @@ export function Transactions() {
             </label>
             <label className="text-sm text-ink-soft">
               <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
-                Fichier CSV
+                {t('transactions.csvFile')}
               </span>
               <input type="file" accept=".csv,.txt" onChange={onFile} className="text-sm" />
             </label>
@@ -187,33 +187,31 @@ export function Transactions() {
           <textarea
             value={csv}
             onChange={(e) => setCsv(e.target.value)}
-            placeholder={'date;libellé;montant\n15/07/2026;CARREFOUR;-42,90'}
+            placeholder={t('transactions.csvPlaceholder')}
             spellCheck={false}
             className="h-36 w-full resize-y rounded-[var(--radius-sm)] border border-line-strong bg-surface p-3 font-mono text-xs text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
           />
 
           <div className="flex flex-wrap items-center gap-3">
             <Button onClick={() => preview.mutate()} disabled={!canPreview || preview.isPending}>
-              {preview.isPending ? 'Analyse…' : 'Prévisualiser (CSV)'}
+              {preview.isPending ? t('transactions.analyzing') : t('transactions.previewCsv')}
             </Button>
             <Button
               variant="outline"
               onClick={() => aiPreview.mutate()}
               disabled={!canPreview || aiPreview.isPending || !hasClaudeKey}
-              title={hasClaudeKey ? undefined : 'Configurez une clé Claude dans Réglages'}
+              title={hasClaudeKey ? undefined : t('transactions.aiNeedsKeyTitle')}
             >
-              {aiPreview.isPending ? 'Extraction IA…' : 'Analyser avec l’IA (Claude)'}
+              {aiPreview.isPending ? t('transactions.aiExtracting') : t('transactions.analyzeAi')}
             </Button>
             {!hasClaudeKey && (
-              <span className="text-xs text-ink-faint">
-                L’extraction IA nécessite une clé Claude (Réglages).
-              </span>
+              <span className="text-xs text-ink-faint">{t('transactions.aiNeedsKey')}</span>
             )}
             {(preview.isError || aiPreview.isError) && (
               <span className="text-sm text-negative">
                 {(preview.error ?? aiPreview.error) instanceof ApiError
                   ? (preview.error ?? aiPreview.error)!.message
-                  : 'Échec'}
+                  : t('transactions.failed')}
               </span>
             )}
           </div>
@@ -223,9 +221,14 @@ export function Transactions() {
       {committed && (
         <Card className="animate-rise">
           <p className="text-sm">
-            <span className="font-medium text-positive">{committed.imported} importées</span>
+            <span className="font-medium text-positive">
+              {t('transactions.committed.imported', { n: committed.imported })}
+            </span>
             {committed.skipped > 0 && (
-              <span className="text-ink-faint"> · {committed.skipped} ignorées (doublons)</span>
+              <span className="text-ink-faint">
+                {' · '}
+                {t('transactions.committed.skipped', { n: committed.skipped })}
+              </span>
             )}
           </p>
         </Card>
@@ -234,13 +237,20 @@ export function Transactions() {
       {meta && rows.length > 0 && (
         <Card className="animate-rise overflow-hidden !p-0">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
-            <h3 className="font-display text-lg tracking-tight">Aperçu · {meta.total} lignes</h3>
+            <h3 className="font-display text-lg tracking-tight">
+              {t('transactions.preview.title', { n: meta.total })}
+            </h3>
             <span className="text-xs text-ink-faint">
               {meta.detected
-                ? `colonnes: ${meta.detected.date} / ${meta.detected.label} / ${meta.detected.amount}`
-                : 'extraction IA'}
-              {meta.duplicates > 0 && ` · ${meta.duplicates} doublons`}
-              {meta.skipped ? ` · ${meta.skipped} ignorées` : ''}
+                ? t('transactions.preview.columns', {
+                    date: meta.detected.date,
+                    label: meta.detected.label,
+                    amount: meta.detected.amount,
+                  })
+                : t('transactions.preview.aiExtraction')}
+              {meta.duplicates > 0 &&
+                ` · ${t('transactions.preview.duplicates', { n: meta.duplicates })}`}
+              {meta.skipped ? ` · ${t('transactions.preview.skipped', { n: meta.skipped })}` : ''}
             </span>
           </div>
           <div className="max-h-96 overflow-auto">
@@ -254,7 +264,7 @@ export function Transactions() {
                     <td className="py-2.5 pl-5">
                       <input
                         type="checkbox"
-                        aria-label={`Inclure la transaction ${r.item.label}`}
+                        aria-label={t('transactions.includeTx', { label: r.item.label })}
                         checked={r.include}
                         onChange={(e) =>
                           setRows((prev) =>
@@ -270,14 +280,18 @@ export function Transactions() {
                       {r.item.label}
                       {r.item.isDuplicate && (
                         <span className="ml-2 rounded bg-surface-2 px-1.5 py-0.5 text-xs text-ink-faint">
-                          doublon
+                          {t('transactions.duplicate')}
                         </span>
                       )}
                       {(r.item.fee || r.item.tax) && (
                         <div className="mt-0.5 text-xs text-ink-faint">
-                          {r.item.fee && <span>frais {formatEur(r.item.fee)}</span>}
+                          {r.item.fee && (
+                            <span>{t('transactions.fee', { amount: formatEur(r.item.fee) })}</span>
+                          )}
                           {r.item.fee && r.item.tax && <span> · </span>}
-                          {r.item.tax && <span>impôt {formatEur(r.item.tax)}</span>}
+                          {r.item.tax && (
+                            <span>{t('transactions.tax', { amount: formatEur(r.item.tax) })}</span>
+                          )}
                         </div>
                       )}
                     </td>
@@ -292,12 +306,16 @@ export function Transactions() {
             </table>
           </div>
           <div className="flex items-center justify-between border-t border-line px-5 py-4">
-            <span className="text-sm text-ink-soft">{selectedCount} sélectionnées</span>
+            <span className="text-sm text-ink-soft">
+              {t('transactions.selected', { n: selectedCount })}
+            </span>
             <Button
               onClick={() => commit.mutate()}
               disabled={selectedCount === 0 || commit.isPending}
             >
-              {commit.isPending ? 'Import…' : `Importer ${selectedCount}`}
+              {commit.isPending
+                ? t('transactions.importing')
+                : t('transactions.import', { n: selectedCount })}
             </Button>
           </div>
         </Card>
@@ -306,11 +324,11 @@ export function Transactions() {
       {txs && txs.length > 0 && (
         <Card className="animate-rise overflow-hidden !p-0">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-            <h3 className="font-display text-lg tracking-tight">Opérations</h3>
+            <h3 className="font-display text-lg tracking-tight">{t('transactions.operations')}</h3>
             <div className="flex items-center gap-3">
               {autoResult && <span className="text-xs text-positive">{autoResult}</span>}
               {autoCategorize.isError && (
-                <span className="text-xs text-negative">Échec de la catégorisation</span>
+                <span className="text-xs text-negative">{t('transactions.categorizeError')}</span>
               )}
               <Button
                 variant="outline"
@@ -319,9 +337,11 @@ export function Transactions() {
                   autoCategorize.mutate();
                 }}
                 disabled={autoCategorize.isPending}
-                title="Classe les opérations non catégorisées par enseigne et mots-clés"
+                title={t('transactions.autoCategorizeTitle')}
               >
-                {autoCategorize.isPending ? 'Catégorisation…' : 'Catégoriser automatiquement'}
+                {autoCategorize.isPending
+                  ? t('transactions.categorizing')
+                  : t('transactions.autoCategorize')}
               </Button>
               <span className="text-xs text-ink-faint">{txs.length}</span>
             </div>
@@ -329,29 +349,35 @@ export function Transactions() {
           <div className="max-h-[32rem] overflow-auto">
             <table className="w-full min-w-[34rem] text-sm">
               <tbody>
-                {txs.map((t) => (
-                  <tr key={t.id} className="border-b border-line last:border-0 hover:bg-surface-2">
-                    <td className="py-2.5 pl-5 tnum text-ink-faint">{t.date}</td>
+                {txs.map((tx) => (
+                  <tr key={tx.id} className="border-b border-line last:border-0 hover:bg-surface-2">
+                    <td className="py-2.5 pl-5 tnum text-ink-faint">{tx.date}</td>
                     <td className="py-2.5">
-                      {t.label}
-                      <span className="ml-2 text-xs text-ink-faint">{t.accountName}</span>
-                      {(Number(t.fee ?? 0) !== 0 || Number(t.tax ?? 0) !== 0) && (
+                      {tx.label}
+                      <span className="ml-2 text-xs text-ink-faint">{tx.accountName}</span>
+                      {(Number(tx.fee ?? 0) !== 0 || Number(tx.tax ?? 0) !== 0) && (
                         <div className="mt-0.5 text-xs text-ink-faint">
-                          {Number(t.fee ?? 0) !== 0 && <span>frais {formatEur(t.fee!)}</span>}
-                          {Number(t.fee ?? 0) !== 0 && Number(t.tax ?? 0) !== 0 && <span> · </span>}
-                          {Number(t.tax ?? 0) !== 0 && <span>impôt {formatEur(t.tax!)}</span>}
+                          {Number(tx.fee ?? 0) !== 0 && (
+                            <span>{t('transactions.fee', { amount: formatEur(tx.fee!) })}</span>
+                          )}
+                          {Number(tx.fee ?? 0) !== 0 && Number(tx.tax ?? 0) !== 0 && (
+                            <span> · </span>
+                          )}
+                          {Number(tx.tax ?? 0) !== 0 && (
+                            <span>{t('transactions.tax', { amount: formatEur(tx.tax!) })}</span>
+                          )}
                         </div>
                       )}
                     </td>
                     <td className="py-2.5">
                       <select
-                        value={t.categoryId ?? ''}
+                        value={tx.categoryId ?? ''}
                         onChange={(e) =>
-                          setCategory.mutate({ id: t.id, categoryId: e.target.value || null })
+                          setCategory.mutate({ id: tx.id, categoryId: e.target.value || null })
                         }
                         className="rounded-[var(--radius-sm)] border border-line bg-surface px-2 py-1 text-xs text-ink-soft"
                       >
-                        <option value="">Non catégorisé</option>
+                        <option value="">{t('transactions.uncategorized')}</option>
                         {(categories ?? []).map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.name}
@@ -359,8 +385,8 @@ export function Transactions() {
                         ))}
                       </select>
                     </td>
-                    <td className={`py-2.5 pr-5 text-right tnum ${signClass(Number(t.amount))}`}>
-                      {formatEur(t.amount)}
+                    <td className={`py-2.5 pr-5 text-right tnum ${signClass(Number(tx.amount))}`}>
+                      {formatEur(tx.amount)}
                     </td>
                   </tr>
                 ))}

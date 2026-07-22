@@ -1,0 +1,73 @@
+{
+  "loading": "Loading…",
+  "evolution": {
+    "title": "Evolution",
+    "subtitle": "Portfolio history, allocation drift and drawdown month by month.",
+    "empty": "No history yet. Points appear as the monthly snapshots build up.",
+    "loadingPerf": "Loading performance…",
+    "portfolio": {
+      "title": "Portfolio evolution",
+      "total": "Total value",
+      "securities": "Securities",
+      "cash": "Cash"
+    },
+    "drift": {
+      "title": "Allocation drift"
+    },
+    "benchmark": {
+      "title": "Performance vs world index",
+      "you": "You",
+      "yourPortfolio": "Your portfolio",
+      "index": "Index",
+      "note": "Base 100 at the first invested month. Invested portfolio (TWR basis, excluding contributions) compared to the {{label}} index ({{proxy}})."
+    },
+    "drawdown": {
+      "title": "Drawdown (below the peak)",
+      "current": "Current",
+      "max": "Max",
+      "label": "Drawdown",
+      "note": "Performance drawdown of the invested portfolio, excluding contributions (decline from the performance peak, not from net worth)."
+    },
+    "contrib": {
+      "title": "Contributions vs gains per year",
+      "netContributions": "Net contributions",
+      "gains": "Gains"
+    },
+    "monthly": {
+      "title": "Monthly performance",
+      "year": "Year",
+      "note": "Monthly return excluding contributions (TWR basis).",
+      "months": ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+    },
+    "annual": {
+      "title": "Annual summary",
+      "col": {
+        "year": "Year",
+        "start": "Start",
+        "end": "End",
+        "perf": "Perf.",
+        "gain": "Gain",
+        "netContributions": "Net contributions",
+        "fees": "Fees"
+      },
+      "note": "* partial year. Perf. = organic gain (excluding contributions) relative to the starting value; invested portfolio."
+    }
+  },
+  "projections": {
+    "title": "Projections",
+    "subtitle": "Your wealth milestones, reached and projected at an annual growth rate.",
+    "milestones": "Milestones",
+    "growth": "Growth",
+    "perYear": "%/yr",
+    "milestone": "Milestone",
+    "ratePerYear": "{{rate}} %/yr",
+    "loading": "Loading…",
+    "empty": "No projection yet. Milestones appear once history has been built.",
+    "note": "Milestones not yet reached are projected assuming constant annual growth, with no new contributions."
+  },
+  "realisations": {
+    "title": "Insights",
+    "subtitle": "Your headline figures, computed from your data. Reference: net monthly minimum wage ≈ {{smic}} € (approximate).",
+    "empty": "Not enough data yet. Add accounts and transactions."
+  }
+}

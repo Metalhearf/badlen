@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import {
   Area,
@@ -43,14 +44,6 @@ interface PositionDetail {
   lots: { date: string; type: string; quantity: number; unitPrice: number; perfSince: number | null }[];
 }
 
-// French label + tone for each asset kind badge.
-const KIND_LABEL: Record<string, string> = {
-  etf: 'ETF',
-  crypto: 'Crypto',
-  fund: 'Fonds',
-  stock: 'Action',
-};
-
 type SortKey = 'name' | 'kind' | 'quantity' | 'costBasisUnit' | 'price' | 'value' | 'weight' | 'gainAbs' | 'gainPct';
 
 // Format a quantity with up to 4 decimals, French style.
@@ -62,6 +55,7 @@ function formatWeight(w: number): string {
 }
 
 export function Positions() {
+  const { t } = useTranslation('wealth');
   const { data, isLoading } = useQuery({
     queryKey: ['positions'],
     queryFn: () => api.get<PositionsData>('/positions'),
@@ -94,32 +88,30 @@ export function Positions() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="font-display text-3xl tracking-tight">Positions</h2>
-        <p className="mt-1 text-sm text-ink-soft">
-          Vue par titre, performance et historique des lots.
-        </p>
+        <h2 className="font-display text-3xl tracking-tight">{t('positions.title')}</h2>
+        <p className="mt-1 text-sm text-ink-soft">{t('positions.subtitle')}</p>
       </div>
 
       {isLoading || !data ? (
-        <p className="text-sm text-ink-faint">Chargement…</p>
+        <p className="text-sm text-ink-faint">{t('loading')}</p>
       ) : (
         <>
           <div className="grid grid-cols-3 gap-5 max-md:grid-cols-1">
-            <SummaryCard title="Plus-value latente" value={data.summary.unrealized} tone />
+            <SummaryCard title={t('positions.summaryUnrealized')} value={data.summary.unrealized} tone />
             <SummaryCard
-              title="Plus-value réalisée"
+              title={t('positions.summaryRealized')}
               value={data.summary.realized}
               tone
-              note="Depuis les ventes datées (coût moyen)."
+              note={t('positions.summaryRealizedNote')}
             />
-            <SummaryCard title="Plus-value totale" value={data.summary.total} tone />
+            <SummaryCard title={t('positions.summaryTotal')} value={data.summary.total} tone />
           </div>
 
           <Card className="animate-rise overflow-hidden !p-0">
             <div className="flex items-center justify-between border-b border-line px-5 py-4">
               <div>
-                <h3 className="font-display text-lg tracking-tight">Vos titres</h3>
-                <p className="text-xs text-ink-faint">Valorisés au dernier cours connu.</p>
+                <h3 className="font-display text-lg tracking-tight">{t('positions.tableTitle')}</h3>
+                <p className="text-xs text-ink-faint">{t('positions.tableSubtitle')}</p>
               </div>
               <span className="tnum text-sm font-medium">
                 {formatEur(sorted.reduce((s, p) => s + p.value, 0))}
@@ -127,24 +119,22 @@ export function Positions() {
             </div>
 
             {sorted.length === 0 ? (
-              <p className="px-5 py-6 text-sm text-ink-faint">
-                Aucune position. Ajoutez une ligne ETF ou un portefeuille crypto depuis Patrimoine.
-              </p>
+              <p className="px-5 py-6 text-sm text-ink-faint">{t('positions.empty')}</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[52rem] text-sm">
                   <thead>
                     <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
-                      <SortTh label="Titre" col="name" sort={sort} onClick={toggleSort} className="pl-5 text-left" />
-                      <SortTh label="Type" col="kind" sort={sort} onClick={toggleSort} className="text-left" />
-                      <SortTh label="Qté" col="quantity" sort={sort} onClick={toggleSort} className="text-right" />
-                      <SortTh label="PRU" col="costBasisUnit" sort={sort} onClick={toggleSort} className="text-right" />
-                      <SortTh label="Cours" col="price" sort={sort} onClick={toggleSort} className="text-right" />
-                      <SortTh label="Valeur" col="value" sort={sort} onClick={toggleSort} className="text-right" />
-                      <SortTh label="Poids" col="weight" sort={sort} onClick={toggleSort} className="text-right" />
-                      <SortTh label="Gain €" col="gainAbs" sort={sort} onClick={toggleSort} className="text-right" />
-                      <SortTh label="Gain %" col="gainPct" sort={sort} onClick={toggleSort} className="text-right" />
-                      <th className="py-2.5 pr-5 pl-4 text-right font-medium">Tendance</th>
+                      <SortTh label={t('positions.colName')} col="name" sort={sort} onClick={toggleSort} className="pl-5 text-left" />
+                      <SortTh label={t('positions.colKind')} col="kind" sort={sort} onClick={toggleSort} className="text-left" />
+                      <SortTh label={t('positions.colQuantity')} col="quantity" sort={sort} onClick={toggleSort} className="text-right" />
+                      <SortTh label={t('positions.colCostBasis')} col="costBasisUnit" sort={sort} onClick={toggleSort} className="text-right" />
+                      <SortTh label={t('positions.colPrice')} col="price" sort={sort} onClick={toggleSort} className="text-right" />
+                      <SortTh label={t('positions.colValue')} col="value" sort={sort} onClick={toggleSort} className="text-right" />
+                      <SortTh label={t('positions.colWeight')} col="weight" sort={sort} onClick={toggleSort} className="text-right" />
+                      <SortTh label={t('positions.colGainAbs')} col="gainAbs" sort={sort} onClick={toggleSort} className="text-right" />
+                      <SortTh label={t('positions.colGainPct')} col="gainPct" sort={sort} onClick={toggleSort} className="text-right" />
+                      <th className="py-2.5 pr-5 pl-4 text-right font-medium">{t('positions.colTrend')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -160,7 +150,7 @@ export function Positions() {
                           </td>
                           <td className="py-3">
                             <span className="rounded-full border border-line px-2 py-0.5 text-[10px] uppercase tracking-wide text-ink-soft">
-                              {KIND_LABEL[p.kind] ?? p.kind}
+                              {t(`positions.kind.${p.kind}`, { defaultValue: p.kind })}
                             </span>
                           </td>
                           <td className="py-3 text-right tnum">{formatQty(p.quantity)}</td>
@@ -274,6 +264,7 @@ function Sparkline({ data, up }: { data: number[]; up: boolean }) {
 }
 
 function PositionDetailPanel({ id, name }: { id: string; name: string }) {
+  const { t } = useTranslation('wealth');
   const { data, isLoading } = useQuery({
     queryKey: ['position', id],
     queryFn: () => api.get<PositionDetail>(`/positions/${id}`),
@@ -288,12 +279,12 @@ function PositionDetailPanel({ id, name }: { id: string; name: string }) {
     <div className="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
       <div>
         <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">
-          Valeur dans le temps — {name}
+          {t('positions.valueOverTime', { name })}
         </p>
         {isLoading || !data ? (
-          <p className="text-sm text-ink-faint">Chargement…</p>
+          <p className="text-sm text-ink-faint">{t('loading')}</p>
         ) : data.history.length < 2 ? (
-          <p className="text-sm text-ink-faint">Pas encore assez d'historique de prix.</p>
+          <p className="text-sm text-ink-faint">{t('positions.notEnoughHistory')}</p>
         ) : (
           <div className="h-48">
             <ResponsiveContainer width="100%" height="100%">
@@ -329,7 +320,7 @@ function PositionDetailPanel({ id, name }: { id: string; name: string }) {
                     color: 'var(--ink)',
                   }}
                   labelFormatter={(label) => formatDate(String(label))}
-                  formatter={(v: number) => [formatEur(v), 'Valeur']}
+                  formatter={(v: number) => [formatEur(v), t('positions.tooltipValue')]}
                 />
                 <Area
                   type="monotone"
@@ -347,22 +338,22 @@ function PositionDetailPanel({ id, name }: { id: string; name: string }) {
       {data && (
       <div>
         <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">
-          Historique des lots {data.lots.length > 0 && `(${data.lots.length})`}
+          {t('positions.lotsTitle')} {data.lots.length > 0 && `(${data.lots.length})`}
         </p>
         {data.lots.length === 0 ? (
           <div className="rounded-[var(--radius-sm)] border border-dashed border-line px-4 py-6 text-sm text-ink-faint">
-            Aucun lot daté pour cette ligne.
+            {t('positions.lotsEmpty')}
           </div>
         ) : (
           <div className="overflow-x-auto rounded-[var(--radius-sm)] border border-line">
             <table className="w-full min-w-[26rem] text-sm">
               <thead>
                 <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
-                  <th className="py-2 pl-3 text-left font-medium">Date</th>
-                  <th className="py-2 text-left font-medium">Type</th>
-                  <th className="py-2 text-right font-medium">Qté</th>
-                  <th className="py-2 text-right font-medium">Prix unit.</th>
-                  <th className="py-2 pr-3 text-right font-medium">Perf. depuis</th>
+                  <th className="py-2 pl-3 text-left font-medium">{t('positions.lotDate')}</th>
+                  <th className="py-2 text-left font-medium">{t('positions.lotType')}</th>
+                  <th className="py-2 text-right font-medium">{t('positions.lotQuantity')}</th>
+                  <th className="py-2 text-right font-medium">{t('positions.lotUnitPrice')}</th>
+                  <th className="py-2 pr-3 text-right font-medium">{t('positions.lotPerfSince')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -378,7 +369,7 @@ function PositionDetailPanel({ id, name }: { id: string; name: string }) {
                             : 'bg-brand-soft text-brand',
                         )}
                       >
-                        {l.type === 'sell' ? 'Vente' : 'Achat'}
+                        {l.type === 'sell' ? t('positions.lotSell') : t('positions.lotBuy')}
                       </span>
                     </td>
                     <td className="py-2 text-right tnum">{formatQty(l.quantity)}</td>

@@ -1,0 +1,172 @@
+{
+  "loading": "Chargement…",
+  "cancel": "Annuler",
+  "save": "Enregistrer",
+  "errorFallback": "Échec",
+  "dashboard": {
+    "title": "Tableau de bord",
+    "empty": "Aucun compte pour l'instant. Ajoutez un portefeuille crypto ou un compte manuel.",
+    "addAccount": "Ajouter un compte",
+    "allCategories": "Toutes les catégories",
+    "snapshotNote": "L'historique s'étoffe au fil des snapshots quotidiens."
+  },
+  "perf": {
+    "title": "Performance des investissements",
+    "subtitle": "Portefeuille investi (Actions & Fonds)",
+    "loading": "Chargement des performances…",
+    "invested": {
+      "label": "Investi",
+      "info": "Total net que vous avez placé (achats moins ventes), hors plus-values."
+    },
+    "investedValue": {
+      "label": "Valeur investie",
+      "info": "Valeur de marché actuelle de vos titres (Actions & Fonds)."
+    },
+    "unrealizedGain": {
+      "label": "Plus-value latente",
+      "info": "Gain non réalisé: valeur actuelle moins le montant investi (tant que vous n'avez pas vendu)."
+    },
+    "tri": {
+      "label": "TRI",
+      "info": "Taux de rendement interne (pondéré par l'argent): rendement annualisé qui tient compte de la date et du montant de chaque apport. Répond à: combien mon argent m'a-t-il vraiment rapporté ?"
+    },
+    "ttwr": {
+      "label": "TTWR",
+      "info": "Rendement pondéré dans le temps: la performance pure du portefeuille, neutralisée des apports et retraits. Sert à se comparer à un indice."
+    },
+    "volatility": {
+      "label": "Volatilité",
+      "info": "Amplitude des variations mensuelles, annualisée. Plus c'est élevé, plus ça bouge (risque)."
+    },
+    "sharpe": {
+      "label": "Sharpe",
+      "info": "Rendement au-delà du taux sans risque, rapporté au risque pris. Plus c'est haut, meilleur est le rapport rendement/risque (> 1 = bon)."
+    }
+  },
+  "accountsCol": {
+    "name": "Compte",
+    "institution": "Établissement",
+    "value": "Valeur",
+    "gain": "+/- value",
+    "actions": "Actions"
+  },
+  "dashAccounts": {
+    "title": "Comptes",
+    "showArchived": "Afficher les archivés ({{count}})",
+    "hideArchived": "Masquer les archivés ({{count}})"
+  },
+  "manager": {
+    "title": "Vos comptes",
+    "subtitle": "Performance calculée depuis l'acquisition.",
+    "empty": "Aucun compte. Ajoutez-en un ci-dessus.",
+    "actionSync": "Synchroniser",
+    "actionEdit": "Modifier",
+    "actionArchive": "Archiver",
+    "actionUnarchive": "Réactiver",
+    "actionDelete": "Supprimer",
+    "addToggleHide": "Masquer",
+    "addToggleShow": "Ajouter un compte ou une ligne"
+  },
+  "editDialog": {
+    "title": "Modifier le compte",
+    "name": "Nom",
+    "institution": "Établissement",
+    "institutionPlaceholder": "Boursorama",
+    "costBasis": "Prix de revient (€, optionnel)",
+    "costBasisPlaceholder": "Montant investi de votre poche",
+    "saving": "…"
+  },
+  "deleteDialog": {
+    "title": "Supprimer ce compte ?",
+    "bodySuffix": "et toutes ses données (positions, soldes, transactions) seront définitivement supprimés. Cette action est irréversible.",
+    "confirm": "Supprimer",
+    "deleting": "Suppression…"
+  },
+  "addCrypto": {
+    "title": "Portefeuille crypto",
+    "name": "Nom",
+    "namePlaceholder": "Portefeuille BTC",
+    "chain": "Chaîne",
+    "address": "Adresse publique",
+    "submit": "Ajouter et synchroniser",
+    "submitting": "Ajout…"
+  },
+  "addManual": {
+    "title": "Compte déclaratif",
+    "name": "Nom",
+    "namePlaceholder": "Livret A",
+    "type": "Type",
+    "institution": "Établissement",
+    "institutionPlaceholder": "Boursorama",
+    "balanceLoan": "Capital restant dû (€)",
+    "balanceRealEstate": "Valeur (€)",
+    "balanceDefault": "Solde (€)",
+    "loanNote": "Un prêt est un passif : ce montant est soustrait de votre patrimoine net.",
+    "submit": "Ajouter",
+    "submitting": "Ajout…"
+  },
+  "addEtf": {
+    "title": "Ligne ETF",
+    "noTarget": "Créez d'abord un compte PEA, CTO ou assurance-vie pour y ajouter des ETF par ISIN.",
+    "account": "Compte",
+    "quantity": "Quantité",
+    "costBasis": "Prix de revient (€)",
+    "fees": "Frais (€)",
+    "submit": "Ajouter la ligne",
+    "submitting": "Ajout…"
+  },
+  "positions": {
+    "title": "Positions",
+    "subtitle": "Vue par titre, performance et historique des lots.",
+    "summaryUnrealized": "Plus-value latente",
+    "summaryRealized": "Plus-value réalisée",
+    "summaryRealizedNote": "Depuis les ventes datées (coût moyen).",
+    "summaryTotal": "Plus-value totale",
+    "tableTitle": "Vos titres",
+    "tableSubtitle": "Valorisés au dernier cours connu.",
+    "empty": "Aucune position. Ajoutez une ligne ETF ou un portefeuille crypto depuis Patrimoine.",
+    "colName": "Titre",
+    "colKind": "Type",
+    "colQuantity": "Qté",
+    "colCostBasis": "PRU",
+    "colPrice": "Cours",
+    "colValue": "Valeur",
+    "colWeight": "Poids",
+    "colGainAbs": "Gain €",
+    "colGainPct": "Gain %",
+    "colTrend": "Tendance",
+    "kind": {
+      "etf": "ETF",
+      "crypto": "Crypto",
+      "fund": "Fonds",
+      "stock": "Action"
+    },
+    "valueOverTime": "Valeur dans le temps : {{name}}",
+    "notEnoughHistory": "Pas encore assez d'historique de prix.",
+    "tooltipValue": "Valeur",
+    "lotsTitle": "Historique des lots",
+    "lotsEmpty": "Aucun lot daté pour cette ligne.",
+    "lotDate": "Date",
+    "lotType": "Type",
+    "lotQuantity": "Qté",
+    "lotUnitPrice": "Prix unit.",
+    "lotPerfSince": "Perf. depuis",
+    "lotSell": "Vente",
+    "lotBuy": "Achat"
+  },
+  "allocation": {
+    "title": "Allocation",
+    "groupByAsset": "Par actif",
+    "groupByType": "Par type d'actif",
+    "groupByClass": "Par classe d'actifs",
+    "viewPie": "Camembert",
+    "viewTreemap": "Blocs"
+  },
+  "netWorth": {
+    "net": "Patrimoine net",
+    "gross": "Patrimoine brut",
+    "variationSinceStart": "Variation depuis le début",
+    "variationOverPeriod": "Variation sur la période",
+    "tooltipLabel": "Patrimoine"
+  }
+}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { TIME_WINDOWS, type AssetClass, type TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
 import { Chip } from '../components/ui';
@@ -28,6 +29,7 @@ interface DashboardData {
 }
 
 export function Patrimoine() {
+  const { t } = useTranslation('wealth');
   const [window, setWindow] = useState<TimeWindow>(readDefaultWindow);
   const [mode, setMode] = useState<'net' | 'gross'>('net');
   const { data, isLoading } = useQuery({
@@ -35,7 +37,7 @@ export function Patrimoine() {
     queryFn: () => api.get<DashboardData>(`/dashboard?window=${window}&category=all`),
   });
 
-  if (isLoading || !data) return <p className="text-sm text-ink-faint">Chargement…</p>;
+  if (isLoading || !data) return <p className="text-sm text-ink-faint">{t('loading')}</p>;
 
   const changePct = data.change?.pct ?? 0;
   const changeAbs = Number(data.change?.abs ?? 0);

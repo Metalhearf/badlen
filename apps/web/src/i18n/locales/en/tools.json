@@ -1,0 +1,202 @@
+{
+  "common": {
+    "today": "Today",
+    "inYears_one": "In {{count}} year",
+    "inYears_other": "In {{count}} years",
+    "increment": "Increase",
+    "decrement": "Decrease",
+    "interest": "Interest",
+    "contributions": "Contributions",
+    "unitYears": "yrs",
+    "yearsLabel": "{{years}} years",
+    "axisFuture": "in {{years}} years"
+  },
+  "registry": {
+    "compound": {
+      "label": "Compound interest",
+      "title": "Compound interest calculator",
+      "desc": "Easily compute the compound interest your investments can generate."
+    },
+    "sim": {
+      "label": "Wealth simulator",
+      "title": "Wealth simulator",
+      "desc": "See how much monthly passive income you can generate based on your wealth and your investments."
+    },
+    "mortgage": {
+      "label": "Mortgage",
+      "title": "Mortgage calculator",
+      "desc": "Estimate your monthly payments and the total cost of your mortgage, insurance included."
+    },
+    "budget": {
+      "label": "Monthly budget",
+      "title": "Monthly budget calculator",
+      "desc": "Enter your income, investments and expenses to visualize your budget and your savings rate."
+    },
+    "rule72": {
+      "label": "Rule of 72",
+      "title": "Rule of 72",
+      "desc": "Estimate the time needed to double your capital at a given rate."
+    },
+    "inflation": {
+      "label": "Monetary erosion",
+      "title": "Monetary erosion",
+      "desc": "See what inflation takes away from your purchasing power over the years."
+    },
+    "savings": {
+      "label": "Savings goal",
+      "title": "Savings goal",
+      "desc": "Find the monthly savings needed to reach a capital goal."
+    }
+  },
+  "compound": {
+    "field": {
+      "initial": "Initial capital",
+      "monthly": "Monthly savings",
+      "horizon": "Investment horizon",
+      "rate": "Interest rate"
+    },
+    "finalCapital": "Final capital",
+    "afterYears": "after {{years}} years",
+    "summary": "With an initial capital of <b>{{initial}}</b> and investing <b>{{monthly}}</b> every month for <b>{{years}} years</b> at <b>{{rate}} %</b>, you end up with a capital of <b>{{final}}</b>.",
+    "convention": "Convention: the rate entered is an effective annual rate; monthly contributions are invested at the end of each month at the equivalent monthly rate."
+  },
+  "sim": {
+    "field": {
+      "wealth": "Current wealth",
+      "annual": "Annual investments",
+      "years": "Number of saving years",
+      "retBourse": "Stocks return",
+      "retAutre": "Other return",
+      "taxBourse": "Stocks tax",
+      "taxAutre": "Other tax",
+      "withdrawal": "Withdrawal rate",
+      "inflation": "Inflation rate"
+    },
+    "split": {
+      "wealth": "Split of your initial wealth",
+      "invest": "Split of investments",
+      "left": "Stocks",
+      "right": "Other"
+    },
+    "netValueIn": "Net value in {{years}} years",
+    "passiveIncome": "that is a passive income of about <b>{{monthly}}</b> / month",
+    "pill": {
+      "initial": "Initial wealth",
+      "netInterest": "Net interest"
+    },
+    "stat": {
+      "futureValue": "Future value",
+      "ofWhichGain": "Of which capital gain",
+      "netValue": "Net value",
+      "monthlyIncome": "Monthly income"
+    },
+    "inflationNote": "Amounts shown in today's euros: returns are net of inflation ({{inflation}} %)."
+  },
+  "mortgage": {
+    "field": {
+      "amount": "Loan amount",
+      "years": "Repayment period",
+      "rate": "Interest rate",
+      "insurance": "Insurance rate"
+    },
+    "monthlyPayment": "Monthly payment",
+    "ofWhichInsurance": "Of which insurance {{amount}}/month",
+    "totalCost": "Total cost of the loan",
+    "ofWhichInsuranceLabel": "Of which insurance",
+    "pill": {
+      "capital": "Principal",
+      "interest": "Interest",
+      "insurance": "Insurance"
+    },
+    "summary": "For a loan of <b>{{amount}}</b> over <b>{{years}} years</b>, your monthly payment is <b>{{monthly}}</b>.",
+    "tooltipTitle": "Year {{year}} · per month"
+  },
+  "rule72": {
+    "field": {
+      "rate": "Annual rate"
+    },
+    "doublingIn": "Doubles in",
+    "col": {
+      "rate": "Rate",
+      "doubling": "Doubling (rule of 72)"
+    },
+    "resultTitle": "Doubling time by rate",
+    "resultSubtitle": "Rule of 72: capital roughly doubles in 72 / rate years.",
+    "tooltipLabel": "Doubling"
+  },
+  "inflation": {
+    "field": {
+      "capital": "Initial capital",
+      "rate": "Annual inflation rate",
+      "horizon": "Horizon"
+    },
+    "residualPower": "Residual purchasing power",
+    "resultTitle": "Erosion of purchasing power",
+    "resultSubtitle": "{{capital}} kept for {{years}} years at {{rate}} % inflation is worth {{residual}} in today's money.",
+    "pill": {
+      "nominal": "Nominal value",
+      "power": "Purchasing power",
+      "lost": "Lost"
+    }
+  },
+  "savings": {
+    "field": {
+      "target": "Goal",
+      "start": "Starting capital",
+      "rate": "Annual rate",
+      "horizon": "Horizon"
+    },
+    "monthlyRequired": "Required monthly savings",
+    "resultTitle": "Trajectory toward the goal",
+    "resultReachable": "To reach {{target}} in {{years}} years, save {{monthly}} per month.",
+    "resultUnreachable": "Your starting capital already exceeds the goal: no monthly savings needed.",
+    "pill": {
+      "start": "Starting capital",
+      "target": "Goal"
+    },
+    "tooltipCapital": "Capital"
+  },
+  "budget": {
+    "tab": {
+      "revenus": "Income",
+      "investissements": "Investments",
+      "depenses": "Expenses"
+    },
+    "add": {
+      "revenu": "Add an income source",
+      "investissement": "Add an investment",
+      "depense": "Add an expense",
+      "categorie": "Add a category"
+    },
+    "node": {
+      "budget": "Budget",
+      "reste": "Remaining available",
+      "invest": "Monthly investments"
+    },
+    "summary": "Your savings rate is <b>{{rate}} %</b> (possible savings rate: <b>{{possible}} %</b>). You have a total income of <b>{{income}}</b>, expenses of <b>{{expenses}}</b> and you invest <b>{{invest}}</b> every month, leaving you <b>{{left}}</b> available.",
+    "export": "Export the chart",
+    "empty": "Add amounts to visualize your budget.",
+    "aria": {
+      "itemName": "Item name",
+      "amount": "Amount · {{name}}",
+      "delete": "Delete",
+      "groupName": "Group name"
+    },
+    "newItem": "New",
+    "newCategory": "New category",
+    "seed": {
+      "salary": "Salary",
+      "actions": "Stocks",
+      "assuranceVie": "Life insurance",
+      "logement": "Housing",
+      "loyer": "Rent",
+      "charges": "Utilities",
+      "vieQuotidienne": "Daily life",
+      "courses": "Groceries",
+      "restaurants": "Restaurants",
+      "abonnements": "Subscriptions",
+      "internet": "Internet / Phone",
+      "sport": "Sports"
+    }
+  }
+}

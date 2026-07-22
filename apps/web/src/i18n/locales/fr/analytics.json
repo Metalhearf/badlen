@@ -1,0 +1,73 @@
+{
+  "loading": "Chargement…",
+  "evolution": {
+    "title": "Évolution",
+    "subtitle": "Historique du portefeuille, dérive d'allocation et drawdown mois par mois.",
+    "empty": "Pas encore d'historique. Les points apparaissent au fil des snapshots mensuels.",
+    "loadingPerf": "Chargement des performances…",
+    "portfolio": {
+      "title": "Évolution du portefeuille",
+      "total": "Valeur totale",
+      "securities": "Titres",
+      "cash": "Liquidités"
+    },
+    "drift": {
+      "title": "Dérive d'allocation"
+    },
+    "benchmark": {
+      "title": "Performance vs indice mondial",
+      "you": "Vous",
+      "yourPortfolio": "Votre portefeuille",
+      "index": "Indice",
+      "note": "Base 100 au premier mois investi. Portefeuille investi (base TWR, hors apports) comparé à l'indice {{label}} ({{proxy}})."
+    },
+    "drawdown": {
+      "title": "Drawdown (sous le plus-haut)",
+      "current": "Actuel",
+      "max": "Max",
+      "label": "Drawdown",
+      "note": "Drawdown de performance du portefeuille investi, hors apports (recul depuis le plus-haut de performance, pas du patrimoine net)."
+    },
+    "contrib": {
+      "title": "Apports vs gains par année",
+      "netContributions": "Apports nets",
+      "gains": "Gains"
+    },
+    "monthly": {
+      "title": "Performances mensuelles",
+      "year": "Année",
+      "note": "Rendement mensuel hors apports (base TWR).",
+      "months": ["JANV", "FÉVR", "MARS", "AVR", "MAI", "JUIN", "JUIL", "AOÛT", "SEPT", "OCT", "NOV", "DÉC"]
+    },
+    "annual": {
+      "title": "Bilan annuel",
+      "col": {
+        "year": "Année",
+        "start": "Début",
+        "end": "Fin",
+        "perf": "Perf.",
+        "gain": "Gain",
+        "netContributions": "Apports nets",
+        "fees": "Frais"
+      },
+      "note": "* année partielle. Perf. = gain organique (hors apports) rapporté à la valeur de début; portefeuille investi."
+    }
+  },
+  "projections": {
+    "title": "Projections",
+    "subtitle": "Vos jalons de patrimoine, atteints et projetés à un rythme de croissance annuel.",
+    "milestones": "Jalons",
+    "growth": "Croissance",
+    "perYear": "%/an",
+    "milestone": "Jalon",
+    "ratePerYear": "{{rate}} %/an",
+    "loading": "Chargement…",
+    "empty": "Pas encore de projection. Les jalons apparaissent une fois l'historique constitué.",
+    "note": "Les jalons non atteints sont projetés en supposant une croissance annuelle constante, sans nouvel apport."
+  },
+  "realisations": {
+    "title": "Réalisations",
+    "subtitle": "Vos chiffres marquants, calculés sur vos données. Référence: SMIC net mensuel ≈ {{smic}} € (approximatif).",
+    "empty": "Pas encore assez de données. Ajoutez des comptes et des transactions."
+  }
+}

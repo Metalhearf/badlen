@@ -18,9 +18,14 @@ import {
 
 export interface ToolDef {
   slug: string;
+  /**
+   * Plain French label kept so the sidebar (AppLayout) can render tool names
+   * without a hook. The Outils page translates `labelKey`/`titleKey`/`descKey`.
+   */
   label: string;
-  title: string;
-  desc: string;
+  labelKey: string;
+  titleKey: string;
+  descKey: string;
   icon: ComponentType<{ width?: number; height?: number; className?: string }>;
   render: () => ReactNode;
 }
@@ -29,56 +34,63 @@ export const TOOLS: ToolDef[] = [
   {
     slug: 'interets-composes',
     label: 'Intérêts composés',
-    title: "Calculatrice d'intérêts composés",
-    desc: 'Calculez simplement les intérêts composés que vous pouvez générer grâce à vos investissements.',
+    labelKey: 'registry.compound.label',
+    titleKey: 'registry.compound.title',
+    descKey: 'registry.compound.desc',
     icon: IconPercent,
     render: () => <CompoundInterest />,
   },
   {
     slug: 'simulateur-patrimoine',
     label: 'Simulateur de patrimoine',
-    title: 'Simulateur de patrimoine',
-    desc: 'Voyez combien de revenu passif mensuel vous pouvez générer en fonction de votre patrimoine et de vos investissements.',
+    labelKey: 'registry.sim.label',
+    titleKey: 'registry.sim.title',
+    descKey: 'registry.sim.desc',
     icon: IconLineChart,
     render: () => <PatrimoineSim />,
   },
   {
     slug: 'pret-immobilier',
     label: 'Prêt immobilier',
-    title: 'Calculateur de prêt immobilier',
-    desc: 'Estimez vos mensualités et le coût total de votre crédit immobilier, assurance comprise.',
+    labelKey: 'registry.mortgage.label',
+    titleKey: 'registry.mortgage.title',
+    descKey: 'registry.mortgage.desc',
     icon: IconHome,
     render: () => <MortgageLoan />,
   },
   {
     slug: 'budget-mensuel',
     label: 'Budget mensuel',
-    title: 'Calculateur de budget mensuel',
-    desc: 'Renseignez vos revenus, investissements et dépenses pour visualiser votre budget et votre taux d’épargne.',
+    labelKey: 'registry.budget.label',
+    titleKey: 'registry.budget.title',
+    descKey: 'registry.budget.desc',
     icon: IconCalculator,
     render: () => <BudgetSankey />,
   },
   {
     slug: 'regle-72',
     label: 'Règle des 72',
-    title: 'Règle des 72',
-    desc: 'Estimez le temps nécessaire pour doubler votre capital à un taux donné.',
+    labelKey: 'registry.rule72.label',
+    titleKey: 'registry.rule72.title',
+    descKey: 'registry.rule72.desc',
     icon: IconTimer,
     render: () => <RuleOf72 />,
   },
   {
     slug: 'erosion-monetaire',
     label: 'Érosion monétaire',
-    title: 'Érosion monétaire',
-    desc: "Voyez ce que l'inflation retire à votre pouvoir d'achat au fil des années.",
+    labelKey: 'registry.inflation.label',
+    titleKey: 'registry.inflation.title',
+    descKey: 'registry.inflation.desc',
     icon: IconTrendDown,
     render: () => <Inflation />,
   },
   {
     slug: 'objectif-epargne',
     label: "Objectif d'épargne",
-    title: "Objectif d'épargne",
-    desc: "Trouvez l'épargne mensuelle nécessaire pour atteindre un objectif de capital.",
+    labelKey: 'registry.savings.label',
+    titleKey: 'registry.savings.title',
+    descKey: 'registry.savings.desc',
     icon: IconTarget,
     render: () => <SavingsGoal />,
   },

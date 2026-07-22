@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatEur } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
@@ -19,6 +20,7 @@ function fv(principal: number, annual: number, ratePct: number, years: number) {
 }
 
 export function PatrimoineSim() {
+  const { t } = useTranslation('tools');
   const [wealth, setWealth] = usePersistentState('badlen:outils:sim:wealth', 100000);
   const [wealthSplit, setWealthSplit] = usePersistentState('badlen:outils:sim:wealthSplit', 50);
   const [annual, setAnnual] = usePersistentState('badlen:outils:sim:annual', 6000);
@@ -80,32 +82,37 @@ export function PatrimoineSim() {
     <ToolShell
       inputs={
         <>
-          <NumberField label="Patrimoine actuel" value={wealth} onChange={setWealth} step={5000} unit="€" />
-          <SplitSlider label="Répartition de votre patrimoine initial" leftLabel="Bourse" rightLabel="Autre" value={wealthSplit} onChange={setWealthSplit} />
-          <NumberField label="Investissements annuels" value={annual} onChange={setAnnual} step={500} unit="€" />
-          <SplitSlider label="Répartition des investissements" leftLabel="Bourse" rightLabel="Autre" value={investSplit} onChange={setInvestSplit} />
-          <NumberField label="Nombre d'années d'épargne" value={years} onChange={setYears} step={1} min={1} max={60} unit="ans" />
+          <NumberField label={t('sim.field.wealth')} value={wealth} onChange={setWealth} step={5000} unit="€" />
+          <SplitSlider label={t('sim.split.wealth')} leftLabel={t('sim.split.left')} rightLabel={t('sim.split.right')} value={wealthSplit} onChange={setWealthSplit} />
+          <NumberField label={t('sim.field.annual')} value={annual} onChange={setAnnual} step={500} unit="€" />
+          <SplitSlider label={t('sim.split.invest')} leftLabel={t('sim.split.left')} rightLabel={t('sim.split.right')} value={investSplit} onChange={setInvestSplit} />
+          <NumberField label={t('sim.field.years')} value={years} onChange={setYears} step={1} min={1} max={60} unit={t('common.unitYears')} />
           <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-            <NumberField label="Rendement bourse" value={retBourse} onChange={setRetBourse} step={0.5} min={0} max={30} unit="%" decimals={2} />
-            <NumberField label="Rendement autre" value={retAutre} onChange={setRetAutre} step={0.5} min={0} max={30} unit="%" decimals={2} />
-            <NumberField label="Imposition bourse" value={taxBourse} onChange={setTaxBourse} step={0.1} min={0} max={100} unit="%" decimals={1} />
-            <NumberField label="Imposition autre" value={taxAutre} onChange={setTaxAutre} step={0.1} min={0} max={100} unit="%" decimals={1} />
-            <NumberField label="Taux de retrait" value={withdrawal} onChange={setWithdrawal} step={0.5} min={0} max={20} unit="%" decimals={1} />
-            <NumberField label="Taux d'inflation" value={inflation} onChange={setInflation} step={0.5} min={0} max={20} unit="%" decimals={1} />
+            <NumberField label={t('sim.field.retBourse')} value={retBourse} onChange={setRetBourse} step={0.5} min={0} max={30} unit="%" decimals={2} />
+            <NumberField label={t('sim.field.retAutre')} value={retAutre} onChange={setRetAutre} step={0.5} min={0} max={30} unit="%" decimals={2} />
+            <NumberField label={t('sim.field.taxBourse')} value={taxBourse} onChange={setTaxBourse} step={0.1} min={0} max={100} unit="%" decimals={1} />
+            <NumberField label={t('sim.field.taxAutre')} value={taxAutre} onChange={setTaxAutre} step={0.1} min={0} max={100} unit="%" decimals={1} />
+            <NumberField label={t('sim.field.withdrawal')} value={withdrawal} onChange={setWithdrawal} step={0.5} min={0} max={20} unit="%" decimals={1} />
+            <NumberField label={t('sim.field.inflation')} value={inflation} onChange={setInflation} step={0.5} min={0} max={20} unit="%" decimals={1} />
           </div>
         </>
       }
       result={
         <>
-          <p className="text-center text-sm text-ink-faint">Valeur nette dans {years} ans</p>
+          <p className="text-center text-sm text-ink-faint">{t('sim.netValueIn', { years })}</p>
           <p className="tnum text-center font-display text-5xl tracking-tight">{formatEur(netValue)}</p>
           <p className="mb-4 text-center text-sm text-ink-faint">
-            soit un revenu passif d'environ <b className="text-ink">{formatEur(monthly)}</b> / mois
+            <Trans
+              t={t}
+              i18nKey="sim.passiveIncome"
+              values={{ monthly: formatEur(monthly) }}
+              components={{ b: <b className="text-ink" /> }}
+            />
           </p>
           <div className="mb-5 flex flex-wrap justify-center gap-2">
-            <Pill color={TOOL_COLORS.initial} label="Patrimoine initial" value={formatEur(wealth, { compact: true })} />
-            <Pill color={TOOL_COLORS.contributions} label="Versements" value={formatEur(versements, { compact: true })} />
-            <Pill color={TOOL_COLORS.interest} label="Intérêts nets" value={formatEur(interetsNets, { compact: true })} />
+            <Pill color={TOOL_COLORS.initial} label={t('sim.pill.initial')} value={formatEur(wealth, { compact: true })} />
+            <Pill color={TOOL_COLORS.contributions} label={t('common.contributions')} value={formatEur(versements, { compact: true })} />
+            <Pill color={TOOL_COLORS.interest} label={t('sim.pill.netInterest')} value={formatEur(interetsNets, { compact: true })} />
           </div>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
@@ -115,7 +122,7 @@ export function PatrimoineSim() {
                   tickLine={false}
                   axisLine={false}
                   tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                  tickFormatter={(y: number) => (y === 0 ? "Aujourd'hui" : y === years ? `dans ${years} ans` : '')}
+                  tickFormatter={(y: number) => (y === 0 ? t('common.today') : y === years ? t('common.axisFuture', { years }) : '')}
                   ticks={[0, Math.round(years / 2), years]}
                 />
                 <YAxis width={48} tickLine={false} axisLine={false} tick={{ fill: 'var(--ink-faint)', fontSize: 11 }} tickFormatter={(v: number) => formatEur(v, { compact: true })} />
@@ -127,13 +134,13 @@ export function PatrimoineSim() {
             </ResponsiveContainer>
           </div>
           <div className="mt-5 grid grid-cols-4 gap-2 border-t border-line pt-4 text-center max-sm:grid-cols-2">
-            <Stat label="Valeur future" value={formatEur(future)} />
-            <Stat label="Dont plus-value" value={formatEur(plusValue)} />
-            <Stat label="Valeur nette" value={formatEur(netValue)} />
-            <Stat label="Revenu mensuel" value={formatEur(monthly)} />
+            <Stat label={t('sim.stat.futureValue')} value={formatEur(future)} />
+            <Stat label={t('sim.stat.ofWhichGain')} value={formatEur(plusValue)} />
+            <Stat label={t('sim.stat.netValue')} value={formatEur(netValue)} />
+            <Stat label={t('sim.stat.monthlyIncome')} value={formatEur(monthly)} />
           </div>
           <p className="mt-3 text-center text-xs text-ink-faint">
-            Montants exprimés en euros d'aujourd'hui : les rendements sont nets d'inflation ({inflation.toString().replace('.', ',')} %).
+            {t('sim.inflationNote', { inflation: inflation.toString().replace('.', ',') })}
           </p>
         </>
       }
@@ -151,16 +158,17 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 function SimTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ payload: Point }>; label?: number }) {
+  const { t } = useTranslation('tools');
   if (!active || !payload?.length) return null;
   const p = payload[0]!.payload;
   const total = p.initial + p.versements + p.interets;
   return (
     <div className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-xs shadow-[var(--shadow-card)]">
       <p className="font-medium text-ink">
-        {label === 0 ? "Aujourd'hui" : `Dans ${label} an${(label ?? 0) > 1 ? 's' : ''}`} : {formatEur(total)}
+        {label === 0 ? t('common.today') : t('common.inYears', { count: label ?? 0 })} : {formatEur(total)}
       </p>
       <div className="my-1.5 h-px bg-line" />
-      {([['Intérêts nets', p.interets, TOOL_COLORS.interest], ['Versements', p.versements, TOOL_COLORS.contributions], ['Patrimoine initial', p.initial, TOOL_COLORS.initial]] as Array<[string, number, string]>).map(([l, v, c]) => (
+      {([[t('sim.pill.netInterest'), p.interets, TOOL_COLORS.interest], [t('common.contributions'), p.versements, TOOL_COLORS.contributions], [t('sim.pill.initial'), p.initial, TOOL_COLORS.initial]] as Array<[string, number, string]>).map(([l, v, c]) => (
         <p key={l} className="flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full" style={{ background: c }} />
           <span className="text-ink-soft">{l}</span>

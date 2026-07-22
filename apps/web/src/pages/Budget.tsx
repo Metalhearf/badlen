@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { ResponsiveContainer, Sankey, Tooltip } from 'recharts';
 import { api } from '../lib/api';
@@ -8,13 +9,6 @@ import { PALETTE } from '../lib/assetClasses';
 import { WINDOW_LABELS_SHORT } from '../lib/windows';
 
 type Window = '1m' | '3m' | '1y' | 'custom';
-
-const WINDOW_LABELS: Record<Window, string> = {
-  '1m': WINDOW_LABELS_SHORT['1m'],
-  '3m': WINDOW_LABELS_SHORT['3m'],
-  '1y': WINDOW_LABELS_SHORT['1y'],
-  custom: 'Perso',
-};
 
 type NodeKind = 'income' | 'budget' | 'expense' | 'available';
 
@@ -51,6 +45,7 @@ function colourNodes(nodes: { name: string; kind: NodeKind }[]) {
 }
 
 export function Budget() {
+  const { t } = useTranslation('pages');
   const [window, setWindow] = useState<Window>('3m');
   const [accountId, setAccountId] = useState('all');
   const [monthAligned, setMonthAligned] = useState(false);
@@ -79,13 +74,13 @@ export function Budget() {
   const accountOptions = useMemo(() => {
     const list = data?.accounts ?? [];
     return [
-      { value: 'all', label: 'Tous les comptes courants' },
+      { value: 'all', label: t('budget.allAccounts') },
       ...list.map((a) => ({
         value: a.id,
         label: a.institution ? `${a.name} · ${a.institution}` : a.name,
       })),
     ];
-  }, [data?.accounts]);
+  }, [data?.accounts, t]);
 
   const income = Number(data?.income ?? 0);
   const expenses = Number(data?.expenses ?? 0);
@@ -95,8 +90,8 @@ export function Budget() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="font-display text-3xl tracking-tight">Budget</h2>
-        <p className="mt-1 text-sm text-ink-soft">Flux de trésorerie de vos comptes courants.</p>
+        <h2 className="font-display text-3xl tracking-tight">{t('budget.title')}</h2>
+        <p className="mt-1 text-sm text-ink-soft">{t('budget.subtitle')}</p>
       </div>
 
       {/* Controls */}
@@ -104,13 +99,13 @@ export function Budget() {
         <div className="flex gap-1 rounded-full border border-line bg-surface p-1">
           {(['1m', '3m', '1y', 'custom'] as Window[]).map((w) => (
             <Chip key={w} active={w === window} onClick={() => setWindow(w)}>
-              {WINDOW_LABELS[w]}
+              {w === 'custom' ? t('budget.window.custom') : WINDOW_LABELS_SHORT[w]}
             </Chip>
           ))}
         </div>
         <Select value={accountId} onChange={setAccountId} options={accountOptions} />
         <Chip active={monthAligned} onClick={() => setMonthAligned((v) => !v)}>
-          Aligné sur le début de mois
+          {t('budget.monthAligned')}
         </Chip>
         {custom && (
           <div className="flex items-center gap-2">
@@ -118,7 +113,7 @@ export function Budget() {
               type="date"
               value={start}
               onChange={(e) => setStart(e.target.value)}
-              aria-label="Début"
+              aria-label={t('budget.start')}
               className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
             />
             <span className="text-ink-faint">→</span>
@@ -126,7 +121,7 @@ export function Budget() {
               type="date"
               value={end}
               onChange={(e) => setEnd(e.target.value)}
-              aria-label="Fin"
+              aria-label={t('budget.end')}
               className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
             />
           </div>
@@ -134,25 +129,33 @@ export function Budget() {
       </div>
 
       {isLoading || !data ? (
-        <p className="text-sm text-ink-faint">Chargement…</p>
+        <p className="text-sm text-ink-faint">{t('budget.loading')}</p>
       ) : data.accounts.length === 0 ? (
         <Card className="animate-rise">
-          <p className="py-8 text-center text-ink-soft">Aucun compte courant.</p>
+          <p className="py-8 text-center text-ink-soft">{t('budget.noAccount')}</p>
         </Card>
       ) : (
         <>
           {/* Stat row */}
           <Card className="animate-rise">
             <div className="grid grid-cols-4 gap-4 max-md:grid-cols-2">
-              <Figure label="Entrées" value={formatEur(income)} className="text-positive" />
-              <Figure label="Sorties" value={formatEur(-expenses)} className="text-negative" />
               <Figure
-                label="Disponible"
+                label={t('budget.stat.income')}
+                value={formatEur(income)}
+                className="text-positive"
+              />
+              <Figure
+                label={t('budget.stat.expenses')}
+                value={formatEur(-expenses)}
+                className="text-negative"
+              />
+              <Figure
+                label={t('budget.stat.available')}
                 value={formatEur(available)}
                 className={signClass(available)}
               />
               <Figure
-                label="Taux d'épargne"
+                label={t('budget.stat.savingsRate')}
                 value={`${savingsRate} %`}
                 className={signClass(savingsRate)}
               />
@@ -161,10 +164,22 @@ export function Budget() {
 
           {/* Summary sentence */}
           <p className="text-sm leading-relaxed text-ink-soft">
-            Sur la période, <b className="tnum text-ink">{formatEur(income)}</b> d'entrées,{' '}
-            <b className="tnum text-ink">{formatEur(expenses)}</b> de sorties, il vous reste{' '}
-            <b className={`tnum ${signClass(available)}`}>{formatEur(available)}</b> (taux d'épargne{' '}
-            <b className="text-ink">{savingsRate} %</b>).
+            <Trans
+              t={t}
+              i18nKey="budget.summary"
+              values={{
+                income: formatEur(income),
+                expenses: formatEur(expenses),
+                available: formatEur(available),
+                rate: `${savingsRate} %`,
+              }}
+              components={[
+                <b className="tnum text-ink" />,
+                <b className="tnum text-ink" />,
+                <b className={`tnum ${signClass(available)}`} />,
+                <b className="text-ink" />,
+              ]}
+            />
           </p>
 
           {/* Sankey */}
@@ -190,13 +205,14 @@ function Figure({ label, value, className }: { label: string; value: string; cla
 }
 
 function SankeyCard({ sankey }: { sankey: BudgetData['sankey'] }) {
+  const { t } = useTranslation('pages');
   const data = useMemo(
     () => ({ nodes: colourNodes(sankey.nodes), links: sankey.links }),
     [sankey],
   );
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">Flux de trésorerie</h3>
+      <h3 className="mb-4 font-display text-lg tracking-tight">{t('budget.cashflow')}</h3>
       <div className="h-96 bg-surface">
         {sankey.links.length > 0 ? (
           <ResponsiveContainer width="100%" height="100%">
@@ -215,7 +231,7 @@ function SankeyCard({ sankey }: { sankey: BudgetData['sankey'] }) {
           </ResponsiveContainer>
         ) : (
           <p className="grid h-full place-items-center text-sm text-ink-faint">
-            Pas assez de données sur la période.
+            {t('budget.notEnoughData')}
           </p>
         )}
       </div>
@@ -230,11 +246,14 @@ function DistributionCard({
   items: BudgetData['expensesByCategory'];
   total: number;
 }) {
+  const { t } = useTranslation('pages');
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">Répartition des dépenses</h3>
+      <h3 className="mb-4 font-display text-lg tracking-tight">
+        {t('budget.expensesDistribution')}
+      </h3>
       {items.length === 0 ? (
-        <p className="py-4 text-sm text-ink-faint">Aucune dépense sur la période.</p>
+        <p className="py-4 text-sm text-ink-faint">{t('budget.noExpenses')}</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((it, i) => {
@@ -269,18 +288,22 @@ function DistributionCard({
 }
 
 function RecurringCard({ items }: { items: BudgetData['recurring'] }) {
+  const { t } = useTranslation('pages');
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">Dépenses récurrentes détectées</h3>
+      <h3 className="mb-4 font-display text-lg tracking-tight">{t('budget.recurring.title')}</h3>
       {items.length === 0 ? (
-        <p className="py-4 text-sm text-ink-faint">Aucune dépense récurrente détectée.</p>
+        <p className="py-4 text-sm text-ink-faint">{t('budget.recurring.empty')}</p>
       ) : (
         <ul className="flex flex-col divide-y divide-line">
           {items.map((it) => (
             <li key={it.label} className="flex items-center justify-between py-2.5 text-sm">
               <span className="text-ink">{it.label}</span>
               <span className="tnum text-ink-soft">
-                {formatEur(it.avgAmount)} · {it.count} fois
+                {t('budget.recurring.item', {
+                  amount: formatEur(it.avgAmount),
+                  n: it.count,
+                })}
               </span>
             </li>
           ))}

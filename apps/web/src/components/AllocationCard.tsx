@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip, Treemap } from 'recharts';
 import {
   ACCOUNT_CATEGORY,
@@ -27,10 +28,10 @@ interface Segment {
 }
 type Grouping = 'actif' | 'type' | 'classe';
 
-const GROUP_LABEL: Record<Grouping, string> = {
-  actif: 'Par actif',
-  type: "Par type d'actif",
-  classe: "Par classe d'actifs",
+const GROUP_LABEL_KEY: Record<Grouping, string> = {
+  actif: 'allocation.groupByAsset',
+  type: 'allocation.groupByType',
+  classe: 'allocation.groupByClass',
 };
 
 function buildSegments(accounts: AllocAccount[], group: Grouping): Segment[] {
@@ -67,6 +68,7 @@ function buildSegments(accounts: AllocAccount[], group: Grouping): Segment[] {
 }
 
 export function AllocationCard({ accounts }: { accounts: AllocAccount[] }) {
+  const { t } = useTranslation('wealth');
   const [group, setGroup] = useState<Grouping>('classe');
   const [view, setView] = useState<'pie' | 'treemap'>('pie');
   const [active, setActive] = useState<string | null>(null);
@@ -77,27 +79,27 @@ export function AllocationCard({ accounts }: { accounts: AllocAccount[] }) {
   return (
     <Card className="animate-rise">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-display text-lg tracking-tight">Allocation</h3>
+        <h3 className="font-display text-lg tracking-tight">{t('allocation.title')}</h3>
         <div className="flex items-center gap-2">
         <Select
           value={group}
           onChange={setGroup}
-          options={(Object.keys(GROUP_LABEL) as Grouping[]).map((g) => ({
+          options={(Object.keys(GROUP_LABEL_KEY) as Grouping[]).map((g) => ({
             value: g,
-            label: GROUP_LABEL[g],
+            label: t(GROUP_LABEL_KEY[g]),
           }))}
         />
         <div className="flex gap-1 rounded-[var(--radius-sm)] border border-line p-0.5">
           <button
             onClick={() => setView('pie')}
-            aria-label="Camembert"
+            aria-label={t('allocation.viewPie')}
             className={`rounded p-1.5 ${view === 'pie' ? 'bg-surface-2 text-ink' : 'text-ink-faint'}`}
           >
             <IconPie width={16} height={16} />
           </button>
           <button
             onClick={() => setView('treemap')}
-            aria-label="Blocs"
+            aria-label={t('allocation.viewTreemap')}
             className={`rounded p-1.5 ${view === 'treemap' ? 'bg-surface-2 text-ink' : 'text-ink-faint'}`}
           >
             <IconGrid width={16} height={16} />

@@ -1,10 +1,12 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatEur } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
 
 export function SavingsGoal() {
+  const { t } = useTranslation('tools');
   const [target, setTarget] = usePersistentState('badlen:outils:goal:target', 100000);
   const [start, setStart] = usePersistentState('badlen:outils:goal:start', 5000);
   const [rate, setRate] = usePersistentState('badlen:outils:goal:rate', 6);
@@ -37,28 +39,32 @@ export function SavingsGoal() {
     <ToolShell
       inputs={
         <>
-          <NumberField label="Objectif" value={target} onChange={setTarget} step={5000} unit="€" />
-          <NumberField label="Capital de départ" value={start} onChange={setStart} step={1000} unit="€" />
-          <NumberField label="Taux annuel" value={rate} onChange={setRate} step={0.5} min={0} max={30} decimals={1} unit="%" />
-          <NumberField label="Horizon" value={years} onChange={setYears} step={1} min={1} max={60} unit="ans" />
+          <NumberField label={t('savings.field.target')} value={target} onChange={setTarget} step={5000} unit="€" />
+          <NumberField label={t('savings.field.start')} value={start} onChange={setStart} step={1000} unit="€" />
+          <NumberField label={t('savings.field.rate')} value={rate} onChange={setRate} step={0.5} min={0} max={30} decimals={1} unit="%" />
+          <NumberField label={t('savings.field.horizon')} value={years} onChange={setYears} step={1} min={1} max={60} unit={t('common.unitYears')} />
           <div className="rounded-card bg-brand-soft px-6 py-5 text-center">
-            <p className="text-xs font-medium uppercase tracking-wider text-brand">Épargne mensuelle requise</p>
+            <p className="text-xs font-medium uppercase tracking-wider text-brand">{t('savings.monthlyRequired')}</p>
             <p className="tnum font-display text-5xl tracking-tight text-brand">{formatEur(monthly)}</p>
           </div>
         </>
       }
       result={
         <>
-          <p className="mb-1 text-center text-sm text-ink-faint">Trajectoire vers l'objectif</p>
+          <p className="mb-1 text-center text-sm text-ink-faint">{t('savings.resultTitle')}</p>
           <p className="mb-4 text-center text-xs text-ink-faint">
             {reachable
-              ? `Pour atteindre ${formatEur(target)} en ${years} ans, épargnez ${formatEur(monthly)} par mois.`
-              : `Votre capital de départ dépasse déjà l'objectif : aucune épargne mensuelle nécessaire.`}
+              ? t('savings.resultReachable', {
+                  target: formatEur(target),
+                  years,
+                  monthly: formatEur(monthly),
+                })
+              : t('savings.resultUnreachable')}
           </p>
           <div className="mb-5 flex flex-wrap justify-center gap-2">
-            <Pill color={TOOL_COLORS.initial} label="Capital de départ" value={formatEur(start, { compact: true })} />
-            <Pill color={TOOL_COLORS.contributions} label="Versements" value={formatEur(totalContrib, { compact: true })} />
-            <Pill color={TOOL_COLORS.interest} label="Objectif" value={formatEur(target, { compact: true })} />
+            <Pill color={TOOL_COLORS.initial} label={t('savings.pill.start')} value={formatEur(start, { compact: true })} />
+            <Pill color={TOOL_COLORS.contributions} label={t('common.contributions')} value={formatEur(totalContrib, { compact: true })} />
+            <Pill color={TOOL_COLORS.interest} label={t('savings.pill.target')} value={formatEur(target, { compact: true })} />
           </div>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
@@ -74,7 +80,7 @@ export function SavingsGoal() {
                   tickLine={false}
                   axisLine={false}
                   tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                  tickFormatter={(y: number) => (y === 0 ? "Aujourd'hui" : `${y} ans`)}
+                  tickFormatter={(y: number) => (y === 0 ? t('common.today') : t('common.yearsLabel', { years: y }))}
                   ticks={[0, Math.round(years / 2), years]}
                 />
                 <YAxis
@@ -91,8 +97,8 @@ export function SavingsGoal() {
                     borderRadius: 'var(--radius-sm)',
                     fontSize: 12,
                   }}
-                  labelFormatter={(y: number) => (y === 0 ? "Aujourd'hui" : `Dans ${y} an${y > 1 ? 's' : ''}`)}
-                  formatter={(v: number) => [formatEur(v), 'Capital']}
+                  labelFormatter={(y: number) => (y === 0 ? t('common.today') : t('common.inYears', { count: y }))}
+                  formatter={(v: number) => [formatEur(v), t('savings.tooltipCapital')]}
                 />
                 <ReferenceLine y={target} stroke="var(--ink-faint)" strokeDasharray="4 4" />
                 <Area

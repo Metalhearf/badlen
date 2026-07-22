@@ -67,7 +67,11 @@ const SECTIONS: NavSection[] = [
   },
   {
     titleKey: 'nav.section.simulators',
-    items: TOOLS.map((t) => ({ to: `/outils/${t.slug}`, label: t.label, icon: t.icon })),
+    items: TOOLS.map((tool) => ({
+      to: `/outils/${tool.slug}`,
+      labelKey: `tools:${tool.labelKey}`,
+      icon: tool.icon,
+    })),
   },
 ];
 

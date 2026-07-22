@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { API_KEY_SCOPES, API_KEY_SCOPE_LABELS, type ApiKeyScope } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
 import { formatDate } from '../../lib/prefs';
@@ -14,24 +15,7 @@ interface CredentialInfo {
   updatedAt: string;
 }
 
-const PROVIDERS: { key: string; name: string; help: string }[] = [
-  { key: 'claude', name: 'Clé API Claude', help: "Pour l'import IA de relevés (à venir)." },
-  {
-    key: 'moralis',
-    name: 'Clé API Moralis',
-    help: 'Active la détection des tokens ERC-20 sur vos adresses Ethereum.',
-  },
-  {
-    key: 'coingecko',
-    name: 'Clé CoinGecko (optionnel)',
-    help: 'Augmente les limites de requêtes de prix crypto. Fonctionne sans clé.',
-  },
-  {
-    key: 'openfigi',
-    name: 'Clé OpenFIGI (optionnel)',
-    help: "Augmente les limites de résolution d'ISIN. Fonctionne sans clé.",
-  },
-];
+const PROVIDER_KEYS = ['claude', 'moralis', 'coingecko', 'openfigi'] as const;
 
 export function CredentialsTab() {
   const { data: creds } = useQuery({
@@ -40,8 +24,12 @@ export function CredentialsTab() {
   });
   return (
     <div className="flex flex-col gap-4">
-      {PROVIDERS.map((p) => (
-        <CredentialCard key={p.key} provider={p} current={creds?.find((c) => c.provider === p.key)} />
+      {PROVIDER_KEYS.map((key) => (
+        <CredentialCard
+          key={key}
+          providerKey={key}
+          current={creds?.find((c) => c.provider === key)}
+        />
       ))}
       <ApiKeysCard />
     </div>
@@ -62,6 +50,7 @@ interface CreatedApiKey extends ApiKeyInfo {
 }
 
 function ApiKeysCard() {
+  const { t } = useTranslation('settings');
   const qc = useQueryClient();
   const { data: keys } = useQuery({
     queryKey: ['api-keys'],
@@ -97,7 +86,7 @@ function ApiKeysCard() {
       setCopied(false);
       void invalidate();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : 'Échec de la création'),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('apiKeys.createFailed')),
   });
 
   const revoke = useMutation({
@@ -120,37 +109,31 @@ function ApiKeysCard() {
     <Card className="animate-rise">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="font-display text-lg tracking-tight">Clés d'accès API</h3>
-          <p className="mt-1 max-w-prose text-sm text-ink-soft">
-            Des jetons personnels en lecture seule pour interroger vos données depuis un script, un
-            notebook ou un assistant. Chaque clé porte des droits précis et se révoque à tout moment.
-          </p>
+          <h3 className="font-display text-lg tracking-tight">{t('apiKeys.title')}</h3>
+          <p className="mt-1 max-w-prose text-sm text-ink-soft">{t('apiKeys.description')}</p>
         </div>
         {!creating && !fresh && (
-          <Button onClick={() => setCreating(true)}>Nouvelle clé</Button>
+          <Button onClick={() => setCreating(true)}>{t('apiKeys.new')}</Button>
         )}
       </div>
 
       <p className="mt-3 rounded-[var(--radius-sm)] border border-line bg-surface-2 px-3 py-2 text-xs text-ink-faint">
-        Une clé est un secret statique équivalent à un mot de passe. En production, servez l'API en
-        HTTPS : l'application écoute en clair sur localhost par défaut.
+        {t('apiKeys.warning')}
       </p>
 
       {/* Freshly created key: shown exactly once. */}
       {fresh && (
         <div className="mt-4 rounded-[var(--radius-sm)] border border-brand bg-brand-soft p-4">
-          <p className="text-sm font-medium text-brand">
-            Copiez cette clé maintenant. Elle ne sera plus jamais affichée.
-          </p>
+          <p className="text-sm font-medium text-brand">{t('apiKeys.copyNow')}</p>
           <div className="mt-3 flex items-center gap-2">
             <code className="flex-1 break-all rounded-[var(--radius-sm)] bg-surface px-3 py-2 font-mono text-sm">
               {fresh.key}
             </code>
-            <Button onClick={copyFresh}>{copied ? 'Copié' : 'Copier'}</Button>
+            <Button onClick={copyFresh}>{copied ? t('apiKeys.copied') : t('apiKeys.copy')}</Button>
           </div>
           <div className="mt-3">
             <Button variant="ghost" onClick={() => setFresh(null)}>
-              J'ai copié ma clé
+              {t('apiKeys.copiedDone')}
             </Button>
           </div>
         </div>
@@ -161,16 +144,16 @@ function ApiKeysCard() {
         <div className="mt-4 flex flex-col gap-4 border-t border-line pt-4">
           <TextField
             id="apikey-name"
-            label="Nom de la clé"
+            label={t('apiKeys.nameLabel')}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Ex. Notebook analyse"
+            placeholder={t('apiKeys.namePlaceholder')}
             spellCheck={false}
             autoComplete="off"
           />
           <div>
             <span className="mb-2 block text-xs font-medium uppercase tracking-wider text-ink-faint">
-              Droits (lecture seule)
+              {t('apiKeys.scopesLabel')}
             </span>
             <div className="flex flex-col gap-2">
               {API_KEY_SCOPES.map((s) => (
@@ -199,7 +182,7 @@ function ApiKeysCard() {
           <div className="sm:max-w-xs">
             <TextField
               id="apikey-expiry"
-              label="Expiration (facultatif)"
+              label={t('apiKeys.expiryLabel')}
               type="date"
               value={expiresAt}
               onChange={(e) => setExpiresAt(e.target.value)}
@@ -207,7 +190,7 @@ function ApiKeysCard() {
           </div>
           <div className="flex items-center gap-3">
             <Button onClick={() => create.mutate()} disabled={!canCreate}>
-              {create.isPending ? '…' : 'Créer la clé'}
+              {create.isPending ? '…' : t('apiKeys.create')}
             </Button>
             <Button
               variant="ghost"
@@ -216,7 +199,7 @@ function ApiKeysCard() {
                 setError(null);
               }}
             >
-              Annuler
+              {t('apiKeys.cancel')}
             </Button>
             {error && <span className="text-sm text-negative">{error}</span>}
           </div>
@@ -246,10 +229,12 @@ function ApiKeysCard() {
                   </div>
                   <p className="mt-1 text-xs text-ink-faint">
                     {k.lastUsedAt
-                      ? `Dernière utilisation le ${formatDate(k.lastUsedAt)}`
-                      : 'Jamais utilisée'}
+                      ? t('apiKeys.lastUsed', { date: formatDate(k.lastUsedAt) })
+                      : t('apiKeys.neverUsed')}
                     {' · '}
-                    {k.expiresAt ? `expire le ${formatDate(k.expiresAt)}` : "n'expire jamais"}
+                    {k.expiresAt
+                      ? t('apiKeys.expiresOn', { date: formatDate(k.expiresAt) })
+                      : t('apiKeys.neverExpires')}
                   </p>
                 </div>
                 <button
@@ -257,13 +242,13 @@ function ApiKeysCard() {
                   disabled={revoke.isPending}
                   className="shrink-0 text-xs text-ink-faint hover:text-negative"
                 >
-                  Révoquer
+                  {t('apiKeys.revoke')}
                 </button>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-ink-faint">Aucune clé pour l'instant.</p>
+          <p className="text-sm text-ink-faint">{t('apiKeys.empty')}</p>
         )}
       </div>
     </Card>
@@ -271,25 +256,26 @@ function ApiKeysCard() {
 }
 
 function CredentialCard({
-  provider,
+  providerKey,
   current,
 }: {
-  provider: { key: string; name: string; help: string };
+  providerKey: string;
   current?: CredentialInfo;
 }) {
+  const { t } = useTranslation('settings');
   const qc = useQueryClient();
   const [value, setValue] = useState('');
   const invalidate = () => qc.invalidateQueries({ queryKey: ['credentials'] });
 
   const save = useMutation({
-    mutationFn: () => api.put(`/credentials/${provider.key}`, { value }),
+    mutationFn: () => api.put(`/credentials/${providerKey}`, { value }),
     onSuccess: () => {
       setValue('');
       void invalidate();
     },
   });
   const remove = useMutation({
-    mutationFn: () => api.del(`/credentials/${provider.key}`),
+    mutationFn: () => api.del(`/credentials/${providerKey}`),
     onSuccess: () => void invalidate(),
   });
 
@@ -298,18 +284,22 @@ function CredentialCard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="font-display text-lg tracking-tight">{provider.name}</h3>
+            <h3 className="font-display text-lg tracking-tight">
+              {t(`providers.${providerKey}.name`)}
+            </h3>
             {current ? (
               <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">
-                configurée ••••{current.hint}
+                {t('credential.configured', { hint: current.hint })}
               </span>
             ) : (
               <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-ink-faint">
-                non configurée
+                {t('credential.notConfigured')}
               </span>
             )}
           </div>
-          <p className="mt-1 max-w-prose text-sm text-ink-soft">{provider.help}</p>
+          <p className="mt-1 max-w-prose text-sm text-ink-soft">
+            {t(`providers.${providerKey}.help`)}
+          </p>
         </div>
         {current && (
           <button
@@ -317,25 +307,25 @@ function CredentialCard({
             disabled={remove.isPending}
             className="text-xs text-ink-faint hover:text-negative"
           >
-            Supprimer
+            {t('credential.remove')}
           </button>
         )}
       </div>
       <div className="mt-4 flex items-end gap-3">
         <div className="flex-1">
           <TextField
-            id={`cred-${provider.key}`}
-            label={current ? 'Remplacer la clé' : 'Clé'}
+            id={`cred-${providerKey}`}
+            label={current ? t('credential.replaceKey') : t('credential.key')}
             type="password"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder="Collez votre clé…"
+            placeholder={t('credential.placeholder')}
             spellCheck={false}
             autoComplete="off"
           />
         </div>
         <Button onClick={() => save.mutate()} disabled={!value.trim() || save.isPending}>
-          {save.isPending ? '…' : 'Enregistrer'}
+          {save.isPending ? '…' : t('credential.save')}
         </Button>
       </div>
     </Card>

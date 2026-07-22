@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { ResponsiveContainer, Sankey, Tooltip } from 'recharts';
 import { formatEur } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
@@ -20,25 +21,29 @@ interface Group {
 let counter = 0;
 const uid = () => `n${counter++}`;
 
-const START_REVENUS: Item[] = [{ id: uid(), name: 'Salaire', amount: 2500 }];
-const START_INVEST: Item[] = [
-  { id: uid(), name: 'Actions', amount: 200 },
-  { id: uid(), name: 'Assurance vie', amount: 200 },
-];
-const START_DEPENSES: Group[] = [
-  { id: uid(), name: 'Logement', items: [
-    { id: uid(), name: 'Loyer', amount: 500 },
-    { id: uid(), name: 'Charges', amount: 120 },
-  ] },
-  { id: uid(), name: 'Vie quotidienne', items: [
-    { id: uid(), name: 'Courses', amount: 300 },
-    { id: uid(), name: 'Restaurants', amount: 100 },
-  ] },
-  { id: uid(), name: 'Abonnements', items: [
-    { id: uid(), name: 'Internet / Téléphone', amount: 50 },
-    { id: uid(), name: 'Sport', amount: 20 },
-  ] },
-];
+// Default demo data, built from the active locale so the seed labels are localized.
+function buildSeeds(t: (k: string) => string) {
+  const revenus: Item[] = [{ id: uid(), name: t('budget.seed.salary'), amount: 2500 }];
+  const invest: Item[] = [
+    { id: uid(), name: t('budget.seed.actions'), amount: 200 },
+    { id: uid(), name: t('budget.seed.assuranceVie'), amount: 200 },
+  ];
+  const depenses: Group[] = [
+    { id: uid(), name: t('budget.seed.logement'), items: [
+      { id: uid(), name: t('budget.seed.loyer'), amount: 500 },
+      { id: uid(), name: t('budget.seed.charges'), amount: 120 },
+    ] },
+    { id: uid(), name: t('budget.seed.vieQuotidienne'), items: [
+      { id: uid(), name: t('budget.seed.courses'), amount: 300 },
+      { id: uid(), name: t('budget.seed.restaurants'), amount: 100 },
+    ] },
+    { id: uid(), name: t('budget.seed.abonnements'), items: [
+      { id: uid(), name: t('budget.seed.internet'), amount: 50 },
+      { id: uid(), name: t('budget.seed.sport'), amount: 20 },
+    ] },
+  ];
+  return { revenus, invest, depenses };
+}
 
 type Tab = 'revenus' | 'investissements' | 'depenses';
 const COL_REVENU = 'var(--c-cash)';
@@ -47,10 +52,14 @@ const COL_INVEST = 'var(--c-crypto)';
 const COL_RESTE = 'var(--brand)';
 
 export function BudgetSankey() {
+  const { t } = useTranslation('tools');
+  const seedsRef = useRef<{ revenus: Item[]; invest: Item[]; depenses: Group[] } | null>(null);
+  if (!seedsRef.current) seedsRef.current = buildSeeds(t);
+  const seeds = seedsRef.current;
   const [tab, setTab] = useState<Tab>('revenus');
-  const [revenus, setRevenus] = usePersistentState<Item[]>('badlen:outils:budget:revenus', START_REVENUS);
-  const [invest, setInvest] = usePersistentState<Item[]>('badlen:outils:budget:invest', START_INVEST);
-  const [depenses, setDepenses] = usePersistentState<Group[]>('badlen:outils:budget:depenses', START_DEPENSES);
+  const [revenus, setRevenus] = usePersistentState<Item[]>('badlen:outils:budget:revenus', seeds.revenus);
+  const [invest, setInvest] = usePersistentState<Item[]>('badlen:outils:budget:invest', seeds.invest);
+  const [depenses, setDepenses] = usePersistentState<Group[]>('badlen:outils:budget:depenses', seeds.depenses);
   const chartRef = useRef<HTMLDivElement>(null);
 
   const revenusTotal = revenus.reduce((s, r) => s + r.amount, 0);
@@ -69,12 +78,12 @@ export function BudgetSankey() {
     // relaxation with iterations=0), so add each parent immediately followed by
     // its children to keep groups contiguous (leftover, expenses, investments).
     const revIdx = revenus.map((r) => add(r.name, COL_REVENU));
-    const budgetIdx = add('Budget', COL_BUDGET);
+    const budgetIdx = add(t('budget.node.budget'), COL_BUDGET);
     revenus.forEach((r, i) => {
       if (r.amount > 0) links.push({ source: revIdx[i]!, target: budgetIdx, value: r.amount });
     });
 
-    if (reste > 0) links.push({ source: budgetIdx, target: add('Reste disponible', COL_RESTE), value: reste });
+    if (reste > 0) links.push({ source: budgetIdx, target: add(t('budget.node.reste'), COL_RESTE), value: reste });
 
     depenses.forEach((g, gi) => {
       const total = g.items.reduce((t, i) => t + i.amount, 0);
@@ -88,7 +97,7 @@ export function BudgetSankey() {
     });
 
     if (investTotal > 0) {
-      const bucketIdx = add('Investissements mensuels', COL_INVEST);
+      const bucketIdx = add(t('budget.node.invest'), COL_INVEST);
       links.push({ source: budgetIdx, target: bucketIdx, value: investTotal });
       invest.forEach((it) => {
         if (it.amount > 0) links.push({ source: bucketIdx, target: add(it.name, COL_INVEST), value: it.amount });
@@ -96,7 +105,7 @@ export function BudgetSankey() {
     }
 
     return { nodes, links };
-  }, [revenus, invest, depenses, investTotal, reste]);
+  }, [revenus, invest, depenses, investTotal, reste, t]);
 
   const canRender = sankey.links.length > 0;
 
@@ -104,9 +113,9 @@ export function BudgetSankey() {
     <Card className="animate-rise">
       <div className="mb-5 flex justify-center">
         <div className="flex gap-1 rounded-full border border-line bg-surface p-1">
-          {(['revenus', 'investissements', 'depenses'] as Tab[]).map((t) => (
-            <Chip key={t} active={t === tab} onClick={() => setTab(t)} className="capitalize">
-              {t === 'depenses' ? 'Dépenses' : t.charAt(0).toUpperCase() + t.slice(1)}
+          {(['revenus', 'investissements', 'depenses'] as Tab[]).map((tk) => (
+            <Chip key={tk} active={tk === tab} onClick={() => setTab(tk)} className="capitalize">
+              {t(`budget.tab.${tk}`)}
             </Chip>
           ))}
         </div>
@@ -114,21 +123,28 @@ export function BudgetSankey() {
 
       <div className="mx-auto mb-5 max-w-xl">
         {tab === 'revenus' && (
-          <FlatEditor items={revenus} setItems={setRevenus} addLabel="Ajouter une source de revenu" />
+          <FlatEditor items={revenus} setItems={setRevenus} addLabel={t('budget.add.revenu')} />
         )}
         {tab === 'investissements' && (
-          <FlatEditor items={invest} setItems={setInvest} addLabel="Ajouter un investissement" />
+          <FlatEditor items={invest} setItems={setInvest} addLabel={t('budget.add.investissement')} />
         )}
         {tab === 'depenses' && <GroupEditor groups={depenses} setGroups={setDepenses} />}
       </div>
 
       <p className="mx-auto max-w-2xl border-y border-line py-4 text-center text-sm leading-relaxed text-ink-soft">
-        Votre taux d'épargne est de <b className="text-ink">{savingsRate} %</b> (taux d'épargne possible :{' '}
-        <b className="text-ink">{savingsPossible} %</b>). Vous avez un revenu total de{' '}
-        <b className="text-ink">{formatEur(revenusTotal)}</b>, des dépenses de{' '}
-        <b className="text-ink">{formatEur(depensesTotal)}</b> et investissez{' '}
-        <b className="text-ink">{formatEur(investTotal)}</b> tous les mois, il vous reste{' '}
-        <b className="text-ink">{formatEur(Math.max(0, reste))}</b> disponible.
+        <Trans
+          t={t}
+          i18nKey="budget.summary"
+          values={{
+            rate: savingsRate,
+            possible: savingsPossible,
+            income: formatEur(revenusTotal),
+            expenses: formatEur(depensesTotal),
+            invest: formatEur(investTotal),
+            left: formatEur(Math.max(0, reste)),
+          }}
+          components={{ b: <b className="text-ink" /> }}
+        />
       </p>
 
       <div ref={chartRef} className="mt-5 h-96 bg-surface">
@@ -148,9 +164,7 @@ export function BudgetSankey() {
             </Sankey>
           </ResponsiveContainer>
         ) : (
-          <p className="grid h-full place-items-center text-sm text-ink-faint">
-            Ajoutez des montants pour visualiser votre budget.
-          </p>
+          <p className="grid h-full place-items-center text-sm text-ink-faint">{t('budget.empty')}</p>
         )}
       </div>
 
@@ -159,7 +173,7 @@ export function BudgetSankey() {
           onClick={() => exportChart(chartRef.current)}
           className="inline-flex items-center gap-2 rounded-full border border-line-strong px-4 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"
         >
-          <IconDownload width={16} height={16} /> Exporter le graphique
+          <IconDownload width={16} height={16} /> {t('budget.export')}
         </button>
       </div>
     </Card>
@@ -169,23 +183,24 @@ export function BudgetSankey() {
 /* ---- editors ---- */
 
 function Row({ item, onChange, onDelete }: { item: Item; onChange: (i: Item) => void; onDelete: () => void }) {
+  const { t } = useTranslation('tools');
   return (
     <div className="flex items-center gap-2 border-b border-line py-2 last:border-0">
       <input
         value={item.name}
-        aria-label="Nom du poste"
+        aria-label={t('budget.aria.itemName')}
         onChange={(e) => onChange({ ...item, name: e.target.value })}
         className="flex-1 bg-transparent text-sm text-ink focus:outline-none"
       />
       <input
         type="number"
         value={item.amount}
-        aria-label={`Montant · ${item.name}`}
+        aria-label={t('budget.aria.amount', { name: item.name })}
         onChange={(e) => onChange({ ...item, amount: Math.max(0, Number(e.target.value)) })}
         className="no-spinner tnum w-24 bg-transparent text-right text-sm text-ink focus:outline-none"
       />
       <span className="text-sm text-ink-faint">€</span>
-      <button onClick={onDelete} aria-label="Supprimer" className="text-ink-faint hover:text-negative">
+      <button onClick={onDelete} aria-label={t('budget.aria.delete')} className="text-ink-faint hover:text-negative">
         <IconTrash width={15} height={15} />
       </button>
     </div>
@@ -201,6 +216,7 @@ function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
 }
 
 function FlatEditor({ items, setItems, addLabel }: { items: Item[]; setItems: (i: Item[]) => void; addLabel: string }) {
+  const { t } = useTranslation('tools');
   return (
     <Card className="!p-4">
       {items.map((it) => (
@@ -211,12 +227,13 @@ function FlatEditor({ items, setItems, addLabel }: { items: Item[]; setItems: (i
           onDelete={() => setItems(items.filter((x) => x.id !== it.id))}
         />
       ))}
-      <AddButton label={addLabel} onClick={() => setItems([...items, { id: uid(), name: 'Nouveau', amount: 0 }])} />
+      <AddButton label={addLabel} onClick={() => setItems([...items, { id: uid(), name: t('budget.newItem'), amount: 0 }])} />
     </Card>
   );
 }
 
 function GroupEditor({ groups, setGroups }: { groups: Group[]; setGroups: (g: Group[]) => void }) {
+  const { t } = useTranslation('tools');
   const patch = (id: string, fn: (g: Group) => Group) => setGroups(groups.map((g) => (g.id === id ? fn(g) : g)));
   return (
     <div className="flex flex-col gap-4">
@@ -224,7 +241,7 @@ function GroupEditor({ groups, setGroups }: { groups: Group[]; setGroups: (g: Gr
         <Card key={g.id} className="!p-4">
           <input
             value={g.name}
-            aria-label="Nom du groupe"
+            aria-label={t('budget.aria.groupName')}
             onChange={(e) => patch(g.id, (x) => ({ ...x, name: e.target.value }))}
             className="mb-2 w-full bg-transparent font-display text-lg tracking-tight text-ink focus:outline-none"
           />
@@ -237,14 +254,14 @@ function GroupEditor({ groups, setGroups }: { groups: Group[]; setGroups: (g: Gr
             />
           ))}
           <AddButton
-            label="Ajouter une dépense"
-            onClick={() => patch(g.id, (x) => ({ ...x, items: [...x.items, { id: uid(), name: 'Nouveau', amount: 0 }] }))}
+            label={t('budget.add.depense')}
+            onClick={() => patch(g.id, (x) => ({ ...x, items: [...x.items, { id: uid(), name: t('budget.newItem'), amount: 0 }] }))}
           />
         </Card>
       ))}
       <AddButton
-        label="Ajouter une catégorie"
-        onClick={() => setGroups([...groups, { id: uid(), name: 'Nouvelle catégorie', items: [] }])}
+        label={t('budget.add.categorie')}
+        onClick={() => setGroups([...groups, { id: uid(), name: t('budget.newCategory'), items: [] }])}
       />
     </div>
   );

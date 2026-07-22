@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
 import { Card } from '../components/ui';
 
@@ -47,6 +48,7 @@ function formatMonth(ym: string): string {
 }
 
 export function Projections() {
+  const { t } = useTranslation('analytics');
   const [rate, setRate] = useState(5);
   const [seeded, setSeeded] = useState(false);
 
@@ -69,17 +71,15 @@ export function Projections() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="font-display text-3xl tracking-tight">Projections</h2>
-        <p className="mt-1 text-sm text-ink-soft">
-          Vos jalons de patrimoine, atteints et projetés à un rythme de croissance annuel.
-        </p>
+        <h2 className="font-display text-3xl tracking-tight">{t('projections.title')}</h2>
+        <p className="mt-1 text-sm text-ink-soft">{t('projections.subtitle')}</p>
       </div>
 
       <Card className="animate-rise">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="font-display text-lg tracking-tight">Jalons</h3>
+          <h3 className="font-display text-lg tracking-tight">{t('projections.milestones')}</h3>
           <label className="flex items-center gap-2 text-sm text-ink-soft">
-            Croissance
+            {t('projections.growth')}
             <input
               type="number"
               value={rate}
@@ -89,24 +89,24 @@ export function Projections() {
               onChange={(e) => setRate(Number(e.target.value))}
               className="w-20 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-2.5 py-1.5 text-right text-sm tnum text-ink focus:border-brand focus:outline-none"
             />
-            <span>%/an</span>
+            <span>{t('projections.perYear')}</span>
           </label>
         </div>
 
         {isLoading && !data ? (
-          <p className="py-8 text-sm text-ink-faint">Chargement…</p>
+          <p className="py-8 text-sm text-ink-faint">{t('projections.loading')}</p>
         ) : milestones.length === 0 ? (
-          <p className="max-w-prose py-8 text-ink-soft">
-            Pas encore de projection. Les jalons apparaissent une fois l'historique constitué.
-          </p>
+          <p className="max-w-prose py-8 text-ink-soft">{t('projections.empty')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[24rem] text-sm">
               <thead>
                 <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
-                  <th className="py-2.5 pl-2 text-left font-medium">Jalon</th>
+                  <th className="py-2.5 pl-2 text-left font-medium">{t('projections.milestone')}</th>
                   <th className="py-2.5 pr-2 text-right font-medium tnum">
-                    {String(data?.rate ?? rate).replace('.', ',')} %/an
+                    {t('projections.ratePerYear', {
+                      rate: String(data?.rate ?? rate).replace('.', ','),
+                    })}
                   </th>
                 </tr>
               </thead>
@@ -149,10 +149,7 @@ export function Projections() {
           </div>
         )}
 
-        <p className="mt-3 text-xs text-ink-faint">
-          Les jalons non atteints sont projetés en supposant une croissance annuelle constante,
-          sans nouvel apport.
-        </p>
+        <p className="mt-3 text-xs text-ink-faint">{t('projections.note')}</p>
       </Card>
     </div>
   );

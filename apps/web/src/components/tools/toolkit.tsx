@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { IconCaretUp } from '../icons';
 import { Card } from '../ui';
 
@@ -22,6 +23,7 @@ export function NumberField({
   unit?: string;
   decimals?: number;
 }) {
+  const { t } = useTranslation('tools');
   const clamp = (v: number) => {
     if (Number.isNaN(v)) return min;
     let n = v;
@@ -46,7 +48,7 @@ export function NumberField({
         <div className="flex shrink-0 flex-col">
           <button
             type="button"
-            aria-label="Augmenter"
+            aria-label={t('common.increment')}
             onClick={() => onChange(clamp(value + step))}
             className="text-ink-faint hover:text-ink"
           >
@@ -54,7 +56,7 @@ export function NumberField({
           </button>
           <button
             type="button"
-            aria-label="Diminuer"
+            aria-label={t('common.decrement')}
             onClick={() => onChange(clamp(value - step))}
             className="text-ink-faint hover:text-ink"
           >

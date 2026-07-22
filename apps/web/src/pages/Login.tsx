@@ -1,10 +1,12 @@
 import { useState, useEffect, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthProvider';
 import { ApiError, api } from '../lib/api';
 import { Button, TextField } from '../components/ui';
 
 export function Login() {
+  const { t } = useTranslation('auth');
   const { login, register } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -64,13 +66,13 @@ export function Login() {
       );
       if (result.totpRequired) {
         // Move to the code step. If we were already on it, the code was wrong.
-        setError(pending ? 'Code invalide, réessayez.' : null);
+        setError(pending ? t('error.invalidCode') : null);
         setPending({ identifier, password });
         return;
       }
       navigate('/', { replace: true });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Une erreur est survenue');
+      setError(err instanceof ApiError ? err.message : t('error.generic'));
     } finally {
       setBusy(false);
     }
@@ -86,16 +88,12 @@ export function Login() {
         </div>
         <div className="max-w-md">
           <h1 className="font-display text-5xl leading-[1.05] tracking-tight">
-            Votre patrimoine, <span className="text-brand">clair</span> et à jour.
+            {t('brand.headlinePre')} <span className="text-brand">{t('brand.headlineAccent')}</span>{' '}
+            {t('brand.headlinePost')}
           </h1>
-          <p className="mt-5 text-ink-soft">
-            Comptes, livrets, ETF, crypto. Réunis dans un tableau de bord sobre, chiffré, que vous
-            hébergez vous-même.
-          </p>
+          <p className="mt-5 text-ink-soft">{t('brand.subtitle')}</p>
         </div>
-        <p className="text-xs text-ink-faint">
-          Auto-hébergé · Open source · Vos données restent chez vous
-        </p>
+        <p className="text-xs text-ink-faint">{t('brand.footer')}</p>
       </div>
 
       {/* Form panel */}
@@ -103,19 +101,19 @@ export function Login() {
         <div className="w-full max-w-sm animate-rise">
           <h2 className="font-display text-2xl tracking-tight">
             {pending
-              ? 'Vérification en deux étapes'
+              ? t('title.twoFactor')
               : mode === 'login'
-                ? 'Connexion'
-                : 'Créer un compte'}
+                ? t('title.login')
+                : t('title.register')}
           </h2>
           <p className="mb-8 mt-1 text-sm text-ink-soft">
             {pending
               ? useRecovery
-                ? 'Saisissez un de vos codes de récupération à usage unique.'
-                : 'Saisissez le code à 6 chiffres de votre application d’authentification.'
+                ? t('subtitle.recovery')
+                : t('subtitle.totp')
               : mode === 'login'
-                ? 'Accédez à votre patrimoine.'
-                : 'Un compte pour vous, vos données isolées.'}
+                ? t('subtitle.login')
+                : t('subtitle.register')}
           </p>
 
           <form onSubmit={onSubmit} className="flex flex-col gap-4">
@@ -123,7 +121,7 @@ export function Login() {
               <TextField
                 id="code"
                 name="code"
-                label="Code d'authentification"
+                label={t('field.code')}
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 pattern="\d{6}"
@@ -138,7 +136,7 @@ export function Login() {
               <TextField
                 id="recovery-code"
                 name="recoveryCode"
-                label="Code de récupération"
+                label={t('field.recoveryCode')}
                 autoComplete="one-time-code"
                 spellCheck={false}
                 required
@@ -154,18 +152,18 @@ export function Login() {
                   id="email"
                   name="email"
                   type="email"
-                  label="Email"
+                  label={t('field.email')}
                   required
                   autoComplete="email"
                 />
-                <TextField id="username" name="username" label="Nom d'utilisateur" required />
+                <TextField id="username" name="username" label={t('field.username')} required />
               </>
             )}
             {!pending && mode === 'login' && (
               <TextField
                 id="identifier"
                 name="identifier"
-                label="Email ou nom d'utilisateur"
+                label={t('field.identifier')}
                 required
                 autoComplete="username"
               />
@@ -175,7 +173,7 @@ export function Login() {
                 id="password"
                 name="password"
                 type="password"
-                label="Mot de passe"
+                label={t('field.password')}
                 required
                 minLength={10}
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
@@ -190,7 +188,7 @@ export function Login() {
                   defaultChecked
                   className="h-4 w-4 accent-[var(--brand)]"
                 />
-                Se souvenir de moi
+                {t('rememberMe')}
               </label>
             )}
 
@@ -200,10 +198,10 @@ export function Login() {
               {busy
                 ? '…'
                 : pending
-                  ? 'Vérifier'
+                  ? t('button.verify')
                   : mode === 'login'
-                    ? 'Se connecter'
-                    : 'Créer le compte'}
+                    ? t('button.login')
+                    : t('button.createAccount')}
             </Button>
           </form>
 
@@ -218,9 +216,7 @@ export function Login() {
                 className="text-left text-sm text-ink-soft hover:text-ink"
               >
                 <span className="text-brand">
-                  {useRecovery
-                    ? 'Utiliser un code d’authentification'
-                    : 'Utiliser un code de récupération'}
+                  {useRecovery ? t('link.useTotp') : t('link.useRecovery')}
                 </span>
               </button>
               <button
@@ -228,7 +224,7 @@ export function Login() {
                 onClick={resetToStart}
                 className="text-left text-sm text-ink-soft hover:text-ink"
               >
-                <span className="text-brand">Revenir à la connexion</span>
+                <span className="text-brand">{t('link.backToLogin')}</span>
               </button>
             </div>
           ) : (
@@ -242,11 +238,13 @@ export function Login() {
               >
                 {mode === 'login' ? (
                   <>
-                    Pas encore de compte ? <span className="text-brand">Créer un compte</span>
+                    {t('switch.toRegisterPrompt')}{' '}
+                    <span className="text-brand">{t('switch.toRegisterAction')}</span>
                   </>
                 ) : (
                   <>
-                    Déjà inscrit ? <span className="text-brand">Se connecter</span>
+                    {t('switch.toLoginPrompt')}{' '}
+                    <span className="text-brand">{t('switch.toLoginAction')}</span>
                   </>
                 )}
               </button>

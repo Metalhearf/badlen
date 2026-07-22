@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import {
   Area,
@@ -63,6 +64,7 @@ function useMonthTick() {
 const oneDecimal = (n: number) => n.toFixed(1).replace('.', ',');
 
 export function Evolution() {
+  const { t } = useTranslation('analytics');
   const { data, isLoading } = useQuery({
     queryKey: ['analytics', 'evolution'],
     queryFn: () => api.get<AnalyticsResponse>('/analytics'),
@@ -75,24 +77,20 @@ export function Evolution() {
 
   const formatTick = useMonthTick();
 
-  if (isLoading || !data) return <p className="text-sm text-ink-faint">Chargement…</p>;
+  if (isLoading || !data) return <p className="text-sm text-ink-faint">{t('loading')}</p>;
 
   const hasData = data.series.length > 0;
 
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="font-display text-3xl tracking-tight">Évolution</h2>
-        <p className="mt-1 text-sm text-ink-soft">
-          Historique du portefeuille, dérive d'allocation et drawdown mois par mois.
-        </p>
+        <h2 className="font-display text-3xl tracking-tight">{t('evolution.title')}</h2>
+        <p className="mt-1 text-sm text-ink-soft">{t('evolution.subtitle')}</p>
       </div>
 
       {!hasData ? (
         <Card className="animate-rise">
-          <p className="max-w-prose py-8 text-ink-soft">
-            Pas encore d'historique. Les points apparaissent au fil des snapshots mensuels.
-          </p>
+          <p className="max-w-prose py-8 text-ink-soft">{t('evolution.empty')}</p>
         </Card>
       ) : (
         <>
@@ -110,7 +108,7 @@ export function Evolution() {
             </>
           ) : (
             <Card className="animate-rise">
-              <p className="py-6 text-sm text-ink-faint">Chargement des performances…</p>
+              <p className="py-6 text-sm text-ink-faint">{t('evolution.loadingPerf')}</p>
             </Card>
           )}
         </>
@@ -127,9 +125,10 @@ function PortfolioCard({
   series: SeriesPoint[];
   formatTick: (v: string) => string;
 }) {
+  const { t } = useTranslation('analytics');
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">Évolution du portefeuille</h3>
+      <h3 className="mb-4 font-display text-lg tracking-tight">{t('evolution.portfolio.title')}</h3>
       <div className="h-72">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
@@ -191,9 +190,9 @@ function PortfolioCard({
         </ResponsiveContainer>
       </div>
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
-        <LegendItem color="var(--ink-faint)" label="Valeur totale" />
-        <LegendItem color="var(--brand)" label="Titres" />
-        <LegendItem color="var(--c-other)" label="Liquidités" />
+        <LegendItem color="var(--ink-faint)" label={t('evolution.portfolio.total')} />
+        <LegendItem color="var(--brand)" label={t('evolution.portfolio.securities')} />
+        <LegendItem color="var(--c-other)" label={t('evolution.portfolio.cash')} />
       </ul>
     </Card>
   );
@@ -208,13 +207,14 @@ function PortfolioTooltip({
   payload?: Array<{ payload: SeriesPoint }>;
   label?: string;
 }) {
+  const { t } = useTranslation('analytics');
   if (!active || !payload?.length) return null;
   const p = payload[0]!.payload;
   return (
     <TooltipShell title={formatDate(String(label))}>
-      <Row color="var(--ink-faint)" label="Valeur totale" value={formatEur(p.total)} />
-      <Row color="var(--brand)" label="Titres" value={formatEur(p.titres)} />
-      <Row color="var(--c-other)" label="Liquidités" value={formatEur(p.liquidites)} />
+      <Row color="var(--ink-faint)" label={t('evolution.portfolio.total')} value={formatEur(p.total)} />
+      <Row color="var(--brand)" label={t('evolution.portfolio.securities')} value={formatEur(p.titres)} />
+      <Row color="var(--c-other)" label={t('evolution.portfolio.cash')} value={formatEur(p.liquidites)} />
     </TooltipShell>
   );
 }
@@ -229,6 +229,7 @@ function DriftCard({
   categories: { key: string; label: string }[];
   formatTick: (v: string) => string;
 }) {
+  const { t } = useTranslation('analytics');
   const rows = useMemo(
     () =>
       drift.map((d) => ({
@@ -241,7 +242,7 @@ function DriftCard({
 
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">Dérive d'allocation</h3>
+      <h3 className="mb-4 font-display text-lg tracking-tight">{t('evolution.drift.title')}</h3>
       <div className="h-72">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
@@ -325,13 +326,14 @@ function BenchmarkCard({
   benchmark: PerformanceBenchmark;
   formatTick: (v: string) => string;
 }) {
+  const { t } = useTranslation('analytics');
   return (
     <Card className="animate-rise">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-display text-lg tracking-tight">Performance vs indice mondial</h3>
+        <h3 className="font-display text-lg tracking-tight">{t('evolution.benchmark.title')}</h3>
         <div className="flex items-center gap-4 text-sm">
           <span className="text-ink-soft">
-            Vous{' '}
+            {t('evolution.benchmark.you')}{' '}
             <span className={clsx('tnum font-medium', signClass(benchmark.portfolioReturnPct))}>
               {perfPctSigned(benchmark.portfolioReturnPct)}
             </span>
@@ -385,12 +387,11 @@ function BenchmarkCard({
         </ResponsiveContainer>
       </div>
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
-        <LegendItem color="var(--brand)" label="Votre portefeuille" />
+        <LegendItem color="var(--brand)" label={t('evolution.benchmark.yourPortfolio')} />
         <LegendItem color="var(--ink-faint)" label={benchmark.label} />
       </ul>
       <p className="mt-3 text-xs text-ink-faint">
-        Base 100 au premier mois investi. Portefeuille investi (base TWR, hors apports) comparé à
-        l'indice {benchmark.label} ({BENCHMARK_PROXY}).
+        {t('evolution.benchmark.note', { label: benchmark.label, proxy: BENCHMARK_PROXY })}
       </p>
     </Card>
   );
@@ -407,12 +408,17 @@ function BenchmarkTooltip({
   label?: string;
   indexLabel?: string;
 }) {
+  const { t } = useTranslation('analytics');
   if (!active || !payload?.length) return null;
   const p = payload[0]!.payload;
   return (
     <TooltipShell title={formatDate(String(label))}>
-      <Row color="var(--brand)" label="Votre portefeuille" value={oneDecimal(p.portfolio)} />
-      <Row color="var(--ink-faint)" label={indexLabel ?? 'Indice'} value={oneDecimal(p.index)} />
+      <Row color="var(--brand)" label={t('evolution.benchmark.yourPortfolio')} value={oneDecimal(p.portfolio)} />
+      <Row
+        color="var(--ink-faint)"
+        label={indexLabel ?? t('evolution.benchmark.index')}
+        value={oneDecimal(p.index)}
+      />
     </TooltipShell>
   );
 }
@@ -428,19 +434,20 @@ function DrawdownCard({
   drawdown: { current: number; max: number; series: DrawdownPoint[] };
   formatTick: (v: string) => string;
 }) {
+  const { t } = useTranslation('analytics');
   return (
     <Card className="animate-rise">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-display text-lg tracking-tight">Drawdown (sous le plus-haut)</h3>
+        <h3 className="font-display text-lg tracking-tight">{t('evolution.drawdown.title')}</h3>
         <div className="flex items-center gap-4 text-sm">
           <span className="text-ink-soft">
-            Actuel{' '}
+            {t('evolution.drawdown.current')}{' '}
             <span className="tnum font-medium text-negative">
               {oneDecimal(drawdown.current)}&nbsp;%
             </span>
           </span>
           <span className="text-ink-soft">
-            Max{' '}
+            {t('evolution.drawdown.max')}{' '}
             <span className="tnum font-medium text-negative">
               {oneDecimal(drawdown.max)}&nbsp;%
             </span>
@@ -485,10 +492,7 @@ function DrawdownCard({
           </AreaChart>
         </ResponsiveContainer>
       </div>
-      <p className="mt-3 text-xs text-ink-faint">
-        Drawdown de performance du portefeuille investi, hors apports (recul depuis le plus-haut de
-        performance, pas du patrimoine net).
-      </p>
+      <p className="mt-3 text-xs text-ink-faint">{t('evolution.drawdown.note')}</p>
     </Card>
   );
 }
@@ -502,17 +506,19 @@ function DrawdownTooltip({
   payload?: Array<{ payload: DrawdownPoint }>;
   label?: string;
 }) {
+  const { t } = useTranslation('analytics');
   if (!active || !payload?.length) return null;
   const p = payload[0]!.payload;
   return (
     <TooltipShell title={formatDate(String(label))}>
-      <Row color="var(--negative)" label="Drawdown" value={`${oneDecimal(p.dd)} %`} />
+      <Row color="var(--negative)" label={t('evolution.drawdown.label')} value={`${oneDecimal(p.dd)} %`} />
     </TooltipShell>
   );
 }
 
 /* 4. Contributions vs gains per year: stacked bars. */
 function ContributionsVsGainsCard({ annual }: { annual: PerformanceAnnual[] }) {
+  const { t } = useTranslation('analytics');
   const rows = annual.map((a) => ({
     year: a.year,
     apports: a.apports,
@@ -520,7 +526,7 @@ function ContributionsVsGainsCard({ annual }: { annual: PerformanceAnnual[] }) {
   }));
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">Apports vs gains par année</h3>
+      <h3 className="mb-4 font-display text-lg tracking-tight">{t('evolution.contrib.title')}</h3>
       <div className="h-72">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
@@ -549,8 +555,8 @@ function ContributionsVsGainsCard({ annual }: { annual: PerformanceAnnual[] }) {
         </ResponsiveContainer>
       </div>
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
-        <LegendItem color="var(--c-other)" label="Apports nets" />
-        <LegendItem color="var(--brand)" label="Gains" />
+        <LegendItem color="var(--c-other)" label={t('evolution.contrib.netContributions')} />
+        <LegendItem color="var(--brand)" label={t('evolution.contrib.gains')} />
       </ul>
     </Card>
   );
@@ -565,35 +571,20 @@ function ContribGainTooltip({
   payload?: Array<{ payload: { apports: number; gainEur: number } }>;
   label?: string | number;
 }) {
+  const { t } = useTranslation('analytics');
   if (!active || !payload?.length) return null;
   const p = payload[0]!.payload;
   return (
     <TooltipShell title={String(label)}>
-      <Row color="var(--c-other)" label="Apports nets" value={formatEur(p.apports)} />
+      <Row color="var(--c-other)" label={t('evolution.contrib.netContributions')} value={formatEur(p.apports)} />
       <Row
         color={p.gainEur >= 0 ? 'var(--positive)' : 'var(--negative)'}
-        label="Gains"
+        label={t('evolution.contrib.gains')}
         value={formatEur(p.gainEur)}
       />
     </TooltipShell>
   );
 }
-
-/* 5. Monthly performance: heatmap table (years x months). */
-const MONTHS = [
-  'JANV',
-  'FÉVR',
-  'MARS',
-  'AVR',
-  'MAI',
-  'JUIN',
-  'JUIL',
-  'AOÛT',
-  'SEPT',
-  'OCT',
-  'NOV',
-  'DÉC',
-];
 
 // Cell background tint: green for a positive return, terracotta for a
 // negative one; opacity (0 -> ~0.5) is proportional to |value| capped at 8%.
@@ -604,21 +595,28 @@ function monthTint(v: number | null): React.CSSProperties {
   return { backgroundColor: `color-mix(in srgb, ${color} ${intensity}%, transparent)` };
 }
 
+/* 5. Monthly performance: heatmap table (years x months). */
 function MonthlyHeatmapCard({ monthly }: { monthly: PerformanceMonthly[] }) {
+  const { t } = useTranslation('analytics');
+  const months = t('evolution.monthly.months', { returnObjects: true }) as string[];
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">Performances mensuelles</h3>
+      <h3 className="mb-4 font-display text-lg tracking-tight">{t('evolution.monthly.title')}</h3>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[46rem] border-separate border-spacing-1 text-center text-xs tnum">
           <thead>
             <tr className="text-ink-faint">
-              <th className="px-2 py-1 text-left font-medium uppercase tracking-wider">Année</th>
-              {MONTHS.map((m) => (
+              <th className="px-2 py-1 text-left font-medium uppercase tracking-wider">
+                {t('evolution.monthly.year')}
+              </th>
+              {months.map((m) => (
                 <th key={m} className="px-1 py-1 font-medium">
                   {m}
                 </th>
               ))}
-              <th className="px-2 py-1 font-medium uppercase tracking-wider">Année</th>
+              <th className="px-2 py-1 font-medium uppercase tracking-wider">
+                {t('evolution.monthly.year')}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -645,30 +643,33 @@ function MonthlyHeatmapCard({ monthly }: { monthly: PerformanceMonthly[] }) {
           </tbody>
         </table>
       </div>
-      <p className="mt-4 text-xs text-ink-faint">Rendement mensuel hors apports (base TWR).</p>
+      <p className="mt-4 text-xs text-ink-faint">{t('evolution.monthly.note')}</p>
     </Card>
   );
 }
 
 /* 6. Annual summary: invested portfolio table. */
 function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: string }) {
+  const { t } = useTranslation('analytics');
   const currentYear = new Date().getFullYear();
   return (
     <Card className="animate-rise overflow-hidden !p-0">
       <div className="border-b border-line px-5 py-4">
-        <h3 className="font-display text-lg tracking-tight">Bilan annuel</h3>
+        <h3 className="font-display text-lg tracking-tight">{t('evolution.annual.title')}</h3>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[42rem] text-sm">
           <thead>
             <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
-              <th className="py-3 pl-5 text-left font-medium">Année</th>
-              <th className="py-3 text-right font-medium">Début</th>
-              <th className="py-3 text-right font-medium">Fin</th>
-              <th className="py-3 text-right font-medium">Perf.</th>
-              <th className="py-3 text-right font-medium">Gain</th>
-              <th className="py-3 text-right font-medium">Apports nets</th>
-              <th className="py-3 pr-5 text-right font-medium">Frais</th>
+              <th className="py-3 pl-5 text-left font-medium">{t('evolution.annual.col.year')}</th>
+              <th className="py-3 text-right font-medium">{t('evolution.annual.col.start')}</th>
+              <th className="py-3 text-right font-medium">{t('evolution.annual.col.end')}</th>
+              <th className="py-3 text-right font-medium">{t('evolution.annual.col.perf')}</th>
+              <th className="py-3 text-right font-medium">{t('evolution.annual.col.gain')}</th>
+              <th className="py-3 text-right font-medium">
+                {t('evolution.annual.col.netContributions')}
+              </th>
+              <th className="py-3 pr-5 text-right font-medium">{t('evolution.annual.col.fees')}</th>
             </tr>
           </thead>
           <tbody>
@@ -694,10 +695,7 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
         </table>
       </div>
       <div className="border-t border-line px-5 py-3 text-xs text-ink-faint">
-        <p>
-          * année partielle. Perf. = gain organique (hors apports) rapporté à la valeur de début;
-          portefeuille investi.
-        </p>
+        <p>{t('evolution.annual.note')}</p>
         {note && <p className="mt-1">{note}</p>}
       </div>
     </Card>

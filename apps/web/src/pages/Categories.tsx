@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 import { api, ApiError } from '../lib/api';
@@ -61,6 +62,7 @@ function groupCategories(categories: Category[]) {
 }
 
 export function Categories() {
+  const { t } = useTranslation('pages');
   const qc = useQueryClient();
 
   const { data: summary, isLoading: summaryLoading } = useQuery({
@@ -83,14 +85,15 @@ export function Categories() {
     onSuccess: (res) => {
       setToast(
         res.categorized > 0
-          ? `${res.categorized.toLocaleString('fr-FR')} opérations recatégorisées`
-          : 'Aucune opération à recatégoriser',
+          ? t('categories.toast.recategorized', { n: res.categorized })
+          : t('categories.toast.recategorizeNone'),
       );
       void qc.invalidateQueries({ queryKey: ['transactions'] });
       void qc.invalidateQueries({ queryKey: ['categories'] });
       void qc.invalidateQueries({ queryKey: ['categories', 'summary'] });
     },
-    onError: (e) => setToast(e instanceof ApiError ? e.message : 'Échec de la recatégorisation'),
+    onError: (e) =>
+      setToast(e instanceof ApiError ? e.message : t('categories.toast.recategorizeFailed')),
   });
 
   const total = useMemo(
@@ -114,11 +117,8 @@ export function Categories() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="font-display text-3xl tracking-tight">Catégories</h2>
-        <p className="mt-1 text-sm text-ink-soft">
-          Répartition de vos dépenses, organisation en sous-catégories et règles de tri
-          personnelles.
-        </p>
+        <h2 className="font-display text-3xl tracking-tight">{t('categories.title')}</h2>
+        <p className="mt-1 text-sm text-ink-soft">{t('categories.subtitle')}</p>
       </div>
 
       {toast && (
@@ -127,7 +127,7 @@ export function Categories() {
           <button
             onClick={() => setToast(null)}
             className="text-ink-faint hover:text-ink"
-            aria-label="Fermer"
+            aria-label={t('categories.close')}
           >
             ×
           </button>
@@ -137,19 +137,16 @@ export function Categories() {
       {/* Dépenses (donut) */}
       {summaryLoading ? (
         <Card className="animate-rise">
-          <p className="py-6 text-sm text-ink-faint">Chargement…</p>
+          <p className="py-6 text-sm text-ink-faint">{t('categories.loading')}</p>
         </Card>
       ) : summaryRows.length === 0 ? (
         <Card className="animate-rise">
-          <p className="py-6 text-sm text-ink-faint">
-            Aucune dépense catégorisée. Importez des transactions et assignez-leur une catégorie
-            depuis la page Transactions.
-          </p>
+          <p className="py-6 text-sm text-ink-faint">{t('categories.emptySummary')}</p>
         </Card>
       ) : (
         <Card className="animate-rise">
           <div className="mb-4 flex items-baseline justify-between">
-            <h3 className="font-display text-lg tracking-tight">Dépenses</h3>
+            <h3 className="font-display text-lg tracking-tight">{t('categories.expenses')}</h3>
             <span className="tnum text-sm font-medium">{formatEur(total)}</span>
           </div>
           <div className="flex items-center gap-8 max-md:flex-col max-md:items-start">
@@ -218,6 +215,7 @@ function CategoriesCard({
   loading: boolean;
   onToast: (msg: string) => void;
 }) {
+  const { t } = useTranslation('pages');
   const qc = useQueryClient();
   const [addingFor, setAddingFor] = useState<string | null>(null);
 
@@ -226,24 +224,24 @@ function CategoriesCard({
       api.post('/categories', { name, parentId }),
     onSuccess: () => {
       setAddingFor(null);
-      onToast('Sous-catégorie ajoutée');
+      onToast(t('categories.toast.subAdded'));
       void qc.invalidateQueries({ queryKey: ['categories'] });
     },
-    onError: (e) => onToast(e instanceof ApiError ? e.message : 'Échec de l’ajout'),
+    onError: (e) => onToast(e instanceof ApiError ? e.message : t('categories.toast.addFailed')),
   });
 
   return (
     <Card className="animate-rise">
       <div className="mb-4">
-        <h3 className="font-display text-lg tracking-tight">Organisation</h3>
-        <p className="text-xs text-ink-faint">
-          Regroupez vos catégories en sous-catégories pour affiner le suivi.
-        </p>
+        <h3 className="font-display text-lg tracking-tight">
+          {t('categories.organisation.title')}
+        </h3>
+        <p className="text-xs text-ink-faint">{t('categories.organisation.desc')}</p>
       </div>
       {loading ? (
-        <p className="py-6 text-sm text-ink-faint">Chargement…</p>
+        <p className="py-6 text-sm text-ink-faint">{t('categories.loading')}</p>
       ) : grouped.length === 0 ? (
-        <p className="py-6 text-sm text-ink-faint">Aucune catégorie pour le moment.</p>
+        <p className="py-6 text-sm text-ink-faint">{t('categories.organisation.empty')}</p>
       ) : (
         <ul className="divide-y divide-line">
           {grouped.map(({ parent, children }) => (
@@ -255,7 +253,7 @@ function CategoriesCard({
                   className="inline-flex items-center gap-1 text-xs font-medium text-ink-soft hover:text-ink"
                 >
                   <IconPlus width={13} height={13} />
-                  sous-catégorie
+                  {t('categories.subcategory')}
                 </button>
               </div>
               {children.length > 0 && (
@@ -279,17 +277,17 @@ function CategoriesCard({
                   <TextField
                     id={`sub-${parent.id}`}
                     name="name"
-                    label="Nom de la sous-catégorie"
-                    placeholder="Ex. Restaurants"
+                    label={t('categories.subName.label')}
+                    placeholder={t('categories.subName.placeholder')}
                     className="w-56"
                     autoFocus
                     required
                   />
                   <Button type="submit" disabled={addSub.isPending}>
-                    {addSub.isPending ? '…' : 'Ajouter'}
+                    {addSub.isPending ? '…' : t('categories.add')}
                   </Button>
                   <Button type="button" variant="ghost" onClick={() => setAddingFor(null)}>
-                    Annuler
+                    {t('categories.cancel')}
                   </Button>
                 </form>
               )}
@@ -316,6 +314,7 @@ function RulesCard({
   onRecategorize: () => void;
   recategorizing: boolean;
 }) {
+  const { t } = useTranslation('pages');
   const qc = useQueryClient();
   const [categoryId, setCategoryId] = useState('');
 
@@ -326,11 +325,12 @@ function RulesCard({
       api.post<Rule>('/categories/rules', body),
     onSuccess: () => {
       void invalidateRules();
-      onToast('Règle ajoutée');
+      onToast(t('categories.toast.ruleAdded'));
       // Re-run categorization so the user sees the rule take effect immediately.
       onRecategorize();
     },
-    onError: (e) => onToast(e instanceof ApiError ? e.message : 'Échec de l’ajout de la règle'),
+    onError: (e) =>
+      onToast(e instanceof ApiError ? e.message : t('categories.toast.ruleAddFailed')),
   });
 
   const deleteRule = useMutation({
@@ -338,7 +338,7 @@ function RulesCard({
     onSuccess: () => {
       void invalidateRules();
     },
-    onError: (e) => onToast(e instanceof ApiError ? e.message : 'Échec de la suppression'),
+    onError: (e) => onToast(e instanceof ApiError ? e.message : t('categories.toast.deleteFailed')),
   });
 
   const selectedCat = categoryId || catOptions[0]?.value || '';
@@ -361,11 +361,8 @@ function RulesCard({
     <Card className="animate-rise">
       <div className="mb-4 flex items-baseline justify-between gap-4">
         <div>
-          <h3 className="font-display text-lg tracking-tight">Règles de catégorisation</h3>
-          <p className="text-xs text-ink-faint">
-            Personnelles, stockées localement (jamais livrées) et appliquées avant les mots-clés
-            intégrés.
-          </p>
+          <h3 className="font-display text-lg tracking-tight">{t('categories.rules.title')}</h3>
+          <p className="text-xs text-ink-faint">{t('categories.rules.desc')}</p>
         </div>
         <Button
           variant="outline"
@@ -373,25 +370,25 @@ function RulesCard({
           disabled={recategorizing}
           className="shrink-0"
         >
-          {recategorizing ? 'Recatégorisation…' : 'Recatégoriser'}
+          {recategorizing ? t('categories.recategorizing') : t('categories.recategorize')}
         </Button>
       </div>
 
       {loading ? (
-        <p className="py-6 text-sm text-ink-faint">Chargement…</p>
+        <p className="py-6 text-sm text-ink-faint">{t('categories.loading')}</p>
       ) : rules.length === 0 ? (
-        <p className="py-4 text-sm text-ink-faint">
-          Aucune règle. Ajoutez-en une ci-dessous pour trier automatiquement vos opérations.
-        </p>
+        <p className="py-4 text-sm text-ink-faint">{t('categories.rules.empty')}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[32rem] text-sm">
             <thead>
               <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
-                <th className="py-2.5 text-left font-medium">Mot-clé</th>
-                <th className="py-2.5 text-left font-medium">Catégorie</th>
-                <th className="py-2.5 text-right font-medium">Priorité</th>
-                <th className="py-2.5 pl-4 text-right font-medium">Action</th>
+                <th className="py-2.5 text-left font-medium">{t('categories.table.keyword')}</th>
+                <th className="py-2.5 text-left font-medium">{t('categories.table.category')}</th>
+                <th className="py-2.5 text-right font-medium">{t('categories.table.priority')}</th>
+                <th className="py-2.5 pl-4 text-right font-medium">
+                  {t('categories.table.action')}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -406,8 +403,8 @@ function RulesCard({
                     <button
                       onClick={() => deleteRule.mutate(r.id)}
                       disabled={deleteRule.isPending}
-                      aria-label="Supprimer la règle"
-                      title="Supprimer la règle"
+                      aria-label={t('categories.deleteRule')}
+                      title={t('categories.deleteRule')}
                       className="rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-negative disabled:opacity-40"
                     >
                       <IconTrash width={16} height={16} />
@@ -427,20 +424,20 @@ function RulesCard({
         <TextField
           id="rule-pattern"
           name="pattern"
-          label="Mot-clé"
-          placeholder="Ex. CARREFOUR"
+          label={t('categories.keyword.label')}
+          placeholder={t('categories.keyword.placeholder')}
           className="w-48"
           required
         />
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
-            Catégorie
+            {t('categories.table.category')}
           </span>
           <Select
             value={selectedCat}
             onChange={setCategoryId}
             options={catOptions}
-            ariaLabel="Catégorie de la règle"
+            ariaLabel={t('categories.ruleCategory.aria')}
           />
         </label>
         <TextField
@@ -448,12 +445,12 @@ function RulesCard({
           name="priority"
           type="number"
           step="1"
-          label="Priorité"
+          label={t('categories.table.priority')}
           placeholder="0"
           className="w-24"
         />
         <Button type="submit" disabled={addRule.isPending || catOptions.length === 0}>
-          {addRule.isPending ? 'Ajout…' : 'Ajouter'}
+          {addRule.isPending ? t('categories.adding') : t('categories.add')}
         </Button>
       </form>
     </Card>
