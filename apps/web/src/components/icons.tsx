@@ -1,6 +1,5 @@
 import {
   LayoutDashboard,
-  Wallet,
   List,
   PieChart,
   Settings,
@@ -11,7 +10,6 @@ import {
   LayoutGrid,
   Sun,
   Moon,
-  Wrench,
   Trash2,
   Download,
   Plus,
@@ -25,7 +23,6 @@ import {
   PiggyBank,
   Menu,
   X,
-  CandlestickChart,
   TrendingUp,
   TrendingDown,
   Flag,
@@ -50,7 +47,6 @@ function make(Base: React.ComponentType<LucideProps>) {
 }
 
 export const IconDashboard = make(LayoutDashboard);
-export const IconWallet = make(Wallet);
 export const IconList = make(List);
 export const IconPie = make(PieChart);
 export const IconSettings = make(Settings);
@@ -60,7 +56,6 @@ export const IconChevronLeft = make(ChevronLeft);
 export const IconGrid = make(LayoutGrid);
 export const IconSun = make(Sun);
 export const IconMoon = make(Moon);
-export const IconTool = make(Wrench);
 export const IconTrash = make(Trash2);
 export const IconDownload = make(Download);
 export const IconPlus = make(Plus);
@@ -75,7 +70,6 @@ export const IconLogout = make(LogOut);
 export const IconBudget = make(PiggyBank);
 export const IconMenu = make(Menu);
 export const IconClose = make(X);
-export const IconPositions = make(CandlestickChart);
 export const IconTrend = make(TrendingUp);
 export const IconTrendDown = make(TrendingDown);
 export const IconFlag = make(Flag);
