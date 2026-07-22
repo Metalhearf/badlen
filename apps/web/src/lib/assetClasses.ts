@@ -22,7 +22,7 @@ export const ASSET_CLASS_COLOR: Record<AssetClass, string> = {
 export const CATEGORY_COLOR: Record<string, string> = {
   investissement: 'var(--c-equities)',
   courant: 'var(--c-cash)',
-  livret: '#5c7a8a',
+  livret: 'var(--c-livret)',
   crypto: 'var(--c-crypto)',
   crowdlending: 'var(--c-real-estate)',
   immobilier: 'var(--c-real-estate)',
@@ -34,7 +34,7 @@ export const CATEGORY_COLOR: Record<string, string> = {
 export const PALETTE = [
   'var(--c-equities)',
   'var(--c-cash)',
-  '#5c7a8a',
+  'var(--c-livret)',
   'var(--c-crypto)',
   'var(--c-real-estate)',
   'var(--c-bonds)',

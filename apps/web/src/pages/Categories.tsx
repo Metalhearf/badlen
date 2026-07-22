@@ -42,7 +42,7 @@ const PALETTE = [
   'var(--c-bonds)',
   'var(--c-other)',
   '#8a6f5c',
-  '#5c7a8a',
+  'var(--c-livret)',
   '#8a5c6f',
   '#6f8a5c',
 ];

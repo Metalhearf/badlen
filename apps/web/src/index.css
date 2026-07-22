@@ -22,12 +22,16 @@
   --negative: #b4462f;
   --gold: #b08d4f;
 
-  /* Categorical palette for asset-class charts (cash, bonds, equities, crypto, real estate, other). */
-  --c-cash: #6b8f71;
-  --c-bonds: #b08d4f;
+  /* Categorical palette for asset-class charts. Distinct, saturated hues chosen
+     so adjacent series stay separable in normal and colour-blind vision
+     (validated with the dataviz palette checker). Equities keeps the brand green;
+     cash is blue (not a second green); "other" stays a neutral residual grey. */
+  --c-cash: #2a78d6;
+  --c-bonds: #eda100;
   --c-equities: #1f6f53;
-  --c-crypto: #c1743a;
-  --c-real-estate: #7a6f9b;
+  --c-crypto: #eb6834;
+  --c-real-estate: #6a4bd0;
+  --c-livret: #c24d84;
   --c-other: #9a978c;
 
   --radius: 12px;
@@ -51,11 +55,12 @@
   --negative: #dd8368;
   --gold: #cba968;
 
-  --c-cash: #7fa585;
-  --c-bonds: #cba968;
+  --c-cash: #3987e5;
+  --c-bonds: #c98500;
   --c-equities: #57b394;
-  --c-crypto: #d98f5c;
-  --c-real-estate: #9c90bf;
+  --c-crypto: #d95926;
+  --c-real-estate: #9085e9;
+  --c-livret: #d55181;
   --c-other: #a8a599;
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px -14px rgba(0, 0, 0, 0.6);
