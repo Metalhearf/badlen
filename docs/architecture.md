@@ -1,0 +1,112 @@
+# Architecture
+
+Badlen is a self-hosted personal wealth manager built as a pnpm monorepo: a NestJS API
+(`apps/api`), a React web app (`apps/web`) and a shared package (`packages/shared`) holding domain
+types, the canonical import schema and Decimal-based money, valuation and performance helpers.
+Everything is scoped by `userId` in the database, so the mono-user app can become multi-user without
+a rewrite. Amounts are stored as `Decimal`, never as floats, with EUR as the valuation base.
+
+## Ports and adapters
+
+The API is organized as one NestJS module per domain (accounts, transactions, budget, analytics,
+insights, positions, categories, credentials, api-keys, import and auth). External data providers
+are isolated behind adapters under `apps/api/src/integrations`. Domain modules depend on those
+adapter services rather than on provider SDKs directly, so a provider can be replaced without
+touching business logic. Shared calculation logic (money arithmetic, valuation, performance) lives
+in `packages/shared` and is reused by several modules.
+
+## Request and authentication flow
+
+Authentication uses Argon2 password hashing. On login the API issues a short-lived JWT access token
+delivered as an HttpOnly cookie, plus an opaque refresh token whose SHA-256 hash is stored in the
+database (`RefreshToken`, with a `userAgent` for the sessions list). Refresh tokens rotate on use
+and can be revoked individually or in bulk (revoke other sessions). Access token lifetime and
+refresh lifetime are configurable (`ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL_DAYS`).
+
+Two-factor authentication is optional TOTP (otplib). The encrypted TOTP secret and one-time recovery
+code hashes are stored on the `User`; login becomes a two-step flow when 2FA is enabled.
+
+A global `JwtAuthGuard` protects every route by default; routes opt out with a `@Public()`
+decorator. A global `ThrottlerGuard` runs first for a generous per-IP rate limit (300 requests per
+minute), suitable for self-hosting and easy to tighten if exposed publicly. Secrets such as crypto
+addresses and provider API keys are encrypted at rest with AES-256-GCM, keyed by
+`SECRET_ENCRYPTION_KEY`.
+
+## Data model
+
+The Prisma schema (`apps/api/prisma/schema.prisma`) centers on the `User`, which owns every other
+entity through cascading relations.
+
+- **User**: credentials (`passwordHash`), role, encrypted `totpSecret`, `totpEnabled` and
+  `recoveryCodes` hashes.
+- **RefreshToken**: hashed rotating refresh tokens for sessions, with optional `userAgent`.
+- **ApiKey**: scoped, revocable read-only keys for the `/v1` surface. Only the SHA-256 hash and a
+  display prefix are stored, alongside `scopes`, `expiresAt`, `lastUsedAt` and `revokedAt`.
+- **Account**: a financial account with a `type` (checking, savings, cto, pea, av, crypto_wallet,
+  crowdlending, real_estate, loan, other), a `syncMode` (manual or connector), an optional
+  `connectorId` and `connectorMeta` (for example a crypto address), `openedAt` (drives PEA 5-year
+  and AV 8-year tax maturity), `archivedAt` (closed accounts stay in history) and an optional
+  account-level `costBasis`.
+- **Asset**: a security or coin (`kind` of etf, fund, stock or crypto) with optional `isin`,
+  `ticker` and `coingeckoId`.
+- **Holding**: a position of an `Asset` inside an `Account`, with `quantity`, `costBasis` and
+  cumulative `feesTotal`.
+- **Trade**: a dated buy or sell lot (`side`, `quantity`, `unitPrice`, `amount`, `fee`), which
+  drives per-line lot history and real quantity over time. It keeps `isin` and `securityName` so a
+  fully sold line retains its identity after its `Asset` link is gone.
+- **ManualBalance**: dated balance points for simple accounts (checking, savings), unique per
+  account and date.
+- **Transaction**: a signed cash-flow line (negative means money out) with `label`, optional `type`,
+  `fee`, `tax`, a `categoryId` and a `dedupHash` that is unique per account (the deduplication key).
+- **Category** and **CategoryRule**: a per-user category tree, plus user-defined substring rules
+  (matched accent-insensitive and case-insensitive) that run before the generic keyword ruleset.
+- **PriceHistory**: dated prices per asset and currency, unique per asset, date and currency.
+- **NetWorthSnapshot**: a daily point of gross, liabilities and net worth with a JSON `breakdown`,
+  unique per user and date; it powers the evolution charts.
+- **Credential**: encrypted provider secrets (crypto addresses, CoinGecko, Moralis, Alchemy, Claude
+  and so on), storing `ciphertext`, `iv` and `authTag`.
+- **ImportBatch** and **StagedTransaction**: the import preview staging area (staged, committed or
+  discarded), where each staged row carries an `isDuplicate` flag and an `include` toggle.
+- **MappingProfile**: saved column mappings per institution for CSV import.
+
+## Valuation, snapshots and backfill
+
+The valuation layer computes the EUR value of each account (holdings priced from `PriceHistory`,
+manual balances taken as-is), then aggregates net worth (gross minus liabilities such as loans) and
+allocation by asset, type or class, reusing the Decimal helpers from `packages/shared`.
+
+A snapshots service writes a daily `NetWorthSnapshot` (a scheduled cron job, a run after each
+mutation and an on-demand endpoint). Because real snapshots cannot be created retroactively, a
+backfill step reconstructs history: it fetches historical prices (CoinGecko for crypto, Yahoo for
+ETFs) and rebuilds past snapshots by valuing positions at historical prices, using the real dated
+quantities from `Trade` where available. Backfill never overwrites real snapshots.
+
+## Integrations
+
+External providers are keyless where possible, with optional keys to raise rate limits.
+
+- **BTC**: balances from mempool.space and blockstream.info (funded minus spent outputs).
+- **ETH**: native balance from a public RPC, with optional Moralis for ERC-20 tokens.
+- **ETF prices**: OpenFIGI resolves an ISIN to a Yahoo symbol (adding the exchange suffix, for
+  example `.PA` for Euronext Paris), then Yahoo chart data provides the quote and history. Keyless,
+  with an optional OpenFIGI key.
+- **Crypto prices**: CoinGecko provides EUR prices and recent history, with an optional Demo key.
+
+## Import pipeline
+
+Import runs in two stages, preview then commit. The deterministic CSV parser auto-detects the
+delimiter and columns, maps rows to the canonical schema (zod) from `packages/shared` and flags
+duplicates both within the file and against the database. An optional AI extract path uses the
+user's own Claude API key to pull transactions from statements and feeds the same staging, dedup and
+commit flow. On commit, rows are inserted with `createMany` and `skipDuplicates` against the unique
+`(accountId, dedupHash)` constraint, so re-importing the same file is safe.
+
+## Read-only /v1 API
+
+A scoped, read-only public surface lives under `/api/v1` (`apps/api/src/api-keys`). Requests
+authenticate with an `ApiKey` bearer token instead of the session cookie: an `ApiKeyGuard` verifies
+the key, checks the required `@Scopes` and bypasses the JWT guard. Endpoints cover net worth and the
+dashboard (`dashboard:read`), accounts (`accounts:read`), insights (`insights:read`), transactions
+(`transactions:read`), prices (`prices:read`), positions (`positions:read`) and analytics
+(`analytics:read`). Keys are created in the settings UI, shown once, stored only as a SHA-256 hash,
+and can carry an expiry and be revoked.
