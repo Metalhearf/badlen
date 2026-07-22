@@ -193,7 +193,9 @@ export function Login() {
                 type="password"
                 label={t('field.password')}
                 required
-                minLength={10}
+                // Enforce the length policy only on sign-up. Login must accept any
+                // existing password (shorter legacy passwords, the demo account, ...).
+                minLength={mode === 'register' ? 10 : undefined}
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
               />
             )}
