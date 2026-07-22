@@ -3,9 +3,9 @@ import { Decimal } from 'decimal.js';
 import { ValuationService } from './valuation.service';
 
 /**
- * Faux PrismaService minimal: on n'implemente que les deux lectures que le
- * service touche (account.findMany, priceHistory.findMany). Les montants sont
- * des Decimal comme ce que renvoie Prisma, donc .toString() marche.
+ * Minimal fake PrismaService: we only implement the two reads the service
+ * touches (account.findMany, priceHistory.findMany). Amounts are Decimal like
+ * what Prisma returns, so .toString() works.
  */
 function makeService(fixtures: {
   accounts: unknown[];
@@ -19,10 +19,10 @@ function makeService(fixtures: {
 }
 
 describe('ValuationService.computeForUser', () => {
-  // Trois comptes couvrant les trois chemins de valorisation:
-  //  - livret: solde manuel, pas de cout de revient
-  //  - PEA: ligne avec quantite x prix + cout de revient de la ligne
-  //  - crowdlending: solde manuel + cout de revient au niveau du compte
+  // Three accounts covering the three valuation paths:
+  //  - livret: manual balance, no cost basis
+  //  - PEA: line with quantity x price + line cost basis
+  //  - crowdlending: manual balance + account-level cost basis
   function fixtures() {
     const accounts = [
       {
@@ -66,7 +66,7 @@ describe('ValuationService.computeForUser', () => {
         manualBalances: [{ balance: new Decimal('3362'), date: new Date('2026-07-01') }],
       },
     ];
-    // Deux lignes pour le meme actif: la premiere (plus recente) doit gagner.
+    // Two lines for the same asset: the first (most recent) should win.
     const prices = [
       { assetId: 'asset-etf', price: new Decimal('150'), date: new Date('2026-07-20') },
       { assetId: 'asset-etf', price: new Decimal('140'), date: new Date('2026-07-19') },
@@ -89,12 +89,12 @@ describe('ValuationService.computeForUser', () => {
     const { svc } = makeService(fixtures());
     const res = await svc.computeForUser('u1');
     const pea = res.accounts.find((a) => a.id === 'acc-pea')!;
-    // 10 x 150 = 1500, cout de revient 1000 -> +500 (+50%).
+    // 10 x 150 = 1500, cost basis 1000 -> +500 (+50%).
     expect(pea.valueEur).toBe('1500.00');
     expect(pea.assetClass).toBe('equities');
     expect(pea.gainAbs).toBe('500.00');
     expect(pea.gainPct).toBeCloseTo(50, 6);
-    // costBasis au niveau du compte reste null (la ligne porte le sien).
+    // account-level costBasis stays null (the line carries its own).
     expect(pea.costBasis).toBeNull();
   });
 
@@ -113,10 +113,10 @@ describe('ValuationService.computeForUser', () => {
   it('retient la premiere ligne de prix (la plus recente) par actif', async () => {
     const { svc, prisma } = makeService(fixtures());
     const res = await svc.computeForUser('u1');
-    // Si la seconde ligne (140) l'emportait, on aurait 1400.
+    // If the second line (140) won, we would get 1400.
     const pea = res.accounts.find((a) => a.id === 'acc-pea')!;
     expect(pea.valueEur).toBe('1500.00');
-    // On lit bien les prix tries par date desc.
+    // We read prices sorted by date desc.
     expect(prisma.priceHistory.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ orderBy: { date: 'desc' } }),
     );
@@ -125,7 +125,7 @@ describe('ValuationService.computeForUser', () => {
   it('agrege le net worth sur tous les comptes', async () => {
     const { svc } = makeService(fixtures());
     const res = await svc.computeForUser('u1');
-    // 24979.12 + 1500 + 3362 = 29841.12, aucune dette.
+    // 24979.12 + 1500 + 3362 = 29841.12, no liabilities.
     expect(res.netWorth.gross).toBe('29841.12');
     expect(res.netWorth.liabilities).toBe('0.00');
     expect(res.netWorth.net).toBe('29841.12');

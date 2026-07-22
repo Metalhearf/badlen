@@ -1,25 +1,24 @@
 import { Prisma } from '@prisma/client';
 
-// Petits utilitaires typés pour localiser la frontière non sûre autour du JSON Prisma.
+// Small typed helpers to pin down the unsafe boundary around Prisma JSON.
 
-/** Métadonnées d'un portefeuille crypto stockées dans `Account.connectorMeta`. */
+/** Metadata for a crypto wallet stored in `Account.connectorMeta`. */
 export interface CryptoMeta {
   chain: 'BTC' | 'ETH';
   address: string;
 }
 
 /**
- * Marque une valeur applicative comme JSON d'entrée Prisma. Concentre en un seul
- * endroit la conversion vers `Prisma.InputJsonValue` (sinon dispersée en casts).
+ * Marks an application value as Prisma input JSON. Centralizes in one place the
+ * conversion to `Prisma.InputJsonValue` (otherwise scattered as casts).
  */
 export function toJson(v: unknown): Prisma.InputJsonValue {
   return v as Prisma.InputJsonValue;
 }
 
 /**
- * Lit `connectorMeta` avec une vérification de forme à l'exécution: renvoie la
- * forme `CryptoMeta` seulement si `chain` vaut BTC/ETH et `address` est une chaîne,
- * sinon `null`.
+ * Reads `connectorMeta` with a runtime shape check: returns the `CryptoMeta`
+ * shape only if `chain` is BTC/ETH and `address` is a string, else `null`.
  */
 export function readConnectorMeta(account: {
   connectorMeta: Prisma.JsonValue | null;

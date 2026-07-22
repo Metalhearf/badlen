@@ -1,17 +1,17 @@
 /**
- * Déterministe: catégorisation d'opérations bancaires par mots-clés / enseignes.
+ * Deterministic: categorize bank operations by keyword / merchant name.
  *
- * Aucun appel IA. Le libellé est normalisé (majuscules, accents retirés) puis
- * confronté, dans l'ordre, aux règles ci-dessous. La PREMIERE règle qui matche
- * gagne, donc l'ordre compte (les cas spécifiques d'abord, ex. "UBER EATS" avant
- * le "UBER" transport, ou "AMAZON PRIME" avant "AMAZON" achats).
+ * No AI call. The label is normalized (uppercased, accents stripped) then
+ * matched, in order, against the rules below. The FIRST rule that matches wins,
+ * so order matters (specific cases first, e.g. "UBER EATS" before the "UBER"
+ * transport rule, or "AMAZON PRIME" before "AMAZON" purchases).
  *
- * Les noms de catégorie doivent correspondre soit aux catégories par défaut du
- * seed (voir categories.service.ts), soit aux catégories créées au besoin par
- * la catégorisation: "Restauration", "Achats", "Retraits" et "Informatique".
+ * Category names must match either the default seed categories (see
+ * categories.service.ts) or the categories created on demand by the
+ * categorization: "Restauration", "Achats", "Retraits" and "Informatique".
  *
- * Ruleset volontairement exporté et lisible: ajouter une enseigne = ajouter un
- * motif dans le bon groupe.
+ * Ruleset intentionally exported and readable: adding a merchant = adding a
+ * pattern in the right group.
  */
 
 export interface CategoryRule {
@@ -19,7 +19,7 @@ export interface CategoryRule {
   patterns: RegExp[];
 }
 
-/** Majuscules + suppression des accents pour un matching robuste. */
+/** Uppercase + strip accents for robust matching. */
 export function normalizeLabel(label: string): string {
   return label
     .normalize('NFD')
@@ -28,13 +28,13 @@ export function normalizeLabel(label: string): string {
 }
 
 export const CATEGORY_RULES: CategoryRule[] = [
-  // Retraits d'espèces (avant tout: un "RETRAIT DAB ... CARREFOUR" reste un retrait).
+  // Cash withdrawals (first of all: a "RETRAIT DAB ... CARREFOUR" is still a withdrawal).
   {
     category: 'Retraits',
     patterns: [/\bRETRAIT\b/, /\bDAB\b/],
   },
 
-  // Impôts, taxes, cotisations obligatoires.
+  // Taxes, duties, mandatory contributions.
   {
     category: 'Impôts & taxes',
     patterns: [
@@ -50,7 +50,7 @@ export const CATEGORY_RULES: CategoryRule[] = [
     ],
   },
 
-  // Logement: loyer, énergie, eau, syndic.
+  // Housing: rent, energy, water, building management.
   {
     category: 'Logement',
     patterns: [
@@ -67,7 +67,7 @@ export const CATEGORY_RULES: CategoryRule[] = [
     ],
   },
 
-  // Restauration (avant Transport pour capter "UBER EATS", avant Alimentation).
+  // Restauration (before Transport to catch "UBER EATS", before Alimentation).
   {
     category: 'Restauration',
     patterns: [
@@ -97,7 +97,7 @@ export const CATEGORY_RULES: CategoryRule[] = [
     ],
   },
 
-  // Transport: train, métro, essence, péage, VTC, avion, parking.
+  // Transport: train, metro, fuel, tolls, ride-hailing, flights, parking.
   {
     category: 'Transport',
     patterns: [
@@ -131,7 +131,7 @@ export const CATEGORY_RULES: CategoryRule[] = [
     ],
   },
 
-  // Courses / alimentation (supermarchés, épiceries).
+  // Groceries / food (supermarkets, grocery stores).
   {
     category: 'Alimentation',
     patterns: [
@@ -157,7 +157,7 @@ export const CATEGORY_RULES: CategoryRule[] = [
     ],
   },
 
-  // Santé.
+  // Health.
   {
     category: 'Santé',
     patterns: [
@@ -178,8 +178,8 @@ export const CATEGORY_RULES: CategoryRule[] = [
     ],
   },
 
-  // Abonnements (streaming, télécom, jeux vidéo, sport). Avant "Achats" pour
-  // capter "AMAZON PRIME" avant le "AMAZON" générique.
+  // Subscriptions (streaming, telecom, video games, sport). Before "Achats" to
+  // catch "AMAZON PRIME" before the generic "AMAZON".
   {
     category: 'Abonnements',
     patterns: [
@@ -217,8 +217,8 @@ export const CATEGORY_RULES: CategoryRule[] = [
     ],
   },
 
-  // Informatique / cloud: hébergement, serveurs, seedbox, abonnements dev.
-  // Avant "Achats" pour capter "AMAZON WEB SERVICES" avant le "AMAZON" générique.
+  // IT / cloud: hosting, servers, seedbox, dev subscriptions.
+  // Before "Achats" to catch "AMAZON WEB SERVICES" before the generic "AMAZON".
   {
     category: 'Informatique',
     patterns: [
@@ -241,7 +241,7 @@ export const CATEGORY_RULES: CategoryRule[] = [
     ],
   },
 
-  // Achats (e-commerce, mode, bricolage, high-tech, déco).
+  // Purchases (e-commerce, fashion, DIY, tech, decor).
   {
     category: 'Achats',
     patterns: [
@@ -275,7 +275,7 @@ export const CATEGORY_RULES: CategoryRule[] = [
     ],
   },
 
-  // Loisirs (cinéma, billetterie, parcs, culture, sorties).
+  // Leisure (cinema, ticketing, parks, culture, outings).
   {
     category: 'Loisirs',
     patterns: [
@@ -297,14 +297,14 @@ export const CATEGORY_RULES: CategoryRule[] = [
     ],
   },
 
-  // Revenus (salaire, allocations). Prudence: on ne mappe QUE des sources sûres,
-  // on laisse les remboursements ambigus non catégorisés plutôt que mal classés.
+  // Income (salary, benefits). Careful: we only map sources we are sure about,
+  // leaving ambiguous refunds uncategorized rather than misclassified.
   {
     category: 'Revenus',
-    patterns: [/SALAIRE/, /\bPAIE\b/, /ACME CORP/, /POLE EMPLOI/, /\bCAF\b/],
+    patterns: [/SALAIRE/, /\bPAIE\b/, /POLE EMPLOI/, /\bCAF\b/],
   },
 
-  // Épargne & investissement (transferts vers brokers, crypto, assurance-vie).
+  // Savings & investment (transfers to brokers, crypto, assurance-vie).
   {
     category: 'Épargne & investissement',
     patterns: [
@@ -321,7 +321,7 @@ export const CATEGORY_RULES: CategoryRule[] = [
   },
 ];
 
-/** Retourne le nom de catégorie de la première règle qui matche, sinon null. */
+/** Returns the category name of the first matching rule, else null. */
 export function matchCategory(label: string): string | null {
   const normalized = normalizeLabel(label);
   for (const rule of CATEGORY_RULES) {

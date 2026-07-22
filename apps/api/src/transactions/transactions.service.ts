@@ -51,9 +51,9 @@ export class TransactionsService {
   }
 
   /**
-   * Catégorisation déterministe par mots-clés (voir auto-categorize.ts).
-   * Par défaut ne touche qu'aux opérations non catégorisées; `overwrite`
-   * recatégorise tout. Regroupe par catégorie et fait un updateMany par lot.
+   * Deterministic keyword categorization (see auto-categorize.ts). By default
+   * only touches uncategorized operations; `overwrite` recategorizes
+   * everything. Groups by category and runs one updateMany per batch.
    */
   async autoCategorize(
     userId: string,
@@ -67,7 +67,7 @@ export class TransactionsService {
       select: { id: true, label: true },
     });
 
-    // id de transactions à affecter, groupés par nom de catégorie résolu.
+    // transaction ids to assign, grouped by resolved category name.
     const idsByCategoryName = new Map<string, string[]>();
     for (const tx of txs) {
       const name = matchCategory(tx.label);
@@ -98,7 +98,7 @@ export class TransactionsService {
     return { scanned: txs.length, categorized, byCategory };
   }
 
-  /** Résout (ou crée) des catégories de premier niveau par nom, scopées à l'utilisateur. */
+  /** Resolves (or creates) top-level categories by name, scoped to the user. */
   private async resolveCategoryIds(
     userId: string,
     names: string[],

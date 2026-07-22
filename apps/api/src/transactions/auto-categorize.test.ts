@@ -13,11 +13,11 @@ describe('matchCategory', () => {
     ['CB FRANPRIX 1024 FACT 181119', 'Alimentation'],
     ['CARTE 09/05/23 MONOPRIX CB*0000', 'Alimentation'],
     ['CB COSTCO FRANCE', 'Alimentation'],
-    // Restauration (avant Transport et Alimentation)
+    // Restauration (before Transport and Alimentation)
     ['CB UBER *EATS FACT 010121', 'Restauration'],
     ['CB MCDONALDS 115 2', 'Restauration'],
     ['CB BRASSERIE LA COMETE FACT 130821', 'Restauration'],
-    // Transport (UBER hors EATS)
+    // Transport (UBER excluding EATS)
     ['CB UBER *TRIP FACT 040821', 'Transport'],
     ['PRLV SEPA NAVIGO ANNUEL - GIE COMUTITRES', 'Transport'],
     ['CARTE 12/07/23 SNCF INTERNET CB*0000', 'Transport'],
@@ -26,7 +26,7 @@ describe('matchCategory', () => {
     // Logement
     ['PRLV ELECTRICITE DE FRANCE', 'Logement'],
     ['VIR INST AGENCE IMMO LOYERS', 'Logement'],
-    // Abonnements (AMAZON PRIME avant AMAZON achats)
+    // Abonnements (AMAZON PRIME before AMAZON purchases)
     ['CB SPOTIFY FRANCE FACT 090120', 'Abonnements'],
     ['CB AMAZON PRIME FR 2', 'Abonnements'],
     ['PRLV FREE TELECOM', 'Abonnements'],
@@ -44,25 +44,24 @@ describe('matchCategory', () => {
     ['VIR SEPA DGFIP FINANCES PUBLIQU', 'Impôts & taxes'],
     // Retraits
     ['RETRAIT DAB 01/03/26 VALFLEURY CE CB*0000', 'Retraits'],
-    // Revenus (sources sûres)
-    ['VIR SEPA ACME CORP', 'Revenus'],
+    // Revenus (trusted sources)
     ['VIR SEPA POLE EMPLOI DR PDL ALL', 'Revenus'],
     ['VIR SEPA CAF DE PARIS', 'Revenus'],
     // Épargne & investissement
     ['BB12 K40X QPLM ZRTW KRAKEN.COM', 'Épargne & investissement'],
     ['VIR SEPA PARQUET DIRECT VRT PARQUET DIRECT 58210394', 'Épargne & investissement'],
-    // PayPal (processeur générique) -> Achats faute de mieux
+    // PayPal (generic processor) -> Achats for lack of anything better
     ['PRLV PayPal Europe S.a.r.l. et C', 'Achats'],
-    // Informatique / cloud (marques nationales/internationales)
+    // Informatique / cloud (national/international brands)
     ['CB SCALEWAY INVOICE', 'Informatique'],
     ['PRLV SEPA OVH SAS', 'Informatique'],
     ['CB AMAZON WEB SERVICES', 'Informatique'],
-    // Transport (VTC nationaux, distributeurs nationaux)
+    // Transport (national ride-hailing, national fuel stations)
     ['CB HEETCH PARIS', 'Transport'],
     ['CB TAXIFY', 'Transport'],
     ['CB UBERFR_EATS UBE', 'Restauration'],
     ['CB IVS FRANCE PARIS', 'Restauration'],
-    // Personnes / commerces locaux: non gérés par le ruleset générique (catégorisés en base)
+    // People / local businesses: not handled by the generic ruleset (categorized in DB)
     ['VIR SEPA MR JEAN DUPONT', null],
     ['CB LA BINOUZE', null],
     ['VIR SEPA LEROY REMBOURSEMENT 10/22', null],

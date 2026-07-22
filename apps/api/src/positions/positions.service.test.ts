@@ -3,8 +3,8 @@ import { Decimal } from 'decimal.js';
 import { PositionsService } from './positions.service';
 
 /**
- * Faux PrismaService minimal: le service ne lit que holding.findMany et
- * priceHistory.findMany. Les montants sont des Decimal comme chez Prisma.
+ * Minimal fake PrismaService: the service only reads holding.findMany and
+ * priceHistory.findMany. Amounts are Decimal like in Prisma.
  */
 function makeService(fixtures: { holdings: unknown[]; prices: unknown[] }) {
   const prisma = {
@@ -15,7 +15,7 @@ function makeService(fixtures: { holdings: unknown[]; prices: unknown[] }) {
 }
 
 describe('PositionsService.computeForUser', () => {
-  // Deux lignes: un ETF (avec cout de revient) et une crypto (sans).
+  // Two lines: an ETF (with cost basis) and a crypto (without).
   function fixtures() {
     const holdings = [
       {
@@ -35,7 +35,7 @@ describe('PositionsService.computeForUser', () => {
         account: { name: 'Portefeuille BTC', type: 'crypto_wallet' },
       },
     ];
-    // Prix triés date desc (comme la requête). Le premier par actif = le cours courant.
+    // Prices sorted by date desc (like the query). The first per asset = the current price.
     const prices = [
       { assetId: 'a-etf', price: new Decimal('150'), date: new Date('2026-07-20') },
       { assetId: 'a-etf', price: new Decimal('140'), date: new Date('2026-07-19') },
@@ -49,17 +49,17 @@ describe('PositionsService.computeForUser', () => {
     const res = await svc.computeForUser('u1');
 
     const etf = res.positions.find((p) => p.id === 'h-etf')!;
-    // 10 x 150 = 1500, cout de revient 1000 -> +500 (+50%), PRU = 1000/10 = 100.
+    // 10 x 150 = 1500, cost basis 1000 -> +500 (+50%), unit cost = 1000/10 = 100.
     expect(etf.value).toBe(1500);
     expect(etf.price).toBe(150);
     expect(etf.costBasisUnit).toBe(100);
     expect(etf.gainAbs).toBe(500);
     expect(etf.gainPct).toBeCloseTo(50, 6);
-    // Sparkline: qty x prix, du plus ancien au plus recent.
+    // Sparkline: qty x price, from oldest to newest.
     expect(etf.spark).toEqual([1400, 1500]);
 
     const btc = res.positions.find((p) => p.id === 'h-btc')!;
-    // 0.5 x 2000 = 1000, aucun cout de revient.
+    // 0.5 x 2000 = 1000, no cost basis.
     expect(btc.value).toBe(1000);
     expect(btc.costBasisUnit).toBeNull();
     expect(btc.gainAbs).toBeNull();

@@ -422,7 +422,7 @@ function solveIrr(cashflows: number[]): number | null {
   return mid;
 }
 
-// Drawdown on the TWR performance index (hors apports). I starts at 100 and
+// Drawdown on the TWR performance index (excluding contributions). I starts at 100 and
 // compounds by each monthly return; null months carry the index forward.
 function computePerfDrawdown(
   months: { date: Date }[],

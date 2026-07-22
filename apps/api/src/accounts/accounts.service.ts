@@ -250,7 +250,7 @@ export class AccountsService {
     });
   }
 
-  /** Enregistre (ou met à jour) le prix du jour d'un actif dans une devise donnée. */
+  /** Store (or update) today's price for an asset in a given currency. */
   private async upsertDailyPrice(
     assetId: string,
     date: Date,

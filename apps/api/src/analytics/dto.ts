@@ -117,6 +117,6 @@ export interface PerformanceResponse {
   summary: PerformanceSummary;
   monthly: MonthlyPerfRow[];
   annual: AnnualPerfRow[];
-  drawdownPerf: Drawdown; // drawdown on the TWR performance index (hors apports)
+  drawdownPerf: Drawdown; // drawdown on the TWR performance index (excluding contributions)
   note: string; // known approximation caveat
 }
