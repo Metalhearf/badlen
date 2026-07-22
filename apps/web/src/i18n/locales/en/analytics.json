@@ -95,5 +95,22 @@
   "performance": {
     "title": "Performance",
     "subtitle": "IRR, volatility, index comparison and annual summary of your invested portfolio."
+  },
+  "cascade": {
+    "title": "Net worth bridge",
+    "start": "Start",
+    "contrib": "Contributions",
+    "gains": "Gains",
+    "end": "End",
+    "note": "End = Start + contributions + market performance."
+  },
+  "fees": {
+    "title": "Cost of ownership",
+    "subtitle": "Real fees",
+    "paid": "Fees paid",
+    "pct": "% of portfolio",
+    "projected": "Over 20 years",
+    "projectedInfo": "~0.20 %/yr ongoing charge (world ETFs) on the current portfolio, projected linearly over 20 years.",
+    "note": "Real cumulative cost: ETF ongoing charges (already taken from the NAV) plus brokerage charged."
   }
 }

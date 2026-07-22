@@ -14,6 +14,7 @@ export interface PerformanceSummary {
   ttwr: number | null;
   volatility: number | null;
   sharpe: number | null;
+  feesTotal: number | null;
 }
 
 export interface PerformanceMonthly {

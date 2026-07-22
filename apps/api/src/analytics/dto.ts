@@ -95,6 +95,7 @@ export interface PerformanceSummary {
   ttwr: number | null; // time-weighted return, annualized %
   volatility: number | null; // stdev of monthly TWR * sqrt(12), %
   sharpe: number | null; // (annualized TWR - riskFree) / volatility
+  feesTotal: number; // cost of ownership on invested lines (Holding.feesTotal, TER incl.)
 }
 
 export interface MonthlyPerfRow {

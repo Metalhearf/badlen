@@ -8,6 +8,7 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  LabelList,
   Line,
   LineChart,
   ReferenceDot,
@@ -65,6 +66,10 @@ export function Performance() {
       ) : (
         <>
           <PerformanceInvestmentsCard perf={perf} />
+          <div className="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
+            <CascadeCard annual={perf.annual} />
+            <FeesCard feesTotal={perf.summary.feesTotal} investedValue={perf.summary.investedValue} />
+          </div>
           {perf.benchmark && <BenchmarkCard benchmark={perf.benchmark} formatTick={formatTick} />}
           <DrawdownCard drawdown={perf.drawdownPerf} formatTick={formatTick} />
           <ContributionsVsGainsCard annual={perf.annual} />
@@ -73,6 +78,92 @@ export function Performance() {
         </>
       )}
     </div>
+  );
+}
+
+/* Waterfall: how the latest year's net worth moved (start -> contributions -> gains -> end). */
+function CascadeCard({ annual }: { annual: PerformanceAnnual[] }) {
+  const { t } = useTranslation('analytics');
+  if (annual.length === 0) return null;
+  const y = annual[annual.length - 1]!;
+  const afterApports = y.start + y.apports;
+  const sign = (n: number) => `${n >= 0 ? '+' : '-'}${formatEur(Math.abs(n))}`;
+  const rows = [
+    { label: t('cascade.start'), base: 0, val: y.start, fill: 'var(--ink-soft)', amountLabel: formatEur(y.start) },
+    {
+      label: t('cascade.contrib'),
+      base: y.apports >= 0 ? y.start : afterApports,
+      val: Math.abs(y.apports),
+      fill: 'var(--c-cash)',
+      amountLabel: sign(y.apports),
+    },
+    {
+      label: t('cascade.gains'),
+      base: y.gainEur >= 0 ? afterApports : afterApports + y.gainEur,
+      val: Math.abs(y.gainEur),
+      fill: y.gainEur >= 0 ? 'var(--positive)' : 'var(--negative)',
+      amountLabel: sign(y.gainEur),
+    },
+    { label: t('cascade.end'), base: 0, val: y.end, fill: 'var(--brand)', amountLabel: formatEur(y.end) },
+  ];
+  return (
+    <Card className="animate-rise">
+      <div className="mb-4 flex items-baseline justify-between">
+        <h3 className="font-display text-lg tracking-tight">{t('cascade.title')}</h3>
+        <span className="text-xs uppercase tracking-wider text-ink-faint">{y.year}</span>
+      </div>
+      <div className="h-60">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={rows} margin={{ top: 20, right: 8, bottom: 0, left: 8 }}>
+            <CartesianGrid vertical={false} stroke="var(--line)" />
+            <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: 'var(--ink-faint)', fontSize: 11 }} />
+            <YAxis
+              width={48}
+              tickLine={false}
+              axisLine={false}
+              tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+              tickFormatter={(v: number) => formatEur(v, { compact: true })}
+            />
+            <Bar dataKey="base" stackId="w" fill="transparent" isAnimationActive={false} />
+            <Bar dataKey="val" stackId="w" radius={[2, 2, 0, 0]} isAnimationActive={false}>
+              {rows.map((r, i) => (
+                <Cell key={i} fill={r.fill} />
+              ))}
+              <LabelList dataKey="amountLabel" position="top" fill="var(--ink-soft)" fontSize={11} />
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <p className="mt-3 text-xs text-ink-faint">{t('cascade.note')}</p>
+    </Card>
+  );
+}
+
+// Ongoing charge of the world ETFs held (Amundi MSCI World ~0.20%/yr), used to
+// project the forward fee drag; the fees paid so far come from the API.
+const FEE_RATE = 0.002;
+
+/* Cost of ownership: total fees paid, share of the portfolio, projected drag. */
+function FeesCard({ feesTotal, investedValue }: { feesTotal: number | null; investedValue: number | null }) {
+  const { t } = useTranslation('analytics');
+  const totalFees = feesTotal ?? 0;
+  const iv = investedValue ?? 0;
+  const pct = iv > 0 ? (totalFees / iv) * 100 : 0;
+  const projected20 = Math.round(iv * FEE_RATE * 20);
+  const num2 = (n: number) => n.toFixed(2).replace('.', ',');
+  return (
+    <Card className="animate-rise">
+      <div className="mb-4 flex items-baseline justify-between">
+        <h3 className="font-display text-lg tracking-tight">{t('fees.title')}</h3>
+        <span className="text-xs uppercase tracking-wider text-ink-faint">{t('fees.subtitle')}</span>
+      </div>
+      <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
+        <StatTile label={t('fees.paid')} value={formatEur(totalFees)} />
+        <StatTile label={t('fees.pct')} value={`${num2(pct)} %`} />
+        <StatTile label={t('fees.projected')} value={formatEur(projected20)} info={t('fees.projectedInfo')} />
+      </div>
+      <p className="mt-4 text-xs text-ink-faint">{t('fees.note')}</p>
+    </Card>
   );
 }
 

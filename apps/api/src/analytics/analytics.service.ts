@@ -151,13 +151,14 @@ export class AnalyticsService {
     // counting its contributions here would leave flows without matching value.
     const heldAssets = await this.prisma.holding.findMany({
       where: { account: { userId } },
-      select: { assetId: true, account: { select: { type: true } } },
+      select: { assetId: true, feesTotal: true, account: { select: { type: true } } },
     });
-    const heldAssetIds = new Set(
-      heldAssets
-        .filter((h) => ACCOUNT_CATEGORY[h.account.type] === 'investissement')
-        .map((h) => h.assetId),
+    const invested = heldAssets.filter(
+      (h) => ACCOUNT_CATEGORY[h.account.type] === 'investissement',
     );
+    const heldAssetIds = new Set(invested.map((h) => h.assetId));
+    // Real cost of ownership on the invested lines (per-line feesTotal, TER included).
+    const feesTotal = invested.reduce((s, h) => s + (h.feesTotal ? Number(h.feesTotal) : 0), 0);
 
     // Transaction is scoped through its account, not a direct userId column.
     const txFees = (await this.prisma.transaction.findMany({
@@ -338,6 +339,7 @@ export class AnalyticsService {
         ttwr: ttwrPct,
         volatility: round2(volatility),
         sharpe,
+        feesTotal: round2(feesTotal),
       },
       monthly,
       annual,
