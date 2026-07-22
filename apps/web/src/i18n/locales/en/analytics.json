@@ -64,11 +64,13 @@
         "start": "Start",
         "end": "End",
         "perf": "Perf.",
-        "gain": "Gain",
-        "netContributions": "Net contributions",
-        "fees": "Fees"
+        "gain": "Market gain",
+        "netContributions": "Savings / added",
+        "fees": "Fees",
+        "gainInfo": "Market performance of your investments over the year (excluding money added).",
+        "netContributionsInfo": "What your income and savings (and non-market moves) added to net worth, excluding market performance."
       },
-      "note": "* partial year. Perf. = organic gain (excluding contributions) relative to the starting value; invested portfolio."
+      "note": "* partial year. End = Start + Market gain + Savings / added. The Savings / added column is what your set-aside income contributed; Market gain = performance of invested holdings."
     }
   },
   "projections": {

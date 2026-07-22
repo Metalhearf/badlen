@@ -633,8 +633,13 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
               <th className="py-3 text-right font-medium">{t('evolution.annual.col.start')}</th>
               <th className="py-3 text-right font-medium">{t('evolution.annual.col.end')}</th>
               <th className="py-3 text-right font-medium">{t('evolution.annual.col.perf')}</th>
-              <th className="py-3 text-right font-medium">{t('evolution.annual.col.gain')}</th>
-              <th className="py-3 text-right font-medium">
+              <th className="py-3 text-right font-medium" title={t('evolution.annual.col.gainInfo')}>
+                {t('evolution.annual.col.gain')}
+              </th>
+              <th
+                className="py-3 text-right font-medium"
+                title={t('evolution.annual.col.netContributionsInfo')}
+              >
                 {t('evolution.annual.col.netContributions')}
               </th>
               <th className="py-3 pr-5 text-right font-medium">{t('evolution.annual.col.fees')}</th>

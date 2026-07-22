@@ -64,11 +64,13 @@
         "start": "Début",
         "end": "Fin",
         "perf": "Perf.",
-        "gain": "Gain",
-        "netContributions": "Apports nets",
-        "fees": "Frais"
+        "gain": "Gain marché",
+        "netContributions": "Épargne / apports",
+        "fees": "Frais",
+        "gainInfo": "Performance de marché de vos placements sur l'année (hors argent ajouté).",
+        "netContributionsInfo": "Ce que vos revenus et votre épargne (et les mouvements non boursiers) ont ajouté au patrimoine, hors performance de marché."
       },
-      "note": "* année partielle. Perf. = gain organique (hors apports) rapporté à la valeur de début; portefeuille investi."
+      "note": "* année partielle. Fin = Début + Gain marché + Épargne / apports. La colonne Épargne / apports est ce que vos revenus mis de côté ont apporté; Gain marché = performance des placements investis."
     }
   },
   "projections": {
