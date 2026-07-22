@@ -15,6 +15,10 @@ const DEFAULT_CATEGORIES = [
   'Autre',
 ];
 
+// Money-movement categories that are not consumption: excluded from the Dépenses
+// view so it reflects actual spending, not transfers between your own accounts.
+const NON_EXPENSE_CATEGORIES = new Set(['Virements internes', 'Épargne & investissement']);
+
 export interface CategorySummaryRow {
   categoryId: string | null;
   name: string;
@@ -123,7 +127,7 @@ export class CategoriesService {
         name: g.categoryId ? (nameById.get(g.categoryId) ?? 'Inconnue') : 'Non catégorisé',
         total: new Decimal(g._sum.amount?.toString() ?? '0').abs().toFixed(2),
       }))
-      .filter((r) => new Decimal(r.total).gt(0))
+      .filter((r) => new Decimal(r.total).gt(0) && !NON_EXPENSE_CATEGORIES.has(r.name))
       .sort((a, b) => new Decimal(b.total).comparedTo(new Decimal(a.total)));
   }
 
