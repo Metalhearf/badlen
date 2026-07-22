@@ -27,7 +27,7 @@ export interface PerformanceAnnual {
   year: number;
   start: number;
   end: number;
-  perfPct: number;
+  perfPct: number | null;
   gainEur: number;
   apports: number;
 }
