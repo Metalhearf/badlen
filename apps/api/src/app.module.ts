@@ -9,7 +9,6 @@ import { CryptoModule } from './crypto/crypto.module';
 import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
 import { HealthController } from './health/health.controller';
-import { CryptoWalletsModule } from './crypto-wallets/crypto-wallets.module';
 import { AccountsModule } from './accounts/accounts.module';
 import { ImportModule } from './import/import.module';
 import { CredentialsModule } from './credentials/credentials.module';
@@ -37,7 +36,6 @@ const THROTTLE_LIMIT = 300;
     PrismaModule,
     CryptoModule,
     AuthModule,
-    CryptoWalletsModule,
     AccountsModule,
     ImportModule,
     CredentialsModule,
