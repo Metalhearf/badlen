@@ -122,7 +122,9 @@
     "contrib": "Contributions",
     "gains": "Gains",
     "end": "End",
-    "note": "End = Start + contributions + market performance."
+    "note": "End = Start + contributions + market performance.",
+    "variation": "Change over the year",
+    "fromTo": "{{start}} → {{end}}"
   },
   "fees": {
     "title": "Cost of ownership",

@@ -122,7 +122,9 @@
     "contrib": "Apports",
     "gains": "Gains",
     "end": "Fin",
-    "note": "Fin = Début + apports + performance de marché."
+    "note": "Fin = Début + apports + performance de marché.",
+    "variation": "Variation sur l'année",
+    "fromTo": "{{start}} → {{end}}"
   },
   "fees": {
     "title": "Coût de détention",

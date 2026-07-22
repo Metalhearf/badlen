@@ -8,7 +8,6 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  LabelList,
   Line,
   LineChart,
   ReferenceDot,
@@ -81,60 +80,49 @@ export function Performance() {
   );
 }
 
-/* Waterfall: how the latest year's net worth moved (start -> contributions -> gains -> end). */
+/* What moved net worth this year: the variation split into its two drivers,
+ * contributions (money you added) and market gains, as proportional bars. */
 function CascadeCard({ annual }: { annual: PerformanceAnnual[] }) {
   const { t } = useTranslation('analytics');
   if (annual.length === 0) return null;
   const y = annual[annual.length - 1]!;
-  const afterApports = y.start + y.apports;
+  const variation = y.end - y.start;
   const sign = (n: number) => `${n >= 0 ? '+' : '-'}${formatEur(Math.abs(n))}`;
-  const rows = [
-    { label: t('cascade.start'), base: 0, val: y.start, fill: 'var(--ink-soft)', amountLabel: formatEur(y.start) },
-    {
-      label: t('cascade.contrib'),
-      base: y.apports >= 0 ? y.start : afterApports,
-      val: Math.abs(y.apports),
-      fill: 'var(--c-cash)',
-      amountLabel: sign(y.apports),
-    },
-    {
-      label: t('cascade.gains'),
-      base: y.gainEur >= 0 ? afterApports : afterApports + y.gainEur,
-      val: Math.abs(y.gainEur),
-      fill: y.gainEur >= 0 ? 'var(--positive)' : 'var(--negative)',
-      amountLabel: sign(y.gainEur),
-    },
-    { label: t('cascade.end'), base: 0, val: y.end, fill: 'var(--brand)', amountLabel: formatEur(y.end) },
-  ];
+  const maxAbs = Math.max(Math.abs(y.apports), Math.abs(y.gainEur), 1);
+  const driver = (label: string, value: number, color: string) => (
+    <div className="flex items-center gap-3 text-sm">
+      <span className="flex w-24 shrink-0 items-center gap-2 text-ink-soft">
+        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color }} />
+        {label}
+      </span>
+      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-2">
+        <div
+          className="h-full rounded-full"
+          style={{ width: `${Math.max((Math.abs(value) / maxAbs) * 100, 2)}%`, background: color }}
+        />
+      </div>
+      <span className={clsx('w-28 shrink-0 text-right tnum font-medium', signClass(value))}>
+        {sign(value)}
+      </span>
+    </div>
+  );
   return (
     <Card className="animate-rise">
       <div className="mb-4 flex items-baseline justify-between">
         <h3 className="font-display text-lg tracking-tight">{t('cascade.title')}</h3>
         <span className="text-xs uppercase tracking-wider text-ink-faint">{y.year}</span>
       </div>
-      <div className="h-60">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={rows} margin={{ top: 20, right: 8, bottom: 0, left: 8 }}>
-            <CartesianGrid vertical={false} stroke="var(--line)" />
-            <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: 'var(--ink-faint)', fontSize: 11 }} />
-            <YAxis
-              width={48}
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-              tickFormatter={(v: number) => formatEur(v, { compact: true })}
-            />
-            <Bar dataKey="base" stackId="w" fill="transparent" isAnimationActive={false} />
-            <Bar dataKey="val" stackId="w" radius={[2, 2, 0, 0]} isAnimationActive={false}>
-              {rows.map((r, i) => (
-                <Cell key={i} fill={r.fill} />
-              ))}
-              <LabelList dataKey="amountLabel" position="top" fill="var(--ink-soft)" fontSize={11} />
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
+      <p className={clsx('font-display text-3xl tracking-tight tnum', signClass(variation))}>
+        {sign(variation)}
+      </p>
+      <p className="mb-5 text-xs uppercase tracking-wider text-ink-faint">{t('cascade.variation')}</p>
+      <div className="flex flex-col gap-3">
+        {driver(t('cascade.contrib'), y.apports, 'var(--c-cash)')}
+        {driver(t('cascade.gains'), y.gainEur, y.gainEur >= 0 ? 'var(--positive)' : 'var(--negative)')}
       </div>
-      <p className="mt-3 text-xs text-ink-faint">{t('cascade.note')}</p>
+      <p className="mt-5 border-t border-line pt-3 text-xs text-ink-faint">
+        {t('cascade.fromTo', { start: formatEur(y.start), end: formatEur(y.end) })}
+      </p>
     </Card>
   );
 }
