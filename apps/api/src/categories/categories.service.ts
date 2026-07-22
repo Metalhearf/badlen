@@ -79,17 +79,31 @@ export class CategoriesService {
     }));
   }
 
-  async createRule(userId: string, pattern: string, categoryId: string, priority = 0) {
+  async createRule(
+    userId: string,
+    pattern: string,
+    categoryId: string,
+    priority = 0,
+  ): Promise<CategoryRuleRow> {
     const trimmed = pattern.trim();
     if (!trimmed) throw new BadRequestException('Motif vide');
     const category = await this.prisma.category.findFirst({
       where: { id: categoryId, userId },
-      select: { id: true },
+      select: { name: true, parent: { select: { name: true } } },
     });
     if (!category) throw new BadRequestException('Catégorie invalide');
-    return this.prisma.categoryRule.create({
+    const rule = await this.prisma.categoryRule.create({
       data: { userId, pattern: trimmed, categoryId, priority },
     });
+    // Return the same enriched shape as listRules so the client type is honest.
+    return {
+      id: rule.id,
+      pattern: rule.pattern,
+      priority: rule.priority,
+      categoryId: rule.categoryId,
+      categoryName: category.name,
+      parentName: category.parent?.name ?? null,
+    };
   }
 
   async removeRule(userId: string, id: string): Promise<void> {
