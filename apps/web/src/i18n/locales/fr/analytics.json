@@ -37,7 +37,20 @@
       "title": "Performances mensuelles",
       "year": "Année",
       "note": "Rendement mensuel hors apports (base TWR).",
-      "months": ["JANV", "FÉVR", "MARS", "AVR", "MAI", "JUIN", "JUIL", "AOÛT", "SEPT", "OCT", "NOV", "DÉC"]
+      "months": [
+        "JANV",
+        "FÉVR",
+        "MARS",
+        "AVR",
+        "MAI",
+        "JUIN",
+        "JUIL",
+        "AOÛT",
+        "SEPT",
+        "OCT",
+        "NOV",
+        "DÉC"
+      ]
     },
     "annual": {
       "title": "Bilan annuel",
@@ -63,7 +76,10 @@
     "ratePerYear": "{{rate}} %/an",
     "loading": "Chargement…",
     "empty": "Pas encore de projection. Les jalons apparaissent une fois l'historique constitué.",
-    "note": "Les jalons non atteints sont projetés en supposant une croissance annuelle constante, sans nouvel apport."
+    "note": "Les jalons non atteints sont projetés en supposant une croissance annuelle constante, sans nouvel apport.",
+    "curveTitle": "Projection du patrimoine",
+    "curveTooltip": "Patrimoine projeté",
+    "curveNote": "Projection à taux constant, sans nouveaux apports. Les pointillés marquent vos jalons."
   },
   "realisations": {
     "title": "Réalisations",

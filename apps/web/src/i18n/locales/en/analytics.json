@@ -37,7 +37,20 @@
       "title": "Monthly performance",
       "year": "Year",
       "note": "Monthly return excluding contributions (TWR basis).",
-      "months": ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+      "months": [
+        "JAN",
+        "FEB",
+        "MAR",
+        "APR",
+        "MAY",
+        "JUN",
+        "JUL",
+        "AUG",
+        "SEP",
+        "OCT",
+        "NOV",
+        "DEC"
+      ]
     },
     "annual": {
       "title": "Annual summary",
@@ -63,7 +76,10 @@
     "ratePerYear": "{{rate}} %/yr",
     "loading": "Loading…",
     "empty": "No projection yet. Milestones appear once history has been built.",
-    "note": "Milestones not yet reached are projected assuming constant annual growth, with no new contributions."
+    "note": "Milestones not yet reached are projected assuming constant annual growth, with no new contributions.",
+    "curveTitle": "Wealth projection",
+    "curveTooltip": "Projected wealth",
+    "curveNote": "Projection at a constant rate, without new contributions. The dashed lines mark your milestones."
   },
   "realisations": {
     "title": "Insights",

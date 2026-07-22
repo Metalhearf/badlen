@@ -1,8 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import {
+  Area,
+  AreaChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { api } from '../lib/api';
 import { Card } from '../components/ui';
+import { formatEur } from '../lib/format';
 
 // Small inline checkmark (no dedicated icon in the exported lucide set).
 function CheckMark() {
@@ -27,6 +37,7 @@ interface Milestone {
 interface AnalyticsResponse {
   rate: number;
   milestones: Milestone[];
+  series: { date: string; total: number }[];
 }
 
 // "50 k€", "1 M€", "1,5 M€".
@@ -68,12 +79,97 @@ export function Projections() {
   const milestones = data?.milestones ?? [];
   const nextIdx = milestones.findIndex((m) => !m.reached);
 
+  // Forward projection of net worth: compound the latest value at the chosen
+  // annual rate. Matches the table's projected dates (same growth model).
+  const latestNet = data?.series?.length ? data.series[data.series.length - 1]!.total : 0;
+  const projection = useMemo(() => {
+    if (latestNet <= 0) return [];
+    const startYear = new Date().getFullYear();
+    const g = 1 + rate / 100;
+    const target = milestones[milestones.length - 1]?.threshold ?? latestNet * 4;
+    let horizon = 30;
+    if (rate > 0 && target > latestNet) {
+      horizon = Math.min(40, Math.ceil(Math.log(target / latestNet) / Math.log(g)) + 2);
+    }
+    return Array.from({ length: horizon + 1 }, (_, y) => ({
+      year: startYear + y,
+      value: Math.round(latestNet * g ** y),
+    }));
+  }, [latestNet, rate, milestones]);
+  const endVal = projection.length ? projection[projection.length - 1]!.value : 0;
+  const refLines = milestones.filter((m) => m.threshold > latestNet && m.threshold <= endVal);
+
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h2 className="font-display text-3xl tracking-tight">{t('projections.title')}</h2>
         <p className="mt-1 text-sm text-ink-soft">{t('projections.subtitle')}</p>
       </div>
+
+      {projection.length > 1 && (
+        <Card className="animate-rise">
+          <h3 className="mb-4 font-display text-lg tracking-tight">{t('projections.curveTitle')}</h3>
+          <div className="h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={projection} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+                <defs>
+                  <linearGradient id="pj" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.28} />
+                    <stop offset="100%" stopColor="var(--brand)" stopOpacity={0.03} />
+                  </linearGradient>
+                </defs>
+                <XAxis
+                  dataKey="year"
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+                  minTickGap={32}
+                />
+                <YAxis
+                  width={52}
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+                  tickFormatter={(v: number) => formatEur(v, { compact: true })}
+                />
+                <Tooltip
+                  contentStyle={{
+                    background: 'var(--surface)',
+                    border: '1px solid var(--line-strong)',
+                    borderRadius: 'var(--radius-sm)',
+                    fontSize: 12,
+                  }}
+                  formatter={(v: number) => [formatEur(v), t('projections.curveTooltip')]}
+                  labelFormatter={(v: number) => String(v)}
+                />
+                {refLines.map((m) => (
+                  <ReferenceLine
+                    key={m.threshold}
+                    y={m.threshold}
+                    stroke="var(--line-strong)"
+                    strokeDasharray="3 3"
+                    label={{
+                      value: formatThreshold(m.threshold),
+                      position: 'insideTopRight',
+                      fill: 'var(--ink-faint)',
+                      fontSize: 10,
+                    }}
+                  />
+                ))}
+                <Area
+                  type="monotone"
+                  dataKey="value"
+                  stroke="var(--brand)"
+                  strokeWidth={2}
+                  fill="url(#pj)"
+                  isAnimationActive={false}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+          <p className="mt-3 text-xs text-ink-faint">{t('projections.curveNote')}</p>
+        </Card>
+      )}
 
       <Card className="animate-rise">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
