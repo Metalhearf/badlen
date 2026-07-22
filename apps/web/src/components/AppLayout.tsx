@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useState, type ComponentType } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { TOOLS } from './tools/registry';
 import { useAuth } from '../auth/AuthProvider';
@@ -26,45 +27,46 @@ import {
 
 interface NavEntry {
   to: string;
-  label: string;
+  labelKey?: string; // i18n key for fixed nav entries
+  label?: string; // literal label (tools, from the registry)
   icon: ComponentType<{ width?: number; height?: number; className?: string }>;
   end?: boolean;
 }
 interface NavSection {
-  title: string;
+  titleKey: string;
   items: NavEntry[];
 }
 
 const SECTIONS: NavSection[] = [
   {
-    title: 'État actuel',
+    titleKey: 'nav.section.current',
     items: [
-      { to: '/', label: 'Synthèse', icon: IconDashboard, end: true },
-      { to: '/patrimoine', label: 'Patrimoine', icon: IconLayers },
-      { to: '/positions', label: 'Positions', icon: IconPositions },
+      { to: '/', labelKey: 'nav.synthese', icon: IconDashboard, end: true },
+      { to: '/patrimoine', labelKey: 'nav.patrimoine', icon: IconLayers },
+      { to: '/positions', labelKey: 'nav.positions', icon: IconPositions },
     ],
   },
   {
-    title: 'Quotidien',
+    titleKey: 'nav.section.daily',
     items: [
-      { to: '/transactions', label: 'Transactions', icon: IconList },
-      { to: '/categories', label: 'Catégories', icon: IconPie },
-      { to: '/budget', label: 'Budget', icon: IconBudget },
+      { to: '/transactions', labelKey: 'nav.transactions', icon: IconList },
+      { to: '/categories', labelKey: 'nav.categories', icon: IconPie },
+      { to: '/budget', labelKey: 'nav.budget', icon: IconBudget },
     ],
   },
   {
-    title: 'Historique',
+    titleKey: 'nav.section.history',
     items: [
-      { to: '/evolution', label: 'Évolution', icon: IconTrend },
-      { to: '/realisations', label: 'Réalisations', icon: IconAward },
+      { to: '/evolution', labelKey: 'nav.evolution', icon: IconTrend },
+      { to: '/realisations', labelKey: 'nav.realisations', icon: IconAward },
     ],
   },
   {
-    title: 'Prévisions',
-    items: [{ to: '/projections', label: 'Projections', icon: IconFlag }],
+    titleKey: 'nav.section.forecast',
+    items: [{ to: '/projections', labelKey: 'nav.projections', icon: IconFlag }],
   },
   {
-    title: 'Simulateurs',
+    titleKey: 'nav.section.simulators',
     items: TOOLS.map((t) => ({ to: `/outils/${t.slug}`, label: t.label, icon: t.icon })),
   },
 ];
@@ -81,38 +83,42 @@ function NavList({
   collapsed?: boolean;
   onNavigate?: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <nav className={clsx('flex min-h-0 flex-1 flex-col overflow-y-auto', collapsed ? 'mt-6 gap-2' : 'gap-4')}>
       {SECTIONS.map((section) => (
-        <div key={section.title} className="flex flex-col gap-0.5">
+        <div key={section.titleKey} className="flex flex-col gap-0.5">
           {collapsed ? (
             <div className="mx-auto my-1 h-px w-6 bg-line" />
           ) : (
             <span className="px-3 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-faint">
-              {section.title}
+              {t(section.titleKey)}
             </span>
           )}
-          {section.items.map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              onClick={onNavigate}
-              title={collapsed ? label : undefined}
-              className={({ isActive }) =>
-                clsx(
-                  'flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors',
-                  collapsed && 'justify-center px-0',
-                  isActive
-                    ? 'bg-brand-soft font-medium text-brand'
-                    : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
-                )
-              }
-            >
-              <Icon />
-              {!collapsed && <span className="flex-1">{label}</span>}
-            </NavLink>
-          ))}
+          {section.items.map(({ to, labelKey, label, icon: Icon, end }) => {
+            const text = labelKey ? t(labelKey) : (label ?? '');
+            return (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                onClick={onNavigate}
+                title={collapsed ? text : undefined}
+                className={({ isActive }) =>
+                  clsx(
+                    'flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors',
+                    collapsed && 'justify-center px-0',
+                    isActive
+                      ? 'bg-brand-soft font-medium text-brand'
+                      : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
+                  )
+                }
+              >
+                <Icon />
+                {!collapsed && <span className="flex-1">{text}</span>}
+              </NavLink>
+            );
+          })}
         </div>
       ))}
     </nav>
@@ -132,6 +138,7 @@ function UserMenu({
 }) {
   const { user, logout } = useAuth();
   const { theme, toggle } = useTheme();
+  const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
@@ -166,7 +173,7 @@ function UserMenu({
         {!collapsed && (
           <button
             onClick={toggle}
-            aria-label="Changer de thème"
+            aria-label={t('menu.theme')}
             className="rounded-[var(--radius-sm)] p-2 text-ink-soft hover:bg-surface-2 hover:text-ink"
           >
             {theme === 'dark' ? <IconSun /> : <IconMoon />}
@@ -189,7 +196,7 @@ function UserMenu({
               }}
               className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"
             >
-              <IconSettings width={16} height={16} /> Réglages
+              <IconSettings width={16} height={16} /> {t('menu.settings')}
             </NavLink>
             {collapsed && (
               <button
@@ -203,7 +210,7 @@ function UserMenu({
                 ) : (
                   <IconMoon width={16} height={16} />
                 )}
-                Thème {theme === 'dark' ? 'clair' : 'sombre'}
+                {theme === 'dark' ? t('menu.themeLight') : t('menu.themeDark')}
               </button>
             )}
             <div className="my-1 border-t border-line" />
@@ -214,7 +221,7 @@ function UserMenu({
               }}
               className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-negative hover:bg-negative/10"
             >
-              <IconLogout width={16} height={16} /> Se déconnecter
+              <IconLogout width={16} height={16} /> {t('menu.logout')}
             </button>
           </div>
         </>
@@ -225,6 +232,7 @@ function UserMenu({
 
 export function AppLayout() {
   const location = useLocation();
+  const { t } = useTranslation();
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem('badlen-sidebar') === 'collapsed',
   );
@@ -258,7 +266,7 @@ export function AppLayout() {
         {/* Collapse toggle — hidden until the sidebar is hovered */}
         <button
           onClick={() => setCollapsed((c) => !c)}
-          aria-label={collapsed ? 'Déplier le menu' : 'Replier le menu'}
+          aria-label={collapsed ? t('menu.expand') : t('menu.collapse')}
           className="absolute -right-3 top-8 z-10 grid h-6 w-6 place-items-center rounded-full border border-line-strong bg-surface text-ink-soft opacity-0 transition-opacity hover:text-ink group-hover:opacity-100"
         >
           <IconChevronLeft
@@ -276,7 +284,7 @@ export function AppLayout() {
           )}
         </div>
         {!collapsed && (
-          <p className="mb-8 px-2 text-xs text-ink-faint">Gestionnaire de patrimoine</p>
+          <p className="mb-8 px-2 text-xs text-ink-faint">{t('app.tagline')}</p>
         )}
 
         <NavList collapsed={collapsed} />
@@ -310,7 +318,7 @@ export function AppLayout() {
             </div>
             <button
               onClick={() => setDrawerOpen(false)}
-              aria-label="Fermer le menu"
+              aria-label={t('menu.closeMenu')}
               className="rounded-[var(--radius-sm)] p-2 text-ink-soft hover:bg-surface-2 hover:text-ink"
             >
               <IconClose width={20} height={20} />
@@ -327,7 +335,7 @@ export function AppLayout() {
           <span className="font-display text-xl font-semibold tracking-tight">Badlen</span>
           <button
             onClick={() => setDrawerOpen(true)}
-            aria-label="Ouvrir le menu"
+            aria-label={t('menu.openMenu')}
             className="rounded-[var(--radius-sm)] p-2 text-ink-soft hover:bg-surface-2 hover:text-ink"
           >
             <IconMenu width={22} height={22} />
@@ -338,7 +346,7 @@ export function AppLayout() {
           <Suspense
             fallback={
               <div className="grid min-h-[50vh] place-items-center text-sm text-ink-faint">
-                <span className="animate-pulse">Chargement…</span>
+                <span className="animate-pulse">{t('loading')}</span>
               </div>
             }
           >

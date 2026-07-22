@@ -10,6 +10,7 @@ import {
   type DateFormat,
 } from '../../lib/prefs';
 import { Card, Chip, Select } from '../../components/ui';
+import i18n from '../../i18n';
 
 export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWindow, string> }) {
   const { mode, setMode } = useTheme();
@@ -35,14 +36,17 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
             ))}
           </div>
         </Pref>
-        <Pref label="Langue" help="L'anglais arrive bientôt.">
+        <Pref label="Langue" help="Français ou anglais.">
           <Select
             value={lang}
-            onChange={setLang}
+            onChange={(v) => {
+              setLang(v);
+              void i18n.changeLanguage(v);
+            }}
             align="right"
             options={[
               { value: 'fr', label: 'Français' },
-              { value: 'en', label: 'English (à venir)' },
+              { value: 'en', label: 'English' },
             ]}
           />
         </Pref>
