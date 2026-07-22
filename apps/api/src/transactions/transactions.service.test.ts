@@ -10,14 +10,20 @@ interface CatRow {
   id: string;
   name: string;
 }
+interface RuleRow {
+  pattern: string;
+  categoryId: string;
+}
 
 /**
  * Fake PrismaService: transaction.findMany applies the categoryId filter (like
  * the database would) to stay faithful to the behavior, updateMany returns the
  * number of targeted ids, and category.findMany/create simulate resolving the
- * categories. matchCategory is the real ruleset (integration of both).
+ * categories. category.findMany handles both the generic name lookup and the
+ * personal-rule id lookup. categoryRule.findMany returns the user's rules.
+ * matchCategory is the real ruleset (integration of both).
  */
-function makeService(txRows: TxRow[], existing: CatRow[]) {
+function makeService(txRows: TxRow[], existing: CatRow[], rules: RuleRow[] = []) {
   let seq = 0;
   const created: CatRow[] = [];
   const prisma = {
@@ -32,14 +38,20 @@ function makeService(txRows: TxRow[], existing: CatRow[]) {
       })),
     },
     category: {
-      findMany: vi.fn(async ({ where }: { where: { name: { in: string[] } } }) =>
-        existing.filter((c) => where.name.in.includes(c.name)),
+      findMany: vi.fn(
+        async ({ where }: { where: { name?: { in: string[] }; id?: { in: string[] } } }) => {
+          if (where.id) return existing.filter((c) => where.id!.in.includes(c.id));
+          return existing.filter((c) => where.name!.in.includes(c.name));
+        },
       ),
       create: vi.fn(async ({ data }: { data: { name: string } }) => {
         const row = { id: `new-${++seq}`, name: data.name };
         created.push(row);
         return row;
       }),
+    },
+    categoryRule: {
+      findMany: vi.fn(async () => rules),
     },
   };
   return { svc: new TransactionsService(prisma as never), prisma, created };
@@ -124,6 +136,65 @@ describe('TransactionsService.autoCategorize', () => {
     // The created categories are indeed used for the updates.
     expect(res.byCategory).toEqual({ Alimentation: 1, Restauration: 1, Retraits: 1 });
     expect(res.categorized).toBe(3);
+  });
+
+  it('applique une regle personnelle AVANT le ruleset generique', async () => {
+    const txRows: TxRow[] = [
+      // "MONOPRIX" would match Alimentation generically, but a personal rule wins.
+      { id: 't1', label: 'CB MONOPRIX PARIS', categoryId: null },
+      // No personal rule -> falls back to the generic ruleset.
+      { id: 't2', label: 'CB FRANPRIX 1024', categoryId: null },
+    ];
+    const cats: CatRow[] = [
+      { id: 'c-alim', name: 'Alimentation' },
+      { id: 'c-perso', name: 'Courses de proximité' },
+    ];
+    const rules: RuleRow[] = [{ pattern: 'monoprix', categoryId: 'c-perso' }];
+    const { svc, prisma } = makeService(txRows, cats, rules);
+    const res = await svc.autoCategorize('u1');
+
+    expect(res.scanned).toBe(2);
+    expect(res.categorized).toBe(2);
+    // t1 assigned by the personal rule (by name of its category), t2 by generic.
+    expect(res.byCategory).toEqual({ Alimentation: 1, 'Courses de proximité': 1 });
+    // The personal update targets t1 -> c-perso.
+    const personalUpdate = prisma.transaction.updateMany.mock.calls.find(
+      (c) => c[0].data.categoryId === 'c-perso',
+    );
+    expect(personalUpdate![0].where.id.in).toEqual(['t1']);
+  });
+
+  it('regle personnelle: match par sous-chaine insensible a la casse et aux accents', async () => {
+    const txRows: TxRow[] = [
+      { id: 't1', label: 'VIR SEPA Chez Léa Café', categoryId: null },
+      { id: 't2', label: 'CB AUTRE COMMERCE', categoryId: null },
+    ];
+    const cats: CatRow[] = [{ id: 'c-perso', name: 'Bars' }];
+    // Accented, lowercase pattern must still match "LEA CAFE" in the normalized label.
+    const rules: RuleRow[] = [{ pattern: 'léa café', categoryId: 'c-perso' }];
+    const { svc } = makeService(txRows, cats, rules);
+    const res = await svc.autoCategorize('u1');
+
+    expect(res.byCategory).toEqual({ Bars: 1 });
+    expect(res.categorized).toBe(1);
+  });
+
+  it('respecte la priorite des regles personnelles (priorite decroissante)', async () => {
+    const txRows: TxRow[] = [{ id: 't1', label: 'CB SUPER SHOP 42', categoryId: null }];
+    const cats: CatRow[] = [
+      { id: 'c-a', name: 'Cat A' },
+      { id: 'c-b', name: 'Cat B' },
+    ];
+    // Service loads rules ordered by priority; the fake returns them already ordered,
+    // so the first match (highest priority) wins.
+    const rules: RuleRow[] = [
+      { pattern: 'super', categoryId: 'c-a' },
+      { pattern: 'shop', categoryId: 'c-b' },
+    ];
+    const { svc } = makeService(txRows, cats, rules);
+    const res = await svc.autoCategorize('u1');
+
+    expect(res.byCategory).toEqual({ 'Cat A': 1 });
   });
 
   it('ne resout aucune categorie quand rien ne matche', async () => {

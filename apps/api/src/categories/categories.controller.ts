@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Param, Post, Query } from '@nestjs/common';
-import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsInt, IsOptional, IsString, MaxLength, Min, MinLength } from 'class-validator';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { CategoriesService } from './categories.service';
 
@@ -11,7 +11,23 @@ class CreateCategoryDto {
 
   @IsOptional()
   @IsString()
-  parentId?: string;
+  parentId?: string | null;
+}
+
+class CreateRuleDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  pattern!: string;
+
+  @IsString()
+  @MinLength(1)
+  categoryId!: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  priority?: number;
 }
 
 @Controller('categories')
@@ -26,6 +42,22 @@ export class CategoriesController {
   @Get('summary')
   summary(@CurrentUser() user: AuthUser, @Query('from') from?: string, @Query('to') to?: string) {
     return this.categories.summary(user.id, from, to);
+  }
+
+  @Get('rules')
+  listRules(@CurrentUser() user: AuthUser) {
+    return this.categories.listRules(user.id);
+  }
+
+  @Post('rules')
+  createRule(@CurrentUser() user: AuthUser, @Body() dto: CreateRuleDto) {
+    return this.categories.createRule(user.id, dto.pattern, dto.categoryId, dto.priority);
+  }
+
+  @Delete('rules/:id')
+  async removeRule(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    await this.categories.removeRule(user.id, id);
+    return { ok: true };
   }
 
   @Post()

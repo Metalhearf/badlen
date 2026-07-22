@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -21,6 +21,15 @@ export interface CategorySummaryRow {
   total: string;
 }
 
+export interface CategoryRuleRow {
+  id: string;
+  pattern: string;
+  priority: number;
+  categoryId: string;
+  categoryName: string;
+  parentName: string | null;
+}
+
 @Injectable()
 export class CategoriesService {
   constructor(private readonly prisma: PrismaService) {}
@@ -30,12 +39,62 @@ export class CategoriesService {
     return this.prisma.category.findMany({ where: { userId }, orderBy: { name: 'asc' } });
   }
 
-  async create(userId: string, name: string, parentId?: string) {
+  async create(userId: string, name: string, parentId?: string | null) {
+    if (parentId) {
+      // Parent must belong to the user and be top-level (max 2 levels).
+      const parent = await this.prisma.category.findFirst({
+        where: { id: parentId, userId },
+        select: { parentId: true },
+      });
+      if (!parent) throw new BadRequestException('Catégorie parente invalide');
+      if (parent.parentId) throw new BadRequestException('Sous-catégorie sur 2 niveaux maximum');
+    }
     return this.prisma.category.create({ data: { userId, name, parentId: parentId ?? null } });
   }
 
   async remove(userId: string, id: string): Promise<void> {
     await this.prisma.category.deleteMany({ where: { id, userId } });
+  }
+
+  /** User's personal categorization rules, highest priority (then oldest) first. */
+  async listRules(userId: string): Promise<CategoryRuleRow[]> {
+    const rules = await this.prisma.categoryRule.findMany({
+      where: { userId },
+      orderBy: [{ priority: 'desc' }, { createdAt: 'asc' }],
+      include: {
+        category: { select: { name: true, parent: { select: { name: true } } } },
+      },
+    });
+    return rules.map((r) => ({
+      id: r.id,
+      pattern: r.pattern,
+      priority: r.priority,
+      categoryId: r.categoryId,
+      categoryName: r.category.name,
+      parentName: r.category.parent?.name ?? null,
+    }));
+  }
+
+  async createRule(userId: string, pattern: string, categoryId: string, priority = 0) {
+    const trimmed = pattern.trim();
+    if (!trimmed) throw new BadRequestException('Motif vide');
+    const category = await this.prisma.category.findFirst({
+      where: { id: categoryId, userId },
+      select: { id: true },
+    });
+    if (!category) throw new BadRequestException('Catégorie invalide');
+    return this.prisma.categoryRule.create({
+      data: { userId, pattern: trimmed, categoryId, priority },
+    });
+  }
+
+  async removeRule(userId: string, id: string): Promise<void> {
+    const rule = await this.prisma.categoryRule.findFirst({
+      where: { id, userId },
+      select: { id: true },
+    });
+    if (!rule) throw new NotFoundException('Règle introuvable');
+    await this.prisma.categoryRule.delete({ where: { id } });
   }
 
   /** Expenses (negative amounts) grouped by category over an optional date range. */

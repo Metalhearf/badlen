@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { matchCategory } from './auto-categorize';
+import { matchCategory, normalizeLabel } from './auto-categorize';
 
 export interface AutoCategorizeResult {
   scanned: number;
@@ -51,25 +51,53 @@ export class TransactionsService {
   }
 
   /**
-   * Deterministic keyword categorization (see auto-categorize.ts). By default
-   * only touches uncategorized operations; `overwrite` recategorizes
-   * everything. Groups by category and runs one updateMany per batch.
+   * Categorization in two layers. The user's personal CategoryRule rows (kept in
+   * the DB, never shipped in code) are matched FIRST: a rule matches when the
+   * normalized label contains the normalized pattern as a substring, and the
+   * first matching rule (highest priority, then oldest) assigns its categoryId
+   * directly. Labels left unmatched fall back to the generic keyword ruleset
+   * (see auto-categorize.ts) whose category names are resolved (created if
+   * needed). By default only touches uncategorized operations; `overwrite`
+   * recategorizes everything. Groups by category and runs one updateMany per
+   * batch.
    */
   async autoCategorize(
     userId: string,
     opts: { overwrite?: boolean } = {},
   ): Promise<AutoCategorizeResult> {
-    const txs = await this.prisma.transaction.findMany({
-      where: {
-        account: { userId },
-        ...(opts.overwrite ? {} : { categoryId: null }),
-      },
-      select: { id: true, label: true },
-    });
+    const [txs, rules] = await Promise.all([
+      this.prisma.transaction.findMany({
+        where: {
+          account: { userId },
+          ...(opts.overwrite ? {} : { categoryId: null }),
+        },
+        select: { id: true, label: true },
+      }),
+      this.prisma.categoryRule.findMany({
+        where: { userId },
+        orderBy: [{ priority: 'desc' }, { createdAt: 'asc' }],
+        select: { pattern: true, categoryId: true },
+      }),
+    ]);
 
-    // transaction ids to assign, grouped by resolved category name.
+    // Precompute normalized patterns once, keeping priority order.
+    const personalRules = rules
+      .map((r) => ({ categoryId: r.categoryId, needle: normalizeLabel(r.pattern) }))
+      .filter((r) => r.needle.length > 0);
+
+    // Personal-rule matches carry a categoryId directly; generic matches carry a
+    // category name resolved (and created if needed) afterwards.
+    const idsByCategoryId = new Map<string, string[]>();
     const idsByCategoryName = new Map<string, string[]>();
     for (const tx of txs) {
+      const normalized = normalizeLabel(tx.label);
+      const rule = personalRules.find((r) => normalized.includes(r.needle));
+      if (rule) {
+        const list = idsByCategoryId.get(rule.categoryId);
+        if (list) list.push(tx.id);
+        else idsByCategoryId.set(rule.categoryId, [tx.id]);
+        continue;
+      }
       const name = matchCategory(tx.label);
       if (!name) continue;
       const list = idsByCategoryName.get(name);
@@ -79,6 +107,8 @@ export class TransactionsService {
 
     const byCategory: Record<string, number> = {};
     let categorized = 0;
+
+    // Generic ruleset: resolve names to (existing or created) top-level ids.
     if (idsByCategoryName.size > 0) {
       const categoryIdByName = await this.resolveCategoryIds(userId, [
         ...idsByCategoryName.keys(),
@@ -90,7 +120,25 @@ export class TransactionsService {
           where: { id: { in: ids } },
           data: { categoryId },
         });
-        byCategory[name] = res.count;
+        byCategory[name] = (byCategory[name] ?? 0) + res.count;
+        categorized += res.count;
+      }
+    }
+
+    // Personal rules: look up names for reporting (byCategory is keyed by name).
+    if (idsByCategoryId.size > 0) {
+      const cats = await this.prisma.category.findMany({
+        where: { userId, id: { in: [...idsByCategoryId.keys()] } },
+        select: { id: true, name: true },
+      });
+      const nameById = new Map(cats.map((c) => [c.id, c.name]));
+      for (const [categoryId, ids] of idsByCategoryId) {
+        const res = await this.prisma.transaction.updateMany({
+          where: { id: { in: ids } },
+          data: { categoryId },
+        });
+        const name = nameById.get(categoryId) ?? categoryId;
+        byCategory[name] = (byCategory[name] ?? 0) + res.count;
         categorized += res.count;
       }
     }
