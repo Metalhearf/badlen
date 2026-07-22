@@ -1,0 +1,30 @@
+{
+  "title": "Advice",
+  "subtitle": "Personalized recommendations, computed from your real portfolio.",
+  "score": {
+    "label": "Portfolio health",
+    "caption": "Overall score drawn from diversification, cash reserves, contribution regularity and risk exposure.",
+    "band": {
+      "strong": "Solid",
+      "good": "Fair",
+      "watch": "Needs attention"
+    }
+  },
+  "severity": {
+    "good": "Strength",
+    "info": "Worth considering",
+    "warning": "Needs attention"
+  },
+  "category": {
+    "diversification": "Diversification",
+    "liquidity": "Cash",
+    "regularity": "Regularity",
+    "crypto": "Crypto",
+    "tax": "Taxation",
+    "fees": "Fees"
+  },
+  "empty": "Not enough data yet to make recommendations. Add accounts and transactions to get started.",
+  "loading": "Analyzing your portfolio…",
+  "error": "Could not load the recommendations.",
+  "disclaimer": "This advice is generated automatically for guidance only and is not personalized investment advice."
+}

@@ -1,0 +1,30 @@
+{
+  "title": "Conseils",
+  "subtitle": "Des recommandations personnalisées, calculées à partir de votre patrimoine réel.",
+  "score": {
+    "label": "Santé du portefeuille",
+    "caption": "Score global tiré de la diversification, des liquidités, de la régularité des versements et de l'exposition au risque.",
+    "band": {
+      "strong": "Solide",
+      "good": "Correct",
+      "watch": "À surveiller"
+    }
+  },
+  "severity": {
+    "good": "Point fort",
+    "info": "À considérer",
+    "warning": "À surveiller"
+  },
+  "category": {
+    "diversification": "Diversification",
+    "liquidity": "Liquidités",
+    "regularity": "Régularité",
+    "crypto": "Crypto",
+    "tax": "Fiscalité",
+    "fees": "Frais"
+  },
+  "empty": "Pas encore assez de données pour formuler des recommandations. Ajoutez des comptes et des opérations pour commencer.",
+  "loading": "Analyse de votre patrimoine…",
+  "error": "Impossible de charger les recommandations.",
+  "disclaimer": "Ces conseils sont générés automatiquement à titre indicatif et ne constituent pas un conseil en investissement personnalisé."
+}

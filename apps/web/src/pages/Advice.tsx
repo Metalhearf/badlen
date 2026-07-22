@@ -1,0 +1,137 @@
+import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { api } from '../lib/api';
+import { Card } from '../components/ui';
+import { IconCheck, IconInfo, IconAlert } from '../components/icons';
+
+type RecoSeverity = 'good' | 'info' | 'warning';
+
+interface Recommendation {
+  id: string;
+  category: string;
+  severity: RecoSeverity;
+  title: string;
+  detail: string;
+  metric: string | null;
+}
+
+interface RecommendationsResponse {
+  score: number;
+  recommendations: Recommendation[];
+}
+
+const SEVERITY = {
+  warning: { icon: IconAlert, color: 'var(--negative)' },
+  info: { icon: IconInfo, color: 'var(--c-cash)' },
+  good: { icon: IconCheck, color: 'var(--positive)' },
+} as const;
+
+/** Score band: >=80 solid, 60-79 fair, otherwise needs-attention. Red / blue / green ramp. */
+function scoreBand(score: number): { key: 'strong' | 'good' | 'watch'; color: string } {
+  if (score >= 80) return { key: 'strong', color: 'var(--positive)' };
+  if (score >= 60) return { key: 'good', color: 'var(--c-cash)' };
+  return { key: 'watch', color: 'var(--negative)' };
+}
+
+export function Advice() {
+  const { t } = useTranslation('advice');
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['recommendations'],
+    queryFn: () => api.get<RecommendationsResponse>('/recommendations'),
+  });
+
+  const band = useMemo(() => (data ? scoreBand(data.score) : null), [data]);
+
+  return (
+    <div className="mx-auto flex max-w-4xl flex-col gap-6">
+      <header>
+        <h1 className="font-display text-2xl tracking-tight">{t('title')}</h1>
+        <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
+      </header>
+
+      {isLoading && <p className="text-sm text-ink-soft">{t('loading')}</p>}
+      {isError && <p className="text-sm text-negative">{t('error')}</p>}
+
+      {data && band && (
+        <>
+          {/* Portfolio-health score */}
+          <Card>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">
+                  {t('score.label')}
+                </p>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="font-display text-5xl tabular-nums leading-none">
+                    {data.score}
+                  </span>
+                  <span className="text-lg text-ink-faint">/ 100</span>
+                </div>
+              </div>
+              <span
+                className="rounded-full px-3 py-1 text-sm font-medium"
+                style={{ color: band.color, background: 'color-mix(in srgb, ' + band.color + ' 12%, transparent)' }}
+              >
+                {t(`score.band.${band.key}`)}
+              </span>
+            </div>
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface-2">
+              <div
+                className="h-full rounded-full transition-all"
+                style={{ width: `${data.score}%`, background: band.color }}
+              />
+            </div>
+            <p className="mt-3 text-xs text-ink-faint">{t('score.caption')}</p>
+          </Card>
+
+          {/* Recommendation list, worst-first (already ordered by the API) */}
+          {data.recommendations.length === 0 ? (
+            <p className="text-sm text-ink-soft">{t('empty')}</p>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {data.recommendations.map((r) => {
+                const sev = SEVERITY[r.severity];
+                const Icon = sev.icon;
+                return (
+                  <div
+                    key={r.id}
+                    className="rounded-card border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
+                    style={{ borderLeft: `3px solid ${sev.color}` }}
+                  >
+                    <div className="flex items-start gap-3">
+                      <span
+                        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+                        style={{ background: `color-mix(in srgb, ${sev.color} 12%, transparent)` }}
+                      >
+                        <Icon style={{ color: sev.color }} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                          <div className="flex items-center gap-2">
+                            <h3 className="font-medium">{r.title}</h3>
+                            <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-ink-soft">
+                              {t(`category.${r.category}`)}
+                            </span>
+                          </div>
+                          {r.metric && (
+                            <span className="tabular-nums text-sm font-medium" style={{ color: sev.color }}>
+                              {r.metric}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-sm text-ink-soft">{r.detail}</p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <p className="text-xs text-ink-faint">{t('disclaimer')}</p>
+        </>
+      )}
+    </div>
+  );
+}
