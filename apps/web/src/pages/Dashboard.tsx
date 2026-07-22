@@ -1,10 +1,17 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { clsx } from 'clsx';
 import { CATEGORY_LABEL, TIME_WINDOWS, type AssetClass, type TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
 import { Button, Card, Chip, Select } from '../components/ui';
 import { formatEur, formatPct, signClass } from '../lib/format';
+import {
+  perfPct,
+  perfPctSigned,
+  perfNum2,
+  type PerformanceData,
+} from '../lib/performance';
 import { readDefaultWindow } from '../lib/prefs';
 import { WINDOW_LABELS_SHORT } from '../lib/windows';
 import { AllocationCard } from '../components/AllocationCard';
@@ -54,6 +61,11 @@ export function Dashboard() {
   const { data, isLoading } = useQuery({
     queryKey: ['dashboard', window, category],
     queryFn: () => api.get<DashboardData>(`/dashboard?window=${window}&category=${category}`),
+  });
+
+  const { data: perf } = useQuery({
+    queryKey: ['analytics', 'performance'],
+    queryFn: () => api.get<PerformanceData>('/analytics/performance'),
   });
 
   if (isLoading || !data) return <p className="text-sm text-ink-faint">Chargement…</p>;
@@ -129,6 +141,78 @@ export function Dashboard() {
         {/* Accounts */}
         <AccountsCard accounts={data.accounts} />
       </div>
+
+      <PerformanceInvestmentsCard perf={perf} />
+    </div>
+  );
+}
+
+/**
+ * Métriques de performance du portefeuille investi (Actions & Fonds), pas du
+ * patrimoine net global. Grille de tuiles compactes, valeurs nulles en tiret.
+ */
+function PerformanceInvestmentsCard({ perf }: { perf: PerformanceData | undefined }) {
+  const s = perf?.summary;
+  const gainClass = s?.unrealizedGain != null ? signClass(s.unrealizedGain) : 'text-ink';
+
+  return (
+    <Card className="animate-rise">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="font-display text-lg tracking-tight">Performance des investissements</h3>
+        <span className="text-xs uppercase tracking-wider text-ink-faint">
+          Portefeuille investi (Actions &amp; Fonds)
+        </span>
+      </div>
+
+      {!perf ? (
+        <p className="py-6 text-sm text-ink-faint">Chargement des performances…</p>
+      ) : (
+        <>
+          <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-md:grid-cols-1">
+            <StatTile label="Investi" value={formatEur(s!.contributionsNet ?? 0)} />
+            <StatTile label="Valeur investie" value={formatEur(s!.investedValue ?? 0)} />
+            <StatTile
+              label="Plus-value latente"
+              value={s!.unrealizedGain != null ? formatEur(s!.unrealizedGain) : '—'}
+              valueClass={gainClass}
+              sub={s!.unrealizedGainPct != null ? formatPct(s!.unrealizedGainPct) : undefined}
+            />
+            <StatTile
+              label="TRI"
+              value={perfPctSigned(s!.tri)}
+              valueClass={s!.tri != null ? signClass(s!.tri) : 'text-ink'}
+            />
+            <StatTile
+              label="TTWR"
+              value={perfPctSigned(s!.ttwr)}
+              valueClass={s!.ttwr != null ? signClass(s!.ttwr) : 'text-ink'}
+            />
+            <StatTile label="Volatilité" value={perfPct(s!.volatility)} />
+            <StatTile label="Sharpe" value={perfNum2(s!.sharpe)} />
+          </div>
+          {perf.note && <p className="mt-4 text-xs text-ink-faint">{perf.note}</p>}
+        </>
+      )}
+    </Card>
+  );
+}
+
+function StatTile({
+  label,
+  value,
+  valueClass = 'text-ink',
+  sub,
+}: {
+  label: string;
+  value: string;
+  valueClass?: string;
+  sub?: string;
+}) {
+  return (
+    <div className="rounded-[var(--radius-sm)] border border-line bg-surface-2 p-3.5">
+      <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">{label}</p>
+      <p className={clsx('mt-1.5 font-display text-2xl tracking-tight tnum', valueClass)}>{value}</p>
+      {sub && <p className={clsx('mt-0.5 text-xs tnum', valueClass)}>{sub}</p>}
     </div>
   );
 }

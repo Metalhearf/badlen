@@ -1,9 +1,13 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { clsx } from 'clsx';
 import {
   Area,
   AreaChart,
+  Bar,
+  BarChart,
   CartesianGrid,
+  Cell,
   Line,
   ResponsiveContainer,
   Tooltip,
@@ -12,9 +16,15 @@ import {
 } from 'recharts';
 import { api } from '../lib/api';
 import { Card } from '../components/ui';
-import { formatEur } from '../lib/format';
+import { formatEur, signClass } from '../lib/format';
 import { readDateFormat, formatDate } from '../lib/prefs';
 import { CATEGORY_COLOR } from '../lib/assetClasses';
+import {
+  perfPctSigned,
+  type PerformanceAnnual,
+  type PerformanceData,
+  type PerformanceMonthly,
+} from '../lib/performance';
 
 interface SeriesPoint {
   date: string;
@@ -56,6 +66,11 @@ export function Evolution() {
     queryFn: () => api.get<AnalyticsResponse>('/analytics'),
   });
 
+  const { data: perf } = useQuery({
+    queryKey: ['analytics', 'performance'],
+    queryFn: () => api.get<PerformanceData>('/analytics/performance'),
+  });
+
   const formatTick = useMonthTick();
 
   if (isLoading || !data) return <p className="text-sm text-ink-faint">Chargement…</p>;
@@ -81,7 +96,18 @@ export function Evolution() {
         <>
           <PortfolioCard series={data.series} formatTick={formatTick} />
           <DriftCard drift={data.drift} categories={data.categories} formatTick={formatTick} />
-          <DrawdownCard drawdown={data.drawdown} formatTick={formatTick} />
+          {perf ? (
+            <>
+              <DrawdownCard drawdown={perf.drawdownPerf} formatTick={formatTick} />
+              <ContributionsVsGainsCard annual={perf.annual} />
+              <MonthlyHeatmapCard monthly={perf.monthly} />
+              <AnnualTableCard annual={perf.annual} note={perf.note} />
+            </>
+          ) : (
+            <Card className="animate-rise">
+              <p className="py-6 text-sm text-ink-faint">Chargement des performances…</p>
+            </Card>
+          )}
         </>
       )}
     </div>
@@ -352,8 +378,8 @@ function DrawdownCard({
         </ResponsiveContainer>
       </div>
       <p className="mt-3 text-xs text-ink-faint">
-        Il s'agit du drawdown du patrimoine net, apports inclus (ce n'est pas un drawdown de
-        performance pure).
+        Drawdown de performance du portefeuille investi, hors apports (recul depuis le plus-haut de
+        performance, pas du patrimoine net).
       </p>
     </Card>
   );
@@ -374,6 +400,199 @@ function DrawdownTooltip({
     <TooltipShell title={formatDate(String(label))}>
       <Row color="var(--negative)" label="Drawdown" value={`${oneDecimal(p.dd)} %`} />
     </TooltipShell>
+  );
+}
+
+/* 4. Apports vs gains par année : barres empilées. */
+function ContributionsVsGainsCard({ annual }: { annual: PerformanceAnnual[] }) {
+  const rows = annual.map((a) => ({
+    year: a.year,
+    contributions: a.contributions,
+    gainEur: a.gainEur,
+  }));
+  return (
+    <Card className="animate-rise">
+      <h3 className="mb-4 font-display text-lg tracking-tight">Apports vs gains par année</h3>
+      <div className="h-72">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+            <CartesianGrid vertical={false} stroke="var(--line)" />
+            <XAxis
+              dataKey="year"
+              tickLine={false}
+              axisLine={false}
+              tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+            />
+            <YAxis
+              width={48}
+              tickLine={false}
+              axisLine={false}
+              tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+              tickFormatter={(v: number) => formatEur(v, { compact: true })}
+            />
+            <Tooltip content={<ContribGainTooltip />} cursor={{ fill: 'var(--surface-2)' }} />
+            <Bar dataKey="contributions" stackId="cg" fill="var(--c-other)" isAnimationActive={false} />
+            <Bar dataKey="gainEur" stackId="cg" radius={[2, 2, 0, 0]} isAnimationActive={false}>
+              {rows.map((r) => (
+                <Cell key={r.year} fill={r.gainEur >= 0 ? 'var(--positive)' : 'var(--negative)'} />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
+        <LegendItem color="var(--c-other)" label="Apports nets" />
+        <LegendItem color="var(--brand)" label="Gains" />
+      </ul>
+    </Card>
+  );
+}
+
+function ContribGainTooltip({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload: { contributions: number; gainEur: number } }>;
+  label?: string | number;
+}) {
+  if (!active || !payload?.length) return null;
+  const p = payload[0]!.payload;
+  return (
+    <TooltipShell title={String(label)}>
+      <Row color="var(--c-other)" label="Apports nets" value={formatEur(p.contributions)} />
+      <Row
+        color={p.gainEur >= 0 ? 'var(--positive)' : 'var(--negative)'}
+        label="Gains"
+        value={formatEur(p.gainEur)}
+      />
+    </TooltipShell>
+  );
+}
+
+/* 5. Performances mensuelles : table heatmap (années x mois). */
+const MONTHS = [
+  'JANV',
+  'FÉVR',
+  'MARS',
+  'AVR',
+  'MAI',
+  'JUIN',
+  'JUIL',
+  'AOÛT',
+  'SEPT',
+  'OCT',
+  'NOV',
+  'DÉC',
+];
+
+// Fond teinté par cellule: vert pour un rendement positif, terracotta pour un
+// négatif; l'opacité (0 -> ~0.5) est proportionnelle à |valeur| plafonnée à 8 %.
+function monthTint(v: number | null): React.CSSProperties {
+  if (v == null) return {};
+  const intensity = Math.round(Math.min(Math.abs(v) / 8, 1) * 50);
+  const color = v >= 0 ? 'var(--positive)' : 'var(--negative)';
+  return { backgroundColor: `color-mix(in srgb, ${color} ${intensity}%, transparent)` };
+}
+
+function MonthlyHeatmapCard({ monthly }: { monthly: PerformanceMonthly[] }) {
+  return (
+    <Card className="animate-rise">
+      <h3 className="mb-4 font-display text-lg tracking-tight">Performances mensuelles</h3>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[46rem] border-separate border-spacing-1 text-center text-xs tnum">
+          <thead>
+            <tr className="text-ink-faint">
+              <th className="px-2 py-1 text-left font-medium uppercase tracking-wider">Année</th>
+              {MONTHS.map((m) => (
+                <th key={m} className="px-1 py-1 font-medium">
+                  {m}
+                </th>
+              ))}
+              <th className="px-2 py-1 font-medium uppercase tracking-wider">Année</th>
+            </tr>
+          </thead>
+          <tbody>
+            {monthly.map((row) => (
+              <tr key={row.year}>
+                <td className="px-2 py-1 text-left font-medium text-ink-soft">{row.year}</td>
+                {row.values.map((v, i) => (
+                  <td
+                    key={`${row.year}-${i}`}
+                    className="rounded-[var(--radius-sm)] px-1 py-1.5 text-ink"
+                    style={monthTint(v)}
+                  >
+                    {v == null ? '' : oneDecimal(v)}
+                  </td>
+                ))}
+                <td
+                  className="rounded-[var(--radius-sm)] px-2 py-1.5 font-medium text-ink"
+                  style={monthTint(row.annual)}
+                >
+                  {row.annual == null ? '' : oneDecimal(row.annual)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-4 text-xs text-ink-faint">Rendement mensuel hors apports (base TWR).</p>
+    </Card>
+  );
+}
+
+/* 6. Bilan annuel : table du portefeuille investi. */
+function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: string }) {
+  const currentYear = new Date().getFullYear();
+  return (
+    <Card className="animate-rise overflow-hidden !p-0">
+      <div className="border-b border-line px-5 py-4">
+        <h3 className="font-display text-lg tracking-tight">Bilan annuel</h3>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[42rem] text-sm">
+          <thead>
+            <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
+              <th className="py-3 pl-5 text-left font-medium">Année</th>
+              <th className="py-3 text-right font-medium">Début</th>
+              <th className="py-3 text-right font-medium">Fin</th>
+              <th className="py-3 text-right font-medium">Perf.</th>
+              <th className="py-3 text-right font-medium">Gain</th>
+              <th className="py-3 text-right font-medium">Apports nets</th>
+              <th className="py-3 pr-5 text-right font-medium">Frais</th>
+            </tr>
+          </thead>
+          <tbody>
+            {annual.map((a) => (
+              <tr key={a.year} className="border-b border-line last:border-0 hover:bg-surface-2">
+                <td className="py-3 pl-5 font-medium">
+                  {a.year}
+                  {a.year === currentYear && <span className="text-ink-faint">&nbsp;*</span>}
+                </td>
+                <td className="py-3 text-right tnum text-ink-soft">{formatEur(a.start)}</td>
+                <td className="py-3 text-right tnum text-ink-soft">{formatEur(a.end)}</td>
+                <td className={clsx('py-3 text-right tnum', signClass(a.perfPct))}>
+                  {perfPctSigned(a.perfPct)}
+                </td>
+                <td className={clsx('py-3 text-right tnum', signClass(a.gainEur))}>
+                  {formatEur(a.gainEur)}
+                </td>
+                <td className="py-3 text-right tnum text-ink-soft">{formatEur(a.contributions)}</td>
+                <td className="py-3 pr-5 text-right tnum text-ink-soft">{formatEur(a.fees)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="border-t border-line px-5 py-3 text-xs text-ink-faint">
+        <p>
+          * année partielle. Perf. = gain organique (hors apports) rapporté à la valeur de début;
+          portefeuille investi.
+        </p>
+        {note && <p className="mt-1">{note}</p>}
+      </div>
+    </Card>
   );
 }
 

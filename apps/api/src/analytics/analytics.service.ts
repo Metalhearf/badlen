@@ -26,7 +26,7 @@ const DEFAULT_RISK_FREE = 2;
 // treated as pure gains: contributions are understated and gains overstated for
 // those. Known approximation, surfaced in the response `note` field.
 const PERF_NOTE =
-  'Contributions and gains are exact for the PEA (real dated lots). Crypto and life-insurance holdings have no Trade lots yet, so their value changes count as pure gains, which understates contributions and overstates gains for them. Known approximation.';
+  "Performance du portefeuille investi (Actions & Fonds). Exacte pour le PEA (lots datés réels). La crypto et l'assurance-vie n'ont pas encore de lots, elles sont donc exclues de ce calcul.";
 
 // Minimal shape we read from a NetWorthSnapshot row.
 interface SnapshotRow {

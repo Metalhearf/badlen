@@ -197,7 +197,7 @@ describe('AnalyticsService.performance', () => {
     expect(res.summary.contributionsNet).toBe(2000);
     expect(res.summary.investedValue).toBe(2300);
     expect(res.summary.unrealizedGain).toBe(300); // 2300 - 2000
-    expect(res.note).toMatch(/approximation/i);
+    expect(res.note).toMatch(/PEA/i);
   });
 
   it('computes Modified Dietz monthly returns and chains them (TTWR)', async () => {
