@@ -14,7 +14,7 @@ import {
   YAxis,
 } from 'recharts';
 import { api } from '../lib/api';
-import { Card, StatTile } from '../components/ui';
+import { Card, StatTile, Skeleton, CardSkeleton } from '../components/ui';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { formatEur } from '../lib/format';
 import { formatDate } from '../lib/prefs';
@@ -75,6 +75,21 @@ export function Immobilier() {
         <h1 className="font-display text-2xl tracking-tight">{t('title')}</h1>
         <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
       </header>
+
+      {!data && (
+        <>
+          <div className="grid grid-cols-3 gap-4 max-md:grid-cols-1">
+            <CardSkeleton />
+            <CardSkeleton />
+            <CardSkeleton />
+          </div>
+          <Card>
+            <Skeleton className="h-6 w-48" />
+            <Skeleton className="mt-4 h-2.5 w-full" />
+            <Skeleton className="mt-6 h-52 w-full" />
+          </Card>
+        </>
+      )}
 
       {data && !hasContent && <p className="text-sm text-ink-soft">{t('empty')}</p>}
 

@@ -6,6 +6,7 @@ import { TOOLS } from './tools/registry';
 import { useAuth } from '../auth/AuthProvider';
 import { useTheme } from '../theme/ThemeProvider';
 import { usePersistentState } from '../lib/usePersistentState';
+import { Skeleton, CardSkeleton } from './ui';
 import {
   IconDashboard,
   IconList,
@@ -407,8 +408,17 @@ export function AppLayout() {
         <div className="px-6 py-8 max-md:px-4">
           <Suspense
             fallback={
-              <div className="grid min-h-[50vh] place-items-center text-sm text-ink-faint">
-                <span className="animate-pulse">{t('loading')}</span>
+              <div className="mx-auto flex max-w-5xl flex-col gap-6">
+                <div>
+                  <Skeleton className="h-7 w-48" />
+                  <Skeleton className="mt-2 h-3 w-72" />
+                </div>
+                <div className="grid grid-cols-3 gap-4 max-md:grid-cols-1">
+                  <CardSkeleton />
+                  <CardSkeleton />
+                  <CardSkeleton />
+                </div>
+                <CardSkeleton lines={6} />
               </div>
             }
           >

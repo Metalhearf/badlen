@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
-import { Card } from '../components/ui';
+import { Card, Skeleton, CardSkeleton } from '../components/ui';
 import { IconCheck, IconInfo, IconAlert } from '../components/icons';
 
 type RecoSeverity = 'good' | 'info' | 'warning';
@@ -50,7 +50,17 @@ export function Advice() {
         <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
       </header>
 
-      {isLoading && <p className="text-sm text-ink-soft">{t('loading')}</p>}
+      {isLoading && (
+        <>
+          <Card>
+            <Skeleton className="h-3 w-40" />
+            <Skeleton className="mt-2 h-12 w-32" />
+            <Skeleton className="mt-4 h-2 w-full" />
+          </Card>
+          <CardSkeleton lines={3} />
+          <CardSkeleton lines={3} />
+        </>
+      )}
       {isError && <p className="text-sm text-negative">{t('error')}</p>}
 
       {data && band && (

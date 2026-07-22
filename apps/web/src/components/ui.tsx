@@ -60,6 +60,24 @@ export function Card({ className, children }: { className?: string; children: Re
   );
 }
 
+/** A shimmering placeholder block. Compose several to sketch a loading layout. */
+export function Skeleton({ className }: { className?: string }) {
+  return <div className={clsx('skeleton rounded-[var(--radius-sm)]', className)} />;
+}
+
+/** A card-shaped skeleton: a short label line and a larger value line. */
+export function CardSkeleton({ className, lines = 2 }: { className?: string; lines?: number }) {
+  return (
+    <Card className={className}>
+      <Skeleton className="h-3 w-24" />
+      <Skeleton className="mt-3 h-7 w-40" />
+      {Array.from({ length: Math.max(0, lines - 1) }).map((_, i) => (
+        <Skeleton key={i} className="mt-3 h-3 w-full" />
+      ))}
+    </Card>
+  );
+}
+
 export interface SelectOption<T extends string> {
   value: T;
   label: string;
