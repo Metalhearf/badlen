@@ -407,7 +407,7 @@ function DrawdownTooltip({
 function ContributionsVsGainsCard({ annual }: { annual: PerformanceAnnual[] }) {
   const rows = annual.map((a) => ({
     year: a.year,
-    contributions: a.contributions,
+    apports: a.apports,
     gainEur: a.gainEur,
   }));
   return (
@@ -431,7 +431,7 @@ function ContributionsVsGainsCard({ annual }: { annual: PerformanceAnnual[] }) {
               tickFormatter={(v: number) => formatEur(v, { compact: true })}
             />
             <Tooltip content={<ContribGainTooltip />} cursor={{ fill: 'var(--surface-2)' }} />
-            <Bar dataKey="contributions" stackId="cg" fill="var(--c-other)" isAnimationActive={false} />
+            <Bar dataKey="apports" stackId="cg" fill="var(--c-other)" isAnimationActive={false} />
             <Bar dataKey="gainEur" stackId="cg" radius={[2, 2, 0, 0]} isAnimationActive={false}>
               {rows.map((r) => (
                 <Cell key={r.year} fill={r.gainEur >= 0 ? 'var(--positive)' : 'var(--negative)'} />
@@ -454,14 +454,14 @@ function ContribGainTooltip({
   label,
 }: {
   active?: boolean;
-  payload?: Array<{ payload: { contributions: number; gainEur: number } }>;
+  payload?: Array<{ payload: { apports: number; gainEur: number } }>;
   label?: string | number;
 }) {
   if (!active || !payload?.length) return null;
   const p = payload[0]!.payload;
   return (
     <TooltipShell title={String(label)}>
-      <Row color="var(--c-other)" label="Apports nets" value={formatEur(p.contributions)} />
+      <Row color="var(--c-other)" label="Apports nets" value={formatEur(p.apports)} />
       <Row
         color={p.gainEur >= 0 ? 'var(--positive)' : 'var(--negative)'}
         label="Gains"
@@ -578,7 +578,7 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
                 <td className={clsx('py-3 text-right tnum', signClass(a.gainEur))}>
                   {formatEur(a.gainEur)}
                 </td>
-                <td className="py-3 text-right tnum text-ink-soft">{formatEur(a.contributions)}</td>
+                <td className="py-3 text-right tnum text-ink-soft">{formatEur(a.apports)}</td>
                 <td className="py-3 pr-5 text-right tnum text-ink-soft">{formatEur(a.fees)}</td>
               </tr>
             ))}

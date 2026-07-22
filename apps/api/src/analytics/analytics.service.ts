@@ -173,28 +173,28 @@ export class AnalyticsService {
 
     // Month-end sampling shared with build(): one point per calendar month.
     const monthlySnaps = lastPerMonth(snapshots);
-    let months = monthlySnaps.map((s) => {
+    const months = monthlySnaps.map((s) => {
       const monthKey = s.date.toISOString().slice(0, 7);
       const byCat = readByCat(s.breakdown);
       return {
         date: s.date,
         monthKey,
         net: Number(s.net.toString()),
-        // Performance is scoped to Actions & Fonds (PEA/AV/CTO) where we have exact
-        // dated lots. Crypto and crowdlending are excluded: they have no Trade lots,
-        // so their reconstructed value (constant quantity) would distort returns/vol.
+        // Equity/funds value (PEA/AV/CTO). Crypto and crowdlending are excluded from
+        // the return math: they have no Trade lots, so their constant-quantity
+        // reconstruction would distort returns and volatility.
         titres: byCat.investissement ?? 0,
         contrib: contribByMonth.get(monthKey) ?? 0,
       };
     });
-    // Window from the first purchase month: before it the only invested value is
-    // constant-quantity fallbacks (e.g. AV without lots) on a tiny base, which would
-    // pollute returns/volatility. Keeping one prior month gives Modified Dietz a V0.
-    const firstContribKey = [...contribByMonth.keys()].sort()[0];
-    if (firstContribKey) {
-      const firstIdx = months.findIndex((m) => m.monthKey >= firstContribKey);
-      if (firstIdx > 0) months = months.slice(firstIdx - 1);
-    }
+    // First purchase month. We keep the FULL history on every chart, but returns
+    // before the first purchase are left null (the only invested value then is a
+    // constant-quantity fallback on a tiny base, i.e. noise), so pre-investment
+    // months render blank/flat instead of spurious.
+    const firstContribKey = [...contribByMonth.keys()].sort()[0] ?? null;
+    const firstContribIdx = firstContribKey
+      ? months.findIndex((m) => m.monthKey >= firstContribKey)
+      : -1;
 
     const totalValue = snapshots.length > 0 ? Number(snapshots[snapshots.length - 1]!.net.toString()) : 0;
     const investedValue = months.length > 0 ? months[months.length - 1]!.titres : 0;
@@ -205,7 +205,7 @@ export class AnalyticsService {
     // Monthly investment return, Modified Dietz with mid-month flows.
     // r[m] = (V[m] - V[m-1] - C[m]) / (V[m-1] + C[m]/2). null if denom <= 0.
     const returns: (number | null)[] = months.map((m, i) => {
-      if (i === 0) return null;
+      if (i === 0 || firstContribIdx < 0 || i < firstContribIdx) return null;
       const prev = months[i - 1]!;
       const denom = prev.titres + m.contrib / 2;
       if (denom <= 0) return null;
@@ -225,10 +225,13 @@ export class AnalyticsService {
     const sharpe =
       volatility > 0 && ttwrPct !== null ? round2((ttwrPct - rf) / volatility) : null;
 
-    // IRR cashflows: -C[m] per month, plus the terminal invested value at the end.
+    // IRR cashflows over the investment era only (from the first purchase): -C[m]
+    // per month plus the terminal invested value. Scoping avoids diluting the rate
+    // over the pre-investment years.
     let tri: number | null = null;
-    if (contributionsNet > 0 && months.length >= 2) {
-      const cashflows = months.map((m) => -m.contrib);
+    if (contributionsNet > 0 && firstContribIdx >= 0) {
+      const era = months.slice(firstContribIdx);
+      const cashflows = era.map((m) => -m.contrib);
       cashflows[cashflows.length - 1]! += investedValue;
       const monthlyIrr = solveIrr(cashflows);
       if (monthlyIrr !== null) {
@@ -261,33 +264,42 @@ export class AnalyticsService {
       row.annual = round2((prod - 1) * 100);
     }
 
-    // Annual invested-portfolio table (Actions & Fonds). start/end are the invested
-    // value (not net worth) so the organic gain is the market gain net of contributions,
-    // not household savings into cash.
-    const yearEndVal = new Map<number, number>();
-    const yearFirstVal = new Map<number, number>();
+    // Annual whole-portfolio table over the FULL history. start/end = net worth.
+    // gainEur = equity market gain (change in invested value minus that year's
+    // investment contributions). apports = the rest of the net-worth change (household
+    // savings, plus non-equity moves like crypto that lack dated lots). perfPct =
+    // organic equity gain over the starting net worth.
+    const yearEndNet = new Map<number, number>();
+    const yearFirstNet = new Map<number, number>();
+    const yearEndTit = new Map<number, number>();
+    const yearFirstTit = new Map<number, number>();
     for (const m of months) {
       const year = m.date.getUTCFullYear();
-      yearEndVal.set(year, m.titres); // last write wins (ascending order)
-      if (!yearFirstVal.has(year)) yearFirstVal.set(year, m.titres);
+      yearEndNet.set(year, m.net);
+      yearEndTit.set(year, m.titres);
+      if (!yearFirstNet.has(year)) yearFirstNet.set(year, m.net);
+      if (!yearFirstTit.has(year)) yearFirstTit.set(year, m.titres);
     }
-    const annual: AnnualPerfRow[] = [...yearEndVal.keys()]
+    const annual: AnnualPerfRow[] = [...yearEndNet.keys()]
       .sort((a, b) => a - b)
       .map((year) => {
-        const end = yearEndVal.get(year)!;
-        const start = yearEndVal.get(year - 1) ?? yearFirstVal.get(year)!;
+        const endNet = yearEndNet.get(year)!;
+        const startNet = yearEndNet.get(year - 1) ?? yearFirstNet.get(year)!;
+        const endTit = yearEndTit.get(year)!;
+        const startTit = yearEndTit.get(year - 1) ?? yearFirstTit.get(year)!;
         const contributions = contribByYear.get(year) ?? 0;
-        const gainEur = end - start - contributions;
-        const denom = start > 0 ? start : contributions;
-        const perfPct = denom > 0 ? round2((gainEur / denom) * 100) : null;
+        const gainEur = endTit - startTit - contributions;
+        const apports = endNet - startNet - gainEur;
+        const perfPct = startNet > 0 ? round2((gainEur / startNet) * 100) : null;
         const fees = feesByYear.get(year) ?? 0;
         return {
           year,
-          start: round2(start),
-          end: round2(end),
+          start: round2(startNet),
+          end: round2(endNet),
           perfPct,
           gainEur: round2(gainEur),
           contributions: round2(contributions),
+          apports: round2(apports),
           fees: round2(fees),
         };
       });

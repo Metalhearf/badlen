@@ -107,9 +107,10 @@ export interface AnnualPerfRow {
   year: number;
   start: number; // net worth at the year start (prior Dec close if available)
   end: number; // net worth at the year end
-  perfPct: number | null; // organic gain / start * 100
-  gainEur: number; // (end - start) - contributions that year
-  contributions: number; // net Trade amounts that year
+  perfPct: number | null; // organic equity gain / starting net worth * 100
+  gainEur: number; // equity market gain (change in invested value minus contributions)
+  contributions: number; // net investment Trade amounts that year
+  apports: number; // net-worth change not explained by equity gain (savings, crypto, ...)
   fees: number; // Trade fees (+ Transaction fees) that year
 }
 
