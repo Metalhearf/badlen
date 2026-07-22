@@ -85,7 +85,21 @@
     "scenarioMid": "Central",
     "scenarioLow": "Prudent",
     "scenarioHigh": "Optimiste",
-    "scenarioBand": "Prudent / Optimiste (±2 %)"
+    "scenarioBand": "Prudent / Optimiste (±2 %)",
+    "fire": {
+      "title": "Indépendance financière",
+      "subtitle": "Règle des 4 %",
+      "passive": "Revenu passif",
+      "perMonth": "mois",
+      "passiveInfo": "Ce que ton patrimoine peut verser par an sans se réduire (retrait de 4 %/an).",
+      "number": "Nombre FIRE",
+      "numberInfo": "Capital cible = 25× tes dépenses annuelles (retrait sûr de 4 %).",
+      "progress": "Progression",
+      "years": "Indépendance dans",
+      "yearsUnit": "ans",
+      "reached": "Atteint",
+      "note": "Estimation depuis ton patrimoine et tes 12 derniers mois (dépenses et épargne). Années calculées au taux choisi ci-dessous, apports constants."
+    }
   },
   "realisations": {
     "title": "Réalisations",

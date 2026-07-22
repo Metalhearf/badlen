@@ -12,7 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import { api } from '../lib/api';
-import { Card } from '../components/ui';
+import { Card, StatTile } from '../components/ui';
 import { formatEur } from '../lib/format';
 
 // Small inline checkmark (no dedicated icon in the exported lucide set).
@@ -68,6 +68,10 @@ export function Projections() {
     queryKey: ['analytics', 'projections', rate],
     queryFn: () => api.get<AnalyticsResponse>(`/analytics?rate=${rate}`),
   });
+  const { data: budget } = useQuery({
+    queryKey: ['budget', '1y', 'all', 'projections'],
+    queryFn: () => api.get<{ income: string; expenses: string; available: string }>('/budget?window=1y'),
+  });
 
   // Picks up the default rate returned by the API on first load.
   useEffect(() => {
@@ -105,12 +109,81 @@ export function Projections() {
   const endVal = projection.length ? projection[projection.length - 1]!.value : 0;
   const refLines = milestones.filter((m) => m.threshold > latestNet && m.threshold <= endVal);
 
+  // Financial independence (4% safe withdrawal rule). Years to FI compound the
+  // net worth at the chosen rate plus the last 12 months of savings.
+  const SWR = 0.04;
+  const annualExpenses = budget ? Number(budget.expenses) : 0;
+  const annualSavings = budget ? Number(budget.available) : 0;
+  const passiveIncome = latestNet * SWR;
+  const fireNumber = annualExpenses > 0 ? annualExpenses / SWR : 0;
+  const progress = fireNumber > 0 ? Math.min(latestNet / fireNumber, 1) : 0;
+  let yearsToFire: number | null = null;
+  if (fireNumber > 0 && latestNet < fireNumber) {
+    let nw = latestNet;
+    const g = 1 + rate / 100;
+    for (let y = 1; y <= 60; y++) {
+      nw = nw * g + annualSavings;
+      if (nw >= fireNumber) {
+        yearsToFire = y;
+        break;
+      }
+    }
+  } else if (fireNumber > 0) {
+    yearsToFire = 0;
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h2 className="font-display text-3xl tracking-tight">{t('projections.title')}</h2>
         <p className="mt-1 text-sm text-ink-soft">{t('projections.subtitle')}</p>
       </div>
+
+      {fireNumber > 0 && (
+        <Card className="animate-rise">
+          <div className="mb-4 flex items-baseline justify-between">
+            <h3 className="font-display text-lg tracking-tight">{t('projections.fire.title')}</h3>
+            <span className="text-xs uppercase tracking-wider text-ink-faint">
+              {t('projections.fire.subtitle')}
+            </span>
+          </div>
+          <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-md:grid-cols-1">
+            <StatTile
+              label={t('projections.fire.passive')}
+              value={`${formatEur(passiveIncome)}`}
+              sub={`${formatEur(passiveIncome / 12)}/${t('projections.fire.perMonth')}`}
+              info={t('projections.fire.passiveInfo')}
+            />
+            <StatTile
+              label={t('projections.fire.number')}
+              value={formatEur(fireNumber)}
+              info={t('projections.fire.numberInfo')}
+            />
+            <StatTile
+              label={t('projections.fire.progress')}
+              value={`${Math.round(progress * 100)} %`}
+              valueClass="text-brand"
+            />
+            <StatTile
+              label={t('projections.fire.years')}
+              value={
+                yearsToFire === 0
+                  ? t('projections.fire.reached')
+                  : yearsToFire != null
+                    ? `${yearsToFire} ${t('projections.fire.yearsUnit')}`
+                    : '—'
+              }
+            />
+          </div>
+          <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface-2">
+            <div
+              className="h-full rounded-full bg-brand"
+              style={{ width: `${Math.max(progress * 100, 1)}%` }}
+            />
+          </div>
+          <p className="mt-3 text-xs text-ink-faint">{t('projections.fire.note')}</p>
+        </Card>
+      )}
 
       {projection.length > 1 && (
         <Card className="animate-rise">
