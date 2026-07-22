@@ -543,7 +543,7 @@ function MonthlyHeatmapCard({
       : 1;
   const tint = (v: number | null) => (mode === 'net' ? tintEuro(v, maxAbs) : monthTint(v));
   const fmt = (v: number | null) =>
-    v == null ? '' : mode === 'net' ? formatEur(v, { compact: true }) : oneDecimal(v);
+    v == null ? '' : mode === 'net' ? formatEur(v, { compact: true }) : `${oneDecimal(v)} %`;
   return (
     <Card className="animate-rise">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
