@@ -1,5 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { CATEGORY_LABEL } from '@badlen/shared';
+import { ACCOUNT_CATEGORY, CATEGORY_LABEL } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { EtfPriceService } from '../integrations/etf-price.service';
 import {
@@ -29,12 +29,11 @@ const BENCHMARK_LABEL = 'MSCI World';
 const DEFAULT_RATE = 5;
 const DEFAULT_RISK_FREE = 2;
 
-// Contributions and gains are exact for the PEA (real dated Trade lots). Crypto
-// and life-insurance holdings have no Trade lots yet, so their value changes are
-// treated as pure gains: contributions are understated and gains overstated for
-// those. Known approximation, surfaced in the response `note` field.
+// Contributions and gains are exact for the invested portfolio (PEA + AV, real
+// dated Trade lots). Crypto also has dated lots but lives in its own category,
+// excluded here so its flows don't sit without matching value in `titres`.
 const PERF_NOTE =
-  "Performance du portefeuille investi (Actions & Fonds). Exacte pour le PEA (lots datés réels). La crypto et l'assurance-vie n'ont pas encore de lots, elles sont donc exclues de ce calcul.";
+  "Performance du portefeuille investi (Actions & Fonds : PEA et assurance-vie, lots datés réels). La crypto est exclue de ce calcul (catégorie distincte).";
 
 // Minimal shape we read from a NetWorthSnapshot row.
 interface SnapshotRow {
@@ -147,11 +146,18 @@ export class AnalyticsService {
     // valued in the invested-value series). Fully-sold lines (e.g. 2023 arbitrages)
     // have no Holding/price and are absent from the value series, so including their
     // buys would make contributions exceed value and produce spurious returns.
+    // Scope to the invested category (PEA/AV/CTO) only: crypto has dated lots too,
+    // but its value lives in a separate category (excluded from `titres`), so
+    // counting its contributions here would leave flows without matching value.
     const heldAssets = await this.prisma.holding.findMany({
       where: { account: { userId } },
-      select: { assetId: true },
+      select: { assetId: true, account: { select: { type: true } } },
     });
-    const heldAssetIds = new Set(heldAssets.map((h) => h.assetId));
+    const heldAssetIds = new Set(
+      heldAssets
+        .filter((h) => ACCOUNT_CATEGORY[h.account.type] === 'investissement')
+        .map((h) => h.assetId),
+    );
 
     // Transaction is scoped through its account, not a direct userId column.
     const txFees = (await this.prisma.transaction.findMany({

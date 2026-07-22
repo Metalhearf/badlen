@@ -154,7 +154,7 @@ function makePerfService(
   snapshots: unknown[],
   trades: unknown[],
   txFees: unknown[] = [],
-  held: unknown[] = [{ assetId: 'a1' }],
+  held: unknown[] = [{ assetId: 'a1', account: { type: 'pea' } }],
   etfPrice?: unknown,
 ) {
   const prisma = {
@@ -263,7 +263,7 @@ describe('AnalyticsService.performance', () => {
         { date: '2025-03-31', close: 121 },
       ]),
     };
-    const svc = makePerfService(snapshots, trades, [], [{ assetId: 'a1' }], etfPrice);
+    const svc = makePerfService(snapshots, trades, [], [{ assetId: 'a1', account: { type: 'pea' } }], etfPrice);
     const res = await svc.performance('user-1');
 
     expect(res.benchmark).not.toBeNull();
