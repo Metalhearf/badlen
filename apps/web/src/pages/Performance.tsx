@@ -16,7 +16,7 @@ import {
   YAxis,
 } from 'recharts';
 import { api } from '../lib/api';
-import { Card } from '../components/ui';
+import { Card, StatTile } from '../components/ui';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { formatDate } from '../lib/prefs';
 import {
@@ -142,39 +142,6 @@ function PerformanceInvestmentsCard({ perf }: { perf: PerformanceData | undefine
         </>
       )}
     </Card>
-  );
-}
-
-function StatTile({
-  label,
-  value,
-  valueClass = 'text-ink',
-  sub,
-  info,
-}: {
-  label: string;
-  value: string;
-  valueClass?: string;
-  sub?: string;
-  info?: string;
-}) {
-  return (
-    <div className="rounded-[var(--radius-sm)] border border-line bg-surface-2 p-3.5">
-      <p className="flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-ink-faint">
-        {label}
-        {info && (
-          <span
-            title={info}
-            aria-label={info}
-            className="grid h-3.5 w-3.5 cursor-help place-items-center rounded-full border border-line-strong text-[9px] font-semibold normal-case text-ink-faint"
-          >
-            i
-          </span>
-        )}
-      </p>
-      <p className={clsx('mt-1.5 font-display text-2xl tracking-tight tnum', valueClass)}>{value}</p>
-      {sub && <p className={clsx('mt-0.5 text-xs tnum', valueClass)}>{sub}</p>}
-    </div>
   );
 }
 

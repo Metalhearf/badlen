@@ -161,3 +161,63 @@ export function Chip({
     />
   );
 }
+
+/**
+ * KPI tile shared by the Performance metrics grid and the Positions summary.
+ * `card` renders it as a standalone Card (bigger), otherwise a bordered box
+ * that sits inside a grid. `info` adds a small "i" bubble with a hover tooltip.
+ */
+export function StatTile({
+  label,
+  value,
+  valueClass = 'text-ink',
+  sub,
+  subClass,
+  info,
+  card = false,
+  large = false,
+}: {
+  label: string;
+  value: string;
+  valueClass?: string;
+  sub?: string;
+  subClass?: string;
+  info?: string;
+  card?: boolean;
+  large?: boolean;
+}) {
+  const body = (
+    <>
+      <p className="flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-ink-faint">
+        {label}
+        {info && (
+          <span
+            title={info}
+            aria-label={info}
+            className="grid h-3.5 w-3.5 cursor-help place-items-center rounded-full border border-line-strong text-[9px] font-semibold normal-case text-ink-faint"
+          >
+            i
+          </span>
+        )}
+      </p>
+      <p
+        className={clsx(
+          'font-display tracking-tight tnum',
+          large ? 'text-3xl' : 'text-2xl',
+          !card && 'mt-1.5',
+          valueClass,
+        )}
+      >
+        {value}
+      </p>
+      {sub && (
+        <p className={clsx('text-xs tnum', !card && 'mt-0.5', subClass ?? valueClass)}>{sub}</p>
+      )}
+    </>
+  );
+  return card ? (
+    <Card className="animate-rise flex flex-col gap-2">{body}</Card>
+  ) : (
+    <div className="rounded-[var(--radius-sm)] border border-line bg-surface-2 p-3.5">{body}</div>
+  );
+}

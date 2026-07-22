@@ -13,7 +13,7 @@ import {
   YAxis,
 } from 'recharts';
 import { api } from '../lib/api';
-import { Card } from '../components/ui';
+import { Card, StatTile } from '../components/ui';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { readDateFormat, formatDate } from '../lib/prefs';
 import { IconArrowUp, IconArrowDown } from '../components/icons';
@@ -196,16 +196,16 @@ function SummaryCard({
   tone?: boolean;
   note?: string;
 }) {
-  const toneClass = tone ? signClass(value) : 'text-ink';
   return (
-    <Card className="animate-rise flex flex-col gap-2">
-      <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">{title}</p>
-      <p className={clsx('font-display text-3xl tracking-tight tnum', toneClass)}>
-        {tone && value >= 0 ? '+' : ''}
-        {formatEur(value)}
-      </p>
-      {note && <p className="text-xs text-ink-faint">{note}</p>}
-    </Card>
+    <StatTile
+      card
+      large
+      label={title}
+      value={`${tone && value >= 0 ? '+' : ''}${formatEur(value)}`}
+      valueClass={tone ? signClass(value) : 'text-ink'}
+      sub={note}
+      subClass="text-ink-faint"
+    />
   );
 }
 
