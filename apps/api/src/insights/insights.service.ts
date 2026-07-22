@@ -3,7 +3,7 @@ import { Decimal } from 'decimal.js';
 import { computeWindowChange, formatEur, ASSET_CLASS_LABEL } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
-import { CategoriesService } from '../categories/categories.service';
+import { CategoriesService, NON_EXPENSE_CATEGORIES } from '../categories/categories.service';
 
 // Approximate French net monthly SMIC (2026), used only as a relatable reference.
 const SMIC_NET_MONTHLY = 1426;
@@ -101,9 +101,16 @@ export class InsightsService {
       });
     }
 
-    // 5. Biggest expenses (largest individual outflows).
+    // 5. Biggest expenses (largest individual outflows). Exclude non-expense
+    // categories (internal transfers, savings/investment moves) so a euro
+    // shuffled between your own accounts does not read as your biggest spend.
     const expenses = await this.prisma.transaction.findMany({
-      where: { account: { userId }, amount: { lt: 0 } },
+      where: {
+        account: { userId },
+        amount: { lt: 0 },
+        // Keep uncategorized outflows, drop only the non-expense categories.
+        NOT: { category: { is: { name: { in: [...NON_EXPENSE_CATEGORIES] } } } },
+      },
       orderBy: { amount: 'asc' }, // most negative first
       take: 3,
       select: { label: true, amount: true, date: true },

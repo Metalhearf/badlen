@@ -17,7 +17,7 @@ const DEFAULT_CATEGORIES = [
 
 // Money-movement categories that are not consumption: excluded from the Dépenses
 // view so it reflects actual spending, not transfers between your own accounts.
-const NON_EXPENSE_CATEGORIES = new Set(['Virements internes', 'Épargne & investissement']);
+export const NON_EXPENSE_CATEGORIES = new Set(['Virements internes', 'Épargne & investissement']);
 
 export interface CategorySummaryRow {
   categoryId: string | null;
