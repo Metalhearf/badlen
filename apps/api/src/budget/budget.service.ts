@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
+import { NON_EXPENSE_CATEGORIES } from '../categories/categories.service';
 import {
   endOfUtcDay,
   firstOfMonthUtc,
@@ -217,6 +218,11 @@ export class BudgetService {
 
     for (const tx of txs) {
       if (internalIds.has(tx.id)) continue; // netted internal transfer
+      // Category-tagged transfers and savings/investment moves are not spending
+      // and not income: net them out (catches the ones the pairing heuristic
+      // misses, e.g. a transfer whose counterpart account is not imported).
+      const name = this.topLevelCategoryName(tx.categoryId, catById);
+      if (NON_EXPENSE_CATEGORIES.has(name)) continue;
       const amount = new Decimal(tx.amount.toString());
 
       if (amount.gt(0)) {
@@ -230,7 +236,6 @@ export class BudgetService {
         expenses = expenses.plus(out);
 
         // Expense grouping at top-level category name.
-        const name = this.topLevelCategoryName(tx.categoryId, catById);
         byCategory.set(name, (byCategory.get(name) ?? new Decimal(0)).plus(out));
 
         // Recurring aggregation.
