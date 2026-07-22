@@ -42,11 +42,11 @@ test('Patrimoine switches between the Comptes and Positions tabs', async ({ page
   await expect(page.getByRole('heading', { name: 'Vos comptes' })).toBeVisible();
 });
 
-// Simulators live in their own section; opening one renders its calculator.
-test('opens a simulator (borrowing capacity)', async ({ page }) => {
-  await page.getByRole('link', { name: "Capacité d'emprunt", exact: true }).click();
-  await expect(page).toHaveURL(/\/outils\/capacite-emprunt$/);
-  await expect(
-    page.getByRole('heading', { name: "Calculateur de capacité d'emprunt" }),
-  ).toBeVisible();
+// Simulators live in their own section; opening the mortgage tool renders its
+// calculator and can switch to the borrowing-capacity mode.
+test('opens the mortgage simulator and switches to capacity mode', async ({ page }) => {
+  await page.getByRole('link', { name: 'Prêt immobilier', exact: true }).click();
+  await expect(page).toHaveURL(/\/outils\/pret-immobilier$/);
+  await page.getByRole('button', { name: "Capacité d'emprunt", exact: true }).click();
+  await expect(page.getByText('Mensualité maximale')).toBeVisible();
 });

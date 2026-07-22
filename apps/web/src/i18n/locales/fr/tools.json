@@ -24,8 +24,8 @@
     },
     "mortgage": {
       "label": "Prêt immobilier",
-      "title": "Calculateur de prêt immobilier",
-      "desc": "Estimez vos mensualités et le coût total de votre crédit immobilier, assurance comprise."
+      "title": "Prêt immobilier et capacité d'emprunt",
+      "desc": "Estimez vos mensualités et le coût total d'un crédit, ou combien vous pouvez emprunter à partir de vos revenus."
     },
     "budget": {
       "label": "Budget mensuel",
@@ -225,5 +225,9 @@
       "debt": "Crédits"
     },
     "note": "Règle HCSF: le total de vos mensualités de crédit ne devrait pas dépasser 35 % de vos revenus nets. Estimation, hors reste à vivre et apport."
+  },
+  "property": {
+    "modePayment": "Mensualités",
+    "modeCapacity": "Capacité d'emprunt"
   }
 }

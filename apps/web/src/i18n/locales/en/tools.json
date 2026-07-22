@@ -24,8 +24,8 @@
     },
     "mortgage": {
       "label": "Mortgage",
-      "title": "Mortgage calculator",
-      "desc": "Estimate your monthly payments and the total cost of your mortgage, insurance included."
+      "title": "Mortgage and borrowing capacity",
+      "desc": "Estimate your monthly payment and the total cost of a loan, or how much you can borrow from your income."
     },
     "budget": {
       "label": "Monthly budget",
@@ -225,5 +225,9 @@
       "debt": "Debts"
     },
     "note": "HCSF rule: your total loan payments should not exceed 35 % of your net income. Estimate, excluding living expenses and down payment."
+  },
+  "property": {
+    "modePayment": "Monthly payment",
+    "modeCapacity": "Borrowing capacity"
   }
 }
