@@ -25,6 +25,8 @@ export const CATEGORY_COLOR: Record<string, string> = {
   livret: '#5c7a8a',
   crypto: 'var(--c-crypto)',
   crowdlending: 'var(--c-real-estate)',
+  immobilier: 'var(--c-real-estate)',
+  passif: 'var(--negative)',
   autre: 'var(--c-other)',
 };
 
@@ -50,5 +52,7 @@ export const ACCOUNT_TYPE_LABEL: Record<string, string> = {
   av: 'Assurance-vie',
   crypto_wallet: 'Portefeuille crypto',
   crowdlending: 'Crowdlending',
+  real_estate: 'Immobilier',
+  loan: 'Prêt / passif',
   other: 'Autre',
 };

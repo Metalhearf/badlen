@@ -5,6 +5,7 @@ import {
   assetKindClass,
   computeAllocation,
   computeNetWorth,
+  isLiabilityAccount,
   type AllocationSlice,
   type AssetClass,
   type NetWorth,
@@ -74,11 +75,23 @@ export class ValuationService {
       const balance = account.manualBalances[0];
       if (balance) {
         const bal = new Decimal(balance.balance.toString());
-        value = value.plus(bal);
-        positions.push({
-          assetClass: accountAssetClass(account.type),
-          valueEur: bal.toString(),
-        });
+        if (isLiabilityAccount(account.type)) {
+          // A loan balance is a positive outstanding debt: it subtracts from net worth,
+          // is excluded from the allocation, and shows as a negative account value.
+          const debt = bal.abs();
+          value = value.minus(debt);
+          positions.push({
+            assetClass: accountAssetClass(account.type),
+            valueEur: debt.toString(),
+            liability: true,
+          });
+        } else {
+          value = value.plus(bal);
+          positions.push({
+            assetClass: accountAssetClass(account.type),
+            valueEur: bal.toString(),
+          });
+        }
       }
 
       // Holdings carry their own cost basis; a manual investment account (e.g. crowdlending)

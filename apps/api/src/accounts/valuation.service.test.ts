@@ -152,3 +152,79 @@ describe('ValuationService.computeForUser', () => {
     expect(res.allocation).toHaveLength(0);
   });
 });
+
+describe('ValuationService: immobilier et prets', () => {
+  // A house (asset) and a mortgage (liability), both valued by a manual balance.
+  function fixtures() {
+    const accounts = [
+      {
+        id: 'acc-house',
+        name: 'Residence principale',
+        type: 'real_estate',
+        institution: null,
+        costBasis: null,
+        archivedAt: null,
+        createdAt: new Date('2019-01-01'),
+        holdings: [],
+        manualBalances: [{ balance: new Decimal('300000'), date: new Date('2026-07-01') }],
+      },
+      {
+        id: 'acc-loan',
+        name: 'Credit immobilier',
+        type: 'loan',
+        institution: 'BoursoBank',
+        costBasis: null,
+        archivedAt: null,
+        createdAt: new Date('2019-01-01'),
+        holdings: [],
+        manualBalances: [{ balance: new Decimal('180000'), date: new Date('2026-07-01') }],
+      },
+      {
+        id: 'acc-livret',
+        name: 'Livret A',
+        type: 'savings',
+        institution: 'BoursoBank',
+        costBasis: null,
+        archivedAt: null,
+        createdAt: new Date('2020-01-01'),
+        holdings: [],
+        manualBalances: [{ balance: new Decimal('20000'), date: new Date('2026-07-01') }],
+      },
+    ];
+    return { accounts, prices: [] };
+  }
+
+  it('un bien immobilier alimente le brut et la classe immobilier', async () => {
+    const { svc } = makeService(fixtures());
+    const res = await svc.computeForUser('u1');
+    const house = res.accounts.find((a) => a.id === 'acc-house')!;
+    expect(house.valueEur).toBe('300000.00');
+    expect(house.assetClass).toBe('real_estate');
+    // Real estate + livret count towards gross; the loan does not.
+    expect(res.netWorth.gross).toBe('320000.00');
+    const realEstate = res.allocation.find((a) => a.assetClass === 'real_estate')!;
+    expect(realEstate.valueEur).toBe('300000.00');
+  });
+
+  it('un pret reduit le net (net = brut - passif) sans gonfler le brut', async () => {
+    const { svc } = makeService(fixtures());
+    const res = await svc.computeForUser('u1');
+    const loan = res.accounts.find((a) => a.id === 'acc-loan')!;
+    // Loan shows as a negative contribution.
+    expect(loan.valueEur).toBe('-180000.00');
+    expect(res.netWorth.gross).toBe('320000.00');
+    expect(res.netWorth.liabilities).toBe('180000.00');
+    expect(res.netWorth.net).toBe('140000.00');
+  });
+
+  it('exclut le pret de l allocation qui somme toujours a 100%', async () => {
+    const { svc } = makeService(fixtures());
+    const res = await svc.computeForUser('u1');
+    // Only asset classes appear (cash + real_estate); the loan is excluded.
+    expect(res.allocation.map((a) => a.assetClass).sort()).toEqual(['cash', 'real_estate']);
+    const totalPct = res.allocation.reduce((s, a) => s + a.pct, 0);
+    expect(totalPct).toBeCloseTo(100, 6);
+    const totalVal = res.allocation.reduce((s, a) => s + Number(a.valueEur), 0);
+    expect(totalVal).toBeCloseTo(320000, 6);
+  });
+});

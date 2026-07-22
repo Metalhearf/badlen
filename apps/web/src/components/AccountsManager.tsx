@@ -28,7 +28,17 @@ interface AccountRow {
   archived: boolean;
 }
 
-const MANUAL_TYPES = ['checking', 'savings', 'cto', 'pea', 'av', 'crowdlending', 'other'];
+const MANUAL_TYPES = [
+  'checking',
+  'savings',
+  'cto',
+  'pea',
+  'av',
+  'crowdlending',
+  'real_estate',
+  'loan',
+  'other',
+];
 
 export function AccountsManager() {
   const qc = useQueryClient();
@@ -109,7 +119,11 @@ export function AccountsManager() {
                     {a.archived && <ArchivedBadge />}
                   </td>
                   <td className="py-3 text-ink-faint">{a.institution ?? '—'}</td>
-                  <td className="py-3 text-right tnum font-medium">{formatEur(a.valueEur)}</td>
+                  <td
+                    className={`py-3 text-right tnum font-medium ${Number(a.valueEur) < 0 ? 'text-negative' : ''}`}
+                  >
+                    {formatEur(a.valueEur)}
+                  </td>
                   <td
                     className={`py-3 text-right tnum ${a.gainPct !== null ? signClass(a.gainPct) : 'text-ink-faint'}`}
                   >
@@ -465,10 +479,15 @@ function AddManualCard({ onDone }: { onDone: () => void }) {
             name="balance"
             type="number"
             step="0.01"
-            label="Solde (€)"
+            label={type === 'loan' ? 'Capital restant dû (€)' : type === 'real_estate' ? 'Valeur (€)' : 'Solde (€)'}
             placeholder="0.00"
           />
         </div>
+        {type === 'loan' && (
+          <p className="text-xs text-ink-faint">
+            Un prêt est un passif : ce montant est soustrait de votre patrimoine net.
+          </p>
+        )}
         {error && <p className="text-sm text-negative">{error}</p>}
         <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">
           {mut.isPending ? 'Ajout…' : 'Ajouter'}

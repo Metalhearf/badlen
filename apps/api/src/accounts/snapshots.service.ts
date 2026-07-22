@@ -5,7 +5,7 @@ import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
 import { PriceService } from '../integrations/price.service';
 import { EtfPriceService } from '../integrations/etf-price.service';
-import { ACCOUNT_CATEGORY } from '@badlen/shared';
+import { ACCOUNT_CATEGORY, isLiabilityAccount } from '@badlen/shared';
 import { ValuationService } from './valuation.service';
 import { utcToday } from '../common/date-utc';
 import { toJson } from '../common/json';
@@ -161,7 +161,9 @@ export class SnapshotsService {
         cat: ACCOUNT_CATEGORY[b.account.type] ?? 'autre',
         pts: [],
       };
-      entry.pts.push([b.date.getTime(), new Decimal(b.balance.toString())]);
+      const bal = new Decimal(b.balance.toString());
+      // Loan balances are debts: store them negative so they subtract from historical net worth.
+      entry.pts.push([b.date.getTime(), isLiabilityAccount(b.account.type) ? bal.abs().neg() : bal]);
       balSeries.set(b.accountId, entry);
     }
 

@@ -11,6 +11,8 @@ export const ACCOUNT_TYPES = [
   'av', // assurance-vie (life insurance)
   'crypto_wallet',
   'crowdlending',
+  'real_estate', // property valued by its latest manual balance (an asset)
+  'loan', // outstanding debt: its manual balance subtracts from net worth (a liability)
   'other',
 ] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
@@ -70,12 +72,19 @@ export function accountAssetClass(type: string): AssetClass {
     case 'crypto_wallet':
       return 'crypto';
     case 'crowdlending':
+    case 'real_estate':
       return 'real_estate';
+    case 'loan': // a debt has no asset class; it is excluded from the allocation
     case 'other':
       return 'other';
     default:
       return 'other';
   }
+}
+
+/** Account types whose balance is a debt: it subtracts from net worth instead of adding to it. */
+export function isLiabilityAccount(type: string): boolean {
+  return type === 'loan';
 }
 
 /** User-facing categories for the dashboard filter (grouping of account types). */
@@ -88,6 +97,8 @@ export const ACCOUNT_CATEGORY: Record<AccountType, string> & Record<string, stri
   av: 'investissement',
   crypto_wallet: 'crypto',
   crowdlending: 'crowdlending',
+  real_estate: 'immobilier',
+  loan: 'passif',
   other: 'autre',
 };
 
@@ -97,6 +108,8 @@ export const CATEGORY_LABEL: Record<string, string> = {
   investissement: 'Actions & Fonds',
   crypto: 'Crypto',
   crowdlending: 'Crowdlending',
+  immobilier: 'Immobilier',
+  passif: 'Prêts / passifs',
   autre: 'Autre',
 };
 
