@@ -1,6 +1,6 @@
 /**
- * Copie du texte dans le presse-papiers.
- * Renvoie true en cas de succès, false sinon (mêmes garanties que navigator.clipboard).
+ * Copy text to the clipboard.
+ * Returns true on success, false otherwise (same guarantees as navigator.clipboard).
  */
 export async function copyText(text: string): Promise<boolean> {
   try {

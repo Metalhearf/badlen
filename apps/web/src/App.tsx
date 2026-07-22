@@ -6,10 +6,10 @@ import { ThemeProvider } from './theme/ThemeProvider';
 import { AuthProvider } from './auth/AuthProvider';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AppLayout } from './components/AppLayout';
-// Login reste en import statique pour un premier rendu rapide de la connexion.
+// Login stays a static import for a fast first render of the sign-in screen.
 import { Login } from './pages/Login';
 
-// Pages protégées chargées à la demande (code-splitting par route).
+// Protected pages loaded on demand (per-route code splitting).
 const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })));
 const Transactions = lazy(() =>
   import('./pages/Transactions').then((m) => ({ default: m.Transactions })),

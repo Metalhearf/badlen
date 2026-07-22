@@ -1,7 +1,7 @@
 /**
- * Types et helpers pour GET /analytics/performance.
- * Ces métriques décrivent le portefeuille investi (Actions & Fonds), pas le
- * patrimoine net global.
+ * Types and helpers for GET /analytics/performance.
+ * These metrics describe the invested portfolio (stocks and funds), not the
+ * global net worth.
  */
 
 export interface PerformanceSummary {
@@ -46,20 +46,20 @@ export interface PerformanceData {
   note: string;
 }
 
-/** Pourcentage à une décimale (virgule française), ou tiret si nul. */
+/** Percentage with one decimal (French comma), or a dash if null. */
 export function perfPct(value: number | null | undefined): string {
   if (value == null) return '—';
   return `${value.toFixed(1).replace('.', ',')} %`;
 }
 
-/** Pourcentage signé (+/-) à une décimale, ou tiret si nul. */
+/** Signed percentage (+/-) with one decimal, or a dash if null. */
 export function perfPctSigned(value: number | null | undefined): string {
   if (value == null) return '—';
   const sign = value > 0 ? '+' : '';
   return `${sign}${value.toFixed(1).replace('.', ',')} %`;
 }
 
-/** Nombre à deux décimales (virgule française), ou tiret si nul. */
+/** Number with two decimals (French comma), or a dash if null. */
 export function perfNum2(value: number | null | undefined): string {
   if (value == null) return '—';
   return value.toFixed(2).replace('.', ',');

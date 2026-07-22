@@ -99,7 +99,7 @@ export function DataCard() {
     setError(null);
     try {
       const data = await api.get<unknown>('/data/export?scope=personal');
-      // Horodatage complet (AAAA-MM-JJ_HH-MM-SS) pour ne pas écraser un export du même jour.
+      // Full timestamp (YYYY-MM-DD_HH-MM-SS) so we do not overwrite an export from the same day.
       const filename = `badlen-export-${new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-')}.json`;
       downloadBlob(filename, JSON.stringify(data, null, 2), 'application/json');
     } catch (e) {

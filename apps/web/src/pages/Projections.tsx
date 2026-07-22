@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { Card } from '../components/ui';
 
-// Petite coche en ligne (pas d'icône dédiée dans le set lucide exporté).
+// Small inline checkmark (no dedicated icon in the exported lucide set).
 function CheckMark() {
   return (
     <svg width={14} height={14} viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -55,7 +55,7 @@ export function Projections() {
     queryFn: () => api.get<AnalyticsResponse>(`/analytics?rate=${rate}`),
   });
 
-  // Reprend le taux par défaut renvoyé par l'API au premier chargement.
+  // Picks up the default rate returned by the API on first load.
   useEffect(() => {
     if (data && !seeded) {
       setRate(data.rate);

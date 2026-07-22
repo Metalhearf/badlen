@@ -28,7 +28,7 @@ export const canonicalTransactionSchema = z.object({
     .string()
     .regex(/^\d+(\.\d+)?$/)
     .optional(),
-  /** Optional tax withheld (CSG/CRDS, impôt prélevé à la source). Non-negative decimal string. */
+  /** Optional tax withheld (CSG/CRDS, withholding tax). Non-negative decimal string. */
   tax: z
     .string()
     .regex(/^\d+(\.\d+)?$/)

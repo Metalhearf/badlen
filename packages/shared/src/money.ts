@@ -41,9 +41,9 @@ export function pctChange(base: Decimal.Value, current: Decimal.Value): number {
 }
 
 /**
- * Formatage EUR partagé (locale fr-FR), source unique pour le web et l'API.
- * Reproduit exactement le comportement historique: style monnaie EUR, notation
- * compacte optionnelle, 1 décimale en compact et 2 sinon.
+ * Shared EUR formatting (fr-FR locale), single source for the web and the API.
+ * Reproduces the historical behavior exactly: EUR currency style, optional
+ * compact notation, 1 decimal in compact and 2 otherwise.
  */
 export function formatEur(value: Decimal.Value, opts: { compact?: boolean } = {}): string {
   const n = new Decimal(value).toNumber();

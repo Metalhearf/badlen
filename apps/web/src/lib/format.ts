@@ -1,4 +1,4 @@
-/** Formatage EUR délégué au paquet partagé (source unique). */
+/** EUR formatting delegated to the shared package (single source). */
 export { formatEur } from '@badlen/shared';
 
 /** Signed percentage, e.g. "+12.5 %" / "-3.2 %". */

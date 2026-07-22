@@ -4,11 +4,11 @@
  */
 
 export const ACCOUNT_TYPES = [
-  'checking', // compte courant
-  'savings', // livret
-  'cto', // compte-titres ordinaire
-  'pea', // plan d'epargne en actions
-  'av', // assurance-vie
+  'checking', // current account
+  'savings', // livret (savings account)
+  'cto', // ordinary securities account (CTO)
+  'pea', // PEA (equity savings plan)
+  'av', // assurance-vie (life insurance)
   'crypto_wallet',
   'crowdlending',
   'other',
@@ -44,7 +44,7 @@ export const ASSET_CLASSES = [
 ] as const;
 export type AssetClass = (typeof ASSET_CLASSES)[number];
 
-/** Libellés lisibles des classes d'actifs (source unique partagée). */
+/** Human-readable labels for asset classes (shared single source). */
 export const ASSET_CLASS_LABEL: Record<AssetClass, string> = {
   cash: 'Les liquidités',
   bonds: 'Les obligations',

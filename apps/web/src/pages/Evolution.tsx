@@ -49,7 +49,7 @@ interface AnalyticsResponse {
   milestones: unknown[];
 }
 
-// Ticks compacts (mois + année) respectant la préférence de format de date.
+// Compact ticks (month + year) respecting the date format preference.
 function useMonthTick() {
   const dateFmt = readDateFormat();
   return (v: string) =>
@@ -114,7 +114,7 @@ export function Evolution() {
   );
 }
 
-/* 1. Évolution du portefeuille : aires empilées titres + liquidités. */
+/* 1. Portfolio evolution: stacked areas, securities + cash. */
 function PortfolioCard({
   series,
   formatTick,
@@ -214,7 +214,7 @@ function PortfolioTooltip({
   );
 }
 
-/* 2. Dérive d'allocation : aires empilées 100 %. */
+/* 2. Allocation drift: 100% stacked areas. */
 function DriftCard({
   drift,
   categories,
@@ -312,7 +312,7 @@ function DriftTooltip({
   );
 }
 
-/* 3. Drawdown : aire rouge sous le plus-haut. */
+/* 3. Drawdown: red area below the peak. */
 function DrawdownCard({
   drawdown,
   formatTick,
@@ -403,7 +403,7 @@ function DrawdownTooltip({
   );
 }
 
-/* 4. Apports vs gains par année : barres empilées. */
+/* 4. Contributions vs gains per year: stacked bars. */
 function ContributionsVsGainsCard({ annual }: { annual: PerformanceAnnual[] }) {
   const rows = annual.map((a) => ({
     year: a.year,
@@ -471,7 +471,7 @@ function ContribGainTooltip({
   );
 }
 
-/* 5. Performances mensuelles : table heatmap (années x mois). */
+/* 5. Monthly performance: heatmap table (years x months). */
 const MONTHS = [
   'JANV',
   'FÉVR',
@@ -487,8 +487,8 @@ const MONTHS = [
   'DÉC',
 ];
 
-// Fond teinté par cellule: vert pour un rendement positif, terracotta pour un
-// négatif; l'opacité (0 -> ~0.5) est proportionnelle à |valeur| plafonnée à 8 %.
+// Cell background tint: green for a positive return, terracotta for a
+// negative one; opacity (0 -> ~0.5) is proportional to |value| capped at 8%.
 function monthTint(v: number | null): React.CSSProperties {
   if (v == null) return {};
   const intensity = Math.round(Math.min(Math.abs(v) / 8, 1) * 50);
@@ -542,7 +542,7 @@ function MonthlyHeatmapCard({ monthly }: { monthly: PerformanceMonthly[] }) {
   );
 }
 
-/* 6. Bilan annuel : table du portefeuille investi. */
+/* 6. Annual summary: invested portfolio table. */
 function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: string }) {
   const currentYear = new Date().getFullYear();
   return (
@@ -596,7 +596,7 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
   );
 }
 
-/* Éléments partagés. */
+/* Shared elements. */
 function LegendItem({ color, label }: { color: string; label: string }) {
   return (
     <li className="flex items-center gap-2">

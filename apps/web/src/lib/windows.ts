@@ -1,6 +1,6 @@
 import type { TimeWindow } from '@badlen/shared';
 
-/** Libellés courts des fenêtres de temps (badges des courbes). */
+/** Short labels for time windows (chart badges). */
 export const WINDOW_LABELS_SHORT: Record<TimeWindow, string> = {
   '24h': '24h',
   '7d': '7J',
@@ -11,7 +11,7 @@ export const WINDOW_LABELS_SHORT: Record<TimeWindow, string> = {
   all: 'Tout',
 };
 
-/** Libellés longs des fenêtres de temps (préférences des Réglages). */
+/** Long labels for time windows (Settings preferences). */
 export const WINDOW_LABELS_LONG: Record<TimeWindow, string> = {
   '24h': '24 heures',
   '7d': '7 jours',

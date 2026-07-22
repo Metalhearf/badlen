@@ -135,7 +135,7 @@ export function Dashboard() {
       />
 
       <div className="grid grid-cols-[360px_1fr] gap-6 max-lg:grid-cols-1">
-        {/* Allocation par actif / type / classe (composant partagé) */}
+        {/* Allocation by asset / type / class (shared component) */}
         <AllocationCard accounts={data.accounts} />
 
         {/* Accounts */}
@@ -148,8 +148,8 @@ export function Dashboard() {
 }
 
 /**
- * Métriques de performance du portefeuille investi (Actions & Fonds), pas du
- * patrimoine net global. Grille de tuiles compactes, valeurs nulles en tiret.
+ * Performance metrics for the invested portfolio (stocks and funds), not the
+ * global net worth. Compact tile grid, null values shown as a dash.
  */
 function PerformanceInvestmentsCard({ perf }: { perf: PerformanceData | undefined }) {
   const s = perf?.summary;

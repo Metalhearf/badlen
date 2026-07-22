@@ -1,6 +1,6 @@
 /**
- * Déclenche le téléchargement d'un fichier côté navigateur.
- * Fabrique un Blob si besoin, crée un lien temporaire, le clique puis libère l'URL.
+ * Triggers a file download on the browser side.
+ * Builds a Blob if needed, creates a temporary link, clicks it then releases the URL.
  */
 export function downloadBlob(filename: string, content: string | Blob, mime?: string): void {
   const blob =

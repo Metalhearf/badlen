@@ -67,7 +67,7 @@ export function BudgetSankey() {
 
     // Node insertion order drives the vertical stacking (we disable the Sankey
     // relaxation with iterations=0), so add each parent immediately followed by
-    // its children to keep groups contiguous: Reste, dépenses…, investissements.
+    // its children to keep groups contiguous (leftover, expenses, investments).
     const revIdx = revenus.map((r) => add(r.name, COL_REVENU));
     const budgetIdx = add('Budget', COL_BUDGET);
     revenus.forEach((r, i) => {

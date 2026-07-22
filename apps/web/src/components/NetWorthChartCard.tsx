@@ -38,7 +38,7 @@ export function NetWorthChartCard({
   note?: ReactNode;
 }) {
   const dateFmt = readDateFormat();
-  // Ticks compacts: "jj mois" pour le format local, sinon le format préféré.
+  // Compact ticks: day + month for the local format, otherwise the preferred format.
   const formatTick = (v: string) =>
     dateFmt === 'locale'
       ? new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short' }).format(new Date(v))

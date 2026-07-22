@@ -64,10 +64,10 @@ export function Patrimoine() {
         }
       />
 
-      {/* Allocation par actif / type / classe */}
+      {/* Allocation by asset / type / class */}
       <AllocationCard accounts={data.accounts} />
 
-      {/* Gestion des comptes (édition, ajout, archivage) */}
+      {/* Account management (edit, add, archive) */}
       <AccountsManager />
     </div>
   );
