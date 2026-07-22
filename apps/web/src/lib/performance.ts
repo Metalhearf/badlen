@@ -56,6 +56,7 @@ export interface PerformanceBenchmark {
 export interface PerformanceData {
   summary: PerformanceSummary;
   monthly: PerformanceMonthly[];
+  monthlyNet: PerformanceMonthly[];
   annual: PerformanceAnnual[];
   drawdownPerf: PerformanceDrawdown;
   benchmark: PerformanceBenchmark | null;

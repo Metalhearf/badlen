@@ -131,6 +131,7 @@ export interface Benchmark {
 export interface PerformanceResponse {
   summary: PerformanceSummary;
   monthly: MonthlyPerfRow[];
+  monthlyNet: MonthlyPerfRow[];
   annual: AnnualPerfRow[];
   drawdownPerf: Drawdown; // drawdown on the TWR performance index (excluding contributions)
   benchmark: Benchmark | null; // portfolio vs world-index comparison, null if the fetch fails

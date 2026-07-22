@@ -52,7 +52,10 @@
         "DÉC"
       ],
       "scaleNeg": "Perte",
-      "scalePos": "Gain"
+      "scalePos": "Gain",
+      "modeInvested": "Investi",
+      "modeNet": "Patrimoine",
+      "noteNet": "Variation mensuelle du patrimoine net (apports et épargne inclus)."
     },
     "annual": {
       "title": "Bilan annuel",

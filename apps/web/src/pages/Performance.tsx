@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
@@ -17,7 +18,7 @@ import {
   YAxis,
 } from 'recharts';
 import { api } from '../lib/api';
-import { Card, StatTile } from '../components/ui';
+import { Card, Chip, StatTile } from '../components/ui';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { formatDate } from '../lib/prefs';
 import {
@@ -72,7 +73,7 @@ export function Performance() {
           {perf.benchmark && <BenchmarkCard benchmark={perf.benchmark} formatTick={formatTick} />}
           <DrawdownCard drawdown={perf.drawdownPerf} formatTick={formatTick} />
           <ContributionsVsGainsCard annual={perf.annual} />
-          <MonthlyHeatmapCard monthly={perf.monthly} />
+          <MonthlyHeatmapCard monthly={perf.monthly} monthlyNet={perf.monthlyNet} />
           <AnnualTableCard annual={perf.annual} note={perf.note} />
         </>
       )}
@@ -512,12 +513,30 @@ function ContribGainTooltip({
 }
 
 /* Monthly performance: heatmap table (years x months). */
-function MonthlyHeatmapCard({ monthly }: { monthly: PerformanceMonthly[] }) {
+function MonthlyHeatmapCard({
+  monthly,
+  monthlyNet,
+}: {
+  monthly: PerformanceMonthly[];
+  monthlyNet: PerformanceMonthly[];
+}) {
   const { t } = useTranslation('analytics');
+  const [mode, setMode] = useState<'invested' | 'net'>('invested');
   const months = t('evolution.monthly.months', { returnObjects: true }) as string[];
+  const rows = mode === 'net' ? monthlyNet : monthly;
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">{t('evolution.monthly.title')}</h3>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h3 className="font-display text-lg tracking-tight">{t('evolution.monthly.title')}</h3>
+        <div className="flex gap-1 rounded-full border border-line bg-surface p-1">
+          <Chip active={mode === 'invested'} onClick={() => setMode('invested')}>
+            {t('evolution.monthly.modeInvested')}
+          </Chip>
+          <Chip active={mode === 'net'} onClick={() => setMode('net')}>
+            {t('evolution.monthly.modeNet')}
+          </Chip>
+        </div>
+      </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[46rem] border-separate border-spacing-1 text-center text-xs tnum">
           <thead>
@@ -536,7 +555,7 @@ function MonthlyHeatmapCard({ monthly }: { monthly: PerformanceMonthly[] }) {
             </tr>
           </thead>
           <tbody>
-            {monthly.map((row) => (
+            {rows.map((row) => (
               <tr key={row.year}>
                 <td className="px-2 py-1 text-left font-medium text-ink-soft">{row.year}</td>
                 {row.values.map((v, i) => (
@@ -569,7 +588,9 @@ function MonthlyHeatmapCard({ monthly }: { monthly: PerformanceMonthly[] }) {
           }}
         />
         <span>{t('evolution.monthly.scalePos')}</span>
-        <span className="ml-3">{t('evolution.monthly.note')}</span>
+        <span className="ml-3">
+          {mode === 'net' ? t('evolution.monthly.noteNet') : t('evolution.monthly.note')}
+        </span>
       </div>
     </Card>
   );

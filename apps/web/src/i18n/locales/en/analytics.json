@@ -52,7 +52,10 @@
         "DEC"
       ],
       "scaleNeg": "Loss",
-      "scalePos": "Gain"
+      "scalePos": "Gain",
+      "modeInvested": "Invested",
+      "modeNet": "Net worth",
+      "noteNet": "Month-over-month change of net worth (contributions and savings included)."
     },
     "annual": {
       "title": "Annual summary",
