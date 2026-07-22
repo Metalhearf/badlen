@@ -169,26 +169,45 @@ function PerformanceInvestmentsCard({ perf }: { perf: PerformanceData | undefine
       ) : (
         <>
           <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-md:grid-cols-1">
-            <StatTile label="Investi" value={formatEur(s!.contributionsNet ?? 0)} />
-            <StatTile label="Valeur investie" value={formatEur(s!.investedValue ?? 0)} />
+            <StatTile
+              label="Investi"
+              value={formatEur(s!.contributionsNet ?? 0)}
+              info="Total net que vous avez placé (achats moins ventes), hors plus-values."
+            />
+            <StatTile
+              label="Valeur investie"
+              value={formatEur(s!.investedValue ?? 0)}
+              info="Valeur de marché actuelle de vos titres (Actions & Fonds)."
+            />
             <StatTile
               label="Plus-value latente"
               value={s!.unrealizedGain != null ? formatEur(s!.unrealizedGain) : '—'}
               valueClass={gainClass}
               sub={s!.unrealizedGainPct != null ? formatPct(s!.unrealizedGainPct) : undefined}
+              info="Gain non réalisé: valeur actuelle moins le montant investi (tant que vous n'avez pas vendu)."
             />
             <StatTile
               label="TRI"
               value={perfPctSigned(s!.tri)}
               valueClass={s!.tri != null ? signClass(s!.tri) : 'text-ink'}
+              info="Taux de rendement interne (pondéré par l'argent): rendement annualisé qui tient compte de la date et du montant de chaque apport. Répond à: combien mon argent m'a-t-il vraiment rapporté ?"
             />
             <StatTile
               label="TTWR"
               value={perfPctSigned(s!.ttwr)}
               valueClass={s!.ttwr != null ? signClass(s!.ttwr) : 'text-ink'}
+              info="Rendement pondéré dans le temps: la performance pure du portefeuille, neutralisée des apports et retraits. Sert à se comparer à un indice."
             />
-            <StatTile label="Volatilité" value={perfPct(s!.volatility)} />
-            <StatTile label="Sharpe" value={perfNum2(s!.sharpe)} />
+            <StatTile
+              label="Volatilité"
+              value={perfPct(s!.volatility)}
+              info="Amplitude des variations mensuelles, annualisée. Plus c'est élevé, plus ça bouge (risque)."
+            />
+            <StatTile
+              label="Sharpe"
+              value={perfNum2(s!.sharpe)}
+              info="Rendement au-delà du taux sans risque, rapporté au risque pris. Plus c'est haut, meilleur est le rapport rendement/risque (> 1 = bon)."
+            />
           </div>
           {perf.note && <p className="mt-4 text-xs text-ink-faint">{perf.note}</p>}
         </>
@@ -202,15 +221,28 @@ function StatTile({
   value,
   valueClass = 'text-ink',
   sub,
+  info,
 }: {
   label: string;
   value: string;
   valueClass?: string;
   sub?: string;
+  info?: string;
 }) {
   return (
     <div className="rounded-[var(--radius-sm)] border border-line bg-surface-2 p-3.5">
-      <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">{label}</p>
+      <p className="flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-ink-faint">
+        {label}
+        {info && (
+          <span
+            title={info}
+            aria-label={info}
+            className="grid h-3.5 w-3.5 cursor-help place-items-center rounded-full border border-line-strong text-[9px] font-semibold normal-case text-ink-faint"
+          >
+            i
+          </span>
+        )}
+      </p>
       <p className={clsx('mt-1.5 font-display text-2xl tracking-tight tnum', valueClass)}>{value}</p>
       {sub && <p className={clsx('mt-0.5 text-xs tnum', valueClass)}>{sub}</p>}
     </div>
