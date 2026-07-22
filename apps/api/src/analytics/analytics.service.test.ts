@@ -231,19 +231,19 @@ describe('AnalyticsService.performance', () => {
     expect(res.summary.tri!).toBeGreaterThan(0);
   });
 
-  it('builds an annual table with fees and organic gain', async () => {
+  it('builds an annual table with organic gain and household apports', async () => {
     const { snapshots, trades } = perfFixtures();
     const svc = makePerfService(snapshots, trades);
     const res = await svc.performance('user-1');
 
     const y = res.annual.find((a) => a.year === 2025)!;
-    expect(y.contributions).toBe(2000);
-    expect(y.fees).toBe(10); // two trades, fee 5 each
     // start falls back to the first month of the year (no prior Dec close).
     expect(y.start).toBe(1000);
     expect(y.end).toBe(2300);
-    // organic gain = (2300 - 1000) - 2000 = -700.
+    // organic gain = (endTit - startTit) - contributions (2000) = -700.
     expect(y.gainEur).toBe(-700);
+    // apports = net-worth change not explained by the equity gain.
+    expect(y.apports).toBe((2300 - 1000) - -700);
   });
 
   it('returns a null benchmark when no ETF price service is wired', async () => {

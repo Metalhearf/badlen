@@ -29,9 +29,7 @@ export interface PerformanceAnnual {
   end: number;
   perfPct: number;
   gainEur: number;
-  contributions: number;
   apports: number;
-  fees: number;
 }
 
 export interface PerformanceDrawdown {

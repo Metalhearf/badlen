@@ -51,12 +51,6 @@ interface TradeRow {
   assetId: string | null;
 }
 
-// Minimal shape we read from a Transaction row (fees only).
-interface TxFeeRow {
-  date: Date;
-  fee: { toString(): string } | null;
-}
-
 @Injectable()
 export class AnalyticsService {
   // etfPrice is optional so unit tests can construct the service with only a
@@ -160,16 +154,9 @@ export class AnalyticsService {
     // Real cost of ownership on the invested lines (per-line feesTotal, TER included).
     const feesTotal = invested.reduce((s, h) => s + (h.feesTotal ? Number(h.feesTotal) : 0), 0);
 
-    // Transaction is scoped through its account, not a direct userId column.
-    const txFees = (await this.prisma.transaction.findMany({
-      where: { account: { userId }, fee: { not: null } },
-      select: { date: true, fee: true },
-    })) as TxFeeRow[];
-
     // Net investment contributions: a buy is money in (+), a sell is money out (-).
     const contribByMonth = new Map<string, number>(); // YYYY-MM -> net amount
     const contribByYear = new Map<number, number>();
-    const feesByYear = new Map<number, number>();
     let contributionsNet = 0;
     for (const t of trades) {
       // Skip lots of securities no longer held (not in the value series).
@@ -181,14 +168,6 @@ export class AnalyticsService {
       contribByMonth.set(monthKey, (contribByMonth.get(monthKey) ?? 0) + signed);
       const year = t.date.getUTCFullYear();
       contribByYear.set(year, (contribByYear.get(year) ?? 0) + signed);
-      const fee = t.fee ? Number(t.fee.toString()) : 0;
-      if (fee) feesByYear.set(year, (feesByYear.get(year) ?? 0) + fee);
-    }
-    for (const tx of txFees) {
-      const fee = tx.fee ? Number(tx.fee.toString()) : 0;
-      if (!fee) continue;
-      const year = tx.date.getUTCFullYear();
-      feesByYear.set(year, (feesByYear.get(year) ?? 0) + fee);
     }
 
     // Month-end sampling shared with build(): one point per calendar month.
@@ -339,16 +318,13 @@ export class AnalyticsService {
         const gainEur = endTit - startTit - contributions;
         const apports = endNet - startNet - gainEur;
         const perfPct = startNet > 0 ? round2((gainEur / startNet) * 100) : null;
-        const fees = feesByYear.get(year) ?? 0;
         return {
           year,
           start: round2(startNet),
           end: round2(endNet),
           perfPct,
           gainEur: round2(gainEur),
-          contributions: round2(contributions),
           apports: round2(apports),
-          fees: round2(fees),
         };
       });
 
