@@ -5,6 +5,7 @@ import { clsx } from 'clsx';
 import { TOOLS } from './tools/registry';
 import { useAuth } from '../auth/AuthProvider';
 import { useTheme } from '../theme/ThemeProvider';
+import { usePersistentState } from '../lib/usePersistentState';
 import {
   IconDashboard,
   IconList,
@@ -16,6 +17,7 @@ import {
   IconFlag,
   IconTarget,
   IconHome,
+  IconLineChart,
   IconSettings,
   IconChevronLeft,
   IconCaretUp,
@@ -36,6 +38,8 @@ interface NavEntry {
 interface NavSection {
   titleKey: string;
   items: NavEntry[];
+  collapsible?: boolean; // section header toggles its items open/closed
+  defaultCollapsed?: boolean; // start folded (only meaningful when collapsible)
 }
 
 const SECTIONS: NavSection[] = [
@@ -43,8 +47,15 @@ const SECTIONS: NavSection[] = [
     titleKey: 'nav.section.current',
     items: [
       { to: '/', labelKey: 'nav.synthese', icon: IconDashboard, end: true },
-      { to: '/patrimoine', labelKey: 'nav.patrimoine', icon: IconLayers },
       { to: '/conseils', labelKey: 'nav.conseils', icon: IconTarget },
+    ],
+  },
+  {
+    titleKey: 'nav.section.patrimoine',
+    collapsible: true,
+    items: [
+      { to: '/patrimoine', labelKey: 'nav.comptes', icon: IconLayers, end: true },
+      { to: '/patrimoine/positions', labelKey: 'nav.positions', icon: IconLineChart },
       { to: '/immobilier', labelKey: 'nav.immobilier', icon: IconHome },
     ],
   },
@@ -69,6 +80,8 @@ const SECTIONS: NavSection[] = [
   },
   {
     titleKey: 'nav.section.simulators',
+    collapsible: true,
+    defaultCollapsed: true,
     items: TOOLS.map((tool) => ({
       to: `/outils/${tool.slug}`,
       labelKey: `tools:${tool.labelKey}`,
@@ -82,6 +95,19 @@ const SECTIONS: NavSection[] = [
  * `collapsed` is only ever true on desktop; the drawer always renders expanded.
  * `onNavigate` lets the drawer close itself when a link is tapped.
  */
+/** Small "read-only demo" pill shown under the brand in the sidebar/drawer. */
+function DemoBadge({ className }: { className?: string }) {
+  const { t } = useTranslation();
+  return (
+    <div
+      className={clsx('rounded-[var(--radius-sm)] px-2.5 py-1 text-[11px] font-medium', className)}
+      style={{ background: 'color-mix(in srgb, var(--c-cash) 16%, transparent)', color: 'var(--c-cash)' }}
+    >
+      {t('demo.badge')}
+    </div>
+  );
+}
+
 function NavList({
   collapsed = false,
   onNavigate,
@@ -90,43 +116,71 @@ function NavList({
   onNavigate?: () => void;
 }) {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
+  // Per-section open/closed state, persisted. Only affects the expanded sidebar.
+  const [open, setOpen] = usePersistentState<Record<string, boolean>>('badlen:nav:sections', {});
+
+  const itemActive = (to: string, end?: boolean) =>
+    to === '/' ? pathname === '/' : end ? pathname === to : pathname === to || pathname.startsWith(`${to}/`);
+
   return (
     <nav className={clsx('flex min-h-0 flex-1 flex-col overflow-y-auto', collapsed ? 'mt-6 gap-2' : 'gap-4')}>
-      {SECTIONS.map((section) => (
-        <div key={section.titleKey} className="flex flex-col gap-0.5">
-          {collapsed ? (
-            <div className="mx-auto my-1 h-px w-6 bg-line" />
-          ) : (
-            <span className="px-3 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-faint">
-              {t(section.titleKey)}
-            </span>
-          )}
-          {section.items.map(({ to, labelKey, label, icon: Icon, end }) => {
-            const text = labelKey ? t(labelKey) : (label ?? '');
-            return (
-              <NavLink
-                key={to}
-                to={to}
-                end={end}
-                onClick={onNavigate}
-                title={collapsed ? text : undefined}
-                className={({ isActive }) =>
-                  clsx(
-                    'flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors',
-                    collapsed && 'justify-center px-0',
-                    isActive
-                      ? 'bg-brand-soft font-medium text-brand'
-                      : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
-                  )
-                }
+      {SECTIONS.map((section) => {
+        const hasActive = section.items.some((it) => itemActive(it.to, it.end));
+        // Collapsible only when the sidebar is expanded. A section holding the
+        // active route is always shown so the current page never hides.
+        const foldable = Boolean(section.collapsible) && !collapsed;
+        const isOpen = !foldable || hasActive || (open[section.titleKey] ?? !section.defaultCollapsed);
+        return (
+          <div key={section.titleKey} className="flex flex-col gap-0.5">
+            {collapsed ? (
+              <div className="mx-auto my-1 h-px w-6 bg-line" />
+            ) : foldable ? (
+              <button
+                type="button"
+                onClick={() => setOpen((p) => ({ ...p, [section.titleKey]: !isOpen }))}
+                className="flex items-center gap-1 px-3 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-faint hover:text-ink-soft"
               >
-                <Icon />
-                {!collapsed && <span className="flex-1">{text}</span>}
-              </NavLink>
-            );
-          })}
-        </div>
-      ))}
+                {t(section.titleKey)}
+                <IconCaretUp
+                  width={12}
+                  height={12}
+                  className={clsx('transition-transform', !isOpen && 'rotate-180')}
+                />
+              </button>
+            ) : (
+              <span className="px-3 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-faint">
+                {t(section.titleKey)}
+              </span>
+            )}
+            {isOpen &&
+              section.items.map(({ to, labelKey, label, icon: Icon, end }) => {
+                const text = labelKey ? t(labelKey) : (label ?? '');
+                return (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end={end}
+                    onClick={onNavigate}
+                    title={collapsed ? text : undefined}
+                    className={({ isActive }) =>
+                      clsx(
+                        'flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors',
+                        collapsed && 'justify-center px-0',
+                        isActive
+                          ? 'bg-brand-soft font-medium text-brand'
+                          : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
+                      )
+                    }
+                  >
+                    <Icon />
+                    {!collapsed && <span className="flex-1">{text}</span>}
+                  </NavLink>
+                );
+              })}
+          </div>
+        );
+      })}
     </nav>
   );
 }
@@ -290,9 +344,9 @@ export function AppLayout() {
             <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
           )}
         </div>
-        {!collapsed && (
-          <p className="mb-8 px-2 text-xs text-ink-faint">{t('app.tagline')}</p>
-        )}
+        {!collapsed && <p className="px-2 text-xs text-ink-faint">{t('app.tagline')}</p>}
+        {user?.isDemo && !collapsed && <DemoBadge className="mx-2 mt-3" />}
+        {!collapsed && <div className="mb-8" />}
 
         <NavList collapsed={collapsed} />
         <UserMenu collapsed={collapsed} />
@@ -331,20 +385,13 @@ export function AppLayout() {
               <IconClose width={20} height={20} />
             </button>
           </div>
+          {user?.isDemo && <DemoBadge className="mb-6" />}
           <NavList onNavigate={() => setDrawerOpen(false)} />
           <UserMenu onNavigate={() => setDrawerOpen(false)} />
         </aside>
       </div>
 
       <main className="bg-grain min-w-0 flex-1">
-        {user?.isDemo && (
-          <div
-            className="flex items-center justify-center px-4 py-2 text-center text-xs font-medium text-ink"
-            style={{ background: 'color-mix(in srgb, var(--c-cash) 14%, transparent)' }}
-          >
-            {t('demo.banner')}
-          </div>
-        )}
         {/* Mobile top app bar — below md only */}
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface px-4 py-3 md:hidden">
           <span className="font-display text-xl font-semibold tracking-tight">Badlen</span>
