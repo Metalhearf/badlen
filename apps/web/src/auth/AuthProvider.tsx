@@ -6,6 +6,7 @@ interface User {
   email: string;
   username: string;
   role: string;
+  isDemo: boolean;
 }
 
 interface LoginResult {
@@ -23,6 +24,7 @@ interface AuthCtx {
     rememberMe?: boolean,
   ) => Promise<LoginResult>;
   register: (email: string, username: string, password: string) => Promise<void>;
+  demoLogin: () => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
 }
@@ -94,6 +96,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = async (email: string, username: string, password: string) => {
     setUser(await api.post<User>('/auth/register', { email, username, password }));
   };
+  const demoLogin = async () => {
+    setUser(await api.post<User>('/auth/demo'));
+  };
   const logout = async () => {
     await api.post('/auth/logout');
     setUser(null);
@@ -103,7 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <Ctx.Provider value={{ user, loading, login, register, logout, refresh }}>
+    <Ctx.Provider value={{ user, loading, login, register, demoLogin, logout, refresh }}>
       {children}
     </Ctx.Provider>
   );

@@ -31,8 +31,23 @@ export class AuthController {
   // Public config the login screen reads (e.g. whether sign-up is open).
   @Public()
   @Get('config')
-  authConfig() {
-    return { registrationEnabled: this.config.get('REGISTRATION_ENABLED', { infer: true }) };
+  async authConfig() {
+    return {
+      registrationEnabled: this.config.get('REGISTRATION_ENABLED', { infer: true }),
+      demoAvailable: (await this.auth.findDemoUser()) !== null,
+    };
+  }
+
+  // One-click login into the read-only demonstration account, when seeded.
+  @Public()
+  @Post('demo')
+  async demoLogin(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const user = await this.auth.findDemoUser();
+    if (!user) throw new UnauthorizedException('Aucun compte de démonstration');
+    const tokens = await this.auth.issueTokens(user.id, req.headers['user-agent']);
+    // Session cookie (not persistent): the demo should not linger across restarts.
+    this.setCookies(res, tokens, false);
+    return user;
   }
 
   @Public()

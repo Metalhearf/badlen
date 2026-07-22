@@ -8,6 +8,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { CryptoModule } from './crypto/crypto.module';
 import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
+import { ReadOnlyGuard } from './auth/read-only.guard';
 import { HealthController } from './health/health.controller';
 import { AccountsModule } from './accounts/accounts.module';
 import { ImportModule } from './import/import.module';
@@ -21,6 +22,7 @@ import { DataIoModule } from './data-io/data-io.module';
 import { ApiKeysModule } from './api-keys/api-keys.module';
 import { PositionsModule } from './positions/positions.module';
 import { RecommendationsModule } from './recommendations/recommendations.module';
+import { DemoModule } from './demo/demo.module';
 
 // Generous global rate limit for self-hosting: 300 requests per minute per IP.
 const THROTTLE_TTL_MS = 60000;
@@ -49,6 +51,7 @@ const THROTTLE_LIMIT = 300;
     ApiKeysModule,
     PositionsModule,
     RecommendationsModule,
+    DemoModule,
   ],
   controllers: [HealthController],
   providers: [
@@ -56,6 +59,8 @@ const THROTTLE_LIMIT = 300;
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     // Auth required by default; opt out per-route with @Public().
     { provide: APP_GUARD, useClass: JwtAuthGuard },
+    // Blocks mutations from the read-only demo account. Runs after auth.
+    { provide: APP_GUARD, useClass: ReadOnlyGuard },
   ],
 })
 export class AppModule {}

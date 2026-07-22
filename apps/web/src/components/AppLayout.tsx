@@ -237,6 +237,7 @@ function UserMenu({
 export function AppLayout() {
   const location = useLocation();
   const { t } = useTranslation();
+  const { user } = useAuth();
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem('badlen-sidebar') === 'collapsed',
   );
@@ -334,6 +335,14 @@ export function AppLayout() {
       </div>
 
       <main className="bg-grain min-w-0 flex-1">
+        {user?.isDemo && (
+          <div
+            className="flex items-center justify-center px-4 py-2 text-center text-xs font-medium text-ink"
+            style={{ background: 'color-mix(in srgb, var(--c-cash) 14%, transparent)' }}
+          >
+            {t('demo.banner')}
+          </div>
+        )}
         {/* Mobile top app bar — below md only */}
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface px-4 py-3 md:hidden">
           <span className="font-display text-xl font-semibold tracking-tight">Badlen</span>

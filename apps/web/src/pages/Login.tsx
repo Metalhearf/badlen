@@ -7,7 +7,7 @@ import { Button, TextField } from '../components/ui';
 
 export function Login() {
   const { t } = useTranslation('auth');
-  const { login, register } = useAuth();
+  const { login, register, demoLogin } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [error, setError] = useState<string | null>(null);
@@ -21,12 +21,30 @@ export function Login() {
   const [remember, setRemember] = useState(true);
   // Whether public sign-up is open (self-host toggle); hides the register link if not.
   const [canRegister, setCanRegister] = useState(true);
+  // Whether a read-only demo account is seeded; shows a one-click "try the demo" button.
+  const [demoAvailable, setDemoAvailable] = useState(false);
   useEffect(() => {
     api
-      .get<{ registrationEnabled: boolean }>('/auth/config')
-      .then((c) => setCanRegister(c.registrationEnabled))
+      .get<{ registrationEnabled: boolean; demoAvailable: boolean }>('/auth/config')
+      .then((c) => {
+        setCanRegister(c.registrationEnabled);
+        setDemoAvailable(c.demoAvailable);
+      })
       .catch(() => setCanRegister(false));
   }, []);
+
+  async function onDemo() {
+    setError(null);
+    setBusy(true);
+    try {
+      await demoLogin();
+      navigate('/', { replace: true });
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t('error.generic'));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   function resetToStart() {
     setPending(null);
@@ -204,6 +222,20 @@ export function Login() {
                     : t('button.createAccount')}
             </Button>
           </form>
+
+          {!pending && mode === 'login' && demoAvailable && (
+            <div className="mt-4">
+              <div className="mb-4 flex items-center gap-3 text-xs text-ink-faint">
+                <span className="h-px flex-1 bg-line" />
+                {t('demo.or')}
+                <span className="h-px flex-1 bg-line" />
+              </div>
+              <Button type="button" variant="outline" onClick={onDemo} disabled={busy} className="w-full">
+                {t('demo.cta')}
+              </Button>
+              <p className="mt-2 text-center text-xs text-ink-faint">{t('demo.hint')}</p>
+            </div>
+          )}
 
           {pending ? (
             <div className="mt-6 flex flex-col gap-3">

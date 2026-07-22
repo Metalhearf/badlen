@@ -23,6 +23,8 @@ const envSchema = z.object({
   COINGECKO_DEMO_KEY: z.string().optional(),
   // Optional free OpenFIGI key; raises ISIN->ticker mapping rate limits.
   OPENFIGI_API_KEY: z.string().optional(),
+  // Seed a read-only demonstration account with sample data on boot (public demos).
+  DEMO_SEED_ENABLED: z.coerce.boolean().default(false),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;

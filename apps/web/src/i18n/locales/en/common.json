@@ -8,6 +8,7 @@
   "nav.synthese": "Overview",
   "nav.patrimoine": "Wealth",
   "nav.conseils": "Advice",
+  "demo.banner": "Demo mode: read-only account with sample data.",
   "nav.transactions": "Transactions",
   "nav.categories": "Categories",
   "nav.budget": "Budget",

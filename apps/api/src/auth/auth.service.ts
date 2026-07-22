@@ -25,6 +25,7 @@ export interface PublicUser {
   email: string;
   username: string;
   role: string;
+  isDemo: boolean;
 }
 
 export interface TotpSetup {
@@ -287,13 +288,26 @@ export class AuthService {
     });
   }
 
+  /** The read-only demonstration user, if one has been seeded. */
+  async findDemoUser(): Promise<PublicUser | null> {
+    const user = await this.prisma.user.findFirst({ where: { isDemo: true } });
+    return user ? this.toPublic(user) : null;
+  }
+
   private toPublic(user: {
     id: string;
     email: string;
     username: string;
     role: string;
+    isDemo: boolean;
   }): PublicUser {
-    return { id: user.id, email: user.email, username: user.username, role: user.role };
+    return {
+      id: user.id,
+      email: user.email,
+      username: user.username,
+      role: user.role,
+      isDemo: user.isDemo,
+    };
   }
 }
 
