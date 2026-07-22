@@ -17,6 +17,8 @@ const envSchema = z.object({
     .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes base64-encoded'),
   WEB_ORIGIN: z.string().default('http://localhost:5173'),
   COOKIE_SECURE: z.coerce.boolean().default(false),
+  // Self-host toggle: set to false to close public sign-ups once your account exists.
+  REGISTRATION_ENABLED: z.coerce.boolean().default(true),
   // Optional free CoinGecko Demo key; raises rate limits for price lookups.
   COINGECKO_DEMO_KEY: z.string().optional(),
   // Optional free OpenFIGI key; raises ISIN->ticker mapping rate limits.

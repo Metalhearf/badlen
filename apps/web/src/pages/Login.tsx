@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useState, useEffect, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
-import { ApiError } from '../lib/api';
+import { ApiError, api } from '../lib/api';
 import { Button, TextField } from '../components/ui';
 
 export function Login() {
@@ -17,6 +17,14 @@ export function Login() {
   const [useRecovery, setUseRecovery] = useState(false);
   const [recovery, setRecovery] = useState('');
   const [remember, setRemember] = useState(true);
+  // Whether public sign-up is open (self-host toggle); hides the register link if not.
+  const [canRegister, setCanRegister] = useState(true);
+  useEffect(() => {
+    api
+      .get<{ registrationEnabled: boolean }>('/auth/config')
+      .then((c) => setCanRegister(c.registrationEnabled))
+      .catch(() => setCanRegister(false));
+  }, []);
 
   function resetToStart() {
     setPending(null);
@@ -224,23 +232,25 @@ export function Login() {
               </button>
             </div>
           ) : (
-            <button
-              onClick={() => {
-                setMode((m) => (m === 'login' ? 'register' : 'login'));
-                setError(null);
-              }}
-              className="mt-6 text-sm text-ink-soft hover:text-ink"
-            >
-              {mode === 'login' ? (
-                <>
-                  Pas encore de compte ? <span className="text-brand">Créer un compte</span>
-                </>
-              ) : (
-                <>
-                  Déjà inscrit ? <span className="text-brand">Se connecter</span>
-                </>
-              )}
-            </button>
+            (canRegister || mode === 'register') && (
+              <button
+                onClick={() => {
+                  setMode((m) => (m === 'login' ? 'register' : 'login'));
+                  setError(null);
+                }}
+                className="mt-6 text-sm text-ink-soft hover:text-ink"
+              >
+                {mode === 'login' ? (
+                  <>
+                    Pas encore de compte ? <span className="text-brand">Créer un compte</span>
+                  </>
+                ) : (
+                  <>
+                    Déjà inscrit ? <span className="text-brand">Se connecter</span>
+                  </>
+                )}
+              </button>
+            )
           )}
         </div>
       </div>

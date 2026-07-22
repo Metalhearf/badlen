@@ -8,6 +8,7 @@ import {
   Post,
   Req,
   Res,
+  ForbiddenException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -27,6 +28,13 @@ export class AuthController {
     private readonly config: ConfigService<AppConfig, true>,
   ) {}
 
+  // Public config the login screen reads (e.g. whether sign-up is open).
+  @Public()
+  @Get('config')
+  authConfig() {
+    return { registrationEnabled: this.config.get('REGISTRATION_ENABLED', { infer: true }) };
+  }
+
   @Public()
   @Post('register')
   async register(
@@ -34,6 +42,9 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
+    if (!this.config.get('REGISTRATION_ENABLED', { infer: true })) {
+      throw new ForbiddenException('Les inscriptions sont désactivées');
+    }
     const user = await this.auth.register(dto);
     const tokens = await this.auth.issueTokens(user.id, req.headers['user-agent']);
     this.setCookies(res, tokens);
