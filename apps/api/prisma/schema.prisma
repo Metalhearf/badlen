@@ -37,6 +37,7 @@ model User {
   mappingProfiles MappingProfile[]
   apiKeys        ApiKey[]
   trades         Trade[]
+  categoryRules  CategoryRule[]
 }
 
 // Scoped, revocable API keys for programmatic read-only access (the /v1 surface).
@@ -207,8 +208,27 @@ model Category {
   children Category[] @relation("CategoryTree")
 
   transactions Transaction[]
+  rules        CategoryRule[]
 
   @@unique([userId, name, parentId])
+  @@index([userId])
+}
+
+// User-defined categorization rules, kept per user in the DB (never shipped in the
+// repo). Matched BEFORE the generic keyword ruleset, so personal and local merchants
+// (people, neighborhood shops) can be categorized without committing them to code.
+// `pattern` is matched as an accent-insensitive, case-insensitive substring against
+// the normalized transaction label.
+model CategoryRule {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pattern    String
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  priority   Int      @default(0)
+  createdAt  DateTime @default(now())
+
   @@index([userId])
 }
 
