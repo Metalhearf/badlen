@@ -58,7 +58,6 @@
     "actions": "Actions"
   },
   "dashAccounts": {
-    "title": "Accounts",
     "showArchived": "Show archived ({{count}})",
     "hideArchived": "Hide archived ({{count}})"
   },
@@ -124,8 +123,6 @@
     "submitting": "Adding…"
   },
   "positions": {
-    "title": "Positions",
-    "subtitle": "View by security, performance and lot history.",
     "summaryUnrealized": "Unrealized gain",
     "summaryRealized": "Realized gain",
     "summaryRealizedNote": "Since dated sells (average cost).",

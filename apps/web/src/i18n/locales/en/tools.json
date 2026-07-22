@@ -221,8 +221,7 @@
     "perMonth": "mo",
     "pill": {
       "income": "Total income",
-      "ratio": "Debt ratio",
-      "debt": "Debts"
+      "ratio": "Debt ratio"
     },
     "note": "HCSF rule: your total loan payments should not exceed 35 % of your net income. Estimate, excluding living expenses and down payment."
   },

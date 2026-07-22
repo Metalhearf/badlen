@@ -4,7 +4,6 @@
     "title": "Evolution",
     "subtitle": "Portfolio value history and allocation drift.",
     "empty": "No history yet. Points appear as the monthly snapshots build up.",
-    "loadingPerf": "Loading performance…",
     "portfolio": {
       "title": "Portfolio evolution",
       "total": "Total value",
@@ -63,10 +62,8 @@
         "year": "Year",
         "start": "Start",
         "end": "End",
-        "perf": "Perf.",
         "gain": "Market gain",
         "netContributions": "Savings / added",
-        "fees": "Fees",
         "gainInfo": "Market performance of your investments over the year (amount, and % of the starting value).",
         "netContributionsInfo": "What your income and savings added to net worth (amount, and % of the starting value), excluding the market."
       },
@@ -80,12 +77,10 @@
     "growth": "Growth",
     "perYear": "%/yr",
     "milestone": "Milestone",
-    "ratePerYear": "{{rate}} %/yr",
     "loading": "Loading…",
     "empty": "No projection yet. Milestones appear once history has been built.",
     "note": "Milestones not yet reached are projected assuming constant annual growth, with no new contributions.",
     "curveTitle": "Wealth projection",
-    "curveTooltip": "Projected wealth",
     "curveNote": "Projection at a constant rate, without new contributions. The dashed lines mark your milestones.",
     "scenarioMid": "Central",
     "scenarioLow": "Conservative",
@@ -107,8 +102,6 @@
     }
   },
   "realisations": {
-    "title": "Insights",
-    "subtitle": "Your headline figures, computed from your data. Reference: net monthly minimum wage ≈ {{smic}} € (approximate).",
     "empty": "Not enough data yet. Add accounts and transactions.",
     "customize": "Customize",
     "customizeHidden": "Customize ({{count}} hidden)",
@@ -123,11 +116,8 @@
   },
   "cascade": {
     "title": "Net worth bridge",
-    "start": "Start",
     "contrib": "Contributions",
     "gains": "Gains",
-    "end": "End",
-    "note": "End = Start + contributions + market performance.",
     "variation": "Change over the year",
     "fromTo": "{{start}} → {{end}}"
   },

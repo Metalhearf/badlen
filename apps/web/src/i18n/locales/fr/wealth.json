@@ -58,7 +58,6 @@
     "actions": "Actions"
   },
   "dashAccounts": {
-    "title": "Comptes",
     "showArchived": "Afficher les archivés ({{count}})",
     "hideArchived": "Masquer les archivés ({{count}})"
   },
@@ -124,8 +123,6 @@
     "submitting": "Ajout…"
   },
   "positions": {
-    "title": "Positions",
-    "subtitle": "Vue par titre, performance et historique des lots.",
     "summaryUnrealized": "Plus-value latente",
     "summaryRealized": "Plus-value réalisée",
     "summaryRealizedNote": "Depuis les ventes datées (coût moyen).",

@@ -4,7 +4,6 @@
     "title": "Évolution",
     "subtitle": "Historique de la valeur du portefeuille et dérive de l'allocation.",
     "empty": "Pas encore d'historique. Les points apparaissent au fil des snapshots mensuels.",
-    "loadingPerf": "Chargement des performances…",
     "portfolio": {
       "title": "Évolution du portefeuille",
       "total": "Valeur totale",
@@ -63,10 +62,8 @@
         "year": "Année",
         "start": "Début",
         "end": "Fin",
-        "perf": "Perf.",
         "gain": "Gain marché",
         "netContributions": "Épargne / apports",
-        "fees": "Frais",
         "gainInfo": "Performance de marché de vos placements sur l'année (montant, et % de la valeur de début).",
         "netContributionsInfo": "Ce que vos revenus et votre épargne ont ajouté au patrimoine (montant, et % de la valeur de début), hors marché."
       },
@@ -80,12 +77,10 @@
     "growth": "Croissance",
     "perYear": "%/an",
     "milestone": "Jalon",
-    "ratePerYear": "{{rate}} %/an",
     "loading": "Chargement…",
     "empty": "Pas encore de projection. Les jalons apparaissent une fois l'historique constitué.",
     "note": "Les jalons non atteints sont projetés en supposant une croissance annuelle constante, sans nouvel apport.",
     "curveTitle": "Projection du patrimoine",
-    "curveTooltip": "Patrimoine projeté",
     "curveNote": "Projection à taux constant, sans nouveaux apports. Les pointillés marquent vos jalons.",
     "scenarioMid": "Central",
     "scenarioLow": "Prudent",
@@ -107,8 +102,6 @@
     }
   },
   "realisations": {
-    "title": "Réalisations",
-    "subtitle": "Vos chiffres marquants, calculés sur vos données. Référence: SMIC net mensuel ≈ {{smic}} € (approximatif).",
     "empty": "Pas encore assez de données. Ajoutez des comptes et des transactions.",
     "customize": "Personnaliser",
     "customizeHidden": "Personnaliser ({{count}} masquée)",
@@ -123,11 +116,8 @@
   },
   "cascade": {
     "title": "Cascade du patrimoine",
-    "start": "Début",
     "contrib": "Apports",
     "gains": "Gains",
-    "end": "Fin",
-    "note": "Fin = Début + apports + performance de marché.",
     "variation": "Variation sur l'année",
     "fromTo": "{{start}} → {{end}}"
   },

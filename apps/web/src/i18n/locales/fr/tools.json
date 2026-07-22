@@ -221,8 +221,7 @@
     "perMonth": "mois",
     "pill": {
       "income": "Revenu total",
-      "ratio": "Endettement",
-      "debt": "Crédits"
+      "ratio": "Endettement"
     },
     "note": "Règle HCSF: le total de vos mensualités de crédit ne devrait pas dépasser 35 % de vos revenus nets. Estimation, hors reste à vivre et apport."
   },
