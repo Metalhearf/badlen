@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
   Area,
@@ -67,6 +67,7 @@ export function Projections() {
   const { data, isLoading } = useQuery({
     queryKey: ['analytics', 'projections', rate],
     queryFn: () => api.get<AnalyticsResponse>(`/analytics?rate=${rate}`),
+    placeholderData: keepPreviousData,
   });
   const { data: budget } = useQuery({
     queryKey: ['budget', '1y', 'all', 'projections'],
@@ -304,55 +305,45 @@ export function Projections() {
         ) : milestones.length === 0 ? (
           <p className="max-w-prose py-8 text-ink-soft">{t('projections.empty')}</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[24rem] text-sm">
-              <thead>
-                <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
-                  <th className="py-2.5 pl-2 text-left font-medium">{t('projections.milestone')}</th>
-                  <th className="py-2.5 pr-2 text-right font-medium tnum">
-                    {t('projections.ratePerYear', {
-                      rate: String(data?.rate ?? rate).replace('.', ','),
-                    })}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {milestones.map((m, i) => {
-                  const isNext = i === nextIdx;
-                  return (
-                    <tr
-                      key={m.threshold}
-                      className={`border-b border-line last:border-0 ${
-                        isNext ? 'bg-brand-soft' : ''
-                      }`}
+          <ol className="relative ml-2 border-l border-line">
+            {milestones.map((m, i) => {
+              const isNext = i === nextIdx;
+              const reached = Boolean(m.reached);
+              const dot = reached
+                ? 'bg-positive border-surface'
+                : isNext
+                  ? 'bg-surface border-brand'
+                  : 'bg-line border-surface';
+              return (
+                <li key={m.threshold} className="relative py-2.5 pl-6 last:pb-0">
+                  <span
+                    className={`absolute -left-[7px] top-3.5 h-3.5 w-3.5 rounded-full border-2 ${dot}`}
+                  />
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span
+                      className={`font-display tracking-tight tnum ${isNext ? 'text-lg text-brand' : reached ? 'text-ink' : 'text-ink-soft'}`}
                     >
-                      <td
-                        className={`py-3 pl-2 font-medium tnum ${isNext ? 'text-brand' : 'text-ink'}`}
+                      {formatThreshold(m.threshold)}
+                    </span>
+                    {reached ? (
+                      <span className="inline-flex items-center gap-1.5 tnum text-sm text-positive">
+                        <CheckMark />
+                        {formatMonth(m.reached!)}
+                      </span>
+                    ) : m.projected ? (
+                      <span
+                        className={`tnum text-sm ${isNext ? 'font-medium text-brand' : 'text-ink-faint'}`}
                       >
-                        {formatThreshold(m.threshold)}
-                      </td>
-                      <td className="py-3 pr-2 text-right">
-                        {m.reached ? (
-                          <span className="inline-flex items-center gap-1.5 tnum text-positive">
-                            <CheckMark />
-                            {formatMonth(m.reached)}
-                          </span>
-                        ) : m.projected ? (
-                          <span
-                            className={`tnum ${isNext ? 'font-medium text-brand' : 'text-ink-faint'}`}
-                          >
-                            {formatMonth(m.projected)}
-                          </span>
-                        ) : (
-                          <span className="text-ink-faint">—</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        {formatMonth(m.projected)}
+                      </span>
+                    ) : (
+                      <span className="text-sm text-ink-faint">—</span>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
         )}
 
         <p className="mt-3 text-xs text-ink-faint">{t('projections.note')}</p>

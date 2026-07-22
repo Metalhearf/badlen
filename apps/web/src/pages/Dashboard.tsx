@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CATEGORY_LABEL, TIME_WINDOWS, type AssetClass, type TimeWindow } from '@badlen/shared';
@@ -50,6 +50,7 @@ export function Dashboard() {
   const { data, isLoading } = useQuery({
     queryKey: ['dashboard', window, category],
     queryFn: () => api.get<DashboardData>(`/dashboard?window=${window}&category=${category}`),
+    placeholderData: keepPreviousData,
   });
 
   if (isLoading || !data) return <p className="text-sm text-ink-faint">{t('loading')}</p>;

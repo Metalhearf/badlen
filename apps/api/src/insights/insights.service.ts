@@ -117,14 +117,17 @@ export class InsightsService {
     });
     if (expenses.length > 0) {
       const top = expenses[0]!;
+      const abs = (v: Decimal.Value) => this.eur(new Decimal(v.toString()).abs().toFixed(2));
+      const short = (s: string) => (s.length > 30 ? `${s.slice(0, 29)}…` : s);
+      const others = expenses
+        .slice(1)
+        .map((e) => `${short(e.label)} (${abs(e.amount)})`)
+        .join(', ');
       cards.push({
         id: 'top-expense',
         title: 'Plus grosse dépense',
-        value: this.eur(new Decimal(top.amount.toString()).abs().toFixed(2)),
-        detail: `${top.label}. Puis ${expenses
-          .slice(1)
-          .map((e) => e.label)
-          .join(', ')}`.trim(),
+        value: abs(top.amount),
+        detail: others ? `${short(top.label)}. Puis ${others}` : short(top.label),
         tone: 'neutral',
       });
     }

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   Area,
   AreaChart,
@@ -80,6 +80,7 @@ export function Budget() {
       return api.get<BudgetData>(`/budget?${params.toString()}`);
     },
     enabled: customReady,
+    placeholderData: keepPreviousData,
   });
 
   const { data: series } = useQuery({

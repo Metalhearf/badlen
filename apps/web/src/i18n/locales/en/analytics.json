@@ -104,7 +104,13 @@
   "realisations": {
     "title": "Insights",
     "subtitle": "Your headline figures, computed from your data. Reference: net monthly minimum wage ≈ {{smic}} € (approximate).",
-    "empty": "Not enough data yet. Add accounts and transactions."
+    "empty": "Not enough data yet. Add accounts and transactions.",
+    "customize": "Customize",
+    "customizeHidden": "Customize ({{count}} hidden)",
+    "done": "Done",
+    "hide": "Hide",
+    "show": "Show",
+    "allHidden": "All cards are hidden. Click Customize to bring some back."
   },
   "performance": {
     "title": "Performance",

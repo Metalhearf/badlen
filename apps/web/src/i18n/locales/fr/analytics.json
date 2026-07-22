@@ -104,7 +104,13 @@
   "realisations": {
     "title": "Réalisations",
     "subtitle": "Vos chiffres marquants, calculés sur vos données. Référence: SMIC net mensuel ≈ {{smic}} € (approximatif).",
-    "empty": "Pas encore assez de données. Ajoutez des comptes et des transactions."
+    "empty": "Pas encore assez de données. Ajoutez des comptes et des transactions.",
+    "customize": "Personnaliser",
+    "customizeHidden": "Personnaliser ({{count}} masquée)",
+    "done": "Terminé",
+    "hide": "Masquer",
+    "show": "Afficher",
+    "allHidden": "Toutes les cartes sont masquées. Clique sur Personnaliser pour en réafficher."
   },
   "performance": {
     "title": "Performance",

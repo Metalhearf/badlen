@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { api } from '../lib/api';
+import { usePersistentState } from '../lib/usePersistentState';
 import { Card } from './ui';
 
 type Tone = 'positive' | 'negative' | 'neutral' | 'brand';
@@ -26,10 +28,23 @@ const TONE_VALUE: Record<Tone, string> = {
   brand: 'text-brand',
 };
 
+function EyeIcon({ open }: { open: boolean }) {
+  return (
+    <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+      {!open && <path d="m3 3 18 18" />}
+    </svg>
+  );
+}
+
 // Headline figures computed from the user's data. Rendered without a page
-// header: the host page (Synthèse) provides the section heading.
+// header: the host page (Synthèse) provides the section heading. The user can
+// hide individual cards (persisted locally) via a "personalize" toggle.
 export function InsightsGrid() {
   const { t } = useTranslation('analytics');
+  const [hidden, setHidden] = usePersistentState<string[]>('badlen:insights:hidden', []);
+  const [manage, setManage] = useState(false);
   const { data, isLoading } = useQuery({
     queryKey: ['insights'],
     queryFn: () => api.get<InsightsData>('/insights'),
@@ -45,17 +60,62 @@ export function InsightsGrid() {
     );
   }
 
+  const hiddenSet = new Set(hidden);
+  const toggle = (id: string) =>
+    setHidden((h) => (h.includes(id) ? h.filter((x) => x !== id) : [...h, id]));
+  const shown = manage ? data.cards : data.cards.filter((c) => !hiddenSet.has(c.id));
+  const hiddenCount = data.cards.filter((c) => hiddenSet.has(c.id)).length;
+
   return (
-    <div className="grid grid-cols-3 gap-5 max-lg:grid-cols-2 max-md:grid-cols-1">
-      {data.cards.map((c) => (
-        <Card key={c.id} className="animate-rise flex flex-col gap-2">
-          <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">{c.title}</p>
-          <p className={clsx('font-display text-3xl tracking-tight tnum', TONE_VALUE[c.tone])}>
-            {c.value}
-          </p>
-          <p className="text-sm text-ink-soft">{c.detail}</p>
+    <div className="flex flex-col gap-3">
+      <div className="flex justify-end">
+        <button
+          onClick={() => setManage((m) => !m)}
+          className="flex items-center gap-1.5 text-xs text-ink-faint hover:text-ink"
+        >
+          <EyeIcon open={!manage} />
+          {manage
+            ? t('realisations.done')
+            : hiddenCount > 0
+              ? t('realisations.customizeHidden', { count: hiddenCount })
+              : t('realisations.customize')}
+        </button>
+      </div>
+      {shown.length === 0 ? (
+        <Card className="animate-rise">
+          <p className="py-6 text-sm text-ink-faint">{t('realisations.allHidden')}</p>
         </Card>
-      ))}
+      ) : (
+        <div className="grid grid-cols-3 gap-5 max-lg:grid-cols-2 max-md:grid-cols-1">
+          {shown.map((c) => {
+            const isHidden = hiddenSet.has(c.id);
+            return (
+              <Card
+                key={c.id}
+                className={clsx('animate-rise relative flex flex-col gap-2', isHidden && 'opacity-45')}
+              >
+                {manage && (
+                  <button
+                    onClick={() => toggle(c.id)}
+                    aria-label={isHidden ? t('realisations.show') : t('realisations.hide')}
+                    title={isHidden ? t('realisations.show') : t('realisations.hide')}
+                    className="absolute right-3 top-3 rounded p-1 text-ink-faint hover:bg-surface-2 hover:text-ink"
+                  >
+                    <EyeIcon open={!isHidden} />
+                  </button>
+                )}
+                <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">
+                  {c.title}
+                </p>
+                <p className={clsx('font-display text-3xl tracking-tight tnum', TONE_VALUE[c.tone])}>
+                  {c.value}
+                </p>
+                <p className="text-sm text-ink-soft">{c.detail}</p>
+              </Card>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
