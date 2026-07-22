@@ -96,8 +96,8 @@ function PortfolioCard({
                 <stop offset="100%" stopColor="var(--brand)" stopOpacity={0.04} />
               </linearGradient>
               <linearGradient id="ev-liq" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--c-other)" stopOpacity={0.28} />
-                <stop offset="100%" stopColor="var(--c-other)" stopOpacity={0.04} />
+                <stop offset="0%" stopColor="var(--c-cash)" stopOpacity={0.28} />
+                <stop offset="100%" stopColor="var(--c-cash)" stopOpacity={0.04} />
               </linearGradient>
             </defs>
             <CartesianGrid vertical={false} stroke="var(--line)" />
@@ -121,7 +121,7 @@ function PortfolioCard({
               type="monotone"
               dataKey="liquidites"
               stackId="pf"
-              stroke="var(--c-other)"
+              stroke="var(--c-cash)"
               strokeWidth={2}
               fill="url(#ev-liq)"
               isAnimationActive={false}
@@ -150,7 +150,7 @@ function PortfolioCard({
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
         <LegendItem color="var(--ink-faint)" label={t('evolution.portfolio.total')} />
         <LegendItem color="var(--brand)" label={t('evolution.portfolio.securities')} />
-        <LegendItem color="var(--c-other)" label={t('evolution.portfolio.cash')} />
+        <LegendItem color="var(--c-cash)" label={t('evolution.portfolio.cash')} />
       </ul>
     </Card>
   );
@@ -172,7 +172,7 @@ function PortfolioTooltip({
     <TooltipShell title={formatDate(String(label))}>
       <Row color="var(--ink-faint)" label={t('evolution.portfolio.total')} value={formatEur(p.total)} />
       <Row color="var(--brand)" label={t('evolution.portfolio.securities')} value={formatEur(p.titres)} />
-      <Row color="var(--c-other)" label={t('evolution.portfolio.cash')} value={formatEur(p.liquidites)} />
+      <Row color="var(--c-cash)" label={t('evolution.portfolio.cash')} value={formatEur(p.liquidites)} />
     </TooltipShell>
   );
 }
