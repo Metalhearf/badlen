@@ -4,6 +4,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
 import { InsightsService } from '../insights/insights.service';
 import { TransactionsService } from '../transactions/transactions.service';
+import { PositionsService } from '../positions/positions.service';
+import { AnalyticsService } from '../analytics/analytics.service';
 import { ApiKeyGuard } from './api-key.guard';
 import { Scopes } from './scopes.decorator';
 
@@ -28,6 +30,8 @@ export class PublicApiController {
     private readonly valuation: ValuationService,
     private readonly insights: InsightsService,
     private readonly transactions: TransactionsService,
+    private readonly positions: PositionsService,
+    private readonly analytics: AnalyticsService,
     private readonly prisma: PrismaService,
   ) {}
 
@@ -95,4 +99,33 @@ export class PublicApiController {
     }
     return { prices: latest };
   }
+
+  @Get('positions')
+  @Scopes('positions:read')
+  positionsList(@CurrentUser() user: AuthUser) {
+    return this.positions.computeForUser(user.id);
+  }
+
+  @Get('performance')
+  @Scopes('analytics:read')
+  performance(@CurrentUser() user: AuthUser, @Query('rate') rate?: string) {
+    return this.analytics.performance(user.id, parseRate(rate));
+  }
+
+  @Get('evolution')
+  @Scopes('analytics:read')
+  evolution(@CurrentUser() user: AuthUser, @Query('rate') rate?: string) {
+    return this.analytics.build(user.id, parseRate(rate));
+  }
+}
+
+/**
+ * Parse an optional rate query param to a finite number, mirroring how this
+ * controller parses other raw query strings by hand (no ValidationPipe here).
+ * Returns undefined when absent or invalid so the service applies its default.
+ */
+function parseRate(rate?: string): number | undefined {
+  if (rate === undefined) return undefined;
+  const parsed = Number.parseFloat(rate);
+  return Number.isFinite(parsed) ? parsed : undefined;
 }

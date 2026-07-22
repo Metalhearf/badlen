@@ -1,7 +1,8 @@
 /**
- * Scopes for programmatic API keys. Phase 1 is read-only on purpose:
+ * Scopes for programmatic API keys. Read-only on purpose:
  * no write scopes, and never a credentials scope (the Claude/Moralis keys
- * stay off the programmatic surface entirely).
+ * stay off the programmatic surface entirely). Phase 2 adds positions:read
+ * and analytics:read, still read-only.
  * Shared so the API validates against the same list the web UI offers.
  */
 export const API_KEY_SCOPES = [
@@ -10,6 +11,8 @@ export const API_KEY_SCOPES = [
   'insights:read',
   'transactions:read',
   'prices:read',
+  'positions:read',
+  'analytics:read',
 ] as const;
 export type ApiKeyScope = (typeof API_KEY_SCOPES)[number];
 
@@ -34,6 +37,14 @@ export const API_KEY_SCOPE_LABELS: Record<ApiKeyScope, { label: string; help: st
   'prices:read': {
     label: 'Prix',
     help: 'Lecture des derniers prix connus de vos actifs.',
+  },
+  'positions:read': {
+    label: 'Positions',
+    help: 'Lecture des positions par titre (plus-values latente, réalisée et totale).',
+  },
+  'analytics:read': {
+    label: 'Évolution et performance',
+    help: 'Lecture des séries de valeur, dérive, drawdown, jalons et métriques (TRI, TWR, volatilité, Sharpe).',
   },
 };
 
