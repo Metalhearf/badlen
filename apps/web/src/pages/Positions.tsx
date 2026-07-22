@@ -103,6 +103,32 @@ export function PositionsView() {
             <SummaryCard title={t('positions.summaryTotal')} value={data.summary.total} tone />
           </div>
 
+          {(() => {
+            const top = [...data.positions].sort((a, b) => b.weight - a.weight)[0];
+            if (!top) return null;
+            return (
+              <Card className="animate-rise">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="max-w-prose">
+                    <h3 className="font-display text-lg tracking-tight">
+                      {t('positions.diversTitle')}
+                    </h3>
+                    <p className="mt-1 text-sm text-ink-soft">{t('positions.diversNote')}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs uppercase tracking-wider text-ink-faint">
+                      {t('positions.diversTop')}
+                    </p>
+                    <p className="tnum font-display text-2xl tracking-tight">
+                      {formatWeight(top.weight)}
+                    </p>
+                    <p className="text-xs text-ink-faint">{top.name}</p>
+                  </div>
+                </div>
+              </Card>
+            );
+          })()}
+
           <Card className="animate-rise overflow-hidden !p-0">
             <div className="flex items-center justify-between border-b border-line px-5 py-4">
               <div>

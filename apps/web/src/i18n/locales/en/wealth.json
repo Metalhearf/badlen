@@ -159,7 +159,10 @@
     "lotUnitPrice": "Unit price",
     "lotPerfSince": "Perf. since",
     "lotSell": "Sell",
-    "lotBuy": "Buy"
+    "lotBuy": "Buy",
+    "diversTitle": "Diversification",
+    "diversTop": "Largest holding",
+    "diversNote": "A high weight on a single line. A world index ETF is still internally diversified (~1,500 companies): the thing to watch is mainly the reliance on a single fund and a single strategy."
   },
   "allocation": {
     "title": "Allocation",

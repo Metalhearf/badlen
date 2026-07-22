@@ -159,7 +159,10 @@
     "lotUnitPrice": "Prix unit.",
     "lotPerfSince": "Perf. depuis",
     "lotSell": "Vente",
-    "lotBuy": "Achat"
+    "lotBuy": "Achat",
+    "diversTitle": "Diversification",
+    "diversTop": "Plus grosse ligne",
+    "diversNote": "Une part élevée sur une seule ligne. Un ETF indiciel World reste diversifié en interne (~1 500 sociétés): le point d'attention est surtout la dépendance à un seul fonds et une seule stratégie."
   },
   "allocation": {
     "title": "Allocation",
