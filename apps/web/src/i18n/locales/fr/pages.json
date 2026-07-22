@@ -91,5 +91,10 @@
   "budget.recurring.title": "Dépenses récurrentes détectées",
   "budget.recurring.empty": "Aucune dépense récurrente détectée.",
   "budget.recurring.item": "{{amount}} · {{n}} fois",
-  "categories.othersLabel": "Autres"
+  "categories.othersLabel": "Autres",
+  "budget.trends.title": "Tendances",
+  "budget.trends.flows": "Revenus et dépenses",
+  "budget.trends.income": "Revenus",
+  "budget.trends.expenses": "Dépenses",
+  "budget.trends.savingsRate": "Taux d'épargne"
 }

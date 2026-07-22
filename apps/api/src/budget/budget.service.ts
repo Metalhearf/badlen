@@ -347,6 +347,60 @@ export class BudgetService {
     return internal;
   }
 
+  /**
+   * Monthly cashflow trend over the last `months` months: income, expenses and
+   * savings rate per month. Non-expense categories (internal transfers, savings
+   * moves) are excluded, consistent with the main budget view.
+   */
+  async series(
+    userId: string,
+    months = 24,
+    now: Date = new Date(),
+  ): Promise<{ month: string; income: number; expenses: number; savingsRate: number }[]> {
+    const checking = await this.prisma.account.findMany({
+      where: { userId, type: 'checking' },
+      select: { id: true },
+    });
+    const ids = checking.map((a) => a.id);
+    if (ids.length === 0) return [];
+    const start = firstOfMonthUtc(subMonths(now, months - 1));
+    const cats = await this.prisma.category.findMany({
+      where: { userId },
+      select: { id: true, name: true, parentId: true },
+    });
+    const catById = new Map(cats.map((c) => [c.id, c]));
+    const txs = await this.prisma.transaction.findMany({
+      where: { accountId: { in: ids }, date: { gte: start } },
+      select: { date: true, amount: true, categoryId: true },
+    });
+    const agg = new Map<string, { income: Decimal; expenses: Decimal }>();
+    for (let i = 0; i < months; i++) {
+      agg.set(monthKey(firstOfMonthUtc(subMonths(now, months - 1 - i))), {
+        income: new Decimal(0),
+        expenses: new Decimal(0),
+      });
+    }
+    for (const tx of txs) {
+      const name = this.topLevelCategoryName(tx.categoryId, catById);
+      if (NON_EXPENSE_CATEGORIES.has(name)) continue;
+      const bucket = agg.get(monthKey(tx.date));
+      if (!bucket) continue;
+      const amount = new Decimal(tx.amount.toString());
+      if (amount.gt(0)) bucket.income = bucket.income.plus(amount);
+      else bucket.expenses = bucket.expenses.plus(amount.abs());
+    }
+    return [...agg.entries()].map(([month, v]) => {
+      const income = Number(v.income.toFixed(2));
+      const expenses = Number(v.expenses.toFixed(2));
+      return {
+        month,
+        income,
+        expenses,
+        savingsRate: income > 0 ? Math.round(((income - expenses) / income) * 100) : 0,
+      };
+    });
+  }
+
   private topLevelCategoryName(
     categoryId: string | null,
     catById: Map<string, { id: string; name: string; parentId: string | null }>,

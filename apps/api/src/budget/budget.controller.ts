@@ -11,4 +11,9 @@ export class BudgetController {
   get(@CurrentUser() user: AuthUser, @Query() query: BudgetQueryDto) {
     return this.budget.build(user.id, query, new Date());
   }
+
+  @Get('series')
+  series(@CurrentUser() user: AuthUser) {
+    return this.budget.series(user.id, 24, new Date());
+  }
 }

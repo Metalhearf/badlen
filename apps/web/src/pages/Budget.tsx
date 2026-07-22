@@ -1,7 +1,18 @@
 import { useMemo, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { ResponsiveContainer, Sankey, Tooltip } from 'recharts';
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Sankey,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { api } from '../lib/api';
 import { Card, Chip, Select } from '../components/ui';
 import { formatEur, signClass } from '../lib/format';
@@ -69,6 +80,14 @@ export function Budget() {
       return api.get<BudgetData>(`/budget?${params.toString()}`);
     },
     enabled: customReady,
+  });
+
+  const { data: series } = useQuery({
+    queryKey: ['budget', 'series'],
+    queryFn: () =>
+      api.get<{ month: string; income: number; expenses: number; savingsRate: number }[]>(
+        '/budget/series',
+      ),
   });
 
   const accountOptions = useMemo(() => {
@@ -189,9 +208,97 @@ export function Budget() {
             <DistributionCard items={data.expensesByCategory} total={expenses} />
             <RecurringCard items={data.recurring} />
           </div>
+
+          {series && series.length > 0 && <TrendsCard series={series} />}
         </>
       )}
     </div>
+  );
+}
+
+/** Monthly trends: income vs expenses (euros) and savings rate (percent). Two
+ *  charts because the scales differ (no dual axis). */
+function TrendsCard({
+  series,
+}: {
+  series: { month: string; income: number; expenses: number; savingsRate: number }[];
+}) {
+  const { t } = useTranslation('pages');
+  const tick = (m: string) => {
+    const [y, mo] = m.split('-').map(Number);
+    return y && mo
+      ? new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit' }).format(
+          new Date(y, mo - 1, 1),
+        )
+      : m;
+  };
+  const axis = { tickLine: false, axisLine: false, tick: { fill: 'var(--ink-faint)', fontSize: 11 } };
+  return (
+    <Card className="animate-rise">
+      <h3 className="mb-4 font-display text-lg tracking-tight">{t('budget.trends.title')}</h3>
+      <div className="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
+        <div>
+          <p className="mb-2 text-xs uppercase tracking-wider text-ink-faint">
+            {t('budget.trends.flows')}
+          </p>
+          <div className="h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+                <CartesianGrid vertical={false} stroke="var(--line)" />
+                <XAxis dataKey="month" {...axis} minTickGap={28} tickFormatter={tick} />
+                <YAxis width={44} {...axis} tickFormatter={(v: number) => formatEur(v, { compact: true })} />
+                <Tooltip
+                  contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line-strong)', borderRadius: 8, fontSize: 12 }}
+                  labelFormatter={tick}
+                  formatter={(v: number, n: string) => [
+                    formatEur(v),
+                    n === 'income' ? t('budget.trends.income') : t('budget.trends.expenses'),
+                  ]}
+                />
+                <Line type="monotone" dataKey="income" stroke="var(--positive)" strokeWidth={2} dot={false} isAnimationActive={false} />
+                <Line type="monotone" dataKey="expenses" stroke="var(--negative)" strokeWidth={2} dot={false} isAnimationActive={false} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
+            <li className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full" style={{ background: 'var(--positive)' }} />
+              {t('budget.trends.income')}
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full" style={{ background: 'var(--negative)' }} />
+              {t('budget.trends.expenses')}
+            </li>
+          </ul>
+        </div>
+        <div>
+          <p className="mb-2 text-xs uppercase tracking-wider text-ink-faint">
+            {t('budget.trends.savingsRate')}
+          </p>
+          <div className="h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+                <defs>
+                  <linearGradient id="bd-sr" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.28} />
+                    <stop offset="100%" stopColor="var(--brand)" stopOpacity={0.03} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid vertical={false} stroke="var(--line)" />
+                <XAxis dataKey="month" {...axis} minTickGap={28} tickFormatter={tick} />
+                <YAxis width={40} {...axis} tickFormatter={(v: number) => `${v} %`} />
+                <Tooltip
+                  contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line-strong)', borderRadius: 8, fontSize: 12 }}
+                  labelFormatter={tick}
+                  formatter={(v: number) => [`${v} %`, t('budget.trends.savingsRate')]}
+                />
+                <Area type="monotone" dataKey="savingsRate" stroke="var(--brand)" strokeWidth={2} fill="url(#bd-sr)" isAnimationActive={false} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+    </Card>
   );
 }
 
