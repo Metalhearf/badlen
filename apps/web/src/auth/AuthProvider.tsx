@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../lib/api';
 
-export interface User {
+interface User {
   id: string;
   email: string;
   username: string;

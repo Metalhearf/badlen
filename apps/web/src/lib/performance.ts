@@ -4,7 +4,7 @@
  * global net worth.
  */
 
-export interface PerformanceSummary {
+interface PerformanceSummary {
   totalValue: number | null;
   investedValue: number | null;
   contributionsNet: number | null;
@@ -32,13 +32,13 @@ export interface PerformanceAnnual {
   apports: number;
 }
 
-export interface PerformanceDrawdown {
+interface PerformanceDrawdown {
   current: number;
   max: number;
   series: { date: string; dd: number }[];
 }
 
-export interface PerformanceBenchmarkPoint {
+interface PerformanceBenchmarkPoint {
   date: string;
   index: number; // world index normalized to 100 at the common start
   portfolio: number; // portfolio TWR index normalized to 100 at the same start

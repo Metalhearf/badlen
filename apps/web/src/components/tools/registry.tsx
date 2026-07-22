@@ -16,7 +16,7 @@ import {
   IconTarget,
 } from '../icons';
 
-export interface ToolDef {
+interface ToolDef {
   slug: string;
   /**
    * Plain French label kept so the sidebar (AppLayout) can render tool names

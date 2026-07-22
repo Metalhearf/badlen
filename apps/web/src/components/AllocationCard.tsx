@@ -12,7 +12,7 @@ import { IconPie, IconGrid } from './icons';
 import { formatEur } from '../lib/format';
 import { ASSET_CLASS_COLOR, ASSET_CLASS_LABEL, CATEGORY_COLOR, PALETTE } from '../lib/assetClasses';
 
-export interface AllocAccount {
+interface AllocAccount {
   id: string;
   name: string;
   type: string;

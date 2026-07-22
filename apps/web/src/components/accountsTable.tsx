@@ -3,8 +3,8 @@ import type { AssetClass } from '@badlen/shared';
 import { ASSET_CLASS_COLOR } from '../lib/assetClasses';
 import { IconArrowUp, IconArrowDown } from './icons';
 
-export type AccountSortKey = 'name' | 'institution' | 'valueEur' | 'gainPct';
-export interface SortState {
+type AccountSortKey = 'name' | 'institution' | 'valueEur' | 'gainPct';
+interface SortState {
   key: AccountSortKey;
   dir: 'asc' | 'desc';
 }
