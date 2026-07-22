@@ -1,7 +1,7 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { AnalyticsService } from './analytics.service';
-import { AnalyticsQueryDto } from './dto';
+import { AnalyticsQueryDto, PerformanceQueryDto } from './dto';
 
 @Controller('analytics')
 export class AnalyticsController {
@@ -10,5 +10,10 @@ export class AnalyticsController {
   @Get()
   get(@CurrentUser() user: AuthUser, @Query() query: AnalyticsQueryDto) {
     return this.analytics.build(user.id, query.rate);
+  }
+
+  @Get('performance')
+  performance(@CurrentUser() user: AuthUser, @Query() query: PerformanceQueryDto) {
+    return this.analytics.performance(user.id, query.rate);
   }
 }

@@ -145,3 +145,103 @@ describe('AnalyticsService.build', () => {
     expect(future.projected).toBeNull();
   });
 });
+
+/**
+ * Faux PrismaService for performance(): mocks the three reads it touches,
+ * netWorthSnapshot / trade / transaction findMany.
+ */
+function makePerfService(
+  snapshots: unknown[],
+  trades: unknown[],
+  txFees: unknown[] = [],
+  held: unknown[] = [{ assetId: 'a1' }],
+) {
+  const prisma = {
+    netWorthSnapshot: { findMany: vi.fn().mockResolvedValue(snapshots) },
+    trade: { findMany: vi.fn().mockResolvedValue(trades) },
+    transaction: { findMany: vi.fn().mockResolvedValue(txFees) },
+    holding: { findMany: vi.fn().mockResolvedValue(held) },
+  };
+  return new AnalyticsService(prisma as never);
+}
+
+// Deposit 1000 in Jan and 1000 in Feb, invested value grows to 2100 then 2300.
+function perfFixtures() {
+  const snap = (date: string, net: number, invest: number) => ({
+    date: new Date(`${date}T00:00:00.000Z`),
+    net: new Decimal(net),
+    breakdown: { byCat: { investissement: invest.toFixed(2) } },
+  });
+  const snapshots = [
+    snap('2025-01-31', 1000, 1000),
+    snap('2025-02-28', 2100, 2100),
+    snap('2025-03-31', 2300, 2300),
+  ];
+  const buy = (date: string, amount: number) => ({
+    date: new Date(`${date}T00:00:00.000Z`),
+    side: 'buy',
+    amount: new Decimal(amount),
+    fee: new Decimal(5),
+    assetId: 'a1',
+  });
+  const trades = [buy('2025-01-15', 1000), buy('2025-02-15', 1000)];
+  return { snapshots, trades };
+}
+
+describe('AnalyticsService.performance', () => {
+  it('sums net investment contributions from Trade lots', async () => {
+    const { snapshots, trades } = perfFixtures();
+    const svc = makePerfService(snapshots, trades);
+    const res = await svc.performance('user-1');
+
+    expect(res.summary.contributionsNet).toBe(2000);
+    expect(res.summary.investedValue).toBe(2300);
+    expect(res.summary.unrealizedGain).toBe(300); // 2300 - 2000
+    expect(res.note).toMatch(/approximation/i);
+  });
+
+  it('computes Modified Dietz monthly returns and chains them (TTWR)', async () => {
+    const { snapshots, trades } = perfFixtures();
+    const svc = makePerfService(snapshots, trades);
+    const res = await svc.performance('user-1');
+
+    const row = res.monthly.find((m) => m.year === 2025)!;
+    // Feb: (2100 - 1000 - 1000) / (1000 + 1000/2) = 100/1500 = 6.67%.
+    expect(row.values[1]).toBeCloseTo(6.67, 1);
+    // Mar: (2300 - 2100 - 0) / (2100 + 0) = 200/2100 = 9.52%.
+    expect(row.values[2]).toBeCloseTo(9.52, 1);
+    // Jan is the first sampled month, no prior value -> null.
+    expect(row.values[0]).toBeNull();
+    // Annual TWR = (1.0667 * 1.0952) - 1 = 16.83%.
+    expect(row.annual).toBeCloseTo(16.83, 1);
+    // Annualized TTWR is positive and finite.
+    expect(res.summary.ttwr).not.toBeNull();
+    expect(Number.isFinite(res.summary.ttwr!)).toBe(true);
+    expect(res.summary.ttwr!).toBeGreaterThan(0);
+  });
+
+  it('returns a finite IRR for a simple deposit-then-grow case', async () => {
+    const { snapshots, trades } = perfFixtures();
+    const svc = makePerfService(snapshots, trades);
+    const res = await svc.performance('user-1');
+
+    expect(res.summary.tri).not.toBeNull();
+    expect(Number.isFinite(res.summary.tri!)).toBe(true);
+    expect(res.summary.tri!).toBeGreaterThan(0);
+  });
+
+  it('builds an annual table with fees and organic gain', async () => {
+    const { snapshots, trades } = perfFixtures();
+    const svc = makePerfService(snapshots, trades);
+    const res = await svc.performance('user-1');
+
+    const y = res.annual.find((a) => a.year === 2025)!;
+    expect(y.contributions).toBe(2000);
+    expect(y.fees).toBe(10); // two trades, fee 5 each
+    // start falls back to the first month of the year (no prior Dec close).
+    expect(y.start).toBe(1000);
+    expect(y.end).toBe(2300);
+    // organic gain = (2300 - 1000) - 2000 = -700.
+    expect(y.gainEur).toBe(-700);
+  });
+});

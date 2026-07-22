@@ -73,3 +73,50 @@ export interface AnalyticsResponse {
   drawdown: Drawdown;
   milestones: Milestone[];
 }
+
+/** Query params for GET /analytics/performance. rate is the risk-free rate in %. */
+export class PerformanceQueryDto {
+  // Annual risk-free rate used by the Sharpe ratio. Defaults to 2 in the service.
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(-100)
+  @Max(1000)
+  rate?: number;
+}
+
+export interface PerformanceSummary {
+  totalValue: number; // latest net worth
+  investedValue: number; // latest titres (invested value)
+  contributionsNet: number; // cumulative net investment contributions
+  unrealizedGain: number; // investedValue - contributionsNet
+  unrealizedGainPct: number | null; // gain / contributions * 100
+  tri: number | null; // money-weighted IRR, annualized %
+  ttwr: number | null; // time-weighted return, annualized %
+  volatility: number | null; // stdev of monthly TWR * sqrt(12), %
+  sharpe: number | null; // (annualized TWR - riskFree) / volatility
+}
+
+export interface MonthlyPerfRow {
+  year: number;
+  values: (number | null)[]; // 12 monthly TWR %, Jan..Dec, null where no data
+  annual: number | null; // compounded TWR for the year, %
+}
+
+export interface AnnualPerfRow {
+  year: number;
+  start: number; // net worth at the year start (prior Dec close if available)
+  end: number; // net worth at the year end
+  perfPct: number | null; // organic gain / start * 100
+  gainEur: number; // (end - start) - contributions that year
+  contributions: number; // net Trade amounts that year
+  fees: number; // Trade fees (+ Transaction fees) that year
+}
+
+export interface PerformanceResponse {
+  summary: PerformanceSummary;
+  monthly: MonthlyPerfRow[];
+  annual: AnnualPerfRow[];
+  drawdownPerf: Drawdown; // drawdown on the TWR performance index (hors apports)
+  note: string; // known approximation caveat
+}

@@ -8,20 +8,46 @@ import {
   MILESTONE_THRESHOLDS,
   type AnalyticsCategory,
   type AnalyticsResponse,
+  type AnnualPerfRow,
   type DriftPoint,
   type Drawdown,
   type DrawdownPoint,
   type Milestone,
+  type MonthlyPerfRow,
+  type PerformanceResponse,
   type SeriesPoint,
 } from './dto';
 
 const DEFAULT_RATE = 5;
+const DEFAULT_RISK_FREE = 2;
+
+// Contributions and gains are exact for the PEA (real dated Trade lots). Crypto
+// and life-insurance holdings have no Trade lots yet, so their value changes are
+// treated as pure gains: contributions are understated and gains overstated for
+// those. Known approximation, surfaced in the response `note` field.
+const PERF_NOTE =
+  'Contributions and gains are exact for the PEA (real dated lots). Crypto and life-insurance holdings have no Trade lots yet, so their value changes count as pure gains, which understates contributions and overstates gains for them. Known approximation.';
 
 // Minimal shape we read from a NetWorthSnapshot row.
 interface SnapshotRow {
   date: Date;
   net: { toString(): string };
   breakdown: unknown;
+}
+
+// Minimal shape we read from a Trade row.
+interface TradeRow {
+  date: Date;
+  side: string; // buy|sell
+  amount: { toString(): string };
+  fee: { toString(): string } | null;
+  assetId: string | null;
+}
+
+// Minimal shape we read from a Transaction row (fees only).
+interface TxFeeRow {
+  date: Date;
+  fee: { toString(): string } | null;
 }
 
 @Injectable()
@@ -82,6 +108,209 @@ export class AnalyticsService {
     const milestones = computeMilestones(snapshots, effectiveRate);
 
     return { rate: effectiveRate, categories, series, drift, drawdown, milestones };
+  }
+
+  // Portfolio performance metrics: money-weighted (TRI/IRR) and time-weighted
+  // (TTWR) returns, volatility, Sharpe, a monthly TWR heatmap, an annual table
+  // and a drawdown on the performance index. See PERF_NOTE for the PEA-only
+  // accuracy caveat.
+  async performance(userId: string, riskFreePct?: number): Promise<PerformanceResponse> {
+    const rf =
+      riskFreePct === undefined || Number.isNaN(riskFreePct) ? DEFAULT_RISK_FREE : riskFreePct;
+
+    const snapshots = (await this.prisma.netWorthSnapshot.findMany({
+      where: { userId },
+      orderBy: { date: 'asc' },
+      select: { date: true, net: true, breakdown: true },
+    })) as SnapshotRow[];
+
+    const trades = (await this.prisma.trade.findMany({
+      where: { userId },
+      orderBy: { date: 'asc' },
+      select: { date: true, side: true, amount: true, fee: true, assetId: true },
+    })) as TradeRow[];
+
+    // Only count contributions for securities that are still held (and therefore
+    // valued in the invested-value series). Fully-sold lines (e.g. 2023 arbitrages)
+    // have no Holding/price and are absent from the value series, so including their
+    // buys would make contributions exceed value and produce spurious returns.
+    const heldAssets = await this.prisma.holding.findMany({
+      where: { account: { userId } },
+      select: { assetId: true },
+    });
+    const heldAssetIds = new Set(heldAssets.map((h) => h.assetId));
+
+    // Transaction is scoped through its account, not a direct userId column.
+    const txFees = (await this.prisma.transaction.findMany({
+      where: { account: { userId }, fee: { not: null } },
+      select: { date: true, fee: true },
+    })) as TxFeeRow[];
+
+    // Net investment contributions: a buy is money in (+), a sell is money out (-).
+    const contribByMonth = new Map<string, number>(); // YYYY-MM -> net amount
+    const contribByYear = new Map<number, number>();
+    const feesByYear = new Map<number, number>();
+    let contributionsNet = 0;
+    for (const t of trades) {
+      // Skip lots of securities no longer held (not in the value series).
+      if (!t.assetId || !heldAssetIds.has(t.assetId)) continue;
+      const amount = Math.abs(Number(t.amount.toString()));
+      const signed = t.side === 'sell' ? -amount : amount;
+      contributionsNet += signed;
+      const monthKey = t.date.toISOString().slice(0, 7);
+      contribByMonth.set(monthKey, (contribByMonth.get(monthKey) ?? 0) + signed);
+      const year = t.date.getUTCFullYear();
+      contribByYear.set(year, (contribByYear.get(year) ?? 0) + signed);
+      const fee = t.fee ? Number(t.fee.toString()) : 0;
+      if (fee) feesByYear.set(year, (feesByYear.get(year) ?? 0) + fee);
+    }
+    for (const tx of txFees) {
+      const fee = tx.fee ? Number(tx.fee.toString()) : 0;
+      if (!fee) continue;
+      const year = tx.date.getUTCFullYear();
+      feesByYear.set(year, (feesByYear.get(year) ?? 0) + fee);
+    }
+
+    // Month-end sampling shared with build(): one point per calendar month.
+    const monthlySnaps = lastPerMonth(snapshots);
+    let months = monthlySnaps.map((s) => {
+      const monthKey = s.date.toISOString().slice(0, 7);
+      const byCat = readByCat(s.breakdown);
+      return {
+        date: s.date,
+        monthKey,
+        net: Number(s.net.toString()),
+        // Performance is scoped to Actions & Fonds (PEA/AV/CTO) where we have exact
+        // dated lots. Crypto and crowdlending are excluded: they have no Trade lots,
+        // so their reconstructed value (constant quantity) would distort returns/vol.
+        titres: byCat.investissement ?? 0,
+        contrib: contribByMonth.get(monthKey) ?? 0,
+      };
+    });
+    // Window from the first purchase month: before it the only invested value is
+    // constant-quantity fallbacks (e.g. AV without lots) on a tiny base, which would
+    // pollute returns/volatility. Keeping one prior month gives Modified Dietz a V0.
+    const firstContribKey = [...contribByMonth.keys()].sort()[0];
+    if (firstContribKey) {
+      const firstIdx = months.findIndex((m) => m.monthKey >= firstContribKey);
+      if (firstIdx > 0) months = months.slice(firstIdx - 1);
+    }
+
+    const totalValue = snapshots.length > 0 ? Number(snapshots[snapshots.length - 1]!.net.toString()) : 0;
+    const investedValue = months.length > 0 ? months[months.length - 1]!.titres : 0;
+    const unrealizedGain = investedValue - contributionsNet;
+    const unrealizedGainPct =
+      contributionsNet > 0 ? round2((unrealizedGain / contributionsNet) * 100) : null;
+
+    // Monthly investment return, Modified Dietz with mid-month flows.
+    // r[m] = (V[m] - V[m-1] - C[m]) / (V[m-1] + C[m]/2). null if denom <= 0.
+    const returns: (number | null)[] = months.map((m, i) => {
+      if (i === 0) return null;
+      const prev = months[i - 1]!;
+      const denom = prev.titres + m.contrib / 2;
+      if (denom <= 0) return null;
+      return (m.titres - prev.titres - m.contrib) / denom;
+    });
+
+    const chained = returns.filter((r): r is number => r !== null);
+    let ttwrTotal = 1;
+    for (const r of chained) ttwrTotal *= 1 + r;
+    ttwrTotal -= 1;
+    const nMonths = chained.length;
+    const annualizedTtwr =
+      nMonths > 0 ? Math.pow(1 + ttwrTotal, 12 / nMonths) - 1 : null;
+
+    const volatility = chained.length >= 2 ? stdev(chained) * Math.sqrt(12) * 100 : 0;
+    const ttwrPct = annualizedTtwr === null ? null : round2(annualizedTtwr * 100);
+    const sharpe =
+      volatility > 0 && ttwrPct !== null ? round2((ttwrPct - rf) / volatility) : null;
+
+    // IRR cashflows: -C[m] per month, plus the terminal invested value at the end.
+    let tri: number | null = null;
+    if (contributionsNet > 0 && months.length >= 2) {
+      const cashflows = months.map((m) => -m.contrib);
+      cashflows[cashflows.length - 1]! += investedValue;
+      const monthlyIrr = solveIrr(cashflows);
+      if (monthlyIrr !== null) {
+        const annual = Math.pow(1 + monthlyIrr, 12) - 1;
+        if (Number.isFinite(annual)) tri = round2(annual * 100);
+      }
+    }
+
+    // Monthly heatmap grouped by year (TWR % per month, Jan..Dec).
+    const monthlyByYear = new Map<number, MonthlyPerfRow>();
+    months.forEach((m, i) => {
+      const year = m.date.getUTCFullYear();
+      let row = monthlyByYear.get(year);
+      if (!row) {
+        row = { year, values: Array<number | null>(12).fill(null), annual: null };
+        monthlyByYear.set(year, row);
+      }
+      const r = returns[i];
+      row.values[m.date.getUTCMonth()] = r === null ? null : round2(r * 100);
+    });
+    const monthly = [...monthlyByYear.values()].sort((a, b) => a.year - b.year);
+    for (const row of monthly) {
+      const present = row.values.filter((v): v is number => v !== null);
+      if (present.length === 0) {
+        row.annual = null;
+        continue;
+      }
+      let prod = 1;
+      for (const v of present) prod *= 1 + v / 100;
+      row.annual = round2((prod - 1) * 100);
+    }
+
+    // Annual invested-portfolio table (Actions & Fonds). start/end are the invested
+    // value (not net worth) so the organic gain is the market gain net of contributions,
+    // not household savings into cash.
+    const yearEndVal = new Map<number, number>();
+    const yearFirstVal = new Map<number, number>();
+    for (const m of months) {
+      const year = m.date.getUTCFullYear();
+      yearEndVal.set(year, m.titres); // last write wins (ascending order)
+      if (!yearFirstVal.has(year)) yearFirstVal.set(year, m.titres);
+    }
+    const annual: AnnualPerfRow[] = [...yearEndVal.keys()]
+      .sort((a, b) => a - b)
+      .map((year) => {
+        const end = yearEndVal.get(year)!;
+        const start = yearEndVal.get(year - 1) ?? yearFirstVal.get(year)!;
+        const contributions = contribByYear.get(year) ?? 0;
+        const gainEur = end - start - contributions;
+        const denom = start > 0 ? start : contributions;
+        const perfPct = denom > 0 ? round2((gainEur / denom) * 100) : null;
+        const fees = feesByYear.get(year) ?? 0;
+        return {
+          year,
+          start: round2(start),
+          end: round2(end),
+          perfPct,
+          gainEur: round2(gainEur),
+          contributions: round2(contributions),
+          fees: round2(fees),
+        };
+      });
+
+    const drawdownPerf = computePerfDrawdown(months, returns);
+
+    return {
+      summary: {
+        totalValue: round2(totalValue),
+        investedValue: round2(investedValue),
+        contributionsNet: round2(contributionsNet),
+        unrealizedGain: round2(unrealizedGain),
+        unrealizedGainPct,
+        tri,
+        ttwr: ttwrPct,
+        volatility: round2(volatility),
+        sharpe,
+      },
+      monthly,
+      annual,
+      drawdownPerf,
+      note: PERF_NOTE,
+    };
   }
 }
 
@@ -150,6 +379,68 @@ function computeMilestones(snapshots: SnapshotRow[], rate: number): Milestone[] 
     }
     return { threshold, reached: null, projected };
   });
+}
+
+// Sample standard deviation (n-1). Callers ensure at least 2 points.
+function stdev(values: number[]): number {
+  const n = values.length;
+  if (n < 2) return 0;
+  const mean = values.reduce((a, b) => a + b, 0) / n;
+  const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1);
+  return Math.sqrt(variance);
+}
+
+// Monthly IRR by bisection: find i where NPV(cashflows) = 0. Returns null if no
+// sign change can be bracketed or the search does not converge.
+function solveIrr(cashflows: number[]): number | null {
+  const npv = (i: number) => cashflows.reduce((acc, cf, k) => acc + cf / Math.pow(1 + i, k), 0);
+  let lo = -0.9999; // near -100% monthly
+  let hi = 1.0; // 100% monthly, expanded below if needed
+  let fLo = npv(lo);
+  let fHi = npv(hi);
+  let expand = 0;
+  while (fLo * fHi > 0 && hi < 100 && expand < 20) {
+    hi *= 2;
+    fHi = npv(hi);
+    expand += 1;
+  }
+  if (!Number.isFinite(fLo) || !Number.isFinite(fHi) || fLo * fHi > 0) return null;
+  let mid = 0;
+  for (let iter = 0; iter < 200; iter += 1) {
+    mid = (lo + hi) / 2;
+    const fMid = npv(mid);
+    if (!Number.isFinite(fMid)) return null;
+    if (Math.abs(fMid) < 1e-7) return mid;
+    if (fLo * fMid < 0) {
+      hi = mid;
+      fHi = fMid;
+    } else {
+      lo = mid;
+      fLo = fMid;
+    }
+  }
+  return mid;
+}
+
+// Drawdown on the TWR performance index (hors apports). I starts at 100 and
+// compounds by each monthly return; null months carry the index forward.
+function computePerfDrawdown(
+  months: { date: Date }[],
+  returns: (number | null)[],
+): Drawdown {
+  const points: DrawdownPoint[] = [];
+  let index = 100;
+  let peak = 100;
+  months.forEach((m, i) => {
+    const r = returns[i];
+    if (r !== null && i > 0) index *= 1 + r;
+    if (index > peak) peak = index;
+    const dd = peak > 0 ? (index / peak - 1) * 100 : 0;
+    points.push({ date: ymd(m.date), dd: round2(dd) });
+  });
+  const current = points.length > 0 ? points[points.length - 1]!.dd : 0;
+  const max = points.length > 0 ? Math.min(...points.map((p) => p.dd)) : 0;
+  return { current, max, series: points };
 }
 
 function addMonthsUtc(date: Date, months: number): Date {
