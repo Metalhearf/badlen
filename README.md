@@ -1,56 +1,70 @@
 # Badlen
 
-Gestion de patrimoine financier, auto-hébergée et open source. Réunit comptes courants, livrets,
-CTO, PEA, assurances-vie, ETF et crypto dans un tableau de bord sobre: patrimoine net/brut,
-évolution, allocation par actif/type/classe (camembert ou Mondrian), performance par ligne.
+Self-hosted, open-source personal wealth manager (in the spirit of ). Badlen aggregates
+your checking and savings accounts, brokerage accounts (CTO), tax-advantaged equity accounts (PEA),
+life insurance (assurance-vie), ETFs, crypto and crowdlending into a single clean dashboard: net and
+gross worth, evolution over time, allocation by asset, type or class, and per-line performance.
 
-Les données sont **déclaratives** (saisie manuelle et import CSV/PDF), avec deux intégrations
-automatiques gratuites: soldes crypto depuis vos adresses BTC/ETH, et prix des ETF par ISIN. Une
-couche IA optionnelle (votre propre clé Claude) extrait les transactions de relevés. Vous hébergez
-le tout, vos données restent chez vous.
+Data entry is **declarative first** (manual entry plus CSV and PDF import), with a few free
+automatic integrations: crypto balances from your BTC and ETH addresses, ETF prices by ISIN, and
+crypto prices in euros. An optional AI layer (using your own Claude API key) can extract
+transactions from statements. You host everything yourself, so your data stays with you.
 
-## Fonctionnalités
+## Features
 
-- **Synthèse & Patrimoine**: patrimoine net/brut, courbe d'évolution (24h → tout, historique
-  reconstruit), allocation par actif/type/classe (camembert/Mondrian), comptes valorisés et
-  éditables (ajout, édition, archivage, suppression), performance par ligne depuis l'acquisition.
-- **Crypto automatique**: soldes BTC (mempool.space/blostream) et ETH natif + ERC-20 (RPC public /
-  Moralis), prix en euros (CoinGecko).
-- **ETF par ISIN**: résolution OpenFIGI puis cours Yahoo (keyless), cost basis et plus-value.
-- **Transactions & catégories**: import CSV (aperçu, dédoublonnage), catégorisation, répartition
-  des dépenses. Import IA optionnel (clé Claude) pour extraire des relevés.
-- **Réalisations**: plus-value latente, équivalent SMIC, classe dominante, plus grosse dépense.
-- **Outils**: calculateurs d'intérêts composés, simulateur de patrimoine (rendements nets
-  d'inflation), prêt immobilier, budget mensuel (diagramme de Sankey, export PNG).
-- **Réglages**: profil, mot de passe, 2FA (TOTP), sessions/appareils connectés, clés d'API
-  chiffrées, préférences (thème clair/sombre/système, format de date, période par défaut),
-  export/import de vos données (JSON).
+- **Overview and Wealth**: net and gross worth, evolution curve (from 24h to the full history, with
+  reconstructed history), allocation by asset, type or class (pie or Mondrian view), valued and
+  editable accounts (add, edit, archive, delete), per-line performance since acquisition.
+- **Positions, Evolution and Projections**: holdings by security with latent, realized and total
+  gains, monthly securities and cash series, allocation drift, drawdown, milestones reached and
+  projected, and performance metrics (IRR, time-weighted return, volatility, Sharpe).
+- **Automatic crypto**: BTC balances (mempool.space and blockstream.info) and native ETH plus
+  ERC-20 tokens (public RPC or optional Moralis), prices in euros (CoinGecko).
+- **ETF prices by ISIN**: OpenFIGI resolution then Yahoo quotes (keyless), with cost basis and
+  latent gain.
+- **Transactions and categories**: CSV import (preview, deduplication), deterministic keyword
+  categorization, spending breakdown. Optional AI import (your own Claude key) to extract
+  transactions from statements.
+- **Budget**: cashflow view of your checking and savings accounts (inflows, outflows, savings rate,
+  Sankey diagram, breakdown by category, recurring expenses).
+- **Insights**: latent gain, dominant asset class, largest expense, main spending category.
+- **Tools**: static calculators including compound interest, wealth simulator (returns net of
+  inflation), mortgage, monthly budget (editable Sankey diagram, PNG export), rule of 72, monetary
+  erosion and savings goal.
+- **Settings**: profile, password, TOTP 2FA with recovery codes, connected sessions and devices,
+  encrypted API credentials, scoped read-only API keys, local preferences (light, dark or system
+  theme, date format, default period), JSON export and import of your data.
 
-## Stack
+## Tech stack
 
-- **Monorepo** pnpm (`apps/api`, `apps/web`, `packages/shared`)
-- **API**: NestJS + Prisma + PostgreSQL, auth Argon2 + JWT (cookies HttpOnly) + refresh rotation,
-  2FA TOTP (otplib), secrets chiffrés AES-256-GCM, import IA via `@anthropic-ai/sdk` (optionnel)
-- **Web**: React + Vite + PWA, Tailwind v4 (design tokens custom), Recharts, icônes lucide
-- **Partagé**: types, schéma canonique d'import, calculs (Decimal) de patrimoine et de performance
+- **Monorepo** with pnpm: `apps/api`, `apps/web`, `packages/shared`.
+- **API**: NestJS, Prisma and PostgreSQL. Argon2 auth with JWT access tokens in HttpOnly cookies and
+  rotating refresh tokens, TOTP 2FA (otplib), secrets encrypted with AES-256-GCM, optional AI import
+  via `@anthropic-ai/sdk`, global rate limiting.
+- **Web**: React, Vite and PWA, Tailwind v4 with custom design tokens, Recharts, lucide icons.
+- **Shared**: domain types, canonical import schema (zod), and Decimal-based wealth and performance
+  calculations.
 
-## Développement local
+Everything is scoped by `userId` in the database. Amounts are stored as `Decimal`, never as floats,
+with EUR as the valuation base.
 
-Prérequis: Node 22+, pnpm 11+, Docker.
+## Getting started
+
+Requirements: Node 22+, pnpm 11+, Docker.
 
 ```bash
 pnpm install
-docker compose -f docker-compose.dev.yml up -d       # Postgres (+ Adminer sur :8081)
+docker compose -f docker-compose.dev.yml up -d       # Postgres (+ Adminer on :8081)
 
-cp apps/api/.env.example apps/api/.env               # puis générez les secrets (voir le fichier)
-pnpm --filter @badlen/api exec prisma migrate dev   # crée le schéma
+cp apps/api/.env.example apps/api/.env               # then set the secrets (see the file)
+pnpm --filter @badlen/api exec prisma migrate dev   # create the schema
 
-pnpm dev                                             # API :3001, web :5173
+pnpm dev                                             # API on :3001, web on :5173
 ```
 
-Le front (`:5173`) proxifie `/api` vers l'API (`:3001`).
+The web app (`:5173`) proxies `/api` to the API (`:3001`).
 
-## Vérifications
+## Checks
 
 ```bash
 pnpm -r lint
@@ -59,24 +73,27 @@ pnpm -r test
 pnpm -r build
 ```
 
-## Auto-hébergement
+## Self-hosting
 
 ```bash
-cp .env.example .env      # renseignez les secrets et l'URL publique
+cp .env.example .env      # set the secrets and the public URL
 docker compose up -d --build
 ```
 
-Le service `web` (port `WEB_PORT`, 8080 par défaut) sert l'app et proxifie l'API. Placez votre
-propre reverse proxy (Traefik, Caddy...) devant pour l'HTTPS, et mettez `COOKIE_SECURE=true`. Des
-exemples de labels Traefik sont commentés dans `docker-compose.yml`.
+The `web` service (port `WEB_PORT`, 8080 by default) serves the app and proxies the API. Put your
+own reverse proxy (Traefik, Caddy and similar) in front for HTTPS, and set `COOKIE_SECURE=true`.
+Example Traefik labels are commented in `docker-compose.yml`.
 
-## Sources de données
+## Data sources
 
-Certaines sources gratuites (Yahoo Finance via `yahoo-finance2`, scrapers de fonds FR) reposent sur
-des endpoints non officiels, en zone grise vis-à-vis de leurs CGU. C'est acceptable pour un usage
-personnel auto-hébergé où chacun fait tourner l'outil pour son propre portefeuille. Ne redistribuez
-pas de données de prix mises en cache et n'en faites pas un SaaS commercial.
+Some free sources (Yahoo Finance via `yahoo-finance2`, French fund scrapers) rely on unofficial
+endpoints that sit in a grey area with respect to their terms of service. This is acceptable for
+personal self-hosted use, where each person runs the tool for their own portfolio. Do not
+redistribute cached price data and do not turn this into a commercial SaaS.
 
-## Licence
+There is no open banking (PSD2 covers payment accounts, not securities positions). An Enable Banking
+connector is kept as a possible future option.
+
+## License
 
 [AGPL-3.0](./LICENSE).
