@@ -284,9 +284,10 @@ export class AnalyticsService {
       row.annual = round2((prod - 1) * 100);
     }
 
-    // Net-worth change heatmap: month-over-month % of the WHOLE net worth
-    // (salaries/savings + market), over the full history. Complements the
-    // invested-only TWR heatmap, which starts at the first purchase.
+    // Net-worth change heatmap: month-over-month change of the WHOLE net worth
+    // in EUROS (salaries/savings + market), over the full history. Euros read
+    // more intuitively here than percentages on a small early base. Complements
+    // the invested-only TWR heatmap (in %), which starts at the first purchase.
     const netByYear = new Map<number, MonthlyPerfRow>();
     let prevNet: number | null = null;
     for (const s of monthlySnaps) {
@@ -297,22 +298,16 @@ export class AnalyticsService {
         netByYear.set(year, row);
       }
       const net = Number(s.net.toString());
-      // Skip the near-zero early era where tiny bases give absurd percentages.
+      // Start once the base is meaningful, to skip the near-zero early era.
       if (prevNet !== null && prevNet >= 1000) {
-        row.values[s.date.getUTCMonth()] = round2(((net - prevNet) / prevNet) * 100);
+        row.values[s.date.getUTCMonth()] = round2(net - prevNet);
       }
       prevNet = net;
     }
     let monthlyNet = [...netByYear.values()].sort((a, b) => a.year - b.year);
     for (const row of monthlyNet) {
       const present = row.values.filter((v): v is number => v !== null);
-      if (present.length === 0) {
-        row.annual = null;
-        continue;
-      }
-      let prod = 1;
-      for (const v of present) prod *= 1 + v / 100;
-      row.annual = round2((prod - 1) * 100);
+      row.annual = present.length === 0 ? null : round2(present.reduce((a, b) => a + b, 0));
     }
     const firstNetIdx = monthlyNet.findIndex((r) => r.values.some((v) => v !== null));
     monthlyNet = firstNetIdx >= 0 ? monthlyNet.slice(firstNetIdx) : [];

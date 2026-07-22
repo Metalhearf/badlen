@@ -36,7 +36,7 @@
     "monthly": {
       "title": "Performances mensuelles",
       "year": "Année",
-      "note": "Rendement mensuel hors apports (base TWR).",
+      "note": "Rendement mensuel en % (hors apports, base TWR).",
       "months": [
         "JANV",
         "FÉVR",
@@ -55,7 +55,7 @@
       "scalePos": "Gain",
       "modeInvested": "Investi",
       "modeNet": "Patrimoine",
-      "noteNet": "Variation mensuelle du patrimoine net (apports et épargne inclus)."
+      "noteNet": "Variation mensuelle du patrimoine net en euros (apports et épargne inclus)."
     },
     "annual": {
       "title": "Bilan annuel",

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
@@ -513,6 +513,14 @@ function ContribGainTooltip({
 }
 
 /* Monthly performance: heatmap table (years x months). */
+// Diverging tint for euro values, scaled to the dataset's biggest monthly move.
+function tintEuro(v: number | null, maxAbs: number): CSSProperties {
+  if (v == null) return {};
+  const intensity = Math.round(Math.min(Math.abs(v) / maxAbs, 1) * 50);
+  const color = v >= 0 ? 'var(--positive)' : 'var(--negative)';
+  return { backgroundColor: `color-mix(in srgb, ${color} ${intensity}%, transparent)` };
+}
+
 function MonthlyHeatmapCard({
   monthly,
   monthlyNet,
@@ -521,19 +529,31 @@ function MonthlyHeatmapCard({
   monthlyNet: PerformanceMonthly[];
 }) {
   const { t } = useTranslation('analytics');
-  const [mode, setMode] = useState<'invested' | 'net'>('invested');
+  const [mode, setMode] = useState<'invested' | 'net'>('net');
   const months = t('evolution.monthly.months', { returnObjects: true }) as string[];
   const rows = mode === 'net' ? monthlyNet : monthly;
+  // Net mode shows euros (tint scaled to the biggest monthly move); invested
+  // mode shows percentages (tint capped in monthTint).
+  const maxAbs =
+    mode === 'net'
+      ? Math.max(
+          ...rows.flatMap((r) => r.values.filter((v): v is number => v != null).map(Math.abs)),
+          1,
+        )
+      : 1;
+  const tint = (v: number | null) => (mode === 'net' ? tintEuro(v, maxAbs) : monthTint(v));
+  const fmt = (v: number | null) =>
+    v == null ? '' : mode === 'net' ? formatEur(v, { compact: true }) : oneDecimal(v);
   return (
     <Card className="animate-rise">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h3 className="font-display text-lg tracking-tight">{t('evolution.monthly.title')}</h3>
         <div className="flex gap-1 rounded-full border border-line bg-surface p-1">
-          <Chip active={mode === 'invested'} onClick={() => setMode('invested')}>
-            {t('evolution.monthly.modeInvested')}
-          </Chip>
           <Chip active={mode === 'net'} onClick={() => setMode('net')}>
             {t('evolution.monthly.modeNet')}
+          </Chip>
+          <Chip active={mode === 'invested'} onClick={() => setMode('invested')}>
+            {t('evolution.monthly.modeInvested')}
           </Chip>
         </div>
       </div>
@@ -562,16 +582,16 @@ function MonthlyHeatmapCard({
                   <td
                     key={`${row.year}-${i}`}
                     className="rounded-[var(--radius-sm)] px-1 py-1.5 text-ink"
-                    style={monthTint(v)}
+                    style={tint(v)}
                   >
-                    {v == null ? '' : oneDecimal(v)}
+                    {fmt(v)}
                   </td>
                 ))}
                 <td
                   className="rounded-[var(--radius-sm)] px-2 py-1.5 font-medium text-ink"
-                  style={monthTint(row.annual)}
+                  style={tint(row.annual)}
                 >
-                  {row.annual == null ? '' : oneDecimal(row.annual)}
+                  {fmt(row.annual)}
                 </td>
               </tr>
             ))}
