@@ -54,7 +54,9 @@ function formatWeight(w: number): string {
   return `${w.toFixed(1).replace('.', ',')} %`;
 }
 
-export function Positions() {
+// The positions body: summary tiles, the positions table and the expandable
+// detail. Rendered without a page header so it can live as a tab of Patrimoine.
+export function PositionsView() {
   const { t } = useTranslation('wealth');
   const { data, isLoading } = useQuery({
     queryKey: ['positions'],
@@ -85,18 +87,11 @@ export function Positions() {
     });
   }, [data, sort]);
 
-  return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h2 className="font-display text-3xl tracking-tight">{t('positions.title')}</h2>
-        <p className="mt-1 text-sm text-ink-soft">{t('positions.subtitle')}</p>
-      </div>
+  if (isLoading || !data) return <p className="text-sm text-ink-faint">{t('loading')}</p>;
 
-      {isLoading || !data ? (
-        <p className="text-sm text-ink-faint">{t('loading')}</p>
-      ) : (
-        <>
-          <div className="grid grid-cols-3 gap-5 max-md:grid-cols-1">
+  return (
+    <>
+      <div className="grid grid-cols-3 gap-5 max-md:grid-cols-1">
             <SummaryCard title={t('positions.summaryUnrealized')} value={data.summary.unrealized} tone />
             <SummaryCard
               title={t('positions.summaryRealized')}
@@ -186,9 +181,7 @@ export function Positions() {
               </div>
             )}
           </Card>
-        </>
-      )}
-    </div>
+    </>
   );
 }
 

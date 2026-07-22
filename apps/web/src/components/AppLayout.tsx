@@ -12,7 +12,6 @@ import {
   IconBudget,
   IconAward,
   IconLayers,
-  IconPositions,
   IconTrend,
   IconFlag,
   IconSettings,
@@ -43,7 +42,6 @@ const SECTIONS: NavSection[] = [
     items: [
       { to: '/', labelKey: 'nav.synthese', icon: IconDashboard, end: true },
       { to: '/patrimoine', labelKey: 'nav.patrimoine', icon: IconLayers },
-      { to: '/positions', labelKey: 'nav.positions', icon: IconPositions },
     ],
   },
   {
@@ -58,7 +56,7 @@ const SECTIONS: NavSection[] = [
     titleKey: 'nav.section.history',
     items: [
       { to: '/evolution', labelKey: 'nav.evolution', icon: IconTrend },
-      { to: '/realisations', labelKey: 'nav.realisations', icon: IconAward },
+      { to: '/performance', labelKey: 'nav.performance', icon: IconAward },
     ],
   },
   {

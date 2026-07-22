@@ -2,7 +2,7 @@
   "loading": "Chargement…",
   "evolution": {
     "title": "Évolution",
-    "subtitle": "Historique du portefeuille, dérive d'allocation et drawdown mois par mois.",
+    "subtitle": "Historique de la valeur du portefeuille et dérive de l'allocation.",
     "empty": "Pas encore d'historique. Les points apparaissent au fil des snapshots mensuels.",
     "loadingPerf": "Chargement des performances…",
     "portfolio": {
@@ -69,5 +69,9 @@
     "title": "Réalisations",
     "subtitle": "Vos chiffres marquants, calculés sur vos données. Référence: SMIC net mensuel ≈ {{smic}} € (approximatif).",
     "empty": "Pas encore assez de données. Ajoutez des comptes et des transactions."
+  },
+  "performance": {
+    "title": "Performance",
+    "subtitle": "TRI, volatilité, comparaison à l'indice et bilan annuel de votre portefeuille investi."
   }
 }

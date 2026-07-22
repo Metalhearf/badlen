@@ -8,7 +8,14 @@
     "empty": "No account yet. Add a crypto wallet or a manual account.",
     "addAccount": "Add an account",
     "allCategories": "All categories",
-    "snapshotNote": "The history builds up as daily snapshots accumulate."
+    "snapshotNote": "The history builds up as daily snapshots accumulate.",
+    "insightsTitle": "Key figures"
+  },
+  "patrimoine": {
+    "title": "Wealth",
+    "subtitle": "Your accounts and your positions, in one place.",
+    "tabAccounts": "Accounts",
+    "tabPositions": "Positions"
   },
   "perf": {
     "title": "Investment performance",

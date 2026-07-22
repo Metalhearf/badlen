@@ -2,7 +2,7 @@
   "loading": "Loading…",
   "evolution": {
     "title": "Evolution",
-    "subtitle": "Portfolio history, allocation drift and drawdown month by month.",
+    "subtitle": "Portfolio value history and allocation drift.",
     "empty": "No history yet. Points appear as the monthly snapshots build up.",
     "loadingPerf": "Loading performance…",
     "portfolio": {
@@ -69,5 +69,9 @@
     "title": "Insights",
     "subtitle": "Your headline figures, computed from your data. Reference: net monthly minimum wage ≈ {{smic}} € (approximate).",
     "empty": "Not enough data yet. Add accounts and transactions."
+  },
+  "performance": {
+    "title": "Performance",
+    "subtitle": "IRR, volatility, index comparison and annual summary of your invested portfolio."
   }
 }

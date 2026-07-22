@@ -8,7 +8,14 @@
     "empty": "Aucun compte pour l'instant. Ajoutez un portefeuille crypto ou un compte manuel.",
     "addAccount": "Ajouter un compte",
     "allCategories": "Toutes les catégories",
-    "snapshotNote": "L'historique s'étoffe au fil des snapshots quotidiens."
+    "snapshotNote": "L'historique s'étoffe au fil des snapshots quotidiens.",
+    "insightsTitle": "Chiffres clés"
+  },
+  "patrimoine": {
+    "title": "Patrimoine",
+    "subtitle": "Vos comptes et vos positions, en un seul endroit.",
+    "tabAccounts": "Comptes",
+    "tabPositions": "Positions"
   },
   "perf": {
     "title": "Performance des investissements",

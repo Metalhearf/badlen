@@ -17,13 +17,12 @@ const Transactions = lazy(() =>
 const Reglages = lazy(() => import('./pages/Reglages').then((m) => ({ default: m.Reglages })));
 const Categories = lazy(() => import('./pages/Categories').then((m) => ({ default: m.Categories })));
 const Budget = lazy(() => import('./pages/Budget').then((m) => ({ default: m.Budget })));
-const Realisations = lazy(() =>
-  import('./pages/Realisations').then((m) => ({ default: m.Realisations })),
-);
 const Patrimoine = lazy(() => import('./pages/Patrimoine').then((m) => ({ default: m.Patrimoine })));
 const Outils = lazy(() => import('./pages/Outils').then((m) => ({ default: m.Outils })));
-const Positions = lazy(() => import('./pages/Positions').then((m) => ({ default: m.Positions })));
 const Evolution = lazy(() => import('./pages/Evolution').then((m) => ({ default: m.Evolution })));
+const Performance = lazy(() =>
+  import('./pages/Performance').then((m) => ({ default: m.Performance })),
+);
 const Projections = lazy(() =>
   import('./pages/Projections').then((m) => ({ default: m.Projections })),
 );
@@ -44,13 +43,14 @@ export function App() {
                 <Route element={<AppLayout />}>
                   <Route index element={<Dashboard />} />
                   <Route path="patrimoine" element={<Patrimoine />} />
+                  <Route path="patrimoine/positions" element={<Patrimoine />} />
                   <Route path="comptes" element={<Navigate to="/patrimoine" replace />} />
-                  <Route path="positions" element={<Positions />} />
+                  <Route path="positions" element={<Navigate to="/patrimoine/positions" replace />} />
                   <Route path="transactions" element={<Transactions />} />
                   <Route path="categories" element={<Categories />} />
                   <Route path="budget" element={<Budget />} />
                   <Route path="evolution" element={<Evolution />} />
-                  <Route path="realisations" element={<Realisations />} />
+                  <Route path="performance" element={<Performance />} />
                   <Route path="projections" element={<Projections />} />
                   <Route path="outils" element={<Navigate to={`/outils/${TOOLS[0]!.slug}`} replace />} />
                   <Route path="outils/:slug" element={<Outils />} />
