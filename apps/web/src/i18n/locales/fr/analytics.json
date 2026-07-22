@@ -70,7 +70,7 @@
         "gainInfo": "Performance de marché de vos placements sur l'année (montant, et % de la valeur de début).",
         "netContributionsInfo": "Ce que vos revenus et votre épargne ont ajouté au patrimoine (montant, et % de la valeur de début), hors marché."
       },
-      "note": "* année partielle. Fin = Début + Gain marché + Épargne / apports. Chaque colonne montre le montant et sa part de la valeur de début; les deux % additionnés donnent la croissance de l'année."
+      "note": "* année partielle. Fin = Début + Gain marché + Épargne / apports. Chaque colonne montre le montant et sa part de la valeur de début; les deux % additionnés donnent la croissance de l'année. Frais dans la carte Coût de détention."
     }
   },
   "projections": {

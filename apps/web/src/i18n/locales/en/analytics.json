@@ -70,7 +70,7 @@
         "gainInfo": "Market performance of your investments over the year (amount, and % of the starting value).",
         "netContributionsInfo": "What your income and savings added to net worth (amount, and % of the starting value), excluding the market."
       },
-      "note": "* partial year. End = Start + Market gain + Savings / added. Each column shows the amount and its share of the starting value; the two %s add up to the year growth."
+      "note": "* partial year. End = Start + Market gain + Savings / added. Each column shows the amount and its share of the starting value; the two %s add up to the year growth. Fees are in the Cost of ownership card."
     }
   },
   "projections": {

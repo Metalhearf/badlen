@@ -636,12 +636,11 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
                 {t('evolution.annual.col.gain')}
               </th>
               <th
-                className="py-3 text-right font-medium"
+                className="py-3 pr-5 text-right font-medium"
                 title={t('evolution.annual.col.netContributionsInfo')}
               >
                 {t('evolution.annual.col.netContributions')}
               </th>
-              <th className="py-3 pr-5 text-right font-medium">{t('evolution.annual.col.fees')}</th>
             </tr>
           </thead>
           <tbody>
@@ -657,13 +656,12 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
                   <div>{formatEur(a.gainEur)}</div>
                   <div className="text-xs opacity-80">{perfPctSigned(a.perfPct)}</div>
                 </td>
-                <td className={clsx('py-3 text-right tnum leading-tight', signClass(a.apports))}>
+                <td className={clsx('py-3 pr-5 text-right tnum leading-tight', signClass(a.apports))}>
                   <div>{formatEur(a.apports)}</div>
                   <div className="text-xs opacity-80">
                     {perfPctSigned(a.start > 0 ? (a.apports / a.start) * 100 : null)}
                   </div>
                 </td>
-                <td className="py-3 pr-5 text-right tnum text-ink-soft">{formatEur(a.fees)}</td>
               </tr>
             ))}
           </tbody>
