@@ -17,7 +17,7 @@ export interface PositionRow {
   weight: number; // percent of total positions value
   gainAbs: number | null;
   gainPct: number | null;
-  spark: number[]; // last ~30 points of quantity*price, oldest -> newest
+  spark: number[]; // quantity*price since acquisition, downsampled, oldest -> newest
 }
 
 export interface PositionsResponse {
@@ -30,7 +30,7 @@ export interface PositionDetail {
   lots: { date: string; type: 'buy' | 'sell'; quantity: number; unitPrice: number; perfSince: number | null }[];
 }
 
-const SPARK_POINTS = 30;
+const SPARK_POINTS = 40;
 
 /** Per-security positions: holdings valued at the latest EUR price, with per-line gain. */
 @Injectable()
@@ -50,11 +50,25 @@ export class PositionsService {
       orderBy: { date: 'desc' },
       select: { assetId: true, price: true, date: true },
     });
-    const byAsset = new Map<string, Decimal[]>();
+    const byAsset = new Map<string, { price: Decimal; date: Date }[]>();
     for (const r of priceRows) {
       const arr = byAsset.get(r.assetId) ?? [];
-      arr.push(new Decimal(r.price.toString()));
+      arr.push({ price: new Decimal(r.price.toString()), date: r.date });
       byAsset.set(r.assetId, arr);
+    }
+
+    // First acquisition date per asset, so the sparkline can start when the
+    // holding was actually bought (dated buy lots from the Trade table). Assets
+    // held without any recorded trade (crypto/AV entered manually) keep the full
+    // price history we have.
+    const firstBuys = await this.prisma.trade.groupBy({
+      by: ['assetId'],
+      where: { userId, side: 'buy', assetId: { not: null } },
+      _min: { date: true },
+    });
+    const acquiredAt = new Map<string, Date>();
+    for (const b of firstBuys) {
+      if (b.assetId && b._min.date) acquiredAt.set(b.assetId, b._min.date);
     }
 
     // First pass: value each holding.
@@ -66,7 +80,7 @@ export class PositionsService {
 
     for (const h of holdings) {
       const prices = byAsset.get(h.assetId) ?? [];
-      const price = prices[0] ?? new Decimal(0); // latest (rows are date desc)
+      const price = prices[0]?.price ?? new Decimal(0); // latest (rows are date desc)
       const qty = new Decimal(h.quantity.toString());
       const value = qty.mul(price);
       totalValue = totalValue.plus(value);
@@ -77,11 +91,16 @@ export class PositionsService {
       const gainPct =
         costBasis && costBasis.gt(0) ? value.minus(costBasis).div(costBasis).mul(100).toNumber() : null;
 
-      // Sparkline: last ~30 unit prices (oldest -> newest) times current quantity.
-      const spark = prices
-        .slice(0, SPARK_POINTS)
-        .reverse()
-        .map((p) => round2(qty.mul(p)));
+      // Sparkline: value (current quantity * historical unit price) from the
+      // acquisition date onward, oldest -> newest, downsampled to keep the row
+      // light. Falls back to the full history when the buy date is unknown.
+      const acq = acquiredAt.get(h.assetId);
+      const since = acq ? prices.filter((r) => r.date >= acq) : prices;
+      const window = since.length ? since : prices;
+      const spark = downsample(
+        window.map((r) => round2(qty.mul(r.price))).reverse(),
+        SPARK_POINTS,
+      );
 
       computed.push({
         id: h.id,
@@ -241,4 +260,17 @@ export class PositionsService {
 /** Round a Decimal to 2 places and return a plain number for JSON. */
 function round2(d: Decimal): number {
   return Number(d.toFixed(2));
+}
+
+/**
+ * Pick at most `n` evenly spaced points from an array, always keeping the first
+ * and last. Used to keep the sparkline light when the acquisition window spans
+ * years of daily prices.
+ */
+function downsample(values: number[], n: number): number[] {
+  if (values.length <= n) return values;
+  const step = (values.length - 1) / (n - 1);
+  const out: number[] = [];
+  for (let i = 0; i < n; i++) out.push(values[Math.round(i * step)]!);
+  return out;
 }

@@ -10,7 +10,10 @@ function makeService(fixtures: { holdings: unknown[]; prices: unknown[]; trades?
   const prisma = {
     holding: { findMany: vi.fn().mockResolvedValue(fixtures.holdings) },
     priceHistory: { findMany: vi.fn().mockResolvedValue(fixtures.prices) },
-    trade: { findMany: vi.fn().mockResolvedValue(fixtures.trades ?? []) },
+    trade: {
+      findMany: vi.fn().mockResolvedValue(fixtures.trades ?? []),
+      groupBy: vi.fn().mockResolvedValue([]),
+    },
   };
   return { svc: new PositionsService(prisma as never), prisma };
 }
