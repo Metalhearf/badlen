@@ -35,6 +35,7 @@ interface PositionRow {
   weight: number;
   gainAbs: number | null;
   gainPct: number | null;
+  feesTotal: number | null;
   spark: number[];
 }
 interface PositionsData {
@@ -200,7 +201,7 @@ export function PositionsView() {
                         {expanded === p.id && (
                           <tr className="border-b border-line bg-surface-2/40">
                             <td colSpan={10} className="px-5 py-5">
-                              <PositionDetailPanel id={p.id} name={p.name} />
+                              <PositionDetailPanel id={p.id} name={p.name} feesTotal={p.feesTotal} />
                             </td>
                           </tr>
                         )}
@@ -336,7 +337,15 @@ function Sparkline({ data, up }: { data: number[]; up: boolean }) {
   );
 }
 
-function PositionDetailPanel({ id, name }: { id: string; name: string }) {
+function PositionDetailPanel({
+  id,
+  name,
+  feesTotal,
+}: {
+  id: string;
+  name: string;
+  feesTotal: number | null;
+}) {
   const { t } = useTranslation('wealth');
   const { data, isLoading } = useQuery({
     queryKey: ['position', id],
@@ -429,6 +438,14 @@ function PositionDetailPanel({ id, name }: { id: string; name: string }) {
 
       {data && (
       <div>
+        {feesTotal !== null && feesTotal > 0 && (
+          <div className="mb-3 flex items-baseline justify-between rounded-[var(--radius-sm)] border border-line bg-surface-2 px-3 py-2">
+            <span className="text-xs uppercase tracking-wider text-ink-faint">
+              {t('positions.feesTotal')}
+            </span>
+            <span className="tnum text-sm font-medium">{formatEur(feesTotal)}</span>
+          </div>
+        )}
         <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">
           {t('positions.lotsTitle')} {data.lots.length > 0 && `(${data.lots.length})`}
         </p>

@@ -170,7 +170,8 @@
     "fiscalMatured": "At maturity (PEA 5y / life-insurance 8y)",
     "fiscalSaving": "Saved by waiting",
     "fiscalSavingInfo": "Gap between selling now and after the PEA (5y) and life-insurance (8y) tax thresholds.",
-    "fiscalNote": "Simplified estimate on positive unrealized gains: 30% flat tax (crypto, brokerage, and PEA/AV before maturity), 17.2% social charges after maturity. Excludes life-insurance allowances. A PEA is only taxed on withdrawal."
+    "fiscalNote": "Simplified estimate on positive unrealized gains: 30% flat tax (crypto, brokerage, and PEA/AV before maturity), 17.2% social charges after maturity. Excludes life-insurance allowances. A PEA is only taxed on withdrawal.",
+    "feesTotal": "Cost of ownership"
   },
   "allocation": {
     "title": "Allocation",

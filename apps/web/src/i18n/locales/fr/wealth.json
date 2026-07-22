@@ -170,7 +170,8 @@
     "fiscalMatured": "À maturité (PEA 5 ans / AV 8 ans)",
     "fiscalSaving": "Économie en attendant",
     "fiscalSavingInfo": "Écart entre vendre maintenant et après le seuil fiscal du PEA (5 ans) et de l'AV (8 ans).",
-    "fiscalNote": "Estimation simplifiée sur les plus-values latentes positives: PFU 30% (crypto, CTO, et PEA/AV avant maturité), 17,2% de prélèvements sociaux après maturité. Hors abattements AV. Un PEA n'est imposé qu'au retrait."
+    "fiscalNote": "Estimation simplifiée sur les plus-values latentes positives: PFU 30% (crypto, CTO, et PEA/AV avant maturité), 17,2% de prélèvements sociaux après maturité. Hors abattements AV. Un PEA n'est imposé qu'au retrait.",
+    "feesTotal": "Frais de détention"
   },
   "allocation": {
     "title": "Allocation",

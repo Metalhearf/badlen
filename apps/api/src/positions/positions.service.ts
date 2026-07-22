@@ -18,6 +18,7 @@ export interface PositionRow {
   weight: number; // percent of total positions value
   gainAbs: number | null;
   gainPct: number | null;
+  feesTotal: number | null; // cumulative cost of ownership (TER + fees), informational
   spark: number[]; // quantity*price since acquisition, downsampled, oldest -> newest
 }
 
@@ -119,6 +120,7 @@ export class PositionsService {
         weight: 0, // filled below once the total is known
         gainAbs: gainAbs ? round2(gainAbs) : null,
         gainPct,
+        feesTotal: h.feesTotal != null ? round2(new Decimal(h.feesTotal.toString())) : null,
         spark,
         valueDec: value,
       });
