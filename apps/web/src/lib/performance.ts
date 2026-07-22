@@ -39,11 +39,25 @@ export interface PerformanceDrawdown {
   series: { date: string; dd: number }[];
 }
 
+export interface PerformanceBenchmarkPoint {
+  date: string;
+  index: number; // world index normalized to 100 at the common start
+  portfolio: number; // portfolio TWR index normalized to 100 at the same start
+}
+
+export interface PerformanceBenchmark {
+  label: string;
+  series: PerformanceBenchmarkPoint[];
+  indexReturnPct: number;
+  portfolioReturnPct: number;
+}
+
 export interface PerformanceData {
   summary: PerformanceSummary;
   monthly: PerformanceMonthly[];
   annual: PerformanceAnnual[];
   drawdownPerf: PerformanceDrawdown;
+  benchmark: PerformanceBenchmark | null;
   note: string;
 }
 

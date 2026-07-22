@@ -114,10 +114,24 @@ export interface AnnualPerfRow {
   fees: number; // Trade fees (+ Transaction fees) that year
 }
 
+export interface BenchmarkPoint {
+  date: string; // YYYY-MM-DD (month end)
+  index: number; // world index normalized to 100 at the common start
+  portfolio: number; // portfolio TWR index normalized to 100 at the same start
+}
+
+export interface Benchmark {
+  label: string; // human label for the index proxy (e.g. "MSCI World")
+  series: BenchmarkPoint[]; // both curves start at 100 on the first shared month
+  indexReturnPct: number; // total index return over the period, %
+  portfolioReturnPct: number; // total portfolio TWR over the same period, %
+}
+
 export interface PerformanceResponse {
   summary: PerformanceSummary;
   monthly: MonthlyPerfRow[];
   annual: AnnualPerfRow[];
   drawdownPerf: Drawdown; // drawdown on the TWR performance index (excluding contributions)
+  benchmark: Benchmark | null; // portfolio vs world-index comparison, null if the fetch fails
   note: string; // known approximation caveat
 }

@@ -9,6 +9,7 @@ import {
   CartesianGrid,
   Cell,
   Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -22,6 +23,7 @@ import { CATEGORY_COLOR } from '../lib/assetClasses';
 import {
   perfPctSigned,
   type PerformanceAnnual,
+  type PerformanceBenchmark,
   type PerformanceData,
   type PerformanceMonthly,
 } from '../lib/performance';
@@ -98,6 +100,9 @@ export function Evolution() {
           <DriftCard drift={data.drift} categories={data.categories} formatTick={formatTick} />
           {perf ? (
             <>
+              {perf.benchmark && (
+                <BenchmarkCard benchmark={perf.benchmark} formatTick={formatTick} />
+              )}
               <DrawdownCard drawdown={perf.drawdownPerf} formatTick={formatTick} />
               <ContributionsVsGainsCard annual={perf.annual} />
               <MonthlyHeatmapCard monthly={perf.monthly} />
@@ -311,6 +316,109 @@ function DriftTooltip({
     </TooltipShell>
   );
 }
+
+/* Benchmark: portfolio TWR index vs a world equity index, both rebased to 100. */
+function BenchmarkCard({
+  benchmark,
+  formatTick,
+}: {
+  benchmark: PerformanceBenchmark;
+  formatTick: (v: string) => string;
+}) {
+  return (
+    <Card className="animate-rise">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h3 className="font-display text-lg tracking-tight">Performance vs indice mondial</h3>
+        <div className="flex items-center gap-4 text-sm">
+          <span className="text-ink-soft">
+            Vous{' '}
+            <span className={clsx('tnum font-medium', signClass(benchmark.portfolioReturnPct))}>
+              {perfPctSigned(benchmark.portfolioReturnPct)}
+            </span>
+          </span>
+          <span className="text-ink-soft">
+            {benchmark.label}{' '}
+            <span className={clsx('tnum font-medium', signClass(benchmark.indexReturnPct))}>
+              {perfPctSigned(benchmark.indexReturnPct)}
+            </span>
+          </span>
+        </div>
+      </div>
+      <div className="h-72">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={benchmark.series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+            <CartesianGrid vertical={false} stroke="var(--line)" />
+            <XAxis
+              dataKey="date"
+              tickLine={false}
+              axisLine={false}
+              tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+              minTickGap={40}
+              tickFormatter={formatTick}
+            />
+            <YAxis
+              width={44}
+              tickLine={false}
+              axisLine={false}
+              tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+              tickFormatter={(v: number) => String(Math.round(v))}
+            />
+            <Tooltip content={<BenchmarkTooltip indexLabel={benchmark.label} />} />
+            <Line
+              type="monotone"
+              dataKey="portfolio"
+              stroke="var(--brand)"
+              strokeWidth={2}
+              dot={false}
+              isAnimationActive={false}
+            />
+            <Line
+              type="monotone"
+              dataKey="index"
+              stroke="var(--ink-faint)"
+              strokeWidth={2}
+              strokeDasharray="4 3"
+              dot={false}
+              isAnimationActive={false}
+            />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+      <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
+        <LegendItem color="var(--brand)" label="Votre portefeuille" />
+        <LegendItem color="var(--ink-faint)" label={benchmark.label} />
+      </ul>
+      <p className="mt-3 text-xs text-ink-faint">
+        Base 100 au premier mois investi. Portefeuille investi (base TWR, hors apports) comparé à
+        l'indice {benchmark.label} ({BENCHMARK_PROXY}).
+      </p>
+    </Card>
+  );
+}
+
+function BenchmarkTooltip({
+  active,
+  payload,
+  label,
+  indexLabel,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload: { index: number; portfolio: number } }>;
+  label?: string;
+  indexLabel?: string;
+}) {
+  if (!active || !payload?.length) return null;
+  const p = payload[0]!.payload;
+  return (
+    <TooltipShell title={formatDate(String(label))}>
+      <Row color="var(--brand)" label="Votre portefeuille" value={oneDecimal(p.portfolio)} />
+      <Row color="var(--ink-faint)" label={indexLabel ?? 'Indice'} value={oneDecimal(p.index)} />
+    </TooltipShell>
+  );
+}
+
+// Human note about which ETF proxies the world index (kept in sync with the API).
+const BENCHMARK_PROXY = 'CW8.PA';
 
 /* 3. Drawdown: red area below the peak. */
 function DrawdownCard({

@@ -155,6 +155,7 @@ function makePerfService(
   trades: unknown[],
   txFees: unknown[] = [],
   held: unknown[] = [{ assetId: 'a1' }],
+  etfPrice?: unknown,
 ) {
   const prisma = {
     netWorthSnapshot: { findMany: vi.fn().mockResolvedValue(snapshots) },
@@ -162,7 +163,7 @@ function makePerfService(
     transaction: { findMany: vi.fn().mockResolvedValue(txFees) },
     holding: { findMany: vi.fn().mockResolvedValue(held) },
   };
-  return new AnalyticsService(prisma as never);
+  return new AnalyticsService(prisma as never, etfPrice as never);
 }
 
 // Deposit 1000 in Jan and 1000 in Feb, invested value grows to 2100 then 2300.
@@ -243,5 +244,39 @@ describe('AnalyticsService.performance', () => {
     expect(y.end).toBe(2300);
     // organic gain = (2300 - 1000) - 2000 = -700.
     expect(y.gainEur).toBe(-700);
+  });
+
+  it('returns a null benchmark when no ETF price service is wired', async () => {
+    const { snapshots, trades } = perfFixtures();
+    const svc = makePerfService(snapshots, trades);
+    const res = await svc.performance('user-1');
+    expect(res.benchmark).toBeNull();
+  });
+
+  it('builds a benchmark rebased to 100 with both return figures', async () => {
+    const { snapshots, trades } = perfFixtures();
+    // Index closes for the three portfolio months: +21% over the period.
+    const etfPrice = {
+      getHistory: vi.fn().mockResolvedValue([
+        { date: '2025-01-31', close: 100 },
+        { date: '2025-02-28', close: 110 },
+        { date: '2025-03-31', close: 121 },
+      ]),
+    };
+    const svc = makePerfService(snapshots, trades, [], [{ assetId: 'a1' }], etfPrice);
+    const res = await svc.performance('user-1');
+
+    expect(res.benchmark).not.toBeNull();
+    const b = res.benchmark!;
+    expect(b.label).toBe('MSCI World');
+    expect(b.series).toHaveLength(3);
+    // Both curves start at 100 on the shared first month.
+    expect(b.series[0]!.index).toBe(100);
+    expect(b.series[0]!.portfolio).toBe(100);
+    expect(b.series[2]!.index).toBeCloseTo(121, 2);
+    // Portfolio TWR index: 100 * 1.0667 * 1.0952 = ~116.83.
+    expect(b.series[2]!.portfolio).toBeCloseTo(116.83, 1);
+    expect(b.indexReturnPct).toBeCloseTo(21, 1);
+    expect(b.portfolioReturnPct).toBeCloseTo(16.83, 1);
   });
 });

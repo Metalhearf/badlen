@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { CATEGORY_LABEL } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
+import { EtfPriceService } from '../integrations/etf-price.service';
 import {
   ANALYTICS_CATEGORIES,
   CASH_CATEGORIES,
@@ -9,6 +10,8 @@ import {
   type AnalyticsCategory,
   type AnalyticsResponse,
   type AnnualPerfRow,
+  type Benchmark,
+  type BenchmarkPoint,
   type DriftPoint,
   type Drawdown,
   type DrawdownPoint,
@@ -17,6 +20,11 @@ import {
   type PerformanceResponse,
   type SeriesPoint,
 } from './dto';
+
+// World-equity index proxy for the benchmark. Amundi MSCI World UCITS ETF on
+// Euronext Paris (EUR), already the reference world ETF used elsewhere in the app.
+const BENCHMARK_TICKER = 'CW8.PA';
+const BENCHMARK_LABEL = 'MSCI World';
 
 const DEFAULT_RATE = 5;
 const DEFAULT_RISK_FREE = 2;
@@ -52,7 +60,12 @@ interface TxFeeRow {
 
 @Injectable()
 export class AnalyticsService {
-  constructor(private readonly prisma: PrismaService) {}
+  // etfPrice is optional so unit tests can construct the service with only a
+  // fake Prisma; when absent the benchmark is simply skipped (returns null).
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly etfPrice?: EtfPriceService,
+  ) {}
 
   async build(userId: string, rate?: number): Promise<AnalyticsResponse> {
     const effectiveRate = rate === undefined || Number.isNaN(rate) ? DEFAULT_RATE : rate;
@@ -306,6 +319,8 @@ export class AnalyticsService {
 
     const drawdownPerf = computePerfDrawdown(months, returns);
 
+    const benchmark = await this.buildBenchmark(months, returns, firstContribIdx);
+
     return {
       summary: {
         totalValue: round2(totalValue),
@@ -321,7 +336,68 @@ export class AnalyticsService {
       monthly,
       annual,
       drawdownPerf,
+      benchmark,
       note: PERF_NOTE,
+    };
+  }
+
+  // Compare the portfolio TWR performance index to a world-equity index over the
+  // SAME month-end dates already computed for the portfolio. Both curves are
+  // rebased to 100 on the first month shared by the portfolio investment era and
+  // the index price history, so they are directly comparable. Any failure (no
+  // EtfPriceService, network error, empty history, too few months) yields null.
+  private async buildBenchmark(
+    months: { date: Date; monthKey: string }[],
+    returns: (number | null)[],
+    firstContribIdx: number,
+  ): Promise<Benchmark | null> {
+    if (!this.etfPrice || firstContribIdx < 0) return null;
+
+    let history;
+    try {
+      history = await this.etfPrice.getHistory(BENCHMARK_TICKER, 'max');
+    } catch {
+      return null;
+    }
+    if (!history || history.length === 0) return null;
+
+    // Last daily close of each calendar month, keyed YYYY-MM.
+    const closeByMonth = new Map<string, number>();
+    for (const p of history) closeByMonth.set(p.date.slice(0, 7), p.close);
+
+    // Portfolio investment era (from the first purchase month to the latest month).
+    const era = months.slice(firstContribIdx);
+    // Common start: the first era month for which we also have an index close.
+    const startK = era.findIndex((m) => closeByMonth.has(m.monthKey));
+    if (startK < 0) return null;
+    const baseClose = closeByMonth.get(era[startK]!.monthKey)!;
+
+    const series: BenchmarkPoint[] = [];
+    let portfolioIndex = 100; // portfolio TWR index, 100 at the common start
+    let indexValue = 100; // world index, 100 at the common start
+    for (let k = startK; k < era.length; k++) {
+      const globalIdx = firstContribIdx + k;
+      // Compound the portfolio return into each month after the start.
+      if (k > startK) {
+        const r = returns[globalIdx];
+        if (r !== null) portfolioIndex *= 1 + r;
+      }
+      // Carry the last index value forward when a month has no close.
+      const close = closeByMonth.get(era[k]!.monthKey);
+      if (close !== undefined) indexValue = (close / baseClose) * 100;
+      series.push({
+        date: ymd(era[k]!.date),
+        index: round2(indexValue),
+        portfolio: round2(portfolioIndex),
+      });
+    }
+    if (series.length < 2) return null;
+
+    return {
+      label: BENCHMARK_LABEL,
+      series,
+      indexReturnPct: round2(indexValue - 100),
+      portfolioReturnPct: round2(portfolioIndex - 100),
     };
   }
 }
