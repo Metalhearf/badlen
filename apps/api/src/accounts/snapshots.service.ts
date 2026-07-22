@@ -165,6 +165,31 @@ export class SnapshotsService {
       balSeries.set(b.accountId, entry);
     }
 
+    // Real quantity over time from dated lots (the Trade table). For assets with
+    // trades we hold qty(date) = cumulative signed lots up to that date, so history
+    // ramps up with purchases instead of assuming today's quantity was always held.
+    const trades = await this.prisma.trade.findMany({
+      where: { account: { userId }, assetId: { not: null } },
+      orderBy: { date: 'asc' },
+      select: { assetId: true, date: true, side: true, quantity: true },
+    });
+    const tradeSeries = new Map<string, Array<[number, Decimal]>>();
+    for (const tr of trades) {
+      if (!tr.assetId) continue;
+      const arr = tradeSeries.get(tr.assetId) ?? [];
+      const q = new Decimal(tr.quantity.toString());
+      arr.push([tr.date.getTime(), tr.side === 'sell' ? q.neg() : q]);
+      tradeSeries.set(tr.assetId, arr);
+    }
+    const qtyAt = (assetId: string, t: number): Decimal => {
+      let sum = new Decimal(0);
+      for (const [tt, q] of tradeSeries.get(assetId) ?? []) {
+        if (tt <= t) sum = sum.plus(q);
+        else break;
+      }
+      return sum;
+    };
+
     const dates = [...new Set(prices.map((p) => p.date.getTime()))].sort((a, b) => a - b);
 
     // Don't overwrite real snapshots; refresh previously-reconstructed ones.
@@ -189,7 +214,11 @@ export class SnapshotsService {
       for (const h of holdings) {
         const s = priceSeries.get(h.assetId);
         const price = lastAtOrBefore(s?.pts, t);
-        if (s && price) add(s.cat, new Decimal(h.quantity.toString()).mul(price));
+        if (!s || !price) continue;
+        const qty = tradeSeries.has(h.assetId)
+          ? qtyAt(h.assetId, t)
+          : new Decimal(h.quantity.toString());
+        if (qty.gt(0)) add(s.cat, qty.mul(price));
       }
       for (const [, s] of balSeries) {
         const bal = lastAtOrBefore(s.pts, t);
