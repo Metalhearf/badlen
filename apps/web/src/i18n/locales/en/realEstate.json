@@ -1,0 +1,31 @@
+{
+  "title": "Real estate",
+  "subtitle": "Your properties, the balance owed and how far along your loans are.",
+  "totals": {
+    "value": "Property value",
+    "debt": "Balance owed",
+    "equity": "Net equity"
+  },
+  "prop": {
+    "equity": "Net equity",
+    "ltv": "{{ltv}} % still financed by the loan",
+    "noLoan": "No linked loan"
+  },
+  "loan": {
+    "monthly": "Monthly payment",
+    "splitNote": "Of which {{capital}} principal and {{interest}} interest on the next instalment.",
+    "capital": "Principal",
+    "interest": "Interest",
+    "progress": "{{pct}} % of principal repaid",
+    "paidPrincipal": "Principal repaid",
+    "paidInterest": "Interest paid so far",
+    "totalInterest": "Interest over the full term",
+    "payoff": "Loan end",
+    "remaining": "{{months}} months left",
+    "rate": "Rate {{rate}} %",
+    "balanceChart": "Balance owed over time",
+    "splitChart": "What you repay each year",
+    "today": "Today"
+  },
+  "empty": "No property or loan recorded."
+}

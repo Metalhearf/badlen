@@ -18,7 +18,7 @@
       "desc": "Calculez simplement les intérêts composés que vous pouvez générer grâce à vos investissements."
     },
     "sim": {
-      "label": "Simulateur de patrimoine",
+      "label": "Patrimoine futur",
       "title": "Simulateur de patrimoine",
       "desc": "Voyez combien de revenu passif mensuel vous pouvez générer en fonction de votre patrimoine et de vos investissements."
     },

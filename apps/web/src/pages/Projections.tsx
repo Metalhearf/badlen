@@ -290,7 +290,7 @@ export function Projections() {
               max={1000}
               step={0.5}
               onChange={(e) => setRate(Number(e.target.value))}
-              className="w-20 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-2.5 py-1.5 text-right text-sm tnum text-ink focus:border-brand focus:outline-none"
+              className="no-spinner w-20 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-2.5 py-1.5 text-right text-sm tnum text-ink focus:border-brand focus:outline-none"
             />
             <span>{t('projections.perYear')}</span>
           </label>
@@ -302,7 +302,7 @@ export function Projections() {
           <p className="max-w-prose py-8 text-ink-soft">{t('projections.empty')}</p>
         ) : (
           <div className="overflow-x-auto">
-            <div className="flex min-w-max items-center px-4 py-9">
+            <div className="flex min-w-max items-center px-10 py-9">
               {milestones.map((m, i) => {
                 const isNext = i === nextIdx;
                 const reached = Boolean(m.reached);
@@ -315,7 +315,7 @@ export function Projections() {
                   <Fragment key={m.threshold}>
                     {i > 0 && (
                       <div
-                        className={`h-0.5 w-12 shrink-0 ${reached ? 'bg-positive/50' : 'bg-line'}`}
+                        className={`h-0.5 w-24 shrink-0 ${reached ? 'bg-positive/50' : 'bg-line'}`}
                       />
                     )}
                     <div className="relative flex h-4 w-4 shrink-0 items-center justify-center">

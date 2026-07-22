@@ -1,0 +1,75 @@
+import { describe, it, expect, vi } from 'vitest';
+import { RealEstateService } from './real-estate.service';
+
+function makeService(accounts: unknown[]) {
+  const prisma = { account: { findMany: vi.fn().mockResolvedValue(accounts) } };
+  return new RealEstateService(prisma as never);
+}
+
+const dec = (v: string) => ({ toString: () => v });
+
+describe('RealEstateService.computeForUser', () => {
+  it('amortizes a fixed-rate loan (payment, total interest, payoff, zero balance)', async () => {
+    const svc = makeService([
+      {
+        id: 'loan1', type: 'loan', name: 'Prêt immobilier', institution: 'BoursoBank',
+        openedAt: new Date('2015-01-15'),
+        loanOriginalPrincipal: dec('200000'), loanRatePct: dec('2.4'), loanTermMonths: 240,
+        linkedAccountId: null, manualBalances: [{ balance: dec('120000') }],
+      },
+    ]);
+    const res = await svc.computeForUser('u1');
+    expect(res.loans).toHaveLength(1);
+    const l = res.loans[0]!;
+    // Annuity payment for 200000 at 2.4% over 240 months.
+    expect(l.monthlyPayment).toBeCloseTo(1050.09, 1);
+    expect(l.totalInterest).toBeCloseTo(1050.09 * 240 - 200000, 0);
+    expect(l.startDate).toBe('2015-01-01');
+    expect(l.payoffDate).toBe('2035-01-01');
+    // Fully amortized: the last schedule point is a zero balance.
+    expect(l.schedule.at(-1)!.balance).toBeCloseTo(0, 1);
+    // Principal repaid plus outstanding equals the original principal.
+    expect(l.paidPrincipal + l.remainingBalance).toBeCloseTo(200000, 0);
+    expect(l.progressPct).toBeGreaterThan(0);
+    expect(l.progressPct).toBeLessThan(100);
+    // The current payment splits into principal and interest summing to the payment.
+    expect(l.currentPrincipal + l.currentInterest).toBeCloseTo(l.monthlyPayment, 1);
+  });
+
+  it('pairs a property with its financing loan and computes equity + LTV', async () => {
+    const svc = makeService([
+      {
+        id: 'house', type: 'real_estate', name: 'Maison', institution: null,
+        openedAt: new Date('2015-01-15'), loanOriginalPrincipal: null, loanRatePct: null,
+        loanTermMonths: null, linkedAccountId: null, manualBalances: [{ balance: dec('300000') }],
+      },
+      {
+        id: 'loan1', type: 'loan', name: 'Prêt', institution: null,
+        openedAt: new Date('2015-01-15'),
+        loanOriginalPrincipal: dec('200000'), loanRatePct: dec('2.4'), loanTermMonths: 240,
+        linkedAccountId: 'house', manualBalances: [{ balance: dec('120000') }],
+      },
+    ]);
+    const res = await svc.computeForUser('u1');
+    expect(res.properties).toHaveLength(1);
+    const p = res.properties[0]!;
+    expect(p.value).toBe(300000);
+    expect(p.loan?.accountId).toBe('loan1');
+    // Equity = value - outstanding; LTV = outstanding / value.
+    expect(p.equity).toBeCloseTo(300000 - p.loan!.remainingBalance, 1);
+    expect(p.ltv).toBeCloseTo((p.loan!.remainingBalance / 300000) * 100, 1);
+    expect(res.totals.equity).toBeCloseTo(res.totals.propertyValue - res.totals.debt, 1);
+  });
+
+  it('skips a loan without terms', async () => {
+    const svc = makeService([
+      {
+        id: 'loanx', type: 'loan', name: 'Prêt conso', institution: null,
+        openedAt: null, loanOriginalPrincipal: null, loanRatePct: null, loanTermMonths: null,
+        linkedAccountId: null, manualBalances: [{ balance: dec('5000') }],
+      },
+    ]);
+    const res = await svc.computeForUser('u1');
+    expect(res.loans).toHaveLength(0);
+  });
+});

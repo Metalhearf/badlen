@@ -15,6 +15,7 @@ import {
   IconTrend,
   IconFlag,
   IconTarget,
+  IconHome,
   IconSettings,
   IconChevronLeft,
   IconCaretUp,
@@ -44,6 +45,7 @@ const SECTIONS: NavSection[] = [
       { to: '/', labelKey: 'nav.synthese', icon: IconDashboard, end: true },
       { to: '/patrimoine', labelKey: 'nav.patrimoine', icon: IconLayers },
       { to: '/conseils', labelKey: 'nav.conseils', icon: IconTarget },
+      { to: '/immobilier', labelKey: 'nav.immobilier', icon: IconHome },
     ],
   },
   {

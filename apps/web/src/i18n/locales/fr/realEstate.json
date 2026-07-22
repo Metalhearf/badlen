@@ -1,0 +1,31 @@
+{
+  "title": "Immobilier",
+  "subtitle": "Vos biens, le capital restant dû et l'avancement de vos crédits.",
+  "totals": {
+    "value": "Valeur des biens",
+    "debt": "Capital restant dû",
+    "equity": "Valeur nette"
+  },
+  "prop": {
+    "equity": "Valeur nette",
+    "ltv": "{{ltv}} % encore financé par le crédit",
+    "noLoan": "Aucun crédit lié"
+  },
+  "loan": {
+    "monthly": "Mensualité",
+    "splitNote": "Dont {{capital}} de capital et {{interest}} d'intérêts sur la prochaine échéance.",
+    "capital": "Capital",
+    "interest": "Intérêts",
+    "progress": "{{pct}} % du capital remboursé",
+    "paidPrincipal": "Capital remboursé",
+    "paidInterest": "Intérêts déjà payés",
+    "totalInterest": "Intérêts sur toute la durée",
+    "payoff": "Fin du prêt",
+    "remaining": "encore {{months}} mois",
+    "rate": "Taux {{rate}} %",
+    "balanceChart": "Capital restant dû dans le temps",
+    "splitChart": "Ce que vous remboursez chaque année",
+    "today": "Aujourd'hui"
+  },
+  "empty": "Aucun bien immobilier ni crédit enregistré."
+}

@@ -4,16 +4,29 @@ import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AppConfig } from '../config/configuration';
 
-// Months of history to synthesize. Anchored to the deploy date so the demo always
-// looks current, whatever day it is spun up.
-const MONTHS = 72;
+// Months of history to synthesize (16 years, from ~2010). Anchored to the deploy
+// date so the demo always looks current, whatever day it is spun up.
+const MONTHS = 192;
+// Timeline anchors, in months-ago from now.
+const HOUSE_AGE = 132; // property bought ~2015
+const SCPI_AGE = 48; // SCPI started ~2022
+const PEA_AGE = 120; // PEA opened ~2016
+const AV_AGE = 84; // life insurance ~2019
+const CTO_AGE = 96; // securities account ~2018
+const CRYPTO_AGE = 108; // first crypto ~2017
+const CROWD_AGE = 48; // crowdlending ~2022
+// Mortgage terms.
+const LOAN_PRINCIPAL = 200000;
+const LOAN_RATE = 2.4; // annual %
+const LOAN_TERM = 240; // months (20 years)
 
 /**
- * Seeds a read-only demonstration account with a realistic multi-asset portfolio:
- * checking, two savings books, PEA, life insurance, a securities account, crypto,
- * crowdlending and an SCPI. Frozen sample data, blocked from mutation by
- * ReadOnlyGuard. Runs once on boot when DEMO_SEED_ENABLED is set, and is a no-op
- * if a demo user already exists. Numbers are illustrative, not real.
+ * Seeds a read-only demonstration account with a realistic multi-asset portfolio
+ * and 16 years of history: checking, two savings books, PEA, life insurance, a
+ * securities account, crypto, crowdlending, an SCPI and a house financed by a
+ * mortgage. Frozen sample data, blocked from mutation by ReadOnlyGuard. Runs once
+ * on boot when DEMO_SEED_ENABLED is set, and is a no-op if a demo user already
+ * exists. Numbers are illustrative, not real.
  */
 @Injectable()
 export class DemoSeedService implements OnApplicationBootstrap {
@@ -43,12 +56,25 @@ export class DemoSeedService implements OnApplicationBootstrap {
     // --- price and value models, anchored so age 0 equals today's holdings ---
     const progress = (age: number) => (MONTHS - 1 - age) / (MONTHS - 1); // 0 oldest .. 1 today
     const lerp = (a: number, b: number, p: number) => a + (b - a) * p;
+    const clamp01 = (p: number) => Math.max(0, Math.min(1, p));
     const gauss = (age: number, mu: number, sig2: number) => Math.exp(-((age - mu) ** 2) / sig2);
-    const priceETF = (age: number) => lerp(60, 95, progress(age));
-    const priceFund = (age: number) => lerp(130, 152, progress(age));
-    const priceStock = (age: number) => lerp(140, 175, progress(age));
-    const priceBTC = (age: number) => lerp(6000, 58000, progress(age)) * (1 + 1.1 * gauss(age, 38, 70));
-    const priceETH = (age: number) => lerp(200, 2900, progress(age)) * (1 + 1.3 * gauss(age, 40, 80));
+    const priceETF = (age: number) => lerp(40, 95, progress(age));
+    const priceFund = (age: number) => lerp(110, 152, progress(age));
+    const priceStock = (age: number) => lerp(90, 175, progress(age));
+    const priceBTC = (age: number) => lerp(6000, 58000, progress(age)) * (1 + 1.1 * gauss(age, 56, 120));
+    const priceETH = (age: number) => lerp(300, 2900, progress(age)) * (1 + 1.3 * gauss(age, 58, 130));
+
+    // Mortgage amortization schedule (balance after each paid month).
+    const r = LOAN_RATE / 100 / 12;
+    const payment = (LOAN_PRINCIPAL * r) / (1 - Math.pow(1 + r, -LOAN_TERM));
+    const loanBal: number[] = [LOAN_PRINCIPAL];
+    for (let m = 1, b = LOAN_PRINCIPAL; m <= LOAN_TERM; m++) {
+      b = Math.max(0, b - (payment - b * r));
+      loanBal.push(b);
+    }
+    const loanRemaining = (age: number) => (age > HOUSE_AGE ? 0 : loanBal[Math.min(HOUSE_AGE - age, LOAN_TERM)]!);
+    const houseValue = (age: number) => (age > HOUSE_AGE ? 0 : lerp(240000, 300000, clamp01((HOUSE_AGE - age) / HOUSE_AGE)));
+    const remainingToday = loanBal[Math.min(HOUSE_AGE, LOAN_TERM)]!;
 
     const user = await this.prisma.user.create({
       data: {
@@ -78,18 +104,16 @@ export class DemoSeedService implements OnApplicationBootstrap {
     const btc = await asset('crypto', 'Bitcoin', { ticker: 'BTC', coingeckoId: 'bitcoin' });
     const eth = await asset('crypto', 'Ethereum', { ticker: 'ETH', coingeckoId: 'ethereum' });
 
-    // --- price history (monthly per asset) + a fresh point for today ---
+    // --- price history (monthly per asset); crypto only from its first year ---
     const priceRows: { assetId: string; date: Date; price: string }[] = [];
-    const pushPrices = (assetId: string, fn: (age: number) => number) => {
-      for (let age = MONTHS - 1; age >= 0; age--) {
-        priceRows.push({ assetId, date: monthDate(age), price: fn(age).toFixed(8) });
-      }
+    const pushPrices = (assetId: string, fn: (age: number) => number, fromAge = MONTHS - 1) => {
+      for (let age = fromAge; age >= 0; age--) priceRows.push({ assetId, date: monthDate(age), price: fn(age).toFixed(8) });
     };
     pushPrices(etf.id, priceETF);
     pushPrices(fund.id, priceFund);
     pushPrices(stock.id, priceStock);
-    pushPrices(btc.id, priceBTC);
-    pushPrices(eth.id, priceETH);
+    pushPrices(btc.id, priceBTC, CRYPTO_AGE);
+    pushPrices(eth.id, priceETH, CRYPTO_AGE);
     await this.prisma.priceHistory.createMany({ data: priceRows });
 
     // --- accounts ---
@@ -98,12 +122,21 @@ export class DemoSeedService implements OnApplicationBootstrap {
     const checking = await acc('Compte courant', 'checking', { institution: 'BoursoBank', openedAt: monthDate(MONTHS - 1) });
     const livretA = await acc('Livret A', 'savings', { institution: 'BoursoBank' });
     const ldds = await acc('LDDS', 'savings', { institution: 'BoursoBank' });
-    const pea = await acc('PEA', 'pea', { institution: 'Bourse Direct', openedAt: monthDate(54) });
-    const av = await acc('Assurance-vie', 'av', { institution: 'Linxea', openedAt: monthDate(40) });
-    const cto = await acc('Compte-titres', 'cto', { institution: 'Bourse Direct', openedAt: monthDate(48) });
+    const pea = await acc('PEA', 'pea', { institution: 'Bourse Direct', openedAt: monthDate(PEA_AGE) });
+    const av = await acc('Assurance-vie', 'av', { institution: 'Linxea', openedAt: monthDate(AV_AGE) });
+    const cto = await acc('Compte-titres', 'cto', { institution: 'Bourse Direct', openedAt: monthDate(CTO_AGE) });
     const crypto = await acc('Portefeuille crypto', 'crypto_wallet', { institution: 'Ledger' });
     const crowd = await acc('Crowdlending', 'crowdlending', { institution: 'La Première Brique', costBasis: '5000.00' });
-    const scpi = await acc('SCPI', 'real_estate', { institution: 'Corum', costBasis: '25000.00' });
+    const scpi = await acc('SCPI Corum', 'real_estate', { institution: 'Corum', costBasis: '25000.00', openedAt: monthDate(SCPI_AGE) });
+    const house = await acc('Résidence principale', 'real_estate', { institution: null, openedAt: monthDate(HOUSE_AGE) });
+    const mortgage = await acc('Prêt immobilier', 'loan', {
+      institution: 'BoursoBank',
+      openedAt: monthDate(HOUSE_AGE),
+      loanOriginalPrincipal: LOAN_PRINCIPAL.toFixed(2),
+      loanRatePct: LOAN_RATE.toFixed(4),
+      loanTermMonths: LOAN_TERM,
+      linkedAccountId: house.id,
+    });
 
     // --- holdings (drive current valuation via latest price) ---
     const holding = (accountId: string, assetId: string, quantity: string, costBasis: string, feesTotal?: string) =>
@@ -114,7 +147,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
     await holding(crypto.id, btc.id, '0.16', '5200.00');
     await holding(crypto.id, eth.id, '2.4', '4800.00');
 
-    // --- manual balances for the cash and manual accounts (latest point) ---
+    // --- manual balances (latest point) ---
     const balance = (accountId: string, amount: string) =>
       this.prisma.manualBalance.create({ data: { accountId, date: monthDate(0), balance: amount } });
     await balance(checking.id, '4200.00');
@@ -122,6 +155,8 @@ export class DemoSeedService implements OnApplicationBootstrap {
     await balance(ldds.id, '12000.00');
     await balance(crowd.id, '5300.00');
     await balance(scpi.id, '28000.00');
+    await balance(house.id, '300000.00');
+    await balance(mortgage.id, remainingToday.toFixed(2));
 
     // --- trades (lots): invested contributions sized so performance is plausible ---
     const trades: {
@@ -129,36 +164,33 @@ export class DemoSeedService implements OnApplicationBootstrap {
       quantity: string; unitPrice: string; amount: string; source: string;
     }[] = [];
     const buy = (accountId: string, assetId: string, age: number, amount: number, price: number) => {
-      const qty = amount / price;
       trades.push({
         userId, accountId, assetId, date: monthDate(age), side: 'buy',
-        quantity: qty.toFixed(8), unitPrice: price.toFixed(8), amount: amount.toFixed(2), source: 'demo',
+        quantity: (amount / price).toFixed(8), unitPrice: price.toFixed(8), amount: amount.toFixed(2), source: 'demo',
       });
     };
-    buy(pea.id, etf.id, 54, 12000, priceETF(54)); // initial lump
-    for (let age = 0; age < 30; age++) buy(pea.id, etf.id, age, 350, priceETF(age)); // monthly DCA
-    buy(av.id, fund.id, 40, 12000, priceFund(40));
-    buy(cto.id, stock.id, 48, 5800, priceStock(48));
-    buy(crypto.id, btc.id, 50, 3000, priceBTC(50));
-    buy(crypto.id, btc.id, 38, 1500, priceBTC(38));
-    buy(crypto.id, btc.id, 20, 700, priceBTC(20));
-    buy(crypto.id, eth.id, 45, 2500, priceETH(45));
-    buy(crypto.id, eth.id, 30, 1500, priceETH(30));
-    buy(crypto.id, eth.id, 10, 800, priceETH(10));
+    buy(pea.id, etf.id, PEA_AGE, 12000, priceETF(PEA_AGE)); // initial lump
+    for (let age = 0; age < 60; age++) buy(pea.id, etf.id, age, 350, priceETF(age)); // monthly DCA
+    buy(av.id, fund.id, AV_AGE, 12000, priceFund(AV_AGE));
+    buy(cto.id, stock.id, CTO_AGE, 5800, priceStock(CTO_AGE));
+    buy(crypto.id, btc.id, 100, 3000, priceBTC(100));
+    buy(crypto.id, btc.id, 60, 1500, priceBTC(60));
+    buy(crypto.id, btc.id, 30, 700, priceBTC(30));
+    buy(crypto.id, eth.id, 95, 2500, priceETH(95));
+    buy(crypto.id, eth.id, 55, 1500, priceETH(55));
+    buy(crypto.id, eth.id, 25, 800, priceETH(25));
     await this.prisma.trade.createMany({ data: trades });
 
-    // --- checking transactions (last 18 months): salary, rent, groceries, etc. ---
-    const tx: {
-      accountId: string; date: Date; amount: string; label: string; categoryId: string | null; dedupHash: string;
-    }[] = [];
-    let n = 0;
+    // --- checking transactions (last 18 months) ---
+    const tx: { accountId: string; date: Date; amount: string; label: string; categoryId: string | null; dedupHash: string }[] = [];
+    let nTx = 0;
     const line = (age: number, day: number, amount: number, label: string, category: string) => {
       const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - age, day));
-      tx.push({ accountId: checking.id, date: d, amount: amount.toFixed(2), label, categoryId: catId(category), dedupHash: `demo-${n++}` });
+      tx.push({ accountId: checking.id, date: d, amount: amount.toFixed(2), label, categoryId: catId(category), dedupHash: `demo-${nTx++}` });
     };
     for (let age = 0; age < 18; age++) {
       line(age, 2, 2600, 'Virement salaire', 'Revenus');
-      line(age, 5, -950, 'Loyer', 'Logement');
+      line(age, 4, -1050, 'Prêt immobilier', 'Logement');
       line(age, 12, -450, 'Courses Carrefour', 'Alimentation');
       line(age, 18, -120, 'Restaurant', 'Loisirs');
       line(age, 20, -35, 'Abonnement streaming', 'Abonnements');
@@ -166,19 +198,21 @@ export class DemoSeedService implements OnApplicationBootstrap {
       line(age, 24, -300, 'Virement Livret A', 'Épargne & investissement');
       if (age % 3 === 0) line(age, 15, -60, 'Pharmacie', 'Santé');
     }
-    // A few distinct one-off expenses so the "biggest expenses" podium is varied.
     line(6, 8, -1500, 'Voyage', 'Loisirs');
     line(3, 14, -1200, 'Assurance auto', 'Transport');
     line(10, 9, -900, 'Électroménager', 'Autre');
     await this.prisma.transaction.createMany({ data: tx });
 
     // --- monthly net-worth snapshots (the evolution/performance history) ---
-    const vCourant = (age: number) => Math.max(500, lerp(2800, 4200, progress(age)) + 200 * Math.sin(age));
-    const vLivret = (age: number) => lerp(12000, 34950, progress(age));
-    const vInvest = (age: number) => lerp(6000, 66584, progress(age));
-    const vCrypto = (age: number) => lerp(400, 16240, progress(age)) * (1 + 1.1 * gauss(age, 38, 70));
-    const vCrowd = (age: number) => (age > 36 ? 0 : lerp(0, 5300, (36 - age) / 36));
-    const vImmo = (age: number) => (age > 48 ? 0 : lerp(0, 28000, (48 - age) / 48));
+    // Real estate is carried as EQUITY (value minus the mortgage) so the stacked
+    // evolution and the net line stay coherent.
+    const vCourant = (age: number) => Math.max(500, lerp(1500, 4200, progress(age)) + 200 * Math.sin(age));
+    const vLivret = (age: number) => lerp(3000, 34950, progress(age));
+    const vInvest = (age: number) => (age > PEA_AGE ? 0 : lerp(0, 66584, clamp01((PEA_AGE - age) / PEA_AGE)));
+    const vCrypto = (age: number) => (age > CRYPTO_AGE ? 0 : lerp(0, 16240, clamp01((CRYPTO_AGE - age) / CRYPTO_AGE)) * (1 + 1.1 * gauss(age, 56, 120)));
+    const vCrowd = (age: number) => (age > CROWD_AGE ? 0 : lerp(0, 5300, clamp01((CROWD_AGE - age) / CROWD_AGE)));
+    const vScpi = (age: number) => (age > SCPI_AGE ? 0 : lerp(0, 28000, clamp01((SCPI_AGE - age) / SCPI_AGE)));
+    const vHomeEquity = (age: number) => (age > HOUSE_AGE ? 0 : houseValue(age) - loanRemaining(age));
     const snapRows: { userId: string; date: Date; gross: string; liabilities: string; net: string; breakdown: object }[] = [];
     for (let age = MONTHS - 1; age >= 0; age--) {
       const byCat = {
@@ -187,13 +221,10 @@ export class DemoSeedService implements OnApplicationBootstrap {
         investissement: vInvest(age).toFixed(2),
         crypto: vCrypto(age).toFixed(2),
         crowdlending: vCrowd(age).toFixed(2),
-        immobilier: vImmo(age).toFixed(2),
+        immobilier: (vScpi(age) + vHomeEquity(age)).toFixed(2),
       };
       const net = Object.values(byCat).reduce((s, v) => s + Number(v), 0);
-      snapRows.push({
-        userId, date: monthDate(age), gross: net.toFixed(2), liabilities: '0.00', net: net.toFixed(2),
-        breakdown: { byCat },
-      });
+      snapRows.push({ userId, date: monthDate(age), gross: net.toFixed(2), liabilities: '0.00', net: net.toFixed(2), breakdown: { byCat } });
     }
     await this.prisma.netWorthSnapshot.createMany({ data: snapRows });
   }
