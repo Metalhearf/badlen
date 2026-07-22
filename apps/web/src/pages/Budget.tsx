@@ -256,26 +256,21 @@ function DistributionCard({
         <p className="py-4 text-sm text-ink-faint">{t('budget.noExpenses')}</p>
       ) : (
         <ul className="flex flex-col gap-3">
-          {items.map((it, i) => {
+          {items.map((it) => {
             const amount = Number(it.amount);
             const share = total > 0 ? amount / total : 0;
-            const color = PALETTE[i % PALETTE.length]!;
+            // Magnitude, not identity: one hue, ranked by bar length. The category
+            // name in the label carries the identity, so no per-category colour.
             return (
               <li key={it.category}>
                 <div className="flex items-center justify-between text-sm">
-                  <span className="flex items-center gap-2 text-ink">
-                    <span
-                      className="inline-block h-2 w-2 shrink-0 rounded-full"
-                      style={{ background: color }}
-                    />
-                    {it.category}
-                  </span>
+                  <span className="text-ink">{it.category}</span>
                   <span className="tnum text-ink-soft">{formatEur(amount)}</span>
                 </div>
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2">
                   <div
                     className="h-full rounded-full"
-                    style={{ width: `${Math.max(share * 100, 1)}%`, background: color }}
+                    style={{ width: `${Math.max(share * 100, 1)}%`, background: 'var(--brand)' }}
                   />
                 </div>
               </li>

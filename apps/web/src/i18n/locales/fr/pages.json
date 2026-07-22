@@ -34,7 +34,6 @@
   "transactions.uncategorized": "Non catégorisé",
   "transactions.autoResult.categorized": "{{n}} opérations catégorisées",
   "transactions.autoResult.none": "Aucune nouvelle opération à catégoriser",
-
   "categories.title": "Catégories",
   "categories.subtitle": "Répartition de vos dépenses, organisation en sous-catégories et règles de tri personnelles.",
   "categories.close": "Fermer",
@@ -71,7 +70,6 @@
   "categories.toast.ruleAdded": "Règle ajoutée",
   "categories.toast.ruleAddFailed": "Échec de l’ajout de la règle",
   "categories.toast.deleteFailed": "Échec de la suppression",
-
   "budget.title": "Budget",
   "budget.subtitle": "Flux de trésorerie de vos comptes courants.",
   "budget.window.custom": "Perso",
@@ -92,5 +90,6 @@
   "budget.noExpenses": "Aucune dépense sur la période.",
   "budget.recurring.title": "Dépenses récurrentes détectées",
   "budget.recurring.empty": "Aucune dépense récurrente détectée.",
-  "budget.recurring.item": "{{amount}} · {{n}} fois"
+  "budget.recurring.item": "{{amount}} · {{n}} fois",
+  "categories.othersLabel": "Autres"
 }

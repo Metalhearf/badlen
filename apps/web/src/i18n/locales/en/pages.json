@@ -34,7 +34,6 @@
   "transactions.uncategorized": "Uncategorized",
   "transactions.autoResult.categorized": "{{n}} operations categorized",
   "transactions.autoResult.none": "No new operation to categorize",
-
   "categories.title": "Categories",
   "categories.subtitle": "Breakdown of your spending, organization into subcategories and personal sorting rules.",
   "categories.close": "Close",
@@ -71,7 +70,6 @@
   "categories.toast.ruleAdded": "Rule added",
   "categories.toast.ruleAddFailed": "Failed to add the rule",
   "categories.toast.deleteFailed": "Delete failed",
-
   "budget.title": "Budget",
   "budget.subtitle": "Cashflow of your checking accounts.",
   "budget.window.custom": "Custom",
@@ -92,5 +90,6 @@
   "budget.noExpenses": "No spending over the period.",
   "budget.recurring.title": "Detected recurring expenses",
   "budget.recurring.empty": "No recurring expense detected.",
-  "budget.recurring.item": "{{amount}} · {{n}} times"
+  "budget.recurring.item": "{{amount}} · {{n}} times",
+  "categories.othersLabel": "Others"
 }

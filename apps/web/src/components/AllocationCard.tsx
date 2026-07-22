@@ -114,7 +114,17 @@ export function AllocationCard({
         </div>
       </div>
 
-      <div className="h-44">
+      <div className="relative h-44">
+        {view === 'pie' && (
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+            <span className="text-[0.6rem] font-medium uppercase tracking-wider text-ink-faint">
+              {t('allocation.total')}
+            </span>
+            <span className="tnum font-display text-lg tracking-tight">
+              {formatEur(segments.reduce((s, x) => s + x.value, 0), { compact: true })}
+            </span>
+          </div>
+        )}
         <ResponsiveContainer width="100%" height="100%">
           {view === 'pie' ? (
             <PieChart>

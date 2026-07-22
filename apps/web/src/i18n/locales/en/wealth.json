@@ -167,7 +167,8 @@
     "groupByType": "By asset type",
     "groupByClass": "By asset class",
     "viewPie": "Pie",
-    "viewTreemap": "Blocks"
+    "viewTreemap": "Blocks",
+    "total": "Total"
   },
   "netWorth": {
     "net": "Net worth",

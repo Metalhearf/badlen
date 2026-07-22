@@ -167,7 +167,8 @@
     "groupByType": "Par type d'actif",
     "groupByClass": "Par classe d'actifs",
     "viewPie": "Camembert",
-    "viewTreemap": "Blocs"
+    "viewTreemap": "Blocs",
+    "total": "Total"
   },
   "netWorth": {
     "net": "Patrimoine net",

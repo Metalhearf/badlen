@@ -100,6 +100,15 @@ export function Categories() {
     () => (summary ?? []).reduce((s, r) => s + Number(r.total), 0),
     [summary],
   );
+  // Fold everything past the top slices into a single "Autres" so the donut and
+  // legend never reuse a colour (the palette is not cycled).
+  const donutRows = useMemo(() => {
+    const rows = [...(summary ?? [])].sort((a, b) => Number(b.total) - Number(a.total));
+    if (rows.length <= PALETTE.length) return rows;
+    const head = rows.slice(0, PALETTE.length - 1);
+    const rest = rows.slice(PALETTE.length - 1).reduce((s, r) => s + Number(r.total), 0);
+    return [...head, { categoryId: '__autres__', name: t('categories.othersLabel'), total: String(rest) }];
+  }, [summary, t]);
   const grouped = useMemo(() => groupCategories(categories ?? []), [categories]);
   const catOptions = useMemo<SelectOption<string>[]>(() => {
     const opts: SelectOption<string>[] = [];
@@ -154,7 +163,7 @@ export function Categories() {
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
-                    data={summaryRows}
+                    data={donutRows}
                     dataKey={(r: SummaryRow) => Number(r.total)}
                     nameKey="name"
                     innerRadius={64}
@@ -163,21 +172,21 @@ export function Categories() {
                     stroke="none"
                     isAnimationActive={false}
                   >
-                    {summaryRows.map((r, i) => (
-                      <Cell key={r.categoryId ?? 'none'} fill={PALETTE[i % PALETTE.length]} />
+                    {donutRows.map((r, i) => (
+                      <Cell key={r.categoryId ?? 'none'} fill={PALETTE[i]} />
                     ))}
                   </Pie>
                 </PieChart>
               </ResponsiveContainer>
             </div>
             <ul className="flex-1 space-y-2.5 self-stretch">
-              {summaryRows.map((r, i) => {
+              {donutRows.map((r, i) => {
                 const pct = total > 0 ? (Number(r.total) / total) * 100 : 0;
                 return (
                   <li key={r.categoryId ?? 'none'} className="flex items-center gap-3 text-sm">
                     <span
                       className="h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{ background: PALETTE[i % PALETTE.length] }}
+                      style={{ background: PALETTE[i] }}
                     />
                     <span className="flex-1 text-ink-soft">{r.name}</span>
                     <span className="tnum text-ink-faint">{pct.toFixed(0)}&nbsp;%</span>
