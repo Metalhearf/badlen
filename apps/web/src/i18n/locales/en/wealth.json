@@ -162,7 +162,14 @@
     "lotBuy": "Buy",
     "diversTitle": "Diversification",
     "diversTop": "Largest holding",
-    "diversNote": "A high weight on a single line. A world index ETF is still internally diversified (~1,500 companies): the thing to watch is mainly the reliance on a single fund and a single strategy."
+    "diversNote": "A high weight on a single line. A world index ETF is still internally diversified (~1,500 companies): the thing to watch is mainly the reliance on a single fund and a single strategy.",
+    "fiscalTitle": "Tax (estimate)",
+    "fiscalSubtitle": "Latent tax",
+    "fiscalToday": "If sold today",
+    "fiscalMatured": "At maturity (PEA 5y / life-insurance 8y)",
+    "fiscalSaving": "Saved by waiting",
+    "fiscalSavingInfo": "Gap between selling now and after the PEA (5y) and life-insurance (8y) tax thresholds.",
+    "fiscalNote": "Simplified estimate on positive unrealized gains: 30% flat tax (crypto, brokerage, and PEA/AV before maturity), 17.2% social charges after maturity. Excludes life-insurance allowances. A PEA is only taxed on withdrawal."
   },
   "allocation": {
     "title": "Allocation",

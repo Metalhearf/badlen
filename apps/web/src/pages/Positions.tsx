@@ -129,6 +129,8 @@ export function PositionsView() {
             );
           })()}
 
+          <FiscalCard positions={data.positions} />
+
           <Card className="animate-rise overflow-hidden !p-0">
             <div className="flex items-center justify-between border-b border-line px-5 py-4">
               <div>
@@ -209,6 +211,46 @@ export function PositionsView() {
             )}
           </Card>
     </>
+  );
+}
+
+/* Rough tax on positive unrealized gains, and the incentive to hold to the
+ * PEA (5y) / AV (8y) maturity where only social charges remain. */
+function FiscalCard({ positions }: { positions: PositionRow[] }) {
+  const { t } = useTranslation('wealth');
+  const PFU = 0.3;
+  const SOCIAL = 0.172;
+  let taxNow = 0;
+  let taxMatured = 0;
+  let any = false;
+  for (const p of positions) {
+    if (p.gainAbs == null || p.gainAbs <= 0) continue;
+    any = true;
+    const maturedRate = p.accountType === 'pea' || p.accountType === 'av' ? SOCIAL : PFU;
+    taxNow += p.gainAbs * PFU;
+    taxMatured += p.gainAbs * maturedRate;
+  }
+  if (!any) return null;
+  return (
+    <Card className="animate-rise">
+      <div className="mb-4 flex items-baseline justify-between">
+        <h3 className="font-display text-lg tracking-tight">{t('positions.fiscalTitle')}</h3>
+        <span className="text-xs uppercase tracking-wider text-ink-faint">
+          {t('positions.fiscalSubtitle')}
+        </span>
+      </div>
+      <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
+        <StatTile label={t('positions.fiscalToday')} value={formatEur(taxNow)} valueClass="text-negative" />
+        <StatTile label={t('positions.fiscalMatured')} value={formatEur(taxMatured)} />
+        <StatTile
+          label={t('positions.fiscalSaving')}
+          value={formatEur(taxNow - taxMatured)}
+          valueClass="text-positive"
+          info={t('positions.fiscalSavingInfo')}
+        />
+      </div>
+      <p className="mt-4 text-xs text-ink-faint">{t('positions.fiscalNote')}</p>
+    </Card>
   );
 }
 

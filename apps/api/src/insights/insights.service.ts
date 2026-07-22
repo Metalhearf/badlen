@@ -144,6 +144,22 @@ export class InsightsService {
       });
     }
 
+    // 7. Data completeness: how much of the transaction history is categorized.
+    const [categorized, txTotal] = await Promise.all([
+      this.prisma.transaction.count({ where: { account: { userId }, categoryId: { not: null } } }),
+      this.prisma.transaction.count({ where: { account: { userId } } }),
+    ]);
+    if (txTotal > 0) {
+      const pct = Math.round((categorized / txTotal) * 100);
+      cards.push({
+        id: 'completeness',
+        title: 'Données catégorisées',
+        value: `${pct} %`,
+        detail: `${txTotal - categorized} opérations restent à catégoriser sur ${txTotal}.`,
+        tone: pct >= 90 ? 'positive' : 'neutral',
+      });
+    }
+
     return { smicNetMonthly: SMIC_NET_MONTHLY, cards };
   }
 

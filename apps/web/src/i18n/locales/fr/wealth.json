@@ -162,7 +162,14 @@
     "lotBuy": "Achat",
     "diversTitle": "Diversification",
     "diversTop": "Plus grosse ligne",
-    "diversNote": "Une part élevée sur une seule ligne. Un ETF indiciel World reste diversifié en interne (~1 500 sociétés): le point d'attention est surtout la dépendance à un seul fonds et une seule stratégie."
+    "diversNote": "Une part élevée sur une seule ligne. Un ETF indiciel World reste diversifié en interne (~1 500 sociétés): le point d'attention est surtout la dépendance à un seul fonds et une seule stratégie.",
+    "fiscalTitle": "Fiscalité (estimation)",
+    "fiscalSubtitle": "Impôt latent",
+    "fiscalToday": "Si vente aujourd'hui",
+    "fiscalMatured": "À maturité (PEA 5 ans / AV 8 ans)",
+    "fiscalSaving": "Économie en attendant",
+    "fiscalSavingInfo": "Écart entre vendre maintenant et après le seuil fiscal du PEA (5 ans) et de l'AV (8 ans).",
+    "fiscalNote": "Estimation simplifiée sur les plus-values latentes positives: PFU 30% (crypto, CTO, et PEA/AV avant maturité), 17,2% de prélèvements sociaux après maturité. Hors abattements AV. Un PEA n'est imposé qu'au retrait."
   },
   "allocation": {
     "title": "Allocation",
