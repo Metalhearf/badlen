@@ -109,7 +109,8 @@ export function Positions() {
             <SummaryCard
               title="Plus-value réalisée"
               value={data.summary.realized}
-              note="Les ventes ne sont pas encore suivies."
+              tone
+              note="Depuis les ventes datées (coût moyen)."
             />
             <SummaryCard title="Plus-value totale" value={data.summary.total} tone />
           </div>

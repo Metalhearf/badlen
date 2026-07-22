@@ -3,13 +3,14 @@ import { Decimal } from 'decimal.js';
 import { PositionsService } from './positions.service';
 
 /**
- * Minimal fake PrismaService: the service only reads holding.findMany and
- * priceHistory.findMany. Amounts are Decimal like in Prisma.
+ * Minimal fake PrismaService: the summary reads holding.findMany,
+ * priceHistory.findMany and trade.findMany. Amounts are Decimal like in Prisma.
  */
-function makeService(fixtures: { holdings: unknown[]; prices: unknown[] }) {
+function makeService(fixtures: { holdings: unknown[]; prices: unknown[]; trades?: unknown[] }) {
   const prisma = {
     holding: { findMany: vi.fn().mockResolvedValue(fixtures.holdings) },
     priceHistory: { findMany: vi.fn().mockResolvedValue(fixtures.prices) },
+    trade: { findMany: vi.fn().mockResolvedValue(fixtures.trades ?? []) },
   };
   return { svc: new PositionsService(prisma as never), prisma };
 }
@@ -95,5 +96,31 @@ describe('PositionsService.computeForUser', () => {
     const res = await svc.computeForUser('u1');
     expect(res.positions).toHaveLength(0);
     expect(res.summary).toEqual({ unrealized: 0, realized: 0, total: 0 });
+  });
+
+  it('calcule la plus-value realisee en cout moyen (achat, achat, vente)', async () => {
+    // Buy 10 @ 1000, buy 10 @ 1400 -> qty 20, cost 2400, avg cost 120.
+    // Sell 10 @ 1500 -> realized = 1500 - 120*10 = 300.
+    const trades = [
+      { assetId: 'a-etf', side: 'buy', quantity: new Decimal('10'), amount: new Decimal('1000'), date: new Date('2020-01-01') },
+      { assetId: 'a-etf', side: 'buy', quantity: new Decimal('10'), amount: new Decimal('1400'), date: new Date('2021-01-01') },
+      { assetId: 'a-etf', side: 'sell', quantity: new Decimal('10'), amount: new Decimal('1500'), date: new Date('2023-01-01') },
+    ];
+    const { svc } = makeService({ holdings: [], prices: [], trades });
+    const res = await svc.computeForUser('u1');
+    expect(res.summary.realized).toBe(300);
+    // No holdings -> unrealized 0, total = realized.
+    expect(res.summary.unrealized).toBe(0);
+    expect(res.summary.total).toBe(300);
+  });
+
+  it('ignore les ventes sans achat prealable', async () => {
+    const trades = [
+      { assetId: 'a-btc', side: 'sell', quantity: new Decimal('1'), amount: new Decimal('500'), date: new Date('2022-01-01') },
+    ];
+    const { svc } = makeService({ holdings: [], prices: [], trades });
+    const res = await svc.computeForUser('u1');
+    expect(res.summary.realized).toBe(0);
+    expect(res.summary.total).toBe(0);
   });
 });

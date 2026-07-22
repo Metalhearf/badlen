@@ -114,12 +114,79 @@ export class PositionsService {
       .sort((a, b) => b.valueDec.comparedTo(a.valueDec))
       .map(({ valueDec: _valueDec, ...rest }) => rest);
 
-    // Realized gains are 0: sells are not tracked yet (no dated lots).
-    const realized = 0;
+    // Realized gains from dated sell lots, computed with average cost.
+    const realized = await this.computeRealized(userId);
     return {
-      summary: { unrealized: round2(unrealized), realized, total: round2(unrealized.plus(realized)) },
+      summary: {
+        unrealized: round2(unrealized),
+        realized: round2(realized),
+        total: round2(unrealized.plus(realized)),
+      },
       positions,
     };
+  }
+
+  /**
+   * Realized profit/loss from dated trades, using average cost per asset.
+   * For each asset, trades are walked in date order while keeping a running
+   * quantity and total cost. A buy adds to both. A sell books
+   * sellProceeds - avgCost * soldQty (avgCost = totalCost / quantity before the
+   * sell) then reduces quantity and cost proportionally. Sells with no prior
+   * position (quantity <= 0) contribute nothing and are skipped.
+   */
+  private async computeRealized(userId: string): Promise<Decimal> {
+    const trades = await this.prisma.trade.findMany({
+      where: { userId },
+      orderBy: { date: 'asc' },
+      select: { assetId: true, side: true, quantity: true, amount: true, date: true },
+    });
+
+    // Running average-cost state per asset (assetId null -> unresolved security, skipped).
+    interface Book {
+      qty: Decimal;
+      cost: Decimal;
+    }
+    const books = new Map<string, Book>();
+    let realized = new Decimal(0);
+
+    for (const t of trades) {
+      if (!t.assetId) continue; // no asset to attach the lot to
+      const qty = new Decimal(t.quantity.toString());
+      const amount = new Decimal(t.amount.toString()); // gross proceeds (sell) / cost (buy)
+      const book = books.get(t.assetId) ?? { qty: new Decimal(0), cost: new Decimal(0) };
+
+      if (t.side === 'sell') {
+        // No prior position to sell against -> nothing realized.
+        if (book.qty.lte(0)) {
+          books.set(t.assetId, book);
+          continue;
+        }
+        // Cap the sold quantity at what is held (defensive against noisy data).
+        const soldQty = Decimal.min(qty, book.qty);
+        if (soldQty.lte(0)) {
+          books.set(t.assetId, book);
+          continue;
+        }
+        const avgCost = book.cost.div(book.qty); // safe: book.qty > 0 here
+        // Prorate the proceeds if the sold quantity was capped below the trade quantity.
+        const proceeds = soldQty.equals(qty) ? amount : amount.div(qty).mul(soldQty);
+        realized = realized.plus(proceeds.minus(avgCost.mul(soldQty)));
+        // Reduce quantity and cost proportionally.
+        book.cost = book.cost.minus(avgCost.mul(soldQty));
+        book.qty = book.qty.minus(soldQty);
+        if (book.qty.lte(0)) {
+          book.qty = new Decimal(0);
+          book.cost = new Decimal(0);
+        }
+      } else {
+        // Buy: add quantity and the lot cost.
+        book.qty = book.qty.plus(qty);
+        book.cost = book.cost.plus(amount);
+      }
+      books.set(t.assetId, book);
+    }
+
+    return realized;
   }
 
   async getPosition(userId: string, holdingId: string): Promise<PositionDetail> {
