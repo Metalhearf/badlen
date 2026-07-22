@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
   Area,
-  AreaChart,
+  ComposedChart,
+  Line,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -80,12 +81,15 @@ export function Projections() {
   const nextIdx = milestones.findIndex((m) => !m.reached);
 
   // Forward projection of net worth: compound the latest value at the chosen
-  // annual rate. Matches the table's projected dates (same growth model).
+  // annual rate (mid), plus a prudent (rate-2) and optimistic (rate+2) band.
+  // The mid line matches the table's projected dates (same growth model).
   const latestNet = data?.series?.length ? data.series[data.series.length - 1]!.total : 0;
   const projection = useMemo(() => {
     if (latestNet <= 0) return [];
     const startYear = new Date().getFullYear();
     const g = 1 + rate / 100;
+    const gLow = 1 + Math.max(rate - 2, 0) / 100;
+    const gHigh = 1 + (rate + 2) / 100;
     const target = milestones[milestones.length - 1]?.threshold ?? latestNet * 4;
     let horizon = 30;
     if (rate > 0 && target > latestNet) {
@@ -94,6 +98,8 @@ export function Projections() {
     return Array.from({ length: horizon + 1 }, (_, y) => ({
       year: startYear + y,
       value: Math.round(latestNet * g ** y),
+      low: Math.round(latestNet * gLow ** y),
+      high: Math.round(latestNet * gHigh ** y),
     }));
   }, [latestNet, rate, milestones]);
   const endVal = projection.length ? projection[projection.length - 1]!.value : 0;
@@ -111,7 +117,7 @@ export function Projections() {
           <h3 className="mb-4 font-display text-lg tracking-tight">{t('projections.curveTitle')}</h3>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={projection} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+              <ComposedChart data={projection} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
                 <defs>
                   <linearGradient id="pj" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.28} />
@@ -139,7 +145,7 @@ export function Projections() {
                     borderRadius: 'var(--radius-sm)',
                     fontSize: 12,
                   }}
-                  formatter={(v: number) => [formatEur(v), t('projections.curveTooltip')]}
+                  formatter={(v: number, name: string) => [formatEur(v), name]}
                   labelFormatter={(v: number) => String(v)}
                 />
                 {refLines.map((m) => (
@@ -159,14 +165,45 @@ export function Projections() {
                 <Area
                   type="monotone"
                   dataKey="value"
+                  name={t('projections.scenarioMid')}
                   stroke="var(--brand)"
                   strokeWidth={2}
                   fill="url(#pj)"
                   isAnimationActive={false}
                 />
-              </AreaChart>
+                <Line
+                  type="monotone"
+                  dataKey="high"
+                  name={t('projections.scenarioHigh')}
+                  stroke="var(--ink-faint)"
+                  strokeWidth={1.5}
+                  strokeDasharray="4 3"
+                  dot={false}
+                  isAnimationActive={false}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="low"
+                  name={t('projections.scenarioLow')}
+                  stroke="var(--ink-faint)"
+                  strokeWidth={1.5}
+                  strokeDasharray="4 3"
+                  dot={false}
+                  isAnimationActive={false}
+                />
+              </ComposedChart>
             </ResponsiveContainer>
           </div>
+          <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
+            <li className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: 'var(--brand)' }} />
+              <span>{t('projections.scenarioMid')} ({rate.toString().replace('.', ',')} %)</span>
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="h-0.5 w-4 shrink-0" style={{ background: 'var(--ink-faint)' }} />
+              <span>{t('projections.scenarioBand')}</span>
+            </li>
+          </ul>
           <p className="mt-3 text-xs text-ink-faint">{t('projections.curveNote')}</p>
         </Card>
       )}

@@ -10,6 +10,7 @@ import {
   Cell,
   Line,
   LineChart,
+  ReferenceDot,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -259,6 +260,10 @@ function DrawdownCard({
   formatTick: (v: string) => string;
 }) {
   const { t } = useTranslation('analytics');
+  // Deepest point of the drawdown series, marked on the chart.
+  const trough = drawdown.series.length
+    ? drawdown.series.reduce((a, b) => (b.dd < a.dd ? b : a))
+    : null;
   return (
     <Card className="animate-rise">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -313,6 +318,23 @@ function DrawdownCard({
               fill="url(#ev-dd)"
               isAnimationActive={false}
             />
+            {trough && (
+              <ReferenceDot
+                x={trough.date}
+                y={trough.dd}
+                r={4}
+                fill="var(--negative)"
+                stroke="var(--surface)"
+                strokeWidth={2}
+                isFront
+                label={{
+                  value: `${oneDecimal(trough.dd)} %`,
+                  position: 'bottom',
+                  fill: 'var(--negative)',
+                  fontSize: 11,
+                }}
+              />
+            )}
           </AreaChart>
         </ResponsiveContainer>
       </div>

@@ -81,7 +81,11 @@
     "note": "Milestones not yet reached are projected assuming constant annual growth, with no new contributions.",
     "curveTitle": "Wealth projection",
     "curveTooltip": "Projected wealth",
-    "curveNote": "Projection at a constant rate, without new contributions. The dashed lines mark your milestones."
+    "curveNote": "Projection at a constant rate, without new contributions. The dashed lines mark your milestones.",
+    "scenarioMid": "Central",
+    "scenarioLow": "Conservative",
+    "scenarioHigh": "Optimistic",
+    "scenarioBand": "Conservative / Optimistic (±2 %)"
   },
   "realisations": {
     "title": "Insights",

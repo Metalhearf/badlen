@@ -7,6 +7,7 @@ import {
   AreaChart,
   Line,
   LineChart,
+  ReferenceDot,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -322,6 +323,25 @@ function PositionDetailPanel({ id, name }: { id: string; name: string }) {
                   strokeWidth={2}
                   fill={`url(#pos-${id})`}
                 />
+                {/* Buy/sell lots, snapped to the nearest point on the curve. */}
+                {data.lots.map((l, i) => {
+                  const t0 = new Date(l.date).getTime();
+                  const near = data.history.reduce((a, b) =>
+                    Math.abs(new Date(b.date).getTime() - t0) < Math.abs(new Date(a.date).getTime() - t0) ? b : a,
+                  );
+                  return (
+                    <ReferenceDot
+                      key={`${l.date}-${i}`}
+                      x={near.date}
+                      y={near.value}
+                      r={3}
+                      fill={l.type === 'sell' ? 'var(--negative)' : 'var(--brand)'}
+                      stroke="var(--surface)"
+                      strokeWidth={1.5}
+                      isFront
+                    />
+                  );
+                })}
               </AreaChart>
             </ResponsiveContainer>
           </div>

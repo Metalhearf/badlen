@@ -81,7 +81,11 @@
     "note": "Les jalons non atteints sont projetés en supposant une croissance annuelle constante, sans nouvel apport.",
     "curveTitle": "Projection du patrimoine",
     "curveTooltip": "Patrimoine projeté",
-    "curveNote": "Projection à taux constant, sans nouveaux apports. Les pointillés marquent vos jalons."
+    "curveNote": "Projection à taux constant, sans nouveaux apports. Les pointillés marquent vos jalons.",
+    "scenarioMid": "Central",
+    "scenarioLow": "Prudent",
+    "scenarioHigh": "Optimiste",
+    "scenarioBand": "Prudent / Optimiste (±2 %)"
   },
   "realisations": {
     "title": "Réalisations",
