@@ -31,3 +31,8 @@ coverage/
 # vite / pwa
 apps/web/dev-dist/
 the project notes
+
+# playwright e2e
+apps/web/test-results/
+apps/web/playwright-report/
+apps/web/.playwright/
