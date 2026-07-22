@@ -2,6 +2,7 @@ import type { ComponentType, ReactNode } from 'react';
 import { CompoundInterest } from './CompoundInterest';
 import { PatrimoineSim } from './PatrimoineSim';
 import { MortgageLoan } from './MortgageLoan';
+import { BorrowingCapacity } from './BorrowingCapacity';
 import { BudgetSankey } from './BudgetSankey';
 import { RuleOf72 } from './RuleOf72';
 import { Inflation } from './Inflation';
@@ -10,6 +11,7 @@ import {
   IconPercent,
   IconLineChart,
   IconHome,
+  IconWallet,
   IconCalculator,
   IconTimer,
   IconTrendDown,
@@ -57,6 +59,15 @@ export const TOOLS: ToolDef[] = [
     descKey: 'registry.mortgage.desc',
     icon: IconHome,
     render: () => <MortgageLoan />,
+  },
+  {
+    slug: 'capacite-emprunt',
+    label: "Capacité d'emprunt",
+    labelKey: 'registry.capacity.label',
+    titleKey: 'registry.capacity.title',
+    descKey: 'registry.capacity.desc',
+    icon: IconWallet,
+    render: () => <BorrowingCapacity />,
   },
   {
     slug: 'budget-mensuel',

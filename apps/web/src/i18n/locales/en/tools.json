@@ -46,6 +46,11 @@
       "label": "Savings goal",
       "title": "Savings goal",
       "desc": "Find the monthly savings needed to reach a capital goal."
+    },
+    "capacity": {
+      "label": "Borrowing capacity",
+      "title": "Borrowing capacity calculator",
+      "desc": "Estimate the maximum monthly payment and the amount you can borrow from your income, using the 35 % debt-to-income rule."
     }
   },
   "compound": {
@@ -198,5 +203,27 @@
       "internet": "Internet / Phone",
       "sport": "Sports"
     }
+  },
+  "capacity": {
+    "field": {
+      "income1": "Net monthly income 1",
+      "income2": "Net monthly income 2",
+      "debt": "Existing monthly debts",
+      "ratio": "Max debt-to-income",
+      "rate": "Loan rate",
+      "years": "Term"
+    },
+    "yearsUnit": "yrs",
+    "maxMonthly": "Maximum monthly payment",
+    "resultTitle": "Borrowing capacity over {{years}} years",
+    "resultSubtitle": "Amount you can borrow at the chosen rate and term.",
+    "tooltipLabel": "Borrowable",
+    "perMonth": "mo",
+    "pill": {
+      "income": "Total income",
+      "ratio": "Debt ratio",
+      "debt": "Debts"
+    },
+    "note": "HCSF rule: your total loan payments should not exceed 35 % of your net income. Estimate, excluding living expenses and down payment."
   }
 }

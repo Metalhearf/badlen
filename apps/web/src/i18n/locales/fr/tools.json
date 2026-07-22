@@ -46,6 +46,11 @@
       "label": "Objectif d'épargne",
       "title": "Objectif d'épargne",
       "desc": "Trouvez l'épargne mensuelle nécessaire pour atteindre un objectif de capital."
+    },
+    "capacity": {
+      "label": "Capacité d'emprunt",
+      "title": "Calculateur de capacité d'emprunt",
+      "desc": "Estimez la mensualité maximale et le montant empruntable à partir de vos revenus, avec la règle des 35 % d'endettement."
     }
   },
   "compound": {
@@ -198,5 +203,27 @@
       "internet": "Internet / Téléphone",
       "sport": "Sport"
     }
+  },
+  "capacity": {
+    "field": {
+      "income1": "Revenu net mensuel 1",
+      "income2": "Revenu net mensuel 2",
+      "debt": "Crédits en cours (par mois)",
+      "ratio": "Taux d'endettement max",
+      "rate": "Taux du prêt",
+      "years": "Durée"
+    },
+    "yearsUnit": "ans",
+    "maxMonthly": "Mensualité maximale",
+    "resultTitle": "Capacité d'emprunt sur {{years}} ans",
+    "resultSubtitle": "Montant empruntable au taux et à la durée choisis.",
+    "tooltipLabel": "Empruntable",
+    "perMonth": "mois",
+    "pill": {
+      "income": "Revenu total",
+      "ratio": "Endettement",
+      "debt": "Crédits"
+    },
+    "note": "Règle HCSF: le total de vos mensualités de crédit ne devrait pas dépasser 35 % de vos revenus nets. Estimation, hors reste à vivre et apport."
   }
 }
