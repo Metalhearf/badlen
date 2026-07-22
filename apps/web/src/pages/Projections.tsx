@@ -12,6 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import { api } from '../lib/api';
+import { TOOLTIP_STYLE } from '../lib/chart';
 import { Card, StatTile } from '../components/ui';
 import { formatEur } from '../lib/format';
 
@@ -213,12 +214,7 @@ export function Projections() {
                   tickFormatter={(v: number) => formatEur(v, { compact: true })}
                 />
                 <Tooltip
-                  contentStyle={{
-                    background: 'var(--surface)',
-                    border: '1px solid var(--line-strong)',
-                    borderRadius: 'var(--radius-sm)',
-                    fontSize: 12,
-                  }}
+                  contentStyle={TOOLTIP_STYLE}
                   formatter={(v: number, name: string) => [formatEur(v), name]}
                   labelFormatter={(v: number) => String(v)}
                 />

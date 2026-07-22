@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { TOOLTIP_STYLE } from '../../lib/chart';
 import { formatEur } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
@@ -76,12 +77,7 @@ export function Inflation() {
                   domain={[0, capital]}
                 />
                 <Tooltip
-                  contentStyle={{
-                    background: 'var(--surface)',
-                    border: '1px solid var(--line-strong)',
-                    borderRadius: 'var(--radius-sm)',
-                    fontSize: 12,
-                  }}
+                  contentStyle={TOOLTIP_STYLE}
                   labelFormatter={(y: number) => (y === 0 ? t('common.today') : t('common.inYears', { count: y }))}
                   formatter={(v: number, name) => [formatEur(v), name === 'pouvoir' ? t('inflation.pill.power') : t('inflation.pill.nominal')]}
                 />

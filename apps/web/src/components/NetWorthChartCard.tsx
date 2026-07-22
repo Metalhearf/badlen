@@ -4,6 +4,7 @@ import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'rec
 import type { TimeWindow } from '@badlen/shared';
 import { Card, Select } from './ui';
 import { IconCaretUp } from './icons';
+import { TOOLTIP_STYLE } from '../lib/chart';
 import { formatEur, signClass } from '../lib/format';
 import { readDateFormat, formatDate } from '../lib/prefs';
 
@@ -110,13 +111,7 @@ export function NetWorthChartCard({
             />
             <Tooltip
               cursor={{ stroke: 'var(--line-strong)' }}
-              contentStyle={{
-                background: 'var(--surface)',
-                border: '1px solid var(--line-strong)',
-                borderRadius: 8,
-                fontSize: 13,
-                color: 'var(--ink)',
-              }}
+              contentStyle={TOOLTIP_STYLE}
               labelFormatter={(label) => formatDate(String(label))}
               formatter={(v: number) => [formatEur(v), t('netWorth.tooltipLabel')]}
             />

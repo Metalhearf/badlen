@@ -14,6 +14,7 @@ import {
   YAxis,
 } from 'recharts';
 import { api } from '../lib/api';
+import { TOOLTIP_STYLE } from '../lib/chart';
 import { Card, Chip, Select } from '../components/ui';
 import { formatEur, signClass } from '../lib/format';
 import { PALETTE } from '../lib/assetClasses';
@@ -249,7 +250,7 @@ function TrendsCard({
                 <XAxis dataKey="month" {...axis} minTickGap={28} tickFormatter={tick} />
                 <YAxis width={44} {...axis} tickFormatter={(v: number) => formatEur(v, { compact: true })} />
                 <Tooltip
-                  contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line-strong)', borderRadius: 8, fontSize: 12 }}
+                  contentStyle={TOOLTIP_STYLE}
                   labelFormatter={tick}
                   formatter={(v: number, n: string) => [
                     formatEur(v),
@@ -289,7 +290,7 @@ function TrendsCard({
                 <XAxis dataKey="month" {...axis} minTickGap={28} tickFormatter={tick} />
                 <YAxis width={40} {...axis} tickFormatter={(v: number) => `${v} %`} />
                 <Tooltip
-                  contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line-strong)', borderRadius: 8, fontSize: 12 }}
+                  contentStyle={TOOLTIP_STYLE}
                   labelFormatter={tick}
                   formatter={(v: number) => [`${v} %`, t('budget.trends.savingsRate')]}
                 />

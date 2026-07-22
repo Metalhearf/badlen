@@ -14,6 +14,7 @@ import {
   YAxis,
 } from 'recharts';
 import { api } from '../lib/api';
+import { TOOLTIP_STYLE } from '../lib/chart';
 import { Card, StatTile } from '../components/ui';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { readDateFormat, formatDate } from '../lib/prefs';
@@ -394,13 +395,7 @@ function PositionDetailPanel({
                 />
                 <Tooltip
                   cursor={{ stroke: 'var(--line-strong)' }}
-                  contentStyle={{
-                    background: 'var(--surface)',
-                    border: '1px solid var(--line-strong)',
-                    borderRadius: 8,
-                    fontSize: 13,
-                    color: 'var(--ink)',
-                  }}
+                  contentStyle={TOOLTIP_STYLE}
                   labelFormatter={(label) => formatDate(String(label))}
                   formatter={(v: number) => [formatEur(v), t('positions.tooltipValue')]}
                 />
