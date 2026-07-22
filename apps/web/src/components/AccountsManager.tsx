@@ -27,6 +27,7 @@ interface AccountRow {
   gainPct: number | null;
   costBasis: string | null;
   archived: boolean;
+  openedAt: string | null;
 }
 
 const MANUAL_TYPES = [
@@ -272,6 +273,7 @@ function EditDialog({
   const [name, setName] = useState(account.name);
   const [institution, setInstitution] = useState(account.institution ?? '');
   const [costBasis, setCostBasis] = useState(account.costBasis ?? '');
+  const [openedAt, setOpenedAt] = useState(account.openedAt ?? '');
   const [error, setError] = useState<string | null>(null);
   const mut = useMutation({
     mutationFn: () =>
@@ -279,6 +281,7 @@ function EditDialog({
         name,
         institution: institution || undefined,
         costBasis: costBasis === '' ? undefined : Number(costBasis),
+        openedAt,
       }),
     onSuccess: () => {
       onSaved();
@@ -311,6 +314,13 @@ function EditDialog({
             value={costBasis}
             onChange={(e) => setCostBasis(e.target.value)}
             placeholder={t('editDialog.costBasisPlaceholder')}
+          />
+          <TextField
+            id="edit-openedat"
+            type="date"
+            label={t('editDialog.openedAt')}
+            value={openedAt}
+            onChange={(e) => setOpenedAt(e.target.value)}
           />
         </div>
         {error && <p className="mt-3 text-sm text-negative">{error}</p>}

@@ -27,6 +27,7 @@ interface PositionRow {
   kind: string;
   accountName: string;
   accountType: string;
+  accountOpenedAt: string | null;
   quantity: number;
   costBasisUnit: number | null;
   price: number;
@@ -220,15 +221,25 @@ function FiscalCard({ positions }: { positions: PositionRow[] }) {
   const { t } = useTranslation('wealth');
   const PFU = 0.3;
   const SOCIAL = 0.172;
+  const now = Date.now();
+  // Is the wrapper past its tax maturity (PEA 5 years, AV 8 years from opening)?
+  const isMatured = (p: PositionRow): boolean => {
+    if (p.accountType !== 'pea' && p.accountType !== 'av') return false;
+    if (!p.accountOpenedAt) return false;
+    const d = new Date(p.accountOpenedAt);
+    d.setFullYear(d.getFullYear() + (p.accountType === 'pea' ? 5 : 8));
+    return now >= d.getTime();
+  };
   let taxNow = 0;
   let taxMatured = 0;
   let any = false;
   for (const p of positions) {
     if (p.gainAbs == null || p.gainAbs <= 0) continue;
     any = true;
-    const maturedRate = p.accountType === 'pea' || p.accountType === 'av' ? SOCIAL : PFU;
-    taxNow += p.gainAbs * PFU;
-    taxMatured += p.gainAbs * maturedRate;
+    const isWrapper = p.accountType === 'pea' || p.accountType === 'av';
+    // Today's rate reflects the actual maturity status; "matured" is the target.
+    taxNow += p.gainAbs * (isWrapper && isMatured(p) ? SOCIAL : PFU);
+    taxMatured += p.gainAbs * (isWrapper ? SOCIAL : PFU);
   }
   if (!any) return null;
   return (

@@ -50,12 +50,13 @@ export class AccountsService {
 
   async patch(userId: string, id: string, dto: PatchAccountDto) {
     await this.ownedAccount(userId, id);
-    const { archived, ...rest } = dto;
+    const { archived, openedAt, ...rest } = dto;
     return this.prisma.account.update({
       where: { id },
       data: {
         ...rest,
         ...(archived !== undefined ? { archivedAt: archived ? new Date() : null } : {}),
+        ...(openedAt !== undefined ? { openedAt: openedAt ? new Date(openedAt) : null } : {}),
       },
     });
   }

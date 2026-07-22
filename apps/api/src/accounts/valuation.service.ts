@@ -24,6 +24,7 @@ export interface AccountValuation {
   gainPct: number | null;
   costBasis: string | null;
   archived: boolean;
+  openedAt: string | null;
 }
 
 export interface UserValuation {
@@ -117,6 +118,7 @@ export class ValuationService {
         gainPct,
         costBasis: account.costBasis !== null ? new Decimal(account.costBasis.toString()).toFixed(2) : null,
         archived: account.archivedAt !== null,
+        openedAt: account.openedAt ? account.openedAt.toISOString().slice(0, 10) : null,
       });
     }
 

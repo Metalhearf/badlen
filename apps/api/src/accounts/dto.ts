@@ -60,6 +60,11 @@ export class PatchAccountDto {
   @IsOptional()
   @IsNumber()
   costBasis?: number;
+
+  // Opening / first-payment date (empty string clears it). Drives tax maturity.
+  @IsOptional()
+  @IsString()
+  openedAt?: string;
 }
 
 export class AddBalanceDto {

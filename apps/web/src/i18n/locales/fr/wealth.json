@@ -81,7 +81,8 @@
     "institutionPlaceholder": "Boursorama",
     "costBasis": "Prix de revient (€, optionnel)",
     "costBasisPlaceholder": "Montant investi de votre poche",
-    "saving": "…"
+    "saving": "…",
+    "openedAt": "Date d'ouverture (fiscalité PEA/AV)"
   },
   "deleteDialog": {
     "title": "Supprimer ce compte ?",

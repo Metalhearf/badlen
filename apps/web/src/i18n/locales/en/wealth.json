@@ -81,7 +81,8 @@
     "institutionPlaceholder": "Boursorama",
     "costBasis": "Cost basis (€, optional)",
     "costBasisPlaceholder": "Amount invested out of pocket",
-    "saving": "…"
+    "saving": "…",
+    "openedAt": "Opening date (PEA/AV tax)"
   },
   "deleteDialog": {
     "title": "Delete this account?",

@@ -10,6 +10,7 @@ export interface PositionRow {
   kind: string; // 'etf' | 'crypto' | 'fund' | 'stock'
   accountName: string;
   accountType: string;
+  accountOpenedAt: string | null;
   quantity: number;
   costBasisUnit: number | null; // PRU = costBasis / quantity
   price: number; // latest unit price ("cours")
@@ -110,6 +111,7 @@ export class PositionsService {
         kind: h.asset.kind,
         accountName: h.account.name,
         accountType: h.account.type,
+        accountOpenedAt: h.account.openedAt ? h.account.openedAt.toISOString().slice(0, 10) : null,
         quantity: qty.toNumber(),
         costBasisUnit: costBasisUnit ? round2(costBasisUnit) : null,
         price: round2(price),
