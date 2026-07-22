@@ -94,51 +94,53 @@ export function Dashboard() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Net-worth card: gross/net + category + window all live here */}
-      <NetWorthChartCard
-        mode={mode}
-        onModeChange={setMode}
-        netWorthValue={data.netWorth[mode]}
-        changeAbs={changeAbs}
-        changePct={changePct}
-        window={window}
-        chartData={chartData}
-        gradientId="nw"
-        chartHeightClass="h-72"
-        showDots
-        controls={
-          <div className="flex flex-wrap items-center gap-2">
-            <Select
-              value={category}
-              onChange={setCategory}
-              options={CATEGORIES.map((c) => ({
-                value: c,
-                label: c === 'all' ? t('dashboard.allCategories') : (CATEGORY_LABEL[c] ?? c),
-              }))}
-            />
-            <div className="flex gap-1 rounded-full border border-line bg-surface p-1">
-              {TIME_WINDOWS.map((w) => (
-                <Chip key={w} active={w === window} onClick={() => setWindow(w)}>
-                  {WINDOW_LABELS_SHORT[w]}
-                </Chip>
-              ))}
+      {/* Top row: net-worth chart (70%) beside allocation (30%), equal height */}
+      <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-10">
+        {/* Net-worth card: gross/net + category + window all live here */}
+        <NetWorthChartCard
+          mode={mode}
+          onModeChange={setMode}
+          netWorthValue={data.netWorth[mode]}
+          changeAbs={changeAbs}
+          changePct={changePct}
+          window={window}
+          chartData={chartData}
+          gradientId="nw"
+          chartHeightClass="h-72"
+          showDots
+          className="h-full lg:col-span-7"
+          controls={
+            <div className="flex flex-wrap items-center gap-2">
+              <Select
+                value={category}
+                onChange={setCategory}
+                options={CATEGORIES.map((c) => ({
+                  value: c,
+                  label: c === 'all' ? t('dashboard.allCategories') : (CATEGORY_LABEL[c] ?? c),
+                }))}
+              />
+              <div className="flex gap-1 rounded-full border border-line bg-surface p-1">
+                {TIME_WINDOWS.map((w) => (
+                  <Chip key={w} active={w === window} onClick={() => setWindow(w)}>
+                    {WINDOW_LABELS_SHORT[w]}
+                  </Chip>
+                ))}
+              </div>
             </div>
-          </div>
-        }
-        note={
-          data.series.length < 2 ? (
-            <p className="mt-2 text-xs text-ink-faint">{t('dashboard.snapshotNote')}</p>
-          ) : null
-        }
-      />
+          }
+          note={
+            data.series.length < 2 ? (
+              <p className="mt-2 text-xs text-ink-faint">{t('dashboard.snapshotNote')}</p>
+            ) : null
+          }
+        />
 
-      <div className="grid grid-cols-[360px_1fr] gap-6 max-lg:grid-cols-1">
         {/* Allocation by asset / type / class (shared component) */}
-        <AllocationCard accounts={data.accounts} />
-
-        {/* Accounts */}
-        <AccountsCard accounts={data.accounts} />
+        <AllocationCard accounts={data.accounts} className="h-full lg:col-span-3" />
       </div>
+
+      {/* Accounts (full width) */}
+      <AccountsCard accounts={data.accounts} />
 
       <PerformanceInvestmentsCard perf={perf} />
     </div>

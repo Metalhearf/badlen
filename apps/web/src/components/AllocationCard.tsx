@@ -67,7 +67,13 @@ function buildSegments(accounts: AllocAccount[], group: Grouping): Segment[] {
     .sort((x, y) => y.value - x.value);
 }
 
-export function AllocationCard({ accounts }: { accounts: AllocAccount[] }) {
+export function AllocationCard({
+  accounts,
+  className,
+}: {
+  accounts: AllocAccount[];
+  className?: string;
+}) {
   const { t } = useTranslation('wealth');
   const [group, setGroup] = useState<Grouping>('classe');
   const [view, setView] = useState<'pie' | 'treemap'>('pie');
@@ -77,7 +83,7 @@ export function AllocationCard({ accounts }: { accounts: AllocAccount[] }) {
   const dim = (key: string) => (active && active !== key ? 0.3 : 1);
 
   return (
-    <Card className="animate-rise">
+    <Card className={`animate-rise ${className ?? ''}`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h3 className="font-display text-lg tracking-tight">{t('allocation.title')}</h3>
         <div className="flex items-center gap-2">

@@ -24,6 +24,7 @@ export function NetWorthChartCard({
   showDots = false,
   controls,
   note,
+  className,
 }: {
   mode: 'net' | 'gross';
   onModeChange: (m: 'net' | 'gross') => void;
@@ -37,6 +38,7 @@ export function NetWorthChartCard({
   showDots?: boolean;
   controls?: ReactNode;
   note?: ReactNode;
+  className?: string;
 }) {
   const { t } = useTranslation('wealth');
   const dateFmt = readDateFormat();
@@ -47,7 +49,7 @@ export function NetWorthChartCard({
       : formatDate(v, dateFmt);
 
   return (
-    <Card className="animate-rise">
+    <Card className={`animate-rise ${className ?? ''}`}>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
         <Select
           value={mode}
