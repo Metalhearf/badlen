@@ -632,7 +632,6 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
               <th className="py-3 pl-5 text-left font-medium">{t('evolution.annual.col.year')}</th>
               <th className="py-3 text-right font-medium">{t('evolution.annual.col.start')}</th>
               <th className="py-3 text-right font-medium">{t('evolution.annual.col.end')}</th>
-              <th className="py-3 text-right font-medium">{t('evolution.annual.col.perf')}</th>
               <th className="py-3 text-right font-medium" title={t('evolution.annual.col.gainInfo')}>
                 {t('evolution.annual.col.gain')}
               </th>
@@ -654,13 +653,16 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
                 </td>
                 <td className="py-3 text-right tnum text-ink-soft">{formatEur(a.start)}</td>
                 <td className="py-3 text-right tnum text-ink-soft">{formatEur(a.end)}</td>
-                <td className={clsx('py-3 text-right tnum', signClass(a.perfPct))}>
-                  {perfPctSigned(a.perfPct)}
+                <td className={clsx('py-3 text-right tnum leading-tight', signClass(a.gainEur))}>
+                  <div>{formatEur(a.gainEur)}</div>
+                  <div className="text-xs opacity-80">{perfPctSigned(a.perfPct)}</div>
                 </td>
-                <td className={clsx('py-3 text-right tnum', signClass(a.gainEur))}>
-                  {formatEur(a.gainEur)}
+                <td className={clsx('py-3 text-right tnum leading-tight', signClass(a.apports))}>
+                  <div>{formatEur(a.apports)}</div>
+                  <div className="text-xs opacity-80">
+                    {perfPctSigned(a.start > 0 ? (a.apports / a.start) * 100 : null)}
+                  </div>
                 </td>
-                <td className="py-3 text-right tnum text-ink-soft">{formatEur(a.apports)}</td>
                 <td className="py-3 pr-5 text-right tnum text-ink-soft">{formatEur(a.fees)}</td>
               </tr>
             ))}
