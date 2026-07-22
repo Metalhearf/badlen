@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
@@ -305,45 +305,52 @@ export function Projections() {
         ) : milestones.length === 0 ? (
           <p className="max-w-prose py-8 text-ink-soft">{t('projections.empty')}</p>
         ) : (
-          <ol className="relative ml-2 border-l border-line">
-            {milestones.map((m, i) => {
-              const isNext = i === nextIdx;
-              const reached = Boolean(m.reached);
-              const dot = reached
-                ? 'bg-positive border-surface'
-                : isNext
-                  ? 'bg-surface border-brand'
-                  : 'bg-line border-surface';
-              return (
-                <li key={m.threshold} className="relative py-2.5 pl-6 last:pb-0">
-                  <span
-                    className={`absolute -left-[7px] top-3.5 h-3.5 w-3.5 rounded-full border-2 ${dot}`}
-                  />
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span
-                      className={`font-display tracking-tight tnum ${isNext ? 'text-lg text-brand' : reached ? 'text-ink' : 'text-ink-soft'}`}
-                    >
-                      {formatThreshold(m.threshold)}
-                    </span>
-                    {reached ? (
-                      <span className="inline-flex items-center gap-1.5 tnum text-sm text-positive">
-                        <CheckMark />
-                        {formatMonth(m.reached!)}
-                      </span>
-                    ) : m.projected ? (
-                      <span
-                        className={`tnum text-sm ${isNext ? 'font-medium text-brand' : 'text-ink-faint'}`}
-                      >
-                        {formatMonth(m.projected)}
-                      </span>
-                    ) : (
-                      <span className="text-sm text-ink-faint">—</span>
+          <div className="overflow-x-auto">
+            <div className="flex min-w-max items-center px-4 py-9">
+              {milestones.map((m, i) => {
+                const isNext = i === nextIdx;
+                const reached = Boolean(m.reached);
+                const dot = reached
+                  ? 'bg-positive border-surface'
+                  : isNext
+                    ? 'bg-surface border-brand'
+                    : 'bg-line border-surface';
+                return (
+                  <Fragment key={m.threshold}>
+                    {i > 0 && (
+                      <div
+                        className={`h-0.5 w-12 shrink-0 ${reached ? 'bg-positive/50' : 'bg-line'}`}
+                      />
                     )}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+                    <div className="relative flex h-4 w-4 shrink-0 items-center justify-center">
+                      <span
+                        className={`${isNext ? 'h-5 w-5' : 'h-3.5 w-3.5'} rounded-full border-2 ${dot}`}
+                      />
+                      <span
+                        className={`absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap font-display tracking-tight tnum ${isNext ? 'text-base text-brand' : reached ? 'text-ink' : 'text-ink-soft'}`}
+                      >
+                        {formatThreshold(m.threshold)}
+                      </span>
+                      <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap text-xs">
+                        {reached ? (
+                          <span className="inline-flex items-center gap-1 tnum text-positive">
+                            <CheckMark />
+                            {formatMonth(m.reached!)}
+                          </span>
+                        ) : m.projected ? (
+                          <span className={`tnum ${isNext ? 'font-medium text-brand' : 'text-ink-faint'}`}>
+                            {formatMonth(m.projected)}
+                          </span>
+                        ) : (
+                          <span className="text-ink-faint">—</span>
+                        )}
+                      </span>
+                    </div>
+                  </Fragment>
+                );
+              })}
+            </div>
+          </div>
         )}
 
         <p className="mt-3 text-xs text-ink-faint">{t('projections.note')}</p>
