@@ -61,6 +61,10 @@ export function Transactions() {
   const [accountId, setAccountId] = useState('');
   const [csv, setCsv] = useState('');
   const [guideOpen, setGuideOpen] = useState(false);
+  // A PDF/image queued for the AI extractor (base64, sent instead of pasted text).
+  const [docFile, setDocFile] = useState<{ name: string; base64: string; mediaType: string } | null>(
+    null,
+  );
   const [rows, setRows] = useState<Array<{ item: PreviewItem; include: boolean }>>([]);
   const [meta, setMeta] = useState<PreviewMeta | null>(null);
   const [committed, setCommitted] = useState<{ imported: number; skipped: number } | null>(null);
@@ -92,7 +96,13 @@ export function Transactions() {
   });
 
   const aiPreview = useMutation<PreviewResult, Error>({
-    mutationFn: () => api.post<PreviewResult>('/import/ai-preview', { accountId, content: csv }),
+    mutationFn: () =>
+      api.post<PreviewResult>(
+        '/import/ai-preview',
+        docFile
+          ? { accountId, fileBase64: docFile.base64, mediaType: docFile.mediaType }
+          : { accountId, content: csv },
+      ),
     onSuccess: applyPreview,
   });
 
@@ -145,11 +155,28 @@ export function Transactions() {
   function onFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    file.text().then(setCsv);
+    const isText = file.type === 'text/csv' || file.type === 'text/plain' || /\.(csv|txt)$/i.test(file.name);
+    if (isText) {
+      setDocFile(null);
+      void file.text().then(setCsv);
+      return;
+    }
+    // PDF / image: read as base64 and hand it to the AI extractor.
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = String(reader.result);
+      const base64 = res.includes(',') ? res.slice(res.indexOf(',') + 1) : res;
+      const mediaType = file.type || (/\.pdf$/i.test(file.name) ? 'application/pdf' : '');
+      setCsv('');
+      setDocFile({ name: file.name, base64, mediaType });
+    };
+    reader.readAsDataURL(file);
   }
 
   const selectedCount = useMemo(() => rows.filter((r) => r.include).length, [rows]);
-  const canPreview = accountId && csv.trim().length > 0;
+  // Deterministic CSV preview needs pasted text; the AI can also take a PDF/image.
+  const canPreview = Boolean(accountId) && csv.trim().length > 0;
+  const canAi = Boolean(accountId) && (csv.trim().length > 0 || docFile !== null);
 
   return (
     <div className="flex flex-col gap-6">
@@ -189,19 +216,37 @@ export function Transactions() {
             </label>
             <label className="text-sm text-ink-soft">
               <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
-                {t('transactions.csvFile')}
+                {t('transactions.importFile')}
               </span>
-              <input type="file" accept=".csv,.txt" onChange={onFile} className="text-sm" />
+              <input
+                type="file"
+                accept=".csv,.txt,.pdf,.png,.jpg,.jpeg,.webp"
+                onChange={onFile}
+                className="text-sm"
+              />
             </label>
           </div>
 
-          <textarea
-            value={csv}
-            onChange={(e) => setCsv(e.target.value)}
-            placeholder={t('transactions.csvPlaceholder')}
-            spellCheck={false}
-            className="h-36 w-full resize-y rounded-[var(--radius-sm)] border border-line-strong bg-surface p-3 font-mono text-xs text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
-          />
+          {docFile ? (
+            <div className="flex items-center gap-3 rounded-[var(--radius-sm)] border border-line-strong bg-surface p-3 text-sm">
+              <span className="flex-1 truncate">📄 {docFile.name}</span>
+              <button
+                type="button"
+                onClick={() => setDocFile(null)}
+                className="text-xs text-ink-faint hover:text-ink"
+              >
+                {t('transactions.fileRemove')}
+              </button>
+            </div>
+          ) : (
+            <textarea
+              value={csv}
+              onChange={(e) => setCsv(e.target.value)}
+              placeholder={t('transactions.csvPlaceholder')}
+              spellCheck={false}
+              className="h-36 w-full resize-y rounded-[var(--radius-sm)] border border-line-strong bg-surface p-3 font-mono text-xs text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
+            />
+          )}
 
           <div className="flex flex-wrap items-center gap-3">
             <Button onClick={() => preview.mutate()} disabled={!canPreview || preview.isPending}>
@@ -210,7 +255,7 @@ export function Transactions() {
             <Button
               variant="outline"
               onClick={() => aiPreview.mutate()}
-              disabled={!canPreview || aiPreview.isPending || !hasClaudeKey}
+              disabled={!canAi || aiPreview.isPending || !hasClaudeKey}
               title={hasClaudeKey ? undefined : t('transactions.aiNeedsKeyTitle')}
             >
               {aiPreview.isPending ? t('transactions.aiExtracting') : t('transactions.analyzeAi')}

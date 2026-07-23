@@ -14,7 +14,11 @@ export class ImportController {
 
   @Post('ai-preview')
   aiPreview(@CurrentUser() user: AuthUser, @Body() dto: AiPreviewDto) {
-    return this.service.aiPreview(user.id, dto.accountId, dto.content);
+    return this.service.aiPreview(user.id, dto.accountId, {
+      content: dto.content,
+      fileBase64: dto.fileBase64,
+      mediaType: dto.mediaType,
+    });
   }
 
   @Post('commit')

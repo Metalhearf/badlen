@@ -40,13 +40,21 @@ export class ImportService {
   }
 
   /** Extract transactions from a raw statement with the user's Claude key, then dedup as usual. */
-  async aiPreview(userId: string, accountId: string, content: string) {
+  async aiPreview(
+    userId: string,
+    accountId: string,
+    input: { content?: string; fileBase64?: string; mediaType?: string },
+  ) {
     await this.ownedAccount(userId, accountId);
     const apiKey = await this.credentials.get(userId, 'claude');
     if (!apiKey) {
       throw new NotFoundException('Aucune clé Claude configurée (voir Réglages)');
     }
-    const transactions = await this.ai.extract(apiKey, content);
+    const transactions = await this.ai.extract(apiKey, {
+      text: input.content,
+      fileBase64: input.fileBase64,
+      mediaType: input.mediaType,
+    });
     const items = await this.buildItems(accountId, transactions);
     return {
       total: items.length,

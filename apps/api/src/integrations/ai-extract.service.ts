@@ -43,18 +43,66 @@ const resultSchema = z.object({
 });
 
 const SYSTEM = `Tu extrais des transactions financières depuis des relevés bancaires bruts
-(CSV, texte, tableaux collés). Normalise chaque ligne au format canonique:
+(CSV, texte collé, ou relevé PDF/image/scan). Normalise chaque ligne au format canonique:
 - date au format ISO YYYY-MM-DD
 - amount en chaîne décimale avec point (jamais de virgule), signe négatif pour une sortie d'argent
 - label = libellé lisible de l'opération
 Ignore les lignes de solde, en-têtes et totaux. Ne renvoie que des transactions réelles.
 N'invente aucune donnée: si une valeur est absente, omets la transaction.`;
 
-/** Extract canonical transactions from raw text using the user's own Claude API key. */
+const INSTRUCTION = 'Extrais toutes les transactions de ce relevé.';
+
+// Image media types Claude accepts; PDFs go through a document block instead.
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] as const;
+
+export interface ExtractInput {
+  /** Raw pasted text / CSV. */
+  text?: string;
+  /** Base64-encoded file (PDF or image). */
+  fileBase64?: string;
+  /** MIME type of the file: application/pdf or an image/* type. */
+  mediaType?: string;
+}
+
+/** Build the user message: a document/image block for files, plain text otherwise. */
+function buildUserContent(input: ExtractInput): string | Anthropic.ContentBlockParam[] {
+  if (input.fileBase64 && input.mediaType) {
+    const instructionBlock: Anthropic.TextBlockParam = { type: 'text', text: INSTRUCTION };
+    if (input.mediaType === 'application/pdf') {
+      return [
+        {
+          type: 'document',
+          source: { type: 'base64', media_type: 'application/pdf', data: input.fileBase64 },
+        },
+        instructionBlock,
+      ];
+    }
+    if ((IMAGE_TYPES as readonly string[]).includes(input.mediaType)) {
+      return [
+        {
+          type: 'image',
+          source: {
+            type: 'base64',
+            media_type: input.mediaType as (typeof IMAGE_TYPES)[number],
+            data: input.fileBase64,
+          },
+        },
+        instructionBlock,
+      ];
+    }
+    throw new BadRequestException('Type de fichier non supporté (PDF ou image attendus)');
+  }
+  const text = (input.text ?? '').slice(0, 100_000);
+  if (!text.trim()) throw new BadRequestException('Aucun contenu à analyser');
+  return `${INSTRUCTION}\n\n${text}`;
+}
+
+/** Extract canonical transactions from text, a PDF or an image, using the user's own Claude key. */
 @Injectable()
 export class AiExtractService {
-  async extract(apiKey: string, rawText: string): Promise<CanonicalTransaction[]> {
+  async extract(apiKey: string, input: ExtractInput): Promise<CanonicalTransaction[]> {
     const client = new Anthropic({ apiKey });
+    const userContent = buildUserContent(input);
 
     let response: Anthropic.Message;
     try {
@@ -64,12 +112,7 @@ export class AiExtractService {
         thinking: { type: 'adaptive' },
         output_config: { format: { type: 'json_schema', schema: OUTPUT_SCHEMA } },
         system: SYSTEM,
-        messages: [
-          {
-            role: 'user',
-            content: `Extrais toutes les transactions de ce relevé:\n\n${rawText.slice(0, 100_000)}`,
-          },
-        ],
+        messages: [{ role: 'user', content: userContent }],
       });
     } catch (err) {
       if (err instanceof Anthropic.AuthenticationError) {

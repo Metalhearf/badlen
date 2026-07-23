@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsArray, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
+import { IsArray, IsIn, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
 
 class MappingDto {
   @IsOptional() @IsString() delimiter?: string;
@@ -37,9 +37,20 @@ export class AiPreviewDto {
   @IsString()
   accountId!: string;
 
+  // Either raw text/CSV content, or a base64 file (PDF/image) below.
+  @IsOptional()
   @IsString()
-  @MaxLength(500_000)
-  content!: string;
+  @MaxLength(2_000_000)
+  content?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20_000_000)
+  fileBase64?: string;
+
+  @IsOptional()
+  @IsIn(['application/pdf', 'image/png', 'image/jpeg', 'image/webp', 'image/gif'])
+  mediaType?: string;
 }
 
 export class CommitImportDto {

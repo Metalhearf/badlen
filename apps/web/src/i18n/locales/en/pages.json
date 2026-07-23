@@ -4,6 +4,8 @@
   "transactions.targetAccount": "Target account",
   "transactions.choose": "Choose…",
   "transactions.csvFile": "CSV file",
+  "transactions.importFile": "File (CSV, PDF, image)",
+  "transactions.fileRemove": "Remove",
   "transactions.csvPlaceholder": "date;label;amount\n15/07/2026;CARREFOUR;-42,90",
   "transactions.analyzing": "Analyzing…",
   "transactions.previewCsv": "Preview (CSV)",
