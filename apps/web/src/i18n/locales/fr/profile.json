@@ -46,7 +46,14 @@
     "ok": "Correct",
     "good": "Confortable",
     "cash": "Liquidités : {{amount}}",
-    "need": "Charges mensuelles : {{amount}}"
+    "need": "Charges mensuelles : {{amount}}",
+    "targetShort": "cible {{months}} mois",
+    "reached": "cible atteinte",
+    "multiple": "{{x}}× la cible",
+    "whyIntro": "Cible selon votre situation : ",
+    "whyOwner": "propriétaire",
+    "whyDependents": "{{count}} à charge",
+    "whyAge": "55 ans et plus"
   },
   "debt": {
     "title": "Ratio d'endettement",
@@ -55,6 +62,8 @@
     "ref": "Seuil indicatif des prêteurs (HCSF) : 35 %.",
     "ok": "Sous le seuil",
     "high": "Au-dessus du seuil",
-    "needIncome": "Renseignez votre salaire net mensuel pour calculer ce ratio."
+    "needIncome": "Renseignez votre salaire net mensuel pour calculer ce ratio.",
+    "needIncomeLink": "Renseignez votre salaire net mensuel",
+    "needIncomePost": " pour calculer ce ratio."
   }
 }

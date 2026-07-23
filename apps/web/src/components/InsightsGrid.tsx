@@ -1,10 +1,15 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
+import type { AssetClass } from '@badlen/shared';
 import { api } from '../lib/api';
 import { usePersistentState } from '../lib/usePersistentState';
 import { Card } from './ui';
+import { formatEur } from '../lib/format';
+import { ASSET_CLASS_COLOR, ASSET_CLASS_LABEL } from '../lib/assetClasses';
+import { deriveProfile, riskBand, STATUS_COLOR, type ProfileData } from '../lib/profile';
 
 type Tone = 'positive' | 'negative' | 'neutral' | 'brand';
 
@@ -31,6 +36,13 @@ const TONE_VALUE: Record<Tone, string> = {
   brand: 'text-brand',
 };
 
+// One renderable tile: an id for the hide/show toggle, a title and a body.
+interface Item {
+  id: string;
+  title: string;
+  body: ReactNode;
+}
+
 function EyeIcon({ open }: { open: boolean }) {
   return (
     <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -41,21 +53,159 @@ function EyeIcon({ open }: { open: boolean }) {
   );
 }
 
-// Headline figures computed from the user's data. An optional title is rendered
-// on the same row as the "personalize" toggle so the heading hugs the cards. The
-// user can hide individual cards (persisted locally) via that toggle.
+function Bar({ pct, color, title }: { pct: number; color: string; title?: string }) {
+  return (
+    <div className="h-2 overflow-hidden rounded-full bg-surface-2" title={title}>
+      <div className="h-full rounded-full" style={{ width: `${Math.min(100, pct)}%`, background: color }} />
+    </div>
+  );
+}
+
+// Builds the investor-profile tiles (risk, emergency fund, debt) so they live in
+// the same personalizable grid as the headline figures.
+function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean } {
+  const { t } = useTranslation('profile');
+  const { data } = useQuery({ queryKey: ['profile'], queryFn: () => api.get<ProfileData>('/profile') });
+  if (!data) return { items: [], complete: true, loaded: false };
+
+  const sit = data.situation ?? {};
+  const band = riskBand(data.risk.score);
+  const d = deriveProfile(data, sit);
+  const items: Item[] = [];
+
+  // Risk profile
+  items.push({
+    id: 'profile:risk',
+    title: t('risk.title'),
+    body: (
+      <>
+        <p className="font-display text-xl tracking-tight" style={{ color: band.color }}>
+          {t(`risk.${band.key}`)} · {Math.round(data.risk.score)}/100
+        </p>
+        <Bar pct={data.risk.score} color={band.color} />
+        <div className="flex flex-wrap gap-x-3 gap-y-1">
+          {data.risk.byClass
+            .filter((c) => c.pct >= 0.5)
+            .map((c) => (
+              <span key={c.assetClass} className="flex items-center gap-1.5 text-xs text-ink-soft">
+                <span
+                  className="inline-block h-2 w-2 rounded-full"
+                  style={{ background: ASSET_CLASS_COLOR[c.assetClass as AssetClass] ?? 'var(--c-other)' }}
+                />
+                {ASSET_CLASS_LABEL[c.assetClass as AssetClass] ?? c.assetClass} {c.pct.toFixed(0)} %
+              </span>
+            ))}
+        </div>
+      </>
+    ),
+  });
+
+  // Emergency fund
+  const barTitle = `${t('matelas.cash', { amount: formatEur(data.cash) })} · ${t('matelas.need', { amount: formatEur(d.monthlyNeed) })}`;
+  const reasons = [t(`situation.pro.${sit.pro ?? 'autre'}`)];
+  if (sit.owner) reasons.push(t('matelas.whyOwner'));
+  if ((sit.dependents ?? 0) > 0) reasons.push(t('matelas.whyDependents', { count: sit.dependents }));
+  if (d.age !== null && d.age >= 55) reasons.push(t('matelas.whyAge'));
+  const targetWhy = t('matelas.whyIntro') + reasons.join(', ');
+  items.push({
+    id: 'profile:matelas',
+    title: t('matelas.title'),
+    body:
+      d.covered === null ? (
+        <Link to="/reglages" className="text-sm text-brand hover:underline">
+          {t('matelas.coveredUnknown')}
+        </Link>
+      ) : (
+        <>
+          <p className="font-display text-xl tracking-tight">{t('matelas.covered', { months: d.covered.toFixed(1) })}</p>
+          <Bar pct={(d.covered / d.targetMonths) * 100} color={STATUS_COLOR[d.matelasStatus!]} title={barTitle} />
+          <p className="text-xs text-ink-faint">
+            <span className="font-medium" style={{ color: STATUS_COLOR[d.matelasStatus!] }}>
+              {t(`matelas.${d.matelasStatus}`)}
+            </span>
+            {' · '}
+            <span className="cursor-help underline decoration-dotted underline-offset-2" title={targetWhy}>
+              {t('matelas.targetShort', { months: d.targetMonths })}
+            </span>
+            {d.covered >= d.targetMonths * 1.5 && ` · ${t('matelas.multiple', { x: (d.covered / d.targetMonths).toFixed(1) })}`}
+          </p>
+        </>
+      ),
+  });
+
+  // Debt ratio (only when a loan payment exists)
+  if (data.loanMonthly > 0) {
+    items.push({
+      id: 'profile:debt',
+      title: t('debt.title'),
+      body:
+        d.debtRatio === null ? (
+          <p className="text-sm text-ink-soft">
+            <Link to="/reglages" className="text-brand hover:underline">
+              {t('debt.needIncomeLink')}
+            </Link>
+            {t('debt.needIncomePost')}
+          </p>
+        ) : (
+          <>
+            <p className="font-display text-xl tracking-tight tnum">{t('debt.ratio', { ratio: d.debtRatio.toFixed(1) })}</p>
+            <Bar pct={(d.debtRatio / 35) * 100} color={d.debtRatio <= 35 ? 'var(--positive)' : 'var(--negative)'} />
+            <p className="text-xs text-ink-faint">
+              <span className="font-medium" style={{ color: d.debtRatio <= 35 ? 'var(--positive)' : 'var(--negative)' }}>
+                {d.debtRatio <= 35 ? t('debt.ok') : t('debt.high')}
+              </span>
+              {' · '}
+              {t('debt.ref')}
+            </p>
+          </>
+        ),
+    });
+  }
+
+  return { items, complete: d.complete, loaded: true };
+}
+
+// Headline figures + investor-profile tiles in one personalizable grid. An
+// optional title sits on the same row as the "personalize" toggle so it hugs the
+// cards. Each tile can be hidden (persisted locally) via that toggle.
 export function InsightsGrid({ title }: { title?: string }) {
   const { t } = useTranslation('analytics');
+  const { t: tp } = useTranslation('profile');
   const [hidden, setHidden] = usePersistentState<string[]>('badlen:insights:hidden', []);
   const [manage, setManage] = useState(false);
   const { data, isLoading } = useQuery({
     queryKey: ['insights'],
     queryFn: () => api.get<InsightsData>('/insights'),
   });
+  const profile = useProfileItems();
 
   if (isLoading || !data) return <p className="text-sm text-ink-faint">{t('loading')}</p>;
 
-  if (data.cards.length === 0) {
+  // Insight figures mapped onto the shared tile shape.
+  const figureItems: Item[] = data.cards.map((c) => ({
+    id: c.id,
+    title: c.title,
+    body:
+      c.items && c.items.length > 0 ? (
+        <ul className="mt-1 flex flex-col gap-2">
+          {c.items.map((it, i) => (
+            <li key={i} className="flex items-center gap-2.5 text-sm">
+              <span className="w-5 shrink-0 text-center text-base leading-none">{MEDALS[i] ?? `${i + 1}`}</span>
+              <span className="tnum shrink-0 font-medium text-ink">{it.value}</span>
+              <span className="truncate text-ink-soft">{it.label}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <>
+          <p className={clsx('font-display text-3xl tracking-tight tnum', TONE_VALUE[c.tone])}>{c.value}</p>
+          <p className="text-sm text-ink-soft">{c.detail}</p>
+        </>
+      ),
+  }));
+
+  const allItems = [...profile.items, ...figureItems];
+  if (allItems.length === 0) {
     return (
       <Card className="animate-rise">
         <p className="py-6 text-sm text-ink-faint">{t('realisations.empty')}</p>
@@ -64,10 +214,10 @@ export function InsightsGrid({ title }: { title?: string }) {
   }
 
   const hiddenSet = new Set(hidden);
-  const toggle = (id: string) =>
-    setHidden((h) => (h.includes(id) ? h.filter((x) => x !== id) : [...h, id]));
-  const shown = manage ? data.cards : data.cards.filter((c) => !hiddenSet.has(c.id));
-  const hiddenCount = data.cards.filter((c) => hiddenSet.has(c.id)).length;
+  const toggle = (id: string) => setHidden((h) => (h.includes(id) ? h.filter((x) => x !== id) : [...h, id]));
+  const shown = manage ? allItems : allItems.filter((c) => !hiddenSet.has(c.id));
+  const hiddenCount = allItems.filter((c) => hiddenSet.has(c.id)).length;
+  const showHint = profile.loaded && !profile.complete;
 
   return (
     <div className="flex flex-col gap-3">
@@ -85,6 +235,15 @@ export function InsightsGrid({ title }: { title?: string }) {
               : t('realisations.customize')}
         </button>
       </div>
+      {showHint && (
+        <p className="text-sm text-ink-soft">
+          {tp('summary.hintPre')}
+          <Link to="/reglages" className="font-medium text-brand hover:underline">
+            {tp('summary.hintLink')}
+          </Link>
+          {tp('summary.hintPost')}
+        </p>
+      )}
       {shown.length === 0 ? (
         <Card className="animate-rise">
           <p className="py-6 text-sm text-ink-faint">{t('realisations.allHidden')}</p>
@@ -94,10 +253,7 @@ export function InsightsGrid({ title }: { title?: string }) {
           {shown.map((c) => {
             const isHidden = hiddenSet.has(c.id);
             return (
-              <Card
-                key={c.id}
-                className={clsx('animate-rise relative flex flex-col gap-2', isHidden && 'opacity-45')}
-              >
+              <Card key={c.id} className={clsx('animate-rise relative flex flex-col gap-2', isHidden && 'opacity-45')}>
                 {manage && (
                   <button
                     onClick={() => toggle(c.id)}
@@ -108,34 +264,8 @@ export function InsightsGrid({ title }: { title?: string }) {
                     <EyeIcon open={!isHidden} />
                   </button>
                 )}
-                <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">
-                  {c.title}
-                </p>
-                {c.items && c.items.length > 0 ? (
-                  <ul className="mt-1 flex flex-col gap-2">
-                    {c.items.map((it, i) => (
-                      <li key={i} className="flex items-center gap-2.5 text-sm">
-                        <span className="w-5 shrink-0 text-center text-base leading-none">
-                          {MEDALS[i] ?? `${i + 1}`}
-                        </span>
-                        <span className="tnum shrink-0 font-medium text-ink">{it.value}</span>
-                        <span className="truncate text-ink-soft">{it.label}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <>
-                    <p
-                      className={clsx(
-                        'font-display text-3xl tracking-tight tnum',
-                        TONE_VALUE[c.tone],
-                      )}
-                    >
-                      {c.value}
-                    </p>
-                    <p className="text-sm text-ink-soft">{c.detail}</p>
-                  </>
-                )}
+                <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">{c.title}</p>
+                {c.body}
               </Card>
             );
           })}

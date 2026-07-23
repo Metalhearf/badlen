@@ -46,7 +46,14 @@
     "ok": "Fair",
     "good": "Comfortable",
     "cash": "Cash: {{amount}}",
-    "need": "Monthly expenses: {{amount}}"
+    "need": "Monthly expenses: {{amount}}",
+    "targetShort": "target {{months}} mo.",
+    "reached": "target reached",
+    "multiple": "{{x}}× the target",
+    "whyIntro": "Target based on your situation: ",
+    "whyOwner": "homeowner",
+    "whyDependents": "{{count}} dependents",
+    "whyAge": "55 and over"
   },
   "debt": {
     "title": "Debt-to-income ratio",
@@ -55,6 +62,8 @@
     "ref": "Lenders' guideline (HCSF): 35 %.",
     "ok": "Below the threshold",
     "high": "Above the threshold",
-    "needIncome": "Enter your net monthly salary to compute this ratio."
+    "needIncome": "Enter your net monthly salary to compute this ratio.",
+    "needIncomeLink": "Enter your net monthly salary",
+    "needIncomePost": " to compute this ratio."
   }
 }

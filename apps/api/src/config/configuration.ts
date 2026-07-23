@@ -40,6 +40,8 @@ const envSchema = z.object({
   OPENFIGI_API_KEY: z.string().optional(),
   // Seed a read-only demonstration account with sample data on boot (public demos).
   DEMO_SEED_ENABLED: envBool(false),
+  // Dev only: wipe and re-seed the demo account on boot so seed changes take effect.
+  DEMO_RESEED: envBool(false),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;

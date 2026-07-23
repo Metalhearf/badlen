@@ -40,7 +40,11 @@ export class DemoSeedService implements OnApplicationBootstrap {
   async onApplicationBootstrap(): Promise<void> {
     if (!this.config.get('DEMO_SEED_ENABLED', { infer: true })) return;
     const existing = await this.prisma.user.findFirst({ where: { isDemo: true } });
-    if (existing) return;
+    if (existing) {
+      if (!this.config.get('DEMO_RESEED', { infer: true })) return;
+      await this.reset(existing.id);
+      this.logger.log('Demo account wiped for reseed');
+    }
     try {
       await this.seed();
       this.logger.log('Demo account seeded (login: demo / demo)');
@@ -49,20 +53,61 @@ export class DemoSeedService implements OnApplicationBootstrap {
     }
   }
 
+  /** Deletes the demo user and all its data in FK-safe order (Holding->Asset is
+   * Restrict, so children go before their assets). Dev-only, gated by DEMO_RESEED. */
+  private async reset(userId: string): Promise<void> {
+    const p = this.prisma;
+    const inUser = { account: { userId } };
+    await p.netWorthSnapshot.deleteMany({ where: { userId } });
+    await p.trade.deleteMany({ where: { userId } });
+    await p.transaction.deleteMany({ where: inUser });
+    await p.manualBalance.deleteMany({ where: inUser });
+    await p.holding.deleteMany({ where: inUser });
+    await p.priceHistory.deleteMany({ where: { asset: { userId } } });
+    await p.categoryRule.deleteMany({ where: { userId } });
+    await p.account.deleteMany({ where: { userId } });
+    await p.asset.deleteMany({ where: { userId } });
+    await p.category.deleteMany({ where: { userId } });
+    await p.user.delete({ where: { id: userId } });
+  }
+
   private async seed(): Promise<void> {
     const now = new Date();
     const monthDate = (age: number) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - age, 1));
+
+    // --- calendar helper: turn months-ago into a fractional calendar year ---
+    const nowMonths = now.getUTCFullYear() * 12 + now.getUTCMonth();
+    const yearFrac = (age: number) => (nowMonths - age) / 12;
 
     // --- price and value models, anchored so age 0 equals today's holdings ---
     const progress = (age: number) => (MONTHS - 1 - age) / (MONTHS - 1); // 0 oldest .. 1 today
     const lerp = (a: number, b: number, p: number) => a + (b - a) * p;
     const clamp01 = (p: number) => Math.max(0, Math.min(1, p));
-    const gauss = (age: number, mu: number, sig2: number) => Math.exp(-((age - mu) ** 2) / sig2);
-    const priceETF = (age: number) => lerp(40, 95, progress(age));
-    const priceFund = (age: number) => lerp(110, 152, progress(age));
-    const priceStock = (age: number) => lerp(90, 175, progress(age));
-    const priceBTC = (age: number) => lerp(6000, 58000, progress(age)) * (1 + 1.1 * gauss(age, 56, 120));
-    const priceETH = (age: number) => lerp(300, 2900, progress(age)) * (1 + 1.3 * gauss(age, 58, 130));
+
+    // Deterministic factor built from calendar "events": each [center, amp, width]
+    // adds a Gaussian bump (amp < 0 = drawdown) onto 1. Recent years land near 1, so
+    // today's values stay anchored while the past gains realistic ups and downs.
+    const bump = (y: number, c: number, w: number) => Math.exp(-((y - c) ** 2) / w);
+    const factor = (age: number, events: [number, number, number][], floor: number) =>
+      Math.max(floor, 1 + events.reduce((s, [c, a, w]) => s + a * bump(yearFrac(age), c, w), 0));
+    // Broad equities: 2011 wobble, 2015 dip, 2018 correction, 2020 COVID crash, 2022 bear.
+    const MARKET: [number, number, number][] = [
+      [2011.7, -0.15, 0.15], [2015.8, -0.1, 0.12], [2018.95, -0.13, 0.1],
+      [2020.22, -0.32, 0.05], [2022.55, -0.22, 0.3],
+    ];
+    const mkt = (age: number) => factor(age, MARKET, 0.45) * (1 + 0.015 * Math.sin(age * 1.7));
+    // Crypto cycles: 2017 mania then 2018 crash, 2021 double top then 2022 winter, 2024 rebound.
+    const CRYPTO: [number, number, number][] = [
+      [2017.95, 1.9, 0.05], [2018.95, -0.6, 0.25], [2021.35, 1.3, 0.05],
+      [2021.9, 1.9, 0.04], [2022.9, -0.5, 0.5], [2024.2, 0.7, 0.1],
+    ];
+    const cyc = (age: number) => factor(age, CRYPTO, 0.2);
+
+    const priceETF = (age: number) => lerp(40, 95, progress(age)) * mkt(age);
+    const priceFund = (age: number) => lerp(110, 152, progress(age)) * (0.4 + 0.6 * mkt(age)); // prudent: dampened
+    const priceStock = (age: number) => lerp(90, 175, progress(age)) * mkt(age);
+    const priceBTC = (age: number) => lerp(2500, 58000, progress(age)) * cyc(age);
+    const priceETH = (age: number) => lerp(120, 2900, progress(age)) * cyc(age);
 
     // Mortgage amortization schedule (balance after each paid month).
     const r = LOAN_RATE / 100 / 12;
@@ -227,10 +272,22 @@ export class DemoSeedService implements OnApplicationBootstrap {
     // --- monthly net-worth snapshots (the evolution/performance history) ---
     // Real estate is carried as EQUITY (value minus the mortgage) so the stacked
     // evolution and the net line stay coherent.
-    const vCourant = (age: number) => Math.max(500, lerp(1500, 4200, progress(age)) + 200 * Math.sin(age));
-    const vLivret = (age: number) => lerp(3000, 34950, progress(age));
-    const vInvest = (age: number) => (age > PEA_AGE ? 0 : lerp(0, 66584, clamp01((PEA_AGE - age) / PEA_AGE)));
-    const vCrypto = (age: number) => (age > CRYPTO_AGE ? 0 : lerp(0, 16240, clamp01((CRYPTO_AGE - age) / CRYPTO_AGE)) * (1 + 1.1 * gauss(age, 56, 120)));
+    // Checking wobbles month to month around a rising baseline.
+    const vCourant = (age: number) =>
+      Math.max(400, lerp(1500, 4200, progress(age)) + 700 * Math.sin(age * 0.9) + 400 * Math.sin(age * 2.3));
+    // Savings mostly climb but dip on the odd withdrawal (car in 2019, works in 2023).
+    const vLivret = (age: number) =>
+      Math.max(
+        1500,
+        lerp(3000, 34950, progress(age)) -
+          4000 * bump(yearFrac(age), 2019.5, 0.05) -
+          3000 * bump(yearFrac(age), 2023.2, 0.05),
+      );
+    // Invested capital ramps in (convex) and rides the market with real drawdowns.
+    const vInvestBase = (age: number) => (age > PEA_AGE ? 0 : 66584 * Math.pow(clamp01((PEA_AGE - age) / PEA_AGE), 1.25));
+    const vInvest = (age: number) => vInvestBase(age) * mkt(age);
+    const vCrypto = (age: number) =>
+      age > CRYPTO_AGE ? 0 : lerp(0, 16240, clamp01((CRYPTO_AGE - age) / CRYPTO_AGE)) * cyc(age);
     const vCrowd = (age: number) => (age > CROWD_AGE ? 0 : lerp(0, 5300, clamp01((CROWD_AGE - age) / CROWD_AGE)));
     const vScpi = (age: number) => (age > SCPI_AGE ? 0 : lerp(0, 28000, clamp01((SCPI_AGE - age) / SCPI_AGE)));
     const vHomeEquity = (age: number) => (age > HOUSE_AGE ? 0 : houseValue(age) - loanRemaining(age));
