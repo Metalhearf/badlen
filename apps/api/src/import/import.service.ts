@@ -63,6 +63,28 @@ export class ImportService {
     };
   }
 
+  /** Classify each uploaded file (institution, account type, nature, period) to route it. */
+  async triage(
+    userId: string,
+    files: { name: string; content?: string; fileBase64?: string; mediaType?: string }[],
+  ) {
+    const apiKey = await this.credentials.get(userId, 'claude');
+    if (!apiKey) {
+      throw new NotFoundException('Aucune clé Claude configurée (voir Réglages)');
+    }
+    const results = await Promise.all(
+      files.map(async (f) => {
+        const triage = await this.ai.classify(apiKey, {
+          text: f.content,
+          fileBase64: f.fileBase64,
+          mediaType: f.mediaType,
+        });
+        return { name: f.name, ...triage };
+      }),
+    );
+    return { files: results };
+  }
+
   async commit(userId: string, accountId: string, items: StagedItemDto[]) {
     await this.ownedAccount(userId, accountId);
 

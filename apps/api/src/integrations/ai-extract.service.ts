@@ -1,7 +1,18 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
-import { TRANSACTION_TYPES, type CanonicalTransaction } from '@badlen/shared';
+import { ACCOUNT_TYPES, TRANSACTION_TYPES, type CanonicalTransaction } from '@badlen/shared';
+
+// Nature of an uploaded document, used by triage to route it.
+export const DOC_KINDS = ['releve', 'positions', 'trades', 'fiscal', 'autre'] as const;
+
+export interface Triage {
+  institution: string | null;
+  accountType: string | null;
+  docKind: string | null;
+  periodStart: string | null;
+  periodEnd: string | null;
+}
 
 // JSON schema for the structured output. Kept to the subset supported by
 // output_config.format (no minLength/pattern); validated with zod afterwards.
@@ -149,4 +160,81 @@ export class AiExtractService {
       category: t.category,
     }));
   }
+
+  /** Classify a document (institution, account type, nature, period) to route it. */
+  async classify(apiKey: string, input: ExtractInput): Promise<Triage> {
+    const client = new Anthropic({ apiKey });
+    let response: Anthropic.Message;
+    try {
+      response = await client.messages.create({
+        model: 'claude-opus-4-8',
+        max_tokens: 1000,
+        output_config: { format: { type: 'json_schema', schema: TRIAGE_SCHEMA } },
+        system: TRIAGE_SYSTEM,
+        messages: [{ role: 'user', content: buildUserContent(input) }],
+      });
+    } catch (err) {
+      if (err instanceof Anthropic.AuthenticationError) {
+        throw new BadRequestException('Clé Claude invalide. Vérifiez-la dans Réglages.');
+      }
+      if (err instanceof Anthropic.APIError) {
+        throw new BadRequestException(`Erreur API Claude: ${err.message}`);
+      }
+      throw err;
+    }
+    const text = response.content.find((b) => b.type === 'text');
+    if (!text || text.type !== 'text') return EMPTY_TRIAGE;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text.text);
+    } catch {
+      return EMPTY_TRIAGE;
+    }
+    const r = triageSchema.safeParse(parsed);
+    if (!r.success) return EMPTY_TRIAGE;
+    return {
+      institution: r.data.institution ?? null,
+      accountType: r.data.accountType ?? null,
+      docKind: r.data.docKind ?? null,
+      periodStart: r.data.periodStart ?? null,
+      periodEnd: r.data.periodEnd ?? null,
+    };
+  }
 }
+
+const EMPTY_TRIAGE: Triage = {
+  institution: null,
+  accountType: null,
+  docKind: null,
+  periodStart: null,
+  periodEnd: null,
+};
+
+const TRIAGE_SYSTEM = `Tu classes un document financier (relevé, positions, ordres, doc fiscal).
+Renvoie, quand c'est identifiable et sans rien inventer:
+- institution: nom de la banque/courtier/assureur/plateforme
+- accountType: le type de compte
+- docKind: la nature du document
+- periodStart / periodEnd: la période couverte au format ISO YYYY-MM-DD
+Omets (null) tout champ incertain.`;
+
+const TRIAGE_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    institution: { type: 'string', description: 'Établissement' },
+    accountType: { type: 'string', enum: [...ACCOUNT_TYPES] },
+    docKind: { type: 'string', enum: [...DOC_KINDS] },
+    periodStart: { type: 'string', description: 'Début de période ISO' },
+    periodEnd: { type: 'string', description: 'Fin de période ISO' },
+  },
+  required: [],
+} as const;
+
+const triageSchema = z.object({
+  institution: z.string().optional(),
+  accountType: z.enum(ACCOUNT_TYPES).optional(),
+  docKind: z.enum(DOC_KINDS).optional(),
+  periodStart: z.string().optional(),
+  periodEnd: z.string().optional(),
+});

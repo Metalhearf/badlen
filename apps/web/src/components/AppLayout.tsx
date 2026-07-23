@@ -20,6 +20,7 @@ import {
   IconHome,
   IconLineChart,
   IconInfo,
+  IconUpload,
   IconSettings,
   IconChevronLeft,
   IconCaretUp,
@@ -64,6 +65,7 @@ const SECTIONS: NavSection[] = [
   {
     titleKey: 'nav.section.daily',
     items: [
+      { to: '/import', labelKey: 'nav.importer', icon: IconUpload },
       { to: '/transactions', labelKey: 'nav.transactions', icon: IconList },
       { to: '/categories', labelKey: 'nav.categories', icon: IconPie },
       { to: '/budget', labelKey: 'nav.budget', icon: IconBudget },

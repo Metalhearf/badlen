@@ -53,6 +53,22 @@ export class AiPreviewDto {
   mediaType?: string;
 }
 
+class TriageFileDto {
+  @IsString() name!: string;
+  @IsOptional() @IsString() @MaxLength(2_000_000) content?: string;
+  @IsOptional() @IsString() @MaxLength(20_000_000) fileBase64?: string;
+  @IsOptional()
+  @IsIn(['application/pdf', 'image/png', 'image/jpeg', 'image/webp', 'image/gif'])
+  mediaType?: string;
+}
+
+export class TriageDto {
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => TriageFileDto)
+  files!: TriageFileDto[];
+}
+
 export class CommitImportDto {
   @IsString()
   accountId!: string;

@@ -38,5 +38,35 @@
     }
   ],
   "privacy": "Vos fichiers sont traités pour l'extraction puis ne sont pas conservés.",
-  "close": "Fermer"
+  "close": "Fermer",
+  "page": {
+    "title": "Importer des documents",
+    "subtitle": "Déposez vos relevés (CSV, PDF, images). L'IA les trie et les prépare pour l'import.",
+    "drop": "Glissez vos fichiers ici, ou cliquez pour parcourir",
+    "dropHint": "CSV, texte, PDF ou images. Plusieurs fichiers acceptés.",
+    "addMore": "Ajouter des fichiers",
+    "clear": "Tout effacer",
+    "analyze": "Analyser {{count}} fichier(s)",
+    "analyzing": "Analyse en cours…",
+    "needKey": "Configurez votre clé Claude dans Réglages > Accès & clés pour l'analyse IA.",
+    "detected": "Détecté",
+    "unknown": "Non identifié",
+    "period": "Période",
+    "target": "Compte cible",
+    "chooseAccount": "Choisir un compte…",
+    "extract": "Extraire les opérations",
+    "extracting": "Extraction…",
+    "found": "{{total}} opération(s), dont {{duplicates}} doublon(s) déjà en base",
+    "import": "Importer {{count}} nouvelle(s)",
+    "importing": "Import…",
+    "imported": "{{imported}} importée(s), {{skipped}} ignorée(s)",
+    "remove": "Retirer"
+  },
+  "docKind": {
+    "releve": "Relevé",
+    "positions": "Positions",
+    "trades": "Ordres",
+    "fiscal": "Fiscal",
+    "autre": "Autre"
+  }
 }

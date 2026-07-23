@@ -1,7 +1,7 @@
 import { Body, Controller, Post } from '@nestjs/common';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { ImportService } from './import.service';
-import { PreviewImportDto, CommitImportDto, AiPreviewDto } from './dto';
+import { PreviewImportDto, CommitImportDto, AiPreviewDto, TriageDto } from './dto';
 
 @Controller('import')
 export class ImportController {
@@ -19,6 +19,11 @@ export class ImportController {
       fileBase64: dto.fileBase64,
       mediaType: dto.mediaType,
     });
+  }
+
+  @Post('triage')
+  triage(@CurrentUser() user: AuthUser, @Body() dto: TriageDto) {
+    return this.service.triage(user.id, dto.files);
   }
 
   @Post('commit')

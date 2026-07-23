@@ -38,5 +38,35 @@
     }
   ],
   "privacy": "Your files are processed for extraction, then not kept.",
-  "close": "Close"
+  "close": "Close",
+  "page": {
+    "title": "Import documents",
+    "subtitle": "Drop your statements (CSV, PDF, images). The AI sorts them and prepares them for import.",
+    "drop": "Drag your files here, or click to browse",
+    "dropHint": "CSV, text, PDF or images. Multiple files accepted.",
+    "addMore": "Add files",
+    "clear": "Clear all",
+    "analyze": "Analyze {{count}} file(s)",
+    "analyzing": "Analyzing…",
+    "needKey": "Set your Claude key in Settings > Access & keys for AI analysis.",
+    "detected": "Detected",
+    "unknown": "Unidentified",
+    "period": "Period",
+    "target": "Target account",
+    "chooseAccount": "Choose an account…",
+    "extract": "Extract operations",
+    "extracting": "Extracting…",
+    "found": "{{total}} operation(s), incl. {{duplicates}} duplicate(s) already stored",
+    "import": "Import {{count}} new",
+    "importing": "Importing…",
+    "imported": "{{imported}} imported, {{skipped}} skipped",
+    "remove": "Remove"
+  },
+  "docKind": {
+    "releve": "Statement",
+    "positions": "Positions",
+    "trades": "Orders",
+    "fiscal": "Tax",
+    "autre": "Other"
+  }
 }
