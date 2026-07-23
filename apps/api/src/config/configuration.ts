@@ -1,6 +1,22 @@
 import { z } from 'zod';
 
 /**
+ * Parse a boolean from an env string. IMPORTANT: `z.coerce.boolean()` is wrong for
+ * env vars because it uses `Boolean(value)`, so the string "false" (non-empty) is
+ * truthy -> true. Here only "1/true/yes/on" (case-insensitive) is true; anything
+ * else, including "false" and "0", is false. Absent falls back to `def`.
+ */
+const envBool = (def: boolean) =>
+  z
+    .union([z.boolean(), z.string()])
+    .optional()
+    .transform((v) => {
+      if (v === undefined) return def;
+      if (typeof v === 'boolean') return v;
+      return ['1', 'true', 'yes', 'on'].includes(v.trim().toLowerCase());
+    });
+
+/**
  * Environment schema. Validated at boot so the app fails fast on misconfiguration.
  * SECRET_ENCRYPTION_KEY must be 32 bytes, base64-encoded (AES-256-GCM key).
  */
@@ -15,15 +31,15 @@ const envSchema = z.object({
     .string()
     .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes base64-encoded'),
   WEB_ORIGIN: z.string().default('http://localhost:5173'),
-  COOKIE_SECURE: z.coerce.boolean().default(false),
+  COOKIE_SECURE: envBool(false),
   // Self-host toggle: set to false to close public sign-ups once your account exists.
-  REGISTRATION_ENABLED: z.coerce.boolean().default(true),
+  REGISTRATION_ENABLED: envBool(true),
   // Optional free CoinGecko Demo key; raises rate limits for price lookups.
   COINGECKO_DEMO_KEY: z.string().optional(),
   // Optional free OpenFIGI key; raises ISIN->ticker mapping rate limits.
   OPENFIGI_API_KEY: z.string().optional(),
   // Seed a read-only demonstration account with sample data on boot (public demos).
-  DEMO_SEED_ENABLED: z.coerce.boolean().default(false),
+  DEMO_SEED_ENABLED: envBool(false),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;
