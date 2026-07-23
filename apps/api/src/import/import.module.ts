@@ -8,5 +8,6 @@ import { ImportController } from './import.controller';
   imports: [CredentialsModule, IntegrationsModule],
   controllers: [ImportController],
   providers: [ImportService],
+  exports: [ImportService],
 })
 export class ImportModule {}

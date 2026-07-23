@@ -29,3 +29,12 @@ export class CreateApiKeyDto {
   @IsISO8601()
   expiresAt?: string;
 }
+
+/** Body for POST /v1/import: canonical transactions validated deeply in the service. */
+export class V1ImportDto {
+  @IsString()
+  accountId!: string;
+
+  @IsArray()
+  transactions!: unknown[];
+}

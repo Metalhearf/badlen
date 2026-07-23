@@ -1,5 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { dedupKey, type CanonicalTransaction } from '@badlen/shared';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { canonicalTransactionSchema, dedupKey, type CanonicalTransaction } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { CredentialsService } from '../credentials/credentials.service';
 import { AiExtractService } from '../integrations/ai-extract.service';
@@ -109,6 +109,21 @@ export class ImportService {
 
     const imported = after - before;
     return { received: items.length, imported, skipped: items.length - imported };
+  }
+
+  /**
+   * Import already-extracted canonical transactions (e.g. from the MCP tool, where
+   * Claude does the reading). Validates the payload, dedups and commits in one call.
+   */
+  async importCanonical(userId: string, accountId: string, transactions: unknown) {
+    await this.ownedAccount(userId, accountId);
+    const parsed = canonicalTransactionSchema.array().safeParse(transactions);
+    if (!parsed.success) {
+      throw new BadRequestException('Transactions au mauvais format (schéma canonique attendu)');
+    }
+    const items = await this.buildItems(accountId, parsed.data);
+    const res = await this.commit(userId, accountId, items as StagedItemDto[]);
+    return { ...res, duplicates: items.filter((i) => i.isDuplicate).length };
   }
 
   /** Attach dedup hashes and flag duplicates (intra-batch and against the DB). */

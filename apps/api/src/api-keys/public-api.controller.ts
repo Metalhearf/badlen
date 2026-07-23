@@ -1,13 +1,17 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
 import { CurrentUser, Public, type AuthUser } from '../auth/decorators';
 import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
+import { AccountsService } from '../accounts/accounts.service';
 import { InsightsService } from '../insights/insights.service';
 import { TransactionsService } from '../transactions/transactions.service';
 import { PositionsService } from '../positions/positions.service';
 import { AnalyticsService } from '../analytics/analytics.service';
+import { ImportService } from '../import/import.service';
+import { CreateAccountDto } from '../accounts/dto';
 import { ApiKeyGuard } from './api-key.guard';
 import { Scopes } from './scopes.decorator';
+import { V1ImportDto } from './dto';
 
 /**
  * Programmatic read-only surface, authenticated by a scoped API key.
@@ -33,7 +37,23 @@ export class PublicApiController {
     private readonly positions: PositionsService,
     private readonly analytics: AnalyticsService,
     private readonly prisma: PrismaService,
+    private readonly accountsService: AccountsService,
+    private readonly imports: ImportService,
   ) {}
+
+  // --- Write surface (used by the MCP import tools) ---
+
+  @Post('accounts')
+  @Scopes('accounts:write')
+  createAccount(@CurrentUser() user: AuthUser, @Body() dto: CreateAccountDto) {
+    return this.accountsService.create(user.id, dto);
+  }
+
+  @Post('import')
+  @Scopes('transactions:write')
+  importTransactions(@CurrentUser() user: AuthUser, @Body() dto: V1ImportDto) {
+    return this.imports.importCanonical(user.id, dto.accountId, dto.transactions);
+  }
 
   @Get('net-worth')
   @Scopes('dashboard:read')

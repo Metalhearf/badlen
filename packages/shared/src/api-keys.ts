@@ -13,6 +13,8 @@ export const API_KEY_SCOPES = [
   'prices:read',
   'positions:read',
   'analytics:read',
+  'transactions:write',
+  'accounts:write',
 ] as const;
 export type ApiKeyScope = (typeof API_KEY_SCOPES)[number];
 
@@ -45,6 +47,14 @@ export const API_KEY_SCOPE_LABELS: Record<ApiKeyScope, { label: string; help: st
   'analytics:read': {
     label: 'Évolution et performance',
     help: 'Lecture des séries de valeur, dérive, drawdown, jalons et métriques (TRI, TWR, volatilité, Sharpe).',
+  },
+  'transactions:write': {
+    label: 'Import de transactions',
+    help: "Écriture: importer des transactions (dédupliquées) dans un compte. Utilisé par l'import MCP.",
+  },
+  'accounts:write': {
+    label: 'Création de comptes',
+    help: "Écriture: créer des comptes. Utilisé par l'import MCP.",
   },
 };
 
