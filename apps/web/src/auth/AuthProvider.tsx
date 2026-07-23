@@ -5,6 +5,8 @@ interface User {
   id: string;
   email: string;
   username: string;
+  firstName: string | null;
+  lastName: string | null;
   role: string;
   isDemo: boolean;
 }

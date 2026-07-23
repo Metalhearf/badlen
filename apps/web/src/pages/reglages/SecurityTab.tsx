@@ -62,8 +62,9 @@ function parseAgent(ua: string | null, t: TFunction): AgentInfo {
           : /Linux/.test(ua)
             ? 'Linux'
             : '';
+  // No Android robot: it reads as "bot" in a device list. The device emoji covers it.
   const osEmoji =
-    os === 'Windows' ? '🪟' : os === 'macOS' || os === 'iOS' ? '🍎' : os === 'Android' ? '🤖' : os === 'Linux' ? '🐧' : '💻';
+    os === 'Windows' ? '🪟' : os === 'macOS' || os === 'iOS' ? '🍎' : os === 'Linux' ? '🐧' : '';
   const deviceEmoji = /Mobile|Android|iPhone|iPad/.test(ua) ? '📱' : '💻';
   return { browser, os, osEmoji, deviceEmoji };
 }
@@ -130,7 +131,8 @@ export function SecurityTab() {
                             {info.os && (
                               <span className="text-ink-soft">
                                 {' · '}
-                                {info.os} {info.osEmoji}
+                                {info.os}
+                                {info.osEmoji && ` ${info.osEmoji}`}
                               </span>
                             )}
                           </span>

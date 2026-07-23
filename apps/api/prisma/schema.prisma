@@ -17,6 +17,8 @@ model User {
   username     String   @unique
   passwordHash String
   role         String   @default("user")
+  firstName    String?
+  lastName     String?
   // Read-only demonstration account: seeded with frozen sample data, blocked from
   // any mutation by ReadOnlyGuard. Used for public demos.
   isDemo       Boolean  @default(false)

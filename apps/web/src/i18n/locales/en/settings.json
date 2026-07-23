@@ -127,5 +127,23 @@
   "sessions": {
     "showAll": "Show all {{count}} sessions",
     "showLess": "Show less"
+  },
+  "profile": {
+    "firstName": "First name",
+    "lastName": "Last name"
+  },
+  "danger": {
+    "title": "Danger zone",
+    "description": "Deleting your account permanently erases all your data (accounts, positions, transactions, history). This cannot be undone.",
+    "demoBlocked": "The demo account cannot be deleted.",
+    "delete": "Delete my account",
+    "confirmTitle": "Permanently delete account",
+    "confirmBody": "Download a backup first if you want, then confirm with your password.",
+    "backup": "Download my data (backup)",
+    "backedUp": "Backup downloaded ✓",
+    "passwordLabel": "Password",
+    "confirmLabel": "Type \"{{username}}\" to confirm",
+    "cancel": "Cancel",
+    "confirmDelete": "Delete permanently"
   }
 }

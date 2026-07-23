@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -24,6 +25,8 @@ export interface PublicUser {
   id: string;
   email: string;
   username: string;
+  firstName: string | null;
+  lastName: string | null;
   role: string;
   isDemo: boolean;
 }
@@ -256,7 +259,7 @@ export class AuthService {
 
   async updateProfile(
     userId: string,
-    dto: { email?: string; username?: string },
+    dto: { email?: string; username?: string; firstName?: string; lastName?: string },
   ): Promise<PublicUser> {
     if (dto.email || dto.username) {
       const clash = await this.prisma.user.findFirst({
@@ -272,9 +275,25 @@ export class AuthService {
     }
     const user = await this.prisma.user.update({
       where: { id: userId },
-      data: { email: dto.email, username: dto.username },
+      data: {
+        email: dto.email,
+        username: dto.username,
+        // Empty string clears the name.
+        ...(dto.firstName !== undefined ? { firstName: dto.firstName || null } : {}),
+        ...(dto.lastName !== undefined ? { lastName: dto.lastName || null } : {}),
+      },
     });
     return this.toPublic(user);
+  }
+
+  /** Permanently delete the account and all its data after verifying the password. */
+  async deleteAccount(userId: string, password: string): Promise<void> {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (user.isDemo) throw new ForbiddenException('Le compte de démonstration ne peut pas être supprimé');
+    const ok = await argon2.verify(user.passwordHash, password).catch(() => false);
+    if (!ok) throw new UnauthorizedException('Mot de passe incorrect');
+    // Every user-scoped relation cascades on delete.
+    await this.prisma.user.delete({ where: { id: userId } });
   }
 
   async changePassword(userId: string, currentPassword: string, newPassword: string): Promise<void> {
@@ -300,6 +319,8 @@ export class AuthService {
     id: string;
     email: string;
     username: string;
+    firstName: string | null;
+    lastName: string | null;
     role: string;
     isDemo: boolean;
   }): PublicUser {
@@ -307,6 +328,8 @@ export class AuthService {
       id: user.id,
       email: user.email,
       username: user.username,
+      firstName: user.firstName,
+      lastName: user.lastName,
       role: user.role,
       isDemo: user.isDemo,
     };

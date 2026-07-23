@@ -14,7 +14,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response, CookieOptions } from 'express';
 import { AuthService, type TokenPair } from './auth.service';
-import { RegisterDto, LoginDto, UpdateProfileDto, ChangePasswordDto, TotpCodeDto } from './dto';
+import { RegisterDto, LoginDto, UpdateProfileDto, ChangePasswordDto, TotpCodeDto, DeleteAccountDto } from './dto';
 import { Public, CurrentUser, type AuthUser } from './decorators';
 import type { AppConfig } from '../config/configuration';
 
@@ -146,6 +146,18 @@ export class AuthController {
     return this.auth.updateProfile(user.id, dto);
   }
 
+  @Delete('me')
+  async deleteAccount(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: DeleteAccountDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.auth.deleteAccount(user.id, dto.password);
+    res.clearCookie(ACCESS_COOKIE, this.baseCookie());
+    res.clearCookie(REFRESH_COOKIE, this.baseCookie());
+    return { ok: true };
+  }
+
   @Post('password')
   async changePassword(
     @CurrentUser() user: AuthUser,
@@ -155,7 +167,7 @@ export class AuthController {
   ) {
     await this.auth.changePassword(user.id, dto.currentPassword, dto.newPassword);
     // Old sessions were revoked; refresh the current one so the user stays logged in.
-    this.setCookies(res, await this.auth.issueTokens(user.id, req.headers['user-agent']));
+    this.setCookies(res, await this.auth.issueTokens(user.id, req.headers['user-agent'], clientIp(req)));
     return { ok: true };
   }
 

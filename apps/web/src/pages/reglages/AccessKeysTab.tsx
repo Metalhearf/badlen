@@ -117,10 +117,6 @@ function ApiKeysCard() {
         )}
       </div>
 
-      <p className="mt-3 rounded-[var(--radius-sm)] border border-line bg-surface-2 px-3 py-2 text-xs text-ink-faint">
-        {t('apiKeys.warning')}
-      </p>
-
       {/* Freshly created key: shown exactly once. */}
       {fresh && (
         <div className="mt-4 rounded-[var(--radius-sm)] border border-brand bg-brand-soft p-4">

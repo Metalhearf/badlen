@@ -139,6 +139,8 @@ export class DemoSeedService implements OnApplicationBootstrap {
       data: {
         email: 'demo@badlen.app',
         username: 'demo',
+        firstName: 'John',
+        lastName: 'Doe',
         passwordHash: await argon2.hash('demo', { type: argon2.argon2id }),
         isDemo: true,
         investorProfile: {
@@ -332,7 +334,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
         investissement: vInvest(age).toFixed(2),
         crypto: vCrypto(age).toFixed(2),
         crowdlending: vCrowd(age).toFixed(2),
-        immobilier: (vScpi(age) + vHomeEquity(age)).toFixed(2),
+        immobilier: (vScpi(age) + vHomeEquity(age) + vStudioEquity(age)).toFixed(2),
       };
       const net = Object.values(byCat).reduce((s, v) => s + Number(v), 0);
       snapRows.push({ userId, date: monthDate(age), gross: net.toFixed(2), liabilities: '0.00', net: net.toFixed(2), breakdown: { byCat } });

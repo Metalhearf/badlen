@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { WINDOW_LABELS_LONG } from '../lib/windows';
 import { Chip } from '../components/ui';
-import { ProfileCard, PasswordCard, DataCard } from './reglages/AccountTab';
+import { ProfileCard, PasswordCard, DataCard, DangerZoneCard } from './reglages/AccountTab';
 import { CredentialsTab } from './reglages/AccessKeysTab';
 import { PreferencesCard } from './reglages/PreferencesTab';
 import { SecurityTab } from './reglages/SecurityTab';
@@ -37,6 +37,7 @@ export function Reglages() {
           <ProfileCard />
           <PasswordCard />
           <DataCard />
+          <DangerZoneCard />
         </div>
       )}
       {tab === 'cles' && <CredentialsTab />}

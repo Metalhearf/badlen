@@ -127,5 +127,23 @@
   "sessions": {
     "showAll": "Voir les {{count}} sessions",
     "showLess": "Réduire"
+  },
+  "profile": {
+    "firstName": "Prénom",
+    "lastName": "Nom"
+  },
+  "danger": {
+    "title": "Zone de danger",
+    "description": "La suppression de votre compte efface définitivement toutes vos données (comptes, positions, transactions, historique). Cette action est irréversible.",
+    "demoBlocked": "Le compte de démonstration ne peut pas être supprimé.",
+    "delete": "Supprimer mon compte",
+    "confirmTitle": "Supprimer définitivement le compte",
+    "confirmBody": "Téléchargez d'abord une sauvegarde si vous le souhaitez, puis confirmez avec votre mot de passe.",
+    "backup": "Télécharger mes données (sauvegarde)",
+    "backedUp": "Sauvegarde téléchargée ✓",
+    "passwordLabel": "Mot de passe",
+    "confirmLabel": "Tapez « {{username}} » pour confirmer",
+    "cancel": "Annuler",
+    "confirmDelete": "Supprimer définitivement"
   }
 }

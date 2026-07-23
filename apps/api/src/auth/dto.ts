@@ -69,6 +69,21 @@ export class UpdateProfileDto {
   @MaxLength(32)
   @Matches(/^[a-zA-Z0-9_.-]+$/, { message: 'username: letters, digits, . _ - only' })
   username?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  firstName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  lastName?: string;
+}
+
+export class DeleteAccountDto {
+  @IsString()
+  password!: string;
 }
 
 export class ChangePasswordDto {
