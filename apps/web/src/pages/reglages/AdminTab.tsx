@@ -1,0 +1,167 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { api, ApiError } from '../../lib/api';
+import { useAuth } from '../../auth/AuthProvider';
+import { formatDate } from '../../lib/prefs';
+import { Button, Card } from '../../components/ui';
+import { IconTrash } from '../../components/icons';
+
+interface AdminUser {
+  id: string;
+  username: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  role: string;
+  isDemo: boolean;
+  createdAt: string;
+  accounts: number;
+  transactions: number;
+}
+
+export function AdminTab() {
+  const { t } = useTranslation('settings');
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const [toDelete, setToDelete] = useState<AdminUser | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const { data: users } = useQuery({ queryKey: ['admin-users'], queryFn: () => api.get<AdminUser[]>('/admin/users') });
+  const { data: settings } = useQuery({
+    queryKey: ['admin-settings'],
+    queryFn: () => api.get<{ registrationEnabled: boolean }>('/admin/settings'),
+  });
+
+  const toggleReg = useMutation({
+    mutationFn: (registrationEnabled: boolean) => api.put('/admin/settings', { registrationEnabled }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-settings'] }),
+  });
+
+  const del = useMutation({
+    mutationFn: (id: string) => api.del(`/admin/users/${id}`),
+    onSuccess: () => {
+      setToDelete(null);
+      setError(null);
+      void qc.invalidateQueries({ queryKey: ['admin-users'] });
+    },
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common.failure')),
+  });
+
+  const regOn = settings?.registrationEnabled ?? false;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {/* Registration control */}
+      <Card className="animate-rise">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h3 className="font-display text-lg tracking-tight">{t('admin.registrationTitle')}</h3>
+            <p className="mt-1 max-w-prose text-sm text-ink-soft">{t('admin.registrationDescription')}</p>
+          </div>
+          <label className="flex cursor-pointer items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={regOn}
+              disabled={toggleReg.isPending}
+              onChange={(e) => toggleReg.mutate(e.target.checked)}
+              className="h-4 w-4 accent-[var(--brand)]"
+            />
+            <span className={regOn ? 'font-medium text-brand' : 'text-ink-soft'}>
+              {regOn ? t('admin.registrationOn') : t('admin.registrationOff')}
+            </span>
+          </label>
+        </div>
+      </Card>
+
+      {/* Users */}
+      <Card className="animate-rise overflow-hidden !p-0">
+        <div className="border-b border-line px-5 py-4">
+          <h3 className="font-display text-lg tracking-tight">{t('admin.usersTitle')}</h3>
+          <p className="mt-1 text-sm text-ink-soft">{t('admin.usersDescription', { count: users?.length ?? 0 })}</p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[44rem] text-sm">
+            <thead>
+              <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-faint">
+                <th className="px-5 py-2.5 font-medium">{t('admin.colUser')}</th>
+                <th className="px-3 py-2.5 font-medium">{t('admin.colRole')}</th>
+                <th className="px-3 py-2.5 font-medium">{t('admin.colCreated')}</th>
+                <th className="px-3 py-2.5 text-right font-medium">{t('admin.colAccounts')}</th>
+                <th className="px-3 py-2.5 text-right font-medium">{t('admin.colTx')}</th>
+                <th className="px-3 py-2.5" />
+              </tr>
+            </thead>
+            <tbody>
+              {(users ?? []).map((u) => {
+                const name = [u.firstName, u.lastName].filter(Boolean).join(' ');
+                const isSelf = u.id === user?.id;
+                return (
+                  <tr key={u.id} className="border-b border-line last:border-0">
+                    <td className="px-5 py-3">
+                      <div className="font-medium">
+                        {u.username}
+                        {isSelf && <span className="ml-2 text-xs text-ink-faint">{t('admin.you')}</span>}
+                      </div>
+                      <div className="text-xs text-ink-faint">{name ? `${name} · ${u.email}` : u.email}</div>
+                    </td>
+                    <td className="px-3 py-3">
+                      {u.isDemo ? (
+                        <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-ink-soft">{t('admin.demo')}</span>
+                      ) : u.role === 'admin' ? (
+                        <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">{t('admin.admin')}</span>
+                      ) : (
+                        <span className="text-xs text-ink-soft">{t('admin.user')}</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-3 text-ink-soft">{formatDate(u.createdAt)}</td>
+                    <td className="px-3 py-3 text-right tabular-nums text-ink-soft">{u.accounts}</td>
+                    <td className="px-3 py-3 text-right tabular-nums text-ink-soft">{u.transactions}</td>
+                    <td className="px-3 py-3 text-right">
+                      {!isSelf && (
+                        <button
+                          onClick={() => setToDelete(u)}
+                          aria-label={t('admin.deleteUser')}
+                          className="rounded p-2 text-ink-faint hover:bg-surface-2 hover:text-negative"
+                        >
+                          <IconTrash width={16} height={16} />
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      {toDelete && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={() => setToDelete(null)}>
+          <div
+            className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="font-display text-lg tracking-tight text-negative">{t('admin.deleteTitle')}</h3>
+            <p className="mt-2 text-sm text-ink-soft">
+              {t('admin.deleteBody', { username: toDelete.username })}
+            </p>
+            {error && <p className="mt-3 text-sm text-negative">{error}</p>}
+            <div className="mt-5 flex justify-end gap-3">
+              <Button variant="outline" onClick={() => setToDelete(null)} disabled={del.isPending}>
+                {t('admin.cancel')}
+              </Button>
+              <button
+                onClick={() => del.mutate(toDelete.id)}
+                disabled={del.isPending}
+                className="rounded-[var(--radius-sm)] bg-negative px-4 py-2.5 text-sm font-medium text-paper hover:opacity-90 disabled:opacity-40"
+              >
+                {del.isPending ? '…' : t('admin.confirmDelete')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

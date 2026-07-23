@@ -341,3 +341,11 @@ model MappingProfile {
 
   @@index([userId])
 }
+
+// Key/value application settings (admin-tunable at runtime), e.g. whether public
+// registration is open. Falls back to env defaults when a key is absent.
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}

@@ -145,5 +145,30 @@
     "confirmLabel": "Tapez « {{username}} » pour confirmer",
     "cancel": "Annuler",
     "confirmDelete": "Supprimer définitivement"
+  },
+  "tabs": {
+    "administration": "Administration"
+  },
+  "admin": {
+    "registrationTitle": "Inscriptions",
+    "registrationDescription": "Autoriser la création de nouveaux comptes sur cette instance. Coupez-les une fois vos comptes créés.",
+    "registrationOn": "Ouvertes",
+    "registrationOff": "Fermées",
+    "usersTitle": "Utilisateurs",
+    "usersDescription": "{{count}} compte(s) sur cette instance.",
+    "colUser": "Utilisateur",
+    "colRole": "Rôle",
+    "colCreated": "Créé le",
+    "colAccounts": "Comptes",
+    "colTx": "Opérations",
+    "you": "(vous)",
+    "admin": "Admin",
+    "user": "Utilisateur",
+    "demo": "Démo",
+    "deleteUser": "Supprimer",
+    "deleteTitle": "Supprimer l'utilisateur",
+    "deleteBody": "Supprimer « {{username}} » et toutes ses données (comptes, positions, transactions) ? Cette action est irréversible.",
+    "cancel": "Annuler",
+    "confirmDelete": "Supprimer définitivement"
   }
 }

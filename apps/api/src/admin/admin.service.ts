@@ -1,0 +1,104 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  OnApplicationBootstrap,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { PrismaService } from '../prisma/prisma.service';
+import { SettingsService, REGISTRATION_KEY } from '../settings/settings.service';
+import type { AppConfig } from '../config/configuration';
+
+@Injectable()
+export class AdminService implements OnApplicationBootstrap {
+  private readonly logger = new Logger(AdminService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly settings: SettingsService,
+    private readonly config: ConfigService<AppConfig, true>,
+  ) {}
+
+  /** Ensure at least one admin exists: on existing single-user installs, promote
+   * the oldest real (non-demo) user so the owner can reach the admin surface. */
+  async onApplicationBootstrap(): Promise<void> {
+    const admins = await this.prisma.user.count({ where: { role: 'admin', isDemo: false } });
+    if (admins > 0) return;
+    const oldest = await this.prisma.user.findFirst({
+      where: { isDemo: false },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, username: true },
+    });
+    if (!oldest) return;
+    await this.prisma.user.update({ where: { id: oldest.id }, data: { role: 'admin' } });
+    this.logger.log(`Promoted "${oldest.username}" to admin (no admin existed)`);
+  }
+
+  async listUsers() {
+    const users = await this.prisma.user.findMany({
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        firstName: true,
+        lastName: true,
+        role: true,
+        isDemo: true,
+        createdAt: true,
+        _count: { select: { accounts: true } },
+      },
+    });
+    // Transaction count is not a direct user relation; fetch per user in one grouped query.
+    const txByUser = await this.prisma.transaction.groupBy({
+      by: ['accountId'],
+      _count: { _all: true },
+    });
+    const accounts = await this.prisma.account.findMany({ select: { id: true, userId: true } });
+    const accToUser = new Map(accounts.map((a) => [a.id, a.userId]));
+    const txCount = new Map<string, number>();
+    for (const row of txByUser) {
+      const uid = accToUser.get(row.accountId);
+      if (uid) txCount.set(uid, (txCount.get(uid) ?? 0) + row._count._all);
+    }
+    return users.map((u) => ({
+      id: u.id,
+      username: u.username,
+      email: u.email,
+      firstName: u.firstName,
+      lastName: u.lastName,
+      role: u.role,
+      isDemo: u.isDemo,
+      createdAt: u.createdAt,
+      accounts: u._count.accounts,
+      transactions: txCount.get(u.id) ?? 0,
+    }));
+  }
+
+  async deleteUser(actingUserId: string, targetId: string): Promise<void> {
+    if (actingUserId === targetId) throw new BadRequestException('Vous ne pouvez pas supprimer votre propre compte ici.');
+    const target = await this.prisma.user.findUnique({ where: { id: targetId }, select: { role: true } });
+    if (!target) throw new NotFoundException('Utilisateur introuvable');
+    if (target.role === 'admin') {
+      const admins = await this.prisma.user.count({ where: { role: 'admin' } });
+      if (admins <= 1) throw new ForbiddenException('Impossible de supprimer le dernier administrateur.');
+    }
+    await this.prisma.user.delete({ where: { id: targetId } });
+  }
+
+  async getSettings() {
+    return {
+      registrationEnabled: await this.settings.getBool(
+        REGISTRATION_KEY,
+        this.config.get('REGISTRATION_ENABLED', { infer: true }),
+      ),
+    };
+  }
+
+  async setRegistration(enabled: boolean) {
+    await this.settings.setBool(REGISTRATION_KEY, enabled);
+    return { registrationEnabled: enabled };
+  }
+}

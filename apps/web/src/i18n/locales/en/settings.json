@@ -145,5 +145,30 @@
     "confirmLabel": "Type \"{{username}}\" to confirm",
     "cancel": "Cancel",
     "confirmDelete": "Delete permanently"
+  },
+  "tabs": {
+    "administration": "Administration"
+  },
+  "admin": {
+    "registrationTitle": "Sign-ups",
+    "registrationDescription": "Allow new accounts to be created on this instance. Close them once your accounts exist.",
+    "registrationOn": "Open",
+    "registrationOff": "Closed",
+    "usersTitle": "Users",
+    "usersDescription": "{{count}} account(s) on this instance.",
+    "colUser": "User",
+    "colRole": "Role",
+    "colCreated": "Created",
+    "colAccounts": "Accounts",
+    "colTx": "Transactions",
+    "you": "(you)",
+    "admin": "Admin",
+    "user": "User",
+    "demo": "Demo",
+    "deleteUser": "Delete",
+    "deleteTitle": "Delete user",
+    "deleteBody": "Delete \"{{username}}\" and all their data (accounts, positions, transactions)? This cannot be undone.",
+    "cancel": "Cancel",
+    "confirmDelete": "Delete permanently"
   }
 }

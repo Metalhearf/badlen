@@ -52,9 +52,12 @@ export class AuthService {
     });
     if (existing) throw new ConflictException('Email or username already in use');
 
+    // The very first real (non-demo) account owns the instance: it becomes admin.
+    const realUsers = await this.prisma.user.count({ where: { isDemo: false } });
+    const role = realUsers === 0 ? 'admin' : 'user';
     const passwordHash = await argon2.hash(dto.password, { type: argon2.argon2id });
     const user = await this.prisma.user.create({
-      data: { email: dto.email, username: dto.username, passwordHash },
+      data: { email: dto.email, username: dto.username, passwordHash, role },
     });
     return this.toPublic(user);
   }

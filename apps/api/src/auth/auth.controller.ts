@@ -17,6 +17,7 @@ import { AuthService, type TokenPair } from './auth.service';
 import { RegisterDto, LoginDto, UpdateProfileDto, ChangePasswordDto, TotpCodeDto, DeleteAccountDto } from './dto';
 import { Public, CurrentUser, type AuthUser } from './decorators';
 import type { AppConfig } from '../config/configuration';
+import { SettingsService, REGISTRATION_KEY } from '../settings/settings.service';
 
 const ACCESS_COOKIE = 'access_token';
 const REFRESH_COOKIE = 'refresh_token';
@@ -34,14 +35,19 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly config: ConfigService<AppConfig, true>,
+    private readonly settings: SettingsService,
   ) {}
+
+  private registrationEnabled() {
+    return this.settings.getBool(REGISTRATION_KEY, this.config.get('REGISTRATION_ENABLED', { infer: true }));
+  }
 
   // Public config the login screen reads (e.g. whether sign-up is open).
   @Public()
   @Get('config')
   async authConfig() {
     return {
-      registrationEnabled: this.config.get('REGISTRATION_ENABLED', { infer: true }),
+      registrationEnabled: await this.registrationEnabled(),
       demoAvailable: (await this.auth.findDemoUser()) !== null,
     };
   }
@@ -65,7 +71,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    if (!this.config.get('REGISTRATION_ENABLED', { infer: true })) {
+    if (!(await this.registrationEnabled())) {
       throw new ForbiddenException('Les inscriptions sont désactivées');
     }
     const user = await this.auth.register(dto);

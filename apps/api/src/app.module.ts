@@ -25,6 +25,8 @@ import { RecommendationsModule } from './recommendations/recommendations.module'
 import { RealEstateModule } from './real-estate/real-estate.module';
 import { ProfileModule } from './profile/profile.module';
 import { DemoModule } from './demo/demo.module';
+import { SettingsModule } from './settings/settings.module';
+import { AdminModule } from './admin/admin.module';
 
 // Generous global rate limit for self-hosting: 300 requests per minute per IP.
 const THROTTLE_TTL_MS = 60000;
@@ -56,6 +58,8 @@ const THROTTLE_LIMIT = 300;
     RealEstateModule,
     ProfileModule,
     DemoModule,
+    SettingsModule,
+    AdminModule,
   ],
   controllers: [HealthController],
   providers: [
