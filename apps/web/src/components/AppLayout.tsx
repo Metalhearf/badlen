@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useState, type ComponentType } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { TOOLS } from './tools/registry';
@@ -243,15 +243,6 @@ function UserMenu({
             </>
           )}
         </button>
-        {!collapsed && (
-          <button
-            onClick={toggle}
-            aria-label={t('menu.theme')}
-            className="rounded-[var(--radius-sm)] p-2 text-ink-soft hover:bg-surface-2 hover:text-ink"
-          >
-            {theme === 'dark' ? <IconSun /> : <IconMoon />}
-          </button>
-        )}
       </div>
 
       {menuOpen && (
@@ -271,21 +262,19 @@ function UserMenu({
             >
               <IconSettings width={16} height={16} /> {t('menu.settings')}
             </NavLink>
-            {collapsed && (
-              <button
-                onClick={() => {
-                  toggle();
-                }}
-                className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"
-              >
-                {theme === 'dark' ? (
-                  <IconSun width={16} height={16} />
-                ) : (
-                  <IconMoon width={16} height={16} />
-                )}
-                {theme === 'dark' ? t('menu.themeLight') : t('menu.themeDark')}
-              </button>
-            )}
+            <button
+              onClick={() => {
+                toggle();
+              }}
+              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"
+            >
+              {theme === 'dark' ? (
+                <IconSun width={16} height={16} />
+              ) : (
+                <IconMoon width={16} height={16} />
+              )}
+              {theme === 'dark' ? t('menu.themeLight') : t('menu.themeDark')}
+            </button>
             <div className="my-1 border-t border-line" />
             <button
               onClick={() => {
@@ -351,11 +340,13 @@ export function AppLayout() {
         </button>
 
         <div className={clsx('flex items-baseline gap-2 px-2', collapsed && 'justify-center px-0')}>
-          {collapsed ? (
-            <span className="font-display text-2xl font-semibold text-brand">S</span>
-          ) : (
-            <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
-          )}
+          <Link to="/" aria-label="Badlen" className="inline-block">
+            {collapsed ? (
+              <span className="font-display text-2xl font-semibold text-brand">S</span>
+            ) : (
+              <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
+            )}
+          </Link>
         </div>
         {!collapsed && <p className="px-2 text-xs text-ink-faint">{t('app.tagline')}</p>}
         {user?.isDemo && !collapsed && <DemoBadge className="mx-2 mt-3" />}
@@ -386,10 +377,15 @@ export function AppLayout() {
           )}
         >
           <div className="mb-8 flex items-center justify-between">
-            <div className="flex items-baseline gap-2">
+            <Link
+              to="/"
+              aria-label="Badlen"
+              onClick={() => setDrawerOpen(false)}
+              className="flex items-baseline gap-2"
+            >
               <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
               <span className="h-1.5 w-1.5 rounded-full bg-brand" />
-            </div>
+            </Link>
             <button
               onClick={() => setDrawerOpen(false)}
               aria-label={t('menu.closeMenu')}
@@ -407,7 +403,9 @@ export function AppLayout() {
       <main className="bg-grain min-w-0 flex-1">
         {/* Mobile top app bar — below md only */}
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface px-4 py-3 md:hidden">
-          <span className="font-display text-xl font-semibold tracking-tight">Badlen</span>
+          <Link to="/" aria-label="Badlen" className="font-display text-xl font-semibold tracking-tight">
+            Badlen
+          </Link>
           <button
             onClick={() => setDrawerOpen(true)}
             aria-label={t('menu.openMenu')}

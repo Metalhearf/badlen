@@ -2,9 +2,10 @@
   "title": "Investor profile",
   "subtitle": "Your risk profile and emergency fund, based on your real situation.",
   "summary": {
-    "cta": "Complete my profile",
     "edit": "Edit",
-    "hint": "Fill in your profile (Settings) for accurate figures."
+    "hintPre": "Fill in ",
+    "hintLink": "your profile",
+    "hintPost": " for accurate figures."
   },
   "risk": {
     "title": "Risk profile",

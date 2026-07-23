@@ -41,10 +41,10 @@ function EyeIcon({ open }: { open: boolean }) {
   );
 }
 
-// Headline figures computed from the user's data. Rendered without a page
-// header: the host page (Synthèse) provides the section heading. The user can
-// hide individual cards (persisted locally) via a "personalize" toggle.
-export function InsightsGrid() {
+// Headline figures computed from the user's data. An optional title is rendered
+// on the same row as the "personalize" toggle so the heading hugs the cards. The
+// user can hide individual cards (persisted locally) via that toggle.
+export function InsightsGrid({ title }: { title?: string }) {
   const { t } = useTranslation('analytics');
   const [hidden, setHidden] = usePersistentState<string[]>('badlen:insights:hidden', []);
   const [manage, setManage] = useState(false);
@@ -71,7 +71,8 @@ export function InsightsGrid() {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex justify-end">
+      <div className={clsx('flex items-center', title ? 'justify-between' : 'justify-end')}>
+        {title && <h3 className="font-display text-lg tracking-tight">{title}</h3>}
         <button
           onClick={() => setManage((m) => !m)}
           className="flex items-center gap-1.5 text-xs text-ink-faint hover:text-ink"

@@ -204,7 +204,7 @@ export class RecommendationsService {
           severity: 'good',
           title: 'Investissement régulier',
           metric: `${n}/12 mois`,
-          detail: `Vous avez investi sur ${n} des 12 derniers mois. La régularité lisse le point d'entrée et le risque de mauvais timing.`,
+          detail: `Vous avez investi sur ${n} des 12 derniers mois. La régularité lisse le point d'entrée et le risque de mauvais timing. Comme dit l'adage, « time in the market beats timing the market ».`,
         },
         1,
       );
@@ -288,6 +288,8 @@ export class RecommendationsService {
       if ((a.type !== 'pea' && a.type !== 'av') || !a.openedAt) continue;
       const years = a.type === 'pea' ? 5 : 8;
       const label = a.type === 'pea' ? 'PEA' : 'assurance-vie';
+      // Capitalized form for the start of a title (PEA stays PEA).
+      const labelCap = a.type === 'pea' ? 'PEA' : 'Assurance-vie';
       const opened = new Date(a.openedAt);
       const mature = new Date(opened);
       mature.setUTCFullYear(mature.getUTCFullYear() + years);
@@ -298,7 +300,7 @@ export class RecommendationsService {
             id: `tax-${a.id}`,
             category: 'tax',
             severity: 'good',
-            title: `${label} fiscalement mature`,
+            title: `${labelCap} fiscalement mature`,
             metric: null,
             detail: `Ouvert le ${frDate(opened)}, votre ${label} a passé le cap des ${years} ans le ${frDate(mature)}: les gains sont exonérés d'impôt sur le revenu au retrait (prélèvements sociaux de 17,2 % toujours dus).`,
           },
@@ -310,7 +312,7 @@ export class RecommendationsService {
             id: `tax-${a.id}`,
             category: 'tax',
             severity: 'info',
-            title: `${label}: maturité fiscale à venir`,
+            title: `${labelCap} : maturité fiscale à venir`,
             metric: frDate(mature),
             detail: `Ouvert le ${frDate(opened)}, votre ${label} atteint le cap fiscal des ${years} ans le ${frDate(mature)}. Éviter tout retrait avant cette date préserve l'antériorité fiscale du plan.`,
           },

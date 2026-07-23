@@ -2,9 +2,10 @@
   "title": "Profil investisseur",
   "subtitle": "Votre profil de risque et votre matelas de sécurité, à partir de votre situation réelle.",
   "summary": {
-    "cta": "Compléter mon profil",
     "edit": "Modifier",
-    "hint": "Renseignez votre profil (Réglages) pour des chiffres précis."
+    "hintPre": "Renseignez ",
+    "hintLink": "votre profil",
+    "hintPost": " pour des chiffres précis."
   },
   "risk": {
     "title": "Profil de risque",

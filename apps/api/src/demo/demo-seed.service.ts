@@ -82,6 +82,15 @@ export class DemoSeedService implements OnApplicationBootstrap {
         username: 'demo',
         passwordHash: await argon2.hash('demo', { type: argon2.argon2id }),
         isDemo: true,
+        investorProfile: {
+          birthDate: '1988-06-15',
+          pro: 'cdi',
+          owner: true,
+          dependents: 2,
+          salary: 3200,
+          fixedExpenses: 1400,
+          taxRate: 9,
+        },
       },
     });
     const userId = user.id;
