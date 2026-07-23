@@ -65,7 +65,12 @@ export class SnapshotsService {
 
   @Cron(CronExpression.EVERY_DAY_AT_2AM)
   async runForAll(): Promise<void> {
-    const users = await this.prisma.user.findMany({ select: { id: true } });
+    // Demo accounts are frozen sample data: never refresh their prices or snapshots
+    // (it would drift the numbers and hit external APIs on every deploy).
+    const users = await this.prisma.user.findMany({
+      where: { isDemo: false },
+      select: { id: true },
+    });
     for (const u of users) {
       try {
         await this.backfillForUser(u.id);
