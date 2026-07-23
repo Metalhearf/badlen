@@ -35,12 +35,14 @@ const rampColor = (ramp: string[], v: number | 'var') => (v === 'var' ? VAR_COLO
 
 // Rows from the apex down. `top`/`bottom` are the trapezoid edge widths (as a
 // fraction of the full base) so the stacked rows form a straight-sided pyramid.
+// Edge widths grow linearly from a near-point apex (0.08) to the full base (1),
+// so the stacked rows form a straight-sided triangle rather than kinked blocks.
 const ROWS: { seg: LevelId[]; top: number; bottom: number }[] = [
-  { seg: ['exotic'], top: 0.18, bottom: 0.36 },
-  { seg: ['stocks', 'property'], top: 0.36, bottom: 0.56 },
-  { seg: ['fonds'], top: 0.56, bottom: 0.74 },
-  { seg: ['precaution'], top: 0.74, bottom: 0.88 },
-  { seg: ['base'], top: 0.88, bottom: 1 },
+  { seg: ['exotic'], top: 0.08, bottom: 0.264 },
+  { seg: ['stocks', 'property'], top: 0.264, bottom: 0.448 },
+  { seg: ['fonds'], top: 0.448, bottom: 0.632 },
+  { seg: ['precaution'], top: 0.632, bottom: 0.816 },
+  { seg: ['base'], top: 0.816, bottom: 1 },
 ];
 
 const tint = (color: string, active: boolean) => `color-mix(in srgb, ${color} ${active ? 55 : 15}%, var(--surface))`;
@@ -128,7 +130,7 @@ export function InvestmentPyramid() {
                   y={tier.ly}
                   textAnchor="middle"
                   dominantBaseline="central"
-                  fontSize={tier.split ? 3.7 : 4.2}
+                  fontSize={tier.id === 'exotic' ? 3.6 : tier.split ? 3.4 : 4.2}
                   style={{ fill: 'var(--ink)', fontWeight: active ? 600 : 400, pointerEvents: 'none' }}
                 >
                   {t(`pyramid.levels.${tier.id}.short`)}
