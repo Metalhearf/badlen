@@ -1,0 +1,17 @@
+{
+  "name": "@badlen/mcp",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MCP server exposing Badlen read + import tools (drive it from Claude Code / Claude Desktop).",
+  "bin": {
+    "badlen-mcp": "src/server.mjs"
+  },
+  "scripts": {
+    "start": "node src/server.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "zod": "^3.24.1"
+  }
+}

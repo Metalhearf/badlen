@@ -1,0 +1,103 @@
+#!/usr/bin/env node
+/**
+ * Badlen MCP server (stdio).
+ *
+ * Exposes read + import tools backed by the Badlen scoped-API-key surface
+ * (/api/v1). Runs entirely under your own Claude client (Claude Code / Desktop),
+ * so the model inference is billed to your subscription, not the Anthropic API.
+ * The server never sees the model: your Claude reads the statements and calls
+ * these tools; Badlen only receives the extracted, canonical data.
+ *
+ * Env:
+ *   BADLEN_URL      base URL of the API (default http://localhost:3001)
+ *   BADLEN_API_KEY  a Badlen API key (Settings > Access & keys) with the
+ *                    accounts:read, accounts:write and transactions:write scopes.
+ *
+ * Register with Claude Code:
+ *   claude mcp add badlen -e BADLEN_API_KEY=sk_... -- node /abs/path/packages/mcp/src/server.mjs
+ */
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { z } from 'zod';
+
+const BASE = (process.env.BADLEN_URL || 'http://localhost:3001').replace(/\/$/, '');
+const API_KEY = process.env.BADLEN_API_KEY;
+
+async function call(method, path, body) {
+  if (!API_KEY) throw new Error('BADLEN_API_KEY is not set');
+  const res = await fetch(`${BASE}/api${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${API_KEY}`,
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}: ${text}`);
+  return text ? JSON.parse(text) : null;
+}
+
+const ok = (data) => ({ content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] });
+
+// Account types Badlen accepts (kept in sync with packages/shared ACCOUNT_TYPES).
+const ACCOUNT_TYPES = [
+  'checking',
+  'savings',
+  'cto',
+  'pea',
+  'av',
+  'crypto_wallet',
+  'crowdlending',
+  'real_estate',
+  'loan',
+  'other',
+];
+
+const transactionSchema = z.object({
+  date: z.string().describe('ISO date YYYY-MM-DD'),
+  amount: z.string().describe('Signed decimal string, negative = money out, dot decimal'),
+  label: z.string(),
+  currency: z.string().length(3).optional(),
+  fee: z.string().optional().describe('Non-negative decimal string'),
+  tax: z.string().optional().describe('Non-negative decimal string'),
+  category: z.string().optional(),
+});
+
+const server = new McpServer({ name: 'badlen', version: '0.0.0' });
+
+server.tool('list_accounts', 'List the accounts (id, name, type, value) to know where to import.', {}, async () =>
+  ok(await call('GET', '/v1/accounts')),
+);
+
+server.tool('get_net_worth', 'Net worth and allocation by asset class.', {}, async () =>
+  ok(await call('GET', '/v1/net-worth')),
+);
+
+server.tool('get_positions', 'Holdings by security with latent/realized gains.', {}, async () =>
+  ok(await call('GET', '/v1/positions')),
+);
+
+server.tool(
+  'create_account',
+  'Create an account to import into. Returns the created account (with its id).',
+  {
+    name: z.string(),
+    type: z.enum(ACCOUNT_TYPES),
+    institution: z.string().optional(),
+  },
+  async (args) => ok(await call('POST', '/v1/accounts', args)),
+);
+
+server.tool(
+  'import_transactions',
+  'Import canonical transactions into an account. Deduplicated automatically; returns imported/skipped/duplicates counts.',
+  {
+    accountId: z.string(),
+    transactions: z.array(transactionSchema),
+  },
+  async ({ accountId, transactions }) =>
+    ok(await call('POST', '/v1/import', { accountId, transactions })),
+);
+
+await server.connect(new StdioServerTransport());

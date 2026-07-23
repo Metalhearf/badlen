@@ -1,0 +1,72 @@
+# @badlen/mcp
+
+An MCP server that exposes Badlen read + import tools. Drive it from **Claude Code**
+or **Claude Desktop**: your Claude client reads your statements and calls these tools,
+so the model inference runs on your Claude subscription. Badlen itself never calls the
+Anthropic API (no API key needed on the server side).
+
+## How it works
+
+```
+Your statements ──▶ Claude Code / Desktop (your subscription) ──▶ MCP tools ──▶ Badlen /api/v1
+                     reads + extracts                              import_transactions      dedup + store
+```
+
+The server is a thin stdio bridge over the scoped-API-key surface (`/api/v1`). It holds
+no model; it just forwards calls to your running Badlen instance.
+
+## Prerequisites
+
+1. A running Badlen instance (default `http://localhost:3001`).
+2. A Badlen API key from **Settings > Access & keys**, with the scopes:
+   `accounts:read`, `accounts:write`, `transactions:write`.
+3. `pnpm install` at the repo root (pulls the MCP SDK).
+
+## Environment
+
+| Var | Default | Meaning |
+|-----|---------|---------|
+| `BADLEN_URL` | `http://localhost:3001` | Base URL of the Badlen API |
+| `BADLEN_API_KEY` | (required) | The scoped API key |
+
+## Register with Claude Code
+
+```bash
+claude mcp add badlen \
+  -e BADLEN_URL=http://localhost:3001 \
+  -e BADLEN_API_KEY=sk_your_key \
+  -- node /absolute/path/to/packages/mcp/src/server.mjs
+```
+
+## Register with Claude Desktop
+
+Add to `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "badlen": {
+      "command": "node",
+      "args": ["/absolute/path/to/packages/mcp/src/server.mjs"],
+      "env": {
+        "BADLEN_URL": "http://localhost:3001",
+        "BADLEN_API_KEY": "sk_your_key"
+      }
+    }
+  }
+}
+```
+
+## Tools
+
+- `list_accounts` — accounts (id, name, type, value) so Claude knows where to import.
+- `get_net_worth` — net worth + allocation.
+- `get_positions` — holdings by security.
+- `create_account` — create an account to import into.
+- `import_transactions` — import canonical transactions into an account (deduplicated).
+
+## Usage
+
+In your Claude client: point it at your statement files and ask, for example, "import
+these BoursoBank statements into Badlen". Claude reads them, normalizes the operations
+and calls `import_transactions`. Duplicates are skipped automatically, so re-running is safe.
