@@ -14,6 +14,7 @@ const NAV: { label: string; path: RegExp }[] = [
   { label: 'Positions', path: /\/patrimoine\/positions$/ },
   { label: 'Immobilier', path: /\/immobilier$/ },
   { label: 'Conseils', path: /\/conseils$/ },
+  { label: 'Importer', path: /\/import$/ },
   { label: 'Transactions', path: /\/transactions$/ },
   { label: 'Catégories', path: /\/categories$/ },
   { label: 'Budget', path: /\/budget$/ },
