@@ -10,6 +10,7 @@ import { WINDOW_LABELS_SHORT } from '../lib/windows';
 import { AllocationCard } from '../components/AllocationCard';
 import { NetWorthChartCard } from '../components/NetWorthChartCard';
 import { InsightsGrid } from '../components/InsightsGrid';
+import { ProfileSummaryCard } from '../components/ProfileSummaryCard';
 
 // Order of the category filter dropdown.
 const CATEGORIES = [
@@ -121,6 +122,8 @@ export function Dashboard() {
         {/* Allocation by asset / type / class (shared component) */}
         <AllocationCard accounts={data.accounts} className="h-full lg:col-span-3" />
       </div>
+
+      <ProfileSummaryCard />
 
       {/* Headline figures */}
       <h3 className="font-display text-lg tracking-tight">{t('dashboard.insightsTitle')}</h3>

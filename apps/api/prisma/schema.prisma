@@ -20,6 +20,9 @@ model User {
   // Read-only demonstration account: seeded with frozen sample data, blocked from
   // any mutation by ReadOnlyGuard. Used for public demos.
   isDemo       Boolean  @default(false)
+  // Investor-profile questionnaire (birth date, employment, homeowner, dependents,
+  // salary, fixed expenses, tax rate). JSON so it stays flexible; personal, not financial.
+  investorProfile Json?
   // TOTP two-factor auth. `totpSecret` holds the AES-256-GCM encrypted secret
   // (JSON: ciphertext/iv/authTag), null when 2FA has never been set up.
   totpSecret   String?

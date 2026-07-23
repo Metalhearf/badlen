@@ -64,6 +64,7 @@ const SECTIONS: NavSection[] = [
   },
   {
     titleKey: 'nav.section.daily',
+    collapsible: true,
     items: [
       { to: '/import', labelKey: 'nav.importer', icon: IconUpload },
       { to: '/transactions', labelKey: 'nav.transactions', icon: IconList },
@@ -73,6 +74,7 @@ const SECTIONS: NavSection[] = [
   },
   {
     titleKey: 'nav.section.history',
+    collapsible: true,
     items: [
       { to: '/evolution', labelKey: 'nav.evolution', icon: IconTrend },
       { to: '/performance', labelKey: 'nav.performance', icon: IconAward },
@@ -80,6 +82,7 @@ const SECTIONS: NavSection[] = [
   },
   {
     titleKey: 'nav.section.forecast',
+    collapsible: true,
     items: [{ to: '/projections', labelKey: 'nav.projections', icon: IconFlag }],
   },
   {

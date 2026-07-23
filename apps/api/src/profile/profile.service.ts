@@ -16,12 +16,23 @@ const RISK_WEIGHT: Record<AssetClass, number> = {
   crypto: 1,
 };
 
+export interface Situation {
+  birthDate?: string;
+  pro?: string;
+  owner?: boolean;
+  dependents?: number;
+  salary?: number;
+  fixedExpenses?: number;
+  taxRate?: number;
+}
+
 export interface ProfileResponse {
   risk: { score: number; byClass: { assetClass: string; pct: number }[] };
   cash: number;
   monthlyExpenses: number;
   monthsCovered: number | null;
   loanMonthly: number;
+  situation: Situation | null;
 }
 
 /** Investor profile facts: a risk score from the real allocation, plus the numbers
@@ -52,13 +63,28 @@ export class ProfileService {
     const re = await this.realEstate.computeForUser(userId);
     const loanMonthly = re.loans.reduce((s, l) => s + l.monthlyPayment, 0);
 
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { investorProfile: true },
+    });
+
     return {
       risk: { score: round2(score), byClass },
       cash: round2(cash.toNumber()),
       monthlyExpenses: round2(monthly.toNumber()),
       monthsCovered,
       loanMonthly: round2(loanMonthly),
+      situation: (user?.investorProfile as Situation | null) ?? null,
     };
+  }
+
+  /** Persist the user's investor-profile questionnaire (personal, not financial). */
+  async saveSituation(userId: string, situation: Situation): Promise<ProfileResponse> {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { investorProfile: situation as object },
+    });
+    return this.build(userId);
   }
 
   /** Average monthly real spend over the last 12 months (internal transfers excluded). */

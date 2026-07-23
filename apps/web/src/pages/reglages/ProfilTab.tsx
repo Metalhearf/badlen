@@ -1,22 +1,15 @@
-import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../lib/api';
 import { Card, TextField, Select, CardSkeleton } from '../../components/ui';
-import { usePersistentState } from '../../lib/usePersistentState';
 import { formatEur } from '../../lib/format';
 import { ASSET_CLASS_COLOR, ASSET_CLASS_LABEL } from '../../lib/assetClasses';
+import { PRO_OPTIONS, riskBand, deriveProfile, STATUS_COLOR, type ProfileData, type Situation } from '../../lib/profile';
 import type { AssetClass } from '@badlen/shared';
 
-interface ProfileData {
-  risk: { score: number; byClass: { assetClass: string; pct: number }[] };
-  cash: number;
-  monthlyExpenses: number;
-  monthsCovered: number | null;
-  loanMonthly: number;
-}
-
-interface Situation {
+// The questionnaire form keeps strings for the inputs; parsed to a Situation on save.
+interface Form {
   birthDate: string;
   pro: string;
   owner: boolean;
@@ -25,8 +18,7 @@ interface Situation {
   fixedExpenses: string;
   taxRate: string;
 }
-
-const DEFAULT_SITUATION: Situation = {
+const EMPTY_FORM: Form = {
   birthDate: '',
   pro: 'cdi',
   owner: false,
@@ -35,74 +27,55 @@ const DEFAULT_SITUATION: Situation = {
   fixedExpenses: '',
   taxRate: '',
 };
-
-const PRO_OPTIONS = ['cdi', 'cdd', 'interim', 'independant', 'sans_emploi', 'retraite', 'autre'];
-const TARGET_BASE: Record<string, number> = {
-  cdi: 4,
-  cdd: 6,
-  interim: 6,
-  independant: 8,
-  sans_emploi: 9,
-  retraite: 5,
-  autre: 5,
+const num = (s: string): number | undefined => {
+  const t = s.trim();
+  if (!t) return undefined;
+  const n = Number(t.replace(',', '.'));
+  return Number.isFinite(n) ? n : undefined;
 };
-
-const num = (s: string): number => {
-  const n = Number(String(s).replace(',', '.'));
-  return Number.isFinite(n) ? n : 0;
-};
-
-function riskBand(score: number): { key: string; color: string } {
-  if (score < 25) return { key: 'prudent', color: 'var(--c-cash)' };
-  if (score < 50) return { key: 'equilibre', color: 'var(--positive)' };
-  if (score < 75) return { key: 'dynamique', color: 'var(--c-bonds)' };
-  return { key: 'offensif', color: 'var(--negative)' };
+function toForm(s: Situation | null): Form {
+  if (!s) return EMPTY_FORM;
+  const str = (v: number | undefined) => (v === undefined || v === null ? '' : String(v));
+  return {
+    birthDate: s.birthDate ?? '',
+    pro: s.pro ?? 'cdi',
+    owner: Boolean(s.owner),
+    dependents: str(s.dependents),
+    salary: str(s.salary),
+    fixedExpenses: str(s.fixedExpenses),
+    taxRate: str(s.taxRate),
+  };
+}
+function toSituation(f: Form): Situation {
+  return {
+    birthDate: f.birthDate || undefined,
+    pro: f.pro,
+    owner: f.owner,
+    dependents: num(f.dependents),
+    salary: num(f.salary),
+    fixedExpenses: num(f.fixedExpenses),
+    taxRate: num(f.taxRate),
+  };
 }
 
-/** Investor profile: risk score from the real allocation + a local situation
- * questionnaire feeding the emergency-fund and debt-ratio views. Rendered as a
- * Réglages tab. */
 export function ProfilTab() {
   const { t } = useTranslation('profile');
+  const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ['profile'], queryFn: () => api.get<ProfileData>('/profile') });
-  const [sit, setSit] = usePersistentState<Situation>('badlen:profile', DEFAULT_SITUATION);
-  const set = (patch: Partial<Situation>) => setSit((s) => ({ ...s, ...patch }));
+  const [form, setForm] = useState<Form>(EMPTY_FORM);
 
-  const age = useMemo(() => {
-    if (!sit.birthDate) return null;
-    const b = new Date(sit.birthDate);
-    if (Number.isNaN(b.getTime())) return null;
-    const now = new Date();
-    let a = now.getUTCFullYear() - b.getUTCFullYear();
-    const m = now.getUTCMonth() - b.getUTCMonth();
-    if (m < 0 || (m === 0 && now.getUTCDate() < b.getUTCDate())) a--;
-    return a;
-  }, [sit.birthDate]);
+  // Seed the form once from the server-stored situation.
+  useEffect(() => {
+    if (data) setForm(toForm(data.situation));
+  }, [data]);
 
-  const targetMonths = useMemo(() => {
-    let target = TARGET_BASE[sit.pro] ?? 5;
-    if (sit.owner) target += 1;
-    target += Math.min(num(sit.dependents), 3) * 0.5;
-    if (age !== null && age >= 55) target += 1;
-    return Math.round(target);
-  }, [sit.pro, sit.owner, sit.dependents, age]);
-
-  const band = data ? riskBand(data.risk.score) : null;
-  const fixed = num(sit.fixedExpenses);
-  const loanMonthly = data?.loanMonthly ?? 0;
-  const monthlyNeed = fixed > 0 ? fixed + loanMonthly : (data?.monthlyExpenses ?? 0);
-  const covered =
-    fixed > 0 && data
-      ? monthlyNeed > 0
-        ? data.cash / monthlyNeed
-        : null
-      : (data?.monthsCovered ?? null);
-  const matelasStatus =
-    covered === null ? null : covered >= targetMonths ? 'good' : covered >= targetMonths * 0.6 ? 'ok' : 'low';
-  const statusColor = { good: 'var(--positive)', ok: 'var(--c-cash)', low: 'var(--negative)' };
-
-  const salary = num(sit.salary);
-  const debtRatio = salary > 0 && loanMonthly > 0 ? (loanMonthly / salary) * 100 : null;
+  const save = useMutation({
+    mutationFn: (f: Form) => api.put<ProfileData>('/profile', toSituation(f)),
+    onSuccess: (fresh) => qc.setQueryData(['profile'], fresh),
+  });
+  // Persist on field blur / immediate for select+checkbox.
+  const commit = (next: Form) => save.mutate(next);
+  const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }));
 
   if (!data) {
     return (
@@ -113,18 +86,22 @@ export function ProfilTab() {
     );
   }
 
+  const band = riskBand(data.risk.score);
+  const sit = toSituation(form);
+  const d = deriveProfile(data, sit);
+
   return (
     <div className="flex flex-col gap-4">
       {/* Risk profile */}
       <Card>
         <div className="flex items-baseline justify-between gap-3">
           <h3 className="font-display text-lg tracking-tight">{t('risk.title')}</h3>
-          <span className="text-sm font-medium" style={{ color: band!.color }}>
-            {t(`risk.${band!.key}`)} · {Math.round(data.risk.score)}/100
+          <span className="text-sm font-medium" style={{ color: band.color }}>
+            {t(`risk.${band.key}`)} · {Math.round(data.risk.score)}/100
           </span>
         </div>
         <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-surface-2">
-          <div className="h-full rounded-full" style={{ width: `${data.risk.score}%`, background: band!.color }} />
+          <div className="h-full rounded-full" style={{ width: `${data.risk.score}%`, background: band.color }} />
         </div>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
           {data.risk.byClass
@@ -142,24 +119,29 @@ export function ProfilTab() {
         <p className="mt-3 text-xs text-ink-faint">{t('risk.caption')}</p>
       </Card>
 
-      {/* Situation questionnaire (local) */}
+      {/* Situation questionnaire (stored server-side) */}
       <Card>
         <h3 className="font-display text-lg tracking-tight">{t('situation.title')}</h3>
-        <p className="mt-1 text-xs text-ink-faint">{t('situation.hint')}</p>
+        <p className="mt-1 text-xs text-ink-faint">{t('situation.serverHint')}</p>
         <div className="mt-4 grid grid-cols-2 gap-4 max-md:grid-cols-1">
           <TextField
             id="p-birth"
             type="date"
-            label={t('situation.birthDate') + (age !== null ? ` · ${t('situation.age', { age })}` : '')}
-            value={sit.birthDate}
+            label={t('situation.birthDate') + (d.age !== null ? ` · ${t('situation.age', { age: d.age })}` : '')}
+            value={form.birthDate}
             onChange={(e) => set({ birthDate: e.target.value })}
+            onBlur={() => commit(form)}
           />
           <label className="flex flex-col gap-1.5 text-sm">
             <span className="text-ink-soft">{t('situation.pro')}</span>
             <Select
               fullWidth
-              value={sit.pro}
-              onChange={(v) => set({ pro: v })}
+              value={form.pro}
+              onChange={(v) => {
+                const next = { ...form, pro: v };
+                setForm(next);
+                commit(next);
+              }}
               options={PRO_OPTIONS.map((p) => ({ value: p, label: t(`situation.pro.${p}`) }))}
             />
           </label>
@@ -167,37 +149,45 @@ export function ProfilTab() {
             id="p-salary"
             type="number"
             label={t('situation.salary')}
-            value={sit.salary}
+            value={form.salary}
             onChange={(e) => set({ salary: e.target.value })}
+            onBlur={() => commit(form)}
           />
           <TextField
             id="p-fixed"
             type="number"
             label={t('situation.fixedExpenses')}
-            value={sit.fixedExpenses}
+            value={form.fixedExpenses}
             onChange={(e) => set({ fixedExpenses: e.target.value })}
+            onBlur={() => commit(form)}
             placeholder={t('situation.fixedExpensesHint')}
           />
           <TextField
             id="p-tax"
             type="number"
             label={t('situation.taxRate')}
-            value={sit.taxRate}
+            value={form.taxRate}
             onChange={(e) => set({ taxRate: e.target.value })}
+            onBlur={() => commit(form)}
           />
           <TextField
             id="p-dep"
             type="number"
             label={t('situation.dependents')}
-            value={sit.dependents}
+            value={form.dependents}
             onChange={(e) => set({ dependents: e.target.value })}
+            onBlur={() => commit(form)}
           />
         </div>
         <label className="mt-4 flex items-center gap-2 text-sm text-ink-soft">
           <input
             type="checkbox"
-            checked={sit.owner}
-            onChange={(e) => set({ owner: e.target.checked })}
+            checked={form.owner}
+            onChange={(e) => {
+              const next = { ...form, owner: e.target.checked };
+              setForm(next);
+              commit(next);
+            }}
             className="h-4 w-4 accent-[var(--brand)]"
           />
           {t('situation.owner')}
@@ -208,68 +198,57 @@ export function ProfilTab() {
       <Card>
         <div className="flex items-baseline justify-between gap-3">
           <h3 className="font-display text-lg tracking-tight">{t('matelas.title')}</h3>
-          {matelasStatus && (
-            <span className="text-sm font-medium" style={{ color: statusColor[matelasStatus] }}>
-              {t(`matelas.${matelasStatus}`)}
+          {d.matelasStatus && (
+            <span className="text-sm font-medium" style={{ color: STATUS_COLOR[d.matelasStatus] }}>
+              {t(`matelas.${d.matelasStatus}`)}
             </span>
           )}
         </div>
-        {covered === null ? (
+        {d.covered === null ? (
           <p className="mt-2 text-sm text-ink-soft">{t('matelas.coveredUnknown')}</p>
         ) : (
           <>
             <p className="mt-2 font-display text-2xl tabular-nums">
-              {t('matelas.covered', { months: covered.toFixed(1) })}
+              {t('matelas.covered', { months: d.covered.toFixed(1) })}
             </p>
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2">
               <div
                 className="h-full rounded-full"
-                style={{
-                  width: `${Math.min(100, (covered / targetMonths) * 100)}%`,
-                  background: statusColor[matelasStatus!],
-                }}
+                style={{ width: `${Math.min(100, (d.covered / d.targetMonths) * 100)}%`, background: STATUS_COLOR[d.matelasStatus!] }}
               />
             </div>
             <p className="mt-2 text-xs text-ink-faint">
-              {t('matelas.target', { months: targetMonths })} · {t('matelas.cash', { amount: formatEur(data.cash) })} ·{' '}
-              {t('matelas.need', { amount: formatEur(monthlyNeed) })}
+              {t('matelas.target', { months: d.targetMonths })} · {t('matelas.cash', { amount: formatEur(data.cash) })} ·{' '}
+              {t('matelas.need', { amount: formatEur(d.monthlyNeed) })}
             </p>
           </>
         )}
       </Card>
 
       {/* Debt-to-income */}
-      {loanMonthly > 0 && (
+      {data.loanMonthly > 0 && (
         <Card>
           <div className="flex items-baseline justify-between gap-3">
             <h3 className="font-display text-lg tracking-tight">{t('debt.title')}</h3>
-            {debtRatio !== null && (
-              <span
-                className="text-sm font-medium"
-                style={{ color: debtRatio <= 35 ? 'var(--positive)' : 'var(--negative)' }}
-              >
-                {debtRatio <= 35 ? t('debt.ok') : t('debt.high')}
+            {d.debtRatio !== null && (
+              <span className="text-sm font-medium" style={{ color: d.debtRatio <= 35 ? 'var(--positive)' : 'var(--negative)' }}>
+                {d.debtRatio <= 35 ? t('debt.ok') : t('debt.high')}
               </span>
             )}
           </div>
-          {debtRatio === null ? (
+          {d.debtRatio === null ? (
             <p className="mt-2 text-sm text-ink-soft">{t('debt.needIncome')}</p>
           ) : (
             <>
-              <p className="mt-2 font-display text-2xl tabular-nums">
-                {t('debt.ratio', { ratio: debtRatio.toFixed(1) })}
-              </p>
+              <p className="mt-2 font-display text-2xl tabular-nums">{t('debt.ratio', { ratio: d.debtRatio.toFixed(1) })}</p>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2">
                 <div
                   className="h-full rounded-full"
-                  style={{
-                    width: `${Math.min(100, (debtRatio / 35) * 100)}%`,
-                    background: debtRatio <= 35 ? 'var(--positive)' : 'var(--negative)',
-                  }}
+                  style={{ width: `${Math.min(100, (d.debtRatio / 35) * 100)}%`, background: d.debtRatio <= 35 ? 'var(--positive)' : 'var(--negative)' }}
                 />
               </div>
               <p className="mt-2 text-xs text-ink-faint">
-                {t('debt.detail', { loan: formatEur(loanMonthly), income: formatEur(salary) })} {t('debt.ref')}
+                {t('debt.detail', { loan: formatEur(data.loanMonthly), income: formatEur(sit.salary ?? 0) })} {t('debt.ref')}
               </p>
             </>
           )}

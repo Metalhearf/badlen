@@ -25,6 +25,15 @@ export function AboutCard() {
           </a>
         </dd>
       </dl>
+
+      <div className="mt-5 border-t border-line pt-4">
+        <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-faint">
+          {t('about.disclaimerTitle')}
+        </h4>
+        <p className="mt-2 max-w-prose text-xs leading-relaxed text-ink-soft">
+          {t('about.disclaimer')}
+        </p>
+      </div>
     </Card>
   );
 }

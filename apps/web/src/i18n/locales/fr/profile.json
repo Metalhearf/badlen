@@ -1,6 +1,11 @@
 {
   "title": "Profil investisseur",
   "subtitle": "Votre profil de risque et votre matelas de sécurité, à partir de votre situation réelle.",
+  "summary": {
+    "cta": "Compléter mon profil",
+    "edit": "Modifier",
+    "hint": "Renseignez votre profil (Réglages) pour des chiffres précis."
+  },
   "risk": {
     "title": "Profil de risque",
     "caption": "Calculé à partir de votre allocation actuelle (les actions et la crypto pèsent plus dans le score, les liquidités et livrets moins).",
@@ -13,6 +18,7 @@
   "situation": {
     "title": "Ma situation",
     "hint": "Ces informations restent sur votre appareil (jamais envoyées au serveur).",
+    "serverHint": "Enregistré sur votre compte (synchronisé entre vos appareils).",
     "birthDate": "Date de naissance",
     "age": "{{age}} ans",
     "pro": "Situation professionnelle",

@@ -15,6 +15,8 @@
   "about.version": "Version",
   "about.license": "Licence",
   "about.source": "Code source",
+  "about.disclaimerTitle": "Avertissement",
+  "about.disclaimer": "Badlen est un outil de suivi fourni tel quel, sans garantie. Les chiffres, scores, projections et suggestions sont indicatifs, peuvent contenir des erreurs et ne constituent pas un conseil en investissement, fiscal ou juridique. Ils ne tiennent pas compte de votre situation personnelle complète. Vérifiez toujours vos décisions par vous-même et, au besoin, auprès d'un professionnel. Les performances passées ne préjugent pas des performances futures; tout investissement comporte un risque de perte en capital. Vous restez seul responsable de l'usage que vous faites de cet outil et de vos décisions.",
 
   "profile.title": "Profil",
   "profile.username": "Nom d'utilisateur",

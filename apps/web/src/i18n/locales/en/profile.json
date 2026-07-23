@@ -1,6 +1,11 @@
 {
   "title": "Investor profile",
   "subtitle": "Your risk profile and emergency fund, based on your real situation.",
+  "summary": {
+    "cta": "Complete my profile",
+    "edit": "Edit",
+    "hint": "Fill in your profile (Settings) for accurate figures."
+  },
   "risk": {
     "title": "Risk profile",
     "caption": "Computed from your current allocation (equities and crypto weigh more in the score, cash and savings less).",
@@ -13,6 +18,7 @@
   "situation": {
     "title": "My situation",
     "hint": "This stays on your device (never sent to the server).",
+    "serverHint": "Saved to your account (synced across your devices).",
     "birthDate": "Date of birth",
     "age": "{{age}} years old",
     "pro": "Employment status",
