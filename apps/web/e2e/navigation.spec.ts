@@ -5,11 +5,15 @@ test.beforeEach(async ({ page }) => {
   await login(page);
 });
 
-// Each sidebar entry navigates to its route and becomes the active link.
-// Exact name matching avoids clashing with simulator entries whose labels
-// contain these words (e.g. "Simulateur de patrimoine", "Budget mensuel").
+// Each sidebar entry navigates to its route and becomes the active link. Exact
+// name matching avoids clashing with simulator entries whose labels contain
+// these words (e.g. "Patrimoine futur", "Budget mensuel"). Comptes/Positions/
+// Immobilier live under the (expanded-by-default) Patrimoine group.
 const NAV: { label: string; path: RegExp }[] = [
-  { label: 'Patrimoine', path: /\/patrimoine$/ },
+  { label: 'Comptes', path: /\/patrimoine$/ },
+  { label: 'Positions', path: /\/patrimoine\/positions$/ },
+  { label: 'Immobilier', path: /\/immobilier$/ },
+  { label: 'Conseils', path: /\/conseils$/ },
   { label: 'Transactions', path: /\/transactions$/ },
   { label: 'Catégories', path: /\/categories$/ },
   { label: 'Budget', path: /\/budget$/ },
@@ -29,22 +33,27 @@ for (const { label, path } of NAV) {
   });
 }
 
-test('Patrimoine switches between the Comptes and Positions tabs', async ({ page }) => {
-  await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
+// Comptes and Positions are now distinct sidebar entries (no in-page tabs).
+test('Comptes and Positions render their views', async ({ page }) => {
+  await page.getByRole('link', { name: 'Comptes', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Vos comptes' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Positions', exact: true }).click();
+  await page.getByRole('link', { name: 'Positions', exact: true }).click();
   await expect(page).toHaveURL(/\/patrimoine\/positions$/);
   await expect(page.getByText('Plus-value latente').first()).toBeVisible();
-
-  await page.getByRole('button', { name: 'Comptes', exact: true }).click();
-  await expect(page).toHaveURL(/\/patrimoine$/);
-  await expect(page.getByRole('heading', { name: 'Vos comptes' })).toBeVisible();
 });
 
-// Simulators live in their own section; opening the mortgage tool renders its
-// calculator and can switch to the borrowing-capacity mode.
+// The Comptes table can list every account (Détaillé) or group by category.
+test('Comptes toggles between detailed and grouped views', async ({ page }) => {
+  await page.getByRole('link', { name: 'Comptes', exact: true }).click();
+  await page.getByRole('button', { name: 'Détaillé', exact: true }).click();
+  await expect(page.getByRole('columnheader', { name: 'Catégorie' })).toBeVisible();
+  await page.getByRole('button', { name: 'Groupé', exact: true }).click();
+});
+
+// Simulators live in a collapsible section, folded by default: expand it first.
 test('opens the mortgage simulator and switches to capacity mode', async ({ page }) => {
+  await page.getByRole('button', { name: /Simulateurs/ }).click();
   await page.getByRole('link', { name: 'Prêt immobilier', exact: true }).click();
   await expect(page).toHaveURL(/\/outils\/pret-immobilier$/);
   await page.getByRole('button', { name: "Capacité d'emprunt", exact: true }).click();

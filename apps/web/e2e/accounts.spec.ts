@@ -8,7 +8,7 @@ test('adds a manual account then deletes it', async ({ page }) => {
   await login(page);
   const name = `E2E compte ${Date.now()}`;
 
-  await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
+  await page.getByRole('link', { name: 'Comptes', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Vos comptes' })).toBeVisible();
 
   // Reveal the add forms and fill the "compte déclaratif" (manual) one.
