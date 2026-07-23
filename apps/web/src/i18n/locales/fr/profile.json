@@ -1,0 +1,53 @@
+{
+  "title": "Profil investisseur",
+  "subtitle": "Votre profil de risque et votre matelas de sécurité, à partir de votre situation réelle.",
+  "risk": {
+    "title": "Profil de risque",
+    "caption": "Calculé à partir de votre allocation actuelle (les actions et la crypto pèsent plus dans le score, les liquidités et livrets moins).",
+    "score": "Exposition au risque",
+    "prudent": "Prudent",
+    "equilibre": "Équilibré",
+    "dynamique": "Dynamique",
+    "offensif": "Offensif"
+  },
+  "situation": {
+    "title": "Ma situation",
+    "hint": "Ces informations restent sur votre appareil (jamais envoyées au serveur).",
+    "birthDate": "Date de naissance",
+    "age": "{{age}} ans",
+    "pro": "Situation professionnelle",
+    "owner": "Propriétaire de votre résidence principale",
+    "dependents": "Personnes à charge",
+    "salary": "Salaire net mensuel",
+    "fixedExpenses": "Dépenses mensuelles incompressibles",
+    "fixedExpensesHint": "Hors remboursements de crédits.",
+    "taxRate": "Taux de prélèvement à la source (%)",
+    "pro.cdi": "CDI",
+    "pro.cdd": "CDD",
+    "pro.interim": "Intérim",
+    "pro.independant": "Indépendant",
+    "pro.sans_emploi": "Sans emploi",
+    "pro.retraite": "Retraité",
+    "pro.autre": "Autre"
+  },
+  "matelas": {
+    "title": "Matelas de sécurité",
+    "covered": "{{months}} mois de charges couverts",
+    "coveredUnknown": "Renseignez vos charges (ou ajoutez des dépenses) pour estimer votre couverture.",
+    "target": "Cible conseillée : {{months}} mois",
+    "low": "Insuffisant",
+    "ok": "Correct",
+    "good": "Confortable",
+    "cash": "Liquidités : {{amount}}",
+    "need": "Charges mensuelles : {{amount}}"
+  },
+  "debt": {
+    "title": "Ratio d'endettement",
+    "ratio": "{{ratio}} % de vos revenus",
+    "detail": "Mensualités de crédit {{loan}} sur {{income}} de revenus.",
+    "ref": "Seuil indicatif des prêteurs (HCSF) : 35 %.",
+    "ok": "Sous le seuil",
+    "high": "Au-dessus du seuil",
+    "needIncome": "Renseignez votre salaire net mensuel pour calculer ce ratio."
+  }
+}

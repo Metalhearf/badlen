@@ -1,0 +1,85 @@
+import { Injectable } from '@nestjs/common';
+import { Decimal } from 'decimal.js';
+import type { AssetClass } from '@badlen/shared';
+import { PrismaService } from '../prisma/prisma.service';
+import { ValuationService } from '../accounts/valuation.service';
+import { RealEstateService } from '../real-estate/real-estate.service';
+import { NON_EXPENSE_CATEGORIES } from '../categories/categories.service';
+
+// Risk weight per asset class (0 = defensive, 1 = most volatile).
+const RISK_WEIGHT: Record<AssetClass, number> = {
+  cash: 0,
+  bonds: 0.25,
+  real_estate: 0.4,
+  other: 0.5,
+  equities: 0.85,
+  crypto: 1,
+};
+
+export interface ProfileResponse {
+  risk: { score: number; byClass: { assetClass: string; pct: number }[] };
+  cash: number;
+  monthlyExpenses: number;
+  monthsCovered: number | null;
+  loanMonthly: number;
+}
+
+/** Investor profile facts: a risk score from the real allocation, plus the numbers
+ * the emergency-fund and debt-ratio views need (the personalization is client-side). */
+@Injectable()
+export class ProfileService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly valuation: ValuationService,
+    private readonly realEstate: RealEstateService,
+  ) {}
+
+  async build(userId: string): Promise<ProfileResponse> {
+    const v = await this.valuation.computeForUser(userId);
+    const gross = new Decimal(v.netWorth.gross);
+
+    let score = 0;
+    const byClass = v.allocation.map((a) => {
+      const pct = gross.gt(0) ? new Decimal(a.valueEur).div(gross).mul(100).toNumber() : 0;
+      score += pct * (RISK_WEIGHT[a.assetClass] ?? 0.5);
+      return { assetClass: a.assetClass, pct: round2(pct) };
+    });
+
+    const cash = new Decimal(v.allocation.find((a) => a.assetClass === 'cash')?.valueEur ?? 0);
+    const monthly = await this.avgMonthlyExpenses(userId);
+    const monthsCovered = monthly.gt(0) ? round2(cash.div(monthly).toNumber()) : null;
+
+    const re = await this.realEstate.computeForUser(userId);
+    const loanMonthly = re.loans.reduce((s, l) => s + l.monthlyPayment, 0);
+
+    return {
+      risk: { score: round2(score), byClass },
+      cash: round2(cash.toNumber()),
+      monthlyExpenses: round2(monthly.toNumber()),
+      monthsCovered,
+      loanMonthly: round2(loanMonthly),
+    };
+  }
+
+  /** Average monthly real spend over the last 12 months (internal transfers excluded). */
+  private async avgMonthlyExpenses(userId: string): Promise<Decimal> {
+    const now = new Date();
+    const cutoff = new Date(Date.UTC(now.getUTCFullYear() - 1, now.getUTCMonth(), now.getUTCDate()));
+    const rows = await this.prisma.transaction.findMany({
+      where: {
+        account: { userId },
+        amount: { lt: 0 },
+        date: { gte: cutoff },
+        NOT: { category: { is: { name: { in: [...NON_EXPENSE_CATEGORIES] } } } },
+      },
+      select: { amount: true },
+    });
+    if (rows.length === 0) return new Decimal(0);
+    const total = rows.reduce((s, r) => s.plus(new Decimal(r.amount.toString()).abs()), new Decimal(0));
+    return total.div(12);
+  }
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}

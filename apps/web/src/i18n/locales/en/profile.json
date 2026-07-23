@@ -1,0 +1,53 @@
+{
+  "title": "Investor profile",
+  "subtitle": "Your risk profile and emergency fund, based on your real situation.",
+  "risk": {
+    "title": "Risk profile",
+    "caption": "Computed from your current allocation (equities and crypto weigh more in the score, cash and savings less).",
+    "score": "Risk exposure",
+    "prudent": "Cautious",
+    "equilibre": "Balanced",
+    "dynamique": "Dynamic",
+    "offensif": "Aggressive"
+  },
+  "situation": {
+    "title": "My situation",
+    "hint": "This stays on your device (never sent to the server).",
+    "birthDate": "Date of birth",
+    "age": "{{age}} years old",
+    "pro": "Employment status",
+    "owner": "You own your primary residence",
+    "dependents": "Dependents",
+    "salary": "Net monthly salary",
+    "fixedExpenses": "Fixed monthly expenses",
+    "fixedExpensesHint": "Excluding loan repayments.",
+    "taxRate": "Withholding tax rate (%)",
+    "pro.cdi": "Permanent contract",
+    "pro.cdd": "Fixed-term contract",
+    "pro.interim": "Temp work",
+    "pro.independant": "Self-employed",
+    "pro.sans_emploi": "Unemployed",
+    "pro.retraite": "Retired",
+    "pro.autre": "Other"
+  },
+  "matelas": {
+    "title": "Emergency fund",
+    "covered": "{{months}} months of expenses covered",
+    "coveredUnknown": "Enter your expenses (or add transactions) to estimate your coverage.",
+    "target": "Recommended target: {{months}} months",
+    "low": "Insufficient",
+    "ok": "Fair",
+    "good": "Comfortable",
+    "cash": "Cash: {{amount}}",
+    "need": "Monthly expenses: {{amount}}"
+  },
+  "debt": {
+    "title": "Debt-to-income ratio",
+    "ratio": "{{ratio}} % of your income",
+    "detail": "Loan payments {{loan}} out of {{income}} income.",
+    "ref": "Lenders' guideline (HCSF): 35 %.",
+    "ok": "Below the threshold",
+    "high": "Above the threshold",
+    "needIncome": "Enter your net monthly salary to compute this ratio."
+  }
+}
