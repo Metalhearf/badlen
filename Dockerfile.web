@@ -2,9 +2,15 @@
 FROM node:22-alpine AS build
 RUN corepack enable
 WORKDIR /repo
+# Install deps first, keyed only on the manifests + lockfile, so source edits
+# do not bust the (slow) install layer.
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+COPY packages/shared/package.json packages/shared/
+RUN pnpm install --frozen-lockfile
 COPY . .
-RUN pnpm install --frozen-lockfile \
-  && pnpm --filter @badlen/shared build \
+RUN pnpm --filter @badlen/shared build \
   && pnpm --filter @badlen/web build
 
 FROM nginx:1.27-alpine AS runtime
