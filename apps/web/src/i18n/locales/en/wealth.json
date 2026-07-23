@@ -172,7 +172,24 @@
     "fiscalSaving": "Saved by waiting",
     "fiscalSavingInfo": "Gap between selling now and after the PEA (5y) and life-insurance (8y) tax thresholds.",
     "fiscalNote": "Simplified estimate on positive unrealized gains: 30% flat tax (crypto, brokerage, and PEA/AV before maturity), 17.2% social charges after maturity. Excludes life-insurance allowances. A PEA is only taxed on withdrawal.",
-    "feesTotal": "Cost of ownership"
+    "feesTotal": "Cost of ownership",
+    "composition": "Composition",
+    "topHoldings": "Top holdings",
+    "sectorOther": "Other",
+    "sector": {
+      "technology": "Technology",
+      "financial_services": "Financials",
+      "healthcare": "Healthcare",
+      "consumer_cyclical": "Consumer cyclical",
+      "consumer_defensive": "Consumer defensive",
+      "communication_services": "Communication",
+      "industrials": "Industrials",
+      "energy": "Energy",
+      "basic_materials": "Materials",
+      "utilities": "Utilities",
+      "real_estate": "Real estate",
+      "realestate": "Real estate"
+    }
   },
   "allocation": {
     "title": "Allocation",

@@ -4,6 +4,7 @@ import { EthService } from './eth.service';
 import { PriceService } from './price.service';
 import { OpenFigiService } from './openfigi.service';
 import { EtfPriceService } from './etf-price.service';
+import { EtfCompositionService } from './etf-composition.service';
 import { AiExtractService } from './ai-extract.service';
 
 @Module({
@@ -13,6 +14,7 @@ import { AiExtractService } from './ai-extract.service';
     PriceService,
     OpenFigiService,
     EtfPriceService,
+    EtfCompositionService,
     AiExtractService,
   ],
   exports: [
@@ -21,6 +23,7 @@ import { AiExtractService } from './ai-extract.service';
     PriceService,
     OpenFigiService,
     EtfPriceService,
+    EtfCompositionService,
     AiExtractService,
   ],
 })

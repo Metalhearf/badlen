@@ -168,7 +168,8 @@ export class DemoSeedService implements OnApplicationBootstrap {
     // --- assets ---
     const asset = (kind: string, name: string, extra: Record<string, unknown>) =>
       this.prisma.asset.create({ data: { userId, kind, name, ...extra } });
-    const etf = await asset('etf', 'iShares Core MSCI World UCITS ETF', { isin: 'IE00B4L5Y983', ticker: 'IWDA' });
+    // Amsterdam listing so the keyless composition lookup resolves (live, cached).
+    const etf = await asset('etf', 'iShares Core MSCI World UCITS ETF', { isin: 'IE00B4L5Y983', ticker: 'IWDA.AS' });
     const fund = await asset('fund', 'Fonds Multisupport Prudent', { isin: 'FR0010135103' });
     const stock = await asset('stock', 'Air Liquide', { isin: 'FR0000120073', ticker: 'AI' });
     const btc = await asset('crypto', 'Bitcoin', { ticker: 'BTC', coingeckoId: 'bitcoin' });

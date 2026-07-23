@@ -127,6 +127,10 @@ model Asset {
   coingeckoId String?
   name        String
   currency    String   @default("EUR")
+  // Cached fund composition (sector weightings + top holdings), fetched from a
+  // keyless source. Refreshed lazily; JSON so the shape can evolve.
+  composition          Json?
+  compositionFetchedAt DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

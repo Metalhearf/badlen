@@ -5,14 +5,18 @@ import { clsx } from 'clsx';
 import {
   Area,
   AreaChart,
+  Cell,
   Line,
   LineChart,
+  Pie,
+  PieChart,
   ReferenceDot,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
+import { PALETTE } from '../lib/assetClasses';
 import { api } from '../lib/api';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { Card, StatTile } from '../components/ui';
@@ -359,6 +363,7 @@ function PositionDetailPanel({
       : formatDate(v, dateFmt);
 
   return (
+    <div className="flex flex-col gap-6">
     <div className="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
       <div>
         <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">
@@ -490,5 +495,90 @@ function PositionDetailPanel({
       </div>
       )}
     </div>
+      <CompositionSection id={id} />
+    </div>
   );
 }
+
+interface Composition {
+  sectors: { key: string; pct: number }[];
+  holdings: { name: string; pct: number }[];
+  source: string;
+  fetchedAt: string;
+}
+
+// Sector weightings (donut) + top holdings for an ETF/fund line. Fetched lazily
+// from the keyless composition endpoint; renders nothing when unavailable.
+function CompositionSection({ id }: { id: string }) {
+  const { t } = useTranslation('wealth');
+  const { data, isLoading } = useQuery({
+    queryKey: ['position-composition', id],
+    queryFn: () => api.get<Composition | null>(`/positions/${id}/composition`),
+    staleTime: 60 * 60 * 1000,
+  });
+  if (isLoading || !data || (data.sectors.length === 0 && data.holdings.length === 0)) return null;
+
+  // Fold sectors beyond the palette into "Autres" so colors never cycle.
+  const max = PALETTE.length - 1;
+  const sorted = [...data.sectors].sort((a, b) => b.pct - a.pct);
+  const shown = sorted.slice(0, max);
+  const rest = sorted.slice(max).reduce((s, x) => s + x.pct, 0);
+  const pie = [
+    ...shown.map((s, i) => ({ name: t(`positions.sector.${s.key}`, s.key), pct: s.pct, color: PALETTE[i]! })),
+    ...(rest > 0.05 ? [{ name: t('positions.sectorOther'), pct: round1(rest), color: PALETTE[max]! }] : []),
+  ];
+
+  return (
+    <div className="border-t border-line pt-5">
+      <p className="mb-3 text-xs font-medium uppercase tracking-wider text-ink-faint">{t('positions.composition')}</p>
+      <div className="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
+        {/* Sector donut */}
+        {pie.length > 0 && (
+          <div className="flex items-center gap-4">
+            <div className="h-40 w-40 shrink-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie data={pie} dataKey="pct" nameKey="name" innerRadius={38} outerRadius={64} paddingAngle={1.5} stroke="var(--surface)" strokeWidth={2}>
+                    {pie.map((s) => (
+                      <Cell key={s.name} fill={s.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: number, n: string) => [`${oneDecimal(v)} %`, n]} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+            <ul className="flex flex-1 flex-col gap-1 text-sm">
+              {pie.map((s) => (
+                <li key={s.name} className="flex items-center justify-between gap-2">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
+                    <span className="truncate text-ink-soft">{s.name}</span>
+                  </span>
+                  <span className="tnum shrink-0 text-ink">{oneDecimal(s.pct)} %</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* Top holdings */}
+        {data.holdings.length > 0 && (
+          <div>
+            <p className="mb-2 text-xs text-ink-faint">{t('positions.topHoldings')}</p>
+            <ul className="flex flex-col gap-1.5 text-sm">
+              {data.holdings.slice(0, 10).map((h) => (
+                <li key={h.name} className="flex items-center justify-between gap-2">
+                  <span className="truncate text-ink-soft">{h.name}</span>
+                  <span className="tnum shrink-0 text-ink">{oneDecimal(h.pct)} %</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+const oneDecimal = (n: number) => n.toFixed(1).replace('.', ',');

@@ -1,6 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
+import { EtfCompositionService, type EtfComposition } from '../integrations/etf-composition.service';
+
+// Composition is refreshed at most once a week (funds turn over slowly).
+const COMPOSITION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+export interface CompositionResponse extends EtfComposition {
+  fetchedAt: string;
+}
 
 export interface PositionRow {
   id: string; // holding id
@@ -37,7 +45,47 @@ const SPARK_POINTS = 40;
 /** Per-security positions: holdings valued at the latest EUR price, with per-line gain. */
 @Injectable()
 export class PositionsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly composition: EtfCompositionService,
+  ) {}
+
+  /** Sector weightings + top holdings for a holding's ETF/fund, cached weekly on
+   * the Asset. Returns null for non-fund holdings or when no data is available. */
+  async getComposition(userId: string, holdingId: string): Promise<CompositionResponse | null> {
+    const holding = await this.prisma.holding.findFirst({
+      where: { id: holdingId, account: { userId } },
+      include: { asset: true },
+    });
+    if (!holding) throw new NotFoundException('Position introuvable');
+    const asset = holding.asset;
+    if (!['etf', 'fund', 'stock'].includes(asset.kind) || !asset.ticker) return null;
+
+    const fresh =
+      asset.composition &&
+      asset.compositionFetchedAt &&
+      Date.now() - asset.compositionFetchedAt.getTime() < COMPOSITION_TTL_MS;
+    if (fresh) {
+      const c = asset.composition as unknown as EtfComposition;
+      return { ...c, fetchedAt: asset.compositionFetchedAt!.toISOString() };
+    }
+
+    const data = await this.composition.fetch(asset.ticker);
+    if (!data) {
+      // Fall back to any stale cache rather than showing nothing.
+      if (asset.composition && asset.compositionFetchedAt) {
+        const c = asset.composition as unknown as EtfComposition;
+        return { ...c, fetchedAt: asset.compositionFetchedAt.toISOString() };
+      }
+      return null;
+    }
+    const now = new Date();
+    await this.prisma.asset.update({
+      where: { id: asset.id },
+      data: { composition: data as unknown as object, compositionFetchedAt: now },
+    });
+    return { ...data, fetchedAt: now.toISOString() };
+  }
 
   async computeForUser(userId: string): Promise<PositionsResponse> {
     // Positions = holdings only (ETF/crypto/fund/stock). Pure cash/manual accounts have no holdings.

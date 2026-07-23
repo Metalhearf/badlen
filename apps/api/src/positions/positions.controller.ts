@@ -15,4 +15,9 @@ export class PositionsController {
   detail(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.positions.getPosition(user.id, id);
   }
+
+  @Get(':id/composition')
+  composition(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.positions.getComposition(user.id, id);
+  }
 }
