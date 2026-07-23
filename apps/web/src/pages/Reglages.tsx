@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { WINDOW_LABELS_LONG } from '../lib/windows';
 import { useAuth } from '../auth/AuthProvider';
@@ -18,7 +19,14 @@ export function Reglages() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
   const tabs: string[] = isAdmin ? [...TABS, 'administration'] : [...TABS];
+  const [params] = useSearchParams();
   const [tab, setTab] = useState<string>('profil');
+
+  // Deep link, e.g. /reglages?tab=administration from the user menu.
+  useEffect(() => {
+    const p = params.get('tab');
+    if (p && [...TABS, 'administration'].includes(p)) setTab(p);
+  }, [params]);
 
   return (
     <div className="flex flex-col gap-6">

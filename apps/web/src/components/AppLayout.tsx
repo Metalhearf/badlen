@@ -262,6 +262,31 @@ function UserMenu({
             >
               <IconSettings width={16} height={16} /> {t('menu.settings')}
             </NavLink>
+            {user?.role === 'admin' && (
+              <NavLink
+                to="/reglages?tab=administration"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onNavigate?.();
+                }}
+                className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"
+              >
+                <svg
+                  width={16}
+                  height={16}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+                </svg>
+                {t('menu.admin')}
+              </NavLink>
+            )}
             <button
               onClick={() => {
                 toggle();

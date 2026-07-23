@@ -30,6 +30,20 @@ const num = (s: string): number | undefined => {
   const n = Number(t.replace(',', '.'));
   return Number.isFinite(n) ? n : undefined;
 };
+// Birth date is displayed/typed as DD/MM/YYYY (native date inputs follow the
+// browser locale, which can be MM/DD); stored internally as ISO YYYY-MM-DD.
+const isoToFr = (iso?: string): string => {
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-');
+  return d && m && y ? `${d}/${m}/${y}` : '';
+};
+const frToIso = (fr: string): string | undefined => {
+  const m = fr.trim().match(/^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$/);
+  if (!m) return undefined;
+  const iso = `${m[3]}-${m[2]!.padStart(2, '0')}-${m[1]!.padStart(2, '0')}`;
+  const dt = new Date(iso);
+  return Number.isNaN(dt.getTime()) ? undefined : iso;
+};
 function toForm(s: Situation | null): Form {
   if (!s) return EMPTY_FORM;
   const str = (v: number | undefined) => (v === undefined || v === null ? '' : String(v));
@@ -62,9 +76,14 @@ export function ProfilTab() {
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ['profile'], queryFn: () => api.get<ProfileData>('/profile') });
   const [form, setForm] = useState<Form>(EMPTY_FORM);
+  const [birthText, setBirthText] = useState('');
 
   useEffect(() => {
-    if (data) setForm(toForm(data.situation));
+    if (data) {
+      const f = toForm(data.situation);
+      setForm(f);
+      setBirthText(isoToFr(f.birthDate));
+    }
   }, [data]);
 
   const save = useMutation({
@@ -85,11 +104,15 @@ export function ProfilTab() {
       <div className="mt-4 grid grid-cols-2 gap-4 max-md:grid-cols-1">
         <TextField
           id="p-birth"
-          type="date"
+          inputMode="numeric"
+          placeholder={t('situation.birthDatePlaceholder')}
           label={t('situation.birthDate') + (age !== null ? ` · ${t('situation.age', { age })}` : '')}
-          value={form.birthDate}
-          onChange={(e) => set({ birthDate: e.target.value })}
-          onBlur={() => commit(form)}
+          value={birthText}
+          onChange={(e) => {
+            setBirthText(e.target.value);
+            set({ birthDate: frToIso(e.target.value) ?? '' });
+          }}
+          onBlur={() => commit({ ...form, birthDate: frToIso(birthText) ?? '' })}
         />
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="text-ink-soft">{t('situation.pro')}</span>

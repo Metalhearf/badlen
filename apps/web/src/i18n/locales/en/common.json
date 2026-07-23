@@ -30,5 +30,6 @@
   "menu.closeMenu": "Close menu",
   "menu.collapse": "Collapse menu",
   "menu.expand": "Expand menu",
-  "loading": "Loading…"
+  "loading": "Loading…",
+  "menu.admin": "Administration"
 }
