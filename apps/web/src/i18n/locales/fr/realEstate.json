@@ -47,5 +47,21 @@
     "physical": "Biens immobiliers",
     "paper": "Pierre-papier",
     "paperNote": "Parts de SCPI ou d'OPCI : de l'immobilier sans gestion directe d'un bien."
+  },
+  "edit": {
+    "button": "Modifier",
+    "title": "Modifier le bien",
+    "name": "Nom",
+    "institution": "Établissement",
+    "value": "Valeur du bien",
+    "openedAt": "Date d'acquisition",
+    "loanTitle": "Prêt",
+    "principal": "Montant emprunté",
+    "rate": "Taux annuel (%)",
+    "term": "Durée (mois)",
+    "start": "Début du prêt",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "saving": "Enregistrement…"
   }
 }

@@ -58,6 +58,7 @@ export class RealEstateService {
           accountId: p.id,
           name: p.name,
           institution: p.institution,
+          openedAt: p.openedAt ? p.openedAt.toISOString().slice(0, 10) : null,
           kind: p.realEstateKind,
           areaSqm: p.areaSqm,
           address: p.address,

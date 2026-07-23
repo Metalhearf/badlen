@@ -84,6 +84,22 @@ export class PatchAccountDto {
   @IsOptional()
   @IsNumber()
   builtYear?: number;
+
+  // Loan terms (for `loan` accounts): drive the amortization schedule.
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  loanOriginalPrincipal?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  loanRatePct?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  loanTermMonths?: number;
 }
 
 export class AddBalanceDto {

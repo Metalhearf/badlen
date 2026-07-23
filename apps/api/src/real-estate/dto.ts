@@ -30,6 +30,7 @@ export interface PropertyRow {
   accountId: string;
   name: string;
   institution: string | null;
+  openedAt: string | null; // acquisition date (YYYY-MM-DD)
   kind: string | null; // residence_principale|residence_secondaire|locatif|lmnp|scpi|autre
   areaSqm: number | null;
   address: string | null;

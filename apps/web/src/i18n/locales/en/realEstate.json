@@ -47,5 +47,21 @@
     "physical": "Properties",
     "paper": "Paper real estate",
     "paperNote": "SCPI or OPCI units: real estate exposure without managing a physical property."
+  },
+  "edit": {
+    "button": "Edit",
+    "title": "Edit property",
+    "name": "Name",
+    "institution": "Institution",
+    "value": "Property value",
+    "openedAt": "Acquisition date",
+    "loanTitle": "Loan",
+    "principal": "Amount borrowed",
+    "rate": "Annual rate (%)",
+    "term": "Term (months)",
+    "start": "Loan start",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saving": "Saving…"
   }
 }
