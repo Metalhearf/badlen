@@ -1,17 +1,24 @@
 import { useCallback, useState } from 'react';
-import type { AssetClass } from '@badlen/shared';
+import { ACCOUNT_CATEGORY, CATEGORY_LABEL, type AssetClass } from '@badlen/shared';
 import { ASSET_CLASS_COLOR } from '../lib/assetClasses';
 import { IconArrowUp, IconArrowDown } from './icons';
 
-type AccountSortKey = 'name' | 'institution' | 'valueEur' | 'gainPct';
+type AccountSortKey = 'name' | 'category' | 'institution' | 'valueEur' | 'gainPct';
 interface SortState {
   key: AccountSortKey;
   dir: 'asc' | 'desc';
 }
 
+/** Account category key + French label, derived from the account type. */
+export function accountCategory(type: string): { key: string; label: string } {
+  const key = ACCOUNT_CATEGORY[type] ?? 'autre';
+  return { key, label: CATEGORY_LABEL[key] ?? key };
+}
+
 // Minimal shape the shared comparator needs; callers may pass richer rows.
 interface SortableAccount {
   name: string;
+  type: string;
   institution: string | null;
   valueEur: string;
   gainPct: number | null;
@@ -33,6 +40,8 @@ export function useAccountSort(initial: SortState = { key: 'valueEur', dir: 'des
       return [...list].sort((a, b) => {
         let cmp = 0;
         if (sort.key === 'name') cmp = a.name.localeCompare(b.name);
+        else if (sort.key === 'category')
+          cmp = accountCategory(a.type).label.localeCompare(accountCategory(b.type).label);
         else if (sort.key === 'institution')
           cmp = (a.institution ?? '').localeCompare(b.institution ?? '');
         else if (sort.key === 'valueEur') cmp = Number(a.valueEur) - Number(b.valueEur);

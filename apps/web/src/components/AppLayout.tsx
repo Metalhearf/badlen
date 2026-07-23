@@ -19,6 +19,7 @@ import {
   IconTarget,
   IconHome,
   IconLineChart,
+  IconInfo,
   IconSettings,
   IconChevronLeft,
   IconCaretUp,
@@ -96,15 +97,21 @@ const SECTIONS: NavSection[] = [
  * `collapsed` is only ever true on desktop; the drawer always renders expanded.
  * `onNavigate` lets the drawer close itself when a link is tapped.
  */
-/** Small "read-only demo" pill shown under the brand in the sidebar/drawer. */
+/** "Demonstration version" card shown under the brand in the sidebar/drawer. */
 function DemoBadge({ className }: { className?: string }) {
   const { t } = useTranslation();
   return (
     <div
-      className={clsx('rounded-[var(--radius-sm)] px-2.5 py-1 text-[11px] font-medium', className)}
-      style={{ background: 'color-mix(in srgb, var(--c-cash) 16%, transparent)', color: 'var(--c-cash)' }}
+      className={clsx('flex items-start gap-2 rounded-[var(--radius-sm)] px-2.5 py-2', className)}
+      style={{ background: 'color-mix(in srgb, var(--c-cash) 15%, transparent)' }}
     >
-      {t('demo.badge')}
+      <IconInfo width={15} height={15} style={{ color: 'var(--c-cash)', marginTop: 1, flexShrink: 0 }} />
+      <div className="leading-tight">
+        <div className="text-xs font-semibold" style={{ color: 'var(--c-cash)' }}>
+          {t('demo.badgeTitle')}
+        </div>
+        <div className="text-[10px] text-ink-faint">{t('demo.badgeSub')}</div>
+      </div>
     </div>
   );
 }

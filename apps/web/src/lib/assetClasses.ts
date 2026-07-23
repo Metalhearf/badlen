@@ -24,7 +24,7 @@ export const CATEGORY_COLOR: Record<string, string> = {
   courant: 'var(--c-cash)',
   livret: 'var(--c-livret)',
   crypto: 'var(--c-crypto)',
-  crowdlending: 'var(--c-real-estate)',
+  crowdlending: 'var(--c-bonds)',
   immobilier: 'var(--c-real-estate)',
   passif: 'var(--negative)',
   autre: 'var(--c-other)',

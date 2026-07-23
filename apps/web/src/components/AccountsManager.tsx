@@ -1,11 +1,14 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import type { AssetClass } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
-import { Button, Card, Select, TextField } from './ui';
+import { Button, Card, Chip, Select, TextField, Skeleton } from './ui';
 import { formatEur, formatPct, signClass } from '../lib/format';
-import { ACCOUNT_TYPE_LABEL } from '../lib/assetClasses';
+import { ACCOUNT_TYPE_LABEL, CATEGORY_COLOR } from '../lib/assetClasses';
+import { TOOLTIP_STYLE } from '../lib/chart';
+import { usePersistentState } from '../lib/usePersistentState';
 import {
   IconRefresh,
   IconArchive,
@@ -14,7 +17,13 @@ import {
   IconEdit,
   IconPlus,
 } from './icons';
-import { useAccountSort, SortHeader, AccountColorDot, ArchivedBadge } from './accountsTable';
+import {
+  useAccountSort,
+  SortHeader,
+  AccountColorDot,
+  ArchivedBadge,
+  accountCategory,
+} from './accountsTable';
 
 interface AccountRow {
   id: string;
@@ -86,6 +95,86 @@ export function AccountsManager() {
     return sortAccounts(list);
   }, [accounts, sortAccounts, showArchived]);
 
+  const [grouped, setGrouped] = usePersistentState('badlen:accounts:grouped', false);
+
+  // Groups by account category (for the grouped view + the category donut).
+  const groups = useMemo(() => {
+    const map = new Map<string, { key: string; label: string; total: number; accounts: AccountRow[] }>();
+    for (const a of sorted) {
+      const { key, label } = accountCategory(a.type);
+      const g = map.get(key) ?? { key, label, total: 0, accounts: [] };
+      g.total += Number(a.valueEur);
+      g.accounts.push(a);
+      map.set(key, g);
+    }
+    return [...map.values()].sort((x, y) => y.total - x.total);
+  }, [sorted]);
+  // Share denominator = positive (asset) categories only; debts are shown but not shared.
+  const assetTotal = groups.reduce((s, g) => s + Math.max(0, g.total), 0);
+
+  const renderRow = (a: AccountRow, inGroup = false): ReactNode => {
+    const typeLabel = ACCOUNT_TYPE_LABEL[a.type] ?? a.type;
+    const showType = typeLabel.toLowerCase() !== a.name.toLowerCase();
+    return (
+      <tr
+        key={a.id}
+        className={`border-b border-line last:border-0 hover:bg-surface-2 ${a.archived ? 'opacity-55' : ''}`}
+      >
+        <td className="py-3 pl-5">
+          <AccountColorDot assetClass={a.assetClass} />
+          <span className="font-medium">{a.name}</span>
+          {showType && <span className="ml-2 text-xs text-ink-faint">{typeLabel}</span>}
+          {a.archived && <ArchivedBadge />}
+        </td>
+        <td className="py-3 text-ink-soft">{inGroup ? '' : accountCategory(a.type).label}</td>
+        <td className="py-3 text-ink-faint">{a.institution ?? '—'}</td>
+        <td className={`py-3 text-right tnum font-medium ${Number(a.valueEur) < 0 ? 'text-negative' : ''}`}>
+          {formatEur(a.valueEur)}
+        </td>
+        <td className={`py-3 text-right tnum ${a.gainPct !== null ? signClass(a.gainPct) : 'text-ink-faint'}`}>
+          {a.gainAbs !== null && a.gainPct !== null ? (
+            <div className="leading-tight">
+              <div>
+                {Number(a.gainAbs) >= 0 ? '+' : ''}
+                {formatEur(a.gainAbs)}
+              </div>
+              <div className="text-xs opacity-80">{formatPct(a.gainPct)}</div>
+              {a.openedAt && (
+                <div className="text-[10px] text-ink-faint">
+                  {t('accountsCol.since', { year: new Date(a.openedAt).getUTCFullYear() })}
+                </div>
+              )}
+            </div>
+          ) : (
+            '—'
+          )}
+        </td>
+        <td className="py-3 pr-5 pl-4 text-right">
+          <div className="flex justify-end gap-0.5">
+            {a.type === 'crypto_wallet' && (
+              <IconBtn label={t('manager.actionSync')} onClick={() => syncMut.mutate(a.id)} disabled={syncMut.isPending}>
+                <IconRefresh width={16} height={16} />
+              </IconBtn>
+            )}
+            <IconBtn label={t('manager.actionEdit')} onClick={() => setToEdit(a)}>
+              <IconEdit width={16} height={16} />
+            </IconBtn>
+            <IconBtn
+              label={a.archived ? t('manager.actionUnarchive') : t('manager.actionArchive')}
+              onClick={() => archiveMut.mutate({ id: a.id, archived: !a.archived })}
+              disabled={archiveMut.isPending}
+            >
+              {a.archived ? <IconArchiveRestore width={16} height={16} /> : <IconArchive width={16} height={16} />}
+            </IconBtn>
+            <IconBtn label={t('manager.actionDelete')} danger onClick={() => setToDelete(a)}>
+              <IconTrash width={16} height={16} />
+            </IconBtn>
+          </div>
+        </td>
+      </tr>
+    );
+  };
+
   return (
     <div className="flex flex-col gap-6">
       <Card className="animate-rise overflow-hidden !p-0">
@@ -105,91 +194,73 @@ export function AccountsManager() {
                   : t('dashAccounts.showArchived', { count: archivedCount })}
               </button>
             )}
+            <div className="flex gap-1 rounded-full border border-line bg-surface p-0.5">
+              <Chip active={!grouped} onClick={() => setGrouped(false)}>
+                {t('manager.viewSplit')}
+              </Chip>
+              <Chip active={grouped} onClick={() => setGrouped(true)}>
+                {t('manager.viewGrouped')}
+              </Chip>
+            </div>
             <span className="tnum text-sm font-medium">{formatEur(total)}</span>
           </div>
         </div>
         {isLoading ? (
-          <p className="px-5 py-6 text-sm text-ink-faint">{t('loading')}</p>
+          <div className="flex flex-col gap-3 px-5 py-5">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-8 w-full" />
+            ))}
+          </div>
         ) : (accounts ?? []).length === 0 ? (
           <p className="px-5 py-6 text-sm text-ink-faint">{t('manager.empty')}</p>
         ) : (
-          <div className="overflow-x-auto">
-          <table className="w-full min-w-[36rem] text-sm">
-            <thead>
-              <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
-                <SortHeader label={t('accountsCol.name')} col="name" sort={sort} onClick={toggleSort} className="pl-5 text-left" />
-                <SortHeader label={t('accountsCol.institution')} col="institution" sort={sort} onClick={toggleSort} className="text-left" />
-                <SortHeader label={t('accountsCol.value')} col="valueEur" sort={sort} onClick={toggleSort} className="text-right" />
-                <SortHeader label={t('accountsCol.gain')} col="gainPct" sort={sort} onClick={toggleSort} className="text-right" />
-                <th className="py-2.5 pr-5 pl-4 text-right font-medium">{t('accountsCol.actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sorted.map((a) => (
-                <tr
-                  key={a.id}
-                  className={`border-b border-line last:border-0 hover:bg-surface-2 ${a.archived ? 'opacity-55' : ''}`}
-                >
-                  <td className="py-3 pl-5">
-                    <AccountColorDot assetClass={a.assetClass} />
-                    <span className="font-medium">{a.name}</span>
-                    <span className="ml-2 text-xs text-ink-faint">
-                      {ACCOUNT_TYPE_LABEL[a.type] ?? a.type}
-                    </span>
-                    {a.archived && <ArchivedBadge />}
-                  </td>
-                  <td className="py-3 text-ink-faint">{a.institution ?? '—'}</td>
-                  <td
-                    className={`py-3 text-right tnum font-medium ${Number(a.valueEur) < 0 ? 'text-negative' : ''}`}
-                  >
-                    {formatEur(a.valueEur)}
-                  </td>
-                  <td
-                    className={`py-3 text-right tnum ${a.gainPct !== null ? signClass(a.gainPct) : 'text-ink-faint'}`}
-                  >
-                    {a.gainAbs !== null && a.gainPct !== null ? (
-                      <div className="leading-tight">
-                        <div>
-                          {Number(a.gainAbs) >= 0 ? '+' : ''}
-                          {formatEur(a.gainAbs)}
-                        </div>
-                        <div className="text-xs opacity-80">{formatPct(a.gainPct)}</div>
-                      </div>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                  <td className="py-3 pr-5 pl-4 text-right">
-                    <div className="flex justify-end gap-0.5">
-                      {a.type === 'crypto_wallet' && (
-                        <IconBtn label={t('manager.actionSync')} onClick={() => syncMut.mutate(a.id)} disabled={syncMut.isPending}>
-                          <IconRefresh width={16} height={16} />
-                        </IconBtn>
-                      )}
-                      <IconBtn label={t('manager.actionEdit')} onClick={() => setToEdit(a)}>
-                        <IconEdit width={16} height={16} />
-                      </IconBtn>
-                      <IconBtn
-                        label={a.archived ? t('manager.actionUnarchive') : t('manager.actionArchive')}
-                        onClick={() => archiveMut.mutate({ id: a.id, archived: !a.archived })}
-                        disabled={archiveMut.isPending}
-                      >
-                        {a.archived ? (
-                          <IconArchiveRestore width={16} height={16} />
-                        ) : (
-                          <IconArchive width={16} height={16} />
-                        )}
-                      </IconBtn>
-                      <IconBtn label={t('manager.actionDelete')} danger onClick={() => setToDelete(a)}>
-                        <IconTrash width={16} height={16} />
-                      </IconBtn>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
+          <>
+            {grouped && assetTotal > 0 && (
+              <CategoryDonut groups={groups} assetTotal={assetTotal} />
+            )}
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[42rem] text-sm">
+                <thead>
+                  <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
+                    <SortHeader label={t('accountsCol.name')} col="name" sort={sort} onClick={toggleSort} className="pl-5 text-left" />
+                    <SortHeader label={t('accountsCol.category')} col="category" sort={sort} onClick={toggleSort} className="text-left" />
+                    <SortHeader label={t('accountsCol.institution')} col="institution" sort={sort} onClick={toggleSort} className="text-left" />
+                    <SortHeader label={t('accountsCol.value')} col="valueEur" sort={sort} onClick={toggleSort} className="text-right" />
+                    <SortHeader label={t('accountsCol.gain')} col="gainPct" sort={sort} onClick={toggleSort} className="text-right" />
+                    <th className="py-2.5 pr-5 pl-4 text-right font-medium">{t('accountsCol.actions')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {grouped
+                    ? groups.map((g) => {
+                        const share = assetTotal > 0 && g.total > 0 ? (g.total / assetTotal) * 100 : null;
+                        return (
+                          <Fragment key={g.key}>
+                            <tr className="border-b border-line bg-surface-2/40">
+                              <td colSpan={2} className="py-2.5 pl-5">
+                                <span
+                                  className="mr-2 inline-block h-2 w-2 rounded-full align-middle"
+                                  style={{ background: CATEGORY_COLOR[g.key] ?? 'var(--c-other)' }}
+                                />
+                                <span className="font-medium">{g.label}</span>
+                                {share !== null && (
+                                  <span className="ml-2 text-xs text-ink-faint">{share.toFixed(0)} %</span>
+                                )}
+                              </td>
+                              <td />
+                              <td className="py-2.5 text-right tnum font-medium">{formatEur(g.total)}</td>
+                              <td />
+                              <td className="pr-5" />
+                            </tr>
+                            {g.accounts.map((a) => renderRow(a, true))}
+                          </Fragment>
+                        );
+                      })
+                    : sorted.map((a) => renderRow(a))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </Card>
 
@@ -228,6 +299,58 @@ export function AccountsManager() {
           pending={deleteMut.isPending}
         />
       )}
+    </div>
+  );
+}
+
+/** Donut + legend of the account categories (asset shares), shown in grouped view. */
+function CategoryDonut({
+  groups,
+  assetTotal,
+}: {
+  groups: { key: string; label: string; total: number }[];
+  assetTotal: number;
+}) {
+  const data = groups
+    .filter((g) => g.total > 0)
+    .map((g) => ({ ...g, pct: (g.total / assetTotal) * 100 }));
+  return (
+    <div className="flex flex-wrap items-center gap-6 border-b border-line px-5 py-5">
+      <div className="shrink-0">
+        <ResponsiveContainer width={150} height={150}>
+          <PieChart>
+            <Pie
+              data={data}
+              dataKey="total"
+              nameKey="label"
+              innerRadius={46}
+              outerRadius={72}
+              paddingAngle={2}
+              stroke="var(--surface)"
+              strokeWidth={2}
+              isAnimationActive={false}
+            >
+              {data.map((d) => (
+                <Cell key={d.key} fill={CATEGORY_COLOR[d.key] ?? 'var(--c-other)'} />
+              ))}
+            </Pie>
+            <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: number, n) => [formatEur(v), n as string]} />
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+      <div className="flex min-w-[220px] flex-1 flex-col gap-1.5">
+        {data.map((d) => (
+          <div key={d.key} className="flex items-center gap-2 text-sm">
+            <span
+              className="inline-block h-2 w-2 shrink-0 rounded-full"
+              style={{ background: CATEGORY_COLOR[d.key] ?? 'var(--c-other)' }}
+            />
+            <span className="flex-1 truncate text-ink-soft">{d.label}</span>
+            <span className="tnum text-ink-faint">{d.pct.toFixed(0)} %</span>
+            <span className="w-28 text-right tnum font-medium">{formatEur(d.total)}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

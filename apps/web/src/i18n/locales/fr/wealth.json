@@ -52,9 +52,11 @@
   },
   "accountsCol": {
     "name": "Compte",
+    "category": "Catégorie",
     "institution": "Établissement",
     "value": "Valeur",
     "gain": "+/- value",
+    "since": "depuis {{year}}",
     "actions": "Actions"
   },
   "dashAccounts": {
@@ -64,6 +66,8 @@
   "manager": {
     "title": "Vos comptes",
     "subtitle": "Performance calculée depuis l'acquisition.",
+    "viewSplit": "Détaillé",
+    "viewGrouped": "Groupé",
     "empty": "Aucun compte. Ajoutez-en un ci-dessus.",
     "actionSync": "Synchroniser",
     "actionEdit": "Modifier",
