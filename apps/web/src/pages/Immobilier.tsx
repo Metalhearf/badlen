@@ -254,7 +254,6 @@ function PaperCard({ property: p }: { property: PropertyRow }) {
 
 function LoanBlock({ loan }: { loan: LoanAmortization }) {
   const { t } = useTranslation('realEstate');
-  const capShare = loan.monthlyPayment > 0 ? (loan.currentPrincipal / loan.monthlyPayment) * 100 : 0;
 
   // Per-year principal/interest, derived from the cumulative schedule.
   const yearly = useMemo(() => {
@@ -298,18 +297,6 @@ function LoanBlock({ loan }: { loan: LoanAmortization }) {
         </div>
       </div>
 
-      {/* This month's payment split: principal (builds equity) vs interest (cost) */}
-      <div>
-        <div className="flex h-6 overflow-hidden rounded-[var(--radius-sm)] text-[11px] font-medium text-paper">
-          <div className="flex items-center justify-center" style={{ width: `${capShare}%`, background: 'var(--positive)' }}>
-            {capShare > 18 && t('loan.capital')}
-          </div>
-          <div className="flex items-center justify-center" style={{ width: `${100 - capShare}%`, background: 'var(--negative)' }}>
-            {100 - capShare > 18 && t('loan.interest')}
-          </div>
-        </div>
-      </div>
-
       {/* Progress */}
       <div>
         <div className="mb-1.5 flex items-center justify-between text-xs">
@@ -327,10 +314,12 @@ function LoanBlock({ loan }: { loan: LoanAmortization }) {
         <StatTile label={t('loan.totalInterest')} value={formatEur(loan.totalInterest)} />
       </div>
 
+      {/* Two charts side by side to keep the loan detail compact */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       {/* Yearly principal vs interest: shows the shift from interest-heavy to principal-heavy */}
       <div>
         <p className="mb-2 text-xs font-medium uppercase tracking-wide text-ink-faint">{t('loan.splitChart')}</p>
-        <ResponsiveContainer width="100%" height={220}>
+        <ResponsiveContainer width="100%" height={200}>
           <BarChart data={yearly} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
             <CartesianGrid vertical={false} stroke="var(--line)" />
             <XAxis dataKey="date" tickFormatter={year} tick={{ fill: 'var(--ink-faint)', fontSize: 11 }} interval={1} />
@@ -370,6 +359,7 @@ function LoanBlock({ loan }: { loan: LoanAmortization }) {
             <Area type="monotone" dataKey="balance" stroke="var(--c-real-estate)" strokeWidth={2} fill="url(#reBal)" isAnimationActive={false} />
           </AreaChart>
         </ResponsiveContainer>
+      </div>
       </div>
     </div>
   );
