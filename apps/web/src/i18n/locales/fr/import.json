@@ -1,0 +1,42 @@
+{
+  "trigger": "Comment récupérer mes données ?",
+  "title": "Récupérer et importer vos données",
+  "intro": "Deux façons d'importer: un fichier CSV au format ci-dessous, ou coller/déposer un relevé et laisser l'IA l'extraire.",
+  "csvTitle": "Format CSV attendu",
+  "csvBody": "Colonnes minimales: date, montant (négatif = sortie), libellé. Le séparateur (point-virgule, virgule ou tabulation) est détecté automatiquement. Colonnes optionnelles: devise, frais, impôt, catégorie.",
+  "columns": "Colonnes reconnues",
+  "colDate": "date — jour de l'opération (AAAA-MM-JJ ou JJ/MM/AAAA)",
+  "colAmount": "montant — décimal signé, négatif pour une sortie (virgule ou point acceptés)",
+  "colLabel": "libellé — intitulé de l'opération",
+  "colOptional": "frais, impôt, devise, catégorie — optionnels",
+  "download": "Télécharger un modèle CSV",
+  "sourcesTitle": "Où exporter selon la source",
+  "sources": [
+    {
+      "name": "Banque (compte courant, livret)",
+      "steps": "Espace en ligne → Opérations / Historique → Exporter ou Télécharger en CSV (ou Excel). À défaut, le PDF du relevé mensuel fonctionne aussi via l'IA."
+    },
+    {
+      "name": "Courtier, PEA, CTO",
+      "steps": "Relevé de compte ou historique des opérations en CSV; pour les positions, le relevé ou l'évaluation de portefeuille en PDF."
+    },
+    {
+      "name": "Assurance-vie",
+      "steps": "Téléchargez l'état de situation (PDF) et l'historique des versements et arbitrages."
+    },
+    {
+      "name": "Crypto (plateforme d'échange)",
+      "steps": "Exportez l'historique (ledgers / transactions) en CSV depuis les rapports. Pour un portefeuille perso, ajoutez plutôt l'adresse BTC/ETH dans Comptes (solde en direct)."
+    },
+    {
+      "name": "Crowdlending",
+      "steps": "Exportez le récapitulatif des souscriptions (Excel / CSV) depuis votre espace."
+    },
+    {
+      "name": "Aucun export possible ?",
+      "steps": "Préparez un CSV au format ci-dessus, ou collez le texte du relevé et utilisez « Analyser avec l'IA »."
+    }
+  ],
+  "privacy": "Vos fichiers sont traités pour l'extraction puis ne sont pas conservés.",
+  "close": "Fermer"
+}

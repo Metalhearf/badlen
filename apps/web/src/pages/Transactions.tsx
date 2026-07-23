@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
 import { Button, Card } from '../components/ui';
+import { ImportGuide } from '../components/ImportGuide';
 import { formatEur, signClass } from '../lib/format';
 
 interface AccountRow {
@@ -59,6 +60,7 @@ export function Transactions() {
   const qc = useQueryClient();
   const [accountId, setAccountId] = useState('');
   const [csv, setCsv] = useState('');
+  const [guideOpen, setGuideOpen] = useState(false);
   const [rows, setRows] = useState<Array<{ item: PreviewItem; include: boolean }>>([]);
   const [meta, setMeta] = useState<PreviewMeta | null>(null);
   const [committed, setCommitted] = useState<{ imported: number; skipped: number } | null>(null);
@@ -154,7 +156,16 @@ export function Transactions() {
       <div>
         <h2 className="font-display text-3xl tracking-tight">{t('transactions.title')}</h2>
         <p className="mt-1 text-sm text-ink-soft">{t('transactions.subtitle')}</p>
+        <button
+          type="button"
+          onClick={() => setGuideOpen(true)}
+          className="mt-2 text-sm text-brand hover:underline"
+        >
+          {t('import:trigger')}
+        </button>
       </div>
+
+      <ImportGuide open={guideOpen} onClose={() => setGuideOpen(false)} />
 
       <Card className="animate-rise">
         <div className="flex flex-col gap-4">

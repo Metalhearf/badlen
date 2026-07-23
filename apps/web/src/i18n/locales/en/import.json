@@ -1,0 +1,42 @@
+{
+  "trigger": "How do I get my data?",
+  "title": "Get and import your data",
+  "intro": "Two ways to import: a CSV file in the format below, or paste/drop a statement and let the AI extract it.",
+  "csvTitle": "Expected CSV format",
+  "csvBody": "Minimum columns: date, amount (negative = money out), label. The separator (semicolon, comma or tab) is detected automatically. Optional columns: currency, fee, tax, category.",
+  "columns": "Recognized columns",
+  "colDate": "date — day of the operation (YYYY-MM-DD or DD/MM/YYYY)",
+  "colAmount": "amount — signed decimal, negative for money out (comma or dot accepted)",
+  "colLabel": "label — the operation description",
+  "colOptional": "fee, tax, currency, category — optional",
+  "download": "Download a CSV template",
+  "sourcesTitle": "Where to export, by source",
+  "sources": [
+    {
+      "name": "Bank (checking, savings)",
+      "steps": "Online area → Transactions / History → Export or Download as CSV (or Excel). Otherwise the monthly statement PDF also works via the AI."
+    },
+    {
+      "name": "Broker, PEA, brokerage account",
+      "steps": "Account statement or operations history as CSV; for holdings, the portfolio statement or valuation as PDF."
+    },
+    {
+      "name": "Life insurance",
+      "steps": "Download the situation statement (PDF) and the history of contributions and arbitrages."
+    },
+    {
+      "name": "Crypto (exchange)",
+      "steps": "Export the history (ledgers / transactions) as CSV from the reports. For a personal wallet, add the BTC/ETH address in Accounts instead (live balance)."
+    },
+    {
+      "name": "Crowdlending",
+      "steps": "Export the subscriptions summary (Excel / CSV) from your account."
+    },
+    {
+      "name": "No export available?",
+      "steps": "Prepare a CSV in the format above, or paste the statement text and use \"Analyze with AI\"."
+    }
+  ],
+  "privacy": "Your files are processed for extraction, then not kept.",
+  "close": "Close"
+}
