@@ -65,6 +65,25 @@ export class PatchAccountDto {
   @IsOptional()
   @IsString()
   openedAt?: string;
+
+  // Real-estate metadata (empty string clears the text fields).
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  realEstateKind?: string;
+
+  @IsOptional()
+  @IsNumber()
+  areaSqm?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  address?: string;
+
+  @IsOptional()
+  @IsNumber()
+  builtYear?: number;
 }
 
 export class AddBalanceDto {

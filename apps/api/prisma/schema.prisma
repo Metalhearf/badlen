@@ -95,6 +95,11 @@ model Account {
   loanTermMonths        Int?
   // Links a financing loan to the property it funds (set on the loan, pointing at the real_estate account).
   linkedAccountId       String?
+  // Real-estate metadata (type 'real_estate'), all optional.
+  realEstateKind        String? // residence_principale|residence_secondaire|locatif|lmnp|scpi|autre
+  areaSqm               Int? // living area in m2
+  address               String?
+  builtYear             Int?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

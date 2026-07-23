@@ -36,7 +36,20 @@ interface AccountRow {
   costBasis: string | null;
   archived: boolean;
   openedAt: string | null;
+  realEstateKind: string | null;
+  areaSqm: number | null;
+  address: string | null;
+  builtYear: number | null;
 }
+
+const REAL_ESTATE_KINDS = [
+  'residence_principale',
+  'residence_secondaire',
+  'locatif',
+  'lmnp',
+  'scpi',
+  'autre',
+];
 
 const MANUAL_TYPES = [
   'checking',
@@ -379,10 +392,16 @@ function EditDialog({
   onSaved: () => void;
 }) {
   const { t } = useTranslation('wealth');
+  const { t: tRe } = useTranslation('realEstate');
+  const isRealEstate = account.type === 'real_estate';
   const [name, setName] = useState(account.name);
   const [institution, setInstitution] = useState(account.institution ?? '');
   const [costBasis, setCostBasis] = useState(account.costBasis ?? '');
   const [openedAt, setOpenedAt] = useState(account.openedAt ?? '');
+  const [kind, setKind] = useState(account.realEstateKind ?? '');
+  const [area, setArea] = useState(account.areaSqm != null ? String(account.areaSqm) : '');
+  const [address, setAddress] = useState(account.address ?? '');
+  const [builtYear, setBuiltYear] = useState(account.builtYear != null ? String(account.builtYear) : '');
   const [error, setError] = useState<string | null>(null);
   const mut = useMutation({
     mutationFn: () =>
@@ -391,6 +410,14 @@ function EditDialog({
         institution: institution || undefined,
         costBasis: costBasis === '' ? undefined : Number(costBasis),
         openedAt,
+        ...(isRealEstate
+          ? {
+              realEstateKind: kind,
+              address,
+              areaSqm: area === '' ? undefined : Number(area),
+              builtYear: builtYear === '' ? undefined : Number(builtYear),
+            }
+          : {}),
       }),
     onSuccess: () => {
       onSaved();
@@ -431,6 +458,44 @@ function EditDialog({
             value={openedAt}
             onChange={(e) => setOpenedAt(e.target.value)}
           />
+          {isRealEstate && (
+            <>
+              <label className="flex flex-col gap-1.5 text-sm">
+                <span className="text-ink-soft">{tRe('form.kind')}</span>
+                <Select
+                  fullWidth
+                  value={kind}
+                  onChange={setKind}
+                  options={[
+                    { value: '', label: tRe('form.kindNone') },
+                    ...REAL_ESTATE_KINDS.map((k) => ({ value: k, label: tRe(`kind.${k}`) })),
+                  ]}
+                />
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <TextField
+                  id="edit-area"
+                  type="number"
+                  label={tRe('form.area')}
+                  value={area}
+                  onChange={(e) => setArea(e.target.value)}
+                />
+                <TextField
+                  id="edit-builtyear"
+                  type="number"
+                  label={tRe('form.builtYear')}
+                  value={builtYear}
+                  onChange={(e) => setBuiltYear(e.target.value)}
+                />
+              </div>
+              <TextField
+                id="edit-address"
+                label={tRe('form.address')}
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+              />
+            </>
+          )}
         </div>
         {error && <p className="mt-3 text-sm text-negative">{error}</p>}
         <div className="mt-5 flex justify-end gap-3">

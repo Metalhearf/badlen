@@ -27,5 +27,20 @@
     "splitChart": "Ce que vous remboursez chaque année",
     "today": "Aujourd'hui"
   },
-  "empty": "Aucun bien immobilier ni crédit enregistré."
+  "empty": "Aucun bien immobilier ni crédit enregistré.",
+  "kind": {
+    "residence_principale": "Résidence principale",
+    "residence_secondaire": "Résidence secondaire",
+    "locatif": "Investissement locatif",
+    "lmnp": "LMNP (meublé)",
+    "scpi": "SCPI / pierre-papier",
+    "autre": "Autre"
+  },
+  "form": {
+    "kind": "Type de bien",
+    "kindNone": "Non précisé",
+    "area": "Surface (m²)",
+    "address": "Adresse",
+    "builtYear": "Année de construction"
+  }
 }

@@ -27,5 +27,20 @@
     "splitChart": "What you repay each year",
     "today": "Today"
   },
-  "empty": "No property or loan recorded."
+  "empty": "No property or loan recorded.",
+  "kind": {
+    "residence_principale": "Primary residence",
+    "residence_secondaire": "Second home",
+    "locatif": "Rental investment",
+    "lmnp": "Furnished rental (LMNP)",
+    "scpi": "REIT / SCPI",
+    "autre": "Other"
+  },
+  "form": {
+    "kind": "Property type",
+    "kindNone": "Unspecified",
+    "area": "Area (m²)",
+    "address": "Address",
+    "builtYear": "Year built"
+  }
 }

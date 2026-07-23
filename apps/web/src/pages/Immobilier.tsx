@@ -49,6 +49,10 @@ interface PropertyRow {
   accountId: string;
   name: string;
   institution: string | null;
+  kind: string | null;
+  areaSqm: number | null;
+  address: string | null;
+  builtYear: number | null;
   value: number;
   loan: LoanAmortization | null;
   equity: number;
@@ -124,8 +128,24 @@ function PropertyCard({ property: p }: { property: PropertyRow }) {
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl tracking-tight">{p.name}</h2>
-          {p.institution && <p className="text-xs text-ink-faint">{p.institution}</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="font-display text-xl tracking-tight">{p.name}</h2>
+            {p.kind && (
+              <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-ink-soft">
+                {t(`kind.${p.kind}`)}
+              </span>
+            )}
+          </div>
+          <p className="mt-0.5 text-xs text-ink-faint">
+            {[
+              p.areaSqm ? `${p.areaSqm} m²` : null,
+              p.builtYear ? String(p.builtYear) : null,
+              p.address,
+              p.institution,
+            ]
+              .filter(Boolean)
+              .join(' · ') || ' '}
+          </p>
         </div>
         <div className="text-right">
           <div className="font-display text-2xl tabular-nums">{formatEur(p.value)}</div>

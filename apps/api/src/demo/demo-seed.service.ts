@@ -127,8 +127,20 @@ export class DemoSeedService implements OnApplicationBootstrap {
     const cto = await acc('Compte-titres', 'cto', { institution: 'Bourse Direct', openedAt: monthDate(CTO_AGE) });
     const crypto = await acc('Portefeuille crypto', 'crypto_wallet', { institution: 'Ledger' });
     const crowd = await acc('Crowdlending', 'crowdlending', { institution: 'La Première Brique', costBasis: '5000.00' });
-    const scpi = await acc('SCPI Corum', 'real_estate', { institution: 'Corum', costBasis: '25000.00', openedAt: monthDate(SCPI_AGE) });
-    const house = await acc('Résidence principale', 'real_estate', { institution: null, openedAt: monthDate(HOUSE_AGE) });
+    const scpi = await acc('SCPI Corum', 'real_estate', {
+      institution: 'Corum',
+      costBasis: '25000.00',
+      openedAt: monthDate(SCPI_AGE),
+      realEstateKind: 'scpi',
+    });
+    const house = await acc('Résidence principale', 'real_estate', {
+      institution: null,
+      openedAt: monthDate(HOUSE_AGE),
+      realEstateKind: 'residence_principale',
+      areaSqm: 95,
+      address: '12 rue des Lilas, Lyon',
+      builtYear: 2008,
+    });
     const mortgage = await acc('Prêt immobilier', 'loan', {
       institution: 'BoursoBank',
       openedAt: monthDate(HOUSE_AGE),

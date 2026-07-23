@@ -50,13 +50,16 @@ export class AccountsService {
 
   async patch(userId: string, id: string, dto: PatchAccountDto) {
     await this.ownedAccount(userId, id);
-    const { archived, openedAt, ...rest } = dto;
+    const { archived, openedAt, realEstateKind, address, ...rest } = dto;
     return this.prisma.account.update({
       where: { id },
       data: {
         ...rest,
         ...(archived !== undefined ? { archivedAt: archived ? new Date() : null } : {}),
         ...(openedAt !== undefined ? { openedAt: openedAt ? new Date(openedAt) : null } : {}),
+        // Empty string clears the text field.
+        ...(realEstateKind !== undefined ? { realEstateKind: realEstateKind || null } : {}),
+        ...(address !== undefined ? { address: address || null } : {}),
       },
     });
   }

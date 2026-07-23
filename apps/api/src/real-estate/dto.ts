@@ -30,6 +30,10 @@ export interface PropertyRow {
   accountId: string;
   name: string;
   institution: string | null;
+  kind: string | null; // residence_principale|residence_secondaire|locatif|lmnp|scpi|autre
+  areaSqm: number | null;
+  address: string | null;
+  builtYear: number | null;
   value: number;
   loan: LoanAmortization | null; // financing loan, if linked
   equity: number; // value - outstanding loan balance

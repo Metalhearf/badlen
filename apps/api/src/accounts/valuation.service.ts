@@ -25,6 +25,10 @@ export interface AccountValuation {
   costBasis: string | null;
   archived: boolean;
   openedAt: string | null;
+  realEstateKind: string | null;
+  areaSqm: number | null;
+  address: string | null;
+  builtYear: number | null;
 }
 
 export interface UserValuation {
@@ -119,6 +123,10 @@ export class ValuationService {
         costBasis: account.costBasis !== null ? new Decimal(account.costBasis.toString()).toFixed(2) : null,
         archived: account.archivedAt !== null,
         openedAt: account.openedAt ? account.openedAt.toISOString().slice(0, 10) : null,
+        realEstateKind: account.realEstateKind,
+        areaSqm: account.areaSqm,
+        address: account.address,
+        builtYear: account.builtYear,
       });
     }
 
