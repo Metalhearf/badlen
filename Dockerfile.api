@@ -1,4 +1,6 @@
-# Multi-stage build for the NestJS API in the pnpm monorepo.
+# Multi-stage build for the NestJS API in the pnpm monorepo. The runtime image is
+# a pruned, production-only closure produced by `pnpm deploy` (isolates the API's
+# prod dependencies + @badlen/shared), so it ships neither dev tooling nor the web app.
 FROM node:22-alpine AS build
 RUN corepack enable && apk add --no-cache openssl
 WORKDIR /repo
@@ -12,15 +14,15 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm --filter @badlen/shared build \
   && pnpm --filter @badlen/api exec prisma generate \
-  && pnpm --filter @badlen/api build
+  && pnpm --filter @badlen/api build \
+  && pnpm --filter @badlen/api deploy --prod --legacy /app \
+  && cd /app && node_modules/.bin/prisma generate
 
 FROM node:22-alpine AS runtime
-RUN corepack enable && apk add --no-cache openssl
+RUN apk add --no-cache openssl
 ENV NODE_ENV=production
-WORKDIR /repo
-# Copy the whole resolved workspace (preserves pnpm symlinks and the generated Prisma client).
-COPY --from=build /repo /repo
-WORKDIR /repo/apps/api
+WORKDIR /app
+COPY --from=build /app /app
 # Run as the unprivileged user shipped with the base image.
 USER node
 EXPOSE 3001
