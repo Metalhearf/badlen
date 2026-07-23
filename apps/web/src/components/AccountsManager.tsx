@@ -1,13 +1,11 @@
 import { Fragment, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import type { AssetClass } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
 import { Button, Card, Chip, Select, TextField, Skeleton } from './ui';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { ACCOUNT_TYPE_LABEL, CATEGORY_COLOR } from '../lib/assetClasses';
-import { TOOLTIP_STYLE } from '../lib/chart';
 import { usePersistentState } from '../lib/usePersistentState';
 import {
   IconRefresh,
@@ -123,10 +121,11 @@ export function AccountsManager() {
         <td className="py-3 pl-5">
           <AccountColorDot assetClass={a.assetClass} />
           <span className="font-medium">{a.name}</span>
-          {showType && <span className="ml-2 text-xs text-ink-faint">{typeLabel}</span>}
+          {!inGroup && showType && <span className="ml-2 text-xs text-ink-faint">{typeLabel}</span>}
           {a.archived && <ArchivedBadge />}
         </td>
-        <td className="py-3 text-ink-soft">{inGroup ? '' : accountCategory(a.type).label}</td>
+        {/* Grouped: the group header owns the category, so show the finer account type here. */}
+        <td className="py-3 text-ink-soft">{inGroup ? typeLabel : accountCategory(a.type).label}</td>
         <td className="py-3 text-ink-faint">{a.institution ?? '—'}</td>
         <td className={`py-3 text-right tnum font-medium ${Number(a.valueEur) < 0 ? 'text-negative' : ''}`}>
           {formatEur(a.valueEur)}
@@ -215,9 +214,6 @@ export function AccountsManager() {
           <p className="px-5 py-6 text-sm text-ink-faint">{t('manager.empty')}</p>
         ) : (
           <>
-            {grouped && assetTotal > 0 && (
-              <CategoryDonut groups={groups} assetTotal={assetTotal} />
-            )}
             <div className="overflow-x-auto">
               <table className="w-full min-w-[42rem] text-sm">
                 <thead>
@@ -234,18 +230,15 @@ export function AccountsManager() {
                   {grouped
                     ? groups.map((g) => {
                         const share = assetTotal > 0 && g.total > 0 ? (g.total / assetTotal) * 100 : null;
+                        const color = CATEGORY_COLOR[g.key] ?? 'var(--c-other)';
                         return (
                           <Fragment key={g.key}>
-                            <tr className="border-b border-line bg-surface-2/40">
+                            <tr className="border-b border-line">
                               <td colSpan={2} className="py-2.5 pl-5">
-                                <span
-                                  className="mr-2 inline-block h-2 w-2 rounded-full align-middle"
-                                  style={{ background: CATEGORY_COLOR[g.key] ?? 'var(--c-other)' }}
-                                />
-                                <span className="font-medium">{g.label}</span>
-                                {share !== null && (
-                                  <span className="ml-2 text-xs text-ink-faint">{share.toFixed(0)} %</span>
-                                )}
+                                <div className="flex items-center gap-3">
+                                  <CategoryRing pct={share} color={color} />
+                                  <span className="font-medium">{g.label}</span>
+                                </div>
                               </td>
                               <td />
                               <td className="py-2.5 text-right tnum font-medium">{formatEur(g.total)}</td>
@@ -303,55 +296,24 @@ export function AccountsManager() {
   );
 }
 
-/** Donut + legend of the account categories (asset shares), shown in grouped view. */
-function CategoryDonut({
-  groups,
-  assetTotal,
-}: {
-  groups: { key: string; label: string; total: number }[];
-  assetTotal: number;
-}) {
-  const data = groups
-    .filter((g) => g.total > 0)
-    .map((g) => ({ ...g, pct: (g.total / assetTotal) * 100 }));
+/**
+ * Small hollow donut for a category group header: the ring fills to the
+ * category's share of assets, with the percentage in the centre. Pure CSS
+ * (conic-gradient), no chart lib. `pct` null (e.g. a debt) shows a plain dot.
+ */
+function CategoryRing({ pct, color }: { pct: number | null; color: string }) {
+  if (pct === null) {
+    return <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: color }} />;
+  }
   return (
-    <div className="flex flex-wrap items-center gap-6 border-b border-line px-5 py-5">
-      <div className="shrink-0">
-        <ResponsiveContainer width={150} height={150}>
-          <PieChart>
-            <Pie
-              data={data}
-              dataKey="total"
-              nameKey="label"
-              innerRadius={46}
-              outerRadius={72}
-              paddingAngle={2}
-              stroke="var(--surface)"
-              strokeWidth={2}
-              isAnimationActive={false}
-            >
-              {data.map((d) => (
-                <Cell key={d.key} fill={CATEGORY_COLOR[d.key] ?? 'var(--c-other)'} />
-              ))}
-            </Pie>
-            <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: number, n) => [formatEur(v), n as string]} />
-          </PieChart>
-        </ResponsiveContainer>
-      </div>
-      <div className="flex min-w-[220px] flex-1 flex-col gap-1.5">
-        {data.map((d) => (
-          <div key={d.key} className="flex items-center gap-2 text-sm">
-            <span
-              className="inline-block h-2 w-2 shrink-0 rounded-full"
-              style={{ background: CATEGORY_COLOR[d.key] ?? 'var(--c-other)' }}
-            />
-            <span className="flex-1 truncate text-ink-soft">{d.label}</span>
-            <span className="tnum text-ink-faint">{d.pct.toFixed(0)} %</span>
-            <span className="w-28 text-right tnum font-medium">{formatEur(d.total)}</span>
-          </div>
-        ))}
-      </div>
-    </div>
+    <span
+      className="grid h-9 w-9 shrink-0 place-items-center rounded-full"
+      style={{ background: `conic-gradient(${color} ${pct}%, var(--surface-2) ${pct}%)` }}
+    >
+      <span className="grid h-[26px] w-[26px] place-items-center rounded-full bg-surface text-[10px] font-semibold tabular-nums text-ink">
+        {Math.round(pct)}
+      </span>
+    </span>
   );
 }
 
