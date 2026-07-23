@@ -63,5 +63,6 @@
     "save": "Enregistrer",
     "cancel": "Annuler",
     "saving": "Enregistrement…"
-  }
+  },
+  "emptyCta": "Ajouter un bien"
 }

@@ -63,5 +63,6 @@
     "save": "Save",
     "cancel": "Cancel",
     "saving": "Saving…"
-  }
+  },
+  "emptyCta": "Add a property"
 }

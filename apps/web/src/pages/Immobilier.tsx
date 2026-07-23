@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import {
@@ -115,7 +116,21 @@ export function Immobilier() {
         </>
       )}
 
-      {data && !hasContent && <p className="text-sm text-ink-soft">{t('empty')}</p>}
+      {data && !hasContent && (
+        <Card className="animate-rise">
+          <div className="flex flex-col items-center gap-4 py-12 text-center">
+            <svg width={40} height={40} viewBox="0 0 24 24" fill="none" stroke="var(--ink-faint)" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M3 10.5 12 3l9 7.5" />
+              <path d="M5 9.5V21h14V9.5" />
+              <path d="M9 21v-6h6v6" />
+            </svg>
+            <p className="max-w-prose text-ink-soft">{t('empty')}</p>
+            <Link to="/patrimoine">
+              <Button>{t('emptyCta')}</Button>
+            </Link>
+          </div>
+        </Card>
+      )}
 
       {hasContent && (
         <>
