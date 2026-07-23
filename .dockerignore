@@ -11,3 +11,10 @@
 !**/.env.example
 scratchpad
 *.md
+# Personal financial data: gitignored and must never enter the build context or images.
+data/
+# Test artifacts and e2e.
+apps/web/e2e
+**/test-results
+**/playwright-report
+**/.playwright

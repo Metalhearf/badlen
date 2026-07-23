@@ -25,7 +25,7 @@ pnpm dev                                              # API on :3001, web on :51
 ```
 
 The web app on `:5173` proxies `/api` to the API on `:3001`. Generate the required secrets with
-`openssl rand -hex 32` (JWT secrets) and `openssl rand -base64 32` (the `SECRET_ENCRYPTION_KEY`,
+`openssl rand -hex 32` (the JWT secret) and `openssl rand -base64 32` (the `SECRET_ENCRYPTION_KEY`,
 which must decode to 32 bytes). The API validates its environment at boot and fails fast with a
 clear message if a variable is missing or invalid.
 
