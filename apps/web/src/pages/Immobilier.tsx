@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { clsx } from 'clsx';
 import {
   Area,
   AreaChart,
@@ -79,7 +80,7 @@ export function Immobilier() {
   const unlinkedLoans = data?.loans.filter((l) => !data.properties.some((p) => p.loan?.accountId === l.accountId)) ?? [];
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <header>
         <h1 className="font-display text-2xl tracking-tight">{t('title')}</h1>
         <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
@@ -114,8 +115,8 @@ export function Immobilier() {
           {physical.length > 0 && paper.length > 0 && (
             <h2 className="font-display text-lg tracking-tight">{t('groups.physical')}</h2>
           )}
-          {physical.map((p) => (
-            <PropertyCard key={p.accountId} property={p} />
+          {physical.map((p, i) => (
+            <PropertyCard key={p.accountId} property={p} defaultOpen={i === 0} />
           ))}
           {/* Loans not attached to a property (rare) still get a card. */}
           {unlinkedLoans.map((l) => (
@@ -143,10 +144,20 @@ export function Immobilier() {
   );
 }
 
-function PropertyCard({ property: p }: { property: PropertyRow }) {
+// Collapsible property: the header (name, value, equity, financing bar) stays
+// visible so every bien is seen at a glance; the long amortization detail opens
+// on click. The first property is expanded by default.
+function PropertyCard({ property: p, defaultOpen = false }: { property: PropertyRow; defaultOpen?: boolean }) {
   const { t } = useTranslation('realEstate');
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <Card>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="flex w-full flex-col gap-3 text-left"
+      >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -168,32 +179,57 @@ function PropertyCard({ property: p }: { property: PropertyRow }) {
               .join(' · ') || ' '}
           </p>
         </div>
-        <div className="text-right">
-          <div className="font-display text-2xl tabular-nums">{formatEur(p.value)}</div>
-          <div className="text-sm text-positive tabular-nums">
-            {t('prop.equity')} {formatEur(p.equity)}
+        <div className="flex items-start gap-3">
+          <div className="text-right">
+            <div className="font-display text-2xl tabular-nums">{formatEur(p.value)}</div>
+            <div className="text-sm text-positive tabular-nums">
+              {t('prop.equity')} {formatEur(p.equity)}
+            </div>
           </div>
+          <Chevron open={open} />
         </div>
       </div>
 
-      {p.loan ? (
-        <>
-          {/* Equity vs debt bar */}
-          <div className="mt-4 flex h-2.5 overflow-hidden rounded-full bg-surface-2">
-            <div className="h-full" style={{ width: `${100 - (p.ltv ?? 0)}%`, background: 'var(--positive)' }} />
-            <div className="h-full" style={{ width: `${p.ltv ?? 0}%`, background: 'var(--negative)' }} />
+        {/* Equity vs debt bar (always visible for financed properties) */}
+        {p.loan && (
+          <div className="w-full">
+            <div className="flex h-2.5 overflow-hidden rounded-full bg-surface-2">
+              <div className="h-full" style={{ width: `${100 - (p.ltv ?? 0)}%`, background: 'var(--positive)' }} />
+              <div className="h-full" style={{ width: `${p.ltv ?? 0}%`, background: 'var(--negative)' }} />
+            </div>
+            <p className="mt-1.5 text-xs text-ink-faint">{t('prop.ltv', { ltv: (p.ltv ?? 0).toFixed(0) })}</p>
           </div>
-          <p className="mt-1.5 text-xs text-ink-faint">
-            {t('prop.ltv', { ltv: (p.ltv ?? 0).toFixed(0) })}
-          </p>
+        )}
+      </button>
+
+      {open &&
+        (p.loan ? (
           <div className="mt-5 border-t border-line pt-5">
             <LoanBlock loan={p.loan} />
           </div>
-        </>
-      ) : (
-        <p className="mt-3 text-xs text-ink-faint">{t('prop.noLoan')}</p>
-      )}
+        ) : (
+          <p className="mt-3 text-xs text-ink-faint">{t('prop.noLoan')}</p>
+        ))}
     </Card>
+  );
+}
+
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <svg
+      width={18}
+      height={18}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className={clsx('mt-1 shrink-0 text-ink-faint transition-transform', open && 'rotate-180')}
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
   );
 }
 
