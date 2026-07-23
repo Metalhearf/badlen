@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
 import { Card, Skeleton, CardSkeleton } from '../components/ui';
 import { IconCheck, IconInfo, IconAlert } from '../components/icons';
+import { InvestmentPyramid } from '../components/advice/InvestmentPyramid';
 
 type RecoSeverity = 'good' | 'info' | 'warning';
 
@@ -94,6 +95,9 @@ export function Advice() {
             </div>
             <p className="mt-3 text-xs text-ink-faint">{t('score.caption')}</p>
           </Card>
+
+          {/* Educational: how to structure wealth by risk layer */}
+          <InvestmentPyramid />
 
           {/* Recommendation list, worst-first (already ordered by the API) */}
           {data.recommendations.length === 0 ? (

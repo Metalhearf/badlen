@@ -26,5 +26,100 @@
   "empty": "Pas encore assez de données pour formuler des recommandations. Ajoutez des comptes et des opérations pour commencer.",
   "loading": "Analyse de votre patrimoine…",
   "error": "Impossible de charger les recommandations.",
-  "disclaimer": "Ces conseils sont générés automatiquement à titre indicatif et ne constituent pas un conseil en investissement personnalisé."
+  "disclaimer": "Ces conseils sont générés automatiquement à titre indicatif et ne constituent pas un conseil en investissement personnalisé.",
+  "pyramid": {
+    "title": "Pyramide patrimoniale",
+    "subtitle": "Construisez de la base au sommet : chaque étage ne tient que si celui du dessous est solide.",
+    "hint": "Cliquez sur un étage pour en savoir plus.",
+    "risk": "Risque",
+    "liquidity": "Liquidité",
+    "horizon": "Horizon",
+    "levels": {
+      "base": {
+        "short": "Résidence principale",
+        "name": "Résidence principale",
+        "tag": "Le socle",
+        "desc": "Se loger d'abord. Acheter sa résidence ou rester locataire pour garder des liquidités à investir : ce n'est pas un placement de rendement, c'est votre toit.",
+        "examples": [
+          "Achat de la résidence principale",
+          "Location (souplesse, capital libre à placer)"
+        ],
+        "risk": "Faible",
+        "liquidity": "Faible",
+        "horizon": "Très long"
+      },
+      "precaution": {
+        "short": "Épargne de précaution",
+        "name": "Épargne de précaution",
+        "tag": "Le coussin",
+        "desc": "Trois à six mois de charges, disponibles immédiatement et sans risque, pour absorber les imprévus sans casser vos placements.",
+        "examples": [
+          "Livret A",
+          "LDDS",
+          "LEP (sous conditions)",
+          "Compte à terme"
+        ],
+        "risk": "Nul",
+        "liquidity": "Immédiate",
+        "horizon": "Court"
+      },
+      "fonds": {
+        "short": "Fonds euros",
+        "name": "Fonds euros (assurance-vie)",
+        "tag": "La sécurité",
+        "desc": "Capital garanti, rendement modeste mais régulier. Idéal pour sécuriser une part du patrimoine tout en prenant date sur l'antériorité fiscale de l'assurance-vie.",
+        "examples": [
+          "Fonds euros classiques",
+          "Fonds euros dynamiques",
+          "Fonds euros immobiliers"
+        ],
+        "risk": "Faible",
+        "liquidity": "Moyenne",
+        "horizon": "Moyen"
+      },
+      "stocks": {
+        "short": "Actions",
+        "name": "Actions & fonds",
+        "tag": "Le moteur",
+        "desc": "La croissance de long terme. Des trackers/ETF diversifiés logés dans les bonnes enveloppes fiscales, en gestion libre ou pilotée.",
+        "examples": [
+          "ETF World / S&P 500",
+          "PEA, CTO, assurance-vie, PER",
+          "Gestion pilotée ou en direct"
+        ],
+        "risk": "Élevé",
+        "liquidity": "Élevée",
+        "horizon": "Long"
+      },
+      "property": {
+        "short": "Immobilier",
+        "name": "Immobilier de rendement",
+        "tag": "Les revenus",
+        "desc": "De la pierre qui rapporte, en direct ou en papier. Effet de levier du crédit et revenus locatifs, mais moins liquide et plus de gestion.",
+        "examples": [
+          "Location nue ou LMNP",
+          "SCPI / pierre-papier",
+          "SCI",
+          "Foncières cotées (SIIC)"
+        ],
+        "risk": "Moyen",
+        "liquidity": "Faible",
+        "horizon": "Long"
+      },
+      "exotic": {
+        "short": "Exotique",
+        "name": "Placements exotiques",
+        "tag": "Le sommet",
+        "desc": "Le pari : fort potentiel, forte volatilité. À n'ajouter qu'une fois le reste solide, avec de l'argent que vous acceptez de perdre.",
+        "examples": [
+          "Crypto-actifs",
+          "Crowdfunding / crowdlending",
+          "Art, montres, objets de collection"
+        ],
+        "risk": "Très élevé",
+        "liquidity": "Variable",
+        "horizon": "Variable"
+      }
+    }
+  }
 }

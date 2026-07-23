@@ -26,5 +26,99 @@
   "empty": "Not enough data yet to make recommendations. Add accounts and transactions to get started.",
   "loading": "Analyzing your portfolio…",
   "error": "Could not load the recommendations.",
-  "disclaimer": "This advice is generated automatically for guidance only and is not personalized investment advice."
+  "disclaimer": "This advice is generated automatically for guidance only and is not personalized investment advice.",
+  "pyramid": {
+    "title": "Wealth pyramid",
+    "subtitle": "Build from the base up: each tier only holds once the one below is solid.",
+    "hint": "Click a tier to learn more.",
+    "risk": "Risk",
+    "liquidity": "Liquidity",
+    "horizon": "Horizon",
+    "levels": {
+      "base": {
+        "short": "Main home",
+        "name": "Main residence",
+        "tag": "The foundation",
+        "desc": "Housing first. Buy your home or rent to keep cash free to invest: this is not a yield play, it is your roof.",
+        "examples": [
+          "Buying your main residence",
+          "Renting (flexibility, capital free to invest)"
+        ],
+        "risk": "Low",
+        "liquidity": "Low",
+        "horizon": "Very long"
+      },
+      "precaution": {
+        "short": "Emergency fund",
+        "name": "Emergency fund",
+        "tag": "The cushion",
+        "desc": "Three to six months of expenses, available instantly and risk free, to absorb surprises without breaking your investments.",
+        "examples": [
+          "Instant-access savings",
+          "Regulated savings books",
+          "Term deposit"
+        ],
+        "risk": "None",
+        "liquidity": "Instant",
+        "horizon": "Short"
+      },
+      "fonds": {
+        "short": "Euro funds",
+        "name": "Euro funds (life insurance)",
+        "tag": "The safety net",
+        "desc": "Capital guaranteed, modest but steady returns. Good to secure part of the portfolio while starting the life-insurance tax clock.",
+        "examples": [
+          "Classic euro funds",
+          "Dynamic euro funds",
+          "Real-estate euro funds"
+        ],
+        "risk": "Low",
+        "liquidity": "Medium",
+        "horizon": "Medium"
+      },
+      "stocks": {
+        "short": "Equities",
+        "name": "Equities & funds",
+        "tag": "The engine",
+        "desc": "Long-term growth. Diversified trackers/ETFs held in the right tax wrappers, self-managed or discretionary.",
+        "examples": [
+          "World / S&P 500 ETFs",
+          "Equity plans, brokerage, life insurance, retirement",
+          "Discretionary or self-managed"
+        ],
+        "risk": "High",
+        "liquidity": "High",
+        "horizon": "Long"
+      },
+      "property": {
+        "short": "Real estate",
+        "name": "Income real estate",
+        "tag": "The income",
+        "desc": "Bricks that pay, direct or paper. Mortgage leverage and rental income, but less liquid and more hands-on.",
+        "examples": [
+          "Rental (bare or furnished)",
+          "REIT units (SCPI)",
+          "Property companies",
+          "Listed property (SIIC)"
+        ],
+        "risk": "Medium",
+        "liquidity": "Low",
+        "horizon": "Long"
+      },
+      "exotic": {
+        "short": "Exotic",
+        "name": "Exotic assets",
+        "tag": "The peak",
+        "desc": "The bet: high potential, high volatility. Only add once the rest is solid, with money you can afford to lose.",
+        "examples": [
+          "Crypto assets",
+          "Crowdfunding / crowdlending",
+          "Art, watches, collectibles"
+        ],
+        "risk": "Very high",
+        "liquidity": "Varies",
+        "horizon": "Varies"
+      }
+    }
+  }
 }
