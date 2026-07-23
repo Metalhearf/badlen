@@ -42,5 +42,10 @@
     "area": "Surface (m²)",
     "address": "Adresse",
     "builtYear": "Année de construction"
+  },
+  "groups": {
+    "physical": "Biens immobiliers",
+    "paper": "Pierre-papier",
+    "paperNote": "Parts de SCPI ou d'OPCI : de l'immobilier sans gestion directe d'un bien."
   }
 }

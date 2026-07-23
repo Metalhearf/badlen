@@ -42,5 +42,10 @@
     "area": "Area (m²)",
     "address": "Address",
     "builtYear": "Year built"
+  },
+  "groups": {
+    "physical": "Properties",
+    "paper": "Paper real estate",
+    "paperNote": "SCPI or OPCI units: real estate exposure without managing a physical property."
   }
 }

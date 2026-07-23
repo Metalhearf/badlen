@@ -72,6 +72,11 @@ export function Immobilier() {
   });
 
   const hasContent = data && (data.properties.length > 0 || data.loans.length > 0);
+  // Physical properties get the full m2 / address / loan treatment; SCPI ("paper
+  // real estate") is a holding, so it lives in its own lighter section.
+  const physical = data?.properties.filter((p) => p.kind !== 'scpi') ?? [];
+  const paper = data?.properties.filter((p) => p.kind === 'scpi') ?? [];
+  const unlinkedLoans = data?.loans.filter((l) => !data.properties.some((p) => p.loan?.accountId === l.accountId)) ?? [];
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
@@ -105,17 +110,33 @@ export function Immobilier() {
             <StatTile card label={t('totals.equity')} value={formatEur(data.totals.equity)} valueClass="text-positive" />
           </div>
 
-          {data.properties.map((p) => (
+          {/* Group heading shown only when both kinds coexist. */}
+          {physical.length > 0 && paper.length > 0 && (
+            <h2 className="font-display text-lg tracking-tight">{t('groups.physical')}</h2>
+          )}
+          {physical.map((p) => (
             <PropertyCard key={p.accountId} property={p} />
           ))}
           {/* Loans not attached to a property (rare) still get a card. */}
-          {data.loans
-            .filter((l) => !data.properties.some((p) => p.loan?.accountId === l.accountId))
-            .map((l) => (
-              <Card key={l.accountId}>
-                <LoanBlock loan={l} />
-              </Card>
-            ))}
+          {unlinkedLoans.map((l) => (
+            <Card key={l.accountId}>
+              <LoanBlock loan={l} />
+            </Card>
+          ))}
+
+          {paper.length > 0 && (
+            <div className="flex flex-col gap-3">
+              <div>
+                <h2 className="font-display text-lg tracking-tight">{t('groups.paper')}</h2>
+                <p className="mt-0.5 text-xs text-ink-faint">{t('groups.paperNote')}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
+                {paper.map((p) => (
+                  <PaperCard key={p.accountId} property={p} />
+                ))}
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>
@@ -172,6 +193,25 @@ function PropertyCard({ property: p }: { property: PropertyRow }) {
       ) : (
         <p className="mt-3 text-xs text-ink-faint">{t('prop.noLoan')}</p>
       )}
+    </Card>
+  );
+}
+
+// SCPI / paper real estate: no m2, no loan, just the position value.
+function PaperCard({ property: p }: { property: PropertyRow }) {
+  const { t } = useTranslation('realEstate');
+  return (
+    <Card>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="font-display text-lg tracking-tight">{p.name}</h3>
+          {p.institution && <p className="mt-0.5 text-xs text-ink-faint">{p.institution}</p>}
+        </div>
+        <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-ink-soft">
+          {t('kind.scpi')}
+        </span>
+      </div>
+      <div className="mt-3 font-display text-2xl tabular-nums">{formatEur(p.value)}</div>
     </Card>
   );
 }

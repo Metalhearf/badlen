@@ -15,10 +15,15 @@ const AV_AGE = 84; // life insurance ~2019
 const CTO_AGE = 96; // securities account ~2018
 const CRYPTO_AGE = 108; // first crypto ~2017
 const CROWD_AGE = 48; // crowdlending ~2022
-// Mortgage terms.
+// Mortgage terms (main residence).
 const LOAN_PRINCIPAL = 200000;
 const LOAN_RATE = 2.4; // annual %
 const LOAN_TERM = 240; // months (20 years)
+// Rental studio, financed by its own smaller loan, to show multiple properties.
+const STUDIO_AGE = 60; // bought ~2021
+const STUDIO_PRINCIPAL = 90000;
+const STUDIO_RATE = 1.9;
+const STUDIO_TERM = 240;
 
 /**
  * Seeds a read-only demonstration account with a realistic multi-asset portfolio
@@ -109,17 +114,25 @@ export class DemoSeedService implements OnApplicationBootstrap {
     const priceBTC = (age: number) => lerp(2500, 58000, progress(age)) * cyc(age);
     const priceETH = (age: number) => lerp(120, 2900, progress(age)) * cyc(age);
 
-    // Mortgage amortization schedule (balance after each paid month).
-    const r = LOAN_RATE / 100 / 12;
-    const payment = (LOAN_PRINCIPAL * r) / (1 - Math.pow(1 + r, -LOAN_TERM));
-    const loanBal: number[] = [LOAN_PRINCIPAL];
-    for (let m = 1, b = LOAN_PRINCIPAL; m <= LOAN_TERM; m++) {
-      b = Math.max(0, b - (payment - b * r));
-      loanBal.push(b);
-    }
-    const loanRemaining = (age: number) => (age > HOUSE_AGE ? 0 : loanBal[Math.min(HOUSE_AGE - age, LOAN_TERM)]!);
+    // Amortization schedule builder: outstanding balance after each paid month.
+    const buildLoan = (principal: number, ratePct: number, term: number) => {
+      const r = ratePct / 100 / 12;
+      const payment = r > 0 ? (principal * r) / (1 - Math.pow(1 + r, -term)) : principal / term;
+      const bal: number[] = [principal];
+      for (let m = 1, b = principal; m <= term; m++) {
+        b = Math.max(0, b - (payment - b * r));
+        bal.push(b);
+      }
+      return (paid: number) => bal[Math.min(Math.max(0, paid), term)]!;
+    };
+    const homeLoan = buildLoan(LOAN_PRINCIPAL, LOAN_RATE, LOAN_TERM);
+    const studioLoan = buildLoan(STUDIO_PRINCIPAL, STUDIO_RATE, STUDIO_TERM);
+    const loanRemaining = (age: number) => (age > HOUSE_AGE ? 0 : homeLoan(HOUSE_AGE - age));
     const houseValue = (age: number) => (age > HOUSE_AGE ? 0 : lerp(240000, 300000, clamp01((HOUSE_AGE - age) / HOUSE_AGE)));
-    const remainingToday = loanBal[Math.min(HOUSE_AGE, LOAN_TERM)]!;
+    const studioRemaining = (age: number) => (age > STUDIO_AGE ? 0 : studioLoan(STUDIO_AGE - age));
+    const studioValue = (age: number) => (age > STUDIO_AGE ? 0 : lerp(118000, 132000, clamp01((STUDIO_AGE - age) / STUDIO_AGE)));
+    const remainingToday = homeLoan(HOUSE_AGE);
+    const studioRemainingToday = studioLoan(STUDIO_AGE);
 
     const user = await this.prisma.user.create({
       data: {
@@ -203,6 +216,22 @@ export class DemoSeedService implements OnApplicationBootstrap {
       loanTermMonths: LOAN_TERM,
       linkedAccountId: house.id,
     });
+    const studio = await acc('Studio locatif', 'real_estate', {
+      institution: null,
+      openedAt: monthDate(STUDIO_AGE),
+      realEstateKind: 'locatif',
+      areaSqm: 24,
+      address: '8 rue Garibaldi, Lyon',
+      builtYear: 1978,
+    });
+    const studioMortgage = await acc('Prêt studio', 'loan', {
+      institution: 'BoursoBank',
+      openedAt: monthDate(STUDIO_AGE),
+      loanOriginalPrincipal: STUDIO_PRINCIPAL.toFixed(2),
+      loanRatePct: STUDIO_RATE.toFixed(4),
+      loanTermMonths: STUDIO_TERM,
+      linkedAccountId: studio.id,
+    });
 
     // --- holdings (drive current valuation via latest price) ---
     const holding = (accountId: string, assetId: string, quantity: string, costBasis: string, feesTotal?: string) =>
@@ -223,6 +252,8 @@ export class DemoSeedService implements OnApplicationBootstrap {
     await balance(scpi.id, '28000.00');
     await balance(house.id, '300000.00');
     await balance(mortgage.id, remainingToday.toFixed(2));
+    await balance(studio.id, studioValue(0).toFixed(2));
+    await balance(studioMortgage.id, studioRemainingToday.toFixed(2));
 
     // --- trades (lots): invested contributions sized so performance is plausible ---
     const trades: {
@@ -291,6 +322,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
     const vCrowd = (age: number) => (age > CROWD_AGE ? 0 : lerp(0, 5300, clamp01((CROWD_AGE - age) / CROWD_AGE)));
     const vScpi = (age: number) => (age > SCPI_AGE ? 0 : lerp(0, 28000, clamp01((SCPI_AGE - age) / SCPI_AGE)));
     const vHomeEquity = (age: number) => (age > HOUSE_AGE ? 0 : houseValue(age) - loanRemaining(age));
+    const vStudioEquity = (age: number) => (age > STUDIO_AGE ? 0 : studioValue(age) - studioRemaining(age));
     const snapRows: { userId: string; date: Date; gross: string; liabilities: string; net: string; breakdown: object }[] = [];
     for (let age = MONTHS - 1; age >= 0; age--) {
       const byCat = {
