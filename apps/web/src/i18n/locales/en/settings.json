@@ -1,6 +1,7 @@
 {
   "title": "Settings",
   "subtitle": "Your account, your access keys and your preferences. Keys are encrypted (AES-256-GCM) and never leave your server.",
+  "tabs.profil": "Profile",
   "tabs.compte": "Account",
   "tabs.cles": "Access & keys",
   "tabs.preferences": "Preferences",

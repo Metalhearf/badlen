@@ -1,6 +1,7 @@
 {
   "title": "Réglages",
   "subtitle": "Votre compte, vos clés d'accès et vos préférences. Les clés sont chiffrées (AES-256-GCM) et ne quittent jamais votre serveur.",
+  "tabs.profil": "Profil",
   "tabs.compte": "Compte",
   "tabs.cles": "Accès & clés",
   "tabs.preferences": "Préférences",

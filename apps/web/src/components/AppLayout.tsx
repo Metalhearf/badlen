@@ -21,7 +21,6 @@ import {
   IconLineChart,
   IconInfo,
   IconUpload,
-  IconGauge,
   IconSettings,
   IconChevronLeft,
   IconCaretUp,
@@ -52,7 +51,6 @@ const SECTIONS: NavSection[] = [
     items: [
       { to: '/', labelKey: 'nav.synthese', icon: IconDashboard, end: true },
       { to: '/conseils', labelKey: 'nav.conseils', icon: IconTarget },
-      { to: '/profil', labelKey: 'nav.profil', icon: IconGauge },
     ],
   },
   {
