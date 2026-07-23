@@ -203,8 +203,11 @@ export function Budget() {
             />
           </p>
 
-          {/* Sankey */}
-          <SankeyCard sankey={data.sankey} />
+          {/* Sankey: too dense for phones (node labels collide), so desktop only.
+              The distribution bars below carry the same breakdown on mobile. */}
+          <div className="hidden md:block">
+            <SankeyCard sankey={data.sankey} />
+          </div>
 
           <div className="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
             <DistributionCard items={data.expensesByCategory} total={expenses} />

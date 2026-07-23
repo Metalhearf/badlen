@@ -147,25 +147,29 @@ export function BudgetSankey() {
         />
       </p>
 
-      <div ref={chartRef} className="mt-5 h-96 bg-surface">
-        {canRender ? (
-          <ResponsiveContainer width="100%" height="100%">
-            <Sankey
-              data={sankey}
-              nodePadding={26}
-              nodeWidth={12}
-              sort={false}
-              linkCurvature={0.5}
-              margin={{ top: 10, right: 140, bottom: 10, left: 90 }}
-              node={<SankeyNode />}
-              link={<SankeyLink />}
-            >
-              <Tooltip content={<SankeyTooltip />} />
-            </Sankey>
-          </ResponsiveContainer>
-        ) : (
-          <p className="grid h-full place-items-center text-sm text-ink-faint">{t('budget.empty')}</p>
-        )}
+      {/* Horizontal scroll on small screens: the wide label margins need room,
+          so the Sankey keeps a minimum width instead of collapsing/overlapping. */}
+      <div className="mt-5 overflow-x-auto">
+        <div ref={chartRef} className="h-96 min-w-[36rem] bg-surface">
+          {canRender ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <Sankey
+                data={sankey}
+                nodePadding={26}
+                nodeWidth={12}
+                sort={false}
+                linkCurvature={0.5}
+                margin={{ top: 10, right: 140, bottom: 10, left: 90 }}
+                node={<SankeyNode />}
+                link={<SankeyLink />}
+              >
+                <Tooltip content={<SankeyTooltip />} />
+              </Sankey>
+            </ResponsiveContainer>
+          ) : (
+            <p className="grid h-full place-items-center text-sm text-ink-faint">{t('budget.empty')}</p>
+          )}
+        </div>
       </div>
 
       <div className="mt-5 flex justify-center">
