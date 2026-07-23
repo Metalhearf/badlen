@@ -94,7 +94,7 @@ export function AccountsManager() {
     return sortAccounts(list);
   }, [accounts, sortAccounts, showArchived]);
 
-  const [grouped, setGrouped] = usePersistentState('badlen:accounts:grouped', false);
+  const [grouped, setGrouped] = usePersistentState('badlen:accounts:grouped', true);
   // Per-category collapse state in the grouped view (persisted).
   const [groupCollapsed, setGroupCollapsed] = usePersistentState<Record<string, boolean>>(
     'badlen:accounts:groupCollapsed',
@@ -124,7 +124,9 @@ export function AccountsManager() {
         key={a.id}
         className={`border-b border-line last:border-0 hover:bg-surface-2 ${a.archived ? 'opacity-55' : ''}`}
       >
-        <td className="py-3 pl-5">
+        <td className={inGroup ? 'py-3 pl-12' : 'py-3 pl-5'}>
+          {/* Nested rows get a faint guide line to tie them to their category header. */}
+          {inGroup && <span className="mr-3 inline-block h-3.5 w-px translate-y-0.5 bg-line align-middle" />}
           <AccountColorDot assetClass={a.assetClass} />
           <span className="font-medium">{a.name}</span>
           {!inGroup && showType && <span className="ml-2 text-xs text-ink-faint">{typeLabel}</span>}
@@ -200,11 +202,11 @@ export function AccountsManager() {
               </button>
             )}
             <div className="flex gap-1 rounded-full border border-line bg-surface p-0.5">
-              <Chip active={!grouped} onClick={() => setGrouped(false)}>
-                {t('manager.viewSplit')}
-              </Chip>
               <Chip active={grouped} onClick={() => setGrouped(true)}>
                 {t('manager.viewGrouped')}
+              </Chip>
+              <Chip active={!grouped} onClick={() => setGrouped(false)}>
+                {t('manager.viewSplit')}
               </Chip>
             </div>
             <span className="tnum text-sm font-medium">{formatEur(total)}</span>
