@@ -59,14 +59,14 @@ services:
       api:
         condition: service_healthy
     ports:
-      - '${WEB_PORT:-8080}:80'
+      - '${WEB_PORT:-8080}:8080'
     # Example labels if you attach this to an existing Traefik network:
     # labels:
     #   - traefik.enable=true
     #   - traefik.http.routers.badlen.rule=Host(`patrimoine.example.com`)
     #   - traefik.http.routers.badlen.entrypoints=websecure
     #   - traefik.http.routers.badlen.tls.certresolver=letsencrypt
-    #   - traefik.http.services.badlen.loadbalancer.server.port=80
+    #   - traefik.http.services.badlen.loadbalancer.server.port=8080
 
 volumes:
   pgdata:
