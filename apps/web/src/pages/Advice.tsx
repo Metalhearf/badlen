@@ -45,7 +45,7 @@ export function Advice() {
   const band = useMemo(() => (data ? scoreBand(data.score) : null), [data]);
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <header>
         <h1 className="font-display text-2xl tracking-tight">{t('title')}</h1>
         <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
@@ -65,7 +65,8 @@ export function Advice() {
       {isError && <p className="text-sm text-negative">{t('error')}</p>}
 
       {data && band && (
-        <>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(360px,420px)]">
+          <div className="flex min-w-0 flex-col gap-6">
           {/* Portfolio-health score */}
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -95,9 +96,6 @@ export function Advice() {
             </div>
             <p className="mt-3 text-xs text-ink-faint">{t('score.caption')}</p>
           </Card>
-
-          {/* Educational: how to structure wealth by risk layer */}
-          <InvestmentPyramid />
 
           {/* Recommendation list, worst-first (already ordered by the API) */}
           {data.recommendations.length === 0 ? (
@@ -144,7 +142,11 @@ export function Advice() {
           )}
 
           <p className="text-xs text-ink-faint">{t('disclaimer')}</p>
-        </>
+          </div>
+          <div className="lg:sticky lg:top-6 lg:self-start">
+            <InvestmentPyramid />
+          </div>
+        </div>
       )}
     </div>
   );

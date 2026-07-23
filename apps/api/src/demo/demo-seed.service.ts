@@ -15,13 +15,14 @@ const AV_AGE = 84; // life insurance ~2019
 const CTO_AGE = 96; // securities account ~2018
 const CRYPTO_AGE = 108; // first crypto ~2017
 const CROWD_AGE = 48; // crowdlending ~2022
-// Mortgage terms (main residence).
-const LOAN_PRINCIPAL = 200000;
+// Mortgage terms (main residence). Sized (with the studio loan) so the combined
+// monthly payments stay under the 35% HCSF debt-ratio ceiling on the demo salary.
+const LOAN_PRINCIPAL = 150000;
 const LOAN_RATE = 2.4; // annual %
 const LOAN_TERM = 240; // months (20 years)
 // Rental studio, financed by its own smaller loan, to show multiple properties.
 const STUDIO_AGE = 60; // bought ~2021
-const STUDIO_PRINCIPAL = 90000;
+const STUDIO_PRINCIPAL = 40000;
 const STUDIO_RATE = 1.9;
 const STUDIO_TERM = 240;
 

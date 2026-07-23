@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { clsx } from 'clsx';
 import { Card } from '../ui';
 
 // Wealth pyramid: safest, most essential layers at the base; speculative ones at
-// the top. Each tier is selectable and drives the detail panel on the right.
+// the top. Each tier is selectable and drives the detail panel below.
 type LevelId = 'base' | 'precaution' | 'fonds' | 'stocks' | 'property' | 'exotic';
 
 const COLOR: Record<LevelId, string> = {
@@ -16,19 +15,77 @@ const COLOR: Record<LevelId, string> = {
   exotic: 'var(--c-crypto)',
 };
 
-// Rows from the top of the pyramid down; the growth row holds two segments.
-const ROWS: { seg: LevelId[]; width: number }[] = [
-  { seg: ['exotic'], width: 34 },
-  { seg: ['stocks', 'property'], width: 58 },
-  { seg: ['fonds'], width: 74 },
-  { seg: ['precaution'], width: 88 },
-  { seg: ['base'], width: 100 },
+// Semantic ratings per tier, driving the metric colors. 0..4 scales; 'var' for
+// the exotic tier whose liquidity/horizon genuinely vary.
+const RATING: Record<LevelId, { risk: number; liq: number | 'var'; hor: number | 'var' }> = {
+  base: { risk: 1, liq: 1, hor: 4 },
+  precaution: { risk: 0, liq: 4, hor: 0 },
+  fonds: { risk: 1, liq: 2, hor: 2 },
+  stocks: { risk: 3, liq: 4, hor: 3 },
+  property: { risk: 2, liq: 1, hor: 3 },
+  exotic: { risk: 4, liq: 'var', hor: 'var' },
+};
+// Ramps: risk green->red (low is good), liquidity red->green (high is good),
+// horizon a neutral short->long time ramp. 'var' reads as a muted grey.
+const RISK_RAMP = ['var(--positive)', 'var(--positive)', 'var(--c-bonds)', 'var(--c-crypto)', 'var(--negative)'];
+const LIQ_RAMP = ['var(--negative)', 'var(--c-crypto)', 'var(--c-bonds)', 'var(--positive)', 'var(--positive)'];
+const HOR_RAMP = ['var(--c-cash)', 'var(--c-cash)', 'var(--c-bonds)', 'var(--c-real-estate)', 'var(--c-real-estate)'];
+const VAR_COLOR = 'var(--c-other)';
+const rampColor = (ramp: string[], v: number | 'var') => (v === 'var' ? VAR_COLOR : ramp[v]!);
+
+// Rows from the apex down. `top`/`bottom` are the trapezoid edge widths (as a
+// fraction of the full base) so the stacked rows form a straight-sided pyramid.
+const ROWS: { seg: LevelId[]; top: number; bottom: number }[] = [
+  { seg: ['exotic'], top: 0.18, bottom: 0.36 },
+  { seg: ['stocks', 'property'], top: 0.36, bottom: 0.56 },
+  { seg: ['fonds'], top: 0.56, bottom: 0.74 },
+  { seg: ['precaution'], top: 0.74, bottom: 0.88 },
+  { seg: ['base'], top: 0.88, bottom: 1 },
 ];
+
+const tint = (color: string, active: boolean) => `color-mix(in srgb, ${color} ${active ? 55 : 15}%, var(--surface))`;
+
+// Precompute each tier as an SVG polygon (viewBox 0 0 100 100) plus a label
+// anchor at its centroid, so a real triangular pyramid renders with centered,
+// never-clipped labels. The growth row is split into two half-trapezoids.
+interface Tier {
+  id: LevelId;
+  split: boolean;
+  points: string;
+  lx: number;
+  ly: number;
+}
+const ROW_H = 100 / ROWS.length;
+const GAP = 1.2;
+const SPLIT_GAP = 0.8;
+const TIERS: Tier[] = ROWS.flatMap((row, i): Tier[] => {
+  const y0 = i * ROW_H + GAP / 2;
+  const y1 = (i + 1) * ROW_H - GAP / 2;
+  const tl = 50 - row.top * 50;
+  const tr = 50 + row.top * 50;
+  const bl = 50 - row.bottom * 50;
+  const br = 50 + row.bottom * 50;
+  if (row.seg.length === 1) {
+    return [{ id: row.seg[0]!, split: false, points: `${tl},${y0} ${tr},${y0} ${br},${y1} ${bl},${y1}`, lx: 50, ly: (y0 + y1) / 2 }];
+  }
+  const cl = 50 - SPLIT_GAP;
+  const cr = 50 + SPLIT_GAP;
+  return [
+    { id: row.seg[0]!, split: true, points: `${tl},${y0} ${cl},${y0} ${cl},${y1} ${bl},${y1}`, lx: (tl + cl + cl + bl) / 4, ly: (y0 + y1) / 2 },
+    { id: row.seg[1]!, split: true, points: `${cr},${y0} ${tr},${y0} ${br},${y1} ${cr},${y1}`, lx: (cr + tr + br + cr) / 4, ly: (y0 + y1) / 2 },
+  ];
+});
 
 export function InvestmentPyramid() {
   const { t } = useTranslation('advice');
   const [sel, setSel] = useState<LevelId>('base');
   const examples = t(`pyramid.levels.${sel}.examples`, { returnObjects: true }) as string[];
+  const r = RATING[sel];
+  const metrics = [
+    { label: t('pyramid.risk'), value: t(`pyramid.levels.${sel}.risk`), color: rampColor(RISK_RAMP, r.risk) },
+    { label: t('pyramid.liquidity'), value: t(`pyramid.levels.${sel}.liquidity`), color: rampColor(LIQ_RAMP, r.liq) },
+    { label: t('pyramid.horizon'), value: t(`pyramid.levels.${sel}.horizon`), color: rampColor(HOR_RAMP, r.hor) },
+  ];
 
   return (
     <Card>
@@ -37,72 +94,85 @@ export function InvestmentPyramid() {
         <p className="mt-0.5 text-sm text-ink-soft">{t('pyramid.subtitle')}</p>
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-2">
-        {/* Pyramid */}
-        <div className="flex flex-col items-center gap-2">
-          {ROWS.map((row, i) => (
-            <div key={i} className="flex justify-center gap-2" style={{ width: `${row.width}%` }}>
-              {row.seg.map((id) => {
-                const active = sel === id;
-                const color = COLOR[id];
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setSel(id)}
-                    aria-pressed={active}
-                    className={clsx(
-                      'flex h-14 flex-1 items-center justify-center rounded-[var(--radius-sm)] px-2 text-center text-xs font-medium leading-tight transition-all',
-                      active ? 'text-ink' : 'text-ink-soft hover:text-ink',
-                    )}
-                    style={{
-                      background: `color-mix(in srgb, ${color} ${active ? 42 : 16}%, var(--surface))`,
-                      boxShadow: active ? `inset 0 0 0 2px ${color}` : undefined,
-                    }}
-                  >
-                    {t(`pyramid.levels.${id}.short`)}
-                  </button>
-                );
-              })}
-            </div>
+      {/* Pyramid (SVG so trapezoids and centered labels render cleanly) */}
+      <div className="mx-auto mt-5 w-full max-w-[360px]">
+        <svg viewBox="0 0 100 100" className="block w-full">
+          {TIERS.map((tier) => {
+            const active = sel === tier.id;
+            return (
+              <g
+                key={tier.id}
+                onClick={() => setSel(tier.id)}
+                role="button"
+                aria-pressed={active}
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSel(tier.id);
+                  }
+                }}
+                className="cursor-pointer"
+              >
+                <polygon
+                  points={tier.points}
+                  style={{
+                    fill: tint(COLOR[tier.id], active),
+                    stroke: active ? COLOR[tier.id] : 'transparent',
+                    strokeWidth: 1.1,
+                    transition: 'fill .15s',
+                  }}
+                />
+                <text
+                  x={tier.lx}
+                  y={tier.ly}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontSize={tier.split ? 3.7 : 4.2}
+                  style={{ fill: 'var(--ink)', fontWeight: active ? 600 : 400, pointerEvents: 'none' }}
+                >
+                  {t(`pyramid.levels.${tier.id}.short`)}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+        <p className="mt-1 text-center text-xs text-ink-faint">{t('pyramid.hint')}</p>
+      </div>
+
+      {/* Detail panel for the selected tier */}
+      <div className="mt-4 flex flex-col gap-3 rounded-card border border-line bg-surface-2/40 p-4">
+        <div className="flex items-center gap-2">
+          <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: COLOR[sel] }} />
+          <span className="text-xs font-medium uppercase tracking-wide text-ink-faint">
+            {t(`pyramid.levels.${sel}.tag`)}
+          </span>
+        </div>
+        <h3 className="font-display text-xl tracking-tight">{t(`pyramid.levels.${sel}.name`)}</h3>
+        <p className="text-sm text-ink-soft">{t(`pyramid.levels.${sel}.desc`)}</p>
+
+        <div className="flex flex-wrap gap-2">
+          {metrics.map((m) => (
+            <span
+              key={m.label}
+              className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs"
+            >
+              <span className="text-ink-faint">{m.label}</span>
+              <span className="font-medium" style={{ color: m.color }}>
+                {m.value}
+              </span>
+            </span>
           ))}
-          <p className="mt-1 text-xs text-ink-faint">{t('pyramid.hint')}</p>
         </div>
 
-        {/* Detail panel for the selected tier */}
-        <div className="flex flex-col gap-3 rounded-card border border-line bg-surface-2/40 p-4">
-          <div className="flex items-center gap-2">
-            <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: COLOR[sel] }} />
-            <span className="text-xs font-medium uppercase tracking-wide text-ink-faint">
-              {t(`pyramid.levels.${sel}.tag`)}
-            </span>
-          </div>
-          <h3 className="font-display text-xl tracking-tight">{t(`pyramid.levels.${sel}.name`)}</h3>
-          <p className="text-sm text-ink-soft">{t(`pyramid.levels.${sel}.desc`)}</p>
-
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-faint">
-            <span>
-              {t('pyramid.risk')} · <span className="font-medium text-ink-soft">{t(`pyramid.levels.${sel}.risk`)}</span>
-            </span>
-            <span>
-              {t('pyramid.liquidity')} ·{' '}
-              <span className="font-medium text-ink-soft">{t(`pyramid.levels.${sel}.liquidity`)}</span>
-            </span>
-            <span>
-              {t('pyramid.horizon')} ·{' '}
-              <span className="font-medium text-ink-soft">{t(`pyramid.levels.${sel}.horizon`)}</span>
-            </span>
-          </div>
-
-          <ul className="mt-1 flex flex-col gap-1.5">
-            {examples.map((ex, i) => (
-              <li key={i} className="flex items-start gap-2 text-sm text-ink-soft">
-                <span className="mt-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: COLOR[sel] }} />
-                {ex}
-              </li>
-            ))}
-          </ul>
-        </div>
+        <ul className="mt-1 flex flex-col gap-1.5">
+          {examples.map((ex, i) => (
+            <li key={i} className="flex items-start gap-2 text-sm text-ink-soft">
+              <span className="mt-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: COLOR[sel] }} />
+              {ex}
+            </li>
+          ))}
+        </ul>
       </div>
     </Card>
   );
