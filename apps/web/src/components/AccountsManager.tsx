@@ -14,6 +14,7 @@ import {
   IconTrash,
   IconEdit,
   IconPlus,
+  IconCaretUp,
 } from './icons';
 import {
   useAccountSort,
@@ -94,6 +95,11 @@ export function AccountsManager() {
   }, [accounts, sortAccounts, showArchived]);
 
   const [grouped, setGrouped] = usePersistentState('badlen:accounts:grouped', false);
+  // Per-category collapse state in the grouped view (persisted).
+  const [groupCollapsed, setGroupCollapsed] = usePersistentState<Record<string, boolean>>(
+    'badlen:accounts:groupCollapsed',
+    {},
+  );
 
   // Groups by account category (for the grouped view + the category donut).
   const groups = useMemo(() => {
@@ -231,13 +237,29 @@ export function AccountsManager() {
                     ? groups.map((g) => {
                         const share = assetTotal > 0 && g.total > 0 ? (g.total / assetTotal) * 100 : null;
                         const color = CATEGORY_COLOR[g.key] ?? 'var(--c-other)';
+                        const open = !(groupCollapsed[g.key] ?? false);
                         return (
                           <Fragment key={g.key}>
-                            <tr className="border-b border-line">
+                            <tr
+                              className="cursor-pointer border-b border-line hover:bg-surface-2"
+                              onClick={() =>
+                                setGroupCollapsed((p) => ({ ...p, [g.key]: !(p[g.key] ?? false) }))
+                              }
+                            >
                               <td colSpan={2} className="py-2.5 pl-5">
                                 <div className="flex items-center gap-3">
                                   <CategoryRing pct={share} color={color} />
                                   <span className="font-medium">{g.label}</span>
+                                  <IconCaretUp
+                                    width={13}
+                                    height={13}
+                                    className={`text-ink-faint transition-transform ${open ? '' : 'rotate-180'}`}
+                                  />
+                                  {!open && (
+                                    <span className="text-xs text-ink-faint">
+                                      {g.accounts.length}
+                                    </span>
+                                  )}
                                 </div>
                               </td>
                               <td />
@@ -245,7 +267,7 @@ export function AccountsManager() {
                               <td />
                               <td className="pr-5" />
                             </tr>
-                            {g.accounts.map((a) => renderRow(a, true))}
+                            {open && g.accounts.map((a) => renderRow(a, true))}
                           </Fragment>
                         );
                       })
