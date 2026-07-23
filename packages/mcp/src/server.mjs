@@ -80,13 +80,41 @@ server.tool('get_positions', 'Holdings by security with latent/realized gains.',
 
 server.tool(
   'create_account',
-  'Create an account to import into. Returns the created account (with its id).',
+  'Create an account to import into. For a crypto_wallet, pass chain + address to track the balance live. Returns the created account (with its id).',
   {
     name: z.string(),
     type: z.enum(ACCOUNT_TYPES),
     institution: z.string().optional(),
+    chain: z.enum(['BTC', 'ETH']).optional().describe('For crypto_wallet accounts'),
+    address: z.string().optional().describe('Crypto address, with chain'),
   },
   async (args) => ok(await call('POST', '/v1/accounts', args)),
+);
+
+server.tool(
+  'set_balance',
+  'Set the balance of a manual account (checking, savings, real_estate value, loan outstanding). Dated; defaults to today.',
+  {
+    accountId: z.string(),
+    balance: z.number().describe('Balance in account currency (a loan outstanding is positive)'),
+    date: z.string().optional().describe('ISO date YYYY-MM-DD, defaults to today'),
+  },
+  async ({ accountId, balance, date }) =>
+    ok(await call('POST', `/v1/accounts/${accountId}/balance`, { balance, date })),
+);
+
+server.tool(
+  'add_holding',
+  'Add an ETF/fund line to an account by ISIN (price resolved automatically). Optional cost basis and fees.',
+  {
+    accountId: z.string(),
+    isin: z.string().length(12),
+    quantity: z.number(),
+    costBasis: z.number().optional(),
+    feesTotal: z.number().optional(),
+  },
+  async ({ accountId, ...body }) =>
+    ok(await call('POST', `/v1/accounts/${accountId}/holdings`, body)),
 );
 
 server.tool(

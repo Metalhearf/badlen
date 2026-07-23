@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { CurrentUser, Public, type AuthUser } from '../auth/decorators';
 import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
@@ -8,7 +8,7 @@ import { TransactionsService } from '../transactions/transactions.service';
 import { PositionsService } from '../positions/positions.service';
 import { AnalyticsService } from '../analytics/analytics.service';
 import { ImportService } from '../import/import.service';
-import { CreateAccountDto } from '../accounts/dto';
+import { CreateAccountDto, AddBalanceDto, AddHoldingDto } from '../accounts/dto';
 import { ApiKeyGuard } from './api-key.guard';
 import { Scopes } from './scopes.decorator';
 import { V1ImportDto } from './dto';
@@ -53,6 +53,18 @@ export class PublicApiController {
   @Scopes('transactions:write')
   importTransactions(@CurrentUser() user: AuthUser, @Body() dto: V1ImportDto) {
     return this.imports.importCanonical(user.id, dto.accountId, dto.transactions);
+  }
+
+  @Post('accounts/:id/balance')
+  @Scopes('accounts:write')
+  setBalance(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: AddBalanceDto) {
+    return this.accountsService.addBalance(user.id, id, dto);
+  }
+
+  @Post('accounts/:id/holdings')
+  @Scopes('accounts:write')
+  addHolding(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: AddHoldingDto) {
+    return this.accountsService.addHolding(user.id, id, dto);
   }
 
   @Get('net-worth')

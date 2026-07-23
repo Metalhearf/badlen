@@ -62,7 +62,9 @@ Add to `claude_desktop_config.json`:
 - `list_accounts` — accounts (id, name, type, value) so Claude knows where to import.
 - `get_net_worth` — net worth + allocation.
 - `get_positions` — holdings by security.
-- `create_account` — create an account to import into.
+- `create_account` — create an account to import into (crypto_wallet: pass chain + address).
+- `set_balance` — set a manual account balance (checking, savings, real-estate value, loan outstanding), dated.
+- `add_holding` — add an ETF/fund line by ISIN (price resolved automatically), with optional cost basis.
 - `import_transactions` — import canonical transactions into an account (deduplicated).
 
 ## Usage
