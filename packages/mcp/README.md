@@ -65,10 +65,12 @@ Add to `claude_desktop_config.json`:
 - `create_account` — create an account to import into (crypto_wallet: pass chain + address).
 - `set_balance` — set a manual account balance (checking, savings, real-estate value, loan outstanding), dated.
 - `add_holding` — add an ETF/fund line by ISIN (price resolved automatically), with optional cost basis.
+- `reconcile_transactions` — dry run before importing: compares a batch against the account without writing, and returns new/duplicate/relabeled counts, date range, totals, account context and questions to raise with you.
 - `import_transactions` — import canonical transactions into an account (deduplicated).
 
 ## Usage
 
 In your Claude client: point it at your statement files and ask, for example, "import
-these BoursoBank statements into Badlen". Claude reads them, normalizes the operations
-and calls `import_transactions`. Duplicates are skipped automatically, so re-running is safe.
+these BoursoBank statements into Badlen". Claude reads them, normalizes the operations,
+calls `reconcile_transactions` to preview duplicates and raise any questions with you,
+then calls `import_transactions`. Duplicates are skipped automatically, so re-running is safe.

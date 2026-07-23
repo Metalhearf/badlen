@@ -126,6 +126,107 @@ export class ImportService {
     return { ...res, duplicates: items.filter((i) => i.isDuplicate).length };
   }
 
+  /**
+   * Dry run: compare a batch of canonical transactions against the account without
+   * writing anything, and return a reconciliation report (new vs duplicate vs
+   * relabeled near-duplicate, totals, date range, existing-account context and
+   * suggested clarifying questions). Lets an MCP client review and ask the user
+   * before committing with importCanonical.
+   */
+  async reconcile(userId: string, accountId: string, transactions: unknown) {
+    const account = await this.ownedAccount(userId, accountId);
+    const parsed = canonicalTransactionSchema.array().safeParse(transactions);
+    if (!parsed.success) {
+      throw new BadRequestException('Transactions au mauvais format (schéma canonique attendu)');
+    }
+    const items = await this.buildItems(accountId, parsed.data);
+
+    const dates = items.map((i) => i.date).sort();
+    const from = dates[0] ?? null;
+    const to = dates[dates.length - 1] ?? null;
+
+    let inflow = 0;
+    let outflow = 0;
+    for (const i of items) {
+      const a = Number(i.amount);
+      if (a >= 0) inflow += a;
+      else outflow += a;
+    }
+
+    const existingCount = await this.prisma.transaction.count({ where: { accountId } });
+    const last = await this.prisma.transaction.findFirst({
+      where: { accountId },
+      orderBy: { date: 'desc' },
+      select: { date: true },
+    });
+
+    // Relabeled near-duplicates: an existing entry with the same date and amount
+    // but a different label (so a different dedup hash) as a would-be-new item.
+    const rangeExisting =
+      from && to
+        ? await this.prisma.transaction.findMany({
+            where: { accountId, date: { gte: new Date(from), lte: new Date(to) } },
+            select: { date: true, amount: true, label: true },
+          })
+        : [];
+    const byDateAmount = new Map<string, string[]>();
+    for (const e of rangeExisting) {
+      const key = `${e.date.toISOString().slice(0, 10)}|${Number(e.amount)}`;
+      const arr = byDateAmount.get(key);
+      if (arr) arr.push(e.label);
+      else byDateAmount.set(key, [e.label]);
+    }
+    const fuzzy: { date: string; amount: string; label: string; existingLabels: string[] }[] = [];
+    for (const it of items) {
+      if (it.isDuplicate) continue;
+      const matches = byDateAmount.get(`${it.date}|${Number(it.amount)}`);
+      if (matches?.length) {
+        fuzzy.push({ date: it.date, amount: it.amount, label: it.label, existingLabels: matches });
+      }
+    }
+
+    const duplicates = items.filter((i) => i.isDuplicate).length;
+    const fresh = items.length - duplicates;
+    const uncategorized = items.filter((i) => !i.category).length;
+
+    const questions: string[] = [];
+    if (duplicates) {
+      questions.push(
+        `${duplicates} transaction(s) sont déjà présentes (doublons exacts) et seront ignorées à l'import. Confirmer ?`,
+      );
+    }
+    if (fuzzy.length) {
+      questions.push(
+        `${fuzzy.length} transaction(s) ont la même date et le même montant qu'une écriture existante mais un libellé différent (doublon possible re-libellé). Importer quand même ?`,
+      );
+    }
+    if (uncategorized) {
+      questions.push(`${uncategorized} transaction(s) sans catégorie. Lancer la catégorisation automatique ensuite ?`);
+    }
+    if (last && from && new Date(from) <= last.date) {
+      questions.push(
+        `Le lot démarre le ${from} alors que le compte a déjà des écritures jusqu'au ${last.date
+          .toISOString()
+          .slice(0, 10)} : risque de chevauchement.`,
+      );
+    }
+
+    return {
+      accountId,
+      account: account.name,
+      total: items.length,
+      new: fresh,
+      duplicates,
+      uncategorized,
+      range: { from, to },
+      totals: { inflow: inflow.toFixed(2), outflow: outflow.toFixed(2), net: (inflow + outflow).toFixed(2) },
+      existing: { count: existingCount, lastDate: last ? last.date.toISOString().slice(0, 10) : null },
+      fuzzy,
+      questions,
+      items,
+    };
+  }
+
   /** Attach dedup hashes and flag duplicates (intra-batch and against the DB). */
   private async buildItems(
     accountId: string,

@@ -118,8 +118,19 @@ server.tool(
 );
 
 server.tool(
+  'reconcile_transactions',
+  'Dry run before importing: compares a batch of canonical transactions against the account WITHOUT writing. Returns new/duplicate/relabeled counts, date range, inflow/outflow totals, the account context (existing count, last date) and suggested questions to ask the user. Call this first, resolve the questions with the user, then call import_transactions.',
+  {
+    accountId: z.string(),
+    transactions: z.array(transactionSchema),
+  },
+  async ({ accountId, transactions }) =>
+    ok(await call('POST', '/v1/import/reconcile', { accountId, transactions })),
+);
+
+server.tool(
   'import_transactions',
-  'Import canonical transactions into an account. Deduplicated automatically; returns imported/skipped/duplicates counts.',
+  'Import canonical transactions into an account. Deduplicated automatically; returns imported/skipped/duplicates counts. Prefer calling reconcile_transactions first to surface duplicates and questions for the user.',
   {
     accountId: z.string(),
     transactions: z.array(transactionSchema),

@@ -55,6 +55,14 @@ export class PublicApiController {
     return this.imports.importCanonical(user.id, dto.accountId, dto.transactions);
   }
 
+  // Dry run: reconcile a batch against the account (no writes) so the caller can
+  // review duplicates / near-duplicates / questions before importing.
+  @Post('import/reconcile')
+  @Scopes('transactions:write')
+  reconcile(@CurrentUser() user: AuthUser, @Body() dto: V1ImportDto) {
+    return this.imports.reconcile(user.id, dto.accountId, dto.transactions);
+  }
+
   @Post('accounts/:id/balance')
   @Scopes('accounts:write')
   setBalance(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: AddBalanceDto) {
