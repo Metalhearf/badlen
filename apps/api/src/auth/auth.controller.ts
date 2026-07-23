@@ -21,6 +21,14 @@ import type { AppConfig } from '../config/configuration';
 const ACCESS_COOKIE = 'access_token';
 const REFRESH_COOKIE = 'refresh_token';
 
+// Best-effort client IP: first X-Forwarded-For hop (behind a reverse proxy),
+// else the socket address. Stored per session for the security view.
+function clientIp(req: Request): string | undefined {
+  const fwd = req.headers['x-forwarded-for'];
+  const first = Array.isArray(fwd) ? fwd[0] : fwd?.split(',')[0];
+  return first?.trim() || req.ip || req.socket?.remoteAddress || undefined;
+}
+
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -44,7 +52,7 @@ export class AuthController {
   async demoLogin(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const user = await this.auth.findDemoUser();
     if (!user) throw new UnauthorizedException('Aucun compte de démonstration');
-    const tokens = await this.auth.issueTokens(user.id, req.headers['user-agent']);
+    const tokens = await this.auth.issueTokens(user.id, req.headers['user-agent'], clientIp(req));
     // Session cookie (not persistent): the demo should not linger across restarts.
     this.setCookies(res, tokens, false);
     return user;
@@ -61,7 +69,7 @@ export class AuthController {
       throw new ForbiddenException('Les inscriptions sont désactivées');
     }
     const user = await this.auth.register(dto);
-    const tokens = await this.auth.issueTokens(user.id, req.headers['user-agent']);
+    const tokens = await this.auth.issueTokens(user.id, req.headers['user-agent'], clientIp(req));
     this.setCookies(res, tokens);
     return user;
   }
@@ -74,7 +82,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const user = await this.auth.validateUser(dto);
-    const tokens = await this.auth.issueTokens(user.id, req.headers['user-agent']);
+    const tokens = await this.auth.issueTokens(user.id, req.headers['user-agent'], clientIp(req));
     this.setCookies(res, tokens, dto.rememberMe !== false);
     return user;
   }

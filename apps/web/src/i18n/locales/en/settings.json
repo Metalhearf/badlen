@@ -8,7 +8,6 @@
   "tabs.securite": "Security",
   "tabs.apropos": "About",
   "common.failure": "Failed",
-
   "about.title": "About",
   "about.application": "Application",
   "about.applicationValue": "Badlen, wealth manager",
@@ -17,13 +16,11 @@
   "about.source": "Source code",
   "about.disclaimerTitle": "Disclaimer",
   "about.disclaimer": "Badlen is a tracking tool provided as is, without warranty. The figures, scores, projections and suggestions are indicative, may contain errors and are not investment, tax or legal advice. They do not account for your full personal situation. Always verify your decisions yourself and, if needed, with a professional. Past performance does not guarantee future results; every investment carries a risk of capital loss. You remain solely responsible for how you use this tool and for your decisions.",
-
   "profile.title": "Profile",
   "profile.username": "Username",
   "profile.email": "Email",
   "profile.save": "Save",
   "profile.saved": "Profile updated.",
-
   "password.title": "Password",
   "password.current": "Current password",
   "password.new": "New (10 chars min)",
@@ -31,7 +28,6 @@
   "password.submit": "Change password",
   "password.changed": "Password changed.",
   "password.mismatch": "The passwords do not match.",
-
   "data.title": "Your data",
   "data.description": "Back up or transfer your accounts, positions, balances and transactions (excluding price histories fetched automatically). The JSON file is editable and can be re-imported.",
   "data.export": "Export my data",
@@ -41,7 +37,6 @@
   "data.importFailed": "Import failed",
   "data.invalidJson": "Invalid JSON file",
   "data.imported": "{{accounts}} accounts, {{holdings}} lines, {{balances}} balances, {{transactions}} transactions, {{categories}} categories imported.",
-
   "preferences.title": "Preferences",
   "preferences.appearance.label": "Appearance",
   "preferences.appearance.help": "Light theme, dark theme, or following your system.",
@@ -59,7 +54,6 @@
   "preferences.defaultPeriod.help": "Window shown when opening the dashboard and wealth pages.",
   "preferences.currency.label": "Currency",
   "preferences.currency.help": "Valuation base (multi-currency coming soon).",
-
   "providers.claude.name": "Claude API key",
   "providers.claude.help": "For AI import of statements (coming soon).",
   "providers.moralis.name": "Moralis API key",
@@ -68,7 +62,6 @@
   "providers.coingecko.help": "Raises the rate limits for crypto prices. Works without a key.",
   "providers.openfigi.name": "OpenFIGI key (optional)",
   "providers.openfigi.help": "Raises the rate limits for ISIN resolution. Works without a key.",
-
   "credential.configured": "configured ••••{{hint}}",
   "credential.notConfigured": "not configured",
   "credential.remove": "Delete",
@@ -76,7 +69,6 @@
   "credential.key": "Key",
   "credential.placeholder": "Paste your key…",
   "credential.save": "Save",
-
   "apiKeys.title": "API access keys",
   "apiKeys.description": "Personal read-only tokens to query your data from a script, a notebook or an assistant. Each key carries precise permissions and can be revoked at any time.",
   "apiKeys.new": "New key",
@@ -98,7 +90,6 @@
   "apiKeys.neverExpires": "never expires",
   "apiKeys.revoke": "Revoke",
   "apiKeys.empty": "No key yet.",
-
   "sessions.title": "Connected devices",
   "sessions.description": "Active sessions (\"remember me\" tokens). Revoke the ones you do not recognize.",
   "sessions.revokeOthers": "Sign out the others ({{count}})",
@@ -108,7 +99,6 @@
   "sessions.empty": "No other active session.",
   "device.unknown": "Unknown device",
   "device.browser": "Browser",
-
   "twoFactor.title": "Two-factor authentication (2FA)",
   "twoFactor.enabled": "enabled",
   "twoFactor.disabled": "disabled",
@@ -128,11 +118,14 @@
   "twoFactor.recoveryLeft": "Codes left: {{count}}. Use one if you lose access to your authenticator app.",
   "twoFactor.regenerate": "Regenerate the codes",
   "twoFactor.regenerateFailed": "Regeneration failed",
-
   "recoveryBox.keepSafe": "Keep these recovery codes in a safe place. They will never be shown again and the old codes are no longer valid.",
   "recoveryBox.oncePerCode": "Each code works only once, in place of your authenticator app.",
   "recoveryBox.copied": "Copied",
   "recoveryBox.copy": "Copy",
   "recoveryBox.download": "Download",
-  "recoveryBox.saved": "I have saved my codes"
+  "recoveryBox.saved": "I have saved my codes",
+  "sessions": {
+    "showAll": "Show all {{count}} sessions",
+    "showLess": "Show less"
+  }
 }

@@ -79,7 +79,7 @@ export class AuthService {
     return this.toPublic(user);
   }
 
-  async issueTokens(userId: string, userAgent?: string): Promise<TokenPair> {
+  async issueTokens(userId: string, userAgent?: string, ip?: string): Promise<TokenPair> {
     const accessToken = await this.jwt.signAsync({ sub: userId });
 
     const refreshToken = randomBytes(48).toString('hex');
@@ -92,6 +92,7 @@ export class AuthService {
         tokenHash: hashToken(refreshToken),
         expiresAt: refreshExpiresAt,
         userAgent: userAgent?.slice(0, 300) ?? null,
+        ip: ip?.slice(0, 60) ?? null,
       },
     });
     return { accessToken, refreshToken, refreshExpiresAt };
@@ -102,11 +103,12 @@ export class AuthService {
     const rows = await this.prisma.refreshToken.findMany({
       where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
       orderBy: { createdAt: 'desc' },
-      select: { id: true, userAgent: true, createdAt: true, expiresAt: true, tokenHash: true },
+      select: { id: true, userAgent: true, ip: true, createdAt: true, expiresAt: true, tokenHash: true },
     });
     return rows.map((r) => ({
       id: r.id,
       userAgent: r.userAgent,
+      ip: r.ip,
       createdAt: r.createdAt,
       expiresAt: r.expiresAt,
       current: currentHash !== null && r.tokenHash === currentHash,
@@ -143,7 +145,7 @@ export class AuthService {
       where: { id: record.id },
       data: { revokedAt: new Date() },
     });
-    return this.issueTokens(record.userId, record.userAgent ?? undefined);
+    return this.issueTokens(record.userId, record.userAgent ?? undefined, record.ip ?? undefined);
   }
 
   async revoke(refreshToken: string): Promise<void> {

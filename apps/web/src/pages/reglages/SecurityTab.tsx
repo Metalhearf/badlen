@@ -25,18 +25,28 @@ interface TotpSetup {
 interface Session {
   id: string;
   userAgent: string | null;
+  ip: string | null;
   createdAt: string;
   expiresAt: string;
   current: boolean;
 }
 
-function describeAgent(ua: string | null, t: TFunction): string {
-  if (!ua) return t('device.unknown');
+interface AgentInfo {
+  browser: string;
+  os: string;
+  osEmoji: string;
+  deviceEmoji: string;
+}
+
+// Parse a user-agent into a browser + OS with recognizable emoji. Best-effort;
+// UAs are messy, so this only aims to be readable, not exhaustive.
+function parseAgent(ua: string | null, t: TFunction): AgentInfo {
+  if (!ua) return { browser: t('device.unknown'), os: '', osEmoji: '❓', deviceEmoji: '💻' };
   const browser = /Firefox/.test(ua)
     ? 'Firefox'
     : /Edg/.test(ua)
       ? 'Edge'
-      : /Chrome/.test(ua)
+      : /Chrome|CriOS/.test(ua)
         ? 'Chrome'
         : /Safari/.test(ua)
           ? 'Safari'
@@ -52,12 +62,18 @@ function describeAgent(ua: string | null, t: TFunction): string {
           : /Linux/.test(ua)
             ? 'Linux'
             : '';
-  return os ? `${browser} · ${os}` : browser;
+  const osEmoji =
+    os === 'Windows' ? '🪟' : os === 'macOS' || os === 'iOS' ? '🍎' : os === 'Android' ? '🤖' : os === 'Linux' ? '🐧' : '💻';
+  const deviceEmoji = /Mobile|Android|iPhone|iPad/.test(ua) ? '📱' : '💻';
+  return { browser, os, osEmoji, deviceEmoji };
 }
+
+const SESSIONS_SHOWN = 5;
 
 export function SecurityTab() {
   const { t } = useTranslation('settings');
   const qc = useQueryClient();
+  const [showAll, setShowAll] = useState(false);
   const { data: sessions } = useQuery({
     queryKey: ['sessions'],
     queryFn: () => api.get<Session[]>('/auth/sessions'),
@@ -70,10 +86,16 @@ export function SecurityTab() {
     mutationFn: () => api.post('/auth/sessions/revoke-others'),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['sessions'] }),
   });
-  const others = (sessions ?? []).filter((s) => !s.current).length;
+  const all = sessions ?? [];
+  const others = all.filter((s) => !s.current).length;
+  const visible = showAll ? all : all.slice(0, SESSIONS_SHOWN);
 
   return (
     <div className="flex flex-col gap-4">
+      {/* Two-factor first: the primary security control. */}
+      <TwoFactorCard />
+
+      {/* Then the connected devices / sessions. */}
       <Card className="animate-rise !p-0 overflow-hidden">
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
           <div>
@@ -90,45 +112,67 @@ export function SecurityTab() {
             </button>
           )}
         </div>
-        {sessions?.length ? (
-          <ul>
-            {sessions.map((s) => (
-              <li key={s.id} className="flex items-center justify-between border-b border-line px-5 py-3 last:border-0">
-                <div>
-                  <p className="text-sm font-medium">
-                    {describeAgent(s.userAgent, t)}
-                    {s.current && (
-                      <span className="ml-2 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">
-                        {t('sessions.current')}
+        {all.length ? (
+          <>
+            <ul>
+              {visible.map((s) => {
+                const info = parseAgent(s.userAgent, t);
+                return (
+                  <li key={s.id} className="flex items-center justify-between gap-3 border-b border-line px-5 py-3 last:border-0">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="shrink-0 text-2xl leading-none" aria-hidden>
+                        {info.deviceEmoji}
                       </span>
+                      <div className="min-w-0">
+                        <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                          <span>
+                            {info.browser}
+                            {info.os && (
+                              <span className="text-ink-soft">
+                                {' · '}
+                                {info.os} {info.osEmoji}
+                              </span>
+                            )}
+                          </span>
+                          {s.current && (
+                            <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">
+                              {t('sessions.current')}
+                            </span>
+                          )}
+                        </p>
+                        <p className="truncate text-xs text-ink-faint">
+                          {s.ip ? `${s.ip} · ` : ''}
+                          {t('sessions.since', { created: formatDate(s.createdAt), expires: formatDate(s.expiresAt) })}
+                        </p>
+                      </div>
+                    </div>
+                    {!s.current && (
+                      <button
+                        onClick={() => revoke.mutate(s.id)}
+                        disabled={revoke.isPending}
+                        aria-label={t('sessions.revoke')}
+                        className="shrink-0 rounded p-2 text-ink-faint hover:bg-surface-2 hover:text-negative"
+                      >
+                        <IconTrash width={16} height={16} />
+                      </button>
                     )}
-                  </p>
-                  <p className="text-xs text-ink-faint">
-                    {t('sessions.since', {
-                      created: formatDate(s.createdAt),
-                      expires: formatDate(s.expiresAt),
-                    })}
-                  </p>
-                </div>
-                {!s.current && (
-                  <button
-                    onClick={() => revoke.mutate(s.id)}
-                    disabled={revoke.isPending}
-                    aria-label={t('sessions.revoke')}
-                    className="rounded p-2 text-ink-faint hover:bg-surface-2 hover:text-negative"
-                  >
-                    <IconTrash width={16} height={16} />
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
+                  </li>
+                );
+              })}
+            </ul>
+            {all.length > SESSIONS_SHOWN && (
+              <button
+                onClick={() => setShowAll((v) => !v)}
+                className="w-full border-t border-line px-5 py-3 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink"
+              >
+                {showAll ? t('sessions.showLess') : t('sessions.showAll', { count: all.length })}
+              </button>
+            )}
+          </>
         ) : (
           <p className="px-5 py-5 text-sm text-ink-faint">{t('sessions.empty')}</p>
         )}
       </Card>
-
-      <TwoFactorCard />
     </div>
   );
 }

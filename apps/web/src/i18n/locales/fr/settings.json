@@ -8,7 +8,6 @@
   "tabs.securite": "Sécurité",
   "tabs.apropos": "À propos",
   "common.failure": "Échec",
-
   "about.title": "À propos",
   "about.application": "Application",
   "about.applicationValue": "Badlen, gestionnaire de patrimoine",
@@ -17,13 +16,11 @@
   "about.source": "Code source",
   "about.disclaimerTitle": "Avertissement",
   "about.disclaimer": "Badlen est un outil de suivi fourni tel quel, sans garantie. Les chiffres, scores, projections et suggestions sont indicatifs, peuvent contenir des erreurs et ne constituent pas un conseil en investissement, fiscal ou juridique. Ils ne tiennent pas compte de votre situation personnelle complète. Vérifiez toujours vos décisions par vous-même et, au besoin, auprès d'un professionnel. Les performances passées ne préjugent pas des performances futures; tout investissement comporte un risque de perte en capital. Vous restez seul responsable de l'usage que vous faites de cet outil et de vos décisions.",
-
   "profile.title": "Profil",
   "profile.username": "Nom d'utilisateur",
   "profile.email": "Email",
   "profile.save": "Enregistrer",
   "profile.saved": "Profil mis à jour.",
-
   "password.title": "Mot de passe",
   "password.current": "Mot de passe actuel",
   "password.new": "Nouveau (10 car. min)",
@@ -31,7 +28,6 @@
   "password.submit": "Changer le mot de passe",
   "password.changed": "Mot de passe changé.",
   "password.mismatch": "Les mots de passe ne correspondent pas.",
-
   "data.title": "Vos données",
   "data.description": "Sauvegardez ou transférez vos comptes, positions, soldes et transactions (hors historiques de prix récupérés automatiquement). Le fichier JSON est éditable et réimportable.",
   "data.export": "Exporter mes données",
@@ -41,7 +37,6 @@
   "data.importFailed": "Échec de l’import",
   "data.invalidJson": "Fichier JSON invalide",
   "data.imported": "{{accounts}} comptes, {{holdings}} lignes, {{balances}} soldes, {{transactions}} transactions, {{categories}} catégories importés.",
-
   "preferences.title": "Préférences",
   "preferences.appearance.label": "Apparence",
   "preferences.appearance.help": "Thème clair, sombre, ou suivant votre système.",
@@ -59,7 +54,6 @@
   "preferences.defaultPeriod.help": "Fenêtre affichée à l'ouverture du tableau de bord et du patrimoine.",
   "preferences.currency.label": "Devise",
   "preferences.currency.help": "Base de valorisation (multidevise à venir).",
-
   "providers.claude.name": "Clé API Claude",
   "providers.claude.help": "Pour l'import IA de relevés (à venir).",
   "providers.moralis.name": "Clé API Moralis",
@@ -68,7 +62,6 @@
   "providers.coingecko.help": "Augmente les limites de requêtes de prix crypto. Fonctionne sans clé.",
   "providers.openfigi.name": "Clé OpenFIGI (optionnel)",
   "providers.openfigi.help": "Augmente les limites de résolution d'ISIN. Fonctionne sans clé.",
-
   "credential.configured": "configurée ••••{{hint}}",
   "credential.notConfigured": "non configurée",
   "credential.remove": "Supprimer",
@@ -76,7 +69,6 @@
   "credential.key": "Clé",
   "credential.placeholder": "Collez votre clé…",
   "credential.save": "Enregistrer",
-
   "apiKeys.title": "Clés d'accès API",
   "apiKeys.description": "Des jetons personnels en lecture seule pour interroger vos données depuis un script, un notebook ou un assistant. Chaque clé porte des droits précis et se révoque à tout moment.",
   "apiKeys.new": "Nouvelle clé",
@@ -98,7 +90,6 @@
   "apiKeys.neverExpires": "n'expire jamais",
   "apiKeys.revoke": "Révoquer",
   "apiKeys.empty": "Aucune clé pour l'instant.",
-
   "sessions.title": "Appareils connectés",
   "sessions.description": "Sessions actives (jetons « se souvenir de moi »). Révoquez celles que vous ne reconnaissez pas.",
   "sessions.revokeOthers": "Déconnecter les autres ({{count}})",
@@ -108,7 +99,6 @@
   "sessions.empty": "Aucune autre session active.",
   "device.unknown": "Appareil inconnu",
   "device.browser": "Navigateur",
-
   "twoFactor.title": "Double authentification (2FA)",
   "twoFactor.enabled": "activée",
   "twoFactor.disabled": "désactivée",
@@ -128,11 +118,14 @@
   "twoFactor.recoveryLeft": "Codes restants : {{count}}. Utilisez-en un si vous perdez l'accès à votre application d'authentification.",
   "twoFactor.regenerate": "Régénérer les codes",
   "twoFactor.regenerateFailed": "Échec de la régénération",
-
   "recoveryBox.keepSafe": "Conservez ces codes de récupération en lieu sûr. Ils ne seront plus jamais affichés et les anciens codes ne sont plus valides.",
   "recoveryBox.oncePerCode": "Chaque code ne fonctionne qu'une seule fois, en remplacement de votre application d'authentification.",
   "recoveryBox.copied": "Copié",
   "recoveryBox.copy": "Copier",
   "recoveryBox.download": "Télécharger",
-  "recoveryBox.saved": "J'ai sauvegardé mes codes"
+  "recoveryBox.saved": "J'ai sauvegardé mes codes",
+  "sessions": {
+    "showAll": "Voir les {{count}} sessions",
+    "showLess": "Réduire"
+  }
 }
