@@ -38,6 +38,17 @@ services:
       DEMO_SEED_ENABLED: ${DEMO_SEED_ENABLED:-false}
       COINGECKO_DEMO_KEY: ${COINGECKO_DEMO_KEY:-}
       OPENFIGI_API_KEY: ${OPENFIGI_API_KEY:-}
+    healthcheck:
+      # Uses Node's global fetch against the public /api/health route (checks the DB too).
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3001/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   web:
     build:
@@ -45,7 +56,8 @@ services:
       dockerfile: Dockerfile.web
     restart: unless-stopped
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     ports:
       - '${WEB_PORT:-8080}:80'
     # Example labels if you attach this to an existing Traefik network:
