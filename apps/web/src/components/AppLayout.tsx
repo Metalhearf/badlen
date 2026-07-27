@@ -136,7 +136,7 @@ function NavList({
     to === '/' ? pathname === '/' : end ? pathname === to : pathname === to || pathname.startsWith(`${to}/`);
 
   return (
-    <nav className={clsx('flex min-h-0 flex-1 flex-col overflow-y-auto', collapsed ? 'mt-6 gap-2' : 'gap-4')}>
+    <nav className={clsx('scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto', collapsed ? 'mt-6 gap-2' : 'gap-4')}>
       {SECTIONS.map((section) => {
         const hasActive = section.items.some((it) => itemActive(it.to, it.end));
         // Collapsible only when the sidebar is expanded. A section holding the
