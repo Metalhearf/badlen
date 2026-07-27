@@ -114,6 +114,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
     const priceStock = (age: number) => lerp(90, 175, progress(age)) * mkt(age);
     const priceBTC = (age: number) => lerp(2500, 58000, progress(age)) * cyc(age);
     const priceETH = (age: number) => lerp(120, 2900, progress(age)) * cyc(age);
+    const priceLTC = (age: number) => lerp(20, 90, progress(age)) * cyc(age);
 
     // Amortization schedule builder: outstanding balance after each paid month.
     const buildLoan = (principal: number, ratePct: number, term: number) => {
@@ -174,6 +175,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
     const stock = await asset('stock', 'Air Liquide', { isin: 'FR0000120073', ticker: 'AI' });
     const btc = await asset('crypto', 'Bitcoin', { ticker: 'BTC', coingeckoId: 'bitcoin' });
     const eth = await asset('crypto', 'Ethereum', { ticker: 'ETH', coingeckoId: 'ethereum' });
+    const ltc = await asset('crypto', 'Litecoin', { ticker: 'LTC', coingeckoId: 'litecoin' });
 
     // --- price history (monthly per asset); crypto only from its first year ---
     const priceRows: { assetId: string; date: Date; price: string }[] = [];
@@ -185,6 +187,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
     pushPrices(stock.id, priceStock);
     pushPrices(btc.id, priceBTC, CRYPTO_AGE);
     pushPrices(eth.id, priceETH, CRYPTO_AGE);
+    pushPrices(ltc.id, priceLTC, CRYPTO_AGE);
     await this.prisma.priceHistory.createMany({ data: priceRows });
 
     // --- invested lots (PEA/AV/CTO): the single source of truth for the invested
@@ -318,6 +321,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
     await holding(cto.id, stock.id, sharesAt(stock.id, 0).toFixed(8), investedCost(stock.id).toFixed(2), '25.00');
     await holding(crypto.id, btc.id, '0.16', '5200.00');
     await holding(crypto.id, eth.id, '2.4', '4800.00');
+    await holding(crypto.id, ltc.id, '3', '160.00');
 
     // --- manual balances (latest point) ---
     const balance = (accountId: string, amount: string) =>
@@ -351,6 +355,9 @@ export class DemoSeedService implements OnApplicationBootstrap {
     buy(crypto.id, eth.id, 95, 2500, priceETH(95));
     buy(crypto.id, eth.id, 55, 1500, priceETH(55));
     buy(crypto.id, eth.id, 25, 800, priceETH(25));
+    // An alt bought in 2017 (Litecoin), held since.
+    buy(crypto.id, ltc.id, 108, 90, priceLTC(108));
+    buy(crypto.id, ltc.id, 104, 70, priceLTC(104));
     await this.prisma.trade.createMany({ data: trades });
 
     // --- checking transactions (last 18 months) ---
@@ -392,8 +399,9 @@ export class DemoSeedService implements OnApplicationBootstrap {
     // Invested capital: accumulated lot shares priced each month (see investedLots).
     // Consistent with the contribution flows, so the performance metrics are exact.
     const vInvest = (age: number) => investedValueAt(age);
+    // Today's holdings: BTC 0.16 + ETH 2.4 + LTC 3, valued at the age-0 prices.
     const vCrypto = (age: number) =>
-      age > CRYPTO_AGE ? 0 : lerp(0, 16240, clamp01((CRYPTO_AGE - age) / CRYPTO_AGE)) * cyc(age);
+      age > CRYPTO_AGE ? 0 : lerp(0, 16510, clamp01((CRYPTO_AGE - age) / CRYPTO_AGE)) * cyc(age);
     const vCrowd = (age: number) => (age > CROWD_AGE ? 0 : lerp(0, 5300, clamp01((CROWD_AGE - age) / CROWD_AGE)));
     const vScpi = (age: number) => (age > SCPI_AGE ? 0 : lerp(0, 28000, clamp01((SCPI_AGE - age) / SCPI_AGE)));
     const vHomeEquity = (age: number) => (age > HOUSE_AGE ? 0 : houseValue(age) - loanRemaining(age));
