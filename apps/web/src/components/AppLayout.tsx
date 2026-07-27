@@ -115,7 +115,6 @@ function DemoBadge({ className }: { className?: string }) {
         <div className="text-xs font-semibold" style={{ color: 'var(--c-cash)' }}>
           {t('demo.badgeTitle')}
         </div>
-        <div className="text-[10px] text-ink-faint">{t('demo.badgeSub')}</div>
       </div>
     </div>
   );
@@ -377,7 +376,9 @@ export function AppLayout() {
       {/* Desktop sidebar — hidden below md, unchanged at >= md */}
       <aside
         className={clsx(
-          'group sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-surface py-6 transition-[width] duration-200 md:flex',
+          // z-30 so the user-menu popover (and collapse toggle) paint above the main
+          // content, which is a later flex sibling and would otherwise cover them.
+          'group sticky top-0 z-30 hidden h-screen shrink-0 flex-col border-r border-line bg-surface py-6 transition-[width] duration-200 md:flex',
           collapsed ? 'w-[72px] px-2' : 'w-[248px] px-4',
         )}
       >
@@ -397,7 +398,7 @@ export function AppLayout() {
         <div className={clsx('flex items-baseline gap-2 px-2', collapsed && 'justify-center px-0')}>
           <Link to="/" aria-label="Badlen" className="inline-block">
             {collapsed ? (
-              <span className="font-display text-2xl font-semibold text-brand">S</span>
+              <span className="font-display text-2xl font-semibold text-brand">B</span>
             ) : (
               <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
             )}
@@ -457,17 +458,18 @@ export function AppLayout() {
 
       <main className="bg-grain min-w-0 flex-1">
         {/* Mobile top app bar — below md only */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface px-4 py-3 md:hidden">
-          <Link to="/" aria-label="Badlen" className="font-display text-xl font-semibold tracking-tight">
-            Badlen
-          </Link>
+        <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-surface px-3 py-3 md:hidden">
+          {/* Hamburger on the left, where the drawer slides in from. */}
           <button
             onClick={() => setDrawerOpen(true)}
             aria-label={t('menu.openMenu')}
-            className="rounded-[var(--radius-sm)] p-2 text-ink-soft hover:bg-surface-2 hover:text-ink"
+            className="-ml-1 rounded-[var(--radius-sm)] p-2 text-ink-soft hover:bg-surface-2 hover:text-ink"
           >
             <IconMenu width={22} height={22} />
           </button>
+          <Link to="/" aria-label="Badlen" className="font-display text-xl font-semibold tracking-tight">
+            Badlen
+          </Link>
         </header>
 
         <div className="px-6 py-8 max-md:px-4">
