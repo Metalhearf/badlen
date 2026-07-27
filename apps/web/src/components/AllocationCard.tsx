@@ -121,7 +121,7 @@ export function AllocationCard({
             <span className="text-[0.6rem] font-medium uppercase tracking-wider text-ink-faint">
               {t('allocation.total')}
             </span>
-            <span className="tnum font-display text-lg tracking-tight">
+            <span className="tnum font-display text-base leading-none tracking-tight">
               <Money>{formatEur(segments.reduce((s, x) => s + x.value, 0), { compact: true })}</Money>
             </span>
           </div>
@@ -133,8 +133,8 @@ export function AllocationCard({
                 data={segments}
                 dataKey="value"
                 nameKey="label"
-                innerRadius={48}
-                outerRadius={72}
+                innerRadius={52}
+                outerRadius={74}
                 paddingAngle={2}
                 stroke="none"
                 isAnimationActive={false}

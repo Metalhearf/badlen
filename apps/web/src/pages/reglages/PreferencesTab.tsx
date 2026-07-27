@@ -15,6 +15,9 @@ import {
 import { Card, Chip, Select } from '../../components/ui';
 import i18n from '../../i18n';
 
+// A day past the 12th so the day/month order is unambiguous in the option previews.
+const DATE_SAMPLE = new Date(Date.UTC(2026, 0, 31));
+
 export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWindow, string> }) {
   const { t } = useTranslation('settings');
   const { theme, mode, setMode, skin, setSkin } = useTheme();
@@ -88,17 +91,16 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
         </Pref>
         <Pref
           label={t('preferences.dateFormat.label')}
-          help={t('preferences.dateFormat.help', { preview: formatDate(new Date(), dateFmt) })}
+          help={t('preferences.dateFormat.help')}
         >
           <Select
             value={dateFmt}
             onChange={setDateFmt}
             align="right"
-            options={[
-              { value: 'locale', label: t('preferences.dateFormat.locale') },
-              { value: 'dmy', label: t('preferences.dateFormat.dmy') },
-              { value: 'iso', label: t('preferences.dateFormat.iso') },
-            ]}
+            options={(['locale', 'dmy', 'iso'] as DateFormat[]).map((f) => ({
+              value: f,
+              label: formatDate(DATE_SAMPLE, f),
+            }))}
           />
         </Pref>
         <Pref
