@@ -17,7 +17,7 @@ import { api } from '../lib/api';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { Card, Chip, DateField, Select } from '../components/ui';
 import { formatEur, signClass } from '../lib/format';
-import { Money } from '../lib/privacy';
+import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { PALETTE } from '../lib/assetClasses';
 
 type Window = '1m' | '3m' | '6m' | '1y' | 'custom';
@@ -105,6 +105,7 @@ export function Budget() {
     ];
   }, [data?.accounts, t]);
 
+  const pf = usePrivacyFormat();
   const income = Number(data?.income ?? 0);
   const expenses = Number(data?.expenses ?? 0);
   const available = Number(data?.available ?? 0);
@@ -179,9 +180,9 @@ export function Budget() {
               t={t}
               i18nKey="budget.summary"
               values={{
-                income: formatEur(income),
-                expenses: formatEur(expenses),
-                available: formatEur(available),
+                income: pf.amount(formatEur(income)),
+                expenses: pf.amount(formatEur(expenses)),
+                available: pf.amount(formatEur(available)),
                 rate: `${savingsRate} %`,
               }}
               components={[
@@ -219,6 +220,7 @@ function TrendsCard({
   series: { month: string; income: number; expenses: number; savingsRate: number }[];
 }) {
   const { t } = useTranslation('pages');
+  const pf = usePrivacyFormat();
   const tick = (m: string) => {
     const [y, mo] = m.split('-').map(Number);
     return y && mo
@@ -241,12 +243,12 @@ function TrendsCard({
               <LineChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
                 <CartesianGrid vertical={false} stroke="var(--line)" />
                 <XAxis dataKey="month" {...axis} minTickGap={28} tickFormatter={tick} />
-                <YAxis width={44} {...axis} tickFormatter={(v: number) => formatEur(v, { compact: true })} />
+                <YAxis width={44} {...axis} tickFormatter={(v: number) => pf.axis(formatEur(v, { compact: true }))} />
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
                   labelFormatter={tick}
                   formatter={(v: number, n: string) => [
-                    formatEur(v),
+                    pf.amount(formatEur(v)),
                     n === 'income' ? t('budget.trends.income') : t('budget.trends.expenses'),
                   ]}
                 />
@@ -399,10 +401,12 @@ function RecurringCard({ items }: { items: BudgetData['recurring'] }) {
             <li key={it.label} className="flex items-center justify-between py-2.5 text-sm">
               <span className="text-ink">{it.label}</span>
               <span className="tnum text-ink-soft">
-                {t('budget.recurring.item', {
-                  amount: formatEur(it.avgAmount),
-                  n: it.count,
-                })}
+                <MoneyText>
+                  {t('budget.recurring.item', {
+                    amount: formatEur(it.avgAmount),
+                    n: it.count,
+                  })}
+                </MoneyText>
               </span>
             </li>
           ))}

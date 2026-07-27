@@ -14,6 +14,7 @@ import {
 import { api } from '../lib/api';
 import { Card } from '../components/ui';
 import { formatEur } from '../lib/format';
+import { usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/prefs';
 import { CATEGORY_COLOR } from '../lib/assetClasses';
 import { LegendItem, Row, TooltipShell, oneDecimal, useMonthTick } from '../components/analytics/chartKit';
@@ -84,6 +85,7 @@ function PortfolioCard({
   formatTick: (v: string) => string;
 }) {
   const { t } = useTranslation('analytics');
+  const pf = usePrivacyFormat();
   return (
     <Card className="animate-rise">
       <h3 className="mb-4 font-display text-lg tracking-tight">{t('evolution.portfolio.title')}</h3>
@@ -114,7 +116,7 @@ function PortfolioCard({
               tickLine={false}
               axisLine={false}
               tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-              tickFormatter={(v: number) => formatEur(v, { compact: true })}
+              tickFormatter={(v: number) => pf.axis(formatEur(v, { compact: true }))}
             />
             <Tooltip content={<PortfolioTooltip />} />
             <Area

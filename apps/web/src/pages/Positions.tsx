@@ -21,7 +21,7 @@ import { api } from '../lib/api';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { Card, StatTile } from '../components/ui';
 import { formatEur, formatPct, signClass } from '../lib/format';
-import { Money } from '../lib/privacy';
+import { Money, usePrivacyFormat } from '../lib/privacy';
 import { readDateFormat, formatDate } from '../lib/prefs';
 import { IconArrowUp, IconArrowDown } from '../components/icons';
 
@@ -146,7 +146,7 @@ export function PositionsView() {
                 <p className="text-xs text-ink-faint">{t('positions.tableSubtitle')}</p>
               </div>
               <span className="tnum text-sm font-medium">
-                {formatEur(sorted.reduce((s, p) => s + p.value, 0))}
+                <Money>{formatEur(sorted.reduce((s, p) => s + p.value, 0))}</Money>
               </span>
             </div>
 
@@ -187,13 +187,18 @@ export function PositionsView() {
                           </td>
                           <td className="py-3 text-right tnum">{formatQty(p.quantity)}</td>
                           <td className="py-3 text-right tnum">
-                            {p.costBasisUnit !== null ? formatEur(p.costBasisUnit) : '—'}
+                            {p.costBasisUnit !== null ? <Money>{formatEur(p.costBasisUnit)}</Money> : '—'}
                           </td>
                           <td className="py-3 text-right tnum"><Money>{formatEur(p.price)}</Money></td>
                           <td className="py-3 text-right tnum font-medium"><Money>{formatEur(p.value)}</Money></td>
                           <td className="py-3 text-right tnum text-ink-soft">{formatWeight(p.weight)}</td>
                           <td className={clsx('py-3 text-right tnum', p.gainAbs !== null ? signClass(p.gainAbs) : 'text-ink-faint')}>
-                            {p.gainAbs !== null ? `${p.gainAbs >= 0 ? '+' : ''}${formatEur(p.gainAbs)}` : '—'}
+                            {p.gainAbs !== null ? (
+                              <>
+                                {p.gainAbs >= 0 ? '+' : ''}
+                                <Money>{formatEur(p.gainAbs)}</Money>
+                              </>
+                            ) : '—'}
                           </td>
                           <td className={clsx('py-3 text-right tnum', p.gainPct !== null ? signClass(p.gainPct) : 'text-ink-faint')}>
                             {p.gainPct !== null ? formatPct(p.gainPct) : '—'}
@@ -354,6 +359,7 @@ function PositionDetailPanel({
   feesTotal: number | null;
 }) {
   const { t } = useTranslation('wealth');
+  const pf = usePrivacyFormat();
   const { data, isLoading } = useQuery({
     queryKey: ['position', id],
     queryFn: () => api.get<PositionDetail>(`/positions/${id}`),
@@ -398,13 +404,13 @@ function PositionDetailPanel({
                   tickLine={false}
                   axisLine={false}
                   tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                  tickFormatter={(v: number) => formatEur(v, { compact: true })}
+                  tickFormatter={(v: number) => pf.axis(formatEur(v, { compact: true }))}
                 />
                 <Tooltip
                   cursor={{ stroke: 'var(--line-strong)' }}
                   contentStyle={TOOLTIP_STYLE}
                   labelFormatter={(label) => formatDate(String(label))}
-                  formatter={(v: number) => [formatEur(v), t('positions.tooltipValue')]}
+                  formatter={(v: number) => [pf.amount(formatEur(v)), t('positions.tooltipValue')]}
                 />
                 <Area
                   type="monotone"

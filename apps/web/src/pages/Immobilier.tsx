@@ -20,7 +20,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { Button, Card, DateField, Select, StatTile, TextField, Skeleton, CardSkeleton } from '../components/ui';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { formatEur } from '../lib/format';
-import { Money } from '../lib/privacy';
+import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/prefs';
 import {
   AMENITY_KEYS,
@@ -739,6 +739,7 @@ function PropertyEditDialog({
 
 function LoanBlock({ loan }: { loan: LoanAmortization }) {
   const { t } = useTranslation('realEstate');
+  const pf = usePrivacyFormat();
 
   // Per-year principal/interest, derived from the cumulative schedule.
   const yearly = useMemo(() => {
@@ -766,10 +767,12 @@ function LoanBlock({ loan }: { loan: LoanAmortization }) {
           <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">{t('loan.monthly')}</p>
           <div className="font-display text-2xl tabular-nums"><Money>{formatEur(loan.monthlyPayment)}</Money></div>
           <p className="mt-1 text-xs text-ink-soft">
-            {t('loan.splitNote', {
-              capital: formatEur(loan.currentPrincipal),
-              interest: formatEur(loan.currentInterest),
-            })}
+            <MoneyText>
+              {t('loan.splitNote', {
+                capital: formatEur(loan.currentPrincipal),
+                interest: formatEur(loan.currentInterest),
+              })}
+            </MoneyText>
           </p>
         </div>
         <div className="text-right text-sm">
@@ -808,11 +811,11 @@ function LoanBlock({ loan }: { loan: LoanAmortization }) {
           <BarChart data={yearly} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
             <CartesianGrid vertical={false} stroke="var(--line)" />
             <XAxis dataKey="date" tickFormatter={year} tick={{ fill: 'var(--ink-faint)', fontSize: 11 }} interval={1} />
-            <YAxis tickFormatter={eur0} tick={{ fill: 'var(--ink-faint)', fontSize: 11 }} width={48} />
+            <YAxis tickFormatter={(v: number) => pf.axis(eur0(v))} tick={{ fill: 'var(--ink-faint)', fontSize: 11 }} width={48} />
             <Tooltip
               contentStyle={TOOLTIP_STYLE}
               labelFormatter={(v: string) => year(v)}
-              formatter={(v: number, n: string) => [formatEur(v), n === 'capital' ? t('loan.capital') : t('loan.interest')]}
+              formatter={(v: number, n: string) => [pf.amount(formatEur(v)), n === 'capital' ? t('loan.capital') : t('loan.interest')]}
             />
             <ReferenceLine x={yearly.find((p) => year(p.date) === todayYear)?.date} stroke="var(--ink-faint)" strokeDasharray="3 3" />
             <Bar dataKey="interest" stackId="s" fill="var(--negative)" isAnimationActive={false} />
@@ -834,11 +837,11 @@ function LoanBlock({ loan }: { loan: LoanAmortization }) {
             </defs>
             <CartesianGrid vertical={false} stroke="var(--line)" />
             <XAxis dataKey="date" tickFormatter={year} tick={{ fill: 'var(--ink-faint)', fontSize: 11 }} interval={2} />
-            <YAxis tickFormatter={eur0} tick={{ fill: 'var(--ink-faint)', fontSize: 11 }} width={48} />
+            <YAxis tickFormatter={(v: number) => pf.axis(eur0(v))} tick={{ fill: 'var(--ink-faint)', fontSize: 11 }} width={48} />
             <Tooltip
               contentStyle={TOOLTIP_STYLE}
               labelFormatter={(v: string) => formatDate(v)}
-              formatter={(v: number) => [formatEur(v), t('totals.debt')]}
+              formatter={(v: number) => [pf.amount(formatEur(v)), t('totals.debt')]}
             />
             <ReferenceLine x={loan.schedule.find((p) => year(p.date) === todayYear)?.date} stroke="var(--ink-faint)" strokeDasharray="3 3" label={{ value: t('loan.today'), fill: 'var(--ink-faint)', fontSize: 10, position: 'insideTopRight' }} />
             <Area type="monotone" dataKey="balance" stroke="var(--c-real-estate)" strokeWidth={2} fill="url(#reBal)" isAnimationActive={false} />

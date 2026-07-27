@@ -15,6 +15,7 @@ import { api } from '../lib/api';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { Card, StatTile } from '../components/ui';
 import { formatEur } from '../lib/format';
+import { usePrivacyFormat } from '../lib/privacy';
 
 // Small inline checkmark (no dedicated icon in the exported lucide set).
 function CheckMark() {
@@ -62,6 +63,7 @@ function formatMonth(ym: string): string {
 
 export function Projections() {
   const { t } = useTranslation('analytics');
+  const pf = usePrivacyFormat();
   const [rate, setRate] = useState(5);
   const [seeded, setSeeded] = useState(false);
 
@@ -153,13 +155,15 @@ export function Projections() {
             <StatTile
               label={t('projections.fire.passive')}
               value={`${formatEur(passiveIncome)}`}
-              sub={`${formatEur(passiveIncome / 12)}/${t('projections.fire.perMonth')}`}
+              sub={`${pf.amount(formatEur(passiveIncome / 12))}/${t('projections.fire.perMonth')}`}
               info={t('projections.fire.passiveInfo')}
+              money
             />
             <StatTile
               label={t('projections.fire.number')}
               value={formatEur(fireNumber)}
               info={t('projections.fire.numberInfo')}
+              money
             />
             <StatTile
               label={t('projections.fire.progress')}
@@ -211,11 +215,11 @@ export function Projections() {
                   tickLine={false}
                   axisLine={false}
                   tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                  tickFormatter={(v: number) => formatEur(v, { compact: true })}
+                  tickFormatter={(v: number) => pf.axis(formatEur(v, { compact: true }))}
                 />
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
-                  formatter={(v: number, name: string) => [formatEur(v), name]}
+                  formatter={(v: number, name: string) => [pf.amount(formatEur(v)), name]}
                   labelFormatter={(v: number) => String(v)}
                 />
                 {refLines.map((m) => (

@@ -20,7 +20,7 @@ import {
 import { api } from '../lib/api';
 import { Card, Chip, StatTile } from '../components/ui';
 import { formatEur, formatPct, signClass } from '../lib/format';
-import { Money } from '../lib/privacy';
+import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/prefs';
 import {
   perfNum2,
@@ -104,7 +104,7 @@ function CascadeCard({ annual }: { annual: PerformanceAnnual[] }) {
         />
       </div>
       <span className={clsx('w-28 shrink-0 text-right tnum font-medium', signClass(value))}>
-        {sign(value)}
+        <Money>{sign(value)}</Money>
       </span>
     </div>
   );
@@ -115,7 +115,7 @@ function CascadeCard({ annual }: { annual: PerformanceAnnual[] }) {
         <span className="text-xs uppercase tracking-wider text-ink-faint">{y.year}</span>
       </div>
       <p className={clsx('font-display text-3xl tracking-tight tnum', signClass(variation))}>
-        {sign(variation)}
+        <Money>{sign(variation)}</Money>
       </p>
       <p className="mb-5 text-xs uppercase tracking-wider text-ink-faint">{t('cascade.variation')}</p>
       <div className="flex flex-col gap-3">
@@ -123,7 +123,7 @@ function CascadeCard({ annual }: { annual: PerformanceAnnual[] }) {
         {driver(t('cascade.gains'), y.gainEur, y.gainEur >= 0 ? 'var(--positive)' : 'var(--negative)')}
       </div>
       <p className="mt-5 border-t border-line pt-3 text-xs text-ink-faint">
-        {t('cascade.fromTo', { start: formatEur(y.start), end: formatEur(y.end) })}
+        <MoneyText>{t('cascade.fromTo', { start: formatEur(y.start), end: formatEur(y.end) })}</MoneyText>
       </p>
     </Card>
   );
@@ -192,6 +192,7 @@ function PerformanceInvestmentsCard({ perf }: { perf: PerformanceData | undefine
             />
             <StatTile
               label={t('perf.unrealizedGain.label')}
+              money={s!.unrealizedGain != null}
               value={s!.unrealizedGain != null ? formatEur(s!.unrealizedGain) : '—'}
               valueClass={gainClass}
               sub={s!.unrealizedGainPct != null ? formatPct(s!.unrealizedGainPct) : undefined}
@@ -446,6 +447,7 @@ function DrawdownTooltip({
 /* Contributions vs gains per year: stacked bars. */
 function ContributionsVsGainsCard({ annual }: { annual: PerformanceAnnual[] }) {
   const { t } = useTranslation('analytics');
+  const pf = usePrivacyFormat();
   const rows = annual.map((a) => ({
     year: a.year,
     apports: a.apports,
@@ -469,7 +471,7 @@ function ContributionsVsGainsCard({ annual }: { annual: PerformanceAnnual[] }) {
               tickLine={false}
               axisLine={false}
               tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-              tickFormatter={(v: number) => formatEur(v, { compact: true })}
+              tickFormatter={(v: number) => pf.axis(formatEur(v, { compact: true }))}
             />
             <Tooltip content={<ContribGainTooltip />} cursor={{ fill: 'var(--surface-2)' }} />
             <Bar dataKey="apports" stackId="cg" fill="var(--c-other)" isAnimationActive={false} />
@@ -530,6 +532,7 @@ function MonthlyHeatmapCard({
   monthlyNet: PerformanceMonthly[];
 }) {
   const { t } = useTranslation('analytics');
+  const pf = usePrivacyFormat();
   const [mode, setMode] = useState<'invested' | 'net'>('net');
   const months = t('evolution.monthly.months', { returnObjects: true }) as string[];
   const rows = mode === 'net' ? monthlyNet : monthly;
@@ -544,7 +547,13 @@ function MonthlyHeatmapCard({
       : 1;
   const tint = (v: number | null) => (mode === 'net' ? tintEuro(v, maxAbs) : monthTint(v));
   const fmt = (v: number | null) =>
-    v == null ? '' : mode === 'net' ? formatEur(v, { compact: true }) : `${oneDecimal(v)} %`;
+    v == null
+      ? ''
+      : mode === 'net'
+        ? pf.hidden
+          ? '•••'
+          : formatEur(v, { compact: true })
+        : `${oneDecimal(v)} %`;
   return (
     <Card className="animate-rise">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

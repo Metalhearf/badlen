@@ -6,7 +6,7 @@ import { Card, Select } from './ui';
 import { IconCaretUp } from './icons';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { formatEur, signClass } from '../lib/format';
-import { Money } from '../lib/privacy';
+import { Money, usePrivacyFormat } from '../lib/privacy';
 import { readDateFormat, formatDate } from '../lib/prefs';
 
 // Shared net-worth card: net/gross Select + variation pill + area chart.
@@ -43,6 +43,7 @@ export function NetWorthChartCard({
   className?: string;
 }) {
   const { t } = useTranslation('wealth');
+  const pf = usePrivacyFormat();
   const dateFmt = readDateFormat();
   // Compact ticks: day + month for the local format, otherwise the preferred format.
   const formatTick = (v: string) =>
@@ -108,13 +109,13 @@ export function NetWorthChartCard({
               tickLine={false}
               axisLine={false}
               tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-              tickFormatter={(v: number) => formatEur(v, { compact: true })}
+              tickFormatter={(v: number) => pf.axis(formatEur(v, { compact: true }))}
             />
             <Tooltip
               cursor={{ stroke: 'var(--line-strong)' }}
               contentStyle={TOOLTIP_STYLE}
               labelFormatter={(label) => formatDate(String(label))}
-              formatter={(v: number) => [formatEur(v), t('netWorth.tooltipLabel')]}
+              formatter={(v: number) => [pf.amount(formatEur(v)), t('netWorth.tooltipLabel')]}
             />
             <Area
               type="monotone"

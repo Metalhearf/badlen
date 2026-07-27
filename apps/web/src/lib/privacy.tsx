@@ -18,6 +18,21 @@ export function usePrivacy() {
   return useContext(Ctx);
 }
 
+/** Chart-formatter helpers for privacy mode. Recharts tick/tooltip formatters are
+ * plain functions (not React nodes), so they cannot use <Money>; a chart calls this
+ * hook and wraps its euro formatters. The hook subscribes to the context, so toggling
+ * privacy re-renders the chart and re-runs the formatters.
+ *  - `axis`   hides axis tick labels entirely (keeps the curve shape, drops the scale)
+ *  - `amount` masks a formatted euro string in tooltips (keeps the EUR sign) */
+export function usePrivacyFormat() {
+  const { hidden } = usePrivacy();
+  return {
+    hidden,
+    axis: (formatted: string) => (hidden ? '' : formatted),
+    amount: (formatted: string) => (hidden ? '••• €' : formatted),
+  };
+}
+
 // Matches a euro amount inside prose: digits + separators (+ optional k/M/Md) + EUR.
 // \s covers the non-breaking spaces formatEur uses as thousands separators.
 const EUR_IN_TEXT = /\d[\d\s.,]*\s*(?:k|M|Md|bn)?\s*€/g;
