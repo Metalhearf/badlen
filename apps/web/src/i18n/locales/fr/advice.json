@@ -10,11 +10,6 @@
       "watch": "À surveiller"
     }
   },
-  "severity": {
-    "good": "Point fort",
-    "info": "À considérer",
-    "warning": "À surveiller"
-  },
   "category": {
     "diversification": "Diversification",
     "liquidity": "Liquidités",

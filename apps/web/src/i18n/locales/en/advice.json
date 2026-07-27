@@ -10,11 +10,6 @@
       "watch": "Needs attention"
     }
   },
-  "severity": {
-    "good": "Strength",
-    "info": "Worth considering",
-    "warning": "Needs attention"
-  },
   "category": {
     "diversification": "Diversification",
     "liquidity": "Cash",

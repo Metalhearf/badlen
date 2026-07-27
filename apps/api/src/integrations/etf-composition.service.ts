@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import YahooFinance from 'yahoo-finance2';
+import { round2 } from '../common/num';
 
 export interface SectorWeight {
   key: string; // Yahoo sector key, e.g. "technology"
@@ -49,8 +50,4 @@ export class EtfCompositionService {
       return null;
     }
   }
-}
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
 }

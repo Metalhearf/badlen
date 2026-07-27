@@ -32,9 +32,6 @@ export const TRANSACTION_TYPES = [
 ] as const;
 export type TransactionType = (typeof TRANSACTION_TYPES)[number];
 
-export const SYNC_MODES = ['manual', 'connector'] as const;
-export type SyncMode = (typeof SYNC_MODES)[number];
-
 /** Buckets used for the allocation pie chart. */
 export const ASSET_CLASSES = [
   'cash',

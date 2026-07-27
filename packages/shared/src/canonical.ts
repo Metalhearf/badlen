@@ -8,8 +8,6 @@ import { TRANSACTION_TYPES } from './domain.js';
  * Documented here so others can target it directly or contribute mapping profiles.
  */
 
-export const CANONICAL_SCHEMA_VERSION = 1;
-
 /** A single normalised transaction line. */
 export const canonicalTransactionSchema = z.object({
   /** ISO date (YYYY-MM-DD) of the operation. */
@@ -35,17 +33,6 @@ export const canonicalTransactionSchema = z.object({
     .optional(),
 });
 export type CanonicalTransaction = z.infer<typeof canonicalTransactionSchema>;
-
-/** A parsed file ready for the preview/staging step. */
-export const canonicalImportSchema = z.object({
-  schemaVersion: z.literal(CANONICAL_SCHEMA_VERSION),
-  /** Identifier of the mapping profile / parser that produced this, for traceability. */
-  source: z.string(),
-  /** Suggested target account (institution or account name), resolved during preview. */
-  suggestedAccount: z.string().optional(),
-  transactions: z.array(canonicalTransactionSchema),
-});
-export type CanonicalImport = z.infer<typeof canonicalImportSchema>;
 
 /**
  * Deterministic fingerprint used to detect duplicates across imports.

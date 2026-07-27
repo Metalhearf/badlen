@@ -27,6 +27,16 @@ export function lastOfMonthUtc(d: Date): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0, 23, 59, 59, 999));
 }
 
+/** UTC calendar date as `YYYY-MM-DD`. */
+export function ymd(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+
+/** UTC year-month as `YYYY-MM`. */
+export function monthKey(d: Date): string {
+  return d.toISOString().slice(0, 7);
+}
+
 /** Goes back `n` months keeping the UTC time. */
 export function subMonths(d: Date, n: number): Date {
   return new Date(

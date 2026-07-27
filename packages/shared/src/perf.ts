@@ -78,16 +78,6 @@ export function computeWindowChange(
   };
 }
 
-/** Unrealised gain of a position: current value vs cost basis. */
-export function positionGain(
-  currentValue: Decimal.Value,
-  costBasis: Decimal.Value,
-): { abs: string; pct: number } {
-  const cur = new Decimal(currentValue);
-  const cost = new Decimal(costBasis);
-  return { abs: cur.minus(cost).toString(), pct: pctChange(cost, cur) };
-}
-
 function asTime(d: string | Date): number {
   return d instanceof Date ? d.getTime() : new Date(d).getTime();
 }

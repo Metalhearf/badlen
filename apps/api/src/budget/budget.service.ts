@@ -6,8 +6,10 @@ import {
   endOfUtcDay,
   firstOfMonthUtc,
   lastOfMonthUtc,
+  monthKey,
   startOfUtcDay,
   subMonths,
+  ymd,
 } from '../common/date-utc';
 import type {
   BudgetPeriod,
@@ -118,14 +120,6 @@ export function normalizeIncomeSource(label: string): string {
   const rest = tokens.slice(i).filter((t) => !isNumberish(t) && t.length > 1);
   const picked = rest.slice(0, 3).join(' ').trim();
   return picked ? titleCase(picked) : OTHER_SOURCE;
-}
-
-function ymd(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
-
-function monthKey(d: Date): string {
-  return d.toISOString().slice(0, 7);
 }
 
 /**

@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
 import { RealEstateService } from '../real-estate/real-estate.service';
 import { NON_EXPENSE_CATEGORIES } from '../categories/categories.service';
+import { round2 } from '../common/num';
 
 // Risk weight per asset class (0 = defensive, 1 = most volatile).
 const RISK_WEIGHT: Record<AssetClass, number> = {
@@ -111,8 +112,4 @@ export class ProfileService {
     const total = rows.reduce((s, r) => s.plus(new Decimal(r.amount.toString()).abs()), new Decimal(0));
     return total.div(12);
   }
-}
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
 }

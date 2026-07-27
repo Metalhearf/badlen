@@ -35,7 +35,6 @@ import {
   Info,
   AlertTriangle,
   CircleCheck,
-  Upload,
   type LucideProps,
 } from 'lucide-react';
 
@@ -84,6 +83,5 @@ export const IconHome = make(Home);
 export const IconCalculator = make(Calculator);
 export const IconTimer = make(Timer);
 export const IconInfo = make(Info);
-export const IconUpload = make(Upload);
 export const IconAlert = make(AlertTriangle);
 export const IconCheck = make(CircleCheck);

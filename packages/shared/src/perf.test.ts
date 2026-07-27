@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { windowStart, computeWindowChange, positionGain } from './perf.js';
+import { windowStart, computeWindowChange } from './perf.js';
 
 const NOW = new Date('2026-07-20T12:00:00Z');
 
@@ -34,12 +34,5 @@ describe('computeWindowChange', () => {
 
   it('returns null on empty series', () => {
     expect(computeWindowChange([], '1m', NOW)).toBeNull();
-  });
-});
-
-describe('positionGain', () => {
-  it('computes unrealised gain', () => {
-    expect(positionGain('1500', '1000')).toEqual({ abs: '500', pct: 50 });
-    expect(positionGain('800', '1000')).toEqual({ abs: '-200', pct: -20 });
   });
 });

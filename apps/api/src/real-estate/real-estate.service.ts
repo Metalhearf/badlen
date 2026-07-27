@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ymd } from '../common/date-utc';
+import { round2 } from '../common/num';
 import type { AmortizationPoint, LoanAmortization, PropertyRow, RealEstateResponse } from './dto';
 
 // A loan account joined with the fields the amortization needs.
@@ -103,7 +105,7 @@ export class RealEstateService {
     let interestCum = 0;
     const startDate = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1));
     const schedule: AmortizationPoint[] = [
-      { date: iso(startDate), balance: round2(balance), principalCum: 0, interestCum: 0 },
+      { date: ymd(startDate), balance: round2(balance), principalCum: 0, interestCum: 0 },
     ];
     const monthsElapsed = clamp(monthsBetween(startDate, now), 0, term);
 
@@ -133,7 +135,7 @@ export class RealEstateService {
       // Yearly point (and the final one) for the chart.
       if (m % 12 === 0 || m === term) {
         const d = new Date(Date.UTC(startDate.getUTCFullYear(), startDate.getUTCMonth() + m, 1));
-        schedule.push({ date: iso(d), balance: round2(balance), principalCum: round2(principalCum), interestCum: round2(interestCum) });
+        schedule.push({ date: ymd(d), balance: round2(balance), principalCum: round2(principalCum), interestCum: round2(interestCum) });
       }
     }
     if (monthsElapsed === 0) {
@@ -159,8 +161,8 @@ export class RealEstateService {
       originalPrincipal: round2(principal),
       ratePct,
       termMonths: term,
-      startDate: iso(startDate),
-      payoffDate: iso(payoff),
+      startDate: ymd(startDate),
+      payoffDate: ymd(payoff),
       monthlyPayment: round2(payment),
       monthsElapsed,
       monthsRemaining: Math.max(0, term - monthsElapsed),
@@ -176,15 +178,9 @@ export class RealEstateService {
   }
 }
 
-function iso(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
 function monthsBetween(from: Date, to: Date): number {
   return (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + (to.getUTCMonth() - from.getUTCMonth());
 }
 function clamp(n: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, n));
-}
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
 }

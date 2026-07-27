@@ -2,6 +2,8 @@ import { Injectable, Optional } from '@nestjs/common';
 import { ACCOUNT_CATEGORY, CATEGORY_LABEL } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { EtfPriceService } from '../integrations/etf-price.service';
+import { ymd } from '../common/date-utc';
+import { round2 } from '../common/num';
 import {
   ANALYTICS_CATEGORIES,
   CASH_CATEGORIES,
@@ -558,14 +560,6 @@ function addMonthsUtc(date: Date, months: number): Date {
   return d;
 }
 
-function ymd(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
-
 function ym(date: Date): string {
   return date.toISOString().slice(0, 7);
-}
-
-function round2(value: number): number {
-  return Math.round(value * 100) / 100;
 }
