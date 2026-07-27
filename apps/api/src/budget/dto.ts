@@ -1,6 +1,6 @@
 import { IsIn, IsISO8601, IsOptional, IsString } from 'class-validator';
 
-export const BUDGET_WINDOWS = ['1m', '3m', '1y', 'custom'] as const;
+export const BUDGET_WINDOWS = ['1m', '3m', '6m', '1y', 'custom'] as const;
 export type BudgetWindow = (typeof BUDGET_WINDOWS)[number];
 
 /** Query params for GET /budget. All optional; strings because they arrive on the URL. */

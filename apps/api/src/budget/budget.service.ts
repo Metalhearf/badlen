@@ -145,7 +145,7 @@ export function computePeriod(
     rawStart = opts.start ? new Date(opts.start) : subMonths(rawEnd, 3);
   } else {
     rawEnd = now;
-    const months = window === '1m' ? 1 : window === '1y' ? 12 : 3;
+    const months = window === '1m' ? 1 : window === '6m' ? 6 : window === '1y' ? 12 : 3;
     rawStart = subMonths(now, months);
   }
 

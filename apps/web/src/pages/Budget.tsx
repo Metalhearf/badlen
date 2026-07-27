@@ -19,9 +19,10 @@ import { Card, Chip, DateField, Select } from '../components/ui';
 import { formatEur, signClass } from '../lib/format';
 import { Money } from '../lib/privacy';
 import { PALETTE } from '../lib/assetClasses';
-import { WINDOW_LABELS_SHORT } from '../lib/windows';
 
-type Window = '1m' | '3m' | '1y' | 'custom';
+type Window = '1m' | '3m' | '6m' | '1y' | 'custom';
+// '6m' is budget-only, so it is not in the shared TimeWindow label map.
+const WINDOW_LABEL: Record<Exclude<Window, 'custom'>, string> = { '1m': '1M', '3m': '3M', '6m': '6M', '1y': '1A' };
 
 type NodeKind = 'income' | 'budget' | 'expense' | 'available';
 
@@ -59,7 +60,7 @@ function colourNodes(nodes: { name: string; kind: NodeKind }[]) {
 
 export function Budget() {
   const { t } = useTranslation('pages');
-  const [window, setWindow] = useState<Window>('3m');
+  const [window, setWindow] = useState<Window>('1m');
   const [accountId, setAccountId] = useState('all');
   const [monthAligned, setMonthAligned] = useState(false);
   const [start, setStart] = useState('');
@@ -119,9 +120,9 @@ export function Budget() {
       {/* Controls */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex gap-1 rounded-full border border-line bg-surface p-1">
-          {(['1m', '3m', '1y', 'custom'] as Window[]).map((w) => (
+          {(['1m', '3m', '6m', '1y', 'custom'] as Window[]).map((w) => (
             <Chip key={w} active={w === window} onClick={() => setWindow(w)}>
-              {w === 'custom' ? t('budget.window.custom') : WINDOW_LABELS_SHORT[w]}
+              {w === 'custom' ? t('budget.window.custom') : WINDOW_LABEL[w]}
             </Chip>
           ))}
         </div>
