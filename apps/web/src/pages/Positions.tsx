@@ -624,19 +624,31 @@ function CompositionSection({ id }: { id: string }) {
               </ul>
             </div>
           )}
-          {data.holdings.length > 0 && (
-            <div>
-              <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">{t('positions.topHoldings')}</p>
-              <ul className="flex flex-col gap-1.5 text-sm">
-                {data.holdings.slice(0, 6).map((h) => (
-                  <li key={h.name} className="flex items-center justify-between gap-3">
-                    <span className="truncate text-ink-soft">{h.name}</span>
-                    <span className="tnum shrink-0 text-ink">{oneDecimal(h.pct)} %</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          {data.holdings.length > 0 &&
+            (() => {
+              const topH = [...data.holdings].sort((a, b) => b.pct - a.pct).slice(0, 6);
+              // The rest of the fund spread over its (many) other positions.
+              const restH = round1(Math.max(0, 100 - topH.reduce((s, h) => s + h.pct, 0)));
+              return (
+                <div>
+                  <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">{t('positions.topHoldings')}</p>
+                  <ul className="flex flex-col gap-1.5 text-sm">
+                    {topH.map((h) => (
+                      <li key={h.name} className="flex items-center justify-between gap-3">
+                        <span className="truncate text-ink-soft">{h.name}</span>
+                        <span className="tnum shrink-0 text-ink">{oneDecimal(h.pct)} %</span>
+                      </li>
+                    ))}
+                    {restH > 0.05 && (
+                      <li className="flex items-center justify-between gap-3">
+                        <span className="truncate text-ink-faint">{t('positions.sectorOther')}</span>
+                        <span className="tnum shrink-0 text-ink-faint">{oneDecimal(restH)} %</span>
+                      </li>
+                    )}
+                  </ul>
+                </div>
+              );
+            })()}
         </div>
       </div>
     </div>
