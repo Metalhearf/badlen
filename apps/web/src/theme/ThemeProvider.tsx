@@ -46,11 +46,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  const modePref: Theme = mode === 'system' ? system : mode;
-  const skinDef = SKINS.find((s) => s.id === skin) ?? SKINS[0]!;
-  // A single-appearance skin (e.g. Tokyo Night) pins the light/dark attribute so
-  // components that read `theme` behave consistently with the palette on screen.
-  const theme: Theme = skinDef.modes.length === 1 ? skinDef.modes[0]! : modePref;
+  // Every skin ships both appearances, so the effective theme just follows the mode.
+  const theme: Theme = mode === 'system' ? system : mode;
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);

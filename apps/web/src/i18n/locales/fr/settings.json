@@ -178,7 +178,14 @@
   "preferences": {
     "skin": {
       "label": "Thème",
-      "help": "La palette de couleurs de l’application. Certains thèmes n’existent qu’en sombre."
+      "help": "La palette de couleurs de l’application."
+    },
+    "appearance": {
+      "label": "Apparence",
+      "help": "Thème clair, sombre, ou suivant votre système."
+    },
+    "theme": {
+      "system": "Système"
     }
   }
 }

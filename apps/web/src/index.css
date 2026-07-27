@@ -120,8 +120,31 @@
   --c-other: #a1a1aa;
 }
 
-/* Tokyo Night (dark). */
+/* Tokyo Night — light (Day) + dark. */
 [data-skin='tokyo-night'] {
+  --paper: #e1e2e7;
+  --surface: #e9e9ee;
+  --surface-2: #d5d8e3;
+  --ink: #343b58;
+  --ink-soft: #5a648e;
+  --ink-faint: #8990b3;
+  --line: #cdd0dd;
+  --line-strong: #bcc0d0;
+  --brand: #2e7de9;
+  --brand-soft: #dae4f7;
+  --positive: #587539;
+  --negative: #f52a65;
+  --gold: #8c6c3e;
+  --c-cash: #2e7de9;
+  --c-bonds: #8c6c3e;
+  --c-equities: #587539;
+  --c-crypto: #b15c00;
+  --c-real-estate: #7847bd;
+  --c-livret: #f52a65;
+  --c-other: #8990b3;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px -14px rgba(0, 0, 0, 0.14);
+}
+[data-skin='tokyo-night'][data-theme='dark'] {
   --paper: #1a1b26;
   --surface: #1f2335;
   --surface-2: #24283b;
@@ -145,8 +168,31 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
 }
 
-/* Catppuccin Mocha (dark). */
+/* Catppuccin — light (Latte) + dark (Mocha). */
 [data-skin='catppuccin-mocha'] {
+  --paper: #eff1f5;
+  --surface: #e6e9ef;
+  --surface-2: #ccd0da;
+  --ink: #4c4f69;
+  --ink-soft: #6c6f85;
+  --ink-faint: #9ca0b0;
+  --line: #ccd0da;
+  --line-strong: #bcc0cc;
+  --brand: #1e66f5;
+  --brand-soft: #dbe1f8;
+  --positive: #40a02b;
+  --negative: #d20f39;
+  --gold: #df8e1d;
+  --c-cash: #1e66f5;
+  --c-bonds: #df8e1d;
+  --c-equities: #40a02b;
+  --c-crypto: #fe640b;
+  --c-real-estate: #8839ef;
+  --c-livret: #ea76cb;
+  --c-other: #9ca0b0;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px -14px rgba(0, 0, 0, 0.14);
+}
+[data-skin='catppuccin-mocha'][data-theme='dark'] {
   --paper: #1e1e2e;
   --surface: #272739;
   --surface-2: #313244;
@@ -170,8 +216,31 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
 }
 
-/* Dracula (dark). */
+/* Dracula — light (Alucard-inspired) + dark. */
 [data-skin='dracula'] {
+  --paper: #f4f2f7;
+  --surface: #ffffff;
+  --surface-2: #e8e5f0;
+  --ink: #22212c;
+  --ink-soft: #565374;
+  --ink-faint: #8b88a8;
+  --line: #e2dfec;
+  --line-strong: #d0cce0;
+  --brand: #7b3fb5;
+  --brand-soft: #ede4f9;
+  --positive: #1c7c34;
+  --negative: #cb3a2a;
+  --gold: #9a7a10;
+  --c-cash: #1a8fb5;
+  --c-bonds: #9a7a10;
+  --c-equities: #1c7c34;
+  --c-crypto: #c26518;
+  --c-real-estate: #7b3fb5;
+  --c-livret: #c43a92;
+  --c-other: #8b88a8;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px -14px rgba(0, 0, 0, 0.14);
+}
+[data-skin='dracula'][data-theme='dark'] {
   --paper: #282a36;
   --surface: #2f3140;
   --surface-2: #44475a;
@@ -195,8 +264,31 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
 }
 
-/* Nord (dark). */
+/* Nord — light (Snow Storm) + dark (Polar Night). */
 [data-skin='nord'] {
+  --paper: #eceff4;
+  --surface: #ffffff;
+  --surface-2: #dfe4ec;
+  --ink: #2e3440;
+  --ink-soft: #434c5e;
+  --ink-faint: #7b88a1;
+  --line: #dbe0e9;
+  --line-strong: #c8cfdb;
+  --brand: #5e81ac;
+  --brand-soft: #dde5f0;
+  --positive: #5e7d4f;
+  --negative: #b4535c;
+  --gold: #a3801f;
+  --c-cash: #5e81ac;
+  --c-bonds: #a3801f;
+  --c-equities: #5e7d4f;
+  --c-crypto: #bf6a3f;
+  --c-real-estate: #96688f;
+  --c-livret: #4c6a95;
+  --c-other: #7b88a1;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px -14px rgba(0, 0, 0, 0.14);
+}
+[data-skin='nord'][data-theme='dark'] {
   --paper: #2e3440;
   --surface: #353c4a;
   --surface-2: #3b4252;
