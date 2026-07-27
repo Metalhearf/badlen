@@ -140,8 +140,8 @@ export class DemoSeedService implements OnApplicationBootstrap {
       data: {
         email: 'demo@badlen.app',
         username: 'demo',
-        firstName: 'John',
-        lastName: 'Doe',
+        firstName: 'Bill',
+        lastName: 'Yonaire',
         passwordHash: await argon2.hash('demo', { type: argon2.argon2id }),
         isDemo: true,
         investorProfile: {
