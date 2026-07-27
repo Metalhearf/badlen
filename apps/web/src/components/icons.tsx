@@ -35,6 +35,9 @@ import {
   Info,
   AlertTriangle,
   CircleCheck,
+  Trophy,
+  BarChart3,
+  Landmark,
   type LucideProps,
 } from 'lucide-react';
 
@@ -83,5 +86,8 @@ export const IconHome = make(Home);
 export const IconCalculator = make(Calculator);
 export const IconTimer = make(Timer);
 export const IconInfo = make(Info);
+export const IconTrophy = make(Trophy);
+export const IconBarChart = make(BarChart3);
+export const IconLandmark = make(Landmark);
 export const IconAlert = make(AlertTriangle);
 export const IconCheck = make(CircleCheck);

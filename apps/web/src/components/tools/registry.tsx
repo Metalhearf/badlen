@@ -8,12 +8,12 @@ import { Inflation } from './Inflation';
 import { SavingsGoal } from './SavingsGoal';
 import {
   IconPercent,
-  IconLineChart,
-  IconHome,
+  IconBarChart,
+  IconLandmark,
   IconCalculator,
   IconTimer,
   IconTrendDown,
-  IconTarget,
+  IconTrophy,
 } from '../icons';
 
 interface ToolDef {
@@ -46,7 +46,7 @@ export const TOOLS: ToolDef[] = [
     labelKey: 'registry.sim.label',
     titleKey: 'registry.sim.title',
     descKey: 'registry.sim.desc',
-    icon: IconLineChart,
+    icon: IconBarChart,
     render: () => <PatrimoineSim />,
   },
   {
@@ -55,7 +55,7 @@ export const TOOLS: ToolDef[] = [
     labelKey: 'registry.mortgage.label',
     titleKey: 'registry.mortgage.title',
     descKey: 'registry.mortgage.desc',
-    icon: IconHome,
+    icon: IconLandmark,
     render: () => <PropertyFinance />,
   },
   {
@@ -91,7 +91,7 @@ export const TOOLS: ToolDef[] = [
     labelKey: 'registry.savings.label',
     titleKey: 'registry.savings.title',
     descKey: 'registry.savings.desc',
-    icon: IconTarget,
+    icon: IconTrophy,
     render: () => <SavingsGoal />,
   },
 ];
