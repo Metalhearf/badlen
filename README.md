@@ -1,6 +1,6 @@
 # Badlen
 
-Self-hosted, open-source personal wealth manager (in the spirit of ). Badlen aggregates
+Self-hosted, open-source personal wealth manager. Badlen aggregates
 your checking and savings accounts, brokerage accounts (CTO), tax-advantaged equity accounts (PEA),
 life insurance (assurance-vie), ETFs, crypto, crowdlending, real estate and loans into a single
 clean dashboard: net and gross worth (with liabilities subtracted from net worth), evolution over

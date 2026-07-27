@@ -1,7 +1,7 @@
 import { Decimal } from 'decimal.js';
 import { pctChange } from './money.js';
 
-/** Time windows offered on the dashboard, -style. */
+/** Time windows offered on the dashboard. */
 export const TIME_WINDOWS = ['24h', '7d', '1m', '3m', 'ytd', '1y', 'all'] as const;
 export type TimeWindow = (typeof TIME_WINDOWS)[number];
 

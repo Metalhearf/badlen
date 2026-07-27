@@ -39,7 +39,7 @@ export function PatrimoineSim() {
     const annB = (annual * investSplit) / 100;
     const annA = annual - annB;
     // Returns are expressed net of inflation (real terms), so every figure below
-    // is in today's euros — this matches the convention used by tools like .
+    // is in today's euros, matching the convention used by common wealth simulators.
     const realB = ((1 + retBourse / 100) / (1 + inflation / 100) - 1) * 100;
     const realA = ((1 + retAutre / 100) / (1 + inflation / 100) - 1) * 100;
     const pts: Point[] = [];
