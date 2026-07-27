@@ -174,5 +174,11 @@
   "about": {
     "nameTitle": "The name",
     "nameStory": "\"Badlen\" comes from \"bas-de-laine\", the French expression for a nest egg (literally the wool sock where people used to stash their savings)."
+  },
+  "preferences": {
+    "skin": {
+      "label": "Theme",
+      "help": "The app’s colour palette. Some themes ship in dark only."
+    }
   }
 }

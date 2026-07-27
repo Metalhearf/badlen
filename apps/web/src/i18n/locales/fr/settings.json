@@ -174,5 +174,11 @@
   "about": {
     "nameTitle": "Le nom",
     "nameStory": "« Badlen » vient de « bas-de-laine », l'expression française qui désigne l'épargne mise de côté (littéralement la chaussette de laine où l'on cachait ses économies)."
+  },
+  "preferences": {
+    "skin": {
+      "label": "Thème",
+      "help": "La palette de couleurs de l’application. Certains thèmes n’existent qu’en sombre."
+    }
   }
 }

@@ -3,7 +3,7 @@
 /*
  * Badlen design tokens. Refined editorial-financial minimalism:
  * warm paper neutrals, one deep pine-green brand accent, terracotta for losses.
- * Fraunces (display) / IBM Plex Sans (UI) / JetBrains Mono (figures).
+ * IBM Plex Sans (all text) / JetBrains Mono (all figures).
  */
 
 :root {
@@ -66,6 +66,160 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px -14px rgba(0, 0, 0, 0.6);
 }
 
+/* ------------------------------------------------------------------ *
+ * Palette skins. Each block overrides every token; declared after the
+ * default so they win by source order. Chart hues (--c-*) stay vivid so
+ * curves read against any surface. Add a skin: a block here + an entry
+ * in theme/skins.ts.
+ * ------------------------------------------------------------------ */
+
+/* Minimal — monochrome UI, colourful curves (light). */
+[data-skin='minimal'] {
+  --paper: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f4f4f5;
+  --ink: #18181b;
+  --ink-soft: #52525b;
+  --ink-faint: #a1a1aa;
+  --line: #e4e4e7;
+  --line-strong: #d4d4d8;
+  --brand: #18181b;
+  --brand-soft: #f4f4f5;
+  --positive: #16a34a;
+  --negative: #dc2626;
+  --gold: #a16207;
+  --c-cash: #2563eb;
+  --c-bonds: #d97706;
+  --c-equities: #059669;
+  --c-crypto: #ea580c;
+  --c-real-estate: #7c3aed;
+  --c-livret: #db2777;
+  --c-other: #71717a;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px -14px rgba(0, 0, 0, 0.12);
+}
+[data-skin='minimal'][data-theme='dark'] {
+  --paper: #09090b;
+  --surface: #101013;
+  --surface-2: #18181b;
+  --ink: #fafafa;
+  --ink-soft: #a1a1aa;
+  --ink-faint: #71717a;
+  --line: #27272a;
+  --line-strong: #3f3f46;
+  --brand: #fafafa;
+  --brand-soft: #1c1c20;
+  --positive: #4ade80;
+  --negative: #f87171;
+  --gold: #d4b062;
+  --c-cash: #3b82f6;
+  --c-bonds: #fbbf24;
+  --c-equities: #34d399;
+  --c-crypto: #fb923c;
+  --c-real-estate: #a78bfa;
+  --c-livret: #f472b6;
+  --c-other: #a1a1aa;
+}
+
+/* Tokyo Night (dark). */
+[data-skin='tokyo-night'] {
+  --paper: #1a1b26;
+  --surface: #1f2335;
+  --surface-2: #24283b;
+  --ink: #c0caf5;
+  --ink-soft: #a9b1d6;
+  --ink-faint: #565f89;
+  --line: #292e42;
+  --line-strong: #3b4261;
+  --brand: #7aa2f7;
+  --brand-soft: #24283b;
+  --positive: #9ece6a;
+  --negative: #f7768e;
+  --gold: #e0af68;
+  --c-cash: #7aa2f7;
+  --c-bonds: #e0af68;
+  --c-equities: #9ece6a;
+  --c-crypto: #ff9e64;
+  --c-real-estate: #bb9af7;
+  --c-livret: #f7768e;
+  --c-other: #565f89;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
+}
+
+/* Catppuccin Mocha (dark). */
+[data-skin='catppuccin-mocha'] {
+  --paper: #1e1e2e;
+  --surface: #272739;
+  --surface-2: #313244;
+  --ink: #cdd6f4;
+  --ink-soft: #a6adc8;
+  --ink-faint: #6c7086;
+  --line: #313244;
+  --line-strong: #45475a;
+  --brand: #89b4fa;
+  --brand-soft: #24304a;
+  --positive: #a6e3a1;
+  --negative: #f38ba8;
+  --gold: #f9e2af;
+  --c-cash: #89b4fa;
+  --c-bonds: #f9e2af;
+  --c-equities: #a6e3a1;
+  --c-crypto: #fab387;
+  --c-real-estate: #cba6f7;
+  --c-livret: #f5c2e7;
+  --c-other: #6c7086;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
+}
+
+/* Dracula (dark). */
+[data-skin='dracula'] {
+  --paper: #282a36;
+  --surface: #2f3140;
+  --surface-2: #44475a;
+  --ink: #f8f8f2;
+  --ink-soft: #c8cadd;
+  --ink-faint: #6272a4;
+  --line: #3c3f52;
+  --line-strong: #565a75;
+  --brand: #bd93f9;
+  --brand-soft: #343746;
+  --positive: #50fa7b;
+  --negative: #ff5555;
+  --gold: #f1fa8c;
+  --c-cash: #8be9fd;
+  --c-bonds: #f1fa8c;
+  --c-equities: #50fa7b;
+  --c-crypto: #ffb86c;
+  --c-real-estate: #bd93f9;
+  --c-livret: #ff79c6;
+  --c-other: #6272a4;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
+}
+
+/* Nord (dark). */
+[data-skin='nord'] {
+  --paper: #2e3440;
+  --surface: #353c4a;
+  --surface-2: #3b4252;
+  --ink: #eceff4;
+  --ink-soft: #d8dee9;
+  --ink-faint: #7b88a1;
+  --line: #3b4252;
+  --line-strong: #4c566a;
+  --brand: #88c0d0;
+  --brand-soft: #3b4252;
+  --positive: #a3be8c;
+  --negative: #bf616a;
+  --gold: #ebcb8b;
+  --c-cash: #81a1c1;
+  --c-bonds: #ebcb8b;
+  --c-equities: #a3be8c;
+  --c-crypto: #d08770;
+  --c-real-estate: #b48ead;
+  --c-livret: #5e81ac;
+  --c-other: #7b88a1;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
+}
+
 @theme inline {
   --color-paper: var(--paper);
   --color-surface: var(--surface);
@@ -81,8 +235,11 @@
   --color-negative: var(--negative);
   --color-gold: var(--gold);
 
-  --font-display: 'Fraunces Variable', Georgia, serif;
+  /* Two typefaces only: one sans for all text (hierarchy via weight/size/tracking),
+     one mono for every figure. --font-display shares the sans; headings differ by
+     weight and tracking, not by family. */
   --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
   --radius-card: var(--radius);
@@ -108,9 +265,10 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* Headings share the sans; weight (not family) sets them apart from body text. */
 .font-display {
   font-family: var(--font-display);
-  font-optical-sizing: auto;
+  font-weight: 600;
 }
 
 .font-mono {
@@ -119,7 +277,7 @@ body {
 
 /* Numbers use the mono numerals font (JetBrains Mono) with tabular figures.
    Declared after .font-display so a value marked `tnum font-display` picks up the
-   numerals font, while headings (font-display without tnum) keep the display serif. */
+   numerals font, while headings (font-display without tnum) keep the sans. */
 .tnum {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
