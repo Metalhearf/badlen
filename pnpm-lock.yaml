@@ -32,6 +32,9 @@ importers:
       '@anthropic-ai/sdk':
         specifier: ^0.112.3
         version: 0.112.3(zod@3.25.76)
+      '@badlen/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@nestjs/common':
         specifier: ^11.0.0
         version: 11.1.28(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -56,9 +59,6 @@ importers:
       '@prisma/client':
         specifier: ^6.3.0
         version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
-      '@badlen/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       argon2:
         specifier: ^0.41.1
         version: 0.41.1
@@ -132,6 +132,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@badlen/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@fontsource-variable/fraunces':
         specifier: ^5.1.0
         version: 5.3.0
@@ -141,9 +144,6 @@ importers:
       '@fontsource/ibm-plex-sans':
         specifier: ^5.1.0
         version: 5.3.0
-      '@badlen/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       '@tanstack/react-query':
         specifier: ^5.64.0
         version: 5.101.2(react@19.2.7)
