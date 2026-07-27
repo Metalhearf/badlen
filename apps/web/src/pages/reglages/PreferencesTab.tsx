@@ -120,11 +120,6 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
             options={TIME_WINDOWS.map((w) => ({ value: w, label: windowLabels[w] }))}
           />
         </Pref>
-        <Pref label={t('preferences.currency.label')} help={t('preferences.currency.help')}>
-          <span className="tnum rounded-[var(--radius-sm)] border border-line px-3 py-2 text-sm text-ink-soft">
-            EUR (€)
-          </span>
-        </Pref>
       </div>
     </Card>
   );
