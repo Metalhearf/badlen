@@ -196,7 +196,8 @@
       "utilities": "Services publics",
       "real_estate": "Immobilier",
       "realestate": "Immobilier"
-    }
+    },
+    "closeDetail": "Fermer le détail"
   },
   "allocation": {
     "title": "Allocation",

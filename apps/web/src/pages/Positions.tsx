@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
@@ -23,7 +23,7 @@ import { Card, StatTile } from '../components/ui';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
 import { readDateFormat, formatDate } from '../lib/prefs';
-import { IconArrowUp, IconArrowDown } from '../components/icons';
+import { IconArrowUp, IconArrowDown, IconClose } from '../components/icons';
 
 interface PositionRow {
   id: string;
@@ -76,6 +76,14 @@ export function PositionsView() {
     dir: 'desc',
   });
   const [expanded, setExpanded] = useState<string | null>(null);
+
+  // Close the position detail on Escape.
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setExpanded(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [expanded]);
 
   const toggleSort = (key: SortKey) =>
     setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'desc' }));
@@ -171,9 +179,9 @@ export function PositionsView() {
                   </thead>
                   <tbody>
                     {sorted.map((p) => (
-                      <Fragment key={p.id}>
                         <tr
-                          onClick={() => setExpanded((e) => (e === p.id ? null : p.id))}
+                          key={p.id}
+                          onClick={() => setExpanded(p.id)}
                           className="cursor-pointer border-b border-line last:border-0 hover:bg-surface-2"
                         >
                           <td className="py-3 pl-5">
@@ -209,20 +217,45 @@ export function PositionsView() {
                             </div>
                           </td>
                         </tr>
-                        {expanded === p.id && (
-                          <tr className="border-b border-line bg-surface-2/40">
-                            <td colSpan={10} className="px-5 py-5">
-                              <PositionDetailPanel id={p.id} name={p.name} feesTotal={p.feesTotal} />
-                            </td>
-                          </tr>
-                        )}
-                      </Fragment>
                     ))}
                   </tbody>
                 </table>
               </div>
             )}
           </Card>
+
+      {/* Position detail opens in a modal so it stays fully visible on long lists. */}
+      {(() => {
+        const sel = sorted.find((p) => p.id === expanded);
+        if (!sel) return null;
+        return (
+          <div
+            className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4"
+            onClick={() => setExpanded(null)}
+          >
+            <div
+              className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mb-5 flex items-start justify-between gap-3">
+                <h3 className="font-display text-lg tracking-tight">
+                  {sel.name}
+                  {sel.ticker && <span className="ml-2 text-sm text-ink-faint">{sel.ticker}</span>}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setExpanded(null)}
+                  aria-label={t('positions.closeDetail')}
+                  className="-mr-1 rounded-[var(--radius-sm)] p-1 text-ink-faint hover:bg-surface-2 hover:text-ink"
+                >
+                  <IconClose width={18} height={18} />
+                </button>
+              </div>
+              <PositionDetailPanel id={sel.id} name={sel.name} feesTotal={sel.feesTotal} />
+            </div>
+          </div>
+        );
+      })()}
     </>
   );
 }

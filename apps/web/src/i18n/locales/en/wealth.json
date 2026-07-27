@@ -196,7 +196,8 @@
       "utilities": "Utilities",
       "real_estate": "Real estate",
       "realestate": "Real estate"
-    }
+    },
+    "closeDetail": "Close detail"
   },
   "allocation": {
     "title": "Allocation",
