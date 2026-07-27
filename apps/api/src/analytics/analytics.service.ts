@@ -495,9 +495,18 @@ function stdev(values: number[]): number {
 // sign change can be bracketed or the search does not converge.
 function solveIrr(cashflows: number[]): number | null {
   const npv = (i: number) => cashflows.reduce((acc, cf, k) => acc + cf / Math.pow(1 + i, k), 0);
-  let lo = -0.9999; // near -100% monthly
+  // Start the lower bracket at -90%/month and walk it toward 0 until the NPV is
+  // finite: for a long history, (1+i)^k underflows near -100%/month and blows the
+  // NPV up to Infinity, which would otherwise abort the solve.
+  let lo = -0.9; // -90% monthly (practically -100% annual)
   let hi = 1.0; // 100% monthly, expanded below if needed
   let fLo = npv(lo);
+  let shrink = 0;
+  while (!Number.isFinite(fLo) && shrink < 40) {
+    lo /= 2;
+    fLo = npv(lo);
+    shrink += 1;
+  }
   let fHi = npv(hi);
   let expand = 0;
   while (fLo * fHi > 0 && hi < 100 && expand < 20) {

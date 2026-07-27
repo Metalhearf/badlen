@@ -187,6 +187,29 @@ export class DemoSeedService implements OnApplicationBootstrap {
     pushPrices(eth.id, priceETH, CRYPTO_AGE);
     await this.prisma.priceHistory.createMany({ data: priceRows });
 
+    // --- invested lots (PEA/AV/CTO): the single source of truth for the invested
+    // portfolio. Holdings, the snapshot invested-value curve and the Trade rows all
+    // derive from this schedule, so contributions and value stay consistent (each
+    // buy raises value by exactly its amount that month) and TRI/TTWR/Sharpe are
+    // well defined instead of degenerate.
+    const investedLots: { assetId: string; price: (a: number) => number; age: number; amount: number }[] = [
+      { assetId: etf.id, price: priceETF, age: PEA_AGE, amount: 12000 }, // PEA opening lump
+      ...Array.from({ length: 60 }, (_, a) => ({ assetId: etf.id, price: priceETF, age: a, amount: 350 })), // monthly DCA
+      { assetId: fund.id, price: priceFund, age: AV_AGE, amount: 12000 }, // life-insurance deposit
+      { assetId: stock.id, price: priceStock, age: CTO_AGE, amount: 5800 }, // securities account
+    ];
+    // Shares of an asset accumulated by month `age` (a buy persists from its month to today).
+    const sharesAt = (assetId: string, age: number) =>
+      investedLots
+        .filter((l) => l.assetId === assetId && l.age >= age)
+        .reduce((s, l) => s + l.amount / l.price(l.age), 0);
+    const investedCost = (assetId: string) =>
+      investedLots.filter((l) => l.assetId === assetId).reduce((s, l) => s + l.amount, 0);
+    const investedValueAt = (age: number) =>
+      sharesAt(etf.id, age) * priceETF(age) +
+      sharesAt(fund.id, age) * priceFund(age) +
+      sharesAt(stock.id, age) * priceStock(age);
+
     // --- accounts ---
     const acc = (name: string, type: string, extra: Record<string, unknown> = {}) =>
       this.prisma.account.create({ data: { userId, name, type, ...extra } });
@@ -290,9 +313,9 @@ export class DemoSeedService implements OnApplicationBootstrap {
     // --- holdings (drive current valuation via latest price) ---
     const holding = (accountId: string, assetId: string, quantity: string, costBasis: string, feesTotal?: string) =>
       this.prisma.holding.create({ data: { accountId, assetId, quantity, costBasis, feesTotal: feesTotal ?? null } });
-    await holding(pea.id, etf.id, '480', '36000.00', '120.00');
-    await holding(av.id, fund.id, '92', '12500.00', '60.00');
-    await holding(cto.id, stock.id, '40', '5800.00', '25.00');
+    await holding(pea.id, etf.id, sharesAt(etf.id, 0).toFixed(8), investedCost(etf.id).toFixed(2), '120.00');
+    await holding(av.id, fund.id, sharesAt(fund.id, 0).toFixed(8), investedCost(fund.id).toFixed(2), '60.00');
+    await holding(cto.id, stock.id, sharesAt(stock.id, 0).toFixed(8), investedCost(stock.id).toFixed(2), '25.00');
     await holding(crypto.id, btc.id, '0.16', '5200.00');
     await holding(crypto.id, eth.id, '2.4', '4800.00');
 
@@ -320,10 +343,8 @@ export class DemoSeedService implements OnApplicationBootstrap {
         quantity: (amount / price).toFixed(8), unitPrice: price.toFixed(8), amount: amount.toFixed(2), source: 'demo',
       });
     };
-    buy(pea.id, etf.id, PEA_AGE, 12000, priceETF(PEA_AGE)); // initial lump
-    for (let age = 0; age < 60; age++) buy(pea.id, etf.id, age, 350, priceETF(age)); // monthly DCA
-    buy(av.id, fund.id, AV_AGE, 12000, priceFund(AV_AGE));
-    buy(cto.id, stock.id, CTO_AGE, 5800, priceStock(CTO_AGE));
+    const acctFor = (assetId: string) => (assetId === etf.id ? pea.id : assetId === fund.id ? av.id : cto.id);
+    for (const l of investedLots) buy(acctFor(l.assetId), l.assetId, l.age, l.amount, l.price(l.age));
     buy(crypto.id, btc.id, 100, 3000, priceBTC(100));
     buy(crypto.id, btc.id, 60, 1500, priceBTC(60));
     buy(crypto.id, btc.id, 30, 700, priceBTC(30));
@@ -368,9 +389,9 @@ export class DemoSeedService implements OnApplicationBootstrap {
           4000 * bump(yearFrac(age), 2019.5, 0.05) -
           3000 * bump(yearFrac(age), 2023.2, 0.05),
       );
-    // Invested capital ramps in (convex) and rides the market with real drawdowns.
-    const vInvestBase = (age: number) => (age > PEA_AGE ? 0 : 66584 * Math.pow(clamp01((PEA_AGE - age) / PEA_AGE), 1.25));
-    const vInvest = (age: number) => vInvestBase(age) * mkt(age);
+    // Invested capital: accumulated lot shares priced each month (see investedLots).
+    // Consistent with the contribution flows, so the performance metrics are exact.
+    const vInvest = (age: number) => investedValueAt(age);
     const vCrypto = (age: number) =>
       age > CRYPTO_AGE ? 0 : lerp(0, 16240, clamp01((CRYPTO_AGE - age) / CRYPTO_AGE)) * cyc(age);
     const vCrowd = (age: number) => (age > CROWD_AGE ? 0 : lerp(0, 5300, clamp01((CROWD_AGE - age) / CROWD_AGE)));
