@@ -106,6 +106,13 @@ export class SnapshotsService {
             asset.id,
             hist.map((h) => ({ date: h.date, price: h.close })),
           );
+        } else if (asset.kind === 'crypto' && asset.ticker) {
+          // Crypto added by ticker (no CoinGecko id): Yahoo `<TICKER>-EUR` history.
+          const hist = await this.etfPrice.getHistory(`${asset.ticker}-EUR`, 'max');
+          await this.storePrices(
+            asset.id,
+            hist.map((h) => ({ date: h.date, price: h.close })),
+          );
         }
       } catch (err) {
         this.logger.warn(`Backfill prices failed for asset ${asset.id}: ${(err as Error).message}`);

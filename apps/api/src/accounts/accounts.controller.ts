@@ -81,6 +81,7 @@ export class AccountsController {
     @Body() dto: AddCryptoHoldingDto,
   ) {
     const res = await this.accounts.addCryptoHolding(user.id, id, dto);
+    await this.snapshots.backfillForUser(user.id);
     await this.snapshots.runForUser(user.id);
     return res;
   }
