@@ -1,104 +1,133 @@
+<div align="center">
+
 # Badlen
 
-Self-hosted, open-source personal wealth manager. Badlen aggregates
-your checking and savings accounts, brokerage accounts (CTO), tax-advantaged equity accounts (PEA),
-life insurance (assurance-vie), ETFs, crypto, crowdlending, real estate and loans into a single
-clean dashboard: net and gross worth (with liabilities subtracted from net worth), evolution over
-time, allocation by asset, type or class, and per-line performance. The interface is available in
-French and English.
+**Your digital nest egg.** A self-hosted, open-source personal wealth manager.
 
-Data entry is **declarative first** (manual entry plus CSV and PDF import), with a few free
-automatic integrations: crypto balances from your BTC and ETH addresses, ETF prices by ISIN, and
-crypto prices in euros. An optional AI layer (using your own Claude API key) can extract
-transactions from statements. You host everything yourself, so your data stays with you.
+*Badlen* comes from the French *bas-de-laine* — the wool sock where you stash your savings.
+
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-1f6f53.svg)](LICENSE)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178c6.svg?logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-149eca.svg?logo=react&logoColor=white)
+![NestJS](https://img.shields.io/badge/NestJS-e0234e.svg?logo=nestjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-336791.svg?logo=postgresql&logoColor=white)
+![Self-hosted](https://img.shields.io/badge/Self--hosted-000.svg)
+
+<br />
+
+<img src="docs/screenshots/dashboard.png" alt="Badlen dashboard" width="880" />
+
+</div>
+
+<br />
+
+Badlen brings every account you own into one clean dashboard: checking and savings, PEA, life
+insurance and securities accounts, ETFs and funds, crypto, real estate and mortgages, crowdlending
+and more. It computes your net and gross worth, tracks its evolution and allocation over time, and
+measures real performance per position. You host it yourself, so your financial data never leaves
+your server. The interface is available in **French and English**, light and dark.
+
+---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/positions.png" alt="Positions" /><br /><sub><b>Positions</b> — holdings, gains, tax estimate, per-line history</sub></td>
+    <td width="50%"><img src="docs/screenshots/performance.png" alt="Performance" /><br /><sub><b>Performance</b> — IRR, TWR, volatility, Sharpe, world-index benchmark</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/budget.png" alt="Budget" /><br /><sub><b>Budget</b> — cashflow Sankey, savings rate, recurring expenses</sub></td>
+    <td width="50%"><img src="docs/screenshots/immobilier.png" alt="Real estate" /><br /><sub><b>Real estate</b> — property sheet, mortgage amortization, equity</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/projections.png" alt="Projections" /><br /><sub><b>Projections</b> — FIRE progress, milestones, scenario cone</sub></td>
+    <td width="50%"><img src="docs/screenshots/add-hub.png" alt="Add hub" /><br /><sub><b>Add anything</b> — one hub, a form per asset category</sub></td>
+  </tr>
+</table>
+
+<div align="center">
+  <br />
+  <b>Light and dark, out of the box</b><br /><br />
+  <img src="docs/screenshots/dashboard-light.png" alt="Light theme" width="440" />
+  <img src="docs/screenshots/dashboard.png" alt="Dark theme" width="440" />
+</div>
+
+---
 
 ## Features
 
-- **Overview and Wealth**: net and gross worth, evolution curve (from 24h to the full history, with
-  reconstructed history), allocation by asset, type or class (pie or Mondrian view), valued and
-  editable accounts (add, edit, archive, delete), per-line performance since acquisition.
-- **Positions, Evolution and Projections**: holdings by security with latent, realized and total
-  gains, monthly securities and cash series, allocation drift, drawdown, milestones reached and
-  projected, performance metrics (IRR, time-weighted return, volatility, Sharpe), a benchmark
-  against a world index, and forward projections with a scenario cone.
-- **Automatic crypto**: BTC balances (mempool.space and blockstream.info) and native ETH plus
-  ERC-20 tokens (public RPC or optional Moralis), prices in euros (CoinGecko).
-- **ETF prices by ISIN**: OpenFIGI resolution then Yahoo quotes (keyless), with cost basis and
-  latent gain.
-- **Transactions and categories**: CSV import (preview, deduplication), deterministic keyword
-  categorization, spending breakdown. Optional AI import (your own Claude key) to extract
-  transactions from statements.
-- **Budget**: cashflow view of your checking and savings accounts (inflows, outflows, savings rate,
-  Sankey diagram, breakdown by category, recurring expenses).
-- **Insights**: latent gain and its SMIC equivalent, dominant asset class, largest expenses,
-  cost of ownership, FIRE progress, estimated taxation on sale, and data completeness.
-- **Tools**: static calculators including compound interest, wealth simulator (returns net of
-  inflation), mortgage, monthly budget (editable Sankey diagram, PNG export), rule of 72, monetary
-  erosion and savings goal.
-- **Settings**: profile, password, TOTP 2FA with recovery codes, connected sessions and devices,
-  encrypted API credentials, scoped read-only API keys, local preferences (light, dark or system
-  theme, date format, default period), JSON export and import of your data.
+- **Overview & Wealth** — net and gross worth, evolution curve (24h to full reconstructed history),
+  allocation by asset, type or class (donut or Mondrian), valued and editable accounts, per-line
+  performance since acquisition, privacy mode that masks every euro amount while keeping percentages.
+- **Positions, Evolution & Projections** — holdings with latent/realized/total gains, monthly
+  securities-vs-cash series, allocation drift, drawdown, milestones reached and projected,
+  performance metrics (IRR, time-weighted return, volatility, Sharpe), benchmark against a world
+  index, forward projections with a scenario cone, FIRE progress and estimated taxation on sale.
+- **A hub to add anything** — a grid of asset-category tiles (accounts, PEA/AV/CTO, stocks & funds
+  by ISIN, crypto, real estate, SCPI, crowdlending, loans), each routing to the right form.
+- **Crypto, two ways** — on-chain BTC/ETH balances (mempool.space, blockstream, public RPC), or any
+  coin by ticker priced via Yahoo (`SOL`, `ADA`, `XRP`…) with real historical curves.
+- **ETF & fund prices by ISIN** — OpenFIGI resolution then keyless Yahoo quotes, with cost basis
+  and latent gain.
+- **Real estate & loans** — a rich property sheet (surface, EPC, rooms, fees, amenities) plus full
+  mortgage amortization (principal vs interest, payoff date, equity built).
+- **Transactions, categories & budget** — a categorized ledger, deterministic keyword
+  categorization, spending breakdown, and a cashflow Budget view (inflows/outflows, savings rate,
+  Sankey, recurring expenses).
+- **Simulators** — compound interest, wealth projection net of inflation, mortgage, monthly budget
+  (editable Sankey, PNG export), rule of 72, monetary erosion, savings goal.
+- **Security & settings** — Argon2 + JWT auth, TOTP 2FA with recovery codes, session management,
+  AES-256-GCM encrypted API credentials, scoped read-only API keys, JSON export/import.
 
 ## Tech stack
 
-- **Monorepo** with pnpm: `apps/api`, `apps/web`, `packages/shared`.
-- **API**: NestJS, Prisma and PostgreSQL. Argon2 auth with JWT access tokens in HttpOnly cookies and
-  rotating refresh tokens, TOTP 2FA (otplib), secrets encrypted with AES-256-GCM, optional AI import
-  via `@anthropic-ai/sdk`, global rate limiting.
-- **Web**: React, Vite and PWA, Tailwind v4 with custom design tokens, Recharts, lucide icons.
-- **Shared**: domain types, canonical import schema (zod), and Decimal-based wealth and performance
-  calculations.
+A pnpm monorepo in TypeScript end to end.
 
-Everything is scoped by `userId` in the database. Amounts are stored as `Decimal`, never as floats,
-with EUR as the valuation base.
+| Layer | Stack |
+|-------|-------|
+| **Web** | React, Vite, Tailwind v4, Recharts, TanStack Query, React Router, react-i18next (PWA) |
+| **API** | NestJS, Prisma, PostgreSQL, ports/adapters modules |
+| **Shared** | Domain enums, canonical import schema (zod), money/perf/valuation utils (Decimal, never float) |
 
-## Getting started
+Values are always in `Decimal`, EUR-based. Auth uses an HttpOnly access cookie plus a rotating,
+hashed refresh token. Secrets are encrypted at rest.
 
-Requirements: Node 22+, pnpm 11+, Docker.
+## Quick start (self-host)
 
-```bash
-pnpm install
-docker compose -f docker-compose.dev.yml up -d       # Postgres (+ Adminer on :8081)
-
-cp apps/api/.env.example apps/api/.env               # then set the secrets (see the file)
-pnpm --filter @badlen/api exec prisma migrate dev   # create the schema
-
-pnpm dev                                             # API on :3001, web on :5173
-```
-
-The web app (`:5173`) proxies `/api` to the API (`:3001`).
-
-## Checks
+Requires Docker and Docker Compose.
 
 ```bash
-pnpm -r lint
-pnpm -r typecheck
-pnpm -r test
-pnpm -r build
-```
-
-## Self-hosting
-
-```bash
-cp .env.example .env      # set the secrets and the public URL
+git clone https://github.com/Metalhearf/badlen.git
+cd badlen
+cp .env.example .env   # set POSTGRES_PASSWORD, JWT/refresh/crypto secrets
 docker compose up -d --build
 ```
 
-The `web` service (port `WEB_PORT`, 8080 by default) serves the app and proxies the API. Put your
-own reverse proxy (Traefik, Caddy and similar) in front for HTTPS, and set `COOKIE_SECURE=true`.
-Example Traefik labels are commented in `docker-compose.yml`. Set `REGISTRATION_ENABLED=false` to
-close sign-ups once your own account exists.
+The web app is served on the configured port; the API applies migrations on start. Registration can
+be closed for a single-user install via `REGISTRATION_ENABLED=false`.
 
-## Data sources
+### Development
 
-Some free sources (Yahoo Finance via `yahoo-finance2`, French fund scrapers) rely on unofficial
-endpoints that sit in a grey area with respect to their terms of service. This is acceptable for
-personal self-hosted use, where each person runs the tool for their own portfolio. Do not
-redistribute cached price data and do not turn this into a commercial SaaS.
+```bash
+docker compose -f docker-compose.dev.yml up -d   # Postgres (+ Adminer) only
+pnpm install
+pnpm --filter @badlen/shared build
+pnpm --filter @badlen/api exec prisma migrate dev
+pnpm dev                                          # API on :3001, web on :5173
+```
 
-There is no open banking (PSD2 covers payment accounts, not securities positions). An Enable Banking
-connector is kept as a possible future option.
+Quality gate: `pnpm -r lint && pnpm -r typecheck && pnpm -r test && pnpm -r build`.
+
+## Data & privacy
+
+Self-hosted by design: your data lives in your PostgreSQL, nothing is sent to a third party except
+the price/on-chain lookups you trigger (Yahoo, CoinGecko, mempool.space, OpenFIGI). Everything is
+scoped per user, exportable and importable as JSON. A privacy toggle masks all amounts on screen.
+
+> Some free price sources are unofficial endpoints; fine for personal self-hosting, review their
+> terms before any other use.
 
 ## License
 
-[AGPL-3.0](./LICENSE).
+[AGPL-3.0](LICENSE). If you run a modified version as a network service, you must share your source.
