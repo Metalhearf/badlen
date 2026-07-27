@@ -21,7 +21,7 @@ import {
   IconHome,
   IconLineChart,
   IconInfo,
-  IconUpload,
+  IconPlus,
   IconSettings,
   IconChevronLeft,
   IconCaretUp,
@@ -67,7 +67,6 @@ const SECTIONS: NavSection[] = [
     titleKey: 'nav.section.daily',
     collapsible: true,
     items: [
-      { to: '/import', labelKey: 'nav.importer', icon: IconUpload },
       { to: '/transactions', labelKey: 'nav.transactions', icon: IconList },
       { to: '/categories', labelKey: 'nav.categories', icon: IconPie },
       { to: '/budget', labelKey: 'nav.budget', icon: IconBudget },
@@ -263,6 +262,16 @@ function UserMenu({
               className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"
             >
               <IconSettings width={16} height={16} /> {t('menu.settings')}
+            </NavLink>
+            <NavLink
+              to="/ajouter"
+              onClick={() => {
+                setMenuOpen(false);
+                onNavigate?.();
+              }}
+              className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"
+            >
+              <IconPlus width={16} height={16} /> {t('nav.add')}
             </NavLink>
             {user?.role === 'admin' && (
               <NavLink

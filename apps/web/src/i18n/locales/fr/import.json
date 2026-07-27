@@ -41,7 +41,7 @@
   "close": "Fermer",
   "page": {
     "title": "Importer des documents",
-    "subtitle": "Déposez vos relevés (CSV, PDF, images). L'IA les trie et les prépare pour l'import.",
+    "subtitle": "Déposez ou collez vos relevés. Le CSV est traité sans clé; PDF et images passent par l’IA.",
     "drop": "Glissez vos fichiers ici, ou cliquez pour parcourir",
     "dropHint": "CSV, texte, PDF ou images. Plusieurs fichiers acceptés.",
     "addMore": "Ajouter des fichiers",
@@ -60,7 +60,12 @@
     "import": "Importer {{count}} nouvelle(s)",
     "importing": "Import…",
     "imported": "{{imported}} importée(s), {{skipped}} ignorée(s)",
-    "remove": "Retirer"
+    "remove": "Retirer",
+    "preview": "Aperçu",
+    "pastePlaceholder": "Ou collez ici le contenu d'un relevé CSV",
+    "pasteAdd": "Ajouter le CSV collé",
+    "pastedName": "CSV collé",
+    "aiNote": "L'analyse IA (PDF, images, tri automatique) nécessite une clé Claude. Le CSV fonctionne sans clé."
   },
   "docKind": {
     "releve": "Relevé",

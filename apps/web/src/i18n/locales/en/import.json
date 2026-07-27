@@ -41,7 +41,7 @@
   "close": "Close",
   "page": {
     "title": "Import documents",
-    "subtitle": "Drop your statements (CSV, PDF, images). The AI sorts them and prepares them for import.",
+    "subtitle": "Drop or paste your statements. CSV is parsed keyless; PDFs and images go through AI.",
     "drop": "Drag your files here, or click to browse",
     "dropHint": "CSV, text, PDF or images. Multiple files accepted.",
     "addMore": "Add files",
@@ -60,7 +60,12 @@
     "import": "Import {{count}} new",
     "importing": "Importing…",
     "imported": "{{imported}} imported, {{skipped}} skipped",
-    "remove": "Remove"
+    "remove": "Remove",
+    "preview": "Preview",
+    "pastePlaceholder": "Or paste CSV statement content here",
+    "pasteAdd": "Add pasted CSV",
+    "pastedName": "Pasted CSV",
+    "aiNote": "AI analysis (PDF, images, auto-triage) needs a Claude key. CSV works without a key."
   },
   "docKind": {
     "releve": "Statement",

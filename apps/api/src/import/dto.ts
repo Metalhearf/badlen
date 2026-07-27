@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsArray, IsIn, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
+import { IsArray, IsBoolean, IsIn, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
 
 class MappingDto {
   @IsOptional() @IsString() delimiter?: string;
@@ -31,6 +31,9 @@ export class StagedItemDto {
   @IsOptional() @IsString() fee?: string;
   @IsOptional() @IsString() tax?: string;
   @IsOptional() @IsString() dedupHash?: string;
+  // Preview-only flag echoed back by the client; ignored on commit but allowed so
+  // whitelist validation does not reject a preview item passed through verbatim.
+  @IsOptional() @IsBoolean() isDuplicate?: boolean;
 }
 
 export class AiPreviewDto {

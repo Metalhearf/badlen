@@ -209,12 +209,72 @@
   },
   "add": {
     "title": "Complete my wealth",
-    "subtitle": "Choose what to add: a manual account (checking, savings, brokerage, real estate, loan…), a crypto address tracked automatically, or an ETF/fund line by ISIN.",
+    "subtitle": "Pick a category to add.",
+    "backToHub": "← All categories",
     "backToAccounts": "← My accounts",
-    "realEstate": {
-      "title": "Real estate",
-      "subtitle": "Home, rental or land, with its full sheet (area, EPC, rooms, fees).",
-      "cta": "Add a property"
-    }
+    "importNote": "Importing bank statements (CSV, PDF) will happen through the MCP integration, no longer from the web.",
+    "tiles": {
+      "courant": {
+        "title": "Checking accounts",
+        "subtitle": "Everyday bank account."
+      },
+      "epargne": {
+        "title": "Savings accounts",
+        "subtitle": "Passbook, term deposits and boosted savings."
+      },
+      "pea": {
+        "title": "PEA",
+        "subtitle": "French equity savings plan."
+      },
+      "av": {
+        "title": "Life insurance",
+        "subtitle": "Multi-support contract (euro fund + units)."
+      },
+      "cto": {
+        "title": "Securities account",
+        "subtitle": "Ordinary brokerage account (CTO)."
+      },
+      "titres": {
+        "title": "Stocks & funds",
+        "subtitle": "An ETF or fund line by ISIN, live price."
+      },
+      "crypto": {
+        "title": "Crypto",
+        "subtitle": "A BTC or ETH address, tracked automatically."
+      },
+      "immobilier": {
+        "title": "Real estate",
+        "subtitle": "A property with its full sheet and loan."
+      },
+      "scpi": {
+        "title": "REITs (SCPI)",
+        "subtitle": "Paper real estate (REIT/SCPI shares)."
+      },
+      "crowdlending": {
+        "title": "Crowdlending",
+        "subtitle": "Peer lending and crowdfunding."
+      },
+      "emprunt": {
+        "title": "Loans",
+        "subtitle": "Amortizing, bullet or deferred loans."
+      },
+      "epargneSalariale": {
+        "title": "Employee savings",
+        "subtitle": "PEE, PEG, corporate PER, PERCO."
+      },
+      "startups": {
+        "title": "Startups & SMEs",
+        "subtitle": "Unlisted shares, French and foreign startups."
+      },
+      "exotique": {
+        "title": "Exotic assets",
+        "subtitle": "Watches, cars, bikes and other alternatives."
+      },
+      "metaux": {
+        "title": "Precious metals",
+        "subtitle": "Gold, silver, palladium in any form."
+      }
+    },
+    "todo": "Soon"
   }
 }

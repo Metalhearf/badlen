@@ -30,7 +30,6 @@ const Projections = lazy(() =>
 );
 const Advice = lazy(() => import('./pages/Advice').then((m) => ({ default: m.Advice })));
 const Immobilier = lazy(() => import('./pages/Immobilier').then((m) => ({ default: m.Immobilier })));
-const Import = lazy(() => import('./pages/Import').then((m) => ({ default: m.Import })));
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
@@ -52,10 +51,11 @@ export function App() {
                   <Route path="immobilier" element={<Immobilier />} />
                   <Route path="patrimoine" element={<Patrimoine />} />
                   <Route path="patrimoine/positions" element={<Patrimoine />} />
-                  <Route path="patrimoine/ajouter" element={<Ajouter />} />
+                  <Route path="ajouter" element={<Ajouter />} />
+                  <Route path="ajouter/:kind" element={<Ajouter />} />
+                  <Route path="patrimoine/ajouter" element={<Navigate to="/ajouter" replace />} />
                   <Route path="comptes" element={<Navigate to="/patrimoine" replace />} />
                   <Route path="positions" element={<Navigate to="/patrimoine/positions" replace />} />
-                  <Route path="import" element={<Import />} />
                   <Route path="transactions" element={<Transactions />} />
                   <Route path="categories" element={<Categories />} />
                   <Route path="budget" element={<Budget />} />

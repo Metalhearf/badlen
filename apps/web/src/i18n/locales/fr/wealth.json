@@ -209,12 +209,72 @@
   },
   "add": {
     "title": "Compléter mon patrimoine",
-    "subtitle": "Choisissez ce que vous voulez ajouter : un compte manuel (courant, livret, PEA, AV, immobilier, prêt…), une adresse crypto suivie automatiquement, ou une ligne ETF/fonds par ISIN.",
+    "subtitle": "Choisissez une catégorie à ajouter.",
+    "backToHub": "← Toutes les catégories",
     "backToAccounts": "← Mes comptes",
-    "realEstate": {
-      "title": "Bien immobilier",
-      "subtitle": "Résidence, locatif, terrain, avec sa fiche détaillée (surface, DPE, pièces, frais).",
-      "cta": "Ajouter un bien"
-    }
+    "importNote": "L'import de relevés bancaires (CSV, PDF) se fera via l'intégration MCP, plus depuis le web.",
+    "tiles": {
+      "courant": {
+        "title": "Comptes courants",
+        "subtitle": "Compte bancaire du quotidien."
+      },
+      "epargne": {
+        "title": "Comptes d'épargne",
+        "subtitle": "Livret A, LDD, LEP, livrets boostés, comptes à terme."
+      },
+      "pea": {
+        "title": "PEA",
+        "subtitle": "Plan d'épargne en actions."
+      },
+      "av": {
+        "title": "Assurance-vie",
+        "subtitle": "Contrat multisupport (fonds euro + UC)."
+      },
+      "cto": {
+        "title": "Compte-titres",
+        "subtitle": "Compte-titres ordinaire (CTO)."
+      },
+      "titres": {
+        "title": "Actions & fonds",
+        "subtitle": "Une ligne ETF ou fonds par ISIN, prix en direct."
+      },
+      "crypto": {
+        "title": "Crypto",
+        "subtitle": "Adresse BTC ou ETH suivie automatiquement."
+      },
+      "immobilier": {
+        "title": "Immobilier",
+        "subtitle": "Un bien avec sa fiche détaillée et son prêt."
+      },
+      "scpi": {
+        "title": "SCPI",
+        "subtitle": "Pierre-papier (parts de SCPI)."
+      },
+      "crowdlending": {
+        "title": "Crowdlending",
+        "subtitle": "Prêts participatifs et financement."
+      },
+      "emprunt": {
+        "title": "Emprunts",
+        "subtitle": "Prêt amortissable, in fine ou à différé."
+      },
+      "epargneSalariale": {
+        "title": "Épargne salariale",
+        "subtitle": "PEE, PEG, PER Entreprise, PERCO."
+      },
+      "startups": {
+        "title": "Startups & PME",
+        "subtitle": "Titres non cotés, startups françaises et étrangères."
+      },
+      "exotique": {
+        "title": "Actifs exotiques",
+        "subtitle": "Montres, voitures, vélos et autres alternatifs."
+      },
+      "metaux": {
+        "title": "Métaux précieux",
+        "subtitle": "Or, argent, palladium sous toutes leurs formes."
+      }
+    },
+    "todo": "Bientôt"
   }
 }

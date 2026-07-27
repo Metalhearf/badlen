@@ -33,5 +33,6 @@
   "loading": "Loading…",
   "menu.admin": "Administration",
   "menu.hideAmounts": "Hide amounts",
-  "menu.showAmounts": "Show amounts"
+  "menu.showAmounts": "Show amounts",
+  "nav.add": "Add"
 }

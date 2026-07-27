@@ -33,5 +33,6 @@
   "loading": "Chargement…",
   "menu.admin": "Administration",
   "menu.hideAmounts": "Masquer les montants",
-  "menu.showAmounts": "Afficher les montants"
+  "menu.showAmounts": "Afficher les montants",
+  "nav.add": "Ajouter"
 }

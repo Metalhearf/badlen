@@ -106,12 +106,12 @@ export function Immobilier() {
   // Deep link from the "Complete my wealth" page (/immobilier?add=1) opens the
   // create sheet straight away, then drops the param so a refresh does not reopen it.
   useEffect(() => {
-    if (params.get('add') && canEdit) {
+    if (params.get('add')) {
       setEditing('new');
       params.delete('add');
       setParams(params, { replace: true });
     }
-  }, [params, canEdit, setParams]);
+  }, [params, setParams]);
   const invalidate = () => {
     for (const key of ['real-estate', 'dashboard', 'insights', 'analytics', 'accounts']) {
       void qc.invalidateQueries({ queryKey: [key] });
@@ -166,7 +166,7 @@ export function Immobilier() {
             {canEdit ? (
               <Button onClick={() => setEditing('new')}>{t('emptyCta')}</Button>
             ) : (
-              <Link to="/patrimoine/ajouter">
+              <Link to="/ajouter">
                 <Button>{t('emptyCta')}</Button>
               </Link>
             )}

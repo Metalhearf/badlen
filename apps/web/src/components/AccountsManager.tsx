@@ -296,7 +296,7 @@ export function AccountsManager() {
       </Card>
 
       <Link
-        to="/patrimoine/ajouter"
+        to="/ajouter"
         className="inline-flex items-center gap-2 self-start rounded-[var(--radius-sm)] border border-line-strong px-4 py-2.5 text-sm font-medium text-ink-soft hover:bg-surface-2 hover:text-ink"
       >
         <IconPlus width={16} height={16} />
@@ -602,10 +602,11 @@ export function AddCryptoCard({ onDone }: { onDone: () => void }) {
   );
 }
 
-export function AddManualCard({ onDone }: { onDone: () => void }) {
+export function AddManualCard({ onDone, presetType }: { onDone: () => void; presetType?: string }) {
   const { t } = useTranslation('wealth');
   const [error, setError] = useState<string | null>(null);
-  const [type, setType] = useState('checking');
+  // When a category preselects the type (from the add hub), lock it and hide the picker.
+  const [type, setType] = useState(presetType ?? 'checking');
   const mut = useMutation({
     mutationFn: async (body: {
       name: string;
@@ -647,17 +648,19 @@ export function AddManualCard({ onDone }: { onDone: () => void }) {
       <form onSubmit={submit} className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-3">
           <TextField id="m-name" name="name" label={t('addManual.name')} placeholder={t('addManual.namePlaceholder')} required />
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
-              {t('addManual.type')}
-            </span>
-            <Select
-              fullWidth
-              value={type}
-              onChange={setType}
-              options={MANUAL_TYPES.map((mt) => ({ value: mt, label: ACCOUNT_TYPE_LABEL[mt] ?? mt }))}
-            />
-          </label>
+          {!presetType && (
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
+                {t('addManual.type')}
+              </span>
+              <Select
+                fullWidth
+                value={type}
+                onChange={setType}
+                options={MANUAL_TYPES.map((mt) => ({ value: mt, label: ACCOUNT_TYPE_LABEL[mt] ?? mt }))}
+              />
+            </label>
+          )}
         </div>
         <div className="grid grid-cols-2 gap-3">
           <TextField

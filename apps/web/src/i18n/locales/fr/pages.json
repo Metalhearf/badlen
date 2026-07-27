@@ -1,6 +1,6 @@
 {
   "transactions.title": "Transactions",
-  "transactions.subtitle": "Importez un relevé CSV. Prévisualisez, écartez les doublons, puis validez.",
+  "transactions.subtitle": "Vos opérations, à catégoriser et suivre.",
   "transactions.targetAccount": "Compte cible",
   "transactions.choose": "Choisir…",
   "transactions.csvFile": "Fichier CSV",
@@ -105,5 +105,7 @@
   "categories.window.1y": "1A",
   "categories.window.2y": "2A",
   "categories.window.5y": "5A",
-  "categories.window.all": "Tout"
+  "categories.window.all": "Tout",
+  "transactions.importCta": "Importer des opérations",
+  "transactions.empty": "Aucune opération pour l'instant. Importez un relevé pour commencer."
 }
