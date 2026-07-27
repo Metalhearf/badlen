@@ -1,5 +1,12 @@
 import { clsx } from 'clsx';
-import { useEffect, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from 'react';
 import { Money } from '../lib/privacy';
 import { isoToFr, frToIso } from '../lib/date';
 import { IconCaretUp } from './icons';
@@ -31,20 +38,63 @@ export function TextField({
   className,
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const isNumber = props.type === 'number';
+
+  // Themed stepper: use the input's native step logic (respects step/min/max) then
+  // fire an `input` event through the native value setter so controlled React
+  // fields (value/onChange) and uncontrolled ones (FormData) both update.
+  const step = (dir: 1 | -1) => {
+    const el = ref.current;
+    if (!el) return;
+    if (dir === 1) el.stepUp();
+    else el.stepDown();
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    setter?.call(el, el.value);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.focus();
+  };
+
   return (
     <label htmlFor={id} className="block">
       <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
         {label}
       </span>
-      <input
-        id={id}
-        className={clsx(
-          'w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink',
-          'placeholder:text-ink-faint focus:border-brand focus:outline-none',
-          className,
+      <div className="relative">
+        <input
+          ref={ref}
+          id={id}
+          className={clsx(
+            'w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink',
+            'placeholder:text-ink-faint focus:border-brand focus:outline-none',
+            isNumber && 'no-spinner pr-9',
+            className,
+          )}
+          {...props}
+        />
+        {isNumber && (
+          <div className="absolute right-1.5 top-1/2 flex -translate-y-1/2 flex-col">
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-label="+"
+              onClick={() => step(1)}
+              className="flex h-3.5 w-5 items-center justify-center rounded-t-[3px] text-ink-faint hover:bg-surface-2 hover:text-ink"
+            >
+              <IconCaretUp width={12} height={12} />
+            </button>
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-label="-"
+              onClick={() => step(-1)}
+              className="flex h-3.5 w-5 items-center justify-center rounded-b-[3px] text-ink-faint hover:bg-surface-2 hover:text-ink"
+            >
+              <IconCaretUp width={12} height={12} className="rotate-180" />
+            </button>
+          </div>
         )}
-        {...props}
-      />
+      </div>
     </label>
   );
 }
