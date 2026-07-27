@@ -30,7 +30,7 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
         <div>
           <p className="text-sm font-medium">{t('preferences.skin.label')}</p>
           <p className="mb-3 max-w-prose text-xs text-ink-faint">{t('preferences.skin.help')}</p>
-          <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-3">
             {THEME_OPTIONS.map((opt) => {
               const s = skinFor(opt.skin);
               const dual = s.modes.length > 1;
