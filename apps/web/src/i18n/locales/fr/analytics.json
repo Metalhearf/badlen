@@ -21,11 +21,11 @@
       "note": "Base 100 au premier mois investi. Portefeuille investi (base TWR, hors apports) comparé à l'indice {{label}} ({{proxy}})."
     },
     "drawdown": {
-      "title": "Drawdown (sous le plus-haut)",
-      "current": "Actuel",
-      "max": "Max",
+      "title": "Baisse depuis le sommet",
+      "current": "Aujourd'hui",
+      "max": "Pire baisse",
       "label": "Drawdown",
-      "note": "Drawdown de performance du portefeuille investi, hors apports (recul depuis le plus-haut de performance, pas du patrimoine net)."
+      "note": "De combien vos investissements ont reculé par rapport à leur meilleur niveau. « Aujourd'hui » : l'écart actuel avec ce sommet (0 % = au plus haut). « Pire baisse » : la plus forte chute déjà traversée. Mesuré sur la performance, hors versements."
     },
     "contrib": {
       "title": "Apports vs gains par année",

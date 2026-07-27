@@ -21,11 +21,11 @@
       "note": "Base 100 at the first invested month. Invested portfolio (TWR basis, excluding contributions) compared to the {{label}} index ({{proxy}})."
     },
     "drawdown": {
-      "title": "Drawdown (below the peak)",
-      "current": "Current",
-      "max": "Max",
+      "title": "Decline from the peak",
+      "current": "Today",
+      "max": "Worst dip",
       "label": "Drawdown",
-      "note": "Performance drawdown of the invested portfolio, excluding contributions (decline from the performance peak, not from net worth)."
+      "note": "How far your investments have dropped from their best level. “Today”: the current gap to that peak (0% = at the high). “Worst dip”: the deepest fall so far. Measured on performance, not counting deposits."
     },
     "contrib": {
       "title": "Contributions vs gains per year",
