@@ -3,7 +3,7 @@
 /*
  * Badlen design tokens. Refined editorial-financial minimalism:
  * warm paper neutrals, one deep pine-green brand accent, terracotta for losses.
- * Fraunces (display) / IBM Plex Sans (UI) / IBM Plex Mono (figures).
+ * Fraunces (display) / IBM Plex Sans (UI) / JetBrains Mono (figures).
  */
 
 :root {
@@ -83,7 +83,7 @@
 
   --font-display: 'Fraunces Variable', Georgia, serif;
   --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
   --radius-card: var(--radius);
 }
@@ -108,12 +108,6 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Tabular figures everywhere numbers matter. */
-.tnum {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: 'tnum';
-}
-
 .font-display {
   font-family: var(--font-display);
   font-optical-sizing: auto;
@@ -121,6 +115,15 @@ body {
 
 .font-mono {
   font-family: var(--font-mono);
+}
+
+/* Numbers use the mono numerals font (JetBrains Mono) with tabular figures.
+   Declared after .font-display so a value marked `tnum font-display` picks up the
+   numerals font, while headings (font-display without tnum) keep the display serif. */
+.tnum {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
 }
 
 /* Subtle grain/texture on the paper background for depth without noise. */
