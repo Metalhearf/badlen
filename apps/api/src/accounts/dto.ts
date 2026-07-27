@@ -102,6 +102,12 @@ export class PatchAccountDto {
   @Min(1)
   loanTermMonths?: number;
 
+  // Links a financing loan to the property it funds (set on the loan account).
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  linkedAccountId?: string;
+
   // Rich real-estate sheet (free-form JSON; validated/typed on the client).
   @IsOptional()
   @IsObject()

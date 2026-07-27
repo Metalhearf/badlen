@@ -124,7 +124,9 @@
     }
   },
   "create": {
-    "title": "Ajouter un bien"
+    "title": "Ajouter un bien",
+    "loanName": "Prêt {{name}}",
+    "loanOptional": "(optionnel)"
   },
   "addButton": "Ajouter un bien"
 }

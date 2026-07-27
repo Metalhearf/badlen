@@ -124,7 +124,9 @@
     }
   },
   "create": {
-    "title": "Add a property"
+    "title": "Add a property",
+    "loanName": "{{name}} loan",
+    "loanOptional": "(optional)"
   },
   "addButton": "Add a property"
 }

@@ -558,6 +558,29 @@ function PropertyEditDialog({
         if (num(value) !== undefined) {
           await api.post(`/accounts/${created.id}/balance`, { balance: num(value) });
         }
+        // Optional mortgage: create a loan account linked to the new property, then
+        // anchor its outstanding balance to the computed amortization schedule.
+        if (num(principal) !== undefined) {
+          const loanAcc = await api.post<{ id: string }>('/accounts', {
+            name: t('create.loanName', { name }),
+            type: 'loan',
+            institution: institution || undefined,
+          });
+          await api.patch(`/accounts/${loanAcc.id}`, {
+            openedAt: loanStart || undefined,
+            loanOriginalPrincipal: num(principal),
+            loanRatePct: num(rate),
+            loanTermMonths: num(term),
+            linkedAccountId: created.id,
+          });
+          const fresh = await api.get<RealEstateResponse>('/real-estate');
+          const freshLoan =
+            fresh.properties.find((x) => x.accountId === created.id)?.loan ??
+            fresh.loans.find((l) => l.accountId === loanAcc.id);
+          if (freshLoan) {
+            await api.post(`/accounts/${loanAcc.id}/balance`, { balance: freshLoan.remainingBalance });
+          }
+        }
         return;
       }
       await api.patch(`/accounts/${p.accountId}`, {
@@ -752,9 +775,12 @@ function PropertyEditDialog({
             </>
           )}
 
-          {p?.loan && (
+          {(isCreate || p?.loan) && (
             <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">{t('edit.loanTitle')}</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">
+                {t('edit.loanTitle')}
+                {isCreate && <span className="ml-2 lowercase text-ink-faint">{t('create.loanOptional')}</span>}
+              </p>
               <div className="grid grid-cols-2 gap-3">
                 <TextField
                   id="pe-principal"
