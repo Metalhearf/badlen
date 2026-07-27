@@ -198,7 +198,9 @@
       "realestate": "Real estate"
     },
     "closeDetail": "Close detail",
-    "lotsMore": "+ {{n}} older lots"
+    "lotsMore": "+ {{n}} older lots",
+    "lotsLess": "Show less",
+    "sectorsTitle": "Sectors"
   },
   "allocation": {
     "title": "Allocation",

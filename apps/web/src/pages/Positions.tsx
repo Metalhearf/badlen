@@ -393,6 +393,7 @@ function PositionDetailPanel({
 }) {
   const { t } = useTranslation('wealth');
   const pf = usePrivacyFormat();
+  const [showAllLots, setShowAllLots] = useState(false);
   const { data, isLoading } = useQuery({
     queryKey: ['position', id],
     queryFn: () => api.get<PositionDetail>(`/positions/${id}`),
@@ -498,9 +499,10 @@ function PositionDetailPanel({
           </div>
         ) : (
           (() => {
-            // Long DCA lines have dozens of lots; show only the most recent ones.
+            // Long DCA lines have dozens of lots; show the most recent, expandable.
             const MAX_LOTS = 6;
-            const recent = [...data.lots].reverse().slice(0, MAX_LOTS);
+            const reversed = [...data.lots].reverse();
+            const recent = showAllLots ? reversed : reversed.slice(0, MAX_LOTS);
             const older = data.lots.length - recent.length;
             return (
               <div className="overflow-hidden rounded-[var(--radius-sm)] border border-line">
@@ -535,10 +537,14 @@ function PositionDetailPanel({
                     ))}
                   </tbody>
                 </table>
-                {older > 0 && (
-                  <p className="border-t border-line px-3 py-2 text-xs text-ink-faint">
-                    {t('positions.lotsMore', { n: older })}
-                  </p>
+                {(older > 0 || showAllLots) && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllLots((v) => !v)}
+                    className="w-full border-t border-line px-3 py-2 text-left text-xs text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink"
+                  >
+                    {showAllLots ? t('positions.lotsLess') : t('positions.lotsMore', { n: older })}
+                  </button>
                 )}
               </div>
             );
@@ -570,8 +576,8 @@ function CompositionSection({ id }: { id: string }) {
   });
   if (isLoading || !data || (data.sectors.length === 0 && data.holdings.length === 0)) return null;
 
-  // Fold sectors beyond the palette into "Autres" so colors never cycle.
-  const max = PALETTE.length - 1;
+  // Keep the top few sectors; fold the rest into "Autres" (colors never cycle).
+  const max = Math.min(6, PALETTE.length - 1);
   const sorted = [...data.sectors].sort((a, b) => b.pct - a.pct);
   const shown = sorted.slice(0, max);
   const rest = sorted.slice(max).reduce((s, x) => s + x.pct, 0);
@@ -584,13 +590,12 @@ function CompositionSection({ id }: { id: string }) {
     <div className="border-t border-line pt-5">
       <p className="mb-4 text-xs font-medium uppercase tracking-wider text-ink-faint">{t('positions.composition')}</p>
 
-      {/* Sectors: donut + legend, full width. */}
-      {pie.length > 0 && (
-        <div className="flex items-center gap-6 max-sm:flex-col max-sm:items-start">
-          <div className="h-40 w-40 shrink-0">
+      <div className="flex items-start gap-6 max-sm:flex-col">
+        {pie.length > 0 && (
+          <div className="h-36 w-36 shrink-0">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={pie} dataKey="pct" nameKey="name" innerRadius={38} outerRadius={64} paddingAngle={1.5} stroke="var(--surface)" strokeWidth={2}>
+                <Pie data={pie} dataKey="pct" nameKey="name" innerRadius={34} outerRadius={58} paddingAngle={1.5} stroke="var(--surface)" strokeWidth={2}>
                   {pie.map((s) => (
                     <Cell key={s.name} fill={s.color} />
                   ))}
@@ -599,34 +604,41 @@ function CompositionSection({ id }: { id: string }) {
               </PieChart>
             </ResponsiveContainer>
           </div>
-          <ul className="grid flex-1 grid-cols-2 gap-x-6 gap-y-1.5 text-sm max-sm:grid-cols-1">
-            {pie.map((s) => (
-              <li key={s.name} className="flex items-center justify-between gap-3">
-                <span className="flex min-w-0 items-center gap-2">
-                  <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
-                  <span className="truncate text-ink-soft">{s.name}</span>
-                </span>
-                <span className="tnum shrink-0 text-ink">{oneDecimal(s.pct)} %</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+        )}
 
-      {/* Top holdings: their own full-width block below, in two columns. */}
-      {data.holdings.length > 0 && (
-        <div className="mt-6">
-          <p className="mb-2.5 text-xs font-medium uppercase tracking-wider text-ink-faint">{t('positions.topHoldings')}</p>
-          <ul className="grid grid-cols-2 gap-x-8 gap-y-1.5 text-sm max-sm:grid-cols-1">
-            {data.holdings.slice(0, 10).map((h) => (
-              <li key={h.name} className="flex items-center justify-between gap-3">
-                <span className="truncate text-ink-soft">{h.name}</span>
-                <span className="tnum shrink-0 text-ink">{oneDecimal(h.pct)} %</span>
-              </li>
-            ))}
-          </ul>
+        {/* Two equal columns: sectors and top holdings, top 6 each. */}
+        <div className="grid flex-1 grid-cols-2 gap-x-8 gap-y-4 max-sm:grid-cols-1">
+          {pie.length > 0 && (
+            <div>
+              <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">{t('positions.sectorsTitle')}</p>
+              <ul className="flex flex-col gap-1.5 text-sm">
+                {pie.map((s) => (
+                  <li key={s.name} className="flex items-center justify-between gap-3">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
+                      <span className="truncate text-ink-soft">{s.name}</span>
+                    </span>
+                    <span className="tnum shrink-0 text-ink">{oneDecimal(s.pct)} %</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {data.holdings.length > 0 && (
+            <div>
+              <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">{t('positions.topHoldings')}</p>
+              <ul className="flex flex-col gap-1.5 text-sm">
+                {data.holdings.slice(0, 6).map((h) => (
+                  <li key={h.name} className="flex items-center justify-between gap-3">
+                    <span className="truncate text-ink-soft">{h.name}</span>
+                    <span className="tnum shrink-0 text-ink">{oneDecimal(h.pct)} %</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }
