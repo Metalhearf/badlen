@@ -5,6 +5,7 @@ import { clsx } from 'clsx';
 import { TOOLS } from './tools/registry';
 import { useAuth } from '../auth/AuthProvider';
 import { useTheme } from '../theme/ThemeProvider';
+import { usePrivacy } from '../lib/privacy';
 import { usePersistentState } from '../lib/usePersistentState';
 import { Skeleton, CardSkeleton } from './ui';
 import {
@@ -211,6 +212,7 @@ function UserMenu({
 }) {
   const { user, logout } = useAuth();
   const { theme, toggle } = useTheme();
+  const { hidden: amountsHidden, toggle: togglePrivacy } = usePrivacy();
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -299,6 +301,25 @@ function UserMenu({
                 <IconMoon width={16} height={16} />
               )}
               {theme === 'dark' ? t('menu.themeLight') : t('menu.themeDark')}
+            </button>
+            <button
+              onClick={() => togglePrivacy()}
+              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"
+            >
+              <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                {amountsHidden ? (
+                  <>
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </>
+                ) : (
+                  <>
+                    <path d="M9.9 4.24A9 9 0 0 1 12 4c6.5 0 10 8 10 8a18 18 0 0 1-2.16 3.19M6.6 6.6A18 18 0 0 0 2 12s3.5 7 10 7a9 9 0 0 0 3.4-.66" />
+                    <path d="m2 2 20 20" />
+                  </>
+                )}
+              </svg>
+              {amountsHidden ? t('menu.showAmounts') : t('menu.hideAmounts')}
             </button>
             <div className="my-1 border-t border-line" />
             <button

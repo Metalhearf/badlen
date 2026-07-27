@@ -20,6 +20,7 @@ import {
 import { api } from '../lib/api';
 import { Card, Chip, StatTile } from '../components/ui';
 import { formatEur, formatPct, signClass } from '../lib/format';
+import { Money } from '../lib/privacy';
 import { formatDate } from '../lib/prefs';
 import {
   perfNum2,
@@ -147,9 +148,9 @@ function FeesCard({ feesTotal, investedValue }: { feesTotal: number | null; inve
         <span className="text-xs uppercase tracking-wider text-ink-faint">{t('fees.subtitle')}</span>
       </div>
       <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
-        <StatTile label={t('fees.paid')} value={formatEur(totalFees)} />
+        <StatTile label={t('fees.paid')} money value={formatEur(totalFees)} />
         <StatTile label={t('fees.pct')} value={`${num2(pct)} %`} />
-        <StatTile label={t('fees.projected')} value={formatEur(projected20)} info={t('fees.projectedInfo')} />
+        <StatTile label={t('fees.projected')} money value={formatEur(projected20)} info={t('fees.projectedInfo')} />
       </div>
       <p className="mt-4 text-xs text-ink-faint">{t('fees.note')}</p>
     </Card>
@@ -181,12 +182,12 @@ function PerformanceInvestmentsCard({ perf }: { perf: PerformanceData | undefine
           <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-md:grid-cols-1">
             <StatTile
               label={t('perf.invested.label')}
-              value={formatEur(s!.contributionsNet ?? 0)}
+              money value={formatEur(s!.contributionsNet ?? 0)}
               info={t('perf.invested.info')}
             />
             <StatTile
               label={t('perf.investedValue.label')}
-              value={formatEur(s!.investedValue ?? 0)}
+              money value={formatEur(s!.investedValue ?? 0)}
               info={t('perf.investedValue.info')}
             />
             <StatTile
@@ -502,11 +503,11 @@ function ContribGainTooltip({
   const p = payload[0]!.payload;
   return (
     <TooltipShell title={String(label)}>
-      <Row color="var(--c-other)" label={t('evolution.contrib.netContributions')} value={formatEur(p.apports)} />
+      <Row color="var(--c-other)" label={t('evolution.contrib.netContributions')} money value={formatEur(p.apports)} />
       <Row
         color={p.gainEur >= 0 ? 'var(--positive)' : 'var(--negative)'}
         label={t('evolution.contrib.gains')}
-        value={formatEur(p.gainEur)}
+        money value={formatEur(p.gainEur)}
       />
     </TooltipShell>
   );
@@ -650,14 +651,14 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
                   {a.year}
                   {a.year === currentYear && <span className="text-ink-faint">&nbsp;*</span>}
                 </td>
-                <td className="py-3 text-right tnum text-ink-soft">{formatEur(a.start)}</td>
-                <td className="py-3 text-right tnum text-ink-soft">{formatEur(a.end)}</td>
+                <td className="py-3 text-right tnum text-ink-soft"><Money>{formatEur(a.start)}</Money></td>
+                <td className="py-3 text-right tnum text-ink-soft"><Money>{formatEur(a.end)}</Money></td>
                 <td className={clsx('py-3 text-right tnum leading-tight', signClass(a.gainEur))}>
-                  <div>{formatEur(a.gainEur)}</div>
+                  <div><Money>{formatEur(a.gainEur)}</Money></div>
                   <div className="text-xs opacity-80">{perfPctSigned(a.perfPct)}</div>
                 </td>
                 <td className={clsx('py-3 pr-5 text-right tnum leading-tight', signClass(a.apports))}>
-                  <div>{formatEur(a.apports)}</div>
+                  <div><Money>{formatEur(a.apports)}</Money></div>
                   <div className="text-xs opacity-80">
                     {perfPctSigned(a.start > 0 ? (a.apports / a.start) * 100 : null)}
                   </div>

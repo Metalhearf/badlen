@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { TOOLS } from './components/tools/registry';
 import { ThemeProvider } from './theme/ThemeProvider';
+import { PrivacyProvider } from './lib/privacy';
 import { AuthProvider } from './auth/AuthProvider';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AppLayout } from './components/AppLayout';
@@ -38,6 +39,7 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
+        <PrivacyProvider>
         <BrowserRouter>
           <AuthProvider>
             <Routes>
@@ -66,6 +68,7 @@ export function App() {
             </Routes>
           </AuthProvider>
         </BrowserRouter>
+        </PrivacyProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );

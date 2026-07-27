@@ -20,6 +20,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { Button, Card, Select, StatTile, TextField, Skeleton, CardSkeleton } from '../components/ui';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { formatEur } from '../lib/format';
+import { Money } from '../lib/privacy';
 import { formatDate } from '../lib/prefs';
 
 // Real-estate kinds for the edit dialog's type selector.
@@ -135,9 +136,9 @@ export function Immobilier() {
       {hasContent && (
         <>
           <div className="grid grid-cols-3 gap-4 max-md:grid-cols-1">
-            <StatTile card label={t('totals.value')} value={formatEur(data.totals.propertyValue)} />
-            <StatTile card label={t('totals.debt')} value={formatEur(data.totals.debt)} valueClass="text-negative" />
-            <StatTile card label={t('totals.equity')} value={formatEur(data.totals.equity)} valueClass="text-positive" />
+            <StatTile card label={t('totals.value')} money value={formatEur(data.totals.propertyValue)} />
+            <StatTile card label={t('totals.debt')} money value={formatEur(data.totals.debt)} valueClass="text-negative" />
+            <StatTile card label={t('totals.equity')} money value={formatEur(data.totals.equity)} valueClass="text-positive" />
           </div>
 
           {/* Group heading shown only when both kinds coexist. */}
@@ -258,9 +259,9 @@ function PropertyCard({
         </div>
         <div className="flex items-start gap-2">
           <div className="text-right">
-            <div className="font-display text-2xl tabular-nums">{formatEur(p.value)}</div>
+            <div className="font-display text-2xl tabular-nums"><Money>{formatEur(p.value)}</Money></div>
             <div className="text-sm text-positive tabular-nums">
-              {t('prop.equity')} {formatEur(p.equity)}
+              {t('prop.equity')} <Money>{formatEur(p.equity)}</Money>
             </div>
           </div>
           {canEdit && <EditButton onClick={onEdit} label={t('edit.button')} />}
@@ -328,7 +329,7 @@ function PaperCard({ property: p, canEdit, onEdit }: { property: PropertyRow; ca
           {canEdit && <EditButton onClick={onEdit} label={t('edit.button')} />}
         </div>
       </div>
-      <div className="mt-3 font-display text-2xl tabular-nums">{formatEur(p.value)}</div>
+      <div className="mt-3 font-display text-2xl tabular-nums"><Money>{formatEur(p.value)}</Money></div>
     </Card>
   );
 }
@@ -533,7 +534,7 @@ function LoanBlock({ loan }: { loan: LoanAmortization }) {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">{t('loan.monthly')}</p>
-          <div className="font-display text-2xl tabular-nums">{formatEur(loan.monthlyPayment)}</div>
+          <div className="font-display text-2xl tabular-nums"><Money>{formatEur(loan.monthlyPayment)}</Money></div>
           <p className="mt-1 text-xs text-ink-soft">
             {t('loan.splitNote', {
               capital: formatEur(loan.currentPrincipal),
@@ -563,9 +564,9 @@ function LoanBlock({ loan }: { loan: LoanAmortization }) {
 
       {/* Key figures */}
       <div className="grid grid-cols-3 gap-4 max-md:grid-cols-1">
-        <StatTile label={t('loan.paidPrincipal')} value={formatEur(loan.paidPrincipal)} valueClass="text-positive" />
-        <StatTile label={t('loan.paidInterest')} value={formatEur(loan.paidInterest)} valueClass="text-negative" />
-        <StatTile label={t('loan.totalInterest')} value={formatEur(loan.totalInterest)} />
+        <StatTile label={t('loan.paidPrincipal')} money value={formatEur(loan.paidPrincipal)} valueClass="text-positive" />
+        <StatTile label={t('loan.paidInterest')} money value={formatEur(loan.paidInterest)} valueClass="text-negative" />
+        <StatTile label={t('loan.totalInterest')} money value={formatEur(loan.totalInterest)} />
       </div>
 
       {/* Two charts side by side to keep the loan detail compact */}

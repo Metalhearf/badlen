@@ -31,5 +31,7 @@
   "menu.collapse": "Replier le menu",
   "menu.expand": "Déplier le menu",
   "loading": "Chargement…",
-  "menu.admin": "Administration"
+  "menu.admin": "Administration",
+  "menu.hideAmounts": "Masquer les montants",
+  "menu.showAmounts": "Afficher les montants"
 }

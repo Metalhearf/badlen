@@ -170,9 +170,9 @@ function PortfolioTooltip({
   const p = payload[0]!.payload;
   return (
     <TooltipShell title={formatDate(String(label))}>
-      <Row color="var(--ink-faint)" label={t('evolution.portfolio.total')} value={formatEur(p.total)} />
-      <Row color="var(--brand)" label={t('evolution.portfolio.securities')} value={formatEur(p.titres)} />
-      <Row color="var(--c-cash)" label={t('evolution.portfolio.cash')} value={formatEur(p.liquidites)} />
+      <Row color="var(--ink-faint)" label={t('evolution.portfolio.total')} money value={formatEur(p.total)} />
+      <Row color="var(--brand)" label={t('evolution.portfolio.securities')} money value={formatEur(p.titres)} />
+      <Row color="var(--c-cash)" label={t('evolution.portfolio.cash')} money value={formatEur(p.liquidites)} />
     </TooltipShell>
   );
 }

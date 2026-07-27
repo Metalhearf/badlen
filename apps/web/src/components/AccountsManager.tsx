@@ -5,6 +5,7 @@ import type { AssetClass } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
 import { Button, Card, Chip, Select, TextField, Skeleton } from './ui';
 import { formatEur, formatPct, signClass } from '../lib/format';
+import { Money } from '../lib/privacy';
 import { ACCOUNT_TYPE_LABEL, CATEGORY_COLOR } from '../lib/assetClasses';
 import { usePersistentState } from '../lib/usePersistentState';
 import {
@@ -149,14 +150,14 @@ export function AccountsManager() {
         <td className="py-3 text-ink-soft">{inGroup ? typeLabel : accountCategory(a.type).label}</td>
         <td className="py-3 text-ink-faint">{a.institution ?? '—'}</td>
         <td className={`py-3 text-right tnum font-medium ${Number(a.valueEur) < 0 ? 'text-negative' : ''}`}>
-          {formatEur(a.valueEur)}
+          <Money>{formatEur(a.valueEur)}</Money>
         </td>
         <td className={`py-3 text-right tnum ${a.gainPct !== null ? signClass(a.gainPct) : 'text-ink-faint'}`}>
           {a.gainAbs !== null && a.gainPct !== null ? (
             <div className="leading-tight">
               <div>
                 {Number(a.gainAbs) >= 0 ? '+' : ''}
-                {formatEur(a.gainAbs)}
+                <Money>{formatEur(a.gainAbs)}</Money>
               </div>
               <div className="text-xs opacity-80">{formatPct(a.gainPct)}</div>
               {a.openedAt && (
@@ -222,7 +223,7 @@ export function AccountsManager() {
                 {t('manager.viewSplit')}
               </Chip>
             </div>
-            <span className="tnum text-sm font-medium">{formatEur(total)}</span>
+            <span className="tnum text-sm font-medium"><Money>{formatEur(total)}</Money></span>
           </div>
         </div>
         {isLoading ? (
@@ -278,7 +279,7 @@ export function AccountsManager() {
                                 </div>
                               </td>
                               <td />
-                              <td className="py-2.5 text-right tnum font-medium">{formatEur(g.total)}</td>
+                              <td className="py-2.5 text-right tnum font-medium"><Money>{formatEur(g.total)}</Money></td>
                               <td />
                               <td className="pr-5" />
                             </tr>

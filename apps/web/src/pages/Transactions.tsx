@@ -5,6 +5,7 @@ import { api, ApiError } from '../lib/api';
 import { Button, Card } from '../components/ui';
 import { ImportGuide } from '../components/ImportGuide';
 import { formatEur, signClass } from '../lib/format';
+import { Money } from '../lib/privacy';
 
 interface AccountRow {
   id: string;
@@ -354,7 +355,7 @@ export function Transactions() {
                     <td
                       className={`py-2.5 pr-5 text-right tnum ${signClass(Number(r.item.amount))}`}
                     >
-                      {formatEur(r.item.amount)}
+                      <Money>{formatEur(r.item.amount)}</Money>
                     </td>
                   </tr>
                 ))}
@@ -442,7 +443,7 @@ export function Transactions() {
                       </select>
                     </td>
                     <td className={`py-2.5 pr-5 text-right tnum ${signClass(Number(tx.amount))}`}>
-                      {formatEur(tx.amount)}
+                      <Money>{formatEur(tx.amount)}</Money>
                     </td>
                   </tr>
                 ))}

@@ -10,6 +10,7 @@ import {
 import { Card, Select } from './ui';
 import { IconPie, IconGrid } from './icons';
 import { formatEur } from '../lib/format';
+import { Money } from '../lib/privacy';
 import { ASSET_CLASS_COLOR, ASSET_CLASS_LABEL, CATEGORY_COLOR, PALETTE } from '../lib/assetClasses';
 
 interface AllocAccount {
@@ -121,7 +122,7 @@ export function AllocationCard({
               {t('allocation.total')}
             </span>
             <span className="tnum font-display text-lg tracking-tight">
-              {formatEur(segments.reduce((s, x) => s + x.value, 0), { compact: true })}
+              <Money>{formatEur(segments.reduce((s, x) => s + x.value, 0), { compact: true })}</Money>
             </span>
           </div>
         )}
@@ -182,7 +183,7 @@ export function AllocationCard({
               {s.pct.toFixed(1)}&nbsp;%
             </span>
             <span className="w-24 shrink-0 whitespace-nowrap text-right tnum text-ink">
-              {formatEur(s.value)}
+              <Money>{formatEur(s.value)}</Money>
             </span>
           </li>
         ))}
@@ -235,7 +236,7 @@ function SegTooltip({ active, payload }: { active?: boolean; payload?: Array<{ p
     <div className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-xs shadow-[var(--shadow-card)]">
       <p className="font-medium text-ink">{s.label}</p>
       <p className="tnum text-ink-soft">
-        {formatEur(s.value)} · {s.pct.toFixed(1)} %
+        <Money>{formatEur(s.value)}</Money> · {s.pct.toFixed(1)} %
       </p>
     </div>
   );

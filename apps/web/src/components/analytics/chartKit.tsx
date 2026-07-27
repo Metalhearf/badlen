@@ -1,4 +1,5 @@
 import { readDateFormat, formatDate } from '../../lib/prefs';
+import { Money } from '../../lib/privacy';
 
 // Compact ticks (month + year) respecting the date format preference.
 export function useMonthTick() {
@@ -42,12 +43,12 @@ export function TooltipShell({ title, children }: { title: string; children: Rea
   );
 }
 
-export function Row({ color, label, value }: { color: string; label: string; value: string }) {
+export function Row({ color, label, value, money = false }: { color: string; label: string; value: string; money?: boolean }) {
   return (
     <div className="flex items-center gap-2">
       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color }} />
       <span className="flex-1 text-ink-soft">{label}</span>
-      <span className="tnum text-ink">{value}</span>
+      <span className="tnum text-ink">{money ? <Money>{value}</Money> : value}</span>
     </div>
   );
 }

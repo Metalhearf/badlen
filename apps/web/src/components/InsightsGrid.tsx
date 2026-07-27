@@ -8,6 +8,7 @@ import { api } from '../lib/api';
 import { usePersistentState } from '../lib/usePersistentState';
 import { Card } from './ui';
 import { formatEur } from '../lib/format';
+import { Money, MoneyText } from '../lib/privacy';
 import { ASSET_CLASS_COLOR, ASSET_CLASS_LABEL } from '../lib/assetClasses';
 import { deriveProfile, riskBand, STATUS_COLOR, type ProfileData } from '../lib/profile';
 
@@ -191,15 +192,15 @@ export function InsightsGrid({ title }: { title?: string }) {
           {c.items.map((it, i) => (
             <li key={i} className="flex items-center gap-2.5 text-sm">
               <span className="w-5 shrink-0 text-center text-base leading-none">{MEDALS[i] ?? `${i + 1}`}</span>
-              <span className="tnum shrink-0 font-medium text-ink">{it.value}</span>
+              <span className="tnum shrink-0 font-medium text-ink">{it.value.includes('\u20ac') ? <Money>{it.value}</Money> : it.value}</span>
               <span className="truncate text-ink-soft">{it.label}</span>
             </li>
           ))}
         </ul>
       ) : (
         <>
-          <p className={clsx('font-display text-3xl tracking-tight tnum', TONE_VALUE[c.tone])}>{c.value}</p>
-          <p className="text-sm text-ink-soft">{c.detail}</p>
+          <p className={clsx('font-display text-3xl tracking-tight tnum', TONE_VALUE[c.tone])}>{c.value.includes('\u20ac') ? <Money>{c.value}</Money> : c.value}</p>
+          <p className="text-sm text-ink-soft"><MoneyText>{c.detail}</MoneyText></p>
         </>
       ),
   }));

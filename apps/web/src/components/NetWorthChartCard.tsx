@@ -6,6 +6,7 @@ import { Card, Select } from './ui';
 import { IconCaretUp } from './icons';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { formatEur, signClass } from '../lib/format';
+import { Money } from '../lib/privacy';
 import { readDateFormat, formatDate } from '../lib/prefs';
 
 // Shared net-worth card: net/gross Select + variation pill + area chart.
@@ -64,11 +65,11 @@ export function NetWorthChartCard({
         {controls}
       </div>
 
-      <p className="tnum font-display text-5xl tracking-tight">{formatEur(netWorthValue)}</p>
+      <p className="tnum font-display text-5xl tracking-tight"><Money>{formatEur(netWorthValue)}</Money></p>
       <div className="mt-2 flex items-center gap-2.5 text-sm">
         <span className={`tnum font-medium ${signClass(changeAbs)}`}>
           {changeAbs >= 0 ? '+' : ''}
-          {formatEur(changeAbs)}
+          <Money>{formatEur(changeAbs)}</Money>
         </span>
         <span
           className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium tnum ${

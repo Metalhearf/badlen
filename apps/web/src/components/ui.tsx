@@ -1,5 +1,6 @@
 import { clsx } from 'clsx';
 import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
+import { Money } from '../lib/privacy';
 import { IconCaretUp } from './icons';
 
 export function Button({
@@ -194,6 +195,7 @@ export function StatTile({
   info,
   card = false,
   large = false,
+  money = false,
 }: {
   label: string;
   value: string;
@@ -203,6 +205,7 @@ export function StatTile({
   info?: string;
   card?: boolean;
   large?: boolean;
+  money?: boolean; // blur the value in privacy mode (euro amount)
 }) {
   const body = (
     <>
@@ -226,7 +229,7 @@ export function StatTile({
           valueClass,
         )}
       >
-        {value}
+        {money ? <Money>{value}</Money> : value}
       </p>
       {sub && (
         <p className={clsx('text-xs tnum', !card && 'mt-0.5', subClass ?? valueClass)}>{sub}</p>

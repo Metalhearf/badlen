@@ -17,6 +17,7 @@ import { api } from '../lib/api';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { Card, Chip, Select } from '../components/ui';
 import { formatEur, signClass } from '../lib/format';
+import { Money } from '../lib/privacy';
 import { PALETTE } from '../lib/assetClasses';
 import { WINDOW_LABELS_SHORT } from '../lib/windows';
 
@@ -162,17 +163,17 @@ export function Budget() {
             <div className="grid grid-cols-4 gap-4 max-md:grid-cols-2">
               <Figure
                 label={t('budget.stat.income')}
-                value={formatEur(income)}
+                money value={formatEur(income)}
                 className="text-positive"
               />
               <Figure
                 label={t('budget.stat.expenses')}
-                value={formatEur(-expenses)}
+                money value={formatEur(-expenses)}
                 className="text-negative"
               />
               <Figure
                 label={t('budget.stat.available')}
-                value={formatEur(available)}
+                money value={formatEur(available)}
                 className={signClass(available)}
               />
               <Figure
@@ -307,11 +308,13 @@ function TrendsCard({
   );
 }
 
-function Figure({ label, value, className }: { label: string; value: string; className?: string }) {
+function Figure({ label, value, className, money = false }: { label: string; value: string; className?: string; money?: boolean }) {
   return (
     <div>
       <p className="text-xs uppercase tracking-wider text-ink-faint">{label}</p>
-      <p className={`tnum mt-1 font-display text-2xl tracking-tight ${className ?? ''}`}>{value}</p>
+      <p className={`tnum mt-1 font-display text-2xl tracking-tight ${className ?? ''}`}>
+        {money ? <Money>{value}</Money> : value}
+      </p>
     </div>
   );
 }
@@ -377,7 +380,7 @@ function DistributionCard({
               <li key={it.category}>
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-ink">{it.category}</span>
-                  <span className="tnum text-ink-soft">{formatEur(amount)}</span>
+                  <span className="tnum text-ink-soft"><Money>{formatEur(amount)}</Money></span>
                 </div>
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2">
                   <div
@@ -446,7 +449,7 @@ function SankeyNode({ x = 0, y = 0, width = 0, height = 0, payload, containerWid
         fill="var(--ink)"
       >
         <tspan fontWeight={500}>{payload?.name}</tspan>
-        <tspan fill="var(--ink-faint)"> {formatEur(payload?.value ?? 0, { compact: true })}</tspan>
+        <tspan fill="var(--ink-faint)"> <Money>{formatEur(payload?.value ?? 0, { compact: true })}</Money></tspan>
       </text>
     </g>
   );
@@ -499,7 +502,7 @@ function SankeyTooltip({
   return (
     <div className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-xs shadow-[var(--shadow-card)]">
       <span className="text-ink-soft">{label} · </span>
-      <span className="tnum font-medium text-ink">{formatEur(p.value ?? 0)}</span>
+      <span className="tnum font-medium text-ink"><Money>{formatEur(p.value ?? 0)}</Money></span>
     </div>
   );
 }

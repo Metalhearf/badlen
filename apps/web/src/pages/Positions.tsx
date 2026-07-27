@@ -21,6 +21,7 @@ import { api } from '../lib/api';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { Card, StatTile } from '../components/ui';
 import { formatEur, formatPct, signClass } from '../lib/format';
+import { Money } from '../lib/privacy';
 import { readDateFormat, formatDate } from '../lib/prefs';
 import { IconArrowUp, IconArrowDown } from '../components/icons';
 
@@ -188,8 +189,8 @@ export function PositionsView() {
                           <td className="py-3 text-right tnum">
                             {p.costBasisUnit !== null ? formatEur(p.costBasisUnit) : '—'}
                           </td>
-                          <td className="py-3 text-right tnum">{formatEur(p.price)}</td>
-                          <td className="py-3 text-right tnum font-medium">{formatEur(p.value)}</td>
+                          <td className="py-3 text-right tnum"><Money>{formatEur(p.price)}</Money></td>
+                          <td className="py-3 text-right tnum font-medium"><Money>{formatEur(p.value)}</Money></td>
                           <td className="py-3 text-right tnum text-ink-soft">{formatWeight(p.weight)}</td>
                           <td className={clsx('py-3 text-right tnum', p.gainAbs !== null ? signClass(p.gainAbs) : 'text-ink-faint')}>
                             {p.gainAbs !== null ? `${p.gainAbs >= 0 ? '+' : ''}${formatEur(p.gainAbs)}` : '—'}
@@ -257,11 +258,11 @@ function FiscalCard({ positions }: { positions: PositionRow[] }) {
         </span>
       </div>
       <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
-        <StatTile label={t('positions.fiscalToday')} value={formatEur(taxNow)} valueClass="text-negative" />
-        <StatTile label={t('positions.fiscalMatured')} value={formatEur(taxMatured)} />
+        <StatTile label={t('positions.fiscalToday')} money value={formatEur(taxNow)} valueClass="text-negative" />
+        <StatTile label={t('positions.fiscalMatured')} money value={formatEur(taxMatured)} />
         <StatTile
           label={t('positions.fiscalSaving')}
-          value={formatEur(taxNow - taxMatured)}
+          money value={formatEur(taxNow - taxMatured)}
           valueClass="text-positive"
           info={t('positions.fiscalSavingInfo')}
         />
@@ -286,6 +287,7 @@ function SummaryCard({
     <StatTile
       card
       large
+      money
       label={title}
       value={`${tone && value >= 0 ? '+' : ''}${formatEur(value)}`}
       valueClass={tone ? signClass(value) : 'text-ink'}
@@ -443,7 +445,7 @@ function PositionDetailPanel({
             <span className="text-xs uppercase tracking-wider text-ink-faint">
               {t('positions.feesTotal')}
             </span>
-            <span className="tnum text-sm font-medium">{formatEur(feesTotal)}</span>
+            <span className="tnum text-sm font-medium"><Money>{formatEur(feesTotal)}</Money></span>
           </div>
         )}
         <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">
@@ -482,7 +484,7 @@ function PositionDetailPanel({
                       </span>
                     </td>
                     <td className="py-2 text-right tnum">{formatQty(l.quantity)}</td>
-                    <td className="py-2 text-right tnum">{formatEur(l.unitPrice)}</td>
+                    <td className="py-2 text-right tnum"><Money>{formatEur(l.unitPrice)}</Money></td>
                     <td className={clsx('py-2 pr-3 text-right tnum', l.perfSince !== null ? signClass(l.perfSince) : 'text-ink-faint')}>
                       {l.perfSince !== null ? formatPct(l.perfSince) : '—'}
                     </td>
