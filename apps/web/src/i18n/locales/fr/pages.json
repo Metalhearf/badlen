@@ -98,5 +98,12 @@
   "budget.trends.flows": "Revenus et dépenses",
   "budget.trends.income": "Revenus",
   "budget.trends.expenses": "Dépenses",
-  "budget.trends.savingsRate": "Taux d'épargne"
+  "budget.trends.savingsRate": "Taux d'épargne",
+  "categories.window.1m": "1M",
+  "categories.window.3m": "3M",
+  "categories.window.6m": "6M",
+  "categories.window.1y": "1A",
+  "categories.window.2y": "2A",
+  "categories.window.5y": "5A",
+  "categories.window.all": "Tout"
 }

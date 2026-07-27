@@ -64,5 +64,63 @@
     "cancel": "Annuler",
     "saving": "Enregistrement…"
   },
-  "emptyCta": "Ajouter un bien"
+  "emptyCta": "Ajouter un bien",
+  "sheet": {
+    "sections": {
+      "general": "Général",
+      "purchase": "Achat & frais",
+      "surface": "Surface & pièces",
+      "options": "Options",
+      "amenities": "Prestations"
+    },
+    "description": "Description",
+    "propertyType": "Type de bien",
+    "purchasePrice": "Prix d'achat (hors frais)",
+    "dpe": "DPE",
+    "agencyFees": "Frais d'agence",
+    "notaryFees": "Frais de notaire",
+    "worksFees": "Frais de travaux",
+    "furnishingFees": "Frais d'ameublement",
+    "floor": "Étage",
+    "buildingFloors": "Étages du bâtiment",
+    "rooms": "Pièces",
+    "bathrooms": "Salles de bains",
+    "garages": "Garages",
+    "parkingSpots": "Places de parking",
+    "gardenSqm": "Jardin (m²)",
+    "balconySqm": "Balcon / terrasse (m²)",
+    "elevator": "Ascenseur",
+    "isNew": "Neuf",
+    "furnished": "Meublé",
+    "quality": "Qualité",
+    "condition": "État",
+    "none": "—",
+    "type": {
+      "appartement": "Appartement",
+      "maison": "Maison",
+      "parking": "Parking",
+      "immeuble": "Immeuble",
+      "terrain": "Terrain",
+      "local_commercial": "Local commercial",
+      "autre": "Autre"
+    },
+    "qualityLevel": {
+      "entree": "Entrée de gamme",
+      "milieu": "Milieu de gamme",
+      "haut": "Haut de gamme",
+      "exception": "Exception"
+    },
+    "conditionLevel": {
+      "a_renover": "À rénover",
+      "bien_entretenu": "Bien entretenu",
+      "neuf_renove": "Neuf / rénové"
+    },
+    "amenity": {
+      "kitchen": "Cuisine",
+      "bathroom": "Salle de bains",
+      "flooring": "Sols",
+      "windows": "Fenêtres",
+      "general": "État général"
+    }
+  }
 }

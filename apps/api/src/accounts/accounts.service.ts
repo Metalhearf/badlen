@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { BtcService } from '../integrations/btc.service';
@@ -50,7 +51,7 @@ export class AccountsService {
 
   async patch(userId: string, id: string, dto: PatchAccountDto) {
     await this.ownedAccount(userId, id);
-    const { archived, openedAt, realEstateKind, address, ...rest } = dto;
+    const { archived, openedAt, realEstateKind, address, details, ...rest } = dto;
     return this.prisma.account.update({
       where: { id },
       data: {
@@ -60,6 +61,7 @@ export class AccountsService {
         // Empty string clears the text field.
         ...(realEstateKind !== undefined ? { realEstateKind: realEstateKind || null } : {}),
         ...(address !== undefined ? { address: address || null } : {}),
+        ...(details !== undefined ? { details: details as Prisma.InputJsonValue } : {}),
       },
     });
   }

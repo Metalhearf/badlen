@@ -64,5 +64,63 @@
     "cancel": "Cancel",
     "saving": "Saving…"
   },
-  "emptyCta": "Add a property"
+  "emptyCta": "Add a property",
+  "sheet": {
+    "sections": {
+      "general": "General",
+      "purchase": "Purchase & fees",
+      "surface": "Area & rooms",
+      "options": "Options",
+      "amenities": "Amenities"
+    },
+    "description": "Description",
+    "propertyType": "Property type",
+    "purchasePrice": "Purchase price (excl. fees)",
+    "dpe": "EPC",
+    "agencyFees": "Agency fees",
+    "notaryFees": "Notary fees",
+    "worksFees": "Renovation costs",
+    "furnishingFees": "Furnishing costs",
+    "floor": "Floor",
+    "buildingFloors": "Building floors",
+    "rooms": "Rooms",
+    "bathrooms": "Bathrooms",
+    "garages": "Garages",
+    "parkingSpots": "Parking spots",
+    "gardenSqm": "Garden (m²)",
+    "balconySqm": "Balcony / terrace (m²)",
+    "elevator": "Elevator",
+    "isNew": "New build",
+    "furnished": "Furnished",
+    "quality": "Quality",
+    "condition": "Condition",
+    "none": "—",
+    "type": {
+      "appartement": "Flat",
+      "maison": "House",
+      "parking": "Parking",
+      "immeuble": "Building",
+      "terrain": "Land",
+      "local_commercial": "Commercial unit",
+      "autre": "Other"
+    },
+    "qualityLevel": {
+      "entree": "Entry level",
+      "milieu": "Mid range",
+      "haut": "High end",
+      "exception": "Exceptional"
+    },
+    "conditionLevel": {
+      "a_renover": "To renovate",
+      "bien_entretenu": "Well kept",
+      "neuf_renove": "New / renovated"
+    },
+    "amenity": {
+      "kitchen": "Kitchen",
+      "bathroom": "Bathroom",
+      "flooring": "Flooring",
+      "windows": "Windows",
+      "general": "Overall condition"
+    }
+  }
 }

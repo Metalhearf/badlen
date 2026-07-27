@@ -106,6 +106,9 @@ model Account {
   areaSqm               Int? // living area in m2
   address               String?
   builtYear             Int?
+  // Rich real-estate sheet (property type, DPE, fees, rooms, amenities, quality/
+  // condition...). JSON so the shape can grow without a migration per field.
+  details               Json?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

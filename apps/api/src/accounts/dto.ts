@@ -3,6 +3,7 @@ import {
   IsIn,
   IsISO8601,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   MaxLength,
@@ -100,6 +101,11 @@ export class PatchAccountDto {
   @IsNumber()
   @Min(1)
   loanTermMonths?: number;
+
+  // Rich real-estate sheet (free-form JSON; validated/typed on the client).
+  @IsOptional()
+  @IsObject()
+  details?: Record<string, unknown>;
 }
 
 export class AddBalanceDto {

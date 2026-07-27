@@ -36,7 +36,9 @@
     "pro.sans_emploi": "Sans emploi",
     "pro.retraite": "Retraité",
     "pro.autre": "Autre",
-    "birthDatePlaceholder": "JJ/MM/AAAA"
+    "birthDatePlaceholder": "JJ/MM/AAAA",
+    "firstName": "Prénom",
+    "lastName": "Nom"
   },
   "matelas": {
     "title": "Matelas de sécurité",

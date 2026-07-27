@@ -35,6 +35,7 @@ export interface PropertyRow {
   areaSqm: number | null;
   address: string | null;
   builtYear: number | null;
+  details: Record<string, unknown> | null; // rich real-estate sheet
   value: number;
   loan: LoanAmortization | null; // financing loan, if linked
   equity: number; // value - outstanding loan balance

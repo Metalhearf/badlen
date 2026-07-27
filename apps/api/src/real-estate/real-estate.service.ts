@@ -63,6 +63,7 @@ export class RealEstateService {
           areaSqm: p.areaSqm,
           address: p.address,
           builtYear: p.builtYear,
+          details: (p.details as Record<string, unknown> | null) ?? null,
           value,
           loan: loan ?? null,
           equity: round2(value - outstanding),

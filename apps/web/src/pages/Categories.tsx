@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 import { api, ApiError } from '../lib/api';
-import { Button, Card, Select, TextField, type SelectOption } from '../components/ui';
+import { Button, Card, Chip, Select, TextField, type SelectOption } from '../components/ui';
 import { formatEur } from '../lib/format';
+import { Money } from '../lib/privacy';
 import { IconTrash, IconPlus } from '../components/icons';
 
 interface SummaryRow {
@@ -61,13 +62,34 @@ function groupCategories(categories: Category[]) {
   return parents.map((p) => ({ parent: p, children: childrenOf.get(p.id) ?? [] }));
 }
 
+// Expense window for the categories breakdown (classic 1/3/6 months, 1/2/5 years).
+const CAT_WINDOWS: { key: string; months: number | null }[] = [
+  { key: '1m', months: 1 },
+  { key: '3m', months: 3 },
+  { key: '6m', months: 6 },
+  { key: '1y', months: 12 },
+  { key: '2y', months: 24 },
+  { key: '5y', months: 60 },
+  { key: 'all', months: null },
+];
+
 export function Categories() {
   const { t } = useTranslation('pages');
   const qc = useQueryClient();
+  const [win, setWin] = useState('1y');
+
+  const fromISO = useMemo(() => {
+    const months = CAT_WINDOWS.find((w) => w.key === win)?.months ?? null;
+    if (months === null) return null;
+    const now = new Date();
+    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - months, now.getUTCDate()))
+      .toISOString()
+      .slice(0, 10);
+  }, [win]);
 
   const { data: summary, isLoading: summaryLoading } = useQuery({
-    queryKey: ['categories', 'summary'],
-    queryFn: () => api.get<SummaryRow[]>('/categories/summary'),
+    queryKey: ['categories', 'summary', win],
+    queryFn: () => api.get<SummaryRow[]>(`/categories/summary${fromISO ? `?from=${fromISO}` : ''}`),
   });
   const { data: categories, isLoading: catLoading } = useQuery({
     queryKey: ['categories'],
@@ -154,9 +176,18 @@ export function Categories() {
         </Card>
       ) : (
         <Card className="animate-rise">
-          <div className="mb-4 flex items-baseline justify-between">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
             <h3 className="font-display text-lg tracking-tight">{t('categories.expenses')}</h3>
-            <span className="tnum text-sm font-medium">{formatEur(total)}</span>
+            <span className="tnum text-sm font-medium">
+              <Money>{formatEur(total)}</Money>
+            </span>
+          </div>
+          <div className="mb-4 flex flex-wrap gap-1 rounded-full border border-line bg-surface p-1 self-start">
+            {CAT_WINDOWS.map((w) => (
+              <Chip key={w.key} active={w.key === win} onClick={() => setWin(w.key)}>
+                {t(`categories.window.${w.key}`)}
+              </Chip>
+            ))}
           </div>
           <div className="flex items-center gap-8 max-md:flex-col max-md:items-start">
             <div className="h-52 w-52 shrink-0">

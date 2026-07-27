@@ -36,7 +36,9 @@
     "pro.sans_emploi": "Unemployed",
     "pro.retraite": "Retired",
     "pro.autre": "Other",
-    "birthDatePlaceholder": "DD/MM/YYYY"
+    "birthDatePlaceholder": "DD/MM/YYYY",
+    "firstName": "First name",
+    "lastName": "Last name"
   },
   "matelas": {
     "title": "Emergency fund",

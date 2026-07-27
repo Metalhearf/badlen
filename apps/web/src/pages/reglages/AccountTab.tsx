@@ -12,13 +12,11 @@ export function ProfileCard() {
   const { user, refresh } = useAuth();
   const [username, setUsername] = useState(user?.username ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
-  const [firstName, setFirstName] = useState(user?.firstName ?? '');
-  const [lastName, setLastName] = useState(user?.lastName ?? '');
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   const mut = useMutation({
-    mutationFn: () => api.patch('/auth/me', { username, email, firstName, lastName }),
+    mutationFn: () => api.patch('/auth/me', { username, email }),
     onSuccess: async () => {
       setErr(null);
       await refresh();
@@ -30,18 +28,12 @@ export function ProfileCard() {
     },
   });
 
-  const dirty =
-    username !== user?.username ||
-    email !== user?.email ||
-    firstName !== (user?.firstName ?? '') ||
-    lastName !== (user?.lastName ?? '');
+  const dirty = username !== user?.username || email !== user?.email;
 
   return (
     <Card className="animate-rise">
       <h3 className="mb-4 font-display text-lg tracking-tight">{t('profile.title')}</h3>
       <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-        <TextField id="p-first" label={t('profile.firstName')} value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" />
-        <TextField id="p-last" label={t('profile.lastName')} value={lastName} onChange={(e) => setLastName(e.target.value)} autoComplete="family-name" />
         <TextField id="p-username" label={t('profile.username')} value={username} onChange={(e) => setUsername(e.target.value)} spellCheck={false} />
         <TextField id="p-email" label={t('profile.email')} type="email" value={email} onChange={(e) => setEmail(e.target.value)} spellCheck={false} />
       </div>

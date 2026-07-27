@@ -68,13 +68,20 @@ export class ProfileService {
       select: { investorProfile: true },
     });
 
+    // Home ownership is not asked in the questionnaire anymore: it is derived from
+    // owning a "residence principale" in the real-estate section.
+    const ownsHome = re.properties.some((p) => p.kind === 'residence_principale');
+    const stored = (user?.investorProfile as Situation | null) ?? null;
+    const situation: Situation | null =
+      stored || ownsHome ? { ...(stored ?? {}), owner: ownsHome } : null;
+
     return {
       risk: { score: round2(score), byClass },
       cash: round2(cash.toNumber()),
       monthlyExpenses: round2(monthly.toNumber()),
       monthsCovered,
       loanMonthly: round2(loanMonthly),
-      situation: (user?.investorProfile as Situation | null) ?? null,
+      situation,
     };
   }
 

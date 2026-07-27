@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +22,23 @@ import { TOOLTIP_STYLE } from '../lib/chart';
 import { formatEur } from '../lib/format';
 import { Money } from '../lib/privacy';
 import { formatDate } from '../lib/prefs';
+import {
+  AMENITY_KEYS,
+  CONDITION_LEVELS,
+  DPE_COLOR,
+  DPE_GRADES,
+  PROPERTY_TYPES,
+  QUALITY_LEVELS,
+} from '../lib/realEstate';
+import type {
+  Amenity,
+  AmenityKey,
+  Condition,
+  Dpe,
+  PropertyType,
+  Quality,
+  RealEstateDetails,
+} from '../lib/realEstate';
 
 // Real-estate kinds for the edit dialog's type selector.
 const REAL_ESTATE_KINDS = ['residence_principale', 'residence_secondaire', 'locatif', 'lmnp', 'scpi', 'autre'];
@@ -65,6 +82,7 @@ interface PropertyRow {
   loan: LoanAmortization | null;
   equity: number;
   ltv: number | null;
+  details: Record<string, unknown> | null;
 }
 interface RealEstateResponse {
   properties: PropertyRow[];
@@ -281,15 +299,54 @@ function PropertyCard({
         )}
       </div>
 
-      {open &&
-        (p.loan ? (
-          <div className="mt-5 border-t border-line pt-5">
-            <LoanBlock loan={p.loan} />
-          </div>
-        ) : (
-          <p className="mt-3 text-xs text-ink-faint">{t('prop.noLoan')}</p>
-        ))}
+      {open && (
+        <>
+          <DetailsSummary details={p.details} />
+          {p.loan ? (
+            <div className="mt-5 border-t border-line pt-5">
+              <LoanBlock loan={p.loan} />
+            </div>
+          ) : (
+            <p className="mt-3 text-xs text-ink-faint">{t('prop.noLoan')}</p>
+          )}
+        </>
+      )}
     </Card>
+  );
+}
+
+// Compact read-only recap of the extended sheet, shown when a property is expanded.
+function DetailsSummary({ details }: { details: Record<string, unknown> | null }) {
+  const { t } = useTranslation('realEstate');
+  const d = (details ?? {}) as RealEstateDetails;
+  const chips: ReactNode[] = [];
+  const chip = (key: string, node: ReactNode) =>
+    chips.push(
+      <span key={key} className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-ink-soft">
+        {node}
+      </span>,
+    );
+  if (d.propertyType) chip('type', t(`sheet.type.${d.propertyType}`));
+  if (d.dpe) {
+    chips.push(
+      <span
+        key="dpe"
+        className="rounded-full px-2 py-0.5 text-[11px] font-semibold text-paper"
+        style={{ background: DPE_COLOR[d.dpe] }}
+      >
+        {t('sheet.dpe')} {d.dpe}
+      </span>,
+    );
+  }
+  if (d.rooms != null) chip('rooms', `${d.rooms} ${t('sheet.rooms')}`);
+  if (d.bathrooms != null) chip('baths', `${d.bathrooms} ${t('sheet.bathrooms')}`);
+  if (d.floor != null) chip('floor', `${t('sheet.floor')} ${d.floor}`);
+  if (chips.length === 0 && !d.description) return null;
+  return (
+    <div className="mt-4 flex flex-col gap-2">
+      {d.description && <p className="text-sm text-ink-soft">{d.description}</p>}
+      {chips.length > 0 && <div className="flex flex-wrap gap-1.5">{chips}</div>}
+    </div>
   );
 }
 
@@ -334,6 +391,26 @@ function PaperCard({ property: p, canEdit, onEdit }: { property: PropertyRow; ca
   );
 }
 
+// Themed dropdown wrapped in an uppercase field label, matching TextField.
+function SelectField({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: { value: string; label: string }[];
+}) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">{label}</span>
+      <Select fullWidth value={value} onChange={onChange} options={options} />
+    </label>
+  );
+}
+
 // Edit dialog: property fields + value, and the linked loan's terms when present.
 // After saving loan terms, the loan's outstanding balance is re-synced from the
 // recomputed amortization so net worth stays consistent.
@@ -362,7 +439,75 @@ function PropertyEditDialog({
   const [loanStart, setLoanStart] = useState(p.loan ? p.loan.startDate : '');
   const [error, setError] = useState<string | null>(null);
 
+  // Extended real-estate sheet, stored in Account.details (JSON).
+  const d0 = (p.details as RealEstateDetails | null) ?? {};
+  const [description, setDescription] = useState(d0.description ?? '');
+  const [propertyType, setPropertyType] = useState<string>(d0.propertyType ?? '');
+  const [dpe, setDpe] = useState<string>(d0.dpe ?? '');
+  const [elevator, setElevator] = useState(!!d0.elevator);
+  const [isNew, setIsNew] = useState(!!d0.isNew);
+  const [furnished, setFurnished] = useState(!!d0.furnished);
+  // Numeric fields are kept as strings while editing, parsed on save.
+  const NUM_KEYS = [
+    'purchasePrice',
+    'agencyFees',
+    'notaryFees',
+    'worksFees',
+    'furnishingFees',
+    'floor',
+    'buildingFloors',
+    'rooms',
+    'bathrooms',
+    'garages',
+    'parkingSpots',
+    'gardenSqm',
+    'balconySqm',
+  ] as const;
+  const [nums, setNums] = useState<Record<string, string>>(() => {
+    const o: Record<string, string> = {};
+    for (const k of NUM_KEYS) {
+      const v = (d0 as Record<string, unknown>)[k];
+      o[k] = typeof v === 'number' ? String(v) : '';
+    }
+    return o;
+  });
+  const setNum = (k: string, v: string) => setNums((s) => ({ ...s, [k]: v }));
+  const [amenities, setAmenities] = useState<Record<string, { quality: string; condition: string }>>(() => {
+    const o: Record<string, { quality: string; condition: string }> = {};
+    for (const k of AMENITY_KEYS) {
+      o[k] = { quality: d0.amenities?.[k]?.quality ?? '', condition: d0.amenities?.[k]?.condition ?? '' };
+    }
+    return o;
+  });
+  const setAmenity = (k: string, field: 'quality' | 'condition', v: string) =>
+    setAmenities((s) => ({ ...s, [k]: { ...s[k]!, [field]: v } }));
+
   const num = (s: string): number | undefined => (s.trim() === '' ? undefined : Number(s.replace(',', '.')));
+
+  // Build the details payload, omitting empty or undefined fields.
+  const buildDetails = (): RealEstateDetails => {
+    const out: RealEstateDetails = {};
+    if (description.trim()) out.description = description.trim();
+    if (propertyType) out.propertyType = propertyType as PropertyType;
+    if (dpe) out.dpe = dpe as Dpe;
+    for (const k of NUM_KEYS) {
+      const n = num(nums[k] ?? '');
+      if (n !== undefined) (out as Record<string, unknown>)[k] = n;
+    }
+    if (elevator) out.elevator = true;
+    if (isNew) out.isNew = true;
+    if (furnished) out.furnished = true;
+    const am: Partial<Record<AmenityKey, Amenity>> = {};
+    for (const k of AMENITY_KEYS) {
+      const a = amenities[k];
+      const entry: Amenity = {};
+      if (a?.quality) entry.quality = a.quality as Quality;
+      if (a?.condition) entry.condition = a.condition as Condition;
+      if (entry.quality || entry.condition) am[k] = entry;
+    }
+    if (Object.keys(am).length > 0) out.amenities = am;
+    return out;
+  };
 
   const mut = useMutation({
     mutationFn: async () => {
@@ -377,6 +522,7 @@ function PropertyEditDialog({
               address,
               areaSqm: num(area),
               builtYear: num(builtYear),
+              details: buildDetails(),
             }),
       });
       if (num(value) !== undefined) {
@@ -447,17 +593,113 @@ function PropertyEditDialog({
           <DateField id="pe-opened" label={t('edit.openedAt')} value={openedAt} onChange={setOpenedAt} />
           {!isScpi && (
             <>
-              <div className="grid grid-cols-2 gap-3">
-                <TextField id="pe-area" type="number" label={t('form.area')} value={area} onChange={(e) => setArea(e.target.value)} />
-                <TextField
-                  id="pe-built"
-                  type="number"
-                  label={t('form.builtYear')}
-                  value={builtYear}
-                  onChange={(e) => setBuiltYear(e.target.value)}
-                />
+              {/* General */}
+              <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
+                <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">{t('sheet.sections.general')}</p>
+                <TextField id="pe-desc" label={t('sheet.description')} value={description} onChange={(e) => setDescription(e.target.value)} />
+                <div className="grid grid-cols-2 gap-3">
+                  <SelectField
+                    label={t('sheet.propertyType')}
+                    value={propertyType}
+                    onChange={setPropertyType}
+                    options={[
+                      { value: '', label: t('sheet.none') },
+                      ...PROPERTY_TYPES.map((v) => ({ value: v, label: t(`sheet.type.${v}`) })),
+                    ]}
+                  />
+                  <SelectField
+                    label={t('sheet.dpe')}
+                    value={dpe}
+                    onChange={setDpe}
+                    options={[
+                      { value: '', label: t('sheet.none') },
+                      ...DPE_GRADES.map((v) => ({ value: v, label: v })),
+                    ]}
+                  />
+                </div>
+                <TextField id="pe-addr" label={t('form.address')} value={address} onChange={(e) => setAddress(e.target.value)} />
               </div>
-              <TextField id="pe-addr" label={t('form.address')} value={address} onChange={(e) => setAddress(e.target.value)} />
+
+              {/* Purchase & fees */}
+              <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
+                <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">{t('sheet.sections.purchase')}</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <TextField id="pe-purchase" type="number" label={t('sheet.purchasePrice')} value={nums.purchasePrice ?? ''} onChange={(e) => setNum('purchasePrice', e.target.value)} />
+                  <TextField id="pe-agency" type="number" label={t('sheet.agencyFees')} value={nums.agencyFees ?? ''} onChange={(e) => setNum('agencyFees', e.target.value)} />
+                  <TextField id="pe-notary" type="number" label={t('sheet.notaryFees')} value={nums.notaryFees ?? ''} onChange={(e) => setNum('notaryFees', e.target.value)} />
+                  <TextField id="pe-works" type="number" label={t('sheet.worksFees')} value={nums.worksFees ?? ''} onChange={(e) => setNum('worksFees', e.target.value)} />
+                  <TextField id="pe-furnish" type="number" label={t('sheet.furnishingFees')} value={nums.furnishingFees ?? ''} onChange={(e) => setNum('furnishingFees', e.target.value)} />
+                </div>
+              </div>
+
+              {/* Surface & rooms */}
+              <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
+                <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">{t('sheet.sections.surface')}</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <TextField id="pe-area" type="number" label={t('form.area')} value={area} onChange={(e) => setArea(e.target.value)} />
+                  <TextField id="pe-built" type="number" label={t('form.builtYear')} value={builtYear} onChange={(e) => setBuiltYear(e.target.value)} />
+                  <TextField id="pe-floor" type="number" label={t('sheet.floor')} value={nums.floor ?? ''} onChange={(e) => setNum('floor', e.target.value)} />
+                  <TextField id="pe-bfloors" type="number" label={t('sheet.buildingFloors')} value={nums.buildingFloors ?? ''} onChange={(e) => setNum('buildingFloors', e.target.value)} />
+                  <TextField id="pe-rooms" type="number" label={t('sheet.rooms')} value={nums.rooms ?? ''} onChange={(e) => setNum('rooms', e.target.value)} />
+                  <TextField id="pe-baths" type="number" label={t('sheet.bathrooms')} value={nums.bathrooms ?? ''} onChange={(e) => setNum('bathrooms', e.target.value)} />
+                  <TextField id="pe-garages" type="number" label={t('sheet.garages')} value={nums.garages ?? ''} onChange={(e) => setNum('garages', e.target.value)} />
+                  <TextField id="pe-parking" type="number" label={t('sheet.parkingSpots')} value={nums.parkingSpots ?? ''} onChange={(e) => setNum('parkingSpots', e.target.value)} />
+                  <TextField id="pe-garden" type="number" label={t('sheet.gardenSqm')} value={nums.gardenSqm ?? ''} onChange={(e) => setNum('gardenSqm', e.target.value)} />
+                  <TextField id="pe-balcony" type="number" label={t('sheet.balconySqm')} value={nums.balconySqm ?? ''} onChange={(e) => setNum('balconySqm', e.target.value)} />
+                </div>
+              </div>
+
+              {/* Options */}
+              <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
+                <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">{t('sheet.sections.options')}</p>
+                <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" checked={elevator} onChange={(e) => setElevator(e.target.checked)} className="h-4 w-4 accent-[var(--brand)]" />
+                    <span>{t('sheet.elevator')}</span>
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" checked={isNew} onChange={(e) => setIsNew(e.target.checked)} className="h-4 w-4 accent-[var(--brand)]" />
+                    <span>{t('sheet.isNew')}</span>
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" checked={furnished} onChange={(e) => setFurnished(e.target.checked)} className="h-4 w-4 accent-[var(--brand)]" />
+                    <span>{t('sheet.furnished')}</span>
+                  </label>
+                </div>
+              </div>
+
+              {/* Amenities matrix */}
+              <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
+                <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">{t('sheet.sections.amenities')}</p>
+                <div className="grid grid-cols-[1fr_1fr_1fr] items-center gap-x-2 gap-y-2">
+                  <span />
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-ink-faint">{t('sheet.quality')}</span>
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-ink-faint">{t('sheet.condition')}</span>
+                  {AMENITY_KEYS.map((k) => (
+                    <Fragment key={k}>
+                      <span className="text-sm text-ink-soft">{t(`sheet.amenity.${k}`)}</span>
+                      <Select
+                        fullWidth
+                        value={amenities[k]!.quality}
+                        onChange={(v) => setAmenity(k, 'quality', v)}
+                        options={[
+                          { value: '', label: t('sheet.none') },
+                          ...QUALITY_LEVELS.map((v) => ({ value: v, label: t(`sheet.qualityLevel.${v}`) })),
+                        ]}
+                      />
+                      <Select
+                        fullWidth
+                        value={amenities[k]!.condition}
+                        onChange={(v) => setAmenity(k, 'condition', v)}
+                        options={[
+                          { value: '', label: t('sheet.none') },
+                          ...CONDITION_LEVELS.map((v) => ({ value: v, label: t(`sheet.conditionLevel.${v}`) })),
+                        ]}
+                      />
+                    </Fragment>
+                  ))}
+                </div>
+              </div>
             </>
           )}
 

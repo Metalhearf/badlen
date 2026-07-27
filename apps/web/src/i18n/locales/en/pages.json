@@ -98,5 +98,12 @@
   "budget.trends.flows": "Income and expenses",
   "budget.trends.income": "Income",
   "budget.trends.expenses": "Expenses",
-  "budget.trends.savingsRate": "Savings rate"
+  "budget.trends.savingsRate": "Savings rate",
+  "categories.window.1m": "1M",
+  "categories.window.3m": "3M",
+  "categories.window.6m": "6M",
+  "categories.window.1y": "1Y",
+  "categories.window.2y": "2Y",
+  "categories.window.5y": "5Y",
+  "categories.window.all": "All"
 }

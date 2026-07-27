@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../lib/api';
+import { useAuth } from '../../auth/AuthProvider';
 import { Card, TextField, DateField, Select, CardSkeleton } from '../../components/ui';
 import { PRO_OPTIONS, ageFrom, type ProfileData, type Situation } from '../../lib/profile';
 
@@ -9,7 +10,6 @@ import { PRO_OPTIONS, ageFrom, type ProfileData, type Situation } from '../../li
 interface Form {
   birthDate: string;
   pro: string;
-  owner: boolean;
   dependents: string;
   salary: string;
   fixedExpenses: string;
@@ -18,7 +18,6 @@ interface Form {
 const EMPTY_FORM: Form = {
   birthDate: '',
   pro: 'cdi',
-  owner: false,
   dependents: '0',
   salary: '',
   fixedExpenses: '',
@@ -36,7 +35,6 @@ function toForm(s: Situation | null): Form {
   return {
     birthDate: s.birthDate ?? '',
     pro: s.pro ?? 'cdi',
-    owner: Boolean(s.owner),
     dependents: str(s.dependents),
     salary: str(s.salary),
     fixedExpenses: str(s.fixedExpenses),
@@ -47,7 +45,6 @@ function toSituation(f: Form): Situation {
   return {
     birthDate: f.birthDate || undefined,
     pro: f.pro,
-    owner: f.owner,
     dependents: num(f.dependents),
     salary: num(f.salary),
     fixedExpenses: num(f.fixedExpenses),
@@ -60,12 +57,19 @@ function toSituation(f: Form): Situation {
 export function ProfilTab() {
   const { t } = useTranslation('profile');
   const qc = useQueryClient();
+  const { user, refresh } = useAuth();
   const { data } = useQuery({ queryKey: ['profile'], queryFn: () => api.get<ProfileData>('/profile') });
   const [form, setForm] = useState<Form>(EMPTY_FORM);
+  const [firstName, setFirstName] = useState(user?.firstName ?? '');
+  const [lastName, setLastName] = useState(user?.lastName ?? '');
 
   useEffect(() => {
     if (data) setForm(toForm(data.situation));
   }, [data]);
+  useEffect(() => {
+    setFirstName(user?.firstName ?? '');
+    setLastName(user?.lastName ?? '');
+  }, [user?.firstName, user?.lastName]);
 
   const save = useMutation({
     mutationFn: (f: Form) => api.put<ProfileData>('/profile', toSituation(f)),
@@ -73,6 +77,17 @@ export function ProfilTab() {
   });
   const commit = (next: Form) => save.mutate(next);
   const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }));
+
+  // Names live on the user (not the questionnaire); saved via /auth/me on blur.
+  const saveName = useMutation({
+    mutationFn: (patch: { firstName: string; lastName: string }) => api.patch('/auth/me', patch),
+    onSuccess: () => void refresh(),
+  });
+  const commitName = () => {
+    if (firstName !== (user?.firstName ?? '') || lastName !== (user?.lastName ?? '')) {
+      saveName.mutate({ firstName, lastName });
+    }
+  };
 
   if (!data) return <CardSkeleton lines={5} />;
 
@@ -83,6 +98,22 @@ export function ProfilTab() {
       <h3 className="font-display text-lg tracking-tight">{t('situation.title')}</h3>
       <p className="mt-1 text-xs text-ink-faint">{t('situation.serverHint')}</p>
       <div className="mt-4 grid grid-cols-2 gap-4 max-md:grid-cols-1">
+        <TextField
+          id="p-first"
+          label={t('situation.firstName')}
+          value={firstName}
+          onChange={(e) => setFirstName(e.target.value)}
+          onBlur={commitName}
+          autoComplete="given-name"
+        />
+        <TextField
+          id="p-last"
+          label={t('situation.lastName')}
+          value={lastName}
+          onChange={(e) => setLastName(e.target.value)}
+          onBlur={commitName}
+          autoComplete="family-name"
+        />
         <DateField
           id="p-birth"
           label={t('situation.birthDate') + (age !== null ? ` · ${t('situation.age', { age })}` : '')}
@@ -137,19 +168,6 @@ export function ProfilTab() {
           onBlur={() => commit(form)}
         />
       </div>
-      <label className="mt-4 flex items-center gap-2 text-sm text-ink-soft">
-        <input
-          type="checkbox"
-          checked={form.owner}
-          onChange={(e) => {
-            const next = { ...form, owner: e.target.checked };
-            setForm(next);
-            commit(next);
-          }}
-          className="h-4 w-4 accent-[var(--brand)]"
-        />
-        {t('situation.owner')}
-      </label>
     </Card>
   );
 }
