@@ -234,7 +234,7 @@ export function PositionsView() {
             onClick={() => setExpanded(null)}
           >
             <div
-              className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
+              className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="mb-5 flex items-start justify-between gap-3">
@@ -484,7 +484,9 @@ function PositionDetailPanel({
             <span className="text-xs uppercase tracking-wider text-ink-faint">
               {t('positions.feesTotal')}
             </span>
-            <span className="tnum text-sm font-medium"><Money>{formatEur(feesTotal)}</Money></span>
+            <span className="tnum text-sm font-semibold text-negative">
+              −<Money>{formatEur(feesTotal)}</Money>
+            </span>
           </div>
         )}
         <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">
@@ -495,43 +497,52 @@ function PositionDetailPanel({
             {t('positions.lotsEmpty')}
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-[var(--radius-sm)] border border-line">
-            <table className="w-full min-w-[26rem] text-sm">
-              <thead>
-                <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
-                  <th className="py-2 pl-3 text-left font-medium">{t('positions.lotDate')}</th>
-                  <th className="py-2 text-left font-medium">{t('positions.lotType')}</th>
-                  <th className="py-2 text-right font-medium">{t('positions.lotQuantity')}</th>
-                  <th className="py-2 text-right font-medium">{t('positions.lotUnitPrice')}</th>
-                  <th className="py-2 pr-3 text-right font-medium">{t('positions.lotPerfSince')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.lots.map((l, i) => (
-                  <tr key={i} className="border-b border-line last:border-0">
-                    <td className="py-2 pl-3 tnum">{formatDate(l.date)}</td>
-                    <td className="py-2">
-                      <span
-                        className={clsx(
-                          'rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wide',
-                          l.type === 'sell'
-                            ? 'bg-negative/10 text-negative'
-                            : 'bg-brand-soft text-brand',
-                        )}
-                      >
-                        {l.type === 'sell' ? t('positions.lotSell') : t('positions.lotBuy')}
-                      </span>
-                    </td>
-                    <td className="py-2 text-right tnum">{formatQty(l.quantity)}</td>
-                    <td className="py-2 text-right tnum"><Money>{formatEur(l.unitPrice)}</Money></td>
-                    <td className={clsx('py-2 pr-3 text-right tnum', l.perfSince !== null ? signClass(l.perfSince) : 'text-ink-faint')}>
-                      {l.perfSince !== null ? formatPct(l.perfSince) : '—'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          (() => {
+            // Long DCA lines have dozens of lots; show only the most recent ones.
+            const MAX_LOTS = 6;
+            const recent = [...data.lots].reverse().slice(0, MAX_LOTS);
+            const older = data.lots.length - recent.length;
+            return (
+              <div className="overflow-hidden rounded-[var(--radius-sm)] border border-line">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
+                      <th className="py-2 pl-3 text-left font-medium">{t('positions.lotDate')}</th>
+                      <th className="py-2 text-left font-medium">{t('positions.lotType')}</th>
+                      <th className="py-2 text-right font-medium">{t('positions.lotQuantity')}</th>
+                      <th className="py-2 pr-3 text-right font-medium">{t('positions.lotUnitPrice')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {recent.map((l, i) => (
+                      <tr key={i} className="border-b border-line last:border-0">
+                        <td className="py-2 pl-3 tnum">{formatDate(l.date)}</td>
+                        <td className="py-2">
+                          <span
+                            className={clsx(
+                              'rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wide',
+                              l.type === 'sell'
+                                ? 'bg-negative/10 text-negative'
+                                : 'bg-brand-soft text-brand',
+                            )}
+                          >
+                            {l.type === 'sell' ? t('positions.lotSell') : t('positions.lotBuy')}
+                          </span>
+                        </td>
+                        <td className="py-2 text-right tnum">{formatQty(l.quantity)}</td>
+                        <td className="py-2 pr-3 text-right tnum"><Money>{formatEur(l.unitPrice)}</Money></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {older > 0 && (
+                  <p className="border-t border-line px-3 py-2 text-xs text-ink-faint">
+                    {t('positions.lotsMore', { n: older })}
+                  </p>
+                )}
+              </div>
+            );
+          })()
         )}
       </div>
       )}
@@ -571,52 +582,51 @@ function CompositionSection({ id }: { id: string }) {
 
   return (
     <div className="border-t border-line pt-5">
-      <p className="mb-3 text-xs font-medium uppercase tracking-wider text-ink-faint">{t('positions.composition')}</p>
-      <div className="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
-        {/* Sector donut */}
-        {pie.length > 0 && (
-          <div className="flex items-center gap-4">
-            <div className="h-40 w-40 shrink-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={pie} dataKey="pct" nameKey="name" innerRadius={38} outerRadius={64} paddingAngle={1.5} stroke="var(--surface)" strokeWidth={2}>
-                    {pie.map((s) => (
-                      <Cell key={s.name} fill={s.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: number, n: string) => [`${oneDecimal(v)} %`, n]} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <ul className="flex flex-1 flex-col gap-1 text-sm">
-              {pie.map((s) => (
-                <li key={s.name} className="flex items-center justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
-                    <span className="truncate text-ink-soft">{s.name}</span>
-                  </span>
-                  <span className="tnum shrink-0 text-ink">{oneDecimal(s.pct)} %</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+      <p className="mb-4 text-xs font-medium uppercase tracking-wider text-ink-faint">{t('positions.composition')}</p>
 
-        {/* Top holdings */}
-        {data.holdings.length > 0 && (
-          <div>
-            <p className="mb-2 text-xs text-ink-faint">{t('positions.topHoldings')}</p>
-            <ul className="flex flex-col gap-1.5 text-sm">
-              {data.holdings.slice(0, 10).map((h) => (
-                <li key={h.name} className="flex items-center justify-between gap-2">
-                  <span className="truncate text-ink-soft">{h.name}</span>
-                  <span className="tnum shrink-0 text-ink">{oneDecimal(h.pct)} %</span>
-                </li>
-              ))}
-            </ul>
+      {/* Sectors: donut + legend, full width. */}
+      {pie.length > 0 && (
+        <div className="flex items-center gap-6 max-sm:flex-col max-sm:items-start">
+          <div className="h-40 w-40 shrink-0">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={pie} dataKey="pct" nameKey="name" innerRadius={38} outerRadius={64} paddingAngle={1.5} stroke="var(--surface)" strokeWidth={2}>
+                  {pie.map((s) => (
+                    <Cell key={s.name} fill={s.color} />
+                  ))}
+                </Pie>
+                <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: number, n: string) => [`${oneDecimal(v)} %`, n]} />
+              </PieChart>
+            </ResponsiveContainer>
           </div>
-        )}
-      </div>
+          <ul className="grid flex-1 grid-cols-2 gap-x-6 gap-y-1.5 text-sm max-sm:grid-cols-1">
+            {pie.map((s) => (
+              <li key={s.name} className="flex items-center justify-between gap-3">
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
+                  <span className="truncate text-ink-soft">{s.name}</span>
+                </span>
+                <span className="tnum shrink-0 text-ink">{oneDecimal(s.pct)} %</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Top holdings: their own full-width block below, in two columns. */}
+      {data.holdings.length > 0 && (
+        <div className="mt-6">
+          <p className="mb-2.5 text-xs font-medium uppercase tracking-wider text-ink-faint">{t('positions.topHoldings')}</p>
+          <ul className="grid grid-cols-2 gap-x-8 gap-y-1.5 text-sm max-sm:grid-cols-1">
+            {data.holdings.slice(0, 10).map((h) => (
+              <li key={h.name} className="flex items-center justify-between gap-3">
+                <span className="truncate text-ink-soft">{h.name}</span>
+                <span className="tnum shrink-0 text-ink">{oneDecimal(h.pct)} %</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

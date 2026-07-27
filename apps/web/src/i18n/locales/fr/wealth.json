@@ -197,7 +197,8 @@
       "real_estate": "Immobilier",
       "realestate": "Immobilier"
     },
-    "closeDetail": "Fermer le détail"
+    "closeDetail": "Fermer le détail",
+    "lotsMore": "+ {{n}} lots plus anciens"
   },
   "allocation": {
     "title": "Allocation",
