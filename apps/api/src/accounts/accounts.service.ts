@@ -8,7 +8,13 @@ import { PriceService } from '../integrations/price.service';
 import { OpenFigiService } from '../integrations/openfigi.service';
 import { EtfPriceService } from '../integrations/etf-price.service';
 import type { ChainBalanceResult } from '../integrations/chain.types';
-import type { CreateAccountDto, PatchAccountDto, AddBalanceDto, AddHoldingDto } from './dto';
+import type {
+  CreateAccountDto,
+  PatchAccountDto,
+  AddBalanceDto,
+  AddHoldingDto,
+  AddCryptoHoldingDto,
+} from './dto';
 import { utcToday, startOfUtcDay } from '../common/date-utc';
 import { toJson, readConnectorMeta, type CryptoMeta } from '../common/json';
 
@@ -26,7 +32,9 @@ export class AccountsService {
 
   async create(userId: string, dto: CreateAccountDto) {
     let connectorMeta: CryptoMeta | undefined;
-    if (dto.type === 'crypto_wallet') {
+    // A crypto wallet may be on-chain (chain + address, auto-synced) or manual (a
+    // ticker holding priced via Yahoo). Only require both when either is provided.
+    if (dto.type === 'crypto_wallet' && (dto.chain || dto.address)) {
       if (!dto.chain || !dto.address) {
         throw new BadRequestException('Un compte crypto nécessite une chaîne et une adresse');
       }
@@ -40,7 +48,7 @@ export class AccountsService {
         type: dto.type,
         institution: dto.institution,
         currency: dto.currency ?? 'EUR',
-        syncMode: dto.type === 'crypto_wallet' ? 'connector' : 'manual',
+        syncMode: connectorMeta ? 'connector' : 'manual',
         connectorMeta: connectorMeta ? toJson(connectorMeta) : undefined,
       },
     });
@@ -167,6 +175,30 @@ export class AccountsService {
     return holding;
   }
 
+  /** Add a crypto holding by ticker (any coin Yahoo prices as `<SYMBOL>-EUR`),
+   * so users are not limited to the on-chain BTC/ETH address flow. */
+  async addCryptoHolding(userId: string, id: string, dto: AddCryptoHoldingDto) {
+    await this.ownedAccount(userId, id);
+    const symbol = dto.symbol.trim().toUpperCase();
+    const quote = await this.etfPrice.getQuote(`${symbol}-EUR`);
+    if (!quote) {
+      throw new BadRequestException(
+        `Ticker crypto « ${symbol} » introuvable (ex. BTC, ETH, SOL, ADA, XRP).`,
+      );
+    }
+    const asset = await this.upsertCryptoAsset(userId, symbol, symbol);
+    const holding = await this.prisma.holding.create({
+      data: {
+        accountId: id,
+        assetId: asset.id,
+        quantity: String(dto.quantity),
+        costBasis: dto.costBasis != null ? String(dto.costBasis) : null,
+      },
+    });
+    await this.upsertDailyPrice(asset.id, utcToday(), quote.price, quote.currency);
+    return holding;
+  }
+
   private async refreshHoldingPrices(accountId: string): Promise<{ refreshed: number }> {
     const holdings = await this.prisma.holding.findMany({
       where: { accountId },
@@ -193,6 +225,10 @@ export class AccountsService {
     for (const h of holdings) {
       if (['etf', 'stock', 'fund'].includes(h.asset.kind) && h.asset.ticker) {
         if (await this.priceEtf(h.asset.id, h.asset.ticker)) refreshed++;
+      }
+      // Crypto added by ticker (no CoinGecko id) is priced via Yahoo `<TICKER>-EUR`.
+      if (h.asset.kind === 'crypto' && !h.asset.coingeckoId && h.asset.ticker) {
+        if (await this.priceEtf(h.asset.id, `${h.asset.ticker}-EUR`)) refreshed++;
       }
     }
     return { refreshed };

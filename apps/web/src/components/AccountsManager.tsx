@@ -544,8 +544,11 @@ function ConfirmDialog({
 export function AddCryptoCard({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation('wealth');
   const [error, setError] = useState<string | null>(null);
+  // Address = on-chain BTC/ETH tracking; ticker = a manual holding priced via Yahoo.
+  const [mode, setMode] = useState<'address' | 'ticker'>('address');
   const [chain, setChain] = useState<'BTC' | 'ETH'>('BTC');
-  const mut = useMutation({
+
+  const addressMut = useMutation({
     mutationFn: (body: { name: string; chain: string; address: string }) =>
       api.post('/accounts', { ...body, type: 'crypto_wallet' }),
     onSuccess: () => {
@@ -555,10 +558,28 @@ export function AddCryptoCard({ onDone }: { onDone: () => void }) {
     onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
   });
 
-  function submit(e: FormEvent<HTMLFormElement>) {
+  const tickerMut = useMutation({
+    mutationFn: async (body: { name: string; symbol: string; quantity: number }) => {
+      const acc = await api.post<{ id: string }>('/accounts', {
+        name: body.name || body.symbol.toUpperCase(),
+        type: 'crypto_wallet',
+      });
+      await api.post(`/accounts/${acc.id}/crypto-holding`, {
+        symbol: body.symbol,
+        quantity: body.quantity,
+      });
+    },
+    onSuccess: () => {
+      setError(null);
+      onDone();
+    },
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
+  });
+
+  function submitAddress(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    mut.mutate({
+    addressMut.mutate({
       name: String(f.get('name')),
       chain,
       address: String(f.get('address')).trim(),
@@ -566,38 +587,68 @@ export function AddCryptoCard({ onDone }: { onDone: () => void }) {
     e.currentTarget.reset();
   }
 
+  function submitTicker(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    tickerMut.mutate({
+      name: String(f.get('name') ?? ''),
+      symbol: String(f.get('symbol')).trim(),
+      quantity: Number(f.get('quantity')),
+    });
+    e.currentTarget.reset();
+  }
+
+  const pending = addressMut.isPending || tickerMut.isPending;
+
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">{t('addCrypto.title')}</h3>
-      <form onSubmit={submit} className="flex flex-col gap-3">
-        <TextField id="c-name" name="name" label={t('addCrypto.name')} placeholder={t('addCrypto.namePlaceholder')} required />
-        <label className="block">
-          <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
-            {t('addCrypto.chain')}
-          </span>
-          <Select
-            fullWidth
-            value={chain}
-            onChange={setChain}
-            options={[
-              { value: 'BTC', label: 'Bitcoin (BTC)' },
-              { value: 'ETH', label: 'Ethereum (ETH)' },
-            ]}
-          />
-        </label>
-        <TextField
-          id="c-addr"
-          name="address"
-          label={t('addCrypto.address')}
-          placeholder="bc1… / 0x…"
-          required
-          spellCheck={false}
-        />
-        {error && <p className="text-sm text-negative">{error}</p>}
-        <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">
-          {mut.isPending ? t('addCrypto.submitting') : t('addCrypto.submit')}
-        </Button>
-      </form>
+      <h3 className="mb-3 font-display text-lg tracking-tight">{t('addCrypto.title')}</h3>
+      <div className="mb-4 flex gap-1 rounded-full border border-line bg-surface p-1">
+        <Chip active={mode === 'address'} onClick={() => setMode('address')}>
+          {t('addCrypto.modeAddress')}
+        </Chip>
+        <Chip active={mode === 'ticker'} onClick={() => setMode('ticker')}>
+          {t('addCrypto.modeTicker')}
+        </Chip>
+      </div>
+
+      {mode === 'address' ? (
+        <form onSubmit={submitAddress} className="flex flex-col gap-3">
+          <TextField id="c-name" name="name" label={t('addCrypto.name')} placeholder={t('addCrypto.namePlaceholder')} required />
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
+              {t('addCrypto.chain')}
+            </span>
+            <Select
+              fullWidth
+              value={chain}
+              onChange={setChain}
+              options={[
+                { value: 'BTC', label: 'Bitcoin (BTC)' },
+                { value: 'ETH', label: 'Ethereum (ETH)' },
+              ]}
+            />
+          </label>
+          <TextField id="c-addr" name="address" label={t('addCrypto.address')} placeholder="bc1… / 0x…" required spellCheck={false} />
+          {error && <p className="text-sm text-negative">{error}</p>}
+          <Button type="submit" disabled={pending} className="mt-1 self-start">
+            {addressMut.isPending ? t('addCrypto.submitting') : t('addCrypto.submit')}
+          </Button>
+        </form>
+      ) : (
+        <form onSubmit={submitTicker} className="flex flex-col gap-3">
+          <div className="grid grid-cols-2 gap-3">
+            <TextField id="c-symbol" name="symbol" label={t('addCrypto.symbol')} placeholder="SOL, ADA, XRP…" required spellCheck={false} />
+            <TextField id="c-qty" name="quantity" type="number" step="any" label={t('addCrypto.quantity')} placeholder="0" required />
+          </div>
+          <TextField id="c-tname" name="name" label={t('addCrypto.tickerName')} placeholder={t('addCrypto.tickerNamePlaceholder')} />
+          {error && <p className="text-sm text-negative">{error}</p>}
+          <p className="text-xs text-ink-faint">{t('addCrypto.tickerHint')}</p>
+          <Button type="submit" disabled={pending} className="mt-1 self-start">
+            {tickerMut.isPending ? t('addCrypto.submitting') : t('addCrypto.submit')}
+          </Button>
+        </form>
+      )}
     </Card>
   );
 }

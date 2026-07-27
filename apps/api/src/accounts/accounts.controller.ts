@@ -3,7 +3,13 @@ import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { AccountsService } from './accounts.service';
 import { ValuationService } from './valuation.service';
 import { SnapshotsService } from './snapshots.service';
-import { CreateAccountDto, PatchAccountDto, AddBalanceDto, AddHoldingDto } from './dto';
+import {
+  CreateAccountDto,
+  PatchAccountDto,
+  AddBalanceDto,
+  AddHoldingDto,
+  AddCryptoHoldingDto,
+} from './dto';
 
 @Controller('accounts')
 export class AccountsController {
@@ -64,6 +70,17 @@ export class AccountsController {
   ) {
     const res = await this.accounts.addHolding(user.id, id, dto);
     await this.snapshots.backfillForUser(user.id);
+    await this.snapshots.runForUser(user.id);
+    return res;
+  }
+
+  @Post(':id/crypto-holding')
+  async addCryptoHolding(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: AddCryptoHoldingDto,
+  ) {
+    const res = await this.accounts.addCryptoHolding(user.id, id, dto);
     await this.snapshots.runForUser(user.id);
     return res;
   }

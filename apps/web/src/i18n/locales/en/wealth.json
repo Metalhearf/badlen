@@ -100,7 +100,14 @@
     "chain": "Chain",
     "address": "Public address",
     "submit": "Add and sync",
-    "submitting": "Adding…"
+    "submitting": "Adding…",
+    "modeAddress": "Address",
+    "modeTicker": "Ticker + quantity",
+    "symbol": "Ticker",
+    "quantity": "Quantity",
+    "tickerName": "Account name (optional)",
+    "tickerNamePlaceholder": "e.g. Binance, Ledger…",
+    "tickerHint": "Any coin quoted on Yahoo Finance (EUR price fetched automatically)."
   },
   "addManual": {
     "title": "Declarative account",
@@ -240,7 +247,7 @@
       },
       "crypto": {
         "title": "Crypto",
-        "subtitle": "A BTC or ETH address, tracked automatically."
+        "subtitle": "Tracked BTC/ETH address, or any coin by ticker (Yahoo price)."
       },
       "immobilier": {
         "title": "Real estate",

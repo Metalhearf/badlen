@@ -100,7 +100,14 @@
     "chain": "Chaîne",
     "address": "Adresse publique",
     "submit": "Ajouter et synchroniser",
-    "submitting": "Ajout…"
+    "submitting": "Ajout…",
+    "modeAddress": "Adresse",
+    "modeTicker": "Ticker + quantité",
+    "symbol": "Ticker",
+    "quantity": "Quantité",
+    "tickerName": "Nom du compte (optionnel)",
+    "tickerNamePlaceholder": "Ex. Binance, Ledger…",
+    "tickerHint": "Toute crypto cotée sur Yahoo Finance (prix en EUR récupéré automatiquement)."
   },
   "addManual": {
     "title": "Compte déclaratif",
@@ -240,7 +247,7 @@
       },
       "crypto": {
         "title": "Crypto",
-        "subtitle": "Adresse BTC ou ETH suivie automatiquement."
+        "subtitle": "Adresse BTC/ETH suivie, ou toute crypto par ticker (prix Yahoo)."
       },
       "immobilier": {
         "title": "Immobilier",

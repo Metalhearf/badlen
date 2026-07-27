@@ -123,6 +123,23 @@ export class AddBalanceDto {
   date?: string;
 }
 
+// A crypto holding added by ticker (e.g. SOL, ADA), priced via Yahoo `<SYMBOL>-EUR`.
+export class AddCryptoHoldingDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(20)
+  symbol!: string;
+
+  @IsNumber()
+  @Min(0)
+  quantity!: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  costBasis?: number;
+}
+
 export class AddHoldingDto {
   @IsString()
   @MinLength(12)
