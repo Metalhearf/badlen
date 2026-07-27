@@ -170,5 +170,9 @@
     "deleteBody": "Delete \"{{username}}\" and all their data (accounts, positions, transactions)? This cannot be undone.",
     "cancel": "Cancel",
     "confirmDelete": "Delete permanently"
+  },
+  "about": {
+    "nameTitle": "The name",
+    "nameStory": "\"Badlen\" comes from \"bas-de-laine\", the French expression for a nest egg (literally the wool sock where people used to stash their savings)."
   }
 }

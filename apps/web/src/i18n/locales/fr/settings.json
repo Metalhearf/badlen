@@ -170,5 +170,9 @@
     "deleteBody": "Supprimer « {{username}} » et toutes ses données (comptes, positions, transactions) ? Cette action est irréversible.",
     "cancel": "Annuler",
     "confirmDelete": "Supprimer définitivement"
+  },
+  "about": {
+    "nameTitle": "Le nom",
+    "nameStory": "« Badlen » vient de « bas-de-laine », l'expression française qui désigne l'épargne mise de côté (littéralement la chaussette de laine où l'on cachait ses économies)."
   }
 }
