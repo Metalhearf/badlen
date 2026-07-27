@@ -251,7 +251,7 @@
       },
       "crypto": {
         "title": "Crypto",
-        "subtitle": "Tracked BTC/ETH address, or any coin by ticker (Yahoo price)."
+        "subtitle": "Any coin by ticker, price fetched automatically."
       },
       "immobilier": {
         "title": "Real estate",

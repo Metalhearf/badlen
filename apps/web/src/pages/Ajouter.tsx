@@ -85,7 +85,7 @@ export function Ajouter() {
     else if (kind === 'crypto') form = <AddCryptoCard onDone={invalidate} />;
     if (!form) return <Navigate to="/ajouter" replace />;
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+      <div className="flex w-full flex-col gap-5">
         <Link to="/ajouter" className="text-sm text-ink-faint hover:text-ink">
           {t('add.backToHub')}
         </Link>
@@ -93,7 +93,7 @@ export function Ajouter() {
           <h1 className="font-display text-2xl tracking-tight">{t(`add.tiles.${kind}.title`)}</h1>
           <p className="mt-1 text-sm text-ink-soft">{t(`add.tiles.${kind}.subtitle`)}</p>
         </div>
-        <div className="max-w-md">{form}</div>
+        {form}
       </div>
     );
   }

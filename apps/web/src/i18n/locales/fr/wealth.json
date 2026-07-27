@@ -251,7 +251,7 @@
       },
       "crypto": {
         "title": "Crypto",
-        "subtitle": "Adresse BTC/ETH suivie, ou toute crypto par ticker (prix Yahoo)."
+        "subtitle": "Toute crypto par ticker, prix récupéré automatiquement."
       },
       "immobilier": {
         "title": "Immobilier",
