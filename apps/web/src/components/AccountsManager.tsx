@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { AssetClass } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
@@ -25,7 +26,7 @@ import {
   accountCategory,
 } from './accountsTable';
 
-interface AccountRow {
+export interface AccountRow {
   id: string;
   name: string;
   type: string;
@@ -80,7 +81,6 @@ export function AccountsManager() {
   const { sort, toggleSort, sortAccounts } = useAccountSort();
   const [toDelete, setToDelete] = useState<AccountRow | null>(null);
   const [toEdit, setToEdit] = useState<AccountRow | null>(null);
-  const [showAdd, setShowAdd] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
 
   const syncMut = useMutation({
@@ -295,22 +295,13 @@ export function AccountsManager() {
         )}
       </Card>
 
-      <div>
-        <button
-          onClick={() => setShowAdd((v) => !v)}
-          className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] border border-line-strong px-4 py-2.5 text-sm font-medium text-ink-soft hover:bg-surface-2 hover:text-ink"
-        >
-          <IconPlus width={16} height={16} />
-          {showAdd ? t('manager.addToggleHide') : t('manager.addToggleShow')}
-        </button>
-        {showAdd && (
-          <div className="mt-4 grid grid-cols-3 gap-6 max-lg:grid-cols-1">
-            <AddCryptoCard onDone={invalidate} />
-            <AddManualCard onDone={invalidate} />
-            <AddEtfCard accounts={accounts ?? []} onDone={invalidate} />
-          </div>
-        )}
-      </div>
+      <Link
+        to="/patrimoine/ajouter"
+        className="inline-flex items-center gap-2 self-start rounded-[var(--radius-sm)] border border-line-strong px-4 py-2.5 text-sm font-medium text-ink-soft hover:bg-surface-2 hover:text-ink"
+      >
+        <IconPlus width={16} height={16} />
+        {t('manager.addToggleShow')}
+      </Link>
 
       {toEdit && (
         <EditDialog account={toEdit} onClose={() => setToEdit(null)} onSaved={invalidate} />
@@ -550,7 +541,7 @@ function ConfirmDialog({
   );
 }
 
-function AddCryptoCard({ onDone }: { onDone: () => void }) {
+export function AddCryptoCard({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation('wealth');
   const [error, setError] = useState<string | null>(null);
   const [chain, setChain] = useState<'BTC' | 'ETH'>('BTC');
@@ -611,7 +602,7 @@ function AddCryptoCard({ onDone }: { onDone: () => void }) {
   );
 }
 
-function AddManualCard({ onDone }: { onDone: () => void }) {
+export function AddManualCard({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation('wealth');
   const [error, setError] = useState<string | null>(null);
   const [type, setType] = useState('checking');
@@ -698,7 +689,7 @@ function AddManualCard({ onDone }: { onDone: () => void }) {
 
 const INVESTMENT_TYPES = ['cto', 'pea', 'av'];
 
-function AddEtfCard({ accounts, onDone }: { accounts: AccountRow[]; onDone: () => void }) {
+export function AddEtfCard({ accounts, onDone }: { accounts: AccountRow[]; onDone: () => void }) {
   const { t } = useTranslation('wealth');
   const [error, setError] = useState<string | null>(null);
   const [accountId, setAccountId] = useState('');

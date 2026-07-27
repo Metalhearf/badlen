@@ -19,6 +19,7 @@ const Reglages = lazy(() => import('./pages/Reglages').then((m) => ({ default: m
 const Categories = lazy(() => import('./pages/Categories').then((m) => ({ default: m.Categories })));
 const Budget = lazy(() => import('./pages/Budget').then((m) => ({ default: m.Budget })));
 const Patrimoine = lazy(() => import('./pages/Patrimoine').then((m) => ({ default: m.Patrimoine })));
+const Ajouter = lazy(() => import('./pages/Ajouter').then((m) => ({ default: m.Ajouter })));
 const Outils = lazy(() => import('./pages/Outils').then((m) => ({ default: m.Outils })));
 const Evolution = lazy(() => import('./pages/Evolution').then((m) => ({ default: m.Evolution })));
 const Performance = lazy(() =>
@@ -51,6 +52,7 @@ export function App() {
                   <Route path="immobilier" element={<Immobilier />} />
                   <Route path="patrimoine" element={<Patrimoine />} />
                   <Route path="patrimoine/positions" element={<Patrimoine />} />
+                  <Route path="patrimoine/ajouter" element={<Ajouter />} />
                   <Route path="comptes" element={<Navigate to="/patrimoine" replace />} />
                   <Route path="positions" element={<Navigate to="/patrimoine/positions" replace />} />
                   <Route path="import" element={<Import />} />

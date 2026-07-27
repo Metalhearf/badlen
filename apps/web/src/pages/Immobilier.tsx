@@ -126,7 +126,7 @@ export function Immobilier() {
               <path d="M9 21v-6h6v6" />
             </svg>
             <p className="max-w-prose text-ink-soft">{t('empty')}</p>
-            <Link to="/patrimoine">
+            <Link to="/patrimoine/ajouter">
               <Button>{t('emptyCta')}</Button>
             </Link>
           </div>

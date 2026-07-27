@@ -206,5 +206,10 @@
     "variationSinceStart": "Change since inception",
     "variationOverPeriod": "Change over the period",
     "tooltipLabel": "Net worth"
+  },
+  "add": {
+    "title": "Complete my wealth",
+    "subtitle": "Choose what to add: a manual account (checking, savings, brokerage, real estate, loan…), a crypto address tracked automatically, or an ETF/fund line by ISIN.",
+    "backToAccounts": "← My accounts"
   }
 }

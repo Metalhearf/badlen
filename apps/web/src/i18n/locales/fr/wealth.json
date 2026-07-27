@@ -206,5 +206,10 @@
     "variationSinceStart": "Variation depuis le début",
     "variationOverPeriod": "Variation sur la période",
     "tooltipLabel": "Patrimoine"
+  },
+  "add": {
+    "title": "Compléter mon patrimoine",
+    "subtitle": "Choisissez ce que vous voulez ajouter : un compte manuel (courant, livret, PEA, AV, immobilier, prêt…), une adresse crypto suivie automatiquement, ou une ligne ETF/fonds par ISIN.",
+    "backToAccounts": "← Mes comptes"
   }
 }
