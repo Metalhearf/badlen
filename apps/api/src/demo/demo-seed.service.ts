@@ -130,9 +130,9 @@ export class DemoSeedService implements OnApplicationBootstrap {
     const homeLoan = buildLoan(LOAN_PRINCIPAL, LOAN_RATE, LOAN_TERM);
     const studioLoan = buildLoan(STUDIO_PRINCIPAL, STUDIO_RATE, STUDIO_TERM);
     const loanRemaining = (age: number) => (age > HOUSE_AGE ? 0 : homeLoan(HOUSE_AGE - age));
-    const houseValue = (age: number) => (age > HOUSE_AGE ? 0 : lerp(240000, 300000, clamp01((HOUSE_AGE - age) / HOUSE_AGE)));
+    const houseValue = (age: number) => (age > HOUSE_AGE ? 0 : lerp(200000, 240000, clamp01((HOUSE_AGE - age) / HOUSE_AGE)));
     const studioRemaining = (age: number) => (age > STUDIO_AGE ? 0 : studioLoan(STUDIO_AGE - age));
-    const studioValue = (age: number) => (age > STUDIO_AGE ? 0 : lerp(118000, 132000, clamp01((STUDIO_AGE - age) / STUDIO_AGE)));
+    const studioValue = (age: number) => (age > STUDIO_AGE ? 0 : lerp(100000, 110000, clamp01((STUDIO_AGE - age) / STUDIO_AGE)));
     const remainingToday = homeLoan(HOUSE_AGE);
     const studioRemainingToday = studioLoan(STUDIO_AGE);
 
@@ -226,7 +226,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
     const crowd = await acc('Crowdlending', 'crowdlending', { institution: 'La Première Brique', costBasis: '5000.00' });
     const scpi = await acc('SCPI Corum', 'real_estate', {
       institution: 'Corum',
-      costBasis: '25000.00',
+      costBasis: '3800.00',
       openedAt: monthDate(SCPI_AGE),
       realEstateKind: 'scpi',
     });
@@ -240,7 +240,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
       details: {
         description: 'Maison familiale avec jardin, quartier calme.',
         propertyType: 'maison',
-        purchasePrice: 240000,
+        purchasePrice: 200000,
         dpe: 'C',
         agencyFees: 7200,
         notaryFees: 18000,
@@ -280,7 +280,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
       details: {
         description: 'Studio meublé loué, proche centre et transports.',
         propertyType: 'appartement',
-        purchasePrice: 118000,
+        purchasePrice: 100000,
         dpe: 'D',
         agencyFees: 4000,
         notaryFees: 9000,
@@ -327,11 +327,11 @@ export class DemoSeedService implements OnApplicationBootstrap {
     const balance = (accountId: string, amount: string) =>
       this.prisma.manualBalance.create({ data: { accountId, date: monthDate(0), balance: amount } });
     await balance(checking.id, '4200.00');
-    await balance(livretA.id, '22950.00');
-    await balance(ldds.id, '12000.00');
+    await balance(livretA.id, '12000.00');
+    await balance(ldds.id, '6000.00');
     await balance(crowd.id, '5300.00');
-    await balance(scpi.id, '28000.00');
-    await balance(house.id, '300000.00');
+    await balance(scpi.id, '4000.00');
+    await balance(house.id, '240000.00');
     await balance(mortgage.id, remainingToday.toFixed(2));
     await balance(studio.id, studioValue(0).toFixed(2));
     await balance(studioMortgage.id, studioRemainingToday.toFixed(2));
@@ -392,7 +392,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
     const vLivret = (age: number) =>
       Math.max(
         1500,
-        lerp(3000, 34950, progress(age)) -
+        lerp(3000, 18000, progress(age)) -
           4000 * bump(yearFrac(age), 2019.5, 0.05) -
           3000 * bump(yearFrac(age), 2023.2, 0.05),
       );
@@ -403,7 +403,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
     const vCrypto = (age: number) =>
       age > CRYPTO_AGE ? 0 : lerp(0, 16510, clamp01((CRYPTO_AGE - age) / CRYPTO_AGE)) * cyc(age);
     const vCrowd = (age: number) => (age > CROWD_AGE ? 0 : lerp(0, 5300, clamp01((CROWD_AGE - age) / CROWD_AGE)));
-    const vScpi = (age: number) => (age > SCPI_AGE ? 0 : lerp(0, 28000, clamp01((SCPI_AGE - age) / SCPI_AGE)));
+    const vScpi = (age: number) => (age > SCPI_AGE ? 0 : lerp(0, 4000, clamp01((SCPI_AGE - age) / SCPI_AGE)));
     const vHomeEquity = (age: number) => (age > HOUSE_AGE ? 0 : houseValue(age) - loanRemaining(age));
     const vStudioEquity = (age: number) => (age > STUDIO_AGE ? 0 : studioValue(age) - studioRemaining(age));
     const snapRows: { userId: string; date: Date; gross: string; liabilities: string; net: string; breakdown: object }[] = [];
