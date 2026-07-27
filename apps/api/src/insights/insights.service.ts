@@ -132,18 +132,17 @@ export class InsightsService {
       });
     }
 
-    // 6. Main spending category.
+    // 6. Main spending categories — the top 3, shown as a small podium.
     const catSummary = await this.categories.summary(userId);
     if (catSummary.length > 0) {
-      const top = catSummary[0]!;
-      const total = catSummary.reduce((s, c) => s.plus(c.total), new Decimal(0));
-      const pct = total.gt(0) ? new Decimal(top.total).div(total).mul(100).toNumber() : 0;
+      const items = catSummary.slice(0, 3).map((c) => ({ value: this.eur(c.total), label: c.name }));
       cards.push({
         id: 'top-category',
-        title: 'Poste de dépense principal',
-        value: top.name,
-        detail: `${this.eur(top.total)} (${pct.toFixed(0)} % de vos dépenses catégorisées).`,
+        title: 'Postes de dépense principaux',
+        value: catSummary[0]!.name,
+        detail: '',
         tone: 'neutral',
+        items,
       });
     }
 

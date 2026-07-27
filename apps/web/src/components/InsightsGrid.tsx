@@ -25,6 +25,24 @@ interface InsightCard {
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 
+// A fitting emoji per spending category (default categories); falls back to 💸.
+const CATEGORY_EMOJI: Record<string, string> = {
+  Logement: '🏠',
+  Alimentation: '🛒',
+  Transport: '🚗',
+  Loisirs: '🎉',
+  Santé: '💊',
+  Abonnements: '📺',
+  'Impôts & taxes': '🧾',
+  'Épargne & investissement': '📈',
+  Revenus: '💰',
+  Informatique: '💻',
+  'Vie commune': '👥',
+  Remboursements: '↩️',
+  'Virements internes': '🔁',
+  Autre: '📦',
+};
+
 interface InsightsData {
   smicNetMonthly: number;
   cards: InsightCard[];
@@ -191,7 +209,9 @@ export function InsightsGrid({ title }: { title?: string }) {
         <ul className="mt-1 flex flex-col gap-2">
           {c.items.map((it, i) => (
             <li key={i} className="flex items-center gap-2.5 text-sm">
-              <span className="w-5 shrink-0 text-center text-base leading-none">{MEDALS[i] ?? `${i + 1}`}</span>
+              <span className="w-5 shrink-0 text-center text-base leading-none">
+                {c.id === 'top-category' ? (CATEGORY_EMOJI[it.label] ?? '💸') : (MEDALS[i] ?? `${i + 1}`)}
+              </span>
               <span className="tnum shrink-0 font-medium text-ink">{it.value.includes('\u20ac') ? <Money>{it.value}</Money> : it.value}</span>
               <span className="truncate text-ink-soft">{it.label}</span>
             </li>
