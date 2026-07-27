@@ -3,6 +3,22 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { AddManualCard, AddCryptoCard, AddEtfCard, type AccountRow } from '../components/AccountsManager';
+import { Button, Card } from '../components/ui';
+
+/** Real estate has its own rich sheet (surface, DPE, rooms, fees...), so this card
+ * routes to the dedicated form on the Immobilier page rather than a generic account. */
+function AddRealEstateCard() {
+  const { t } = useTranslation('wealth');
+  return (
+    <Card className="animate-rise flex flex-col">
+      <h3 className="mb-1 font-display text-lg tracking-tight">{t('add.realEstate.title')}</h3>
+      <p className="mb-4 text-sm text-ink-soft">{t('add.realEstate.subtitle')}</p>
+      <Link to="/immobilier?add=1" className="mt-auto">
+        <Button className="w-full">{t('add.realEstate.cta')}</Button>
+      </Link>
+    </Card>
+  );
+}
 
 /** Dedicated page to complete your wealth: pick what to add and fill the right
  * form (manual account, crypto address, or an ETF/fund line). Kept out of the
@@ -36,6 +52,7 @@ export function Ajouter() {
         <AddManualCard onDone={invalidate} />
         <AddCryptoCard onDone={invalidate} />
         <AddEtfCard accounts={accounts ?? []} onDone={invalidate} />
+        <AddRealEstateCard />
       </div>
     </div>
   );

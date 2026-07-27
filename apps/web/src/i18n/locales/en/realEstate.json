@@ -122,5 +122,9 @@
       "windows": "Windows",
       "general": "Overall condition"
     }
-  }
+  },
+  "create": {
+    "title": "Add a property"
+  },
+  "addButton": "Add a property"
 }

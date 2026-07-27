@@ -1,6 +1,6 @@
-import { Fragment, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import {
@@ -95,11 +95,23 @@ export function Immobilier() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const canEdit = !user?.isDemo;
-  const [editing, setEditing] = useState<PropertyRow | null>(null);
+  // 'new' opens the sheet in create mode; a PropertyRow opens it in edit mode.
+  const [editing, setEditing] = useState<PropertyRow | 'new' | null>(null);
+  const [params, setParams] = useSearchParams();
   const { data } = useQuery({
     queryKey: ['real-estate'],
     queryFn: () => api.get<RealEstateResponse>('/real-estate'),
   });
+
+  // Deep link from the "Complete my wealth" page (/immobilier?add=1) opens the
+  // create sheet straight away, then drops the param so a refresh does not reopen it.
+  useEffect(() => {
+    if (params.get('add') && canEdit) {
+      setEditing('new');
+      params.delete('add');
+      setParams(params, { replace: true });
+    }
+  }, [params, canEdit, setParams]);
   const invalidate = () => {
     for (const key of ['real-estate', 'dashboard', 'insights', 'analytics', 'accounts']) {
       void qc.invalidateQueries({ queryKey: [key] });
@@ -115,9 +127,16 @@ export function Immobilier() {
 
   return (
     <div className="flex w-full flex-col gap-6">
-      <header>
-        <h1 className="font-display text-2xl tracking-tight">{t('title')}</h1>
-        <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl tracking-tight">{t('title')}</h1>
+          <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
+        </div>
+        {canEdit && hasContent && (
+          <Button className="shrink-0" onClick={() => setEditing('new')}>
+            {t('addButton')}
+          </Button>
+        )}
       </header>
 
       {!data && (
@@ -144,9 +163,13 @@ export function Immobilier() {
               <path d="M9 21v-6h6v6" />
             </svg>
             <p className="max-w-prose text-ink-soft">{t('empty')}</p>
-            <Link to="/patrimoine/ajouter">
-              <Button>{t('emptyCta')}</Button>
-            </Link>
+            {canEdit ? (
+              <Button onClick={() => setEditing('new')}>{t('emptyCta')}</Button>
+            ) : (
+              <Link to="/patrimoine/ajouter">
+                <Button>{t('emptyCta')}</Button>
+              </Link>
+            )}
           </div>
         </Card>
       )}
@@ -196,7 +219,11 @@ export function Immobilier() {
       )}
 
       {editing && (
-        <PropertyEditDialog property={editing} onClose={() => setEditing(null)} onSaved={invalidate} />
+        <PropertyEditDialog
+          property={editing === 'new' ? null : editing}
+          onClose={() => setEditing(null)}
+          onSaved={invalidate}
+        />
       )}
     </div>
   );
@@ -419,28 +446,29 @@ function PropertyEditDialog({
   onClose,
   onSaved,
 }: {
-  property: PropertyRow;
+  property: PropertyRow | null;
   onClose: () => void;
   onSaved: () => void;
 }) {
   const { t } = useTranslation('realEstate');
-  const isScpi = p.kind === 'scpi';
-  const [name, setName] = useState(p.name);
-  const [institution, setInstitution] = useState(p.institution ?? '');
-  const [kind, setKind] = useState(p.kind ?? '');
-  const [value, setValue] = useState(String(p.value));
-  const [openedAt, setOpenedAt] = useState(p.openedAt ?? '');
-  const [area, setArea] = useState(p.areaSqm != null ? String(p.areaSqm) : '');
-  const [builtYear, setBuiltYear] = useState(p.builtYear != null ? String(p.builtYear) : '');
-  const [address, setAddress] = useState(p.address ?? '');
-  const [principal, setPrincipal] = useState(p.loan ? String(p.loan.originalPrincipal) : '');
-  const [rate, setRate] = useState(p.loan ? String(p.loan.ratePct) : '');
-  const [term, setTerm] = useState(p.loan ? String(p.loan.termMonths) : '');
-  const [loanStart, setLoanStart] = useState(p.loan ? p.loan.startDate : '');
+  const isCreate = p === null;
+  const isScpi = p?.kind === 'scpi';
+  const [name, setName] = useState(p?.name ?? '');
+  const [institution, setInstitution] = useState(p?.institution ?? '');
+  const [kind, setKind] = useState(p?.kind ?? '');
+  const [value, setValue] = useState(p ? String(p.value) : '');
+  const [openedAt, setOpenedAt] = useState(p?.openedAt ?? '');
+  const [area, setArea] = useState(p?.areaSqm != null ? String(p.areaSqm) : '');
+  const [builtYear, setBuiltYear] = useState(p?.builtYear != null ? String(p.builtYear) : '');
+  const [address, setAddress] = useState(p?.address ?? '');
+  const [principal, setPrincipal] = useState(p?.loan ? String(p.loan.originalPrincipal) : '');
+  const [rate, setRate] = useState(p?.loan ? String(p.loan.ratePct) : '');
+  const [term, setTerm] = useState(p?.loan ? String(p.loan.termMonths) : '');
+  const [loanStart, setLoanStart] = useState(p?.loan ? p.loan.startDate : '');
   const [error, setError] = useState<string | null>(null);
 
   // Extended real-estate sheet, stored in Account.details (JSON).
-  const d0 = (p.details as RealEstateDetails | null) ?? {};
+  const d0 = (p?.details as RealEstateDetails | null) ?? {};
   const [description, setDescription] = useState(d0.description ?? '');
   const [propertyType, setPropertyType] = useState<string>(d0.propertyType ?? '');
   const [dpe, setDpe] = useState<string>(d0.dpe ?? '');
@@ -511,6 +539,27 @@ function PropertyEditDialog({
 
   const mut = useMutation({
     mutationFn: async () => {
+      // Create mode: POST a bare real-estate account, then PATCH the rich sheet
+      // (CreateAccountDto only takes name/type/institution/address) and set the value.
+      if (!p) {
+        const created = await api.post<{ id: string }>('/accounts', {
+          name,
+          type: 'real_estate',
+          institution: institution || undefined,
+          address: address || undefined,
+        });
+        await api.patch(`/accounts/${created.id}`, {
+          openedAt: openedAt || undefined,
+          realEstateKind: kind || undefined,
+          areaSqm: num(area),
+          builtYear: num(builtYear),
+          details: buildDetails(),
+        });
+        if (num(value) !== undefined) {
+          await api.post(`/accounts/${created.id}/balance`, { balance: num(value) });
+        }
+        return;
+      }
       await api.patch(`/accounts/${p.accountId}`, {
         name,
         institution: institution || undefined,
@@ -559,7 +608,7 @@ function PropertyEditDialog({
         className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="mb-4 font-display text-lg tracking-tight">{t('edit.title')}</h3>
+        <h3 className="mb-4 font-display text-lg tracking-tight">{isCreate ? t('create.title') : t('edit.title')}</h3>
         <div className="flex flex-col gap-3">
           <TextField id="pe-name" label={t('edit.name')} value={name} onChange={(e) => setName(e.target.value)} />
           <TextField
@@ -703,7 +752,7 @@ function PropertyEditDialog({
             </>
           )}
 
-          {p.loan && (
+          {p?.loan && (
             <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
               <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">{t('edit.loanTitle')}</p>
               <div className="grid grid-cols-2 gap-3">

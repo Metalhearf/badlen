@@ -122,5 +122,9 @@
       "windows": "Fenêtres",
       "general": "État général"
     }
-  }
+  },
+  "create": {
+    "title": "Ajouter un bien"
+  },
+  "addButton": "Ajouter un bien"
 }
