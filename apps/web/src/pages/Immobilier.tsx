@@ -17,7 +17,7 @@ import {
 } from 'recharts';
 import { api, ApiError } from '../lib/api';
 import { useAuth } from '../auth/AuthProvider';
-import { Button, Card, Select, StatTile, TextField, Skeleton, CardSkeleton } from '../components/ui';
+import { Button, Card, DateField, Select, StatTile, TextField, Skeleton, CardSkeleton } from '../components/ui';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { formatEur } from '../lib/format';
 import { Money } from '../lib/privacy';
@@ -444,13 +444,7 @@ function PropertyEditDialog({
             value={value}
             onChange={(e) => setValue(e.target.value)}
           />
-          <TextField
-            id="pe-opened"
-            type="date"
-            label={t('edit.openedAt')}
-            value={openedAt}
-            onChange={(e) => setOpenedAt(e.target.value)}
-          />
+          <DateField id="pe-opened" label={t('edit.openedAt')} value={openedAt} onChange={setOpenedAt} />
           {!isScpi && (
             <>
               <div className="grid grid-cols-2 gap-3">
@@ -482,13 +476,7 @@ function PropertyEditDialog({
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <TextField id="pe-term" type="number" label={t('edit.term')} value={term} onChange={(e) => setTerm(e.target.value)} />
-                <TextField
-                  id="pe-start"
-                  type="date"
-                  label={t('edit.start')}
-                  value={loanStart}
-                  onChange={(e) => setLoanStart(e.target.value)}
-                />
+                <DateField id="pe-start" label={t('edit.start')} value={loanStart} onChange={setLoanStart} />
               </div>
             </div>
           )}

@@ -5,7 +5,7 @@ import { API_KEY_SCOPES, API_KEY_SCOPE_LABELS, type ApiKeyScope } from '@badlen/
 import { api, ApiError } from '../../lib/api';
 import { formatDate } from '../../lib/prefs';
 import { copyText } from '../../lib/clipboard';
-import { Button, Card, TextField } from '../../components/ui';
+import { Button, Card, DateField, TextField } from '../../components/ui';
 
 interface CredentialInfo {
   provider: string;
@@ -176,12 +176,11 @@ function ApiKeysCard() {
             </div>
           </div>
           <div className="sm:max-w-xs">
-            <TextField
+            <DateField
               id="apikey-expiry"
               label={t('apiKeys.expiryLabel')}
-              type="date"
               value={expiresAt}
-              onChange={(e) => setExpiresAt(e.target.value)}
+              onChange={setExpiresAt}
             />
           </div>
           <div className="flex items-center gap-3">

@@ -15,7 +15,7 @@ import {
 } from 'recharts';
 import { api } from '../lib/api';
 import { TOOLTIP_STYLE } from '../lib/chart';
-import { Card, Chip, Select } from '../components/ui';
+import { Card, Chip, DateField, Select } from '../components/ui';
 import { formatEur, signClass } from '../lib/format';
 import { Money } from '../lib/privacy';
 import { PALETTE } from '../lib/assetClasses';
@@ -130,22 +130,10 @@ export function Budget() {
           {t('budget.monthAligned')}
         </Chip>
         {custom && (
-          <div className="flex items-center gap-2">
-            <input
-              type="date"
-              value={start}
-              onChange={(e) => setStart(e.target.value)}
-              aria-label={t('budget.start')}
-              className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
-            />
-            <span className="text-ink-faint">→</span>
-            <input
-              type="date"
-              value={end}
-              onChange={(e) => setEnd(e.target.value)}
-              aria-label={t('budget.end')}
-              className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
-            />
+          <div className="flex items-end gap-2">
+            <DateField id="budget-start" label={t('budget.start')} value={start} onChange={setStart} />
+            <span className="pb-2.5 text-ink-faint">→</span>
+            <DateField id="budget-end" label={t('budget.end')} value={end} onChange={setEnd} />
           </div>
         )}
       </div>

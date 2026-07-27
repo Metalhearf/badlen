@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { AssetClass } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
-import { Button, Card, Chip, Select, TextField, Skeleton } from './ui';
+import { Button, Card, Chip, DateField, Select, TextField, Skeleton } from './ui';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { Money } from '../lib/privacy';
 import { ACCOUNT_TYPE_LABEL, CATEGORY_COLOR } from '../lib/assetClasses';
@@ -452,13 +452,7 @@ function EditDialog({
             onChange={(e) => setCostBasis(e.target.value)}
             placeholder={t('editDialog.costBasisPlaceholder')}
           />
-          <TextField
-            id="edit-openedat"
-            type="date"
-            label={t('editDialog.openedAt')}
-            value={openedAt}
-            onChange={(e) => setOpenedAt(e.target.value)}
-          />
+          <DateField id="edit-openedat" label={t('editDialog.openedAt')} value={openedAt} onChange={setOpenedAt} />
           {isRealEstate && (
             <>
               <label className="flex flex-col gap-1.5 text-sm">

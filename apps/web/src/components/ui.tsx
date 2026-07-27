@@ -1,6 +1,7 @@
 import { clsx } from 'clsx';
-import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Money } from '../lib/privacy';
+import { isoToFr, frToIso } from '../lib/date';
 import { IconCaretUp } from './icons';
 
 export function Button({
@@ -45,6 +46,45 @@ export function TextField({
         {...props}
       />
     </label>
+  );
+}
+
+/**
+ * Date input shown in EU/FR order (DD/MM/YYYY) regardless of browser locale.
+ * `value` is ISO (YYYY-MM-DD); `onChange` receives ISO ('' when incomplete).
+ */
+export function DateField({
+  id,
+  label,
+  value,
+  onChange,
+  onBlur,
+  placeholder = 'JJ/MM/AAAA',
+}: {
+  id?: string;
+  label: string;
+  value: string;
+  onChange: (iso: string) => void;
+  onBlur?: () => void;
+  placeholder?: string;
+}) {
+  const [text, setText] = useState(isoToFr(value));
+  useEffect(() => {
+    setText(isoToFr(value));
+  }, [value]);
+  return (
+    <TextField
+      id={id}
+      label={label}
+      inputMode="numeric"
+      placeholder={placeholder}
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        onChange(frToIso(e.target.value) ?? '');
+      }}
+      onBlur={onBlur}
+    />
   );
 }
 

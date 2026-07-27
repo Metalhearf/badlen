@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../lib/api';
-import { Card, TextField, Select, CardSkeleton } from '../../components/ui';
+import { Card, TextField, DateField, Select, CardSkeleton } from '../../components/ui';
 import { PRO_OPTIONS, ageFrom, type ProfileData, type Situation } from '../../lib/profile';
 
 // The questionnaire form keeps strings for the inputs; parsed to a Situation on save.
@@ -29,20 +29,6 @@ const num = (s: string): number | undefined => {
   if (!t) return undefined;
   const n = Number(t.replace(',', '.'));
   return Number.isFinite(n) ? n : undefined;
-};
-// Birth date is displayed/typed as DD/MM/YYYY (native date inputs follow the
-// browser locale, which can be MM/DD); stored internally as ISO YYYY-MM-DD.
-const isoToFr = (iso?: string): string => {
-  if (!iso) return '';
-  const [y, m, d] = iso.split('-');
-  return d && m && y ? `${d}/${m}/${y}` : '';
-};
-const frToIso = (fr: string): string | undefined => {
-  const m = fr.trim().match(/^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$/);
-  if (!m) return undefined;
-  const iso = `${m[3]}-${m[2]!.padStart(2, '0')}-${m[1]!.padStart(2, '0')}`;
-  const dt = new Date(iso);
-  return Number.isNaN(dt.getTime()) ? undefined : iso;
 };
 function toForm(s: Situation | null): Form {
   if (!s) return EMPTY_FORM;
@@ -76,14 +62,9 @@ export function ProfilTab() {
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ['profile'], queryFn: () => api.get<ProfileData>('/profile') });
   const [form, setForm] = useState<Form>(EMPTY_FORM);
-  const [birthText, setBirthText] = useState('');
 
   useEffect(() => {
-    if (data) {
-      const f = toForm(data.situation);
-      setForm(f);
-      setBirthText(isoToFr(f.birthDate));
-    }
+    if (data) setForm(toForm(data.situation));
   }, [data]);
 
   const save = useMutation({
@@ -102,17 +83,12 @@ export function ProfilTab() {
       <h3 className="font-display text-lg tracking-tight">{t('situation.title')}</h3>
       <p className="mt-1 text-xs text-ink-faint">{t('situation.serverHint')}</p>
       <div className="mt-4 grid grid-cols-2 gap-4 max-md:grid-cols-1">
-        <TextField
+        <DateField
           id="p-birth"
-          inputMode="numeric"
-          placeholder={t('situation.birthDatePlaceholder')}
           label={t('situation.birthDate') + (age !== null ? ` · ${t('situation.age', { age })}` : '')}
-          value={birthText}
-          onChange={(e) => {
-            setBirthText(e.target.value);
-            set({ birthDate: frToIso(e.target.value) ?? '' });
-          }}
-          onBlur={() => commit({ ...form, birthDate: frToIso(birthText) ?? '' })}
+          value={form.birthDate}
+          onChange={(iso) => set({ birthDate: iso })}
+          onBlur={() => commit(form)}
         />
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="text-ink-soft">{t('situation.pro')}</span>
