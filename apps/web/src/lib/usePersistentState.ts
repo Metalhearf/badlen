@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 /**
  * useState whose value is mirrored to localStorage, so it survives unmounting
  * (e.g. switching between the Outils calculators) and page reloads. Not synced
- * to the backend — purely local convenience.
+ * to the backend, purely local convenience.
  */
 export function usePersistentState<T>(key: string, initial: T) {
   const [value, setValue] = useState<T>(() => {
@@ -18,7 +18,7 @@ export function usePersistentState<T>(key: string, initial: T) {
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch {
-      // storage unavailable (private mode, quota) — stay in-memory only.
+      // storage unavailable (private mode, quota), stay in-memory only.
     }
   }, [key, value]);
   return [value, setValue] as const;

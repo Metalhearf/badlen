@@ -59,14 +59,14 @@ Add to `claude_desktop_config.json`:
 
 ## Tools
 
-- `list_accounts` — accounts (id, name, type, value) so Claude knows where to import.
-- `get_net_worth` — net worth + allocation.
-- `get_positions` — holdings by security.
-- `create_account` — create an account to import into (crypto_wallet: pass chain + address).
-- `set_balance` — set a manual account balance (checking, savings, real-estate value, loan outstanding), dated.
-- `add_holding` — add an ETF/fund line by ISIN (price resolved automatically), with optional cost basis.
-- `reconcile_transactions` — dry run before importing: compares a batch against the account without writing, and returns new/duplicate/relabeled counts, date range, totals, account context and questions to raise with you.
-- `import_transactions` — import canonical transactions into an account (deduplicated).
+- `list_accounts`: accounts (id, name, type, value) so Claude knows where to import.
+- `get_net_worth`: net worth + allocation.
+- `get_positions`: holdings by security.
+- `create_account`: create an account to import into (crypto_wallet: pass chain + address).
+- `set_balance`: set a manual account balance (checking, savings, real-estate value, loan outstanding), dated.
+- `add_holding`: add an ETF/fund line by ISIN (price resolved automatically), with optional cost basis.
+- `reconcile_transactions`: dry run before importing: compares a batch against the account without writing, and returns new/duplicate/relabeled counts, date range, totals, account context and questions to raise with you.
+- `import_transactions`: import canonical transactions into an account (deduplicated).
 
 ## Usage
 

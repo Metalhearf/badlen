@@ -4,7 +4,7 @@
 
 **Your digital nest egg.** A self-hosted, open-source personal wealth manager.
 
-*Badlen* comes from the French *bas-de-laine* — the wool sock where you stash your savings.
+*Badlen* comes from the French *bas-de-laine*, the wool sock where you stash your savings.
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-1f6f53.svg)](LICENSE)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178c6.svg?logo=typescript&logoColor=white)
@@ -33,51 +33,54 @@ your server. The interface is available in **French and English**, light and dar
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/positions.png" alt="Positions" /><br /><sub><b>Positions</b> — holdings, gains, tax estimate, per-line history</sub></td>
-    <td width="50%"><img src="docs/screenshots/performance.png" alt="Performance" /><br /><sub><b>Performance</b> — IRR, TWR, volatility, Sharpe, world-index benchmark</sub></td>
+    <td width="50%"><img src="docs/screenshots/positions.png" alt="Positions" /><br /><sub><b>Positions</b>: holdings, gains, tax estimate, per-line history</sub></td>
+    <td width="50%"><img src="docs/screenshots/performance.png" alt="Performance" /><br /><sub><b>Performance</b>: IRR, TWR, volatility, Sharpe, world-index benchmark</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/budget.png" alt="Budget" /><br /><sub><b>Budget</b> — cashflow Sankey, savings rate, recurring expenses</sub></td>
-    <td width="50%"><img src="docs/screenshots/immobilier.png" alt="Real estate" /><br /><sub><b>Real estate</b> — property sheet, mortgage amortization, equity</sub></td>
+    <td width="50%"><img src="docs/screenshots/budget.png" alt="Budget" /><br /><sub><b>Budget</b>: cashflow Sankey, savings rate, recurring expenses</sub></td>
+    <td width="50%"><img src="docs/screenshots/immobilier.png" alt="Real estate" /><br /><sub><b>Real estate</b>: property sheet, mortgage amortization, equity</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/projections.png" alt="Projections" /><br /><sub><b>Projections</b> — FIRE progress, milestones, scenario cone</sub></td>
-    <td width="50%"><img src="docs/screenshots/add-hub.png" alt="Add hub" /><br /><sub><b>Add anything</b> — one hub, a form per asset category</sub></td>
+    <td width="50%"><img src="docs/screenshots/projections.png" alt="Projections" /><br /><sub><b>Projections</b>: FIRE progress, milestones, scenario cone</sub></td>
+    <td width="50%"><img src="docs/screenshots/add-hub.png" alt="Add hub" /><br /><sub><b>Add anything</b>: one hub, a form per asset category</sub></td>
   </tr>
 </table>
 
 <div align="center">
   <br />
   <b>Light and dark, out of the box</b><br /><br />
-  <img src="docs/screenshots/dashboard-light.png" alt="Light theme" width="440" />
-  <img src="docs/screenshots/dashboard.png" alt="Dark theme" width="440" />
+  <img src="docs/screenshots/dashboard-split.png" alt="Light and dark themes shown side by side, split along the diagonal" width="880" />
+  <br /><br />
+  <b>Six built-in themes, light and dark</b><br />
+  <sub>Badlen, Minimal, Tokyo Night, Catppuccin, Dracula, Nord. Each ships a light and a dark variant.</sub><br /><br />
+  <img src="docs/screenshots/themes.png" alt="Gallery of the six built-in color themes" width="880" />
 </div>
 
 ---
 
 ## Features
 
-- **Overview & Wealth** — net and gross worth, evolution curve (24h to full reconstructed history),
+- **Overview & Wealth**: net and gross worth, evolution curve (24h to full reconstructed history),
   allocation by asset, type or class (donut or Mondrian), valued and editable accounts, per-line
   performance since acquisition, privacy mode that masks every euro amount while keeping percentages.
-- **Positions, Evolution & Projections** — holdings with latent/realized/total gains, monthly
+- **Positions, Evolution & Projections**: holdings with latent/realized/total gains, monthly
   securities-vs-cash series, allocation drift, drawdown, milestones reached and projected,
   performance metrics (IRR, time-weighted return, volatility, Sharpe), benchmark against a world
   index, forward projections with a scenario cone, FIRE progress and estimated taxation on sale.
-- **A hub to add anything** — a grid of asset-category tiles (accounts, PEA/AV/CTO, stocks & funds
+- **A hub to add anything**: a grid of asset-category tiles (accounts, PEA/AV/CTO, stocks & funds
   by ISIN, crypto, real estate, SCPI, crowdlending, loans), each routing to the right form.
-- **Crypto, two ways** — on-chain BTC/ETH balances (mempool.space, blockstream, public RPC), or any
-  coin by ticker priced via Yahoo (`SOL`, `ADA`, `XRP`…) with real historical curves.
-- **ETF & fund prices by ISIN** — OpenFIGI resolution then keyless Yahoo quotes, with cost basis
+- **Crypto, two ways**: on-chain BTC/ETH balances (mempool.space, blockstream, public RPC), or any
+  coin by ticker priced via Yahoo (`SOL`, `ADA`, `XRP` and more) with real historical curves.
+- **ETF & fund prices by ISIN**: OpenFIGI resolution then keyless Yahoo quotes, with cost basis
   and latent gain.
-- **Real estate & loans** — a rich property sheet (surface, EPC, rooms, fees, amenities) plus full
+- **Real estate & loans**: a detailed property sheet (surface, EPC, rooms, fees, amenities) plus full
   mortgage amortization (principal vs interest, payoff date, equity built).
-- **Transactions, categories & budget** — a categorized ledger, deterministic keyword
+- **Transactions, categories & budget**: a categorized ledger, deterministic keyword
   categorization, spending breakdown, and a cashflow Budget view (inflows/outflows, savings rate,
   Sankey, recurring expenses).
-- **Simulators** — compound interest, wealth projection net of inflation, mortgage, monthly budget
+- **Simulators**: compound interest, wealth projection net of inflation, mortgage, monthly budget
   (editable Sankey, PNG export), rule of 72, monetary erosion, savings goal.
-- **Security & settings** — Argon2 + JWT auth, TOTP 2FA with recovery codes, session management,
+- **Security & settings**: Argon2 + JWT auth, TOTP 2FA with recovery codes, session management,
   AES-256-GCM encrypted API credentials, scoped read-only API keys, JSON export/import.
 
 ## Tech stack

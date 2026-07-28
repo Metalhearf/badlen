@@ -373,7 +373,7 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-screen">
-      {/* Desktop sidebar — hidden below md, unchanged at >= md */}
+      {/* Desktop sidebar, hidden below md, unchanged at >= md */}
       <aside
         className={clsx(
           // z-30 so the user-menu popover (and collapse toggle) paint above the main
@@ -382,7 +382,7 @@ export function AppLayout() {
           collapsed ? 'w-[72px] px-2' : 'w-[248px] px-4',
         )}
       >
-        {/* Collapse toggle — hidden until the sidebar is hovered */}
+        {/* Collapse toggle, hidden until the sidebar is hovered */}
         <button
           onClick={() => setCollapsed((c) => !c)}
           aria-label={collapsed ? t('menu.expand') : t('menu.collapse')}
@@ -412,7 +412,7 @@ export function AppLayout() {
         <UserMenu collapsed={collapsed} />
       </aside>
 
-      {/* Mobile slide-in drawer — same nav + user menu, below md only */}
+      {/* Mobile slide-in drawer, same nav + user menu, below md only */}
       <div
         className={clsx('md:hidden', drawerOpen ? 'pointer-events-auto' : 'pointer-events-none')}
         aria-hidden={!drawerOpen}
@@ -457,7 +457,7 @@ export function AppLayout() {
       </div>
 
       <main className="bg-grain min-w-0 flex-1">
-        {/* Mobile top app bar — below md only */}
+        {/* Mobile top app bar, below md only */}
         <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-surface px-3 py-3 md:hidden">
           {/* Hamburger on the left, where the drawer slides in from. */}
           <button

@@ -152,7 +152,7 @@ export class SnapshotsService {
     });
     if (prices.length === 0) return { points: 0 };
 
-    // assetId -> { cat, ascending [time, price] } — cat is the account category holding this asset
+    // assetId -> { cat, ascending [time, price] }, cat is the account category holding this asset
     const priceSeries = new Map<string, { cat: string; pts: Array<[number, Decimal]> }>();
     const holdingCat = new Map<string, string>();
     for (const h of holdings) {

@@ -180,7 +180,7 @@ export class InsightsService {
       });
     }
 
-    // 6. Main spending categories — the top 3, shown as a small podium.
+    // 6. Main spending categories, the top 3, shown as a small podium.
     const catSummary = await this.categories.summary(userId);
     if (catSummary.length > 0) {
       const items = catSummary.slice(0, 3).map((c) => ({ value: this.eur(c.total), label: c.name }));

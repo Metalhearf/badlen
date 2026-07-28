@@ -73,7 +73,7 @@
  * in theme/skins.ts.
  * ------------------------------------------------------------------ */
 
-/* Minimal — monochrome UI, colourful curves (light). */
+/* Minimal, monochrome UI, colourful curves (light). */
 [data-skin='minimal'] {
   --paper: #ffffff;
   --surface: #ffffff;
@@ -120,7 +120,7 @@
   --c-other: #a1a1aa;
 }
 
-/* Tokyo Night — light (Day) + dark. */
+/* Tokyo Night, light (Day) + dark. */
 [data-skin='tokyo-night'] {
   --paper: #e1e2e7;
   --surface: #e9e9ee;
@@ -168,7 +168,7 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
 }
 
-/* Catppuccin — light (Latte) + dark (Mocha). */
+/* Catppuccin, light (Latte) + dark (Mocha). */
 [data-skin='catppuccin-mocha'] {
   --paper: #eff1f5;
   --surface: #e6e9ef;
@@ -216,7 +216,7 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
 }
 
-/* Dracula — light (Alucard-inspired) + dark. */
+/* Dracula, light (Alucard-inspired) + dark. */
 [data-skin='dracula'] {
   --paper: #f4f2f7;
   --surface: #ffffff;
@@ -264,7 +264,7 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
 }
 
-/* Nord — light (Snow Storm) + dark (Polar Night). */
+/* Nord, light (Snow Storm) + dark (Polar Night). */
 [data-skin='nord'] {
   --paper: #eceff4;
   --surface: #ffffff;

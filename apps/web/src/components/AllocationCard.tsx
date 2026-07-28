@@ -165,7 +165,7 @@ export function AllocationCard({
         </ResponsiveContainer>
       </div>
 
-      {/* Repeated legend — always readable even when blocks are tiny */}
+      {/* Repeated legend, always readable even when blocks are tiny */}
       <ul className="mt-4 space-y-1.5">
         {segments.map((s) => (
           <li
