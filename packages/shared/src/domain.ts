@@ -13,6 +13,7 @@ export const ACCOUNT_TYPES = [
   'crowdlending',
   'real_estate', // property valued by its latest manual balance (an asset)
   'loan', // outstanding debt: its manual balance subtracts from net worth (a liability)
+  'object', // physical/collectible asset (gold, watches, cards...), valued manually
   'other',
 ] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
@@ -39,6 +40,7 @@ export const ASSET_CLASSES = [
   'equities',
   'crypto',
   'real_estate',
+  'collectible',
   'other',
 ] as const;
 export type AssetClass = (typeof ASSET_CLASSES)[number];
@@ -50,6 +52,7 @@ export const ASSET_CLASS_LABEL: Record<AssetClass, string> = {
   equities: 'Les actions / ETF',
   crypto: 'La crypto',
   real_estate: "L'immobilier / crowdlending",
+  collectible: 'Les objets & collections',
   other: 'La catégorie « autre »',
 };
 
@@ -71,6 +74,8 @@ export function accountAssetClass(type: string): AssetClass {
     case 'crowdlending':
     case 'real_estate':
       return 'real_estate';
+    case 'object':
+      return 'collectible';
     case 'loan': // a debt has no asset class; it is excluded from the allocation
     case 'other':
       return 'other';
@@ -96,6 +101,7 @@ export const ACCOUNT_CATEGORY: Record<AccountType, string> & Record<string, stri
   crowdlending: 'crowdlending',
   real_estate: 'immobilier',
   loan: 'passif',
+  object: 'objets',
   other: 'autre',
 };
 
@@ -107,6 +113,7 @@ export const CATEGORY_LABEL: Record<string, string> = {
   crowdlending: 'Crowdlending',
   immobilier: 'Immobilier',
   passif: 'Prêts / passifs',
+  objets: 'Objets & collections',
   autre: 'Autre',
 };
 

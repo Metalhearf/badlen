@@ -85,7 +85,8 @@
     "costBasis": "Prix de revient (€, optionnel)",
     "costBasisPlaceholder": "Montant investi de votre poche",
     "saving": "…",
-    "openedAt": "Date d'ouverture (fiscalité PEA/AV)"
+    "openedAt": "Date d'ouverture (fiscalité PEA/AV)",
+    "currentValue": "Valeur actuelle (€)"
   },
   "deleteDialog": {
     "title": "Supprimer ce compte ?",
@@ -286,6 +287,29 @@
         "subtitle": "Or, argent, palladium sous toutes leurs formes."
       }
     },
-    "todo": "Bientôt"
+    "todo": "Bientôt",
+    "addObject": {
+      "name": "Nom",
+      "namePlaceholder": "Ex: Louis d'or 20F, Rolex Submariner",
+      "category": "Catégorie",
+      "cat": {
+        "metaux": "Métaux précieux",
+        "montres": "Montres",
+        "art": "Art",
+        "collection": "Collection",
+        "vehicule": "Véhicule",
+        "autre": "Autre"
+      },
+      "quantity": "Quantité",
+      "unitValue": "Valeur unitaire estimée (€)",
+      "unitValuePlaceholder": "Valeur d'une unité aujourd'hui",
+      "purchasePrice": "Prix d'achat (€, optionnel)",
+      "purchaseDate": "Date d'achat (optionnel)",
+      "note": "Note (optionnel)",
+      "notePlaceholder": "État, référence, année",
+      "accountName": "Nom du compte (optionnel)",
+      "submit": "Ajouter",
+      "hint": "Valeur estimée saisie à la main, à mettre à jour quand vous le souhaitez."
+    }
   }
 }

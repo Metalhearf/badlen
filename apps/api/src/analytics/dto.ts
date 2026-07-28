@@ -10,17 +10,20 @@ export const ANALYTICS_CATEGORIES = [
   'crypto',
   'crowdlending',
   'immobilier',
+  'objets',
 ] as const;
 export type AnalyticsCategory = (typeof ANALYTICS_CATEGORIES)[number];
 
 // Cash side (liquidites) vs invested side (titres) of the net worth. Real estate
-// sits on the invested side so the stacked evolution fills to the net line.
+// and collectibles sit on the invested/asset side so the stacked evolution fills
+// to the net line.
 export const CASH_CATEGORIES: AnalyticsCategory[] = ['courant', 'livret'];
 export const INVESTED_CATEGORIES: AnalyticsCategory[] = [
   'investissement',
   'crypto',
   'crowdlending',
   'immobilier',
+  'objets',
 ];
 
 // Net worth thresholds we track (reached in the past, projected otherwise).

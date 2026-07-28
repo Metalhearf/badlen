@@ -6,6 +6,7 @@ export const ASSET_CLASS_LABEL: Record<AssetClass, string> = {
   equities: 'Actions / ETF',
   crypto: 'Crypto',
   real_estate: 'Immobilier / Crowdlending',
+  collectible: 'Objets & collections',
   other: 'Autre',
 };
 
@@ -15,6 +16,7 @@ export const ASSET_CLASS_COLOR: Record<AssetClass, string> = {
   equities: 'var(--c-equities)',
   crypto: 'var(--c-crypto)',
   real_estate: 'var(--c-real-estate)',
+  collectible: 'var(--c-collectible)',
   other: 'var(--c-other)',
 };
 
@@ -26,6 +28,7 @@ export const CATEGORY_COLOR: Record<string, string> = {
   crypto: 'var(--c-crypto)',
   crowdlending: 'var(--c-bonds)',
   immobilier: 'var(--c-real-estate)',
+  objets: 'var(--c-collectible)',
   passif: 'var(--negative)',
   autre: 'var(--c-other)',
 };
@@ -54,5 +57,6 @@ export const ACCOUNT_TYPE_LABEL: Record<string, string> = {
   crowdlending: 'Crowdlending',
   real_estate: 'Immobilier',
   loan: 'Prêt / passif',
+  object: 'Objet / collection',
   other: 'Autre',
 };

@@ -3,7 +3,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useParams, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
-import { AddManualCard, AddCryptoCard, AddEtfCard, type AccountRow } from '../components/AccountsManager';
+import {
+  AddManualCard,
+  AddCryptoCard,
+  AddEtfCard,
+  AddObjectCard,
+  type AccountRow,
+} from '../components/AccountsManager';
 import { PropertyEditDialog } from './Immobilier';
 import { Card } from '../components/ui';
 import {
@@ -45,10 +51,10 @@ const CATEGORIES: Category[] = [
   { key: 'scpi', icon: IconPie, to: '/ajouter/scpi' },
   { key: 'crowdlending', icon: IconBudget, to: '/ajouter/crowdlending' },
   { key: 'emprunt', icon: IconTrendDown, to: '/ajouter/emprunt' },
+  { key: 'metaux', icon: IconAward, to: '/ajouter/metaux' },
+  { key: 'exotique', icon: IconTimer, to: '/ajouter/exotique' },
   { key: 'epargneSalariale', icon: IconFlag, todo: true },
   { key: 'startups', icon: IconTarget, todo: true },
-  { key: 'exotique', icon: IconTimer, todo: true },
-  { key: 'metaux', icon: IconAward, todo: true },
 ];
 
 // Manual-account categories preset the account type; the rest use a dedicated form.
@@ -85,6 +91,10 @@ export function Ajouter() {
     if (MANUAL_TYPE[kind]) form = <AddManualCard onDone={invalidate} presetType={MANUAL_TYPE[kind]} />;
     else if (kind === 'titres') form = <AddEtfCard accounts={accounts ?? []} onDone={invalidate} />;
     else if (kind === 'crypto') form = <AddCryptoCard onDone={invalidate} />;
+    else if (kind === 'metaux' || kind === 'exotique')
+      form = (
+        <AddObjectCard onDone={invalidate} presetCategory={kind === 'metaux' ? 'metaux' : 'montres'} />
+      );
     else if (kind === 'immobilier' || kind === 'scpi')
       form = (
         <PropertyEditDialog

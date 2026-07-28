@@ -85,7 +85,8 @@
     "costBasis": "Cost basis (€, optional)",
     "costBasisPlaceholder": "Amount invested out of pocket",
     "saving": "…",
-    "openedAt": "Opening date (PEA/AV tax)"
+    "openedAt": "Opening date (PEA/AV tax)",
+    "currentValue": "Current value (€)"
   },
   "deleteDialog": {
     "title": "Delete this account?",
@@ -286,6 +287,29 @@
         "subtitle": "Gold, silver, palladium in any form."
       }
     },
-    "todo": "Soon"
+    "todo": "Soon",
+    "addObject": {
+      "name": "Name",
+      "namePlaceholder": "e.g. 20F gold coin, Rolex Submariner",
+      "category": "Category",
+      "cat": {
+        "metaux": "Precious metals",
+        "montres": "Watches",
+        "art": "Art",
+        "collection": "Collection",
+        "vehicule": "Vehicle",
+        "autre": "Other"
+      },
+      "quantity": "Quantity",
+      "unitValue": "Estimated unit value (€)",
+      "unitValuePlaceholder": "Value of one unit today",
+      "purchasePrice": "Purchase price (€, optional)",
+      "purchaseDate": "Purchase date (optional)",
+      "note": "Note (optional)",
+      "notePlaceholder": "Condition, reference, year",
+      "accountName": "Account name (optional)",
+      "submit": "Add",
+      "hint": "Estimated value entered by hand, update it whenever you like."
+    }
   }
 }

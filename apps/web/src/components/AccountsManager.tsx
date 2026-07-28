@@ -390,18 +390,21 @@ function EditDialog({
   // On livrets, loans or cash they are meaningless and editing them risks desync.
   const showCostBasis = ['pea', 'av', 'cto', 'crowdlending'].includes(account.type);
   const showOpenedAt = account.type === 'pea' || account.type === 'av';
+  // Physical/collectible assets are revalued by hand: expose a current-value field.
+  const isObject = account.type === 'object';
   const [name, setName] = useState(account.name);
   const [institution, setInstitution] = useState(account.institution ?? '');
   const [costBasis, setCostBasis] = useState(account.costBasis ?? '');
   const [openedAt, setOpenedAt] = useState(account.openedAt ?? '');
+  const [currentValue, setCurrentValue] = useState(isObject ? (account.valueEur ?? '') : '');
   const [kind, setKind] = useState(account.realEstateKind ?? '');
   const [area, setArea] = useState(account.areaSqm != null ? String(account.areaSqm) : '');
   const [address, setAddress] = useState(account.address ?? '');
   const [builtYear, setBuiltYear] = useState(account.builtYear != null ? String(account.builtYear) : '');
   const [error, setError] = useState<string | null>(null);
   const mut = useMutation({
-    mutationFn: () =>
-      api.patch(`/accounts/${account.id}`, {
+    mutationFn: async () => {
+      await api.patch(`/accounts/${account.id}`, {
         name,
         institution: institution || undefined,
         ...(showCostBasis ? { costBasis: costBasis === '' ? undefined : Number(costBasis) } : {}),
@@ -414,7 +417,11 @@ function EditDialog({
               builtYear: builtYear === '' ? undefined : Number(builtYear),
             }
           : {}),
-      }),
+      });
+      if (isObject && currentValue !== '' && !Number.isNaN(Number(currentValue))) {
+        await api.post(`/accounts/${account.id}/balance`, { balance: Number(currentValue) });
+      }
+    },
     onSuccess: () => {
       onSaved();
       onClose();
@@ -451,6 +458,17 @@ function EditDialog({
           )}
           {showOpenedAt && (
             <DateField id="edit-openedat" label={t('editDialog.openedAt')} value={openedAt} onChange={setOpenedAt} />
+          )}
+          {isObject && (
+            <TextField
+              id="edit-value"
+              type="number"
+              step="0.01"
+              label={t('editDialog.currentValue')}
+              value={currentValue}
+              onChange={(e) => setCurrentValue(e.target.value)}
+              placeholder="0.00"
+            />
           )}
           {isRealEstate && (
             <>
@@ -684,6 +702,106 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
         {error && <p className="text-sm text-negative">{error}</p>}
         <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">
           {mut.isPending ? t('addManual.submitting') : t('addManual.submit')}
+        </Button>
+      </form>
+    </Card>
+  );
+}
+
+const OBJECT_CATEGORIES = ['metaux', 'montres', 'art', 'collection', 'vehicule', 'autre'];
+
+/** Add a physical/collectible asset (gold, watches, cards...) as a manual account.
+ * Value = quantity x estimated unit value, entered by hand and revised any time. */
+export function AddObjectCard({
+  onDone,
+  presetCategory,
+}: {
+  onDone: () => void;
+  presetCategory?: string;
+}) {
+  const { t } = useTranslation('wealth');
+  const [error, setError] = useState<string | null>(null);
+  const [category, setCategory] = useState(presetCategory ?? 'metaux');
+  const [purchaseDate, setPurchaseDate] = useState('');
+  const mut = useMutation({
+    mutationFn: async (body: {
+      name: string;
+      quantity: number;
+      unitValue: number;
+      purchasePrice?: number;
+      note?: string;
+    }) => {
+      const account = await api.post<{ id: string }>('/accounts', {
+        name: body.name,
+        type: 'object',
+      });
+      await api.patch(`/accounts/${account.id}`, {
+        details: {
+          category,
+          quantity: body.quantity,
+          unitValue: body.unitValue,
+          ...(body.note ? { note: body.note } : {}),
+        },
+        ...(body.purchasePrice !== undefined ? { costBasis: body.purchasePrice } : {}),
+        ...(purchaseDate ? { openedAt: purchaseDate } : {}),
+      });
+      await api.post(`/accounts/${account.id}/balance`, {
+        balance: body.quantity * body.unitValue,
+      });
+    },
+    onSuccess: () => {
+      setError(null);
+      setPurchaseDate('');
+      onDone();
+    },
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
+  });
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const purchasePrice = Number(f.get('purchasePrice'));
+    mut.mutate({
+      name: String(f.get('name')),
+      quantity: Number(f.get('quantity')) || 1,
+      unitValue: Number(f.get('unitValue')) || 0,
+      purchasePrice: f.get('purchasePrice') && !Number.isNaN(purchasePrice) ? purchasePrice : undefined,
+      note: String(f.get('note') ?? '') || undefined,
+    });
+    e.currentTarget.reset();
+  }
+
+  return (
+    <Card className="animate-rise">
+      <h3 className="mb-4 font-display text-lg tracking-tight">{t(`add.tiles.${presetCategory === 'metaux' ? 'metaux' : 'exotique'}.title`)}</h3>
+      <form onSubmit={submit} className="flex flex-col gap-3">
+        <div className="grid grid-cols-2 gap-3">
+          <TextField id="o-name" name="name" label={t('add.addObject.name')} placeholder={t('add.addObject.namePlaceholder')} required />
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
+              {t('add.addObject.category')}
+            </span>
+            <Select
+              fullWidth
+              value={category}
+              onChange={setCategory}
+              options={OBJECT_CATEGORIES.map((c) => ({ value: c, label: t(`add.addObject.cat.${c}`) }))}
+            />
+          </label>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <TextField id="o-qty" name="quantity" type="number" step="any" label={t('add.addObject.quantity')} placeholder="1" defaultValue="1" />
+          <TextField id="o-unit" name="unitValue" type="number" step="0.01" label={t('add.addObject.unitValue')} placeholder={t('add.addObject.unitValuePlaceholder')} required />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <TextField id="o-buy" name="purchasePrice" type="number" step="0.01" label={t('add.addObject.purchasePrice')} placeholder="0.00" />
+          <DateField id="o-date" label={t('add.addObject.purchaseDate')} value={purchaseDate} onChange={setPurchaseDate} />
+        </div>
+        <TextField id="o-note" name="note" label={t('add.addObject.note')} placeholder={t('add.addObject.notePlaceholder')} />
+        {error && <p className="text-sm text-negative">{error}</p>}
+        <p className="text-xs text-ink-faint">{t('add.addObject.hint')}</p>
+        <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">
+          {t('add.addObject.submit')}
         </Button>
       </form>
     </Card>

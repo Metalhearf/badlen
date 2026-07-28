@@ -13,6 +13,8 @@ const RISK_WEIGHT: Record<AssetClass, number> = {
   bonds: 0.25,
   real_estate: 0.4,
   other: 0.5,
+  // Collectibles: illiquid and price-volatile, but not as speculative as crypto.
+  collectible: 0.6,
   equities: 0.85,
   crypto: 1,
 };
