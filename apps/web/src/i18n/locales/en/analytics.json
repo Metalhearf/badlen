@@ -68,7 +68,11 @@
         "netContributionsInfo": "What your income and savings added to net worth (amount, and % of the starting value), excluding the market."
       },
       "note": "* partial year. End = Start + Market gain + Savings / added. Each column shows the amount and its share of the starting value; the two %s add up to the year growth. Fees are in the Cost of ownership card."
-    }
+    },
+    "summaryNow": "Current net worth",
+    "summaryChange": "Change over the period",
+    "summaryDrawdown": "Largest drawdown",
+    "summaryDrawdownInfo": "Biggest drop from a peak over the shown period."
   },
   "projections": {
     "title": "Projections",

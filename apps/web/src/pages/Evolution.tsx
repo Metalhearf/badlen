@@ -12,8 +12,8 @@ import {
   YAxis,
 } from 'recharts';
 import { api } from '../lib/api';
-import { Card, Loading } from '../components/ui';
-import { formatEur } from '../lib/format';
+import { Card, Loading, StatTile } from '../components/ui';
+import { formatEur, formatPct, signClass } from '../lib/format';
 import { usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/prefs';
 import { CATEGORY_COLOR } from '../lib/assetClasses';
@@ -68,10 +68,43 @@ export function Evolution() {
         </Card>
       ) : (
         <>
+          <SummaryRow series={data.series} drawdownMax={data.drawdown.max} />
           <PortfolioCard series={data.series} formatTick={formatTick} />
           <DriftCard drift={data.drift} categories={data.categories} formatTick={formatTick} />
         </>
       )}
+    </div>
+  );
+}
+
+/* Compact headline: net worth now, change over the whole series, largest drawdown. */
+function SummaryRow({ series, drawdownMax }: { series: SeriesPoint[]; drawdownMax: number }) {
+  const { t } = useTranslation('analytics');
+  const now = series[series.length - 1]?.total ?? 0;
+  const start = series[0]?.total ?? 0;
+  const changeAbs = now - start;
+  const changePct = start > 0 ? (changeAbs / start) * 100 : 0;
+  return (
+    <div className="grid grid-cols-3 gap-5 max-md:grid-cols-1">
+      <StatTile card large money label={t('evolution.summaryNow')} value={formatEur(now)} />
+      <StatTile
+        card
+        large
+        money
+        label={t('evolution.summaryChange')}
+        value={`${changeAbs >= 0 ? '+' : ''}${formatEur(changeAbs)}`}
+        valueClass={signClass(changeAbs)}
+        sub={formatPct(changePct)}
+        subClass={signClass(changeAbs)}
+      />
+      <StatTile
+        card
+        large
+        label={t('evolution.summaryDrawdown')}
+        value={formatPct(drawdownMax)}
+        valueClass={drawdownMax < 0 ? 'text-negative' : 'text-ink'}
+        info={t('evolution.summaryDrawdownInfo')}
+      />
     </div>
   );
 }

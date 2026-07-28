@@ -7,14 +7,13 @@ test.beforeEach(async ({ page }) => {
 
 // Each sidebar entry navigates to its route and becomes the active link. Exact
 // name matching avoids clashing with simulator entries whose labels contain
-// these words (e.g. "Patrimoine futur", "Budget mensuel"). Comptes/Positions/
-// Immobilier live under the (expanded-by-default) Patrimoine group.
+// these words (e.g. "Simulateur de patrimoine", "Budget mensuel"). Comptes and
+// Positions are tabs of the merged Patrimoine page, not sidebar entries.
 const NAV: { label: string; path: RegExp }[] = [
-  { label: 'Comptes', path: /\/patrimoine$/ },
-  { label: 'Positions', path: /\/patrimoine\/positions$/ },
+  { label: 'Patrimoine', path: /\/patrimoine$/ },
   { label: 'Immobilier', path: /\/immobilier$/ },
+  { label: 'Frais', path: /\/frais$/ },
   { label: 'Conseils', path: /\/conseils$/ },
-  { label: 'Importer', path: /\/import$/ },
   { label: 'Transactions', path: /\/transactions$/ },
   { label: 'Catégories', path: /\/categories$/ },
   { label: 'Budget', path: /\/budget$/ },
@@ -34,9 +33,9 @@ for (const { label, path } of NAV) {
   });
 }
 
-// Comptes and Positions are now distinct sidebar entries (no in-page tabs).
-test('Comptes and Positions render their views', async ({ page }) => {
-  await page.getByRole('link', { name: 'Comptes', exact: true }).click();
+// Comptes and Positions are two tabs of the Patrimoine page.
+test('Patrimoine tabs render Comptes and Positions', async ({ page }) => {
+  await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Vos comptes' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Positions', exact: true }).click();
@@ -44,9 +43,9 @@ test('Comptes and Positions render their views', async ({ page }) => {
   await expect(page.getByText('Plus-value latente').first()).toBeVisible();
 });
 
-// The Comptes table can list every account (Détaillé) or group by category.
-test('Comptes toggles between detailed and grouped views', async ({ page }) => {
-  await page.getByRole('link', { name: 'Comptes', exact: true }).click();
+// The Comptes tab can list every account (Détaillé) or group by category.
+test('Comptes tab toggles between detailed and grouped views', async ({ page }) => {
+  await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
   await page.getByRole('button', { name: 'Détaillé', exact: true }).click();
   await expect(page.getByRole('columnheader', { name: 'Catégorie' })).toBeVisible();
   await page.getByRole('button', { name: 'Groupé', exact: true }).click();

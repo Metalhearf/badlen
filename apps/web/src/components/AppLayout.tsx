@@ -20,7 +20,6 @@ import {
   IconFlag,
   IconTarget,
   IconHome,
-  IconLineChart,
   IconPercent,
   IconInfo,
   IconPlus,
@@ -60,8 +59,7 @@ const SECTIONS: NavSection[] = [
     titleKey: 'nav.section.patrimoine',
     collapsible: true,
     items: [
-      { to: '/patrimoine', labelKey: 'nav.comptes', icon: IconLayers, end: true },
-      { to: '/patrimoine/positions', labelKey: 'nav.positions', icon: IconLineChart },
+      { to: '/patrimoine', labelKey: 'nav.patrimoine', icon: IconLayers },
       { to: '/immobilier', labelKey: 'nav.immobilier', icon: IconHome },
       { to: '/frais', labelKey: 'nav.frais', icon: IconPercent },
     ],

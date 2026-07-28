@@ -42,5 +42,6 @@
   "error.title": "Something went wrong",
   "error.message": "This page failed to load. Please try again.",
   "error.reload": "Reload",
-  "nav.frais": "Fees"
+  "nav.frais": "Fees",
+  "nav.patrimoine": "Wealth"
 }

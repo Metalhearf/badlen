@@ -42,5 +42,6 @@
   "error.title": "Une erreur est survenue",
   "error.message": "La page n'a pas pu se charger. Réessayez.",
   "error.reload": "Recharger",
-  "nav.frais": "Frais"
+  "nav.frais": "Frais",
+  "nav.patrimoine": "Patrimoine"
 }
