@@ -126,7 +126,8 @@
   "create": {
     "title": "Add a property",
     "loanName": "{{name}} loan",
-    "loanOptional": "(optional)"
+    "loanOptional": "(optional)",
+    "requiredNote": "Only the name is required (*). Every other field is optional."
   },
   "addButton": "Add a property"
 }

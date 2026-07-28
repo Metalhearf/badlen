@@ -441,21 +441,28 @@ function SelectField({
 // Edit dialog: property fields + value, and the linked loan's terms when present.
 // After saving loan terms, the loan's outstanding balance is re-synced from the
 // recomputed amortization so net worth stays consistent.
-function PropertyEditDialog({
+export function PropertyEditDialog({
   property: p,
   onClose,
   onSaved,
+  inline = false,
+  presetKind,
 }: {
   property: PropertyRow | null;
   onClose: () => void;
   onSaved: () => void;
+  // When inline, render as a full-width form (used by the "add" hub sub-page)
+  // instead of a centered modal over a backdrop.
+  inline?: boolean;
+  // Preselect the kind on create (e.g. 'scpi' for the SCPI sub-page).
+  presetKind?: string;
 }) {
   const { t } = useTranslation('realEstate');
   const isCreate = p === null;
-  const isScpi = p?.kind === 'scpi';
+  const isScpi = (p?.kind ?? presetKind) === 'scpi';
   const [name, setName] = useState(p?.name ?? '');
   const [institution, setInstitution] = useState(p?.institution ?? '');
-  const [kind, setKind] = useState(p?.kind ?? '');
+  const [kind, setKind] = useState(p?.kind ?? presetKind ?? '');
   const [value, setValue] = useState(p ? String(p.value) : '');
   const [openedAt, setOpenedAt] = useState(p?.openedAt ?? '');
   const [area, setArea] = useState(p?.areaSqm != null ? String(p.areaSqm) : '');
@@ -625,15 +632,11 @@ function PropertyEditDialog({
     onError: (e) => setError(e instanceof ApiError ? e.message : String(e)),
   });
 
-  return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
-      <div
-        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h3 className="mb-4 font-display text-lg tracking-tight">{isCreate ? t('create.title') : t('edit.title')}</h3>
+  const body = (
+    <>
+        {isCreate && <p className="mb-3 text-xs text-ink-faint">{t('create.requiredNote')}</p>}
         <div className="flex flex-col gap-3">
-          <TextField id="pe-name" label={t('edit.name')} value={name} onChange={(e) => setName(e.target.value)} />
+          <TextField id="pe-name" label={`${t('edit.name')} *`} value={name} onChange={(e) => setName(e.target.value)} />
           <TextField
             id="pe-inst"
             label={t('edit.institution')}
@@ -807,6 +810,26 @@ function PropertyEditDialog({
             {mut.isPending ? t('edit.saving') : t('edit.save')}
           </Button>
         </div>
+    </>
+  );
+
+  // Inline: full-width form inside the "add" hub sub-page (no backdrop/title chrome).
+  if (inline) {
+    return (
+      <div className="w-full max-w-3xl rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
+        {body}
+      </div>
+    );
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
+      <div
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 className="mb-4 font-display text-lg tracking-tight">{isCreate ? t('create.title') : t('edit.title')}</h3>
+        {body}
       </div>
     </div>
   );

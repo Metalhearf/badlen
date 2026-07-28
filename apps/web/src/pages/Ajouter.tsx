@@ -1,9 +1,10 @@
 import type { ComponentType, ReactElement } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { AddManualCard, AddCryptoCard, AddEtfCard, type AccountRow } from '../components/AccountsManager';
+import { PropertyEditDialog } from './Immobilier';
 import { Card } from '../components/ui';
 import {
   IconLayers,
@@ -40,8 +41,8 @@ const CATEGORIES: Category[] = [
   { key: 'cto', icon: IconLineChart, to: '/ajouter/cto' },
   { key: 'titres', icon: IconGrid, to: '/ajouter/titres' },
   { key: 'crypto', icon: IconPercent, to: '/ajouter/crypto' },
-  { key: 'immobilier', icon: IconHome, to: '/immobilier?add=1' },
-  { key: 'scpi', icon: IconPie, to: '/immobilier?add=1' },
+  { key: 'immobilier', icon: IconHome, to: '/ajouter/immobilier' },
+  { key: 'scpi', icon: IconPie, to: '/ajouter/scpi' },
   { key: 'crowdlending', icon: IconBudget, to: '/ajouter/crowdlending' },
   { key: 'emprunt', icon: IconTrendDown, to: '/ajouter/emprunt' },
   { key: 'epargneSalariale', icon: IconFlag, todo: true },
@@ -66,6 +67,7 @@ const MANUAL_TYPE: Record<string, string> = {
 export function Ajouter() {
   const { kind } = useParams();
   const { t } = useTranslation('wealth');
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const { data: accounts } = useQuery({
     queryKey: ['accounts'],
@@ -83,6 +85,16 @@ export function Ajouter() {
     if (MANUAL_TYPE[kind]) form = <AddManualCard onDone={invalidate} presetType={MANUAL_TYPE[kind]} />;
     else if (kind === 'titres') form = <AddEtfCard accounts={accounts ?? []} onDone={invalidate} />;
     else if (kind === 'crypto') form = <AddCryptoCard onDone={invalidate} />;
+    else if (kind === 'immobilier' || kind === 'scpi')
+      form = (
+        <PropertyEditDialog
+          inline
+          property={null}
+          presetKind={kind === 'scpi' ? 'scpi' : undefined}
+          onSaved={invalidate}
+          onClose={() => navigate('/ajouter')}
+        />
+      );
     if (!form) return <Navigate to="/ajouter" replace />;
     return (
       <div className="flex w-full flex-col gap-5">

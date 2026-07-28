@@ -126,7 +126,8 @@
   "create": {
     "title": "Ajouter un bien",
     "loanName": "Prêt {{name}}",
-    "loanOptional": "(optionnel)"
+    "loanOptional": "(optionnel)",
+    "requiredNote": "Seul le nom est obligatoire (*). Tous les autres champs sont optionnels."
   },
   "addButton": "Ajouter un bien"
 }
