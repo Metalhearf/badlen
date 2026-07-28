@@ -69,10 +69,7 @@ export function Performance() {
       ) : (
         <>
           <PerformanceInvestmentsCard perf={perf} />
-          <div className="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
-            <CascadeCard annual={perf.annual} />
-            <FeesCard feesTotal={perf.summary.feesTotal} investedValue={perf.summary.investedValue} />
-          </div>
+          <CascadeCard annual={perf.annual} />
           {perf.benchmark && <BenchmarkCard benchmark={perf.benchmark} formatTick={formatTick} />}
           <DrawdownCard drawdown={perf.drawdownPerf} formatTick={formatTick} />
           <ContributionsVsGainsCard annual={perf.annual} />
@@ -127,34 +124,6 @@ function CascadeCard({ annual }: { annual: PerformanceAnnual[] }) {
       <p className="mt-5 border-t border-line pt-3 text-xs text-ink-faint">
         <MoneyText>{t('cascade.fromTo', { start: formatEur(y.start), end: formatEur(y.end) })}</MoneyText>
       </p>
-    </Card>
-  );
-}
-
-// Ongoing charge of the world ETFs held (Amundi MSCI World ~0.20%/yr), used to
-// project the forward fee drag; the fees paid so far come from the API.
-const FEE_RATE = 0.002;
-
-/* Cost of ownership: total fees paid, share of the portfolio, projected drag. */
-function FeesCard({ feesTotal, investedValue }: { feesTotal: number | null; investedValue: number | null }) {
-  const { t } = useTranslation('analytics');
-  const totalFees = feesTotal ?? 0;
-  const iv = investedValue ?? 0;
-  const pct = iv > 0 ? (totalFees / iv) * 100 : 0;
-  const projected20 = Math.round(iv * FEE_RATE * 20);
-  const num2 = (n: number) => n.toFixed(2).replace('.', ',');
-  return (
-    <Card className="animate-rise">
-      <div className="mb-4 flex items-baseline justify-between">
-        <h3 className="font-display text-lg tracking-tight">{t('fees.title')}</h3>
-        <span className="text-xs uppercase tracking-wider text-ink-faint">{t('fees.subtitle')}</span>
-      </div>
-      <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
-        <StatTile label={t('fees.paid')} money value={formatEur(totalFees)} />
-        <StatTile label={t('fees.pct')} value={`${num2(pct)} %`} />
-        <StatTile label={t('fees.projected')} money value={formatEur(projected20)} info={t('fees.projectedInfo')} />
-      </div>
-      <p className="mt-4 text-xs text-ink-faint">{t('fees.note')}</p>
     </Card>
   );
 }

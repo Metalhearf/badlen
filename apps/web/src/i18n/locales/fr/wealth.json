@@ -132,7 +132,8 @@
     "costBasis": "Prix de revient (€)",
     "fees": "Frais (€)",
     "submit": "Ajouter la ligne",
-    "submitting": "Ajout…"
+    "submitting": "Ajout…",
+    "ter": "TER % (frais courants, optionnel)"
   },
   "positions": {
     "summaryUnrealized": "Plus-value latente",

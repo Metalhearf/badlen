@@ -41,5 +41,6 @@
   "password.capsLock": "Verr. Maj est activé.",
   "error.title": "Une erreur est survenue",
   "error.message": "La page n'a pas pu se charger. Réessayez.",
-  "error.reload": "Recharger"
+  "error.reload": "Recharger",
+  "nav.frais": "Frais"
 }

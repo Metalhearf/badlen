@@ -161,6 +161,10 @@ export class AccountsService {
   async addHolding(userId: string, id: string, dto: AddHoldingDto) {
     await this.ownedAccount(userId, id);
     const asset = await this.resolveEtfAsset(userId, dto.isin);
+    // TER is a property of the fund, so store it on the asset when provided.
+    if (dto.ter != null) {
+      await this.prisma.asset.update({ where: { id: asset.id }, data: { ter: dto.ter } });
+    }
 
     const holding = await this.prisma.holding.create({
       data: {
@@ -173,6 +177,17 @@ export class AccountsService {
     });
     await this.priceEtf(asset.id, asset.ticker);
     return holding;
+  }
+
+  /** Update a fund line's TER (asset-level), scoped to the owner. */
+  async setHoldingTer(userId: string, holdingId: string, ter: number | null) {
+    const holding = await this.prisma.holding.findFirst({
+      where: { id: holdingId, account: { userId } },
+      select: { assetId: true },
+    });
+    if (!holding) throw new NotFoundException('Position introuvable');
+    await this.prisma.asset.update({ where: { id: holding.assetId }, data: { ter } });
+    return { ok: true };
   }
 
   /** Add a crypto holding by ticker (any coin Yahoo prices as `<SYMBOL>-EUR`),

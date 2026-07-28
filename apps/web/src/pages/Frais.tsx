@@ -1,0 +1,198 @@
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { api } from '../lib/api';
+import { TOOLTIP_STYLE } from '../lib/chart';
+import { CATEGORY_LABEL } from '@badlen/shared';
+import { Card, StatTile, Loading } from '../components/ui';
+import { formatEur } from '../lib/format';
+import { Money } from '../lib/privacy';
+
+interface FeesData {
+  totalPaid: number;
+  holdingsFees: number;
+  transactionFees: number;
+  investedValue: number;
+  pctOfInvested: number;
+  avgTer: number | null;
+  projected: { years: number; amount: number; ter: number };
+  byAccount: { accountId: string; name: string; category: string; fees: number }[];
+  byYear: { year: number; fees: number }[];
+  funds: {
+    holdingId: string;
+    accountId: string;
+    name: string;
+    accountName: string;
+    ter: number | null;
+    value: number;
+    annualCost: number | null;
+  }[];
+}
+
+const num2 = (n: number) => n.toFixed(2).replace('.', ',');
+
+export function Frais() {
+  const { t } = useTranslation('fees');
+  const { data } = useQuery({ queryKey: ['fees'], queryFn: () => api.get<FeesData>('/fees') });
+
+  if (!data) return <Loading label={t('loading')} />;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <h2 className="font-display text-3xl tracking-tight">{t('title')}</h2>
+        <p className="mt-1 max-w-prose text-sm text-ink-soft">{t('subtitle')}</p>
+      </div>
+
+      <div className="grid grid-cols-3 gap-5 max-md:grid-cols-1">
+        <StatTile card large money label={t('kpi.total')} value={formatEur(data.totalPaid)} sub={t('kpi.totalNote')} subClass="text-ink-faint" />
+        <StatTile card large label={t('kpi.pct')} value={`${num2(data.pctOfInvested)} %`} />
+        <StatTile
+          card
+          large
+          money
+          info={t('kpi.projectedInfo')}
+          label={t('kpi.projected', { years: data.projected.years })}
+          value={formatEur(data.projected.amount)}
+          sub={data.avgTer != null ? t('kpi.projectedNote', { ter: num2(data.projected.ter) }) : t('kpi.projectedNoteDefault', { ter: num2(data.projected.ter) })}
+          subClass="text-ink-faint"
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
+        <Card className="animate-rise">
+          <h3 className="mb-4 font-display text-lg tracking-tight">{t('byAccount.title')}</h3>
+          {data.byAccount.length === 0 ? (
+            <p className="py-4 text-sm text-ink-faint">{t('byAccount.empty')}</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
+                  <th className="py-2 text-left font-medium">{t('byAccount.account')}</th>
+                  <th className="py-2 text-right font-medium">{t('byAccount.fees')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.byAccount.map((a) => (
+                  <tr key={a.accountId} className="border-b border-line last:border-0">
+                    <td className="py-2.5">
+                      <span className="font-medium">{a.name}</span>
+                      <span className="ml-2 text-xs text-ink-faint">{CATEGORY_LABEL[a.category] ?? a.category}</span>
+                    </td>
+                    <td className="py-2.5 text-right tnum text-negative">
+                      <Money>{formatEur(a.fees)}</Money>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Card>
+
+        <Card className="animate-rise">
+          <h3 className="mb-4 font-display text-lg tracking-tight">{t('byYear.title')}</h3>
+          {data.byYear.length === 0 ? (
+            <p className="py-4 text-sm text-ink-faint">{t('byYear.empty')}</p>
+          ) : (
+            <div className="h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data.byYear} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
+                  <XAxis dataKey="year" tick={{ fontSize: 11, fill: 'var(--ink-faint)' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: 'var(--ink-faint)' }} axisLine={false} tickLine={false} width={44} />
+                  <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: number) => formatEur(v)} cursor={{ fill: 'var(--surface-2)' }} />
+                  <Bar dataKey="fees" radius={[4, 4, 0, 0]}>
+                    {data.byYear.map((d) => (
+                      <Cell key={d.year} fill="var(--negative)" />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </Card>
+      </div>
+
+      <Card className="animate-rise">
+        <div className="mb-1 flex items-baseline justify-between">
+          <h3 className="font-display text-lg tracking-tight">{t('funds.title')}</h3>
+          <span className="text-xs uppercase tracking-wider text-ink-faint">{t('funds.subtitle')}</span>
+        </div>
+        <p className="mb-4 max-w-prose text-xs text-ink-faint">{t('funds.hint')}</p>
+        {data.funds.length === 0 ? (
+          <p className="py-4 text-sm text-ink-faint">{t('funds.empty')}</p>
+        ) : (
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
+                <th className="py-2 text-left font-medium">{t('funds.name')}</th>
+                <th className="py-2 text-right font-medium">{t('funds.value')}</th>
+                <th className="py-2 text-right font-medium">
+                  <span className="inline-flex items-center gap-1">
+                    {t('funds.terCol')}
+                    <span
+                      title={t('funds.terInfo')}
+                      className="grid h-3.5 w-3.5 cursor-help place-items-center rounded-full border border-line-strong text-[9px] font-semibold normal-case text-ink-faint"
+                    >
+                      i
+                    </span>
+                  </span>
+                </th>
+                <th className="py-2 text-right font-medium">{t('funds.annualCost')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.funds.map((f) => (
+                <FundRow key={f.holdingId} fund={f} />
+              ))}
+            </tbody>
+          </table>
+        )}
+        <p className="mt-4 text-xs text-ink-faint">{t('note')}</p>
+      </Card>
+    </div>
+  );
+}
+
+function FundRow({ fund }: { fund: FeesData['funds'][number] }) {
+  const { t } = useTranslation('fees');
+  const qc = useQueryClient();
+  const [ter, setTer] = useState(fund.ter != null ? String(fund.ter) : '');
+  const mut = useMutation({
+    mutationFn: (value: number | null) =>
+      api.patch(`/accounts/${fund.accountId}/holdings/${fund.holdingId}/ter`, { ter: value }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['fees'] }),
+  });
+  const commit = () => {
+    const raw = ter.trim().replace(',', '.');
+    const next = raw === '' ? null : Number(raw);
+    if (next !== null && Number.isNaN(next)) return;
+    if (next === fund.ter) return;
+    mut.mutate(next);
+  };
+  return (
+    <tr className="border-b border-line last:border-0">
+      <td className="py-2.5">
+        <span className="font-medium">{fund.name}</span>
+        <span className="ml-2 text-xs text-ink-faint">{fund.accountName}</span>
+      </td>
+      <td className="py-2.5 text-right tnum">
+        <Money>{formatEur(fund.value)}</Money>
+      </td>
+      <td className="py-2.5 text-right">
+        <input
+          value={ter}
+          onChange={(e) => setTer(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+          inputMode="decimal"
+          placeholder={t('funds.terPlaceholder')}
+          className="w-16 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-2 py-1 text-right text-sm tnum text-ink focus:border-brand focus:outline-none"
+        />
+      </td>
+      <td className="py-2.5 text-right tnum text-ink-soft">
+        {fund.annualCost != null ? <Money>{formatEur(fund.annualCost)}</Money> : '—'}
+      </td>
+    </tr>
+  );
+}

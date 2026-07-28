@@ -9,6 +9,7 @@ import {
   AddBalanceDto,
   AddHoldingDto,
   AddCryptoHoldingDto,
+  SetTerDto,
 } from './dto';
 
 @Controller('accounts')
@@ -72,6 +73,16 @@ export class AccountsController {
     await this.snapshots.backfillForUser(user.id);
     await this.snapshots.runForUser(user.id);
     return res;
+  }
+
+  // Set/clear a fund line's TER (asset-level), used by the fees page.
+  @Patch(':id/holdings/:holdingId/ter')
+  async setHoldingTer(
+    @CurrentUser() user: AuthUser,
+    @Param('holdingId') holdingId: string,
+    @Body() dto: SetTerDto,
+  ) {
+    return this.accounts.setHoldingTer(user.id, holdingId, dto.ter ?? null);
   }
 
   @Post(':id/crypto-holding')

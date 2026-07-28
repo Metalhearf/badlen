@@ -6,6 +6,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
   Min,
   MinLength,
@@ -158,4 +159,20 @@ export class AddHoldingDto {
   @IsNumber()
   @Min(0)
   feesTotal?: number;
+
+  // Fund ongoing charges (TER), annual percentage. Optional.
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  ter?: number;
+}
+
+export class SetTerDto {
+  // null clears the TER; a number sets it.
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  ter?: number | null;
 }

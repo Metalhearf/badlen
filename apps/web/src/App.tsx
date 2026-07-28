@@ -38,6 +38,7 @@ const Projections = lazy(() =>
 );
 const Advice = lazy(() => import('./pages/Advice').then((m) => ({ default: m.Advice })));
 const Immobilier = lazy(() => import('./pages/Immobilier').then((m) => ({ default: m.Immobilier })));
+const Frais = lazy(() => import('./pages/Frais').then((m) => ({ default: m.Frais })));
 const NotFound = lazy(() => import('./pages/NotFound').then((m) => ({ default: m.NotFound })));
 const ForgotPassword = lazy(() =>
   import('./pages/PasswordReset').then((m) => ({ default: m.ForgotPassword })),
@@ -97,6 +98,7 @@ export function App() {
                   <Route index element={<Dashboard />} />
                   <Route path="conseils" element={<Advice />} />
                   <Route path="immobilier" element={<Immobilier />} />
+                  <Route path="frais" element={<Frais />} />
                   <Route path="patrimoine" element={<Patrimoine />} />
                   <Route path="patrimoine/positions" element={<Patrimoine />} />
                   <Route path="ajouter" element={<Ajouter />} />

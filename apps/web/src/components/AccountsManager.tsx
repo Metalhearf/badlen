@@ -823,12 +823,14 @@ export function AddEtfCard({ accounts, onDone }: { accounts: AccountRow[]; onDon
       quantity: number;
       costBasis?: number;
       feesTotal?: number;
+      ter?: number;
     }) =>
       api.post(`/accounts/${body.accountId}/holdings`, {
         isin: body.isin,
         quantity: body.quantity,
         costBasis: body.costBasis,
         feesTotal: body.feesTotal,
+        ter: body.ter,
       }),
     onSuccess: () => {
       setError(null);
@@ -844,12 +846,14 @@ export function AddEtfCard({ accounts, onDone }: { accounts: AccountRow[]; onDon
     const f = new FormData(e.currentTarget);
     const costRaw = Number(f.get('cost'));
     const feesRaw = Number(f.get('fees'));
+    const terRaw = Number(f.get('ter'));
     mut.mutate({
       accountId: acctId,
       isin: String(f.get('isin')).trim().toUpperCase(),
       quantity: Number(f.get('quantity')),
       costBasis: Number.isNaN(costRaw) || costRaw === 0 ? undefined : costRaw,
       feesTotal: Number.isNaN(feesRaw) || feesRaw === 0 ? undefined : feesRaw,
+      ter: f.get('ter') && !Number.isNaN(terRaw) ? terRaw : undefined,
     });
     e.currentTarget.reset();
   }
@@ -892,14 +896,24 @@ export function AddEtfCard({ accounts, onDone }: { accounts: AccountRow[]; onDon
               placeholder="6000"
             />
           </div>
-          <TextField
-            id="e-fees"
-            name="fees"
-            type="number"
-            step="0.01"
-            label={t('addEtf.fees')}
-            placeholder="0.00"
-          />
+          <div className="grid grid-cols-2 gap-3">
+            <TextField
+              id="e-fees"
+              name="fees"
+              type="number"
+              step="0.01"
+              label={t('addEtf.fees')}
+              placeholder="0.00"
+            />
+            <TextField
+              id="e-ter"
+              name="ter"
+              type="number"
+              step="0.01"
+              label={t('addEtf.ter')}
+              placeholder="0.20"
+            />
+          </div>
           {error && <p className="text-sm text-negative">{error}</p>}
           <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">
             {mut.isPending ? t('addEtf.submitting') : t('addEtf.submit')}

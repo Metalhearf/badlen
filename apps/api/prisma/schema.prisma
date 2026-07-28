@@ -134,6 +134,9 @@ model Asset {
   coingeckoId String?
   name        String
   currency    String   @default("EUR")
+  // Fund ongoing charges (TER), annual percentage, entered by the user. Optional;
+  // drives the forward-looking cost projection on the fees page.
+  ter         Decimal? @db.Decimal(6, 4)
   // Cached fund composition (sector weightings + top holdings), fetched from a
   // keyless source. Refreshed lazily; JSON so the shape can evolve.
   composition          Json?

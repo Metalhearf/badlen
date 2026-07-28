@@ -16,9 +16,11 @@ export interface PositionRow {
   ticker: string | null;
   isin: string | null;
   kind: string; // 'etf' | 'crypto' | 'fund' | 'stock'
+  accountId: string;
   accountName: string;
   accountType: string;
   accountOpenedAt: string | null;
+  ter: number | null; // fund ongoing charges, annual %, user-entered
   quantity: number;
   costBasisUnit: number | null; // PRU = costBasis / quantity
   price: number; // latest unit price ("cours")
@@ -158,9 +160,11 @@ export class PositionsService {
         ticker: h.asset.ticker,
         isin: h.asset.isin,
         kind: h.asset.kind,
+        accountId: h.accountId,
         accountName: h.account.name,
         accountType: h.account.type,
         accountOpenedAt: h.account.openedAt ? h.account.openedAt.toISOString().slice(0, 10) : null,
+        ter: h.asset.ter != null ? Number(h.asset.ter) : null,
         quantity: qty.toNumber(),
         costBasisUnit: costBasisUnit ? round2(costBasisUnit) : null,
         price: round2(price),

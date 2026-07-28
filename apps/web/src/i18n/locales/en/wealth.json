@@ -132,7 +132,8 @@
     "costBasis": "Cost basis (€)",
     "fees": "Fees (€)",
     "submit": "Add the line",
-    "submitting": "Adding…"
+    "submitting": "Adding…",
+    "ter": "TER % (ongoing charges, optional)"
   },
   "positions": {
     "summaryUnrealized": "Unrealized gain",

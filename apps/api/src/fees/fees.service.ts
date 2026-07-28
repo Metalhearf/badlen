@@ -1,0 +1,136 @@
+import { Injectable } from '@nestjs/common';
+import { Decimal } from 'decimal.js';
+import { ACCOUNT_CATEGORY } from '@badlen/shared';
+import { PrismaService } from '../prisma/prisma.service';
+import { PositionsService } from '../positions/positions.service';
+import { round2 } from '../common/num';
+
+// Assumed TER when a fund line has no user-entered value, only for the long-term
+// projection (a conservative broad-ETF ongoing charge).
+const DEFAULT_TER_PCT = 0.2;
+const PROJECTION_YEARS = 20;
+
+const INVESTED_KINDS = ['etf', 'fund', 'stock'];
+
+export interface FeesResponse {
+  totalPaid: number;
+  holdingsFees: number;
+  transactionFees: number;
+  investedValue: number;
+  pctOfInvested: number;
+  avgTer: number | null;
+  projected: { years: number; amount: number; ter: number };
+  byAccount: { accountId: string; name: string; category: string; fees: number }[];
+  byYear: { year: number; fees: number }[];
+  funds: {
+    holdingId: string;
+    accountId: string;
+    name: string;
+    accountName: string;
+    ter: number | null;
+    value: number;
+    annualCost: number | null;
+  }[];
+}
+
+/** Fees "journal": consolidates what we already know (declared per-line fees,
+ * transaction fees/taxes, fund TER) into one view. Nothing is guessed. */
+@Injectable()
+export class FeesService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly positions: PositionsService,
+  ) {}
+
+  async build(userId: string): Promise<FeesResponse> {
+    const { positions } = await this.positions.computeForUser(userId);
+
+    let holdingsFees = new Decimal(0);
+    let investedValue = new Decimal(0);
+    let terValue = new Decimal(0); // value of lines that carry a TER
+    let terAnnual = new Decimal(0); // annual cost from those lines
+    const byAccount = new Map<string, { name: string; category: string; fees: Decimal }>();
+    const funds: FeesResponse['funds'] = [];
+
+    for (const p of positions) {
+      if (p.feesTotal) {
+        holdingsFees = holdingsFees.plus(p.feesTotal);
+        const acc = byAccount.get(p.accountId) ?? {
+          name: p.accountName,
+          category: ACCOUNT_CATEGORY[p.accountType] ?? 'autre',
+          fees: new Decimal(0),
+        };
+        acc.fees = acc.fees.plus(p.feesTotal);
+        byAccount.set(p.accountId, acc);
+      }
+      if (INVESTED_KINDS.includes(p.kind)) {
+        investedValue = investedValue.plus(p.value);
+        const annualCost = p.ter != null ? new Decimal(p.value).mul(p.ter).div(100) : null;
+        if (p.ter != null) {
+          terValue = terValue.plus(p.value);
+          terAnnual = terAnnual.plus(annualCost!);
+        }
+        funds.push({
+          holdingId: p.id,
+          accountId: p.accountId,
+          name: p.name,
+          accountName: p.accountName,
+          ter: p.ter,
+          value: p.value,
+          annualCost: annualCost ? round2(annualCost.toNumber()) : null,
+        });
+      }
+    }
+
+    // Transaction-level fees and taxes (dated), grouped by year and by account.
+    const txs = await this.prisma.transaction.findMany({
+      where: {
+        account: { userId },
+        OR: [{ fee: { not: null } }, { tax: { not: null } }],
+      },
+      select: { fee: true, tax: true, date: true, account: { select: { id: true, name: true, type: true } } },
+    });
+    let transactionFees = new Decimal(0);
+    const byYear = new Map<number, Decimal>();
+    for (const t of txs) {
+      const amount = new Decimal(t.fee?.toString() ?? '0').plus(t.tax?.toString() ?? '0');
+      if (amount.isZero()) continue;
+      transactionFees = transactionFees.plus(amount);
+      const year = t.date.getUTCFullYear();
+      byYear.set(year, (byYear.get(year) ?? new Decimal(0)).plus(amount));
+      const acc = byAccount.get(t.account.id) ?? {
+        name: t.account.name,
+        category: ACCOUNT_CATEGORY[t.account.type] ?? 'autre',
+        fees: new Decimal(0),
+      };
+      acc.fees = acc.fees.plus(amount);
+      byAccount.set(t.account.id, acc);
+    }
+
+    const totalPaid = holdingsFees.plus(transactionFees);
+    const avgTer = terValue.gt(0) ? terAnnual.div(terValue).mul(100).toNumber() : null;
+    const projTer = avgTer ?? DEFAULT_TER_PCT;
+    const projected = {
+      years: PROJECTION_YEARS,
+      ter: round2(projTer),
+      amount: round2(investedValue.mul(projTer).div(100).mul(PROJECTION_YEARS).toNumber()),
+    };
+
+    return {
+      totalPaid: round2(totalPaid.toNumber()),
+      holdingsFees: round2(holdingsFees.toNumber()),
+      transactionFees: round2(transactionFees.toNumber()),
+      investedValue: round2(investedValue.toNumber()),
+      pctOfInvested: investedValue.gt(0) ? round2(totalPaid.div(investedValue).mul(100).toNumber()) : 0,
+      avgTer: avgTer != null ? round2(avgTer) : null,
+      projected,
+      byAccount: [...byAccount.entries()]
+        .map(([accountId, v]) => ({ accountId, name: v.name, category: v.category, fees: round2(v.fees.toNumber()) }))
+        .sort((a, b) => b.fees - a.fees),
+      byYear: [...byYear.entries()]
+        .map(([year, v]) => ({ year, fees: round2(v.toNumber()) }))
+        .sort((a, b) => a.year - b.year),
+      funds: funds.sort((a, b) => b.value - a.value),
+    };
+  }
+}
