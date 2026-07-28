@@ -133,7 +133,7 @@
     "fees": "Fees (€)",
     "submit": "Add the line",
     "submitting": "Adding…",
-    "ter": "TER % (ongoing charges, optional)"
+    "ter": "Ongoing charge % (TER, auto when available)"
   },
   "positions": {
     "summaryUnrealized": "Unrealized gain",

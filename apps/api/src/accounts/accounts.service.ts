@@ -7,6 +7,7 @@ import { EthService } from '../integrations/eth.service';
 import { PriceService } from '../integrations/price.service';
 import { OpenFigiService } from '../integrations/openfigi.service';
 import { EtfPriceService } from '../integrations/etf-price.service';
+import { EtfCompositionService } from '../integrations/etf-composition.service';
 import type { ChainBalanceResult } from '../integrations/chain.types';
 import type {
   CreateAccountDto,
@@ -28,6 +29,7 @@ export class AccountsService {
     private readonly price: PriceService,
     private readonly openFigi: OpenFigiService,
     private readonly etfPrice: EtfPriceService,
+    private readonly etfComposition: EtfCompositionService,
   ) {}
 
   async create(userId: string, dto: CreateAccountDto) {
@@ -161,9 +163,11 @@ export class AccountsService {
   async addHolding(userId: string, id: string, dto: AddHoldingDto) {
     await this.ownedAccount(userId, id);
     const asset = await this.resolveEtfAsset(userId, dto.isin);
-    // TER is a property of the fund, so store it on the asset when provided.
-    if (dto.ter != null) {
-      await this.prisma.asset.update({ where: { id: asset.id }, data: { ter: dto.ter } });
+    // TER is a property of the fund. Use the user value when given, otherwise try
+    // to fetch the ongoing charge from Yahoo (best-effort, keyless).
+    const ter = dto.ter ?? (asset.ticker ? await this.etfComposition.fetchExpenseRatio(asset.ticker) : null);
+    if (ter != null) {
+      await this.prisma.asset.update({ where: { id: asset.id }, data: { ter } });
     }
 
     const holding = await this.prisma.holding.create({
@@ -240,6 +244,12 @@ export class AccountsService {
     for (const h of holdings) {
       if (['etf', 'stock', 'fund'].includes(h.asset.kind) && h.asset.ticker) {
         if (await this.priceEtf(h.asset.id, h.asset.ticker)) refreshed++;
+        // Backfill the fund's ongoing charge from Yahoo when we don't have one yet
+        // (leaves any user-entered value untouched).
+        if (h.asset.ter == null) {
+          const ter = await this.etfComposition.fetchExpenseRatio(h.asset.ticker);
+          if (ter != null) await this.prisma.asset.update({ where: { id: h.asset.id }, data: { ter } });
+        }
       }
       // Crypto added by ticker (no CoinGecko id) is priced via Yahoo `<TICKER>-EUR`.
       if (h.asset.kind === 'crypto' && !h.asset.coingeckoId && h.asset.ticker) {

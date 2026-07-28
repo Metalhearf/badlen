@@ -27,6 +27,22 @@ export class EtfCompositionService {
   private readonly logger = new Logger(EtfCompositionService.name);
   private readonly yf = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
 
+  /**
+   * Fund ongoing charge (TER) as a percentage, from Yahoo's keyless `fundProfile`
+   * module (`annualReportExpenseRatio`). Yahoo returns 0 when it has no data, so a
+   * non-positive value is treated as "unknown" (null) rather than a real 0 %.
+   */
+  async fetchExpenseRatio(yahooSymbol: string): Promise<number | null> {
+    try {
+      const r = await this.yf.quoteSummary(yahooSymbol, { modules: ['fundProfile'] });
+      const er = r.fundProfile?.feesExpensesInvestment?.annualReportExpenseRatio;
+      if (typeof er === 'number' && er > 0) return round2(er * 100);
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
   async fetch(yahooSymbol: string): Promise<EtfComposition | null> {
     try {
       const r = await this.yf.quoteSummary(yahooSymbol, { modules: ['topHoldings'] });

@@ -20,10 +20,10 @@
   "funds.name": "Fonds",
   "funds.value": "Valeur",
   "funds.terCol": "Frais %",
-  "funds.terInfo": "Frais courants annuels du fonds (aussi appelés TER). Prélevés dans la valeur liquidative, pas sur votre compte espèces. Un ETF large tourne autour de 0,20 %.",
+  "funds.terInfo": "Frais courants annuels du fonds (aussi appelés TER). Récupérés automatiquement depuis Yahoo quand c'est disponible, sinon à saisir. Prélevés dans la valeur liquidative, pas sur votre compte espèces.",
   "funds.annualCost": "Coût annuel",
   "funds.terPlaceholder": "—",
-  "funds.hint": "Les frais courants (le TER, ou Total Expense Ratio) sont le pourcentage annuel prélevé chaque année par le fonds, directement dans sa valeur liquidative et non sur votre compte espèces. Un ETF large tourne autour de 0,20 %. Saisissez-les pour affiner la projection.",
+  "funds.hint": "Les frais courants (le TER) sont le pourcentage annuel prélevé par le fonds, dans sa valeur liquidative et non sur votre compte espèces. Ils sont récupérés automatiquement à l'ajout ou à la synchro d'un ETF quand la source les fournit; sinon saisissez-les ici. Un ETF large tourne autour de 0,20 %.",
   "funds.empty": "Aucune ligne de fonds pour l'instant.",
   "note": "Estimation indicative. Les frais affichés sont ceux réellement déclarés (relevés, import) plus les frais courants des fonds; les frais non déclarés (arbitrage, garde) ne sont pas devinés."
 }

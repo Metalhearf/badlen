@@ -133,7 +133,7 @@
     "fees": "Frais (€)",
     "submit": "Ajouter la ligne",
     "submitting": "Ajout…",
-    "ter": "TER % (frais courants, optionnel)"
+    "ter": "Frais courants % (TER, auto si dispo)"
   },
   "positions": {
     "summaryUnrealized": "Plus-value latente",
