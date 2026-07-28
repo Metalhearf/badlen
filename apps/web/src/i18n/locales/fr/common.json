@@ -31,5 +31,9 @@
   "menu.admin": "Administration",
   "menu.hideAmounts": "Masquer les montants",
   "menu.showAmounts": "Afficher les montants",
-  "nav.add": "Ajouter"
+  "nav.add": "Ajouter",
+  "notFound.code": "404",
+  "notFound.title": "Page introuvable",
+  "notFound.subtitle": "Cette page n'existe pas ou a été déplacée.",
+  "notFound.cta": "Retour à la synthèse"
 }

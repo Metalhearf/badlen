@@ -30,6 +30,7 @@ const Projections = lazy(() =>
 );
 const Advice = lazy(() => import('./pages/Advice').then((m) => ({ default: m.Advice })));
 const Immobilier = lazy(() => import('./pages/Immobilier').then((m) => ({ default: m.Immobilier })));
+const NotFound = lazy(() => import('./pages/NotFound').then((m) => ({ default: m.NotFound })));
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
@@ -65,6 +66,9 @@ export function App() {
                   <Route path="outils" element={<Navigate to={`/outils/${TOOLS[0]!.slug}`} replace />} />
                   <Route path="outils/:slug" element={<Outils />} />
                   <Route path="reglages" element={<Reglages />} />
+                  {/* Unknown paths: 404 inside the shell (unauthed users are sent
+                      to /connexion by ProtectedRoute before reaching here). */}
+                  <Route path="*" element={<NotFound />} />
                 </Route>
               </Route>
             </Routes>
