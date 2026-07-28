@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
 import { Card, Skeleton, CardSkeleton } from '../components/ui';
 import { IconCheck, IconInfo, IconAlert } from '../components/icons';
-import { InvestmentPyramid } from '../components/advice/InvestmentPyramid';
 
 type RecoSeverity = 'good' | 'info' | 'warning';
 
@@ -65,8 +64,7 @@ export function Advice() {
       {isError && <p className="text-sm text-negative">{t('error')}</p>}
 
       {data && band && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(360px,420px)]">
-          <div className="flex min-w-0 flex-col gap-6">
+        <div className="flex flex-col gap-6">
           {/* Portfolio-health score */}
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -142,10 +140,6 @@ export function Advice() {
           )}
 
           <p className="text-xs text-ink-faint">{t('disclaimer')}</p>
-          </div>
-          <div className="lg:sticky lg:top-6 lg:self-start">
-            <InvestmentPyramid />
-          </div>
         </div>
       )}
     </div>

@@ -39,6 +39,8 @@ const Projections = lazy(() =>
 const Advice = lazy(() => import('./pages/Advice').then((m) => ({ default: m.Advice })));
 const Immobilier = lazy(() => import('./pages/Immobilier').then((m) => ({ default: m.Immobilier })));
 const Frais = lazy(() => import('./pages/Frais').then((m) => ({ default: m.Frais })));
+const Pyramide = lazy(() => import('./pages/Pyramide').then((m) => ({ default: m.Pyramide })));
+const Concepts = lazy(() => import('./pages/Concepts').then((m) => ({ default: m.Concepts })));
 const NotFound = lazy(() => import('./pages/NotFound').then((m) => ({ default: m.NotFound })));
 const ForgotPassword = lazy(() =>
   import('./pages/PasswordReset').then((m) => ({ default: m.ForgotPassword })),
@@ -114,6 +116,9 @@ export function App() {
                   <Route path="projections" element={<Projections />} />
                   <Route path="outils" element={<Navigate to={`/outils/${TOOLS[0]!.slug}`} replace />} />
                   <Route path="outils/:slug" element={<Outils />} />
+                  <Route path="apprendre" element={<Navigate to="/apprendre/pyramide" replace />} />
+                  <Route path="apprendre/pyramide" element={<Pyramide />} />
+                  <Route path="apprendre/concepts" element={<Concepts />} />
                   <Route path="reglages" element={<Reglages />} />
                   {/* Unknown paths: 404 inside the shell (unauthed users are sent
                       to /connexion by ProtectedRoute before reaching here). */}

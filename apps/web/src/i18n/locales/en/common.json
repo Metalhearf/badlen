@@ -44,5 +44,9 @@
   "error.reload": "Reload",
   "nav.frais": "Fees",
   "nav.patrimoine": "Wealth",
-  "nav.simulateurs": "Simulators"
+  "nav.simulateurs": "Simulators",
+  "nav.section.analyse": "Analysis",
+  "nav.section.apprendre": "Learn",
+  "nav.pyramide": "Pyramid",
+  "nav.concepts": "Concepts"
 }

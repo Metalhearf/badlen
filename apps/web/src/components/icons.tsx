@@ -40,6 +40,8 @@ import {
   Landmark,
   Eye,
   EyeOff,
+  Pyramid,
+  BookOpen,
   type LucideProps,
 } from 'lucide-react';
 
@@ -71,6 +73,8 @@ export const IconCaretUp = make(ChevronUp);
 export const IconRefresh = make(RefreshCw);
 export const IconEye = make(Eye);
 export const IconEyeOff = make(EyeOff);
+export const IconPyramid = make(Pyramid);
+export const IconBook = make(BookOpen);
 export const IconArchive = make(Archive);
 export const IconArchiveRestore = make(ArchiveRestore);
 export const IconArrowUp = make(ArrowUp);

@@ -15,8 +15,9 @@ export function Outils() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="font-display text-3xl tracking-tight">{t('hub.title')}</h2>
-        <p className="mt-1 max-w-prose text-sm text-ink-soft">{t('hub.subtitle')}</p>
+        <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">{t('hub.title')}</p>
+        <h2 className="mt-1 font-display text-3xl tracking-tight">{t(tool.titleKey)}</h2>
+        <p className="mt-1 max-w-prose text-sm text-ink-soft">{t(tool.descKey)}</p>
       </div>
 
       <div className="grid gap-6 md:grid-cols-[210px_1fr]">
@@ -47,13 +48,7 @@ export function Outils() {
           })}
         </nav>
 
-        <div className="min-w-0">
-          <div className="mb-4">
-            <h3 className="font-display text-xl tracking-tight">{t(tool.titleKey)}</h3>
-            <p className="mt-1 text-sm text-ink-soft">{t(tool.descKey)}</p>
-          </div>
-          {tool.render()}
-        </div>
+        <div className="min-w-0">{tool.render()}</div>
       </div>
     </div>
   );

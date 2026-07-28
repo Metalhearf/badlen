@@ -31,6 +31,17 @@ interface ToolDef {
 }
 
 export const TOOLS: ToolDef[] = [
+  // Ordered by everyday usefulness: the long-horizon and goal calculators first,
+  // the rule-of-thumb (rule of 72) last.
+  {
+    slug: 'simulateur-patrimoine',
+    label: 'Simulateur de patrimoine',
+    labelKey: 'registry.sim.label',
+    titleKey: 'registry.sim.title',
+    descKey: 'registry.sim.desc',
+    icon: IconBarChart,
+    render: () => <PatrimoineSim />,
+  },
   {
     slug: 'interets-composes',
     label: 'Intérêts composés',
@@ -41,13 +52,13 @@ export const TOOLS: ToolDef[] = [
     render: () => <CompoundInterest />,
   },
   {
-    slug: 'simulateur-patrimoine',
-    label: 'Simulateur de patrimoine',
-    labelKey: 'registry.sim.label',
-    titleKey: 'registry.sim.title',
-    descKey: 'registry.sim.desc',
-    icon: IconBarChart,
-    render: () => <PatrimoineSim />,
+    slug: 'objectif-epargne',
+    label: "Objectif d'épargne",
+    labelKey: 'registry.savings.label',
+    titleKey: 'registry.savings.title',
+    descKey: 'registry.savings.desc',
+    icon: IconTrophy,
+    render: () => <SavingsGoal />,
   },
   {
     slug: 'pret-immobilier',
@@ -68,15 +79,6 @@ export const TOOLS: ToolDef[] = [
     render: () => <BudgetSankey />,
   },
   {
-    slug: 'regle-72',
-    label: 'Règle des 72',
-    labelKey: 'registry.rule72.label',
-    titleKey: 'registry.rule72.title',
-    descKey: 'registry.rule72.desc',
-    icon: IconTimer,
-    render: () => <RuleOf72 />,
-  },
-  {
     slug: 'erosion-monetaire',
     label: 'Érosion monétaire',
     labelKey: 'registry.inflation.label',
@@ -86,12 +88,12 @@ export const TOOLS: ToolDef[] = [
     render: () => <Inflation />,
   },
   {
-    slug: 'objectif-epargne',
-    label: "Objectif d'épargne",
-    labelKey: 'registry.savings.label',
-    titleKey: 'registry.savings.title',
-    descKey: 'registry.savings.desc',
-    icon: IconTrophy,
-    render: () => <SavingsGoal />,
+    slug: 'regle-72',
+    label: 'Règle des 72',
+    labelKey: 'registry.rule72.label',
+    titleKey: 'registry.rule72.title',
+    descKey: 'registry.rule72.desc',
+    icon: IconTimer,
+    render: () => <RuleOf72 />,
   },
 ];

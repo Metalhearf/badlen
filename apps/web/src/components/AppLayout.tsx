@@ -21,6 +21,8 @@ import {
   IconHome,
   IconPercent,
   IconCalculator,
+  IconPyramid,
+  IconBook,
   IconInfo,
   IconPlus,
   IconSettings,
@@ -45,6 +47,7 @@ interface NavSection {
   items: NavEntry[];
   collapsible?: boolean; // section header toggles its items open/closed
   defaultCollapsed?: boolean; // start folded (only meaningful when collapsible)
+  separator?: boolean; // draw a divider above the section (sets it apart, e.g. tools/learning vs data)
 }
 
 const SECTIONS: NavSection[] = [
@@ -74,18 +77,22 @@ const SECTIONS: NavSection[] = [
     ],
   },
   {
-    titleKey: 'nav.section.history',
+    titleKey: 'nav.section.analyse',
     collapsible: true,
     items: [
       { to: '/evolution', labelKey: 'nav.evolution', icon: IconTrend },
       { to: '/performance', labelKey: 'nav.performance', icon: IconAward },
+      { to: '/projections', labelKey: 'nav.projections', icon: IconFlag },
     ],
   },
+  // Set apart from the user's own data: tools and learning, not their figures.
   {
-    titleKey: 'nav.section.forecast',
+    titleKey: 'nav.section.apprendre',
     collapsible: true,
+    separator: true,
     items: [
-      { to: '/projections', labelKey: 'nav.projections', icon: IconFlag },
+      { to: '/apprendre/pyramide', labelKey: 'nav.pyramide', icon: IconPyramid },
+      { to: '/apprendre/concepts', labelKey: 'nav.concepts', icon: IconBook },
       { to: '/outils', labelKey: 'nav.simulateurs', icon: IconCalculator },
     ],
   },
@@ -139,6 +146,7 @@ function NavList({
         const isOpen = !foldable || hasActive || (open[section.titleKey] ?? !section.defaultCollapsed);
         return (
           <div key={section.titleKey} className="flex flex-col gap-0.5">
+            {section.separator && !collapsed && <div className="mx-3 mb-3 h-px bg-line" />}
             {collapsed ? (
               <div className="mx-auto my-1 h-px w-6 bg-line" />
             ) : foldable ? (

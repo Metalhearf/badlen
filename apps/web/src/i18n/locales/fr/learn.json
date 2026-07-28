@@ -1,0 +1,21 @@
+{
+  "pyramide": {
+    "title": "La pyramide de l'épargne",
+    "subtitle": "Dans quel ordre construire son patrimoine: on sécurise la base avant de viser le haut."
+  },
+  "concepts": {
+    "title": "Concepts clés",
+    "subtitle": "Les bases pour investir sereinement en France, sans jargon.",
+    "note": "Contenu pédagogique, pas un conseil en investissement. Les plafonds et taux cités valent pour 2026 et peuvent évoluer.",
+    "list": [
+      { "emoji": "🌱", "title": "Les intérêts composés", "body": "Les gains génèrent à leur tour des gains. Sur 20 à 30 ans, c'est le principal moteur de la performance. Commencer tôt et rester investi compte souvent plus que de viser le bon moment." },
+      { "emoji": "🧺", "title": "La diversification", "body": "Ne pas tout miser sur une ligne. Un ETF actions monde détient environ 1 500 sociétés dans un seul produit et lisse le risque propre à chaque entreprise. On répartit aussi entre classes d'actifs: actions, obligations, immobilier, liquidités." },
+      { "emoji": "📦", "title": "Les enveloppes fiscales", "body": "PEA (actions européennes, gains exonérés d'impôt après 5 ans), assurance-vie (souple, avantage fiscal après 8 ans), PER (versements déductibles du revenu, bloqué jusqu'à la retraite), compte-titres (aucune limite mais fiscalité pleine). On choisit selon l'horizon et la fiscalité." },
+      { "emoji": "🛟", "title": "L'épargne de précaution", "body": "Avant d'investir, garder 3 à 6 mois de dépenses sur des livrets disponibles: Livret A (plafond 22 950 €), LDDS (12 000 €), LEP (10 000 €, sous conditions de revenus). C'est le coussin qui évite de vendre ses placements au mauvais moment." },
+      { "emoji": "⏳", "title": "Horizon et risque", "body": "Les actions montent sur le long terme mais fluctuent à court terme. Argent nécessaire dans moins de 3 à 5 ans: liquidités ou fonds euro. Argent de long terme: actions. On aligne le niveau de risque sur l'horizon." },
+      { "emoji": "💸", "title": "Les frais", "body": "Un point de frais en moins chaque année, c'est beaucoup à l'arrivée. Un ETF large coûte environ 0,20 %/an, un fonds actif souvent 1,5 à 2 %. Surveiller le TER et les frais d'enveloppe (voir la page Frais)." },
+      { "emoji": "🧾", "title": "La flat tax (PFU)", "body": "Hors enveloppes arrivées à maturité, les gains (plus-values, dividendes, intérêts) sont taxés à 30 %: 12,8 % d'impôt sur le revenu plus 17,2 % de prélèvements sociaux. Le PEA (5 ans) et l'assurance-vie (8 ans) réduisent la part d'impôt." },
+      { "emoji": "📅", "title": "Investir régulièrement", "body": "Investir un montant fixe chaque mois (DCA) lisse le prix d'achat et évite de tenter de deviner le marché. Simple, automatique, et efficace sur la durée." }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "pyramide": {
+    "title": "The savings pyramid",
+    "subtitle": "The order in which to build wealth: secure the base before aiming for the top."
+  },
+  "concepts": {
+    "title": "Key concepts",
+    "subtitle": "The basics to invest calmly in France, without the jargon.",
+    "note": "Educational content, not investment advice. The caps and rates cited are for 2026 and may change.",
+    "list": [
+      { "emoji": "🌱", "title": "Compound interest", "body": "Gains generate gains of their own. Over 20 to 30 years, this is the main driver of returns. Starting early and staying invested often matters more than timing the market." },
+      { "emoji": "🧺", "title": "Diversification", "body": "Don't bet everything on one line. A world equity ETF holds around 1,500 companies in a single product and smooths company-specific risk. You also spread across asset classes: equities, bonds, real estate, cash." },
+      { "emoji": "📦", "title": "Tax wrappers", "body": "PEA (European equities, gains tax-exempt after 5 years), life insurance (flexible, tax advantage after 8 years), PER (contributions deductible from income, locked until retirement), brokerage account (no limit but full taxation). Choose by horizon and taxation." },
+      { "emoji": "🛟", "title": "Emergency fund", "body": "Before investing, keep 3 to 6 months of expenses in accessible savings: Livret A (cap 22,950 €), LDDS (12,000 €), LEP (10,000 €, income-tested). It is the cushion that avoids selling investments at the worst moment." },
+      { "emoji": "⏳", "title": "Horizon and risk", "body": "Equities rise over the long term but swing in the short term. Money needed within 3 to 5 years: cash or euro fund. Long-term money: equities. Match the level of risk to the horizon." },
+      { "emoji": "💸", "title": "Fees", "body": "One point of fees less each year adds up a lot over time. A broad ETF costs about 0.20 %/year, an active fund often 1.5 to 2 %. Watch the TER and wrapper fees (see the Fees page)." },
+      { "emoji": "🧾", "title": "The flat tax", "body": "Outside matured wrappers, gains (capital gains, dividends, interest) are taxed at 30 %: 12.8 % income tax plus 17.2 % social charges. The PEA (5 years) and life insurance (8 years) reduce the income-tax share." },
+      { "emoji": "📅", "title": "Invest regularly", "body": "Investing a fixed amount every month (DCA) smooths the purchase price and avoids trying to guess the market. Simple, automatic, and effective over time." }
+    ]
+  }
+}
