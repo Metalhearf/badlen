@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsNumber, IsOptional, Max, Min } from 'class-validator';
+import { IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
 
 // Known net-worth categories, in display order. Keys match breakdown.byCat and
 // packages/shared CATEGORY_LABEL; labels are resolved from CATEGORY_LABEL.
@@ -86,6 +86,11 @@ export class PerformanceQueryDto {
   @Min(-100)
   @Max(1000)
   rate?: number;
+
+  // UI language, so the caveat note is returned localized.
+  @IsOptional()
+  @IsString()
+  lang?: string;
 }
 
 export interface PerformanceSummary {

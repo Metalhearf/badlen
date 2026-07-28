@@ -47,10 +47,12 @@ interface DrawdownPoint {
 }
 
 export function Performance() {
-  const { t } = useTranslation('analytics');
+  const { t, i18n } = useTranslation('analytics');
+  // The invested-portfolio caveat note is localized server side.
+  const lang = i18n.language?.startsWith('en') ? 'en' : 'fr';
   const { data: perf } = useQuery({
-    queryKey: ['analytics', 'performance'],
-    queryFn: () => api.get<PerformanceData>('/analytics/performance'),
+    queryKey: ['analytics', 'performance', lang],
+    queryFn: () => api.get<PerformanceData>(`/analytics/performance?lang=${lang}`),
   });
 
   const formatTick = useMonthTick();

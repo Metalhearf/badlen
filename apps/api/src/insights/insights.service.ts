@@ -4,11 +4,55 @@ import { computeWindowChange, formatEur, ASSET_CLASS_LABEL } from '@badlen/share
 import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
 import { CategoriesService, NON_EXPENSE_CATEGORIES } from '../categories/categories.service';
+import type { Locale } from '../common/locale';
 
 // Approximate French net monthly SMIC (2026), used only as a relatable reference.
 const SMIC_NET_MONTHLY = 1426;
 
 export type Tone = 'positive' | 'negative' | 'neutral' | 'brand';
+
+// Card titles and detail sentences, per locale. Kept here (server side) rather
+// than as i18n keys so the /v1 public API and the privacy euro-masking both keep
+// working on a plain, ready-to-render string. Asset-class names stay in French by
+// design (they are domain labels shared with the rest of the app).
+const MSG = {
+  fr: {
+    netWorthTitle: 'Patrimoine net',
+    netWorthDetail: (n: number) => `Réparti sur ${n} compte${n > 1 ? 's' : ''}.`,
+    yearChangeTitle: 'Évolution sur 1 an',
+    yearChangeDetail: (pct: string) => `${pct} % sur la période.`,
+    investTitle: 'Plus-value latente investie',
+    investDetailPos: (pct: string, months: string) =>
+      `Soit ${pct} %, l'équivalent de ${months} mois de SMIC net.`,
+    investDetailFlat: (pct: string) => `${pct} % sur votre prix de revient.`,
+    allocationTitle: 'Classe dominante',
+    allocationDetail: (cls: string, val: string) =>
+      `${cls} pèse le plus dans votre patrimoine (${val}).`,
+    topExpenseTitle: 'Plus grosses dépenses',
+    topCategoryTitle: 'Postes de dépense principaux',
+    completenessTitle: 'Données catégorisées',
+    completenessDetail: (rem: number, total: number) =>
+      `${rem} opération${rem > 1 ? 's' : ''} ${rem > 1 ? 'restent' : 'reste'} à catégoriser sur ${total}.`,
+  },
+  en: {
+    netWorthTitle: 'Net worth',
+    netWorthDetail: (n: number) => `Spread across ${n} account${n === 1 ? '' : 's'}.`,
+    yearChangeTitle: 'Change over 1 year',
+    yearChangeDetail: (pct: string) => `${pct} % over the period.`,
+    investTitle: 'Unrealized gain (invested)',
+    investDetailPos: (pct: string, months: string) =>
+      `That is ${pct} %, about ${months} months of net minimum wage.`,
+    investDetailFlat: (pct: string) => `${pct} % on your cost basis.`,
+    allocationTitle: 'Dominant class',
+    allocationDetail: (cls: string, val: string) =>
+      `${cls} weighs the most in your wealth (${val}).`,
+    topExpenseTitle: 'Biggest expenses',
+    topCategoryTitle: 'Main spending categories',
+    completenessTitle: 'Categorized data',
+    completenessDetail: (rem: number, total: number) =>
+      `${rem} of ${total} transaction${total === 1 ? '' : 's'} still to categorize.`,
+  },
+} as const;
 
 export interface InsightCard {
   id: string;
@@ -29,16 +73,20 @@ export class InsightsService {
     private readonly categories: CategoriesService,
   ) {}
 
-  async build(userId: string): Promise<{ smicNetMonthly: number; cards: InsightCard[] }> {
+  async build(
+    userId: string,
+    locale: Locale = 'fr',
+  ): Promise<{ smicNetMonthly: number; cards: InsightCard[] }> {
+    const m = MSG[locale];
     const v = await this.valuation.computeForUser(userId);
     const cards: InsightCard[] = [];
 
     // 1. Net worth headline.
     cards.push({
       id: 'net-worth',
-      title: 'Patrimoine net',
+      title: m.netWorthTitle,
       value: this.eur(v.netWorth.net),
-      detail: `Réparti sur ${v.accounts.length} compte${v.accounts.length > 1 ? 's' : ''}.`,
+      detail: m.netWorthDetail(v.accounts.length),
       tone: 'brand',
     });
 
@@ -61,9 +109,9 @@ export class InsightsService {
         const abs = new Decimal(change.abs);
         cards.push({
           id: 'year-change',
-          title: 'Évolution sur 1 an',
+          title: m.yearChangeTitle,
           value: `${abs.gte(0) ? '+' : ''}${this.eur(change.abs)}`,
-          detail: `${change.pct >= 0 ? '+' : ''}${change.pct.toFixed(1)} % sur la période.`,
+          detail: m.yearChangeDetail(`${change.pct >= 0 ? '+' : ''}${change.pct.toFixed(1)}`),
           tone: abs.gte(0) ? 'positive' : 'negative',
         });
       }
@@ -83,11 +131,11 @@ export class InsightsService {
       const months = gain.div(SMIC_NET_MONTHLY);
       cards.push({
         id: 'investment-gain',
-        title: 'Plus-value latente investie',
+        title: m.investTitle,
         value: `${gain.gte(0) ? '+' : ''}${this.eur(gain.toFixed(2))}`,
         detail: gain.gt(0)
-          ? `Soit ${pct.toFixed(1)} %, l'équivalent de ${months.toFixed(1)} mois de SMIC net.`
-          : `${pct.toFixed(1)} % sur votre prix de revient.`,
+          ? m.investDetailPos(pct.toFixed(1), months.toFixed(1))
+          : m.investDetailFlat(pct.toFixed(1)),
         tone: gain.gte(0) ? 'positive' : 'negative',
       });
     }
@@ -97,9 +145,9 @@ export class InsightsService {
       const top = v.allocation[0]!;
       cards.push({
         id: 'allocation',
-        title: 'Classe dominante',
+        title: m.allocationTitle,
         value: `${top.pct.toFixed(0)} %`,
-        detail: `${this.classLabel(top.assetClass)} pèse le plus dans votre patrimoine (${this.eur(top.valueEur)}).`,
+        detail: m.allocationDetail(this.classLabel(top.assetClass), this.eur(top.valueEur)),
         tone: 'neutral',
       });
     }
@@ -124,7 +172,7 @@ export class InsightsService {
       const items = expenses.map((e) => ({ value: abs(e.amount), label: short(e.label) }));
       cards.push({
         id: 'top-expense',
-        title: 'Plus grosses dépenses',
+        title: m.topExpenseTitle,
         value: abs(expenses[0]!.amount),
         detail: '',
         tone: 'neutral',
@@ -138,7 +186,7 @@ export class InsightsService {
       const items = catSummary.slice(0, 3).map((c) => ({ value: this.eur(c.total), label: c.name }));
       cards.push({
         id: 'top-category',
-        title: 'Postes de dépense principaux',
+        title: m.topCategoryTitle,
         value: catSummary[0]!.name,
         detail: '',
         tone: 'neutral',
@@ -155,9 +203,9 @@ export class InsightsService {
       const pct = Math.round((categorized / txTotal) * 100);
       cards.push({
         id: 'completeness',
-        title: 'Données catégorisées',
+        title: m.completenessTitle,
         value: `${pct} %`,
-        detail: `${txTotal - categorized} opérations restent à catégoriser sur ${txTotal}.`,
+        detail: m.completenessDetail(txTotal - categorized, txTotal),
         tone: pct >= 90 ? 'positive' : 'neutral',
       });
     }

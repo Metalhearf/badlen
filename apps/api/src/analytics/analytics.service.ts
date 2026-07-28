@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { EtfPriceService } from '../integrations/etf-price.service';
 import { ymd } from '../common/date-utc';
 import { round2 } from '../common/num';
+import type { Locale } from '../common/locale';
 import {
   ANALYTICS_CATEGORIES,
   CASH_CATEGORIES,
@@ -34,8 +35,10 @@ const DEFAULT_RISK_FREE = 2;
 // Contributions and gains are exact for the invested portfolio (PEA + AV, real
 // dated Trade lots). Crypto also has dated lots but lives in its own category,
 // excluded here so its flows don't sit without matching value in `titres`.
-const PERF_NOTE =
-  "Performance du portefeuille investi (Actions & Fonds : PEA et assurance-vie, lots datés réels). La crypto est exclue de ce calcul (catégorie distincte).";
+const PERF_NOTE: Record<Locale, string> = {
+  fr: "Performance du portefeuille investi (Actions & Fonds : PEA et assurance-vie, lots datés réels). La crypto est exclue de ce calcul (catégorie distincte).",
+  en: 'Performance of the invested portfolio (Stocks & Funds: PEA and life insurance, real dated lots). Crypto is excluded from this calculation (separate category).',
+};
 
 // Minimal shape we read from a NetWorthSnapshot row.
 interface SnapshotRow {
@@ -122,7 +125,11 @@ export class AnalyticsService {
   // (TTWR) returns, volatility, Sharpe, a monthly TWR heatmap, an annual table
   // and a drawdown on the performance index. See PERF_NOTE for the PEA-only
   // accuracy caveat.
-  async performance(userId: string, riskFreePct?: number): Promise<PerformanceResponse> {
+  async performance(
+    userId: string,
+    riskFreePct?: number,
+    locale: Locale = 'fr',
+  ): Promise<PerformanceResponse> {
     const rf =
       riskFreePct === undefined || Number.isNaN(riskFreePct) ? DEFAULT_RISK_FREE : riskFreePct;
 
@@ -352,7 +359,7 @@ export class AnalyticsService {
       annual,
       drawdownPerf,
       benchmark,
-      note: PERF_NOTE,
+      note: PERF_NOTE[locale],
     };
   }
 

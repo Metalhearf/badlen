@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
 import { AccountsService } from '../accounts/accounts.service';
 import { InsightsService } from '../insights/insights.service';
+import { toLocale } from '../common/locale';
 import { TransactionsService } from '../transactions/transactions.service';
 import { PositionsService } from '../positions/positions.service';
 import { AnalyticsService } from '../analytics/analytics.service';
@@ -91,8 +92,8 @@ export class PublicApiController {
 
   @Get('insights')
   @Scopes('insights:read')
-  insightsCards(@CurrentUser() user: AuthUser) {
-    return this.insights.build(user.id);
+  insightsCards(@CurrentUser() user: AuthUser, @Query('lang') lang?: string) {
+    return this.insights.build(user.id, toLocale(lang));
   }
 
   @Get('transactions')

@@ -2,6 +2,7 @@ import { Controller, Get, Query } from '@nestjs/common';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { AnalyticsService } from './analytics.service';
 import { AnalyticsQueryDto, PerformanceQueryDto } from './dto';
+import { toLocale } from '../common/locale';
 
 @Controller('analytics')
 export class AnalyticsController {
@@ -14,6 +15,6 @@ export class AnalyticsController {
 
   @Get('performance')
   performance(@CurrentUser() user: AuthUser, @Query() query: PerformanceQueryDto) {
-    return this.analytics.performance(user.id, query.rate);
+    return this.analytics.performance(user.id, query.rate, toLocale(query.lang));
   }
 }

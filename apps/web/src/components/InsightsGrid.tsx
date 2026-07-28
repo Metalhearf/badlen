@@ -188,13 +188,16 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
 // optional title sits on the same row as the "personalize" toggle so it hugs the
 // cards. Each tile can be hidden (persisted locally) via that toggle.
 export function InsightsGrid({ title }: { title?: string }) {
-  const { t } = useTranslation('analytics');
+  const { t, i18n } = useTranslation('analytics');
   const { t: tp } = useTranslation('profile');
   const [hidden, setHidden] = usePersistentState<string[]>('badlen:insights:hidden', []);
   const [manage, setManage] = useState(false);
+  // Insight titles/details are localized server side; pass the UI language and
+  // refetch when it changes.
+  const lang = i18n.language?.startsWith('en') ? 'en' : 'fr';
   const { data, isLoading } = useQuery({
-    queryKey: ['insights'],
-    queryFn: () => api.get<InsightsData>('/insights'),
+    queryKey: ['insights', lang],
+    queryFn: () => api.get<InsightsData>(`/insights?lang=${lang}`),
   });
   const profile = useProfileItems();
 
