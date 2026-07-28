@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { WINDOW_LABELS_LONG } from '../lib/windows';
 import { useAuth } from '../auth/AuthProvider';
-import { Chip } from '../components/ui';
+import { TabsBar } from '../components/ui';
 import { ProfileCard, PasswordCard, DataCard, DangerZoneCard } from './reglages/AccountTab';
 import { CredentialsTab } from './reglages/AccessKeysTab';
 import { PreferencesCard } from './reglages/PreferencesTab';
@@ -35,13 +35,11 @@ export function Reglages() {
         <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
       </div>
 
-      <div className="flex flex-wrap gap-1 self-start rounded-full border border-line bg-surface p-1">
-        {tabs.map((key) => (
-          <Chip key={key} active={key === tab} onClick={() => setTab(key)}>
-            {t(`tabs.${key}`)}
-          </Chip>
-        ))}
-      </div>
+      <TabsBar
+        items={tabs.map((key) => ({ key, label: t(`tabs.${key}`) }))}
+        active={tab}
+        onSelect={setTab}
+      />
 
       {tab === 'profil' && <ProfilTab />}
       {tab === 'compte' && (

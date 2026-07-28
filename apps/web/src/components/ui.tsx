@@ -7,6 +7,7 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
 } from 'react';
+import { NavLink } from 'react-router-dom';
 import { Money } from '../lib/privacy';
 import { isoToFr, frToIso } from '../lib/date';
 import { IconCaretUp, IconEye, IconEyeOff } from './icons';
@@ -30,6 +31,63 @@ export function Button({
       )}
       {...props}
     />
+  );
+}
+
+/**
+ * Shared "folder" tab bar: bordered tabs sitting on a base line, the active one
+ * filled and connected to the content below. One consistent pattern for both
+ * URL-driven tabs (pass `to`) and state-driven tabs (pass `active`/`onSelect`).
+ * Scrolls horizontally when the tabs overflow (mobile-friendly).
+ */
+export interface TabItem<T extends string> {
+  key: T;
+  label: string;
+  to?: string;
+  end?: boolean;
+}
+const folderTab = (isActive: boolean) =>
+  clsx(
+    '-mb-px shrink-0 rounded-t-[var(--radius-sm)] border border-line px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors',
+    isActive
+      ? 'border-b-transparent bg-surface text-ink'
+      : 'bg-surface-2 text-ink-soft hover:text-ink',
+  );
+export function TabsBar<T extends string>({
+  items,
+  active,
+  onSelect,
+  className,
+}: {
+  items: TabItem<T>[];
+  active?: T;
+  onSelect?: (key: T) => void;
+  className?: string;
+}) {
+  return (
+    <div
+      role="tablist"
+      className={clsx('flex gap-1 overflow-x-auto border-b border-line', className)}
+    >
+      {items.map((it) =>
+        it.to != null ? (
+          <NavLink key={it.key} to={it.to} end={it.end} role="tab" className={({ isActive }) => folderTab(isActive)}>
+            {it.label}
+          </NavLink>
+        ) : (
+          <button
+            key={it.key}
+            type="button"
+            role="tab"
+            aria-selected={active === it.key}
+            onClick={() => onSelect?.(it.key)}
+            className={folderTab(active === it.key)}
+          >
+            {it.label}
+          </button>
+        ),
+      )}
+    </div>
   );
 }
 

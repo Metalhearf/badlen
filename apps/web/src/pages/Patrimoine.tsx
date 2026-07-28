@@ -1,6 +1,6 @@
-import { NavLink, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { clsx } from 'clsx';
+import { TabsBar } from '../components/ui';
 import { AccountsManager } from '../components/AccountsManager';
 import { PositionsView } from './Positions';
 
@@ -12,11 +12,6 @@ export function Patrimoine() {
   const location = useLocation();
   const positions = location.pathname.endsWith('/positions');
 
-  const tabs = [
-    { to: '/patrimoine', label: t('patrimoine.tabAccounts'), end: true },
-    { to: '/patrimoine/positions', label: t('patrimoine.tabPositions'), end: false },
-  ];
-
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -24,25 +19,12 @@ export function Patrimoine() {
         <p className="mt-1 text-sm text-ink-soft">{t('patrimoine.subtitle')}</p>
       </div>
 
-      <div className="flex gap-1 border-b border-line">
-        {tabs.map((tb) => (
-          <NavLink
-            key={tb.to}
-            to={tb.to}
-            end={tb.end}
-            className={({ isActive }) =>
-              clsx(
-                '-mb-px border-b-2 px-4 py-2 text-sm font-medium transition-colors',
-                isActive
-                  ? 'border-brand text-ink'
-                  : 'border-transparent text-ink-soft hover:text-ink',
-              )
-            }
-          >
-            {tb.label}
-          </NavLink>
-        ))}
-      </div>
+      <TabsBar
+        items={[
+          { key: 'accounts', label: t('patrimoine.tabAccounts'), to: '/patrimoine', end: true },
+          { key: 'positions', label: t('patrimoine.tabPositions'), to: '/patrimoine/positions' },
+        ]}
+      />
 
       {positions ? <PositionsView /> : <AccountsManager />}
     </div>
