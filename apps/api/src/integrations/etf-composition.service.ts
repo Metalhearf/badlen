@@ -46,7 +46,15 @@ export class EtfCompositionService {
       if (sectors.length === 0 && holdings.length === 0) return null;
       return { sectors, holdings, source: 'yahoo' };
     } catch (err) {
-      this.logger.warn(`Composition fetch failed for ${yahooSymbol}: ${(err as Error).message}`);
+      const msg = (err as Error).message;
+      // Plain stocks and thinly covered funds have no `topHoldings` module on
+      // Yahoo, which surfaces as "No fundamentals data found". That is expected,
+      // not a failure, so keep it at debug; only warn on unexpected errors.
+      if (/no fundamentals data found|quote not found|not found for symbol/i.test(msg)) {
+        this.logger.debug(`No composition available for ${yahooSymbol}: ${msg}`);
+      } else {
+        this.logger.warn(`Composition fetch failed for ${yahooSymbol}: ${msg}`);
+      }
       return null;
     }
   }
