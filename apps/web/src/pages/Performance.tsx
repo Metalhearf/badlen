@@ -18,7 +18,7 @@ import {
   YAxis,
 } from 'recharts';
 import { api } from '../lib/api';
-import { Card, Chip, StatTile } from '../components/ui';
+import { Card, Chip, Loading, StatTile } from '../components/ui';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/prefs';
@@ -65,7 +65,7 @@ export function Performance() {
       </div>
 
       {!perf ? (
-        <p className="text-sm text-ink-faint">{t('loading')}</p>
+        <Loading label={t('loading')} />
       ) : (
         <>
           <PerformanceInvestmentsCard perf={perf} />

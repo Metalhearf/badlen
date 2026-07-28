@@ -38,5 +38,8 @@
   "notFound.cta": "Retour à la synthèse",
   "password.show": "Afficher le mot de passe",
   "password.hide": "Masquer le mot de passe",
-  "password.capsLock": "Verr. Maj est activé."
+  "password.capsLock": "Verr. Maj est activé.",
+  "error.title": "Une erreur est survenue",
+  "error.message": "La page n'a pas pu se charger. Réessayez.",
+  "error.reload": "Recharger"
 }

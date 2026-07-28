@@ -1,7 +1,15 @@
 import { lazy, Suspense } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { ApiError } from './lib/api';
 import { TOOLS } from './components/tools/registry';
+
+// A rebuilt/redeployed app changes chunk hashes, so an already-open tab can fail
+// to lazy-load a route ("Chargement..." that never resolves). Reload once when a
+// dynamic import fails so the page recovers instead of hanging.
+if (typeof window !== 'undefined') {
+  window.addEventListener('vite:preloadError', () => window.location.reload());
+}
 import { ThemeProvider } from './theme/ThemeProvider';
 import { PrivacyProvider } from './lib/privacy';
 import { AuthProvider } from './auth/AuthProvider';
@@ -39,7 +47,24 @@ const ResetPassword = lazy(() =>
 );
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
+  defaultOptions: {
+    queries: {
+      // Retry transient failures (network hiccup, API restart, 5xx) but never
+      // auth/client errors (4xx), so a page recovers on its own after a blip
+      // instead of getting stuck on its loading state.
+      retry: (failureCount, error) => {
+        const status = error instanceof ApiError ? error.status : 0;
+        if (status >= 400 && status < 500) return false;
+        return failureCount < 3;
+      },
+      retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 8000),
+      // Refetch when the tab regains focus or the network reconnects, so coming
+      // back to the app after a backend restart reloads the data.
+      refetchOnWindowFocus: true,
+      refetchOnReconnect: true,
+      staleTime: 30_000,
+    },
+  },
 });
 
 export function App() {

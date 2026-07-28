@@ -203,6 +203,20 @@ export function Spinner({ className }: { className?: string }) {
   );
 }
 
+/** An animated loading indicator (spinning ring + optional label). */
+export function Loading({ label, className }: { label?: string; className?: string }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={clsx('flex items-center gap-3 py-10 text-sm text-ink-faint', className)}
+    >
+      <Spinner />
+      {label && <span>{label}</span>}
+    </div>
+  );
+}
+
 /** A shimmering placeholder block. Compose several to sketch a loading layout. */
 export function Skeleton({ className }: { className?: string }) {
   return <div className={clsx('skeleton rounded-[var(--radius-sm)]', className)} />;
@@ -366,7 +380,13 @@ export function StatTile({
       <p
         className={clsx(
           'font-display tracking-tight tnum',
-          large ? 'text-3xl' : 'text-2xl',
+          // Euro amounts are unbreakable (fr-FR uses non-breaking thousands
+          // separators), so a big number can bleed past a narrow tile. Scale the
+          // value to the tile's own width with container queries: full size when
+          // there is room, smaller steps when the tile gets tight.
+          large
+            ? 'text-lg @[12rem]:text-xl @[15rem]:text-2xl @[19rem]:text-3xl'
+            : 'text-lg @[11rem]:text-xl @[14rem]:text-2xl',
           !card && 'mt-1.5',
           valueClass,
         )}
@@ -379,8 +399,10 @@ export function StatTile({
     </>
   );
   return card ? (
-    <Card className="animate-rise flex flex-col gap-2">{body}</Card>
+    <Card className="@container animate-rise flex min-w-0 flex-col gap-2">{body}</Card>
   ) : (
-    <div className="rounded-[var(--radius-sm)] border border-line bg-surface-2 p-3.5">{body}</div>
+    <div className="@container min-w-0 rounded-[var(--radius-sm)] border border-line bg-surface-2 p-3.5">
+      {body}
+    </div>
   );
 }

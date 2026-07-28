@@ -8,6 +8,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { usePrivacy } from '../lib/privacy';
 import { usePersistentState } from '../lib/usePersistentState';
 import { Skeleton, CardSkeleton } from './ui';
+import { RouteErrorBoundary } from './ErrorBoundary';
 import {
   IconDashboard,
   IconList,
@@ -473,6 +474,7 @@ export function AppLayout() {
         </header>
 
         <div className="px-6 py-8 max-md:px-4">
+          <RouteErrorBoundary>
           <Suspense
             fallback={
               <div className="mx-auto flex max-w-5xl flex-col gap-6">
@@ -491,6 +493,7 @@ export function AppLayout() {
           >
             <Outlet />
           </Suspense>
+          </RouteErrorBoundary>
         </div>
       </main>
     </div>

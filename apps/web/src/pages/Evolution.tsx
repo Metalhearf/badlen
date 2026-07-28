@@ -12,7 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import { api } from '../lib/api';
-import { Card } from '../components/ui';
+import { Card, Loading } from '../components/ui';
 import { formatEur } from '../lib/format';
 import { usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/prefs';
@@ -51,7 +51,7 @@ export function Evolution() {
 
   const formatTick = useMonthTick();
 
-  if (isLoading || !data) return <p className="text-sm text-ink-faint">{t('loading')}</p>;
+  if (isLoading || !data) return <Loading label={t('loading')} />;
 
   const hasData = data.series.length > 0;
 

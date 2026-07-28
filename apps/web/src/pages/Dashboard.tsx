@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CATEGORY_LABEL, TIME_WINDOWS, type AssetClass, type TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
-import { Button, Card, Chip, Select } from '../components/ui';
+import { Button, Card, Chip, Loading, Select } from '../components/ui';
 import { readDefaultWindow } from '../lib/prefs';
 import { WINDOW_LABELS_SHORT } from '../lib/windows';
 import { AllocationCard } from '../components/AllocationCard';
@@ -53,7 +53,7 @@ export function Dashboard() {
     placeholderData: keepPreviousData,
   });
 
-  if (isLoading || !data) return <p className="text-sm text-ink-faint">{t('loading')}</p>;
+  if (isLoading || !data) return <Loading label={t('loading')} />;
 
   if (data.accounts.length === 0 && category === 'all') {
     return (

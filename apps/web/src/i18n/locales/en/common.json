@@ -38,5 +38,8 @@
   "notFound.cta": "Back to overview",
   "password.show": "Show password",
   "password.hide": "Hide password",
-  "password.capsLock": "Caps Lock is on."
+  "password.capsLock": "Caps Lock is on.",
+  "error.title": "Something went wrong",
+  "error.message": "This page failed to load. Please try again.",
+  "error.reload": "Reload"
 }
