@@ -38,6 +38,8 @@ import {
   Trophy,
   BarChart3,
   Landmark,
+  Eye,
+  EyeOff,
   type LucideProps,
 } from 'lucide-react';
 
@@ -67,6 +69,8 @@ export const IconDownload = make(Download);
 export const IconPlus = make(Plus);
 export const IconCaretUp = make(ChevronUp);
 export const IconRefresh = make(RefreshCw);
+export const IconEye = make(Eye);
+export const IconEyeOff = make(EyeOff);
 export const IconArchive = make(Archive);
 export const IconArchiveRestore = make(ArchiveRestore);
 export const IconArrowUp = make(ArrowUp);

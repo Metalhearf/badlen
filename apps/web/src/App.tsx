@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { lazy, Suspense } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { TOOLS } from './components/tools/registry';
@@ -31,6 +31,12 @@ const Projections = lazy(() =>
 const Advice = lazy(() => import('./pages/Advice').then((m) => ({ default: m.Advice })));
 const Immobilier = lazy(() => import('./pages/Immobilier').then((m) => ({ default: m.Immobilier })));
 const NotFound = lazy(() => import('./pages/NotFound').then((m) => ({ default: m.NotFound })));
+const ForgotPassword = lazy(() =>
+  import('./pages/PasswordReset').then((m) => ({ default: m.ForgotPassword })),
+);
+const ResetPassword = lazy(() =>
+  import('./pages/PasswordReset').then((m) => ({ default: m.ResetPassword })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
@@ -45,6 +51,22 @@ export function App() {
           <AuthProvider>
             <Routes>
               <Route path="/connexion" element={<Login />} />
+              <Route
+                path="/mot-de-passe-oublie"
+                element={
+                  <Suspense fallback={null}>
+                    <ForgotPassword />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/reinitialiser"
+                element={
+                  <Suspense fallback={null}>
+                    <ResetPassword />
+                  </Suspense>
+                }
+              />
               <Route element={<ProtectedRoute />}>
                 <Route element={<AppLayout />}>
                   <Route index element={<Dashboard />} />

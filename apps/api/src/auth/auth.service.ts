@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -39,6 +40,8 @@ export interface TotpSetup {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
@@ -312,6 +315,50 @@ export class AuthService {
     });
   }
 
+  /**
+   * Start a password reset: mint a single-use token for the matching account and
+   * surface it as a link. Never reveals whether the identifier exists (no
+   * enumeration) and never resets the demo account. Without an email provider
+   * configured (self-host default), the link is written to the server logs so the
+   * admin, who has server access, can retrieve it.
+   */
+  async requestPasswordReset(identifier: string): Promise<void> {
+    const id = identifier.trim();
+    if (!id) return;
+    const user = await this.prisma.user.findFirst({
+      where: { OR: [{ email: id }, { username: id }], isDemo: false },
+    });
+    if (!user) return;
+    const token = randomBytes(32).toString('hex');
+    const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { resetTokenHash: hashToken(token), resetTokenExpiresAt: expiresAt },
+    });
+    const origin = this.config.get('WEB_ORIGIN', { infer: true });
+    const url = `${origin}/reinitialiser?token=${token}`;
+    // TODO: send by email when an SMTP provider is configured. For now, log it.
+    this.logger.warn(`Password reset link for "${user.username}" (valid 1h): ${url}`);
+  }
+
+  /** Complete a password reset with a valid, unexpired token. */
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    const user = await this.prisma.user.findFirst({
+      where: { resetTokenHash: hashToken(token), resetTokenExpiresAt: { gt: new Date() } },
+    });
+    if (!user) throw new BadRequestException('Lien invalide ou expiré');
+    const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash, resetTokenHash: null, resetTokenExpiresAt: null },
+    });
+    // Revoke every session so old credentials can't linger after a reset.
+    await this.prisma.refreshToken.updateMany({
+      where: { userId: user.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  }
+
   /** The read-only demonstration user, if one has been seeded. */
   async findDemoUser(): Promise<PublicUser | null> {
     const user = await this.prisma.user.findFirst({ where: { isDemo: true } });
@@ -342,6 +389,9 @@ export class AuthService {
 function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
+
+// Password reset tokens are short-lived: one hour from request.
+const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 
 // --- Recovery (backup) codes ---
 

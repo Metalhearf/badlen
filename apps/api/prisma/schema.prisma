@@ -32,6 +32,10 @@ model User {
   // 2FA recovery codes: SHA-256 hashes of one-time backup codes. Consumed (removed)
   // on use. Empty until the user generates a set.
   recoveryCodes String[] @default([])
+  // Password reset: SHA-256 hash of a single-use token and its expiry. Set when a
+  // reset is requested, cleared once used. Null the rest of the time.
+  resetTokenHash      String?
+  resetTokenExpiresAt DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

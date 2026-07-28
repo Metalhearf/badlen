@@ -35,5 +35,8 @@
   "notFound.code": "404",
   "notFound.title": "Page not found",
   "notFound.subtitle": "This page doesn't exist or has moved.",
-  "notFound.cta": "Back to overview"
+  "notFound.cta": "Back to overview",
+  "password.show": "Show password",
+  "password.hide": "Hide password",
+  "password.capsLock": "Caps Lock is on."
 }

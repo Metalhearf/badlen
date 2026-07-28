@@ -1,0 +1,165 @@
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { ApiError, api } from '../lib/api';
+import { Button, TextField, Spinner } from '../components/ui';
+
+/** Shared centered shell for the secondary auth screens (no brand split panel). */
+function AuthCard({ children }: { children: ReactNode }) {
+  return (
+    <div className="grid min-h-screen place-items-center px-6 py-12">
+      <div className="w-full max-w-sm animate-rise">
+        <div className="mb-8 flex items-baseline gap-2">
+          <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
+          <span className="h-1.5 w-1.5 rounded-full bg-brand" />
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Step 1: request a reset link by email or username. */
+export function ForgotPassword() {
+  const { t } = useTranslation('auth');
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const identifier = String(new FormData(e.currentTarget).get('identifier'));
+    try {
+      await api.post('/auth/forgot-password', { identifier });
+      setDone(true);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t('error.generic'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <AuthCard>
+      <h2 className="font-display text-2xl tracking-tight">{t('forgot.title')}</h2>
+      {done ? (
+        <>
+          <p className="mb-8 mt-2 text-sm text-ink-soft">{t('forgot.done')}</p>
+          <Link to="/connexion" className="text-sm text-brand hover:underline">
+            {t('forgot.back')}
+          </Link>
+        </>
+      ) : (
+        <>
+          <p className="mb-8 mt-1 text-sm text-ink-soft">{t('forgot.subtitle')}</p>
+          <form onSubmit={onSubmit} className="flex flex-col gap-4">
+            <TextField
+              id="identifier"
+              name="identifier"
+              label={t('forgot.field')}
+              required
+              autoFocus
+              autoComplete="username"
+            />
+            {error && <p className="text-sm text-negative">{error}</p>}
+            <Button type="submit" disabled={busy} className="mt-2 w-full">
+              {busy && <Spinner />}
+              {t('forgot.submit')}
+            </Button>
+          </form>
+          <Link to="/connexion" className="mt-6 block text-sm text-ink-soft hover:text-ink">
+            {t('forgot.back')}
+          </Link>
+        </>
+      )}
+    </AuthCard>
+  );
+}
+
+/** Step 2: set a new password using the token from the reset link. */
+export function ResetPassword() {
+  const { t } = useTranslation('auth');
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const token = params.get('token') ?? '';
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    const form = new FormData(e.currentTarget);
+    const password = String(form.get('password'));
+    const confirm = String(form.get('confirm'));
+    if (password !== confirm) {
+      setError(t('reset.mismatch'));
+      return;
+    }
+    setBusy(true);
+    try {
+      await api.post('/auth/reset-password', { token, password });
+      setDone(true);
+    } catch (err) {
+      setError(err instanceof ApiError ? t('reset.invalid') : t('error.generic'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <AuthCard>
+      <h2 className="font-display text-2xl tracking-tight">{t('reset.title')}</h2>
+      {!token ? (
+        <>
+          <p className="mb-8 mt-2 text-sm text-negative">{t('reset.missingToken')}</p>
+          <Link to="/mot-de-passe-oublie" className="text-sm text-brand hover:underline">
+            {t('forgot.title')}
+          </Link>
+        </>
+      ) : done ? (
+        <>
+          <p className="mb-8 mt-2 text-sm text-ink-soft">{t('reset.done')}</p>
+          <Button onClick={() => navigate('/connexion')} className="w-full">
+            {t('reset.toLogin')}
+          </Button>
+        </>
+      ) : (
+        <>
+          <p className="mb-8 mt-1 text-sm text-ink-soft">{t('reset.subtitle')}</p>
+          <form onSubmit={onSubmit} className="flex flex-col gap-4">
+            <TextField
+              id="password"
+              name="password"
+              type="password"
+              label={t('reset.password')}
+              required
+              autoFocus
+              minLength={10}
+              autoComplete="new-password"
+            />
+            <TextField
+              id="confirm"
+              name="confirm"
+              type="password"
+              label={t('reset.confirm')}
+              required
+              minLength={10}
+              autoComplete="new-password"
+            />
+            {error && <p className="text-sm text-negative">{error}</p>}
+            <Button type="submit" disabled={busy} className="mt-2 w-full">
+              {busy && <Spinner />}
+              {t('reset.submit')}
+            </Button>
+          </form>
+          <Link to="/connexion" className="mt-6 block text-sm text-ink-soft hover:text-ink">
+            {t('forgot.back')}
+          </Link>
+        </>
+      )}
+    </AuthCard>
+  );
+}

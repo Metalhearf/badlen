@@ -1,9 +1,11 @@
 import { useState, useEffect, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthProvider';
 import { ApiError, api } from '../lib/api';
-import { Button, TextField } from '../components/ui';
+import { Button, TextField, Spinner } from '../components/ui';
+import { PREF_LANG_KEY } from '../lib/prefs';
+import i18n from '../i18n';
 
 export function Login() {
   const { t } = useTranslation('auth');
@@ -44,6 +46,12 @@ export function Login() {
     } finally {
       setBusy(false);
     }
+  }
+
+  const curLang = i18n.language?.startsWith('en') ? 'en' : 'fr';
+  function changeLang(l: 'fr' | 'en') {
+    localStorage.setItem(PREF_LANG_KEY, l);
+    void i18n.changeLanguage(l);
   }
 
   function resetToStart() {
@@ -115,8 +123,29 @@ export function Login() {
       </div>
 
       {/* Form panel */}
-      <div className="grid place-items-center px-6 py-12">
+      <div className="relative grid place-items-center px-6 py-12">
+        {/* Language switch, reachable before signing in. */}
+        <div className="absolute right-4 top-4 flex items-center gap-1 rounded-full border border-line p-0.5 text-xs">
+          {(['fr', 'en'] as const).map((l) => (
+            <button
+              key={l}
+              type="button"
+              onClick={() => changeLang(l)}
+              aria-pressed={curLang === l}
+              className={`rounded-full px-2.5 py-1 font-medium uppercase transition-colors ${
+                curLang === l ? 'bg-brand text-paper' : 'text-ink-soft hover:text-ink'
+              }`}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
         <div className="w-full max-w-sm animate-rise">
+          {/* Wordmark for mobile, where the brand panel is hidden. */}
+          <div className="mb-8 flex items-baseline gap-2 md:hidden">
+            <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
+            <span className="h-1.5 w-1.5 rounded-full bg-brand" />
+          </div>
           <h2 className="font-display text-2xl tracking-tight">
             {pending
               ? t('title.twoFactor')
@@ -172,6 +201,7 @@ export function Login() {
                   type="email"
                   label={t('field.email')}
                   required
+                  autoFocus
                   autoComplete="email"
                 />
                 <TextField id="username" name="username" label={t('field.username')} required />
@@ -183,6 +213,7 @@ export function Login() {
                 name="identifier"
                 label={t('field.identifier')}
                 required
+                autoFocus
                 autoComplete="username"
               />
             )}
@@ -201,27 +232,31 @@ export function Login() {
             )}
 
             {!pending && mode === 'login' && (
-              <label className="flex items-center gap-2 text-sm text-ink-soft">
-                <input
-                  type="checkbox"
-                  name="rememberMe"
-                  defaultChecked
-                  className="h-4 w-4 accent-[var(--brand)]"
-                />
-                {t('rememberMe')}
-              </label>
+              <div className="flex items-center justify-between gap-3 text-sm">
+                <label className="flex items-center gap-2 text-ink-soft">
+                  <input
+                    type="checkbox"
+                    name="rememberMe"
+                    defaultChecked
+                    className="h-4 w-4 accent-[var(--brand)]"
+                  />
+                  {t('rememberMe')}
+                </label>
+                <Link to="/mot-de-passe-oublie" className="text-brand hover:underline">
+                  {t('forgot.link')}
+                </Link>
+              </div>
             )}
 
             {error && <p className="text-sm text-negative">{error}</p>}
 
             <Button type="submit" disabled={busy} className="mt-2 w-full">
-              {busy
-                ? '…'
-                : pending
-                  ? t('button.verify')
-                  : mode === 'login'
-                    ? t('button.login')
-                    : t('button.createAccount')}
+              {busy && <Spinner />}
+              {pending
+                ? t('button.verify')
+                : mode === 'login'
+                  ? t('button.login')
+                  : t('button.createAccount')}
             </Button>
           </form>
 

@@ -14,7 +14,16 @@ import {
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response, CookieOptions } from 'express';
 import { AuthService, type TokenPair } from './auth.service';
-import { RegisterDto, LoginDto, UpdateProfileDto, ChangePasswordDto, TotpCodeDto, DeleteAccountDto } from './dto';
+import {
+  RegisterDto,
+  LoginDto,
+  UpdateProfileDto,
+  ChangePasswordDto,
+  TotpCodeDto,
+  DeleteAccountDto,
+  ForgotPasswordDto,
+  ResetPasswordDto,
+} from './dto';
 import { Public, CurrentUser, type AuthUser } from './decorators';
 import type { AppConfig } from '../config/configuration';
 import { SettingsService, REGISTRATION_KEY } from '../settings/settings.service';
@@ -100,6 +109,22 @@ export class AuthController {
     if (!token) throw new UnauthorizedException('Missing refresh token');
     const tokens = await this.auth.rotate(token);
     this.setCookies(res, tokens);
+    return { ok: true };
+  }
+
+  // Request a password reset link. Always returns ok (no account enumeration).
+  @Public()
+  @Post('forgot-password')
+  async forgotPassword(@Body() dto: ForgotPasswordDto) {
+    await this.auth.requestPasswordReset(dto.identifier);
+    return { ok: true };
+  }
+
+  // Complete a password reset with a valid token.
+  @Public()
+  @Post('reset-password')
+  async resetPassword(@Body() dto: ResetPasswordDto) {
+    await this.auth.resetPassword(dto.token, dto.password);
     return { ok: true };
   }
 

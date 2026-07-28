@@ -9,7 +9,8 @@ import {
 } from 'react';
 import { Money } from '../lib/privacy';
 import { isoToFr, frToIso } from '../lib/date';
-import { IconCaretUp } from './icons';
+import { IconCaretUp, IconEye, IconEyeOff } from './icons';
+import { useTranslation } from 'react-i18next';
 
 export function Button({
   variant = 'primary',
@@ -39,7 +40,16 @@ export function TextField({
   ...props
 }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   const ref = useRef<HTMLInputElement>(null);
+  const { t } = useTranslation('common');
   const isNumber = props.type === 'number';
+  // Password fields get a reveal toggle and a Caps Lock warning.
+  const isPassword = props.type === 'password';
+  const [reveal, setReveal] = useState(false);
+  const [caps, setCaps] = useState(false);
+  const inputType = isPassword ? (reveal ? 'text' : 'password') : props.type;
+  const trackCaps = isPassword
+    ? (e: { getModifierState: (k: 'CapsLock') => boolean }) => setCaps(e.getModifierState('CapsLock'))
+    : undefined;
 
   // Themed stepper: use the input's native step logic (respects step/min/max) then
   // fire an `input` event through the native value setter so controlled React
@@ -68,10 +78,35 @@ export function TextField({
             'w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink',
             'placeholder:text-ink-faint focus:border-brand focus:outline-none',
             isNumber && 'no-spinner pr-9',
+            isPassword && 'pr-10',
             className,
           )}
           {...props}
+          type={inputType}
+          onKeyUp={(e) => {
+            trackCaps?.(e);
+            props.onKeyUp?.(e);
+          }}
+          onKeyDown={(e) => {
+            trackCaps?.(e);
+            props.onKeyDown?.(e);
+          }}
+          onBlur={(e) => {
+            if (isPassword) setCaps(false);
+            props.onBlur?.(e);
+          }}
         />
+        {isPassword && (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={reveal ? t('password.hide') : t('password.show')}
+            onClick={() => setReveal((v) => !v)}
+            className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-ink-faint hover:bg-surface-2 hover:text-ink"
+          >
+            {reveal ? <IconEyeOff width={16} height={16} /> : <IconEye width={16} height={16} />}
+          </button>
+        )}
         {isNumber && (
           <div className="absolute right-1.5 top-1/2 flex -translate-y-1/2 flex-col">
             <button
@@ -95,6 +130,9 @@ export function TextField({
           </div>
         )}
       </div>
+      {isPassword && caps && (
+        <span className="mt-1.5 block text-xs text-gold">{t('password.capsLock')}</span>
+      )}
     </label>
   );
 }
@@ -148,6 +186,20 @@ export function Card({ className, children }: { className?: string; children: Re
     >
       {children}
     </div>
+  );
+}
+
+/** A small spinning ring, sized to the current font. For inline button busy states. */
+export function Spinner({ className }: { className?: string }) {
+  return (
+    <span
+      role="status"
+      aria-hidden
+      className={clsx(
+        'inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent',
+        className,
+      )}
+    />
   );
 }
 

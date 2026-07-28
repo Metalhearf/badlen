@@ -95,3 +95,20 @@ export class ChangePasswordDto {
   @MaxLength(200)
   newPassword!: string;
 }
+
+export class ForgotPasswordDto {
+  @IsString()
+  @MaxLength(200)
+  identifier!: string; // email or username
+}
+
+export class ResetPasswordDto {
+  @IsString()
+  @MaxLength(200)
+  token!: string;
+
+  @IsString()
+  @MinLength(10, { message: 'password must be at least 10 characters' })
+  @MaxLength(200)
+  password!: string;
+}
