@@ -2,7 +2,6 @@ import { Suspense, useEffect, useState, type ComponentType } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
-import { TOOLS } from './tools/registry';
 import { useAuth } from '../auth/AuthProvider';
 import { useTheme } from '../theme/ThemeProvider';
 import { usePrivacy } from '../lib/privacy';
@@ -21,6 +20,7 @@ import {
   IconTarget,
   IconHome,
   IconPercent,
+  IconCalculator,
   IconInfo,
   IconPlus,
   IconSettings,
@@ -84,17 +84,10 @@ const SECTIONS: NavSection[] = [
   {
     titleKey: 'nav.section.forecast',
     collapsible: true,
-    items: [{ to: '/projections', labelKey: 'nav.projections', icon: IconFlag }],
-  },
-  {
-    titleKey: 'nav.section.simulators',
-    collapsible: true,
-    defaultCollapsed: true,
-    items: TOOLS.map((tool) => ({
-      to: `/outils/${tool.slug}`,
-      labelKey: `tools:${tool.labelKey}`,
-      icon: tool.icon,
-    })),
+    items: [
+      { to: '/projections', labelKey: 'nav.projections', icon: IconFlag },
+      { to: '/outils', labelKey: 'nav.simulateurs', icon: IconCalculator },
+    ],
   },
 ];
 

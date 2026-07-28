@@ -43,5 +43,6 @@
   "error.message": "This page failed to load. Please try again.",
   "error.reload": "Reload",
   "nav.frais": "Fees",
-  "nav.patrimoine": "Wealth"
+  "nav.patrimoine": "Wealth",
+  "nav.simulateurs": "Simulators"
 }

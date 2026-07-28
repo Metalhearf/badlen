@@ -51,9 +51,9 @@ test('Comptes tab toggles between detailed and grouped views', async ({ page }) 
   await page.getByRole('button', { name: 'Groupé', exact: true }).click();
 });
 
-// Simulators live in a collapsible section, folded by default: expand it first.
+// Simulators are one hub page with a rail; pick the mortgage tool from the rail.
 test('opens the mortgage simulator and switches to capacity mode', async ({ page }) => {
-  await page.getByRole('button', { name: /Simulateurs/ }).click();
+  await page.getByRole('link', { name: 'Simulateurs', exact: true }).click();
   await page.getByRole('link', { name: 'Prêt immobilier', exact: true }).click();
   await expect(page).toHaveURL(/\/outils\/pret-immobilier$/);
   await page.getByRole('button', { name: "Capacité d'emprunt", exact: true }).click();

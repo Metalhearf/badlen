@@ -228,5 +228,9 @@
   "property": {
     "modePayment": "Mensualités",
     "modeCapacity": "Capacité d'emprunt"
+  },
+  "hub": {
+    "title": "Simulateurs",
+    "subtitle": "Des calculateurs indépendants pour tester des scénarios. Choisissez-en un."
   }
 }

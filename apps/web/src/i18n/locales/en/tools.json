@@ -228,5 +228,9 @@
   "property": {
     "modePayment": "Monthly payment",
     "modeCapacity": "Borrowing capacity"
+  },
+  "hub": {
+    "title": "Simulators",
+    "subtitle": "Standalone calculators to test scenarios. Pick one."
   }
 }
