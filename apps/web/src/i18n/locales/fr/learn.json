@@ -1,21 +1,47 @@
 {
-  "pyramide": {
-    "title": "La pyramide de l'épargne",
-    "subtitle": "Dans quel ordre construire son patrimoine: on sécurise la base avant de viser le haut."
-  },
+  "title": "Apprendre",
+  "subtitle": "Les bases pour investir, un glossaire, et la pyramide de l'épargne.",
+  "tabs": { "concepts": "Concepts", "glossaire": "Glossaire", "pyramide": "Pyramide" },
   "concepts": {
-    "title": "Concepts clés",
-    "subtitle": "Les bases pour investir sereinement en France, sans jargon.",
-    "note": "Contenu pédagogique, pas un conseil en investissement. Les plafonds et taux cités valent pour 2026 et peuvent évoluer.",
+    "note": "Contenu pédagogique, pas un conseil en investissement. Plafonds et taux cités pour 2026, susceptibles d'évoluer.",
     "list": [
       { "emoji": "🌱", "title": "Les intérêts composés", "body": "Les gains génèrent à leur tour des gains. Sur 20 à 30 ans, c'est le principal moteur de la performance. Commencer tôt et rester investi compte souvent plus que de viser le bon moment." },
+      { "emoji": "💸", "title": "Le poids des frais dans le temps", "body": "Un point de frais en plus par an, c'est énorme sur la durée. Avec ~6 % de rendement brut, 1 % de frais ampute environ un quart du capital final au bout de 30 ans, et 2 % près de 40 %. Un ETF large coûte ~0,20 %/an, un fonds actif souvent 1,5 à 2 %. Surveiller le TER (voir la page Frais)." },
       { "emoji": "🧺", "title": "La diversification", "body": "Ne pas tout miser sur une ligne. Un ETF actions monde détient environ 1 500 sociétés dans un seul produit et lisse le risque propre à chaque entreprise. On répartit aussi entre classes d'actifs: actions, obligations, immobilier, liquidités." },
+      { "emoji": "📉", "title": "L'inflation", "body": "Avec 2 % d'inflation par an, 1 000 € ne valent plus que ~820 € de pouvoir d'achat dans 10 ans. Laisser trop de liquidités dormir, c'est perdre lentement. On raisonne en rendement réel, c'est-à-dire net d'inflation." },
       { "emoji": "📦", "title": "Les enveloppes fiscales", "body": "PEA (actions européennes, gains exonérés d'impôt après 5 ans), assurance-vie (souple, avantage fiscal après 8 ans), PER (versements déductibles du revenu, bloqué jusqu'à la retraite), compte-titres (aucune limite mais fiscalité pleine). On choisit selon l'horizon et la fiscalité." },
       { "emoji": "🛟", "title": "L'épargne de précaution", "body": "Avant d'investir, garder 3 à 6 mois de dépenses sur des livrets disponibles: Livret A (plafond 22 950 €), LDDS (12 000 €), LEP (10 000 €, sous conditions de revenus). C'est le coussin qui évite de vendre ses placements au mauvais moment." },
       { "emoji": "⏳", "title": "Horizon et risque", "body": "Les actions montent sur le long terme mais fluctuent à court terme. Argent nécessaire dans moins de 3 à 5 ans: liquidités ou fonds euro. Argent de long terme: actions. On aligne le niveau de risque sur l'horizon." },
-      { "emoji": "💸", "title": "Les frais", "body": "Un point de frais en moins chaque année, c'est beaucoup à l'arrivée. Un ETF large coûte environ 0,20 %/an, un fonds actif souvent 1,5 à 2 %. Surveiller le TER et les frais d'enveloppe (voir la page Frais)." },
+      { "emoji": "📅", "title": "Investir régulièrement (DCA)", "body": "Investir un montant fixe chaque mois lisse le prix d'achat et évite de tenter de deviner le marché. Simple, automatique, et efficace sur la durée. Investir tout d'un coup (lump sum) rapporte souvent plus en moyenne, mais est plus dur à vivre." },
+      { "emoji": "⚖️", "title": "Le rééquilibrage", "body": "Avec le temps, la classe d'actifs qui a le plus monté prend le dessus et déforme votre allocation, donc votre risque. Rééquilibrer de temps en temps (alléger ce qui a monté, renforcer le reste) remet le risque au niveau voulu." },
       { "emoji": "🧾", "title": "La flat tax (PFU)", "body": "Hors enveloppes arrivées à maturité, les gains (plus-values, dividendes, intérêts) sont taxés à 30 %: 12,8 % d'impôt sur le revenu plus 17,2 % de prélèvements sociaux. Le PEA (5 ans) et l'assurance-vie (8 ans) réduisent la part d'impôt." },
-      { "emoji": "📅", "title": "Investir régulièrement", "body": "Investir un montant fixe chaque mois (DCA) lisse le prix d'achat et évite de tenter de deviner le marché. Simple, automatique, et efficace sur la durée." }
+      { "emoji": "🔥", "title": "La règle des 4 %", "body": "Pour vivre de son capital, on estime souvent qu'on peut retirer environ 4 %/an d'un portefeuille diversifié sans l'épuiser. D'où l'objectif dit FIRE: viser 25 fois ses dépenses annuelles." }
     ]
+  },
+  "glossaire": {
+    "note": "Un lexique court des termes qui reviennent souvent. Il s'étoffera avec les prochains chapitres.",
+    "list": [
+      { "term": "DCA (investissement régulier)", "def": "Investir un montant fixe à intervalle régulier, quel que soit le prix. Lisse le point d'entrée et enlève l'émotion." },
+      { "term": "Lump sum", "def": "Tout investir en une seule fois. Statistiquement souvent gagnant sur le long terme, mais psychologiquement plus dur." },
+      { "term": "ETF", "def": "Fonds coté qui réplique un indice (ex. MSCI World). Très diversifié, peu coûteux, acheté comme une action." },
+      { "term": "TER / frais courants", "def": "Pourcentage annuel prélevé par un fonds directement dans sa valeur liquidative, pas sur votre compte espèces." },
+      { "term": "PRU", "def": "Prix de revient unitaire: votre coût d'achat moyen d'une ligne, base de calcul de la plus-value." },
+      { "term": "Volatilité", "def": "Ampleur des variations d'un actif. Plus elle est élevée, plus ça monte et descend fort." },
+      { "term": "Drawdown", "def": "Baisse depuis le dernier sommet. Mesure le pire creux traversé par un portefeuille." },
+      { "term": "TRI (taux de rendement interne)", "def": "Rendement qui tient compte de la date et du montant de chaque versement. Reflète votre gain réel dans le temps." },
+      { "term": "TTWR (rendement pondéré par le temps)", "def": "Performance des supports eux-mêmes, indépendamment de vos versements. Sert à comparer à un indice." },
+      { "term": "PEA", "def": "Plan d'épargne en actions: actions européennes, gains exonérés d'impôt sur le revenu après 5 ans." },
+      { "term": "Assurance-vie", "def": "Enveloppe souple mêlant fonds euro (garanti) et unités de compte (UC). Avantage fiscal après 8 ans." },
+      { "term": "PER", "def": "Plan d'épargne retraite: versements déductibles du revenu imposable, capital bloqué jusqu'à la retraite (sauf cas)." },
+      { "term": "CTO", "def": "Compte-titres ordinaire: aucun plafond, tout type d'actif, mais fiscalité pleine (flat tax)." },
+      { "term": "Fonds euro / UC", "def": "Fonds euro: support garanti en capital, rendement modéré. UC: supports en actions/obligations, non garantis." },
+      { "term": "SCPI", "def": "Pierre-papier: part d'un parc immobilier géré par une société, qui verse des loyers réguliers." },
+      { "term": "PFU / flat tax", "def": "Prélèvement forfaitaire unique de 30 % sur les gains: 12,8 % d'impôt + 17,2 % de prélèvements sociaux." },
+      { "term": "FIRE", "def": "Financial Independence, Retire Early: viser l'indépendance financière et un arrêt anticipé du travail." },
+      { "term": "Plus-value latente / réalisée", "def": "Latente: gain non encore encaissé (position non vendue). Réalisée: gain encaissé après une vente." }
+    ]
+  },
+  "pyramide": {
+    "intro": "Dans quel ordre construire son patrimoine: on sécurise la base (précaution, dettes) avant de viser le haut (actifs plus risqués). Cliquez un étage pour le détail."
   }
 }

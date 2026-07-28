@@ -21,7 +21,6 @@ import {
   IconHome,
   IconPercent,
   IconCalculator,
-  IconPyramid,
   IconBook,
   IconInfo,
   IconPlus,
@@ -43,7 +42,7 @@ interface NavEntry {
   end?: boolean;
 }
 interface NavSection {
-  titleKey: string;
+  titleKey?: string; // section header label; omit for a headerless (divided) group
   items: NavEntry[];
   collapsible?: boolean; // section header toggles its items open/closed
   defaultCollapsed?: boolean; // start folded (only meaningful when collapsible)
@@ -85,14 +84,12 @@ const SECTIONS: NavSection[] = [
       { to: '/projections', labelKey: 'nav.projections', icon: IconFlag },
     ],
   },
-  // Set apart from the user's own data: tools and learning, not their figures.
+  // Set apart from the user's own data (divider, no header): tools and learning,
+  // not their figures.
   {
-    titleKey: 'nav.section.apprendre',
-    collapsible: true,
     separator: true,
     items: [
-      { to: '/apprendre/pyramide', labelKey: 'nav.pyramide', icon: IconPyramid },
-      { to: '/apprendre/concepts', labelKey: 'nav.concepts', icon: IconBook },
+      { to: '/apprendre', labelKey: 'nav.apprendre', icon: IconBook },
       { to: '/outils', labelKey: 'nav.simulateurs', icon: IconCalculator },
     ],
   },
@@ -142,17 +139,19 @@ function NavList({
         const hasActive = section.items.some((it) => itemActive(it.to, it.end));
         // Collapsible only when the sidebar is expanded. A section holding the
         // active route is always shown so the current page never hides.
-        const foldable = Boolean(section.collapsible) && !collapsed;
-        const isOpen = !foldable || hasActive || (open[section.titleKey] ?? !section.defaultCollapsed);
+        const foldable = Boolean(section.collapsible) && !collapsed && Boolean(section.titleKey);
+        const key = section.titleKey ?? section.items[0]!.to;
+        const isOpen =
+          !foldable || hasActive || (section.titleKey ? (open[section.titleKey] ?? !section.defaultCollapsed) : true);
         return (
-          <div key={section.titleKey} className="flex flex-col gap-0.5">
+          <div key={key} className="flex flex-col gap-0.5">
             {section.separator && !collapsed && <div className="mx-3 mb-3 h-px bg-line" />}
             {collapsed ? (
               <div className="mx-auto my-1 h-px w-6 bg-line" />
-            ) : foldable ? (
+            ) : !section.titleKey ? null : foldable ? (
               <button
                 type="button"
-                onClick={() => setOpen((p) => ({ ...p, [section.titleKey]: !isOpen }))}
+                onClick={() => setOpen((p) => ({ ...p, [section.titleKey!]: !isOpen }))}
                 className="flex items-center gap-1 px-3 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-faint hover:text-ink-soft"
               >
                 {t(section.titleKey)}

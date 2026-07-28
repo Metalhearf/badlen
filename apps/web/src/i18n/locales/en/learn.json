@@ -1,21 +1,47 @@
 {
-  "pyramide": {
-    "title": "The savings pyramid",
-    "subtitle": "The order in which to build wealth: secure the base before aiming for the top."
-  },
+  "title": "Learn",
+  "subtitle": "The basics to invest, a glossary, and the savings pyramid.",
+  "tabs": { "concepts": "Concepts", "glossaire": "Glossary", "pyramide": "Pyramid" },
   "concepts": {
-    "title": "Key concepts",
-    "subtitle": "The basics to invest calmly in France, without the jargon.",
-    "note": "Educational content, not investment advice. The caps and rates cited are for 2026 and may change.",
+    "note": "Educational content, not investment advice. Caps and rates cited for 2026, subject to change.",
     "list": [
       { "emoji": "🌱", "title": "Compound interest", "body": "Gains generate gains of their own. Over 20 to 30 years, this is the main driver of returns. Starting early and staying invested often matters more than timing the market." },
+      { "emoji": "💸", "title": "The weight of fees over time", "body": "One extra point of fees a year is huge over time. At ~6 % gross return, 1 % of fees cuts about a quarter of the final capital over 30 years, and 2 % nearly 40 %. A broad ETF costs ~0.20 %/year, an active fund often 1.5 to 2 %. Watch the TER (see the Fees page)." },
       { "emoji": "🧺", "title": "Diversification", "body": "Don't bet everything on one line. A world equity ETF holds around 1,500 companies in a single product and smooths company-specific risk. You also spread across asset classes: equities, bonds, real estate, cash." },
-      { "emoji": "📦", "title": "Tax wrappers", "body": "PEA (European equities, gains tax-exempt after 5 years), life insurance (flexible, tax advantage after 8 years), PER (contributions deductible from income, locked until retirement), brokerage account (no limit but full taxation). Choose by horizon and taxation." },
-      { "emoji": "🛟", "title": "Emergency fund", "body": "Before investing, keep 3 to 6 months of expenses in accessible savings: Livret A (cap 22,950 €), LDDS (12,000 €), LEP (10,000 €, income-tested). It is the cushion that avoids selling investments at the worst moment." },
+      { "emoji": "📉", "title": "Inflation", "body": "At 2 % inflation a year, 1,000 € is worth only ~820 € of purchasing power in 10 years. Leaving too much cash idle is a slow loss. Think in real return, that is, net of inflation." },
+      { "emoji": "📦", "title": "Tax wrappers", "body": "PEA (European equities, gains income-tax-exempt after 5 years), life insurance (flexible, tax advantage after 8 years), PER (contributions deductible, locked until retirement), brokerage account (no limit but full taxation). Choose by horizon and taxation." },
+      { "emoji": "🛟", "title": "Emergency fund", "body": "Before investing, keep 3 to 6 months of expenses in accessible savings: Livret A (cap 22,950 €), LDDS (12,000 €), LEP (10,000 €, income-tested). The cushion that avoids selling investments at the worst moment." },
       { "emoji": "⏳", "title": "Horizon and risk", "body": "Equities rise over the long term but swing in the short term. Money needed within 3 to 5 years: cash or euro fund. Long-term money: equities. Match the level of risk to the horizon." },
-      { "emoji": "💸", "title": "Fees", "body": "One point of fees less each year adds up a lot over time. A broad ETF costs about 0.20 %/year, an active fund often 1.5 to 2 %. Watch the TER and wrapper fees (see the Fees page)." },
+      { "emoji": "📅", "title": "Invest regularly (DCA)", "body": "Investing a fixed amount every month smooths the purchase price and avoids guessing the market. Simple, automatic, effective over time. Investing all at once (lump sum) often wins on average but is harder to live through." },
+      { "emoji": "⚖️", "title": "Rebalancing", "body": "Over time the best-performing asset class takes over and distorts your allocation, so your risk. Rebalancing now and then (trimming winners, topping up the rest) resets risk to the level you want." },
       { "emoji": "🧾", "title": "The flat tax", "body": "Outside matured wrappers, gains (capital gains, dividends, interest) are taxed at 30 %: 12.8 % income tax plus 17.2 % social charges. The PEA (5 years) and life insurance (8 years) reduce the income-tax share." },
-      { "emoji": "📅", "title": "Invest regularly", "body": "Investing a fixed amount every month (DCA) smooths the purchase price and avoids trying to guess the market. Simple, automatic, and effective over time." }
+      { "emoji": "🔥", "title": "The 4 % rule", "body": "To live off your capital, it is often estimated you can withdraw about 4 %/year from a diversified portfolio without depleting it. Hence the FIRE target: aim for 25 times your annual expenses." }
     ]
+  },
+  "glossaire": {
+    "note": "A short lexicon of terms that come up often. It will grow with the next chapters.",
+    "list": [
+      { "term": "DCA (regular investing)", "def": "Investing a fixed amount at regular intervals, whatever the price. Smooths the entry point and removes emotion." },
+      { "term": "Lump sum", "def": "Investing everything at once. Statistically often better over the long run, but psychologically harder." },
+      { "term": "ETF", "def": "A listed fund that tracks an index (e.g. MSCI World). Very diversified, low cost, bought like a stock." },
+      { "term": "TER / ongoing charge", "def": "The annual percentage a fund takes straight from its NAV, not from your cash account." },
+      { "term": "Average cost", "def": "Your average purchase price of a holding, the basis for computing capital gain." },
+      { "term": "Volatility", "def": "How much an asset moves. The higher it is, the sharper the ups and downs." },
+      { "term": "Drawdown", "def": "The drop from the last peak. Measures the worst trough a portfolio has been through." },
+      { "term": "IRR (internal rate of return)", "def": "A return that accounts for the date and size of every contribution. Reflects your real gain over time." },
+      { "term": "TWR (time-weighted return)", "def": "The performance of the holdings themselves, independent of your contributions. Used to compare to an index." },
+      { "term": "PEA", "def": "Equity savings plan: European equities, gains income-tax-exempt after 5 years." },
+      { "term": "Life insurance", "def": "A flexible wrapper mixing euro fund (guaranteed) and unit-linked (UC). Tax advantage after 8 years." },
+      { "term": "PER", "def": "Retirement savings plan: contributions deductible from taxable income, locked until retirement (with exceptions)." },
+      { "term": "Brokerage account (CTO)", "def": "No cap, any asset type, but full taxation (flat tax)." },
+      { "term": "Euro fund / unit-linked", "def": "Euro fund: capital-guaranteed, modest return. Unit-linked (UC): equity/bond supports, not guaranteed." },
+      { "term": "SCPI", "def": "Paper real estate: a share of a managed property portfolio that pays regular rent." },
+      { "term": "Flat tax", "def": "A 30 % levy on gains: 12.8 % income tax plus 17.2 % social charges." },
+      { "term": "FIRE", "def": "Financial Independence, Retire Early: aiming for financial independence and stopping work early." },
+      { "term": "Unrealized / realized gain", "def": "Unrealized: a gain not yet cashed in (position not sold). Realized: a gain booked after a sale." }
+    ]
+  },
+  "pyramide": {
+    "intro": "The order in which to build wealth: secure the base (emergency fund, debt) before aiming for the top (riskier assets). Click a tier for details."
   }
 }
