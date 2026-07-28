@@ -46,7 +46,7 @@
   "preferences.language.label": "Language",
   "preferences.language.help": "French or English.",
   "preferences.dateFormat.label": "Date format",
-  "preferences.dateFormat.help": "Preview: {{preview}}",
+  "preferences.dateFormat.help": "How dates appear across the app.",
   "preferences.dateFormat.locale": "Locale (fr-FR)",
   "preferences.dateFormat.dmy": "DD/MM/YYYY",
   "preferences.dateFormat.iso": "YYYY-MM-DD",

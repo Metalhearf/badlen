@@ -386,6 +386,10 @@ function EditDialog({
   const { t } = useTranslation('wealth');
   const { t: tRe } = useTranslation('realEstate');
   const isRealEstate = account.type === 'real_estate';
+  // Cost basis and a fiscal opening date only make sense for invested accounts.
+  // On livrets, loans or cash they are meaningless and editing them risks desync.
+  const showCostBasis = ['pea', 'av', 'cto', 'crowdlending'].includes(account.type);
+  const showOpenedAt = account.type === 'pea' || account.type === 'av';
   const [name, setName] = useState(account.name);
   const [institution, setInstitution] = useState(account.institution ?? '');
   const [costBasis, setCostBasis] = useState(account.costBasis ?? '');
@@ -400,8 +404,8 @@ function EditDialog({
       api.patch(`/accounts/${account.id}`, {
         name,
         institution: institution || undefined,
-        costBasis: costBasis === '' ? undefined : Number(costBasis),
-        openedAt,
+        ...(showCostBasis ? { costBasis: costBasis === '' ? undefined : Number(costBasis) } : {}),
+        ...(showOpenedAt ? { openedAt } : {}),
         ...(isRealEstate
           ? {
               realEstateKind: kind,
@@ -434,16 +438,20 @@ function EditDialog({
             onChange={(e) => setInstitution(e.target.value)}
             placeholder={t('editDialog.institutionPlaceholder')}
           />
-          <TextField
-            id="edit-costbasis"
-            type="number"
-            step="0.01"
-            label={t('editDialog.costBasis')}
-            value={costBasis}
-            onChange={(e) => setCostBasis(e.target.value)}
-            placeholder={t('editDialog.costBasisPlaceholder')}
-          />
-          <DateField id="edit-openedat" label={t('editDialog.openedAt')} value={openedAt} onChange={setOpenedAt} />
+          {showCostBasis && (
+            <TextField
+              id="edit-costbasis"
+              type="number"
+              step="0.01"
+              label={t('editDialog.costBasis')}
+              value={costBasis}
+              onChange={(e) => setCostBasis(e.target.value)}
+              placeholder={t('editDialog.costBasisPlaceholder')}
+            />
+          )}
+          {showOpenedAt && (
+            <DateField id="edit-openedat" label={t('editDialog.openedAt')} value={openedAt} onChange={setOpenedAt} />
+          )}
           {isRealEstate && (
             <>
               <label className="flex flex-col gap-1.5 text-sm">
