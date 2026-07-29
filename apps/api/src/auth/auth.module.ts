@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
+import { SessionsCleanupService } from './sessions-cleanup.service';
 import type { AppConfig } from '../config/configuration';
 
 @Module({
@@ -16,7 +17,7 @@ import type { AppConfig } from '../config/configuration';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService],
+  providers: [AuthService, SessionsCleanupService],
   exports: [JwtModule, AuthService],
 })
 export class AuthModule {}
