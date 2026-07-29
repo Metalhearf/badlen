@@ -98,12 +98,10 @@ section, and a section ticks itself off when its questions are right.
   <br />
   <img src="docs/screenshots/dashboard-split.png" alt="The overview shown in light and dark, split along the diagonal" width="880" />
   <br /><br />
-  <sub>Badlen, Minimal, Tokyo Night, Catppuccin, Dracula, Nord, Rosé Pine, Gruvbox, Solarized,
-  GitHub, Ayu, High Contrast. Every theme ships both appearances.</sub>
+  <sub>Every theme ships both appearances. Each tile below is split corner to corner: dark above
+  the line, light below.</sub>
   <br /><br />
-  <img src="docs/screenshots/themes.png" alt="The twelve themes in their dark appearance" width="880" />
-  <br /><br />
-  <img src="docs/screenshots/themes-light.png" alt="The twelve themes in their light appearance" width="880" />
+  <img src="docs/screenshots/theme-gallery.png" alt="The twelve themes, one tile each, split along the diagonal between the dark and the light appearance" width="880" />
 </div>
 
 Chart colours are not picked by eye. Every palette is measured for perceptual distance between

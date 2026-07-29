@@ -67,9 +67,14 @@ export default defineConfig({
     },
   },
   server: {
-    port: 5173,
+    // Both are overridable so a second instance (parallel work, screenshot
+    // captures) can run without colliding with the default dev pair.
+    port: Number(process.env.WEB_PORT ?? 5173),
     proxy: {
-      '/api': { target: 'http://localhost:3001', changeOrigin: true },
+      '/api': {
+        target: process.env.API_TARGET ?? 'http://localhost:3001',
+        changeOrigin: true,
+      },
     },
   },
   test: {

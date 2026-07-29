@@ -27,7 +27,9 @@ pnpm --filter @badlen/api exec prisma migrate dev    # create the database schem
 pnpm dev                                              # API on :3001, web on :5173
 ```
 
-The web app on `:5173` proxies `/api` to the API on `:3001`. Generate the required secrets with
+The web app on `:5173` proxies `/api` to the API on `:3001`. A second instance (a parallel branch, a
+screenshot run) can move off that pair with `WEB_PORT` and `API_TARGET`, for example
+`WEB_PORT=5180 API_TARGET=http://localhost:3010 pnpm --filter @badlen/web dev`. Generate the required secrets with
 `openssl rand -hex 32` (the JWT secret) and `openssl rand -base64 32` (the `SECRET_ENCRYPTION_KEY`,
 which must decode to 32 bytes). The API validates its environment at boot and fails fast with a
 clear message if a variable is missing or invalid.
@@ -129,11 +131,41 @@ provider can be swapped without touching business logic.
 ## Screenshots
 
 The README screenshots come from the demonstration account, in English, so no real data is ever
-published. Start an instance with `DEMO_SEED_ENABLED=true`, sign in with the demo button, and drive
-the pages with a browser at a 1280x820 viewport and a device scale factor of 2. The language, theme
-and appearance are read from `localStorage` (`badlen:pref:lang`, `badlen-skin`,
-`badlen-theme-mode`), which is how the theme gallery is produced skin by skin. Optimise the files
-before committing them (`pngquant` then `oxipng`); a page shot should land around 100 kB.
+published. Do not take them by hand: `apps/web/scripts/screenshots.mjs` owns the recipe, and it is
+the only supported way to produce them.
+
+```bash
+# an instance seeded with DEMO_SEED_ENABLED=true, on whatever ports are free
+WEB_URL=http://localhost:5173 pnpm --filter @badlen/web screenshots
+
+# one or more shots by name, when only some views changed
+pnpm --filter @badlen/web screenshots dashboard theme-gallery
+```
+
+It signs in through the demo button, sets the language, theme and appearance in `localStorage`
+(`badlen:pref:lang`, `badlen-skin`, `badlen-theme-mode`), shoots every page at a 1280x820 viewport
+and a device scale factor of 2, assembles the three composites (`dashboard-split`, `mobile`,
+`theme-gallery`), then runs `pngquant` and `oxipng` over what it wrote. Both must be on `PATH`. A
+page shot lands around 80 kB.
+
+**Why a script and not a browser driven by hand.** The app self-hosts its two typefaces through
+`@fontsource` (IBM Plex Sans for text, JetBrains Mono for every figure). A capture whose browser
+does not get those woff2 files falls through the rest of `--font-sans` and `--font-mono`, and since
+a `@font-face` whose `src` fails is not replaced by a local font of the same name, the text lands on
+`system-ui` and the figures on the fontconfig `monospace` default, Nimbus Mono PS on a stock Arch
+box. The digits are then visibly wrong, which is what the set committed before this script was
+rendered in. Every shot therefore asks for the six faces by hand, waits for `document.fonts.ready`,
+and then asserts over CDP (`CSS.getPlatformFontsForNode`) that the glyphs on screen really came from
+the downloaded files; failed woff2 requests are watched too. A capture that cannot prove it fails
+rather than writing a wrong-looking PNG. Keep that guarantee if you touch the script: it is what
+makes the recipe durable, because it catches the fonts going missing whichever way they go missing.
+
+The composites are laid out in a headless page served from a temporary directory, with the app's own
+woff2 files copied next to it, so a caption is set in the same typeface as the interface it labels.
+`KEEP_WORK=/some/dir` keeps and reuses the intermediate captures, which is how a composite's layout
+can be reworked without driving the browser through every page again. `theme-gallery.png` is sized
+against the width GitHub renders the README at (880 CSS px, the `width` attribute on the `img`): the
+file is exactly twice that, so check any change to it at 880 px rather than at full resolution.
 
 ## Commit conventions
 

@@ -1,0 +1,619 @@
+/**
+ * Retakes the README screenshots from the demonstration account, in English.
+ *
+ * Why this is a script rather than a browser driven by hand: the app self-hosts
+ * its two typefaces through @fontsource (IBM Plex Sans for text, JetBrains Mono
+ * for every figure). A capture whose browser does not get those woff2 files
+ * silently falls through the rest of the stack in --font-sans and --font-mono,
+ * and because a @font-face whose src fails is *not* replaced by a same-named
+ * local font, the fallback is a stranger: `system-ui` for the text, and for the
+ * figures the fontconfig `monospace` default, Nimbus Mono PS on a stock Arch
+ * box. That is what the set committed before this script was rendered in, glyph
+ * for glyph. Every shot below therefore loads the faces, waits for
+ * `document.fonts`, and then asserts through CDP that the glyphs on screen
+ * really came from the downloaded files. A capture that cannot prove it fails
+ * instead of writing a wrong-looking PNG.
+ *
+ * The assertion, not the wait, is what makes this durable: whichever way the
+ * fonts go missing (a browser that blocks web fonts, an offline capture, a
+ * stale service worker, a build that moved the assets), it fails loudly. The
+ * waiting is there so the assertion is not merely testing a race.
+ *
+ * Usage, against a dev stack seeded with DEMO_SEED_ENABLED=true:
+ *
+ *   pnpm --filter @badlen/web screenshots                 # every shot
+ *   pnpm --filter @badlen/web screenshots dashboard       # one or more by name
+ *
+ * Environment:
+ *   WEB_URL        web dev server, default http://localhost:5173
+ *   CHROMIUM_PATH  browser binary, default /usr/bin/chromium (as the e2e suite)
+ *   OUT_DIR        output directory, default docs/screenshots
+ *   SKIP_OPTIMISE  set to 1 to keep the raw PNGs (no pngquant, no oxipng)
+ *   KEEP_WORK      directory for the intermediate captures a composite is built
+ *                  from. It survives the run and shots already in it are reused,
+ *                  so a composite's layout can be reworked without driving the
+ *                  browser through 24 pages again. Defaults to a temp directory.
+ */
+import { chromium } from '@playwright/test';
+import { spawnSync } from 'node:child_process';
+import { createServer } from 'node:http';
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { extname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const HERE = fileURLToPath(new URL('.', import.meta.url));
+const REPO = resolve(HERE, '../../..');
+
+const WEB_URL = (process.env.WEB_URL ?? 'http://localhost:5173').replace(/\/$/, '');
+const CHROMIUM = process.env.CHROMIUM_PATH ?? '/usr/bin/chromium';
+const OUT_DIR = process.env.OUT_DIR ?? join(REPO, 'docs/screenshots');
+
+/** Page shots share one viewport, at a device scale factor of 2. */
+const VIEWPORT = { width: 1280, height: 820 };
+const SCALE = 2;
+/** Phone shots, the pair that makes up mobile.png. */
+const PHONE = { width: 414, height: 896 };
+
+/**
+ * The faces the interface actually asks for (index.css: --font-sans and
+ * --font-mono, at the three weights main.tsx imports). `document.fonts.check`
+ * has to answer true for every one of them before a shot is taken.
+ */
+const FACES = [
+  '400 16px "IBM Plex Sans"',
+  '500 16px "IBM Plex Sans"',
+  '600 16px "IBM Plex Sans"',
+  '400 16px "JetBrains Mono"',
+  '500 16px "JetBrains Mono"',
+  '600 16px "JetBrains Mono"',
+];
+
+/**
+ * The two families the page is set in, checked against what the engine actually
+ * rendered. The mono one is where a substitution shows: it is the family every
+ * figure uses, and the one least likely to be installed on the machine.
+ */
+const RENDER_CHECKS = [
+  { family: 'IBM Plex Sans', probe: 'sans' },
+  { family: 'JetBrains Mono', probe: 'mono' },
+];
+
+const LOCAL_STORAGE = {
+  'badlen:pref:lang': '"en"',
+  'badlen-skin': 'badlen',
+  'badlen-theme-mode': 'dark',
+  'badlen-sidebar': 'expanded',
+  // The first-run card covers the top of every page; the previous set had it
+  // dismissed, so dismiss it up front rather than clicking it away per shot.
+  'badlen:onboarding:dismissed': 'true',
+};
+
+/** Themes, in the order the settings picker lists them. */
+const SKINS = [
+  ['badlen', 'Badlen'],
+  ['minimal', 'Minimal'],
+  ['tokyo-night', 'Tokyo Night'],
+  ['catppuccin-mocha', 'Catppuccin'],
+  ['dracula', 'Dracula'],
+  ['nord', 'Nord'],
+  ['rose-pine', 'Rosé Pine'],
+  ['gruvbox', 'Gruvbox'],
+  ['solarized', 'Solarized'],
+  ['github', 'GitHub'],
+  ['ayu', 'Ayu'],
+  ['high-contrast', 'High Contrast'],
+];
+
+/**
+ * The single page shots. `prepare` puts the view in the state the README caption
+ * describes (a tab, an expanded card, an answered quiz); everything else is the
+ * page as it loads.
+ */
+const PAGE_SHOTS = [
+  { name: 'dashboard', route: '/' },
+  { name: 'wealth', route: '/patrimoine' },
+  { name: 'positions', route: '/patrimoine/positions' },
+  { name: 'performance', route: '/performance' },
+  { name: 'evolution', route: '/evolution' },
+  { name: 'budget', route: '/budget' },
+  // The first property comes expanded, which is the sheet the caption promises
+  // (amortization, equity, repayment). Clicking another one scrolls the page.
+  { name: 'immobilier', route: '/immobilier' },
+  { name: 'projections', route: '/projections' },
+  { name: 'fees', route: '/frais' },
+  { name: 'add-hub', route: '/ajouter' },
+  { name: 'transactions', route: '/transactions' },
+  { name: 'categories', route: '/categories' },
+  { name: 'tools', route: '/outils/interets-composes' },
+  // Settings deep-links its tabs, so the theme and appearance panel is a route.
+  { name: 'preferences', route: '/reglages?tab=preferences' },
+  { name: 'progression', route: '/progression' },
+  { name: 'course', route: '/apprendre' },
+  {
+    name: 'course-reader',
+    route: '/apprendre/cours/marches-cotes-propriete-et-creance',
+    // The quiz rail is worth showing answered, right answer and explanation out.
+    // Seeded in the store the reader itself writes to (chapter slug, then section
+    // index, then one pick per question, here the two `answer` fields of that
+    // section's quiz in locales/en/course.json) rather than clicked: a click races
+    // with the pull of server-side progress on load and loses.
+    storage: {
+      'badlen:course:quiz': JSON.stringify({
+        'marches-cotes-propriete-et-creance': { 0: [2, 0] },
+      }),
+    },
+  },
+];
+
+/** Set through KEEP_WORK: intermediate captures are kept here and reused. */
+const REUSE = process.env.KEEP_WORK ?? null;
+
+const argv = process.argv.slice(2);
+const wanted = argv.filter((a) => !a.startsWith('-'));
+const want = (name) => wanted.length === 0 || wanted.includes(name);
+
+/* ------------------------------------------------------------------ fonts -- */
+
+/** Asks for every face by hand, then waits for the whole set to settle. */
+async function loadFonts(page) {
+  await page.evaluate(async (faces) => {
+    // A sample with the glyphs that matter: euro sign, digits, separators.
+    await Promise.all(faces.map((face) => document.fonts.load(face, '€0123456789.,%')));
+    await document.fonts.ready;
+  }, FACES);
+}
+
+/**
+ * Fails unless the intended faces are loaded *and* the glyphs on screen come
+ * from them. `isCustomFont` is the decisive bit: it is false for anything
+ * fontconfig substituted, which is precisely the failure this guards against.
+ */
+async function assertFonts(page, label) {
+  const missing = await page.evaluate(
+    (faces) => faces.filter((face) => !document.fonts.check(face)),
+    FACES,
+  );
+  if (missing.length) {
+    throw new Error(`${label}: these faces never loaded: ${missing.join(', ')}`);
+  }
+
+  // Rather than guess which tags are set in which family, let the page point at
+  // one painted element per family: text that is on screen right now, whose
+  // computed font-family asks for that family. Marked with an attribute so the
+  // protocol can address it, unmarked again straight after.
+  const probes = await page.evaluate((checks) => {
+    const found = {};
+    const seen = new Set();
+    for (const element of document.querySelectorAll('body *')) {
+      const text = [...element.childNodes]
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent.trim())
+        .join('');
+      if (!text || seen.has(element)) continue;
+      const box = element.getBoundingClientRect();
+      if (box.width < 1 || box.height < 1) continue;
+      const wanted = getComputedStyle(element).fontFamily;
+      for (const { family, probe } of checks) {
+        if (found[probe] || !wanted.startsWith(`"${family}"`)) continue;
+        element.setAttribute('data-font-probe', probe);
+        found[probe] = text.slice(0, 40);
+        seen.add(element);
+      }
+    }
+    return found;
+  }, RENDER_CHECKS);
+
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    await cdp.send('DOM.enable');
+    await cdp.send('CSS.enable');
+    const { root } = await cdp.send('DOM.getDocument', { depth: -1 });
+    for (const { family, probe } of RENDER_CHECKS) {
+      if (!probes[probe]) {
+        // No figure on a page is normal (the add hub has none); no text is not.
+        if (probe === 'sans') throw new Error(`${label}: found no ${family} text to check`);
+        continue;
+      }
+      const { nodeId } = await cdp.send('DOM.querySelector', {
+        nodeId: root.nodeId,
+        selector: `[data-font-probe="${probe}"]`,
+      });
+      const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
+      const used = fonts.filter((font) => font.glyphCount > 0);
+      // The face carrying most of the glyphs is the one the text is set in; a
+      // handful of glyphs elsewhere is the emoji font picking up an icon, which
+      // is what a normal browser does too.
+      const main = used.length && used.reduce((a, b) => (b.glyphCount > a.glyphCount ? b : a));
+      if (!main || !main.isCustomFont || !main.familyName.startsWith(family)) {
+        throw new Error(
+          `${label}: "${probes[probe]}" rendered in ${main ? main.familyName : 'nothing'} ` +
+            `(downloaded: ${main ? main.isCustomFont : false}) ` +
+            `instead of the self-hosted ${family}`,
+        );
+      }
+    }
+  } finally {
+    await cdp.detach();
+    await page.evaluate(() => {
+      for (const el of document.querySelectorAll('[data-font-probe]')) {
+        el.removeAttribute('data-font-probe');
+      }
+    });
+  }
+}
+
+/**
+ * Font requests that never arrived are the other half of the same failure: a
+ * moved file or a path the browser cannot reach shows up here rather than as a
+ * wrong-looking figure. Requests the browser cancels itself are not that: a
+ * navigation aborts whatever is in flight and the face is asked for again on the
+ * next page, so aborts are noise and only real errors count.
+ */
+function watchFontRequests(page, failures) {
+  const isFont = (url) => /\.woff2?(\?|$)/.test(url);
+  page.on('requestfailed', (request) => {
+    const error = request.failure()?.errorText ?? 'unknown';
+    if (isFont(request.url()) && !error.includes('ERR_ABORTED')) {
+      failures.push(`${request.url()} (${error})`);
+    }
+  });
+  page.on('response', (response) => {
+    if (isFont(response.url()) && response.status() >= 400) {
+      failures.push(`${response.url()} (HTTP ${response.status()})`);
+    }
+  });
+}
+
+/* -------------------------------------------------------------- the shots -- */
+
+async function newPage(context) {
+  const page = await context.newPage();
+  const fontFailures = [];
+  watchFontRequests(page, fontFailures);
+  page.fontFailures = fontFailures;
+  return page;
+}
+
+/** Signs in as the seeded demo visitor, with the preferences the set was taken with. */
+async function signIn(page, overrides = {}) {
+  const prefs = { ...LOCAL_STORAGE, ...overrides };
+  await page.goto(`${WEB_URL}/connexion`, { waitUntil: 'domcontentloaded' });
+  await page.evaluate((entries) => {
+    for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, value);
+  }, prefs);
+  await page.goto(`${WEB_URL}/connexion`, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /Explore the demo/i }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith('/connexion'), { timeout: 30_000 });
+  // Attached, not visible: on a phone viewport the navigation lives in a closed drawer.
+  await page.waitForSelector('nav a', { state: 'attached', timeout: 30_000 });
+}
+
+/** Navigates, settles the view, proves the fonts, then shoots. */
+async function shoot(page, { route, prepare, storage, name }, file) {
+  if (REUSE && existsSync(file)) {
+    console.log(`  reusing ${file}`);
+    return file;
+  }
+  if (storage) {
+    await page.evaluate((entries) => {
+      for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, value);
+    }, storage);
+  }
+  await page.goto(`${WEB_URL}${route}`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('nav a', { state: 'attached', timeout: 30_000 });
+  await loadFonts(page);
+  if (prepare) await prepare(page);
+  // Charts animate in; the network settles well before this.
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await page.waitForTimeout(1200);
+  await loadFonts(page);
+  await assertFonts(page, name);
+  if (page.fontFailures.length) {
+    throw new Error(`${name}: font requests failed: ${page.fontFailures.join(', ')}`);
+  }
+  await page.screenshot({ path: file });
+  return file;
+}
+
+/* ---------------------------------------------------------- compositions -- */
+
+/**
+ * Serves a composition page plus the shots it assembles and the app's own woff2
+ * files, so a composite is laid out by the same engine, in the same typefaces,
+ * as the interface it shows. Everything is local; the port is ephemeral.
+ */
+async function serve(dir) {
+  const types = {
+    '.html': 'text/html; charset=utf-8',
+    '.png': 'image/png',
+    '.woff2': 'font/woff2',
+  };
+  const server = createServer((req, res) => {
+    const path = decodeURIComponent((req.url ?? '/').split('?')[0]);
+    const file = join(dir, path === '/' ? 'index.html' : path);
+    readFile(file).then(
+      (body) => {
+        res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
+        res.end(body);
+      },
+      () => {
+        res.writeHead(404).end('not found');
+      },
+    );
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const { port } = server.address();
+  return { origin: `http://127.0.0.1:${port}`, close: () => new Promise((d) => server.close(d)) };
+}
+
+/** The app's own faces, copied next to the composition page so it can use them. */
+async function copyFaces(dir) {
+  const faces = [
+    ['@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2', 400],
+    ['@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2', 500],
+    ['@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2', 600],
+  ];
+  const css = [];
+  for (const [spec, weight] of faces) {
+    const name = spec.split('/').pop();
+    await writeFile(join(dir, name), await readFile(require.resolve(spec)));
+    css.push(
+      `@font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:${weight};` +
+        `font-display:block;src:url('${name}') format('woff2')}`,
+    );
+  }
+  return css.join('\n');
+}
+
+/** Renders a composition page and shoots it whole. */
+async function compose(browser, dir, html, size, file) {
+  await writeFile(join(dir, 'index.html'), html);
+  const { origin, close } = await serve(dir);
+  const context = await browser.newContext({ viewport: size, deviceScaleFactor: 1 });
+  try {
+    const page = await context.newPage();
+    const failures = [];
+    watchFontRequests(page, failures);
+    await page.goto(`${origin}/index.html`, { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(300);
+    if (failures.length) throw new Error(`composition: font requests failed: ${failures}`);
+    await page.screenshot({ path: file });
+    await context.close();
+  } finally {
+    await close();
+    await context.close().catch(() => {});
+  }
+  return file;
+}
+
+/** The overview in both appearances, split corner to corner: dark above, light below. */
+async function dashboardSplit(browser, context, dir) {
+  const shots = {};
+  for (const mode of ['dark', 'light']) {
+    const page = await newPage(context);
+    await signIn(page, { 'badlen-theme-mode': mode });
+    shots[mode] = await shoot(
+      page,
+      { name: `dashboard-split (${mode})`, route: '/' },
+      join(dir, `split-${mode}.png`),
+    );
+    await page.close();
+  }
+  const width = VIEWPORT.width * SCALE;
+  const height = VIEWPORT.height * SCALE;
+  const html = `<!doctype html><meta charset="utf-8"><style>
+    html,body{margin:0;background:#000}
+    .wrap{position:relative;width:${width}px;height:${height}px;overflow:hidden}
+    .wrap img{position:absolute;inset:0;width:100%;height:100%}
+    .light{clip-path:polygon(100% 0,100% 100%,0 100%)}
+  </style>
+  <div class="wrap"><img src="split-dark.png"><img class="light" src="split-light.png"></div>`;
+  return compose(browser, dir, html, { width, height }, join(OUT_DIR, 'dashboard-split.png'));
+}
+
+/** The phone pair: the overview, and the same view with the drawer out. */
+async function mobilePair(browser, context, dir) {
+  const page = await newPage(context);
+  await page.setViewportSize(PHONE);
+  await signIn(page);
+  await shoot(page, { name: 'mobile (overview)', route: '/' }, join(dir, 'phone-a.png'));
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  await page.waitForTimeout(700);
+  await assertFonts(page, 'mobile (drawer)');
+  await page.screenshot({ path: join(dir, 'phone-b.png') });
+  await page.close();
+
+  const pad = 20 * SCALE;
+  const gap = 30 * SCALE;
+  const w = PHONE.width * SCALE;
+  const h = PHONE.height * SCALE;
+  const html = `<!doctype html><meta charset="utf-8"><style>
+    html,body{margin:0;background:#0b0b0d}
+    .row{display:flex;gap:${gap}px;padding:${pad}px;width:max-content}
+    .row img{display:block;width:${w}px;height:${h}px}
+  </style>
+  <div class="row"><img src="phone-a.png"><img src="phone-b.png"></div>`;
+  return compose(
+    browser,
+    dir,
+    html,
+    { width: 2 * w + gap + 2 * pad, height: h + 2 * pad },
+    join(OUT_DIR, 'mobile.png'),
+  );
+}
+
+/**
+ * One tile per theme, each split along the diagonal: the dark appearance above
+ * the line, the light one below, so both are visible without a second image.
+ *
+ * Sizes are driven by the width GitHub actually renders the README at (880 CSS
+ * px, see the `width` attribute on the img): the file is exactly twice that, so
+ * a 26px label lands at 13px on the page, and the crop is tight enough that the
+ * net worth figure and the allocation ring stay readable at that scale.
+ */
+async function themeGallery(browser, context, dir) {
+  const README_WIDTH = 880;
+  const FILE_WIDTH = README_WIDTH * 2;
+  const COLUMNS = 3;
+  const PAD = 30;
+  const GAP = 28;
+  const LABEL = 46;
+  // Region of the overview each tile shows, in CSS pixels: the net worth figure
+  // and its chart, the allocation ring with its legend, and the first row of key
+  // figures. The sidebar is left out on purpose: dropping it buys back the width
+  // that keeps this readable once the file is halved to the README's 880 px.
+  const CROP = { x: 264, y: 32, w: 1000, h: 712 };
+  const tileWidth = Math.floor((FILE_WIDTH - 2 * PAD - (COLUMNS - 1) * GAP) / COLUMNS);
+  const tileHeight = Math.round((tileWidth * CROP.h) / CROP.w);
+  const rows = Math.ceil(SKINS.length / COLUMNS);
+
+  for (const [skin] of SKINS) {
+    for (const mode of ['dark', 'light']) {
+      const page = await newPage(context);
+      await signIn(page, { 'badlen-skin': skin, 'badlen-theme-mode': mode });
+      await shoot(
+        page,
+        { name: `theme-gallery (${skin}, ${mode})`, route: '/' },
+        join(dir, `tile-${skin}-${mode}.png`),
+      );
+      await page.close();
+    }
+  }
+
+  const zoom = tileWidth / (CROP.w * SCALE);
+  const layer = (skin, mode) =>
+    `background-image:url('tile-${skin}-${mode}.png');` +
+    `background-size:${VIEWPORT.width * SCALE * zoom}px ${VIEWPORT.height * SCALE * zoom}px;` +
+    `background-position:-${CROP.x * SCALE * zoom}px -${CROP.y * SCALE * zoom}px`;
+
+  const faceCss = await copyFaces(dir);
+  const tiles = SKINS.map(
+    ([skin, label]) => `<figure>
+      <div class="tile">
+        <span class="dark" style="${layer(skin, 'dark')}"></span>
+        <span class="light" style="${layer(skin, 'light')}"></span>
+        <span class="edge"></span>
+      </div>
+      <figcaption>${label}</figcaption>
+    </figure>`,
+  ).join('\n');
+
+  const html = `<!doctype html><meta charset="utf-8"><style>
+    ${faceCss}
+    html,body{margin:0}
+    body{
+      background:#121210;padding:${PAD}px;
+      font-family:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif;
+      -webkit-font-smoothing:antialiased;
+    }
+    .grid{display:grid;grid-template-columns:repeat(${COLUMNS},${tileWidth}px);gap:${GAP}px}
+    figure{margin:0}
+    .tile{position:relative;width:${tileWidth}px;height:${tileHeight}px;overflow:hidden;
+      border-radius:8px}
+    .tile span{position:absolute;inset:0;display:block}
+    /* Dark above the diagonal, light below, as in dashboard-split.png. */
+    .light{clip-path:polygon(100% 0,100% 100%,0 100%)}
+    /* The seam, drawn once in a neutral so it reads on either appearance. */
+    .edge{background:linear-gradient(to bottom right,transparent calc(50% - 1px),
+      rgba(128,128,128,.55) calc(50% - 1px),rgba(128,128,128,.55) calc(50% + 1px),
+      transparent calc(50% + 1px));
+      box-shadow:inset 0 0 0 1px rgba(128,128,128,.28);border-radius:8px}
+    figcaption{margin-top:14px;font-size:26px;font-weight:500;letter-spacing:.005em;
+      color:#b7b3a7}
+  </style>
+  <div class="grid">${tiles}</div>`;
+
+  const height = 2 * PAD + rows * (tileHeight + 14 + LABEL - 14) + (rows - 1) * GAP;
+  return compose(
+    browser,
+    dir,
+    html,
+    { width: FILE_WIDTH, height },
+    join(OUT_DIR, 'theme-gallery.png'),
+  );
+}
+
+/* ------------------------------------------------------------- optimising -- */
+
+function run(cmd, args) {
+  const done = spawnSync(cmd, args, { stdio: 'pipe' });
+  if (done.error) throw new Error(`${cmd} is not on PATH (needed to optimise the PNGs)`);
+  return done.status === 0;
+}
+
+/**
+ * pngquant then oxipng, the pair the committed set was squeezed with. A dark
+ * interface quantises to a very small palette, which is where most of the saving
+ * comes from.
+ */
+async function optimise(files) {
+  if (process.env.SKIP_OPTIMISE === '1') return;
+  for (const file of files) {
+    const before = (await stat(file)).size;
+    // 2 = "quality below the minimum", i.e. it declined to write a worse file.
+    run('pngquant', [
+      '--quality=70-95',
+      '--speed',
+      '1',
+      '--strip',
+      '--force',
+      '--output',
+      file,
+      file,
+    ]);
+    run('oxipng', ['-o', '4', '--strip', 'safe', '--quiet', file]);
+    const after = (await stat(file)).size;
+    console.log(`  ${file.replace(`${REPO}/`, '')}  ${kb(before)} -> ${kb(after)}`);
+  }
+}
+
+const kb = (bytes) => `${Math.round(bytes / 1024)} kB`;
+
+/* ------------------------------------------------------------------- main -- */
+
+const dir = REUSE ?? (await mkdtemp(join(tmpdir(), 'badlen-screenshots-')));
+if (REUSE) await mkdir(REUSE, { recursive: true });
+const browser = await chromium.launch({ executablePath: CHROMIUM });
+const context = await browser.newContext({
+  viewport: VIEWPORT,
+  deviceScaleFactor: SCALE,
+  reducedMotion: 'reduce',
+});
+const written = [];
+
+try {
+  const pages = PAGE_SHOTS.filter((shot) => want(shot.name));
+  if (pages.length) {
+    const page = await newPage(context);
+    await signIn(page);
+    for (const shot of pages) {
+      console.log(`- ${shot.name}`);
+      written.push(await shoot(page, shot, join(OUT_DIR, `${shot.name}.png`)));
+    }
+    await page.close();
+  }
+  if (want('dashboard-split')) {
+    console.log('- dashboard-split');
+    written.push(await dashboardSplit(browser, context, dir));
+  }
+  if (want('mobile')) {
+    console.log('- mobile');
+    written.push(await mobilePair(browser, context, dir));
+  }
+  if (want('theme-gallery')) {
+    console.log('- theme-gallery');
+    written.push(await themeGallery(browser, context, dir));
+  }
+} finally {
+  await context.close();
+  await browser.close();
+}
+
+console.log(`\n${written.length} shots written, optimising:`);
+await optimise(written);
+if (!REUSE) await rm(dir, { recursive: true, force: true });
