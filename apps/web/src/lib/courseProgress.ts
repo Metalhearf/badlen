@@ -47,6 +47,13 @@ export function toggleSectionRead(slug: string, index: number) {
   commit({ ...state, [slug]: next });
 }
 
+/** Ticks a section without ever unticking it (used when a quiz comes out right). */
+export function markSectionRead(slug: string, index: number) {
+  const current = state[slug] ?? [];
+  if (current.includes(index)) return;
+  commit({ ...state, [slug]: [...current, index].sort((a, b) => a - b) });
+}
+
 /** Ticks every section of a chapter, or clears them all when already complete. */
 export function setChapterRead(slug: string, total: number, read: boolean) {
   commit({ ...state, [slug]: read ? Array.from({ length: total }, (_, i) => i) : [] });

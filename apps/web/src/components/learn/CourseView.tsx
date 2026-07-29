@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
@@ -6,6 +6,7 @@ import { Card } from '../ui';
 import { IconArrowLeft, IconArrowRight, IconCheck, IconChevronLeft } from '../icons';
 import {
   isSectionRead,
+  markSectionRead,
   nextUnread,
   overallPercent,
   readCount,
@@ -146,13 +147,25 @@ export function CourseIndex() {
   );
 }
 
-/** One multiple-choice question: pick an option, then see the answer explained. */
-function Question({ q, n }: { q: QuizQuestion; n: number }) {
+/** One multiple-choice question: pick an option, then see the answer explained.
+ *  The pick lives in the section rail, which watches for a full set of right
+ *  answers. */
+function Question({
+  q,
+  n,
+  picked,
+  onPick,
+}: {
+  q: QuizQuestion;
+  n: number;
+  picked: number | null;
+  onPick: (value: number | null) => void;
+}) {
   const { t } = useTranslation('course');
-  const [picked, setPicked] = useState<number | null>(null);
   const answered = picked !== null;
   return (
-    <div className="flex flex-col gap-2">
+    // Tagged so an end-to-end test can walk one question's options.
+    <div data-quiz-question className="flex flex-col gap-2">
       <p className="text-sm font-medium text-ink">
         <span className="mr-1.5 font-mono text-xs text-ink-faint">{n}.</span>
         {q.question}
@@ -168,7 +181,7 @@ function Question({ q, n }: { q: QuizQuestion; n: number }) {
               key={opt}
               type="button"
               aria-pressed={chosen}
-              onClick={() => setPicked(chosen ? null : i)}
+              onClick={() => onPick(chosen ? null : i)}
               className={clsx(
                 'rounded-[var(--radius-sm)] border px-3 py-2 text-left text-sm transition-colors',
                 !answered &&
@@ -207,12 +220,27 @@ function SectionAside({
   quiz,
   read,
   onToggle,
+  onSolved,
 }: {
   quiz?: QuizQuestion[];
   read: boolean;
   onToggle: () => void;
+  /** Fired once every question of the section is answered correctly. */
+  onSolved: () => void;
 }) {
   const { t } = useTranslation('course');
+  const [picks, setPicks] = useState<(number | null)[]>(() => (quiz ?? []).map(() => null));
+  const solved = quiz?.length ? picks.every((p, i) => p === quiz[i]!.answer) : false;
+  // Getting the whole quiz right ticks the section off: answering is the proof
+  // of reading. Only ever adds the tick, so a later wrong pick does not undo it.
+  const solvedRef = useRef(false);
+  useEffect(() => {
+    if (solved && !solvedRef.current) {
+      solvedRef.current = true;
+      onSolved();
+    }
+  }, [solved, onSolved]);
+
   return (
     <aside className="flex flex-col gap-4 xl:border-l xl:border-line xl:pl-6 max-xl:border-t max-xl:border-line max-xl:pt-5">
       {quiz?.length ? (
@@ -221,7 +249,13 @@ function SectionAside({
             {t('quizTitle')}
           </span>
           {quiz.map((q, i) => (
-            <Question key={q.question} q={q} n={i + 1} />
+            <Question
+              key={q.question}
+              q={q}
+              n={i + 1}
+              picked={picks[i] ?? null}
+              onPick={(v) => setPicks((prev) => prev.map((p, j) => (j === i ? v : p)))}
+            />
           ))}
         </div>
       ) : null}
@@ -366,7 +400,7 @@ export function CourseChapterView() {
                           <span className="mt-1.5 w-6 shrink-0 text-right font-mono text-xs text-ink-faint">
                             {String(n).padStart(2, '0')}
                           </span>
-                          <p className="max-w-[80ch] text-[1.0625rem] leading-[1.75] text-ink-soft">
+                          <p className="text-[1.0625rem] leading-[1.75] text-ink-soft">
                             {it.lead ? (
                               <span className="font-medium text-ink">
                                 <GlossaryText text={it.lead} hits={plan[ii * 2]} />{' '}
@@ -383,6 +417,7 @@ export function CourseChapterView() {
                   quiz={s.quiz}
                   read={sectionRead}
                   onToggle={() => toggleSectionRead(chapter.slug, si)}
+                  onSolved={() => markSectionRead(chapter.slug, si)}
                 />
               </div>
             </Card>
@@ -394,7 +429,7 @@ export function CourseChapterView() {
         <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
           {t('takeawayLabel')}
         </span>
-        <p className="max-w-[80ch] text-[1.0625rem] leading-[1.75] text-ink">{chapter.takeaway}</p>
+        <p className="text-[1.0625rem] leading-[1.75] text-ink">{chapter.takeaway}</p>
       </Card>
 
       <div className="flex justify-center">

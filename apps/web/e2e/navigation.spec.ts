@@ -1,8 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { login } from './helpers';
+import { loginDemo } from './helpers';
 
+// Everything here only reads, so it runs on the seeded demo account: no secret
+// needed and the dataset is the same on any machine.
 test.beforeEach(async ({ page }) => {
-  await login(page);
+  await loginDemo(page);
 });
 
 // Each sidebar entry navigates to its route and becomes the active link. Exact
@@ -33,12 +35,13 @@ for (const { label, path } of NAV) {
   });
 }
 
-// Comptes and Positions are two tabs of the Patrimoine page.
+// Comptes and Positions are two tabs of the Patrimoine page. The shared tab bar
+// marks its entries role="tab", so they are not reachable as links.
 test('Patrimoine tabs render Comptes and Positions', async ({ page }) => {
   await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Vos comptes' })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Positions', exact: true }).click();
+  await page.getByRole('tab', { name: 'Positions', exact: true }).click();
   await expect(page).toHaveURL(/\/patrimoine\/positions$/);
   await expect(page.getByText('Plus-value latente').first()).toBeVisible();
 });
@@ -51,10 +54,10 @@ test('Comptes tab toggles between detailed and grouped views', async ({ page }) 
   await page.getByRole('button', { name: 'Groupé', exact: true }).click();
 });
 
-// Simulators are one hub page with a rail; pick the mortgage tool from the rail.
+// Simulators are one hub page with a rail of tabs; pick the mortgage tool there.
 test('opens the mortgage simulator and switches to capacity mode', async ({ page }) => {
   await page.getByRole('link', { name: 'Simulateurs', exact: true }).click();
-  await page.getByRole('link', { name: 'Prêt immobilier', exact: true }).click();
+  await page.getByRole('tab', { name: 'Prêt immobilier', exact: true }).click();
   await expect(page).toHaveURL(/\/outils\/pret-immobilier$/);
   await page.getByRole('button', { name: "Capacité d'emprunt", exact: true }).click();
   await expect(page.getByText('Mensualité maximale')).toBeVisible();
@@ -77,21 +80,37 @@ test('opens a course chapter and walks to the next one', async ({ page }) => {
   await expect(page).toHaveURL(/\/apprendre$/);
 });
 
-// Reading state is local: ticking a section moves the progress counter, and the
-// quiz next to it grades an answer in place.
-test('answers a section quiz and marks the section as read', async ({ page }) => {
+// Reading state is local: marking a section moves the progress counter, and a
+// section answered correctly marks itself.
+test('marks a section as read by hand', async ({ page }) => {
   await page.goto('/apprendre/cours/arithmetique-du-long-terme');
-  const firstSection = page.locator('ol').first();
-  await expect(firstSection).toBeVisible();
-
-  // Any option reveals the answer, so the assertion does not depend on content.
-  await page
-    .getByRole('button', { name: /^Il manque/ })
-    .first()
-    .click();
-  await expect(page.getByText(/^(Exact\.|Non\.)/).first()).toBeVisible();
+  await expect(page.locator('ol').first()).toBeVisible();
+  await expect(page.getByText('0/6')).toBeVisible();
 
   await page.getByRole('button', { name: 'Marquer comme lu' }).first().click();
+  await expect(page.getByRole('button', { name: 'Lu', exact: true }).first()).toBeVisible();
+  await expect(page.getByText('1/6')).toBeVisible();
+});
+
+test('answering a section quiz correctly ticks it off', async ({ page }) => {
+  await page.goto('/apprendre/cours/arithmetique-du-long-terme');
+  // Scoped to the content: the app sidebar is an <aside> too.
+  const quiz = page.locator('main aside').first();
+  await expect(quiz).toBeVisible();
+
+  // Walk the options of each question until the feedback reads "Exact.", so the
+  // test does not hardcode which answer is the right one.
+  for (const block of await quiz.locator('[data-quiz-question]').all()) {
+    const options = block.locator('button');
+    const feedback = block.getByText(/^(Exact\.|Non\.)/).first();
+    for (let i = 0; i < (await options.count()); i += 1) {
+      await options.nth(i).click();
+      // Wait for the verdict to render before reading it.
+      await expect(feedback).toBeVisible();
+      if ((await feedback.innerText()).startsWith('Exact.')) break;
+    }
+  }
+
   await expect(page.getByRole('button', { name: 'Lu', exact: true }).first()).toBeVisible();
   await expect(page.getByText('1/6')).toBeVisible();
 });

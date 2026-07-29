@@ -1,14 +1,16 @@
 import { test, expect } from '@playwright/test';
-import { login } from './helpers';
+import { hasDevCredentials, login } from './helpers';
 
 // Exercises the account write paths (create + delete) end to end. Self-cleaning:
 // it adds a uniquely-named manual account then removes it, so it leaves the dev
 // data as it found it. A unique name avoids clashing with existing accounts.
+// The demo account is read-only server-side, so this one needs real credentials.
 test('adds a manual account then deletes it', async ({ page }) => {
+  test.skip(!hasDevCredentials, 'set E2E_PASSWORD to run the write path');
   await login(page);
   const name = `E2E compte ${Date.now()}`;
 
-  await page.getByRole('link', { name: 'Comptes', exact: true }).click();
+  await page.getByRole('tab', { name: 'Comptes', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Vos comptes' })).toBeVisible();
 
   // Reveal the add forms and fill the "compte déclaratif" (manual) one.
