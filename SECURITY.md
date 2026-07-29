@@ -40,7 +40,7 @@ Out of scope:
   their availability, their terms and the data they return are not under this project's control;
 - rate-limit exhaustion and resource-usage denial of service against your own instance;
 - an instance the operator exposed without HTTPS, with `COOKIE_SECURE=false`, with default secrets
-  or with the development compose file (Adminer) published to the internet.
+  or with the development compose file, which publishes Postgres, reachable from the internet.
 
 ## Notes for operators
 
@@ -50,7 +50,7 @@ Badlen is meant to be self-hosted, and the deployment is your half of the securi
 - serve it over HTTPS through a reverse proxy and set `COOKIE_SECURE=true`;
 - set `REGISTRATION_ENABLED=false` once your account exists;
 - keep it off the public internet if you can (VPN or private network), and never publish
-  `docker-compose.dev.yml`, which exposes Postgres and Adminer without a proxy;
+  `docker-compose.dev.yml`, which exposes Postgres on :5432 with development credentials;
 - back up the Postgres volume: losing `SECRET_ENCRYPTION_KEY` makes the stored provider keys and
   TOTP secrets unrecoverable;
 - revoke API keys you no longer use; they are read-only but they are still your data.

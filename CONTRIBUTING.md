@@ -19,7 +19,7 @@ Please also read the [code of conduct](./CODE_OF_CONDUCT.md). A security problem
 
 ```bash
 pnpm install                                          # install all workspace dependencies
-docker compose -f docker-compose.dev.yml up -d        # Postgres on :5432 (+ Adminer on :8081)
+docker compose -f docker-compose.dev.yml up -d        # Postgres on :5432
 
 cp apps/api/.env.example apps/api/.env                # then fill in the secrets (see the file)
 pnpm --filter @badlen/api exec prisma migrate dev    # create the database schema

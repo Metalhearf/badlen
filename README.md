@@ -186,7 +186,7 @@ screenshots above show.
 ### Development
 
 ```bash
-docker compose -f docker-compose.dev.yml up -d   # Postgres (+ Adminer) only
+docker compose -f docker-compose.dev.yml up -d   # Postgres only
 pnpm install
 pnpm --filter @badlen/shared build
 pnpm --filter @badlen/api exec prisma migrate dev
