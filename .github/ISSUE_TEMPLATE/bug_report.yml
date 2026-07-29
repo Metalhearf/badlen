@@ -1,0 +1,72 @@
+name: Bug report
+description: Something behaves differently from what you expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not report a security vulnerability here. See
+        [SECURITY.md](https://github.com/Metalhearf/badlen/blob/main/SECURITY.md) instead.
+
+        Badlen reads your financial data, so scrub amounts, account numbers and names from
+        anything you paste.
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to Wealth > Positions
+        2. Open the detail of an ETF line
+        3. ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Web app (interface)
+        - API
+        - Import (CSV, AI, JSON)
+        - Prices and integrations (ETF, crypto, on-chain)
+        - Auth, 2FA or sessions
+        - Deployment (Docker, migrations)
+        - Other or not sure
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The commit you are running (`git rev-parse --short HEAD`, also shown in Settings > About).
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: How you run it, and the browser if the problem is in the interface.
+      placeholder: Docker Compose on Debian 12, Firefox 141
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or console output
+      description: API logs (`docker compose logs api`) or the browser console, if relevant.
+      render: shell
+    validations:
+      required: false

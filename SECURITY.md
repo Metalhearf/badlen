@@ -1,0 +1,56 @@
+# Security policy
+
+Badlen holds financial data, so security reports are welcome and taken seriously. It is maintained
+by one person in their spare time: expect a best-effort response, not a commercial SLA.
+
+## Supported versions
+
+The project has no tagged releases yet. Only the `main` branch is supported; fixes land there.
+
+## Reporting a vulnerability
+
+Please do **not** open a public issue for a vulnerability.
+
+Use GitHub's private reporting instead: **Security > Advisories > Report a vulnerability** on
+[the repository](https://github.com/Metalhearf/badlen/security/advisories/new). If that is
+unavailable to you, open a public issue that only says you have a security report and asks for a
+contact channel, with no details.
+
+Useful in a report: the affected route or file, the version (commit) you tested, what an attacker
+gains, and the smallest reproduction you have. A patch is welcome but never required.
+
+## Scope
+
+In scope, on a default install:
+
+- authentication and session handling (password hashing, JWT access cookie, refresh token rotation
+  and revocation, TOTP and recovery codes, password reset);
+- authorization: any path that lets one user read or write another user's data, or that bypasses the
+  global `JwtAuthGuard`, the admin guard or the read-only demo guard;
+- the scoped read-only `/api/v1` surface: key verification, scope enforcement, key leakage;
+- secrets at rest: the AES-256-GCM encrypted credentials and TOTP secrets;
+- parsing of untrusted input (CSV and AI import, JSON data import) leading to injection or
+  server-side crashes;
+- XSS, CSRF and cookie handling in the web app.
+
+Out of scope:
+
+- anything that requires host or database access you already have as the operator;
+- the free third-party price and on-chain endpoints (Yahoo, CoinGecko, mempool.space, OpenFIGI):
+  their availability, their terms and the data they return are not under this project's control;
+- rate-limit exhaustion and resource-usage denial of service against your own instance;
+- an instance the operator exposed without HTTPS, with `COOKIE_SECURE=false`, with default secrets
+  or with the development compose file (Adminer) published to the internet.
+
+## Notes for operators
+
+Badlen is meant to be self-hosted, and the deployment is your half of the security model:
+
+- set your own `JWT_ACCESS_SECRET` and `SECRET_ENCRYPTION_KEY`; never ship the example values;
+- serve it over HTTPS through a reverse proxy and set `COOKIE_SECURE=true`;
+- set `REGISTRATION_ENABLED=false` once your account exists;
+- keep it off the public internet if you can (VPN or private network), and never publish
+  `docker-compose.dev.yml`, which exposes Postgres and Adminer without a proxy;
+- back up the Postgres volume: losing `SECRET_ENCRYPTION_KEY` makes the stored provider keys and
+  TOTP secrets unrecoverable;
+- revoke API keys you no longer use; they are read-only but they are still your data.

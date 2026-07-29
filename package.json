@@ -2,8 +2,14 @@
   "name": "badlen",
   "version": "0.0.0",
   "private": true,
-  "description": "Gestionnaire de patrimoine financier self-hosted (open source, AGPL-3.0)",
+  "description": "Self-hosted open-source personal wealth manager",
   "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Metalhearf/badlen.git"
+  },
+  "homepage": "https://github.com/Metalhearf/badlen#readme",
+  "bugs": "https://github.com/Metalhearf/badlen/issues",
   "packageManager": "pnpm@11.3.0",
   "engines": {
     "node": ">=22"

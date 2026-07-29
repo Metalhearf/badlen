@@ -19,11 +19,12 @@ apps/api/prisma/*.db
 *.log
 npm-debug.log*
 
-# editor / os
+# editor / os / assistant tooling
 .DS_Store
 .idea/
 .vscode/*
 !.vscode/extensions.json
+.claude/
 
 # test coverage
 coverage/

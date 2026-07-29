@@ -1,0 +1,45 @@
+name: Feature request
+description: Suggest a capability, an account type or an integration.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you are trying to do
+      description: The need, not the implementation. What is impossible or tedious today?
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you have in mind
+      description: How you imagine it working, if you have an opinion.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - New account or asset type
+        - Data source or integration
+        - Analysis, charts or metrics
+        - Import and categorization
+        - Learning area (course, concepts, glossary)
+        - Simulators
+        - Self-hosting and operations
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: source
+    attributes:
+      label: Data source
+      description: |
+        For an integration: which provider, and is there a free or keyless endpoint? Badlen only
+        ships sources that a self-hoster can use without a paid contract.
+    validations:
+      required: false
