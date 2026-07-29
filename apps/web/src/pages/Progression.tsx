@@ -96,8 +96,11 @@ function Chevron({ open }: { open: boolean }) {
 /**
  * One tier, folded or open. Folding is presentation only: a collapsed tier is not
  * locked, and someone who wants to start with the last one just opens it (their
- * choice is then remembered). The header carries enough to decide: mark, name,
- * count and bar.
+ * choice is then remembered). The header carries enough to decide: mark, name and
+ * bar. No fraction: the bar already says how far along this tier is, and the four
+ * tiers hold 7, 7, 6 and 4 criteria, so `2/4` next to `3/7` invited a comparison
+ * that means nothing. No tier number either, since the name, the mark and the
+ * fixed order place it.
  */
 function Tier({ tier, open, onToggle }: { tier: TierState; open: boolean; onToggle: () => void }) {
   const { t } = useTranslation('progress');
@@ -115,14 +118,7 @@ function Tier({ tier, open, onToggle }: { tier: TierState; open: boolean; onTogg
           {tierMedal(tier.tier)}
         </span>
         <div className="min-w-0 flex-1">
-          <div className="flex items-baseline justify-between gap-3">
-            <h3 className="font-display text-lg tracking-tight">
-              {t('tierLabel', { n: tier.tier })} · {t(`tiers.${tier.tier}.name`)}
-            </h3>
-            <span className="shrink-0 font-mono text-xs text-ink-soft">
-              {tier.done}/{tier.total}
-            </span>
-          </div>
+          <h3 className="font-display text-lg tracking-tight">{t(`tiers.${tier.tier}.name`)}</h3>
           <p className="mt-0.5 text-sm text-ink-soft">{t(`tiers.${tier.tier}.blurb`)}</p>
           <Bar pct={pct} className="mt-2" />
         </div>
@@ -131,22 +127,24 @@ function Tier({ tier, open, onToggle }: { tier: TierState; open: boolean; onTogg
 
       {open ? (
         <>
-          {/* What finishing the tier hands over: a badge and a title, nothing that
-              could have been withheld. */}
-          <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-sm)] bg-surface-2/70 px-3 py-2">
-            <span className="font-mono text-[0.7rem] tracking-wide text-ink-faint uppercase">
-              {t('reward')}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-0.5 text-xs text-ink-soft">
-              <span aria-hidden>{tierMedal(tier.tier)}</span>
-              {t('rewardBadge', { name: t(`tiers.${tier.tier}.name`) })}
-            </span>
-            {tier.complete ? (
-              <span className="ml-auto inline-flex items-center gap-1 text-xs text-brand">
-                <IconCheck width={13} height={13} />
-                {t('tierDone')}
+          {/* What the tier's criteria make possible in the app, in plain terms. This
+              row used to promise a badge and a sidebar title; the title never showed
+              up and the badge was an emoji on the page already being read. Tier 4
+              says outright that nothing new opens, because nothing does: inventing a
+              benefit there would put the empty promise straight back. */}
+          <div className="rounded-[var(--radius-sm)] bg-surface-2/70 px-3 py-2">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="font-mono text-[0.7rem] tracking-wide text-ink-faint uppercase">
+                {t('capability')}
               </span>
-            ) : null}
+              {tier.complete ? (
+                <span className="inline-flex shrink-0 items-center gap-1 text-xs text-brand">
+                  <IconCheck width={13} height={13} />
+                  {t('tierDone')}
+                </span>
+              ) : null}
+            </div>
+            <p className="mt-1 text-sm text-ink-soft">{t(`tiers.${tier.tier}.capability`)}</p>
           </div>
 
           <ul className="grid gap-3 md:grid-cols-2">
@@ -161,10 +159,14 @@ function Tier({ tier, open, onToggle }: { tier: TierState; open: boolean; onTogg
 }
 
 /**
- * The gamified path through the app: four tiers of small steps, each one earning a
- * badge and the title that shows in the sidebar. Nothing is ever locked behind a
+ * The gamified path through the app: four tiers of small steps, each one saying what
+ * it makes usable rather than handing out a reward. Nothing is ever locked behind a
  * tier, and nothing requires owning a given product or reaching a given amount:
  * the nudge is a link to where the step gets done.
+ *
+ * The summary card keeps both its numbers on purpose. A fraction of a named whole
+ * ("10 of 24 achievements") says something the ring cannot; a fraction of one tier,
+ * which is what came off the tier cards, only repeated the bar beside it.
  */
 export function Progression() {
   const { t } = useTranslation('progress');
@@ -200,7 +202,6 @@ export function Progression() {
               {data.reachedTier > 0
                 ? t('currentTier', {
                     medal: tierMedal(data.reachedTier),
-                    n: data.reachedTier,
                     name: t(`tiers.${data.reachedTier}.name`),
                   })
                 : t('noTierYet')}

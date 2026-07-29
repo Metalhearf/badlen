@@ -33,8 +33,8 @@ import {
   IconMenu,
   IconClose,
 } from './icons';
-import { signalAchievement, useAchievements } from '../lib/achievements';
-import { TierRing, tierMedal } from './progress/TierRing';
+import { signalAchievement } from '../lib/achievements';
+import { ProgressBlock } from './progress/ProgressBlock';
 import { AchievementToasts } from './progress/AchievementToasts';
 
 interface NavEntry {
@@ -214,63 +214,6 @@ function NavList({
         );
       })}
     </nav>
-  );
-}
-
-/**
- * Progress block, right under the brand so it is the first thing seen: the tier
- * currently being worked on, its name, and how far along it is. Collapses to the
- * ring alone in the narrow sidebar.
- */
-function ProgressBlock({
-  collapsed = false,
-  onNavigate,
-  className,
-}: {
-  collapsed?: boolean;
-  onNavigate?: () => void;
-  className?: string;
-}) {
-  const { t } = useTranslation('progress');
-  const { data } = useAchievements();
-  if (!data) return null;
-
-  // The tier in progress, or the last one once everything is earned.
-  const pending = data.tiers.find((x) => !x.complete);
-  const tier = pending ?? data.tiers[data.tiers.length - 1];
-  if (!tier) return null;
-  const pct = tier.total ? (tier.done / tier.total) * 100 : 0;
-
-  return (
-    <Link
-      to="/progression"
-      onClick={onNavigate}
-      title={collapsed ? t('title') : undefined}
-      className={clsx(
-        'flex items-center gap-2.5 rounded-[var(--radius-sm)] border border-line transition-colors hover:border-line-strong hover:bg-surface-2',
-        collapsed ? 'justify-center p-1.5' : 'px-2.5 py-2',
-        className,
-      )}
-    >
-      <TierRing pct={pct} size={collapsed ? 30 : 34} stroke={3}>
-        <span className="text-[0.7rem] leading-none" aria-hidden>
-          {tierMedal(tier.tier)}
-        </span>
-      </TierRing>
-      {!collapsed && (
-        <span className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate text-xs font-medium text-ink">
-            {t(`tiers.${tier.tier}.name`)}
-          </span>
-          <span className="block font-mono text-[0.7rem] text-ink-faint">
-            {/* Nothing left to do: say so, rather than a redundant "4/4 of tier 4". */}
-            {pending
-              ? t('tierFraction', { done: tier.done, total: tier.total, n: tier.tier })
-              : t('allEarned')}
-          </span>
-        </span>
-      )}
-    </Link>
   );
 }
 

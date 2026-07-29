@@ -1,0 +1,155 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import i18n from '../i18n';
+import { installLocalStorage } from '../test/localStorage';
+import { TIER_1_KEYS, achievementsFixture } from '../test/achievements';
+import type { AchievementsData } from '../lib/achievements';
+import { Progression } from './Progression';
+
+installLocalStorage();
+
+let payload: AchievementsData = achievementsFixture();
+
+vi.mock('../lib/achievements', async () => {
+  const actual = await vi.importActual<typeof import('../lib/achievements')>('../lib/achievements');
+  return { ...actual, useAchievements: () => ({ data: payload, isLoading: false }) };
+});
+
+/** The ten criteria of the demo account: tiers at 4/7, 3/7, 1/6 and 2/4. */
+const DEMO_KEYS = [
+  'account_created',
+  'profile_filled',
+  'first_account',
+  'account_valued',
+  'privacy_tried',
+  'concept_read',
+  'tool_used',
+  'category_rule',
+  'course_done',
+  'data_exported',
+];
+
+/** Two of the three accounts tier 2 asks for are still missing. */
+const DEMO_COUNTS = { three_accounts: 1 };
+
+/** Every per-tier fraction the four tiers could produce, in any state. */
+const TIER_FRACTIONS = ['0/7', '1/7', '4/7', '7/7', '0/6', '1/6', '6/6', '0/4', '2/4', '4/4'];
+
+const mount = () =>
+  render(
+    <MemoryRouter>
+      <Progression />
+    </MemoryRouter>,
+  );
+
+describe('Progression', () => {
+  beforeEach(async () => {
+    localStorage.clear();
+    payload = achievementsFixture(DEMO_KEYS, DEMO_COUNTS);
+    await act(() => i18n.changeLanguage('fr'));
+  });
+
+  afterEach(cleanup);
+
+  // The tier cards used to carry "4/7" next to a bar drawing the same share. Worse,
+  // the four tiers hold 7, 7, 6 and 4 criteria, so "2/4" read as further along than
+  // "3/7" while being fewer steps done.
+  it('shows no per-tier fraction, in any of the three states', async () => {
+    for (const keys of [[], DEMO_KEYS, TIER_1_KEYS]) {
+      payload = achievementsFixture(keys);
+      const { container } = mount();
+      const text = container.textContent ?? '';
+      for (const fraction of TIER_FRACTIONS) expect(text).not.toContain(fraction);
+      cleanup();
+    }
+  });
+
+  // The countable criteria keep their own fraction: "1/3" says two accounts are
+  // missing, which nothing else on the page says.
+  it('keeps the fraction of a countable criterion', () => {
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: /Prise en main/ }));
+    expect(screen.getByText('1/3')).toBeTruthy();
+  });
+
+  it('titles each tier by name alone, with no tier number', () => {
+    mount();
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+      'Découverte',
+      'Prise en main',
+      'Maîtrise',
+      'Expert',
+    ]);
+  });
+
+  it('replaces the reward row with what the tier changes', () => {
+    mount();
+    expect(screen.getByText('Ce que ça change')).toBeTruthy();
+    expect(
+      screen.getByText(/Un compte valorisé et ton profil renseigné, et le patrimoine/),
+    ).toBeTruthy();
+    // The promise that never held: a badge, and a title in the sidebar.
+    expect(screen.queryByText(/Badge Découverte/)).toBeNull();
+    expect(screen.queryByText('Récompense')).toBeNull();
+  });
+
+  // Tiers 1 to 3 open something real; tier 4 does not. Saying so plainly is the
+  // point of the row, and inventing a benefit would put the empty promise back.
+  it('states that tier 4 opens nothing new', () => {
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: /Expert/ }));
+    expect(screen.getByText(/^Rien de nouveau ne s'ouvre ici :/)).toBeTruthy();
+  });
+
+  // A fraction of a named whole says something the ring cannot, unlike a fraction
+  // of one unnamed tier. Both numbers stay.
+  it('keeps the percentage in the ring and the overall count', () => {
+    mount();
+    expect(screen.getByText('42%')).toBeTruthy();
+    expect(screen.getByText('10 succès sur 24')).toBeTruthy();
+    expect(screen.getByText("Aucun palier terminé pour l'instant")).toBeTruthy();
+  });
+
+  it('names the completed tier without numbering it, and marks its card done', () => {
+    payload = achievementsFixture(TIER_1_KEYS);
+    mount();
+    expect(screen.getByText('Palier terminé : 🌱 Découverte')).toBeTruthy();
+    expect(screen.getByText('7 succès sur 24')).toBeTruthy();
+    // A finished tier folds itself, so open it back to read the card: two signals
+    // of completeness left on it, where the fraction made three.
+    fireEvent.click(screen.getByRole('button', { name: /Découverte/ }));
+    expect(screen.getByText('Palier terminé')).toBeTruthy();
+    expect(
+      screen.getByText(/Un compte valorisé et ton profil renseigné, et le patrimoine/),
+    ).toBeTruthy();
+  });
+
+  // Nothing done at all: the state where a progress design breaks, and the one the
+  // capability row has to survive at 1/7.
+  it('renders the empty state with a capability row and no fraction', () => {
+    payload = achievementsFixture(['account_created']);
+    const { container } = mount();
+    expect(screen.getByText('4%')).toBeTruthy();
+    expect(screen.getByText('1 succès sur 24')).toBeTruthy();
+    expect(screen.getByText('Ce que ça change')).toBeTruthy();
+    expect(container.textContent).not.toContain('1/7');
+  });
+
+  it('carries the same wording in English', async () => {
+    await act(() => i18n.changeLanguage('en'));
+    mount();
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+      'Discovery',
+      'Getting started',
+      'Command',
+      'Expert',
+    ]);
+    expect(screen.getByText('What this changes')).toBeTruthy();
+    expect(
+      screen.getByText(/^One valued account and your profile filled in, and net worth/),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Expert/ }));
+    expect(screen.getByText(/^Nothing new opens here:/)).toBeTruthy();
+  });
+});

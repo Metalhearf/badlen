@@ -2,9 +2,8 @@
   "title": "Progression",
   "subtitle": "Quatre paliers pour prendre Badlen en main. Aucun ne dépend de ce que tu possèdes, et rien n'est jamais masqué en attendant.",
   "loading": "Chargement de ta progression...",
-  "tierLabel": "Palier {{n}}",
   "percent": "{{pct}} %",
-  "currentTier": "{{medal}} palier {{n}} · {{name}}",
+  "currentTier": "Palier terminé : {{medal}} {{name}}",
   "noTierYet": "Aucun palier terminé pour l'instant",
   "overall": "{{done}} succès sur {{total}}",
   "nextUp": "Prochaine étape : {{label}}",
@@ -24,19 +23,23 @@
   "tiers": {
     "1": {
       "name": "Découverte",
-      "blurb": "Le strict nécessaire pour que Badlen ait quelque chose à te montrer."
+      "blurb": "Le strict nécessaire pour que Badlen ait quelque chose à te montrer.",
+      "capability": "Un compte valorisé et ton profil renseigné, et le patrimoine, l'allocation et les conseils cessent d'être vides."
     },
     "2": {
       "name": "Prise en main",
-      "blurb": "Tu tiens le quotidien : des comptes complets, des dépenses triées, les outils en main."
+      "blurb": "Tu tiens le quotidien : des comptes complets, des dépenses triées, les outils en main.",
+      "capability": "Trois comptes rendent l'allocation représentative, dix transactions triées sortent le budget du « Non catégorisé », trois mois d'historique donnent de quoi comparer."
     },
     "3": {
       "name": "Maîtrise",
-      "blurb": "Tu ranges, tu sécurises, et l'historique commence à parler."
+      "blurb": "Tu ranges, tu sécurises, et l'historique commence à parler.",
+      "capability": "Le budget devient exploitable, la maturité fiscale du PEA et de l'assurance-vie apparaît dans les conseils, et les nouvelles transactions se rangent d'elles-mêmes."
     },
     "4": {
       "name": "Expert",
-      "blurb": "Le cours derrière toi, des données propres, six mois de recul."
+      "blurb": "Le cours derrière toi, des données propres, six mois de recul.",
+      "capability": "Rien de nouveau ne s'ouvre ici : le budget devient juste à la ligne près, et l'export te laisse une copie de tes données hors de Badlen."
     }
   },
   "items": {
@@ -137,11 +140,8 @@
       "help": "Une sauvegarde à toi, hors de Badlen, depuis Réglages > Compte."
     }
   },
-  "reward": "Récompense",
-  "rewardBadge": "Badge {{name}}",
+  "capability": "Ce que ça change",
   "tierDone": "Palier terminé",
   "goThere": "Aller où se fait « {{label}} »",
-  "goNow": "Y aller",
-  "tierFraction": "{{done}}/{{total}} du palier {{n}}",
-  "allEarned": "Tout est acquis"
+  "goNow": "Y aller"
 }

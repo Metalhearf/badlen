@@ -2,9 +2,8 @@
   "title": "Progress",
   "subtitle": "Four tiers to get the hang of Badlen. None of them depends on what you own, and nothing is ever hidden in the meantime.",
   "loading": "Loading your progress...",
-  "tierLabel": "Tier {{n}}",
   "percent": "{{pct}}%",
-  "currentTier": "{{medal}} tier {{n}} · {{name}}",
+  "currentTier": "Tier complete: {{medal}} {{name}}",
   "noTierYet": "No tier completed yet",
   "overall": "{{done}} of {{total}} achievements",
   "nextUp": "Next up: {{label}}",
@@ -24,19 +23,23 @@
   "tiers": {
     "1": {
       "name": "Discovery",
-      "blurb": "The bare minimum for Badlen to have something to show you."
+      "blurb": "The bare minimum for Badlen to have something to show you.",
+      "capability": "One valued account and your profile filled in, and net worth, allocation and the advice stop being empty."
     },
     "2": {
       "name": "Getting started",
-      "blurb": "You run the day to day: accounts filled in, spending sorted, tools at hand."
+      "blurb": "You run the day to day: accounts filled in, spending sorted, tools at hand.",
+      "capability": "Three accounts make the allocation representative, ten sorted transactions pull the budget out of \"Uncategorized\", three months of history give you something to compare."
     },
     "3": {
       "name": "Command",
-      "blurb": "You tidy up, you lock down, and the history starts to talk."
+      "blurb": "You tidy up, you lock down, and the history starts to talk.",
+      "capability": "The budget becomes usable, the PEA and life-insurance tax maturity shows up in the advice, and new transactions sort themselves."
     },
     "4": {
       "name": "Expert",
-      "blurb": "The course behind you, clean data, six months of hindsight."
+      "blurb": "The course behind you, clean data, six months of hindsight.",
+      "capability": "Nothing new opens here: the budget becomes accurate to the line, and the export leaves you a copy of your data outside Badlen."
     }
   },
   "items": {
@@ -137,11 +140,8 @@
       "help": "A backup of your own, outside Badlen, from Settings > Account."
     }
   },
-  "reward": "Reward",
-  "rewardBadge": "{{name}} badge",
+  "capability": "What this changes",
   "tierDone": "Tier complete",
   "goThere": "Go to where \"{{label}}\" happens",
-  "goNow": "Go there",
-  "tierFraction": "{{done}}/{{total}} of tier {{n}}",
-  "allEarned": "All earned"
+  "goNow": "Go there"
 }
