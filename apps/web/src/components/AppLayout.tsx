@@ -32,12 +32,10 @@ import {
   IconMoon,
   IconMenu,
   IconClose,
-  IconTrophy,
 } from './icons';
 import { signalAchievement, useAchievements } from '../lib/achievements';
 import { TierRing, tierMedal } from './progress/TierRing';
 import { AchievementToasts } from './progress/AchievementToasts';
-import { HoverCard } from './HoverCard';
 
 interface NavEntry {
   to: string;
@@ -90,13 +88,13 @@ const SECTIONS: NavSection[] = [
     ],
   },
   // Set apart from the user's own data (divider, no header): tools and learning,
-  // not their figures.
+  // not their figures. Progression is not listed here: the progress block at the
+  // top of the sidebar is the way in.
   {
     separator: true,
     items: [
       { to: '/apprendre', labelKey: 'nav.apprendre', icon: IconBook },
       { to: '/outils', labelKey: 'nav.simulateurs', icon: IconCalculator },
-      { to: '/progression', labelKey: 'nav.progression', icon: IconTrophy },
     ],
   },
 ];
@@ -106,33 +104,25 @@ const SECTIONS: NavSection[] = [
  * `collapsed` is only ever true on desktop; the drawer always renders expanded.
  * `onNavigate` lets the drawer close itself when a link is tapped.
  */
-/** Demo marker, as a chip beside the app name: one word is enough, and the room
- * under the brand goes to the progress block. What it means is carried by the
- * app's own explanation bubble rather than a native browser tooltip. */
-function DemoBadge({ className }: { className?: string }) {
+/** Demo marker, as a chip immediately right of the user name: one word is enough,
+ * and it sits on the account it describes, in the same spot on desktop and in the
+ * mobile drawer. Explained by a native `title` rather than the app's hover card,
+ * because the chip lives inside the account button and must not add a second
+ * focusable target inside it. */
+function DemoBadge() {
   const { t } = useTranslation();
   return (
-    <HoverCard
-      title={t('demo.badgeTitle')}
-      body={t('demo.badgeSub')}
-      // Opens down and to the right: the chip sits at the top of a narrow sidebar,
-      // where an upward or left-aligned card would fall off the screen.
-      align="left"
-      placement="below"
-      className={className}
+    <span
+      title={`${t('demo.badgeTitle')} · ${t('demo.badgeSub')}`}
+      className="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.65rem] font-semibold tracking-wide uppercase"
+      style={{
+        background: 'color-mix(in srgb, var(--c-cash) 15%, transparent)',
+        color: 'var(--c-cash)',
+      }}
     >
-      <span
-        tabIndex={0}
-        className="inline-flex shrink-0 cursor-help items-center gap-1 rounded-full px-2 py-0.5 text-[0.65rem] font-semibold tracking-wide uppercase outline-none"
-        style={{
-          background: 'color-mix(in srgb, var(--c-cash) 15%, transparent)',
-          color: 'var(--c-cash)',
-        }}
-      >
-        <IconInfo width={11} height={11} style={{ flexShrink: 0 }} />
-        {t('demo.chip')}
-      </span>
-    </HoverCard>
+      <IconInfo width={10} height={10} style={{ flexShrink: 0 }} />
+      {t('demo.chip')}
+    </span>
   );
 }
 
@@ -147,11 +137,7 @@ function NavList({
   const { pathname } = useLocation();
   // Per-section open/closed state, persisted. Only affects the expanded sidebar.
   const [open, setOpen] = usePersistentState<Record<string, boolean>>('badlen:nav:sections', {});
-  // Every page is in the menu from the first login: achievements nudge, they never
-  // hide a feature. The tier only decorates its own entry with a medal.
-  const { data: achievements } = useAchievements();
-  const reachedTier = achievements?.reachedTier ?? 0;
-
+  // Nothing here unlocks: achievements nudge, they never hide an entry.
   const itemActive = (to: string, end?: boolean) =>
     to === '/'
       ? pathname === '/'
@@ -221,12 +207,6 @@ function NavList({
                   >
                     <Icon />
                     {!collapsed && <span className="flex-1">{text}</span>}
-                    {/* Tier reached, as a medal on the progression entry. */}
-                    {!collapsed && to === '/progression' && reachedTier > 0 && (
-                      <span className="text-sm leading-none" aria-hidden>
-                        {tierMedal(reachedTier)}
-                      </span>
-                    )}
                   </NavLink>
                 );
               })}
@@ -328,7 +308,11 @@ function UserMenu({
           </span>
           {!collapsed && (
             <>
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">{user?.username}</span>
+              {/* The name gives way (ellipsis) rather than the chip, and the
+                  spacer keeps the caret pinned right whatever the name's length. */}
+              <span className="min-w-0 truncate text-sm font-medium">{user?.username}</span>
+              {user?.isDemo && <DemoBadge />}
+              <span className="flex-1" />
               <IconCaretUp
                 width={14}
                 height={14}
@@ -461,7 +445,6 @@ function UserMenu({
 export function AppLayout() {
   const location = useLocation();
   const { t } = useTranslation();
-  const { user } = useAuth();
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem('badlen-sidebar') === 'collapsed',
   );
@@ -515,7 +498,6 @@ export function AppLayout() {
               <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
             )}
           </Link>
-          {user?.isDemo && !collapsed && <DemoBadge className="ml-auto" />}
         </div>
         {!collapsed && <p className="px-2 text-xs text-ink-faint">{t('app.tagline')}</p>}
         <ProgressBlock collapsed={collapsed} className={collapsed ? 'mt-4' : 'mx-2 mt-4'} />
@@ -555,7 +537,6 @@ export function AppLayout() {
               <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
               <span className="h-1.5 w-1.5 rounded-full bg-brand" />
             </Link>
-            {user?.isDemo && <DemoBadge className="ml-auto" />}
             <button
               onClick={() => setDrawerOpen(false)}
               aria-label={t('menu.closeMenu')}

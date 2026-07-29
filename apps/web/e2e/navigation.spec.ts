@@ -10,9 +10,9 @@ test.beforeEach(async ({ page }) => {
 // Each sidebar entry navigates to its route and becomes the active link. Exact
 // name matching avoids clashing with simulator entries whose labels contain
 // these words (e.g. "Simulateur de patrimoine", "Budget mensuel"). Comptes and
-// Positions are tabs of the merged Patrimoine page, not sidebar entries.
+// Positions are tabs of the merged Patrimoine page, not sidebar entries, and
+// Progression has no entry either: the progress block covers it, see below.
 const NAV: { label: string; path: RegExp }[] = [
-  { label: 'Progression', path: /\/progression$/ },
   { label: 'Patrimoine', path: /\/patrimoine$/ },
   { label: 'Immobilier', path: /\/immobilier$/ },
   { label: 'Frais', path: /\/frais$/ },
@@ -157,7 +157,9 @@ test('the progression page lists the four tiers', async ({ page }) => {
 });
 
 test('the sidebar shows the tier being worked on', async ({ page }) => {
-  // The block sits under the brand and links to the page.
+  // The block sits under the brand and is the only way in: no menu entry doubles
+  // for it.
+  await expect(page.getByRole('link', { name: 'Progression', exact: true })).toHaveCount(0);
   const block = page.getByRole('link', { name: /du palier \d/ });
   await expect(block).toBeVisible();
   await block.click();
