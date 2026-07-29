@@ -132,9 +132,13 @@ function PortfolioCard({
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
             <defs>
+              {/* Securities take the equities series colour, not `--brand`: the
+                  brand is an identity colour, and several skins set it to the very
+                  same hue as `--c-cash` (Tokyo Night uses the identical hex), which
+                  made the two bands indistinguishable. */}
               <linearGradient id="ev-titres" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.28} />
-                <stop offset="100%" stopColor="var(--brand)" stopOpacity={0.04} />
+                <stop offset="0%" stopColor="var(--c-equities)" stopOpacity={0.28} />
+                <stop offset="100%" stopColor="var(--c-equities)" stopOpacity={0.04} />
               </linearGradient>
               <linearGradient id="ev-liq" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="var(--c-cash)" stopOpacity={0.28} />
@@ -171,7 +175,7 @@ function PortfolioCard({
               type="monotone"
               dataKey="titres"
               stackId="pf"
-              stroke="var(--brand)"
+              stroke="var(--c-equities)"
               strokeWidth={2}
               fill="url(#ev-titres)"
               isAnimationActive={false}
@@ -190,7 +194,7 @@ function PortfolioCard({
       </div>
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
         <LegendItem color="var(--ink-faint)" label={t('evolution.portfolio.total')} />
-        <LegendItem color="var(--brand)" label={t('evolution.portfolio.securities')} />
+        <LegendItem color="var(--c-equities)" label={t('evolution.portfolio.securities')} />
         <LegendItem color="var(--c-cash)" label={t('evolution.portfolio.cash')} />
       </ul>
     </Card>
@@ -218,7 +222,7 @@ function PortfolioTooltip({
         value={formatEur(p.total)}
       />
       <Row
-        color="var(--brand)"
+        color="var(--c-equities)"
         label={t('evolution.portfolio.securities')}
         money
         value={formatEur(p.titres)}
