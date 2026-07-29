@@ -14,7 +14,7 @@
   "byAccount.fees": "Fees",
   "byAccount.empty": "No fees recorded yet.",
   "byYear.title": "Transaction fees by year",
-  "byYear.empty": "No dated transaction fees. Brokerage fees come in via CSV/AI import.",
+  "byYear.empty": "No dated transaction fees yet.",
   "funds.title": "Fund ongoing charges",
   "funds.subtitle": "The annual percentage each fund takes, entered per line",
   "funds.name": "Fund",

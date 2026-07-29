@@ -14,7 +14,7 @@
   "byAccount.fees": "Frais",
   "byAccount.empty": "Aucun frais enregistré pour l'instant.",
   "byYear.title": "Frais d'opérations par an",
-  "byYear.empty": "Aucun frais d'opération daté. Les frais de courtage arrivent à l'import CSV/IA.",
+  "byYear.empty": "Aucun frais d'opération daté pour l'instant.",
   "funds.title": "Frais courants des fonds",
   "funds.subtitle": "Le pourcentage annuel prélevé par chaque fonds, à saisir",
   "funds.name": "Fonds",
