@@ -21,10 +21,7 @@ export interface CategoryRule {
 
 /** Uppercase + strip accents for robust matching. */
 export function normalizeLabel(label: string): string {
-  return label
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toUpperCase();
+  return label.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
 }
 
 export const CATEGORY_RULES: CategoryRule[] = [

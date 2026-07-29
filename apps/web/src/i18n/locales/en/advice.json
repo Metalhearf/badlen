@@ -35,10 +35,7 @@
         "name": "Main residence",
         "tag": "The foundation",
         "desc": "Housing first. Buy your home or rent to keep cash free to invest: this is not a yield play, it is your roof.",
-        "examples": [
-          "Buying your main residence",
-          "Renting (flexibility, capital free to invest)"
-        ],
+        "examples": ["Buying your main residence", "Renting (flexibility, capital free to invest)"],
         "risk": "Low",
         "liquidity": "Low",
         "horizon": "Very long",
@@ -51,11 +48,7 @@
         "name": "Emergency fund",
         "tag": "The cushion",
         "desc": "Three to six months of expenses, available instantly and risk free, to absorb surprises without breaking your investments.",
-        "examples": [
-          "Instant-access savings",
-          "Regulated savings books",
-          "Term deposit"
-        ],
+        "examples": ["Instant-access savings", "Regulated savings books", "Term deposit"],
         "risk": "None",
         "liquidity": "Instant",
         "horizon": "Short",
@@ -68,11 +61,7 @@
         "name": "Euro funds (life insurance)",
         "tag": "The safety net",
         "desc": "Capital guaranteed, modest but steady returns. Good to secure part of the portfolio while starting the life-insurance tax clock.",
-        "examples": [
-          "Classic euro funds",
-          "Dynamic euro funds",
-          "Real-estate euro funds"
-        ],
+        "examples": ["Classic euro funds", "Dynamic euro funds", "Real-estate euro funds"],
         "risk": "Low",
         "liquidity": "Medium",
         "horizon": "Medium",
@@ -120,11 +109,7 @@
         "name": "Exotic assets",
         "tag": "The peak",
         "desc": "The bet: high potential, high volatility. Only add once the rest is solid, with money you can afford to lose. As a rule of thumb, keep it under 5% of total wealth.",
-        "examples": [
-          "Crypto assets",
-          "Crowdfunding / crowdlending",
-          "Art, watches, collectibles"
-        ],
+        "examples": ["Crypto assets", "Crowdfunding / crowdlending", "Art, watches, collectibles"],
         "risk": "Very high",
         "liquidity": "Varies",
         "horizon": "Varies",

@@ -58,7 +58,10 @@ export class EtfCompositionService {
         .filter((s): s is SectorWeight => s !== null && s.pct > 0);
       const holdings: TopHolding[] = (th.holdings ?? [])
         .filter((h) => h.holdingName && typeof h.holdingPercent === 'number')
-        .map((h) => ({ name: h.holdingName as string, pct: round2((h.holdingPercent as number) * 100) }));
+        .map((h) => ({
+          name: h.holdingName as string,
+          pct: round2((h.holdingPercent as number) * 100),
+        }));
       if (sectors.length === 0 && holdings.length === 0) return null;
       return { sectors, holdings, source: 'yahoo' };
     } catch (err) {

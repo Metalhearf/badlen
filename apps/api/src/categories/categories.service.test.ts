@@ -7,10 +7,12 @@ import { CategoriesService } from './categories.service';
  * enforces the userId scope (returns null for another user's row), mirroring the
  * database `where` clause.
  */
-function makeService(opts: {
-  categories?: Array<{ id: string; userId: string; parentId: string | null; name?: string }>;
-  rules?: Array<{ id: string; userId: string; pattern: string; categoryId: string }>;
-} = {}) {
+function makeService(
+  opts: {
+    categories?: Array<{ id: string; userId: string; parentId: string | null; name?: string }>;
+    rules?: Array<{ id: string; userId: string; pattern: string; categoryId: string }>;
+  } = {},
+) {
   const categories = opts.categories ?? [];
   const rules = opts.rules ?? [];
   const prisma = {

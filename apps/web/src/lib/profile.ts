@@ -20,7 +20,15 @@ export interface ProfileData {
   situation: Situation | null;
 }
 
-export const PRO_OPTIONS = ['cdi', 'cdd', 'interim', 'independant', 'sans_emploi', 'retraite', 'autre'];
+export const PRO_OPTIONS = [
+  'cdi',
+  'cdd',
+  'interim',
+  'independant',
+  'sans_emploi',
+  'retraite',
+  'autre',
+];
 
 // Baseline emergency-fund target (months) by employment stability.
 const TARGET_BASE: Record<string, number> = {
@@ -79,9 +87,16 @@ export function deriveProfile(data: ProfileData, sit: Situation): DerivedProfile
 
   const fixed = sit.fixedExpenses ?? 0;
   const monthlyNeed = fixed > 0 ? fixed + data.loanMonthly : data.monthlyExpenses;
-  const covered = fixed > 0 ? (monthlyNeed > 0 ? data.cash / monthlyNeed : null) : data.monthsCovered;
+  const covered =
+    fixed > 0 ? (monthlyNeed > 0 ? data.cash / monthlyNeed : null) : data.monthsCovered;
   const matelasStatus: MatelasStatus | null =
-    covered === null ? null : covered >= targetMonths ? 'good' : covered >= targetMonths * 0.6 ? 'ok' : 'low';
+    covered === null
+      ? null
+      : covered >= targetMonths
+        ? 'good'
+        : covered >= targetMonths * 0.6
+          ? 'ok'
+          : 'low';
 
   const salary = sit.salary ?? 0;
   const debtRatio = salary > 0 && data.loanMonthly > 0 ? (data.loanMonthly / salary) * 100 : null;

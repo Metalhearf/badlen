@@ -175,7 +175,10 @@ export class SnapshotsService {
       };
       const bal = new Decimal(b.balance.toString());
       // Loan balances are debts: store them negative so they subtract from historical net worth.
-      entry.pts.push([b.date.getTime(), isLiabilityAccount(b.account.type) ? bal.abs().neg() : bal]);
+      entry.pts.push([
+        b.date.getTime(),
+        isLiabilityAccount(b.account.type) ? bal.abs().neg() : bal,
+      ]);
       balSeries.set(b.accountId, entry);
     }
 

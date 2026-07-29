@@ -3,13 +3,7 @@
 // openedAt = purchase date); everything below is the extended sheet.
 
 export type PropertyType =
-  | 'appartement'
-  | 'maison'
-  | 'parking'
-  | 'immeuble'
-  | 'terrain'
-  | 'local_commercial'
-  | 'autre';
+  'appartement' | 'maison' | 'parking' | 'immeuble' | 'terrain' | 'local_commercial' | 'autre';
 
 export type Dpe = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
 export type Quality = 'entree' | 'milieu' | 'haut' | 'exception';

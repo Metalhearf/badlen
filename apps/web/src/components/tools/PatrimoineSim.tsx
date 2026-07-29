@@ -73,7 +73,19 @@ export function PatrimoineSim() {
       netValue: net,
       monthly: (net * (withdrawal / 100)) / 12,
     };
-  }, [wealth, wealthSplit, annual, investSplit, years, retBourse, retAutre, taxBourse, taxAutre, withdrawal, inflation]);
+  }, [
+    wealth,
+    wealthSplit,
+    annual,
+    investSplit,
+    years,
+    retBourse,
+    retAutre,
+    taxBourse,
+    taxAutre,
+    withdrawal,
+    inflation,
+  ]);
 
   const versements = annual * years;
   const interetsNets = netValue - wealth - versements;
@@ -82,25 +94,113 @@ export function PatrimoineSim() {
     <ToolShell
       inputs={
         <>
-          <NumberField label={t('sim.field.wealth')} value={wealth} onChange={setWealth} step={5000} unit="€" />
-          <SplitSlider label={t('sim.split.wealth')} leftLabel={t('sim.split.left')} rightLabel={t('sim.split.right')} value={wealthSplit} onChange={setWealthSplit} />
-          <NumberField label={t('sim.field.annual')} value={annual} onChange={setAnnual} step={500} unit="€" />
-          <SplitSlider label={t('sim.split.invest')} leftLabel={t('sim.split.left')} rightLabel={t('sim.split.right')} value={investSplit} onChange={setInvestSplit} />
-          <NumberField label={t('sim.field.years')} value={years} onChange={setYears} step={1} min={1} max={60} unit={t('common.unitYears')} />
+          <NumberField
+            label={t('sim.field.wealth')}
+            value={wealth}
+            onChange={setWealth}
+            step={5000}
+            unit="€"
+          />
+          <SplitSlider
+            label={t('sim.split.wealth')}
+            leftLabel={t('sim.split.left')}
+            rightLabel={t('sim.split.right')}
+            value={wealthSplit}
+            onChange={setWealthSplit}
+          />
+          <NumberField
+            label={t('sim.field.annual')}
+            value={annual}
+            onChange={setAnnual}
+            step={500}
+            unit="€"
+          />
+          <SplitSlider
+            label={t('sim.split.invest')}
+            leftLabel={t('sim.split.left')}
+            rightLabel={t('sim.split.right')}
+            value={investSplit}
+            onChange={setInvestSplit}
+          />
+          <NumberField
+            label={t('sim.field.years')}
+            value={years}
+            onChange={setYears}
+            step={1}
+            min={1}
+            max={60}
+            unit={t('common.unitYears')}
+          />
           <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-            <NumberField label={t('sim.field.retBourse')} value={retBourse} onChange={setRetBourse} step={0.5} min={0} max={30} unit="%" decimals={2} />
-            <NumberField label={t('sim.field.retAutre')} value={retAutre} onChange={setRetAutre} step={0.5} min={0} max={30} unit="%" decimals={2} />
-            <NumberField label={t('sim.field.taxBourse')} value={taxBourse} onChange={setTaxBourse} step={0.1} min={0} max={100} unit="%" decimals={1} />
-            <NumberField label={t('sim.field.taxAutre')} value={taxAutre} onChange={setTaxAutre} step={0.1} min={0} max={100} unit="%" decimals={1} />
-            <NumberField label={t('sim.field.withdrawal')} value={withdrawal} onChange={setWithdrawal} step={0.5} min={0} max={20} unit="%" decimals={1} />
-            <NumberField label={t('sim.field.inflation')} value={inflation} onChange={setInflation} step={0.5} min={0} max={20} unit="%" decimals={1} />
+            <NumberField
+              label={t('sim.field.retBourse')}
+              value={retBourse}
+              onChange={setRetBourse}
+              step={0.5}
+              min={0}
+              max={30}
+              unit="%"
+              decimals={2}
+            />
+            <NumberField
+              label={t('sim.field.retAutre')}
+              value={retAutre}
+              onChange={setRetAutre}
+              step={0.5}
+              min={0}
+              max={30}
+              unit="%"
+              decimals={2}
+            />
+            <NumberField
+              label={t('sim.field.taxBourse')}
+              value={taxBourse}
+              onChange={setTaxBourse}
+              step={0.1}
+              min={0}
+              max={100}
+              unit="%"
+              decimals={1}
+            />
+            <NumberField
+              label={t('sim.field.taxAutre')}
+              value={taxAutre}
+              onChange={setTaxAutre}
+              step={0.1}
+              min={0}
+              max={100}
+              unit="%"
+              decimals={1}
+            />
+            <NumberField
+              label={t('sim.field.withdrawal')}
+              value={withdrawal}
+              onChange={setWithdrawal}
+              step={0.5}
+              min={0}
+              max={20}
+              unit="%"
+              decimals={1}
+            />
+            <NumberField
+              label={t('sim.field.inflation')}
+              value={inflation}
+              onChange={setInflation}
+              step={0.5}
+              min={0}
+              max={20}
+              unit="%"
+              decimals={1}
+            />
           </div>
         </>
       }
       result={
         <>
           <p className="text-center text-sm text-ink-faint">{t('sim.netValueIn', { years })}</p>
-          <p className="tnum text-center font-display text-5xl tracking-tight">{formatEur(netValue)}</p>
+          <p className="tnum text-center font-display text-5xl tracking-tight">
+            {formatEur(netValue)}
+          </p>
           <p className="mb-4 text-center text-sm text-ink-faint">
             <Trans
               t={t}
@@ -110,9 +210,21 @@ export function PatrimoineSim() {
             />
           </p>
           <div className="mb-5 flex flex-wrap justify-center gap-2">
-            <Pill color={TOOL_COLORS.initial} label={t('sim.pill.initial')} value={formatEur(wealth, { compact: true })} />
-            <Pill color={TOOL_COLORS.contributions} label={t('common.contributions')} value={formatEur(versements, { compact: true })} />
-            <Pill color={TOOL_COLORS.interest} label={t('sim.pill.netInterest')} value={formatEur(interetsNets, { compact: true })} />
+            <Pill
+              color={TOOL_COLORS.initial}
+              label={t('sim.pill.initial')}
+              value={formatEur(wealth, { compact: true })}
+            />
+            <Pill
+              color={TOOL_COLORS.contributions}
+              label={t('common.contributions')}
+              value={formatEur(versements, { compact: true })}
+            />
+            <Pill
+              color={TOOL_COLORS.interest}
+              label={t('sim.pill.netInterest')}
+              value={formatEur(interetsNets, { compact: true })}
+            />
           </div>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
@@ -122,14 +234,53 @@ export function PatrimoineSim() {
                   tickLine={false}
                   axisLine={false}
                   tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                  tickFormatter={(y: number) => (y === 0 ? t('common.today') : y === years ? t('common.axisFuture', { years }) : '')}
+                  tickFormatter={(y: number) =>
+                    y === 0
+                      ? t('common.today')
+                      : y === years
+                        ? t('common.axisFuture', { years })
+                        : ''
+                  }
                   ticks={[0, Math.round(years / 2), years]}
                 />
-                <YAxis width={48} tickLine={false} axisLine={false} tick={{ fill: 'var(--ink-faint)', fontSize: 11 }} tickFormatter={(v: number) => formatEur(v, { compact: true })} />
+                <YAxis
+                  width={48}
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+                  tickFormatter={(v: number) => formatEur(v, { compact: true })}
+                />
                 <Tooltip content={<SimTooltip />} />
-                <Area type="monotone" dataKey="initial" stackId="1" stroke={TOOL_COLORS.initial} fill={TOOL_COLORS.initial} fillOpacity={0.16} strokeWidth={2} isAnimationActive={false} />
-                <Area type="monotone" dataKey="versements" stackId="1" stroke={TOOL_COLORS.contributions} fill={TOOL_COLORS.contributions} fillOpacity={0.16} strokeWidth={2} isAnimationActive={false} />
-                <Area type="monotone" dataKey="interets" stackId="1" stroke={TOOL_COLORS.interest} fill={TOOL_COLORS.interest} fillOpacity={0.16} strokeWidth={2} isAnimationActive={false} />
+                <Area
+                  type="monotone"
+                  dataKey="initial"
+                  stackId="1"
+                  stroke={TOOL_COLORS.initial}
+                  fill={TOOL_COLORS.initial}
+                  fillOpacity={0.16}
+                  strokeWidth={2}
+                  isAnimationActive={false}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="versements"
+                  stackId="1"
+                  stroke={TOOL_COLORS.contributions}
+                  fill={TOOL_COLORS.contributions}
+                  fillOpacity={0.16}
+                  strokeWidth={2}
+                  isAnimationActive={false}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="interets"
+                  stackId="1"
+                  stroke={TOOL_COLORS.interest}
+                  fill={TOOL_COLORS.interest}
+                  fillOpacity={0.16}
+                  strokeWidth={2}
+                  isAnimationActive={false}
+                />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -157,7 +308,15 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function SimTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ payload: Point }>; label?: number }) {
+function SimTooltip({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload: Point }>;
+  label?: number;
+}) {
   const { t } = useTranslation('tools');
   if (!active || !payload?.length) return null;
   const p = payload[0]!.payload;
@@ -165,10 +324,17 @@ function SimTooltip({ active, payload, label }: { active?: boolean; payload?: Ar
   return (
     <div className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-xs shadow-[var(--shadow-card)]">
       <p className="font-medium text-ink">
-        {label === 0 ? t('common.today') : t('common.inYears', { count: label ?? 0 })} : {formatEur(total)}
+        {label === 0 ? t('common.today') : t('common.inYears', { count: label ?? 0 })} :{' '}
+        {formatEur(total)}
       </p>
       <div className="my-1.5 h-px bg-line" />
-      {([[t('sim.pill.netInterest'), p.interets, TOOL_COLORS.interest], [t('common.contributions'), p.versements, TOOL_COLORS.contributions], [t('sim.pill.initial'), p.initial, TOOL_COLORS.initial]] as Array<[string, number, string]>).map(([l, v, c]) => (
+      {(
+        [
+          [t('sim.pill.netInterest'), p.interets, TOOL_COLORS.interest],
+          [t('common.contributions'), p.versements, TOOL_COLORS.contributions],
+          [t('sim.pill.initial'), p.initial, TOOL_COLORS.initial],
+        ] as Array<[string, number, string]>
+      ).map(([l, v, c]) => (
         <p key={l} className="flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full" style={{ background: c }} />
           <span className="text-ink-soft">{l}</span>

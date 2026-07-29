@@ -88,7 +88,12 @@ export class FeesService {
         account: { userId },
         OR: [{ fee: { not: null } }, { tax: { not: null } }],
       },
-      select: { fee: true, tax: true, date: true, account: { select: { id: true, name: true, type: true } } },
+      select: {
+        fee: true,
+        tax: true,
+        date: true,
+        account: { select: { id: true, name: true, type: true } },
+      },
     });
     let transactionFees = new Decimal(0);
     const byYear = new Map<number, Decimal>();
@@ -121,11 +126,18 @@ export class FeesService {
       holdingsFees: round2(holdingsFees.toNumber()),
       transactionFees: round2(transactionFees.toNumber()),
       investedValue: round2(investedValue.toNumber()),
-      pctOfInvested: investedValue.gt(0) ? round2(totalPaid.div(investedValue).mul(100).toNumber()) : 0,
+      pctOfInvested: investedValue.gt(0)
+        ? round2(totalPaid.div(investedValue).mul(100).toNumber())
+        : 0,
       avgTer: avgTer != null ? round2(avgTer) : null,
       projected,
       byAccount: [...byAccount.entries()]
-        .map(([accountId, v]) => ({ accountId, name: v.name, category: v.category, fees: round2(v.fees.toNumber()) }))
+        .map(([accountId, v]) => ({
+          accountId,
+          name: v.name,
+          category: v.category,
+          fees: round2(v.fees.toNumber()),
+        }))
         .sort((a, b) => b.fees - a.fees),
       byYear: [...byYear.entries()]
         .map(([year, v]) => ({ year, fees: round2(v.toNumber()) }))

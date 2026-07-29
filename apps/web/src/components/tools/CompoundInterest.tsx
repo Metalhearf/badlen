@@ -44,20 +44,61 @@ export function CompoundInterest() {
     <ToolShell
       inputs={
         <>
-          <NumberField label={t('compound.field.initial')} value={initial} onChange={setInitial} step={1000} unit="€" />
-          <NumberField label={t('compound.field.monthly')} value={monthly} onChange={setMonthly} step={50} unit="€" />
-          <NumberField label={t('compound.field.horizon')} value={years} onChange={setYears} step={1} min={1} max={70} unit={t('common.unitYears')} />
-          <NumberField label={t('compound.field.rate')} value={rate} onChange={setRate} step={0.5} min={0} max={30} unit="%" decimals={2} />
+          <NumberField
+            label={t('compound.field.initial')}
+            value={initial}
+            onChange={setInitial}
+            step={1000}
+            unit="€"
+          />
+          <NumberField
+            label={t('compound.field.monthly')}
+            value={monthly}
+            onChange={setMonthly}
+            step={50}
+            unit="€"
+          />
+          <NumberField
+            label={t('compound.field.horizon')}
+            value={years}
+            onChange={setYears}
+            step={1}
+            min={1}
+            max={70}
+            unit={t('common.unitYears')}
+          />
+          <NumberField
+            label={t('compound.field.rate')}
+            value={rate}
+            onChange={setRate}
+            step={0.5}
+            min={0}
+            max={30}
+            unit="%"
+            decimals={2}
+          />
         </>
       }
       result={
         <>
           <p className="text-center text-sm text-ink-faint">{t('compound.finalCapital')}</p>
-          <p className="tnum text-center font-display text-5xl tracking-tight">{formatEur(last.value)}</p>
-          <p className="mb-4 text-center text-sm text-ink-faint">{t('compound.afterYears', { years })}</p>
+          <p className="tnum text-center font-display text-5xl tracking-tight">
+            {formatEur(last.value)}
+          </p>
+          <p className="mb-4 text-center text-sm text-ink-faint">
+            {t('compound.afterYears', { years })}
+          </p>
           <div className="mb-5 flex justify-center gap-2">
-            <Pill color={TOOL_COLORS.interest} label={t('common.interest')} value={formatEur(last.interest, { compact: true })} />
-            <Pill color={TOOL_COLORS.contributions} label={t('common.contributions')} value={formatEur(last.contributions, { compact: true })} />
+            <Pill
+              color={TOOL_COLORS.interest}
+              label={t('common.interest')}
+              value={formatEur(last.interest, { compact: true })}
+            />
+            <Pill
+              color={TOOL_COLORS.contributions}
+              label={t('common.contributions')}
+              value={formatEur(last.contributions, { compact: true })}
+            />
           </div>
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
@@ -67,7 +108,13 @@ export function CompoundInterest() {
                   tickLine={false}
                   axisLine={false}
                   tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                  tickFormatter={(y: number) => (y === 0 ? t('common.today') : y === years ? t('common.axisFuture', { years }) : '')}
+                  tickFormatter={(y: number) =>
+                    y === 0
+                      ? t('common.today')
+                      : y === years
+                        ? t('common.axisFuture', { years })
+                        : ''
+                  }
                   ticks={[0, Math.round(years / 2), years]}
                 />
                 <YAxis
@@ -129,7 +176,8 @@ function CiTooltip({ active, payload }: { active?: boolean; payload?: Array<{ pa
   return (
     <div className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-xs shadow-[var(--shadow-card)]">
       <p className="font-medium text-ink">
-        {p.year === 0 ? t('common.today') : t('common.inYears', { count: p.year })} : {formatEur(p.value)}
+        {p.year === 0 ? t('common.today') : t('common.inYears', { count: p.year })} :{' '}
+        {formatEur(p.value)}
       </p>
       <div className="my-1.5 h-px bg-line" />
       <p className="flex items-center gap-1.5">

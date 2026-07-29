@@ -17,8 +17,11 @@ import { App } from './App';
 // non-existent asset hashes and 404. In dev, proactively unregister any SW and
 // drop its caches so the dev server is always served fresh.
 if (import.meta.env.DEV && 'serviceWorker' in navigator) {
-  void navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => void r.unregister()));
-  if ('caches' in window) void caches.keys().then((keys) => keys.forEach((k) => void caches.delete(k)));
+  void navigator.serviceWorker
+    .getRegistrations()
+    .then((regs) => regs.forEach((r) => void r.unregister()));
+  if ('caches' in window)
+    void caches.keys().then((keys) => keys.forEach((k) => void caches.delete(k)));
 }
 
 createRoot(document.getElementById('root')!).render(

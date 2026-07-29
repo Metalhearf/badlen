@@ -26,12 +26,39 @@ export function Inflation() {
     <ToolShell
       inputs={
         <>
-          <NumberField label={t('inflation.field.capital')} value={capital} onChange={setCapital} step={1000} unit="€" />
-          <NumberField label={t('inflation.field.rate')} value={rate} onChange={setRate} step={0.1} min={0} max={30} decimals={1} unit="%" />
-          <NumberField label={t('inflation.field.horizon')} value={years} onChange={setYears} step={1} min={1} max={60} unit={t('common.unitYears')} />
+          <NumberField
+            label={t('inflation.field.capital')}
+            value={capital}
+            onChange={setCapital}
+            step={1000}
+            unit="€"
+          />
+          <NumberField
+            label={t('inflation.field.rate')}
+            value={rate}
+            onChange={setRate}
+            step={0.1}
+            min={0}
+            max={30}
+            decimals={1}
+            unit="%"
+          />
+          <NumberField
+            label={t('inflation.field.horizon')}
+            value={years}
+            onChange={setYears}
+            step={1}
+            min={1}
+            max={60}
+            unit={t('common.unitYears')}
+          />
           <div className="rounded-card bg-brand-soft px-6 py-5 text-center">
-            <p className="text-xs font-medium uppercase tracking-wider text-brand">{t('inflation.residualPower')}</p>
-            <p className="tnum font-display text-5xl tracking-tight text-brand">{formatEur(residual)}</p>
+            <p className="text-xs font-medium uppercase tracking-wider text-brand">
+              {t('inflation.residualPower')}
+            </p>
+            <p className="tnum font-display text-5xl tracking-tight text-brand">
+              {formatEur(residual)}
+            </p>
           </div>
         </>
       }
@@ -47,9 +74,21 @@ export function Inflation() {
             })}
           </p>
           <div className="mb-5 flex flex-wrap justify-center gap-2">
-            <Pill color={TOOL_COLORS.initial} label={t('inflation.pill.nominal')} value={formatEur(capital, { compact: true })} />
-            <Pill color={TOOL_COLORS.interest} label={t('inflation.pill.power')} value={formatEur(residual, { compact: true })} />
-            <Pill color={TOOL_COLORS.contributions} label={t('inflation.pill.lost')} value={formatEur(lost, { compact: true })} />
+            <Pill
+              color={TOOL_COLORS.initial}
+              label={t('inflation.pill.nominal')}
+              value={formatEur(capital, { compact: true })}
+            />
+            <Pill
+              color={TOOL_COLORS.interest}
+              label={t('inflation.pill.power')}
+              value={formatEur(residual, { compact: true })}
+            />
+            <Pill
+              color={TOOL_COLORS.contributions}
+              label={t('inflation.pill.lost')}
+              value={formatEur(lost, { compact: true })}
+            />
           </div>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
@@ -65,7 +104,9 @@ export function Inflation() {
                   tickLine={false}
                   axisLine={false}
                   tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                  tickFormatter={(y: number) => (y === 0 ? t('common.today') : t('common.yearsLabel', { years: y }))}
+                  tickFormatter={(y: number) =>
+                    y === 0 ? t('common.today') : t('common.yearsLabel', { years: y })
+                  }
                   ticks={[0, Math.round(years / 2), years]}
                 />
                 <YAxis
@@ -78,8 +119,13 @@ export function Inflation() {
                 />
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
-                  labelFormatter={(y: number) => (y === 0 ? t('common.today') : t('common.inYears', { count: y }))}
-                  formatter={(v: number, name) => [formatEur(v), name === 'pouvoir' ? t('inflation.pill.power') : t('inflation.pill.nominal')]}
+                  labelFormatter={(y: number) =>
+                    y === 0 ? t('common.today') : t('common.inYears', { count: y })
+                  }
+                  formatter={(v: number, name) => [
+                    formatEur(v),
+                    name === 'pouvoir' ? t('inflation.pill.power') : t('inflation.pill.nominal'),
+                  ]}
                 />
                 <Line
                   type="monotone"

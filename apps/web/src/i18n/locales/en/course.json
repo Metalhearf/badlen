@@ -231,11 +231,7 @@
           "quiz": [
             {
               "question": "A holding gains 50 % one year then loses 50 % the next: where does the capital stand?",
-              "options": [
-                "Back at its starting point",
-                "Down by a quarter",
-                "Down by half"
-              ],
+              "options": ["Back at its starting point", "Down by a quarter", "Down by half"],
               "answer": 1,
               "why": "Returns multiply instead of adding up, and the fall applies to a larger base than the one the rise was computed on."
             },
@@ -1735,11 +1731,7 @@
           "quiz": [
             {
               "question": "Which advantage still benefits a household that owes no tax?",
-              "options": [
-                "A deduction from taxable income",
-                "A tax reduction",
-                "A tax credit"
-              ],
+              "options": ["A deduction from taxable income", "A tax reduction", "A tax credit"],
               "answer": 2,
               "why": "A credit is set against the tax and the excess is refunded, while a reduction is lost when no tax is due and a deduction is worth nothing at a zero marginal rate."
             },

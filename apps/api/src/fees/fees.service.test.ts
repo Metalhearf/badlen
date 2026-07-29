@@ -35,8 +35,18 @@ describe('FeesService', () => {
         pos({ id: 'h2', accountId: 'a2', accountName: 'CTO', feesTotal: 25, value: 8000 }),
       ],
       [
-        { fee: '5', tax: '2', date: new Date('2024-03-01'), account: { id: 'a1', name: 'PEA', type: 'pea' } },
-        { fee: null, tax: '3', date: new Date('2025-06-01'), account: { id: 'a3', name: 'Courant', type: 'checking' } },
+        {
+          fee: '5',
+          tax: '2',
+          date: new Date('2024-03-01'),
+          account: { id: 'a1', name: 'PEA', type: 'pea' },
+        },
+        {
+          fee: null,
+          tax: '3',
+          date: new Date('2025-06-01'),
+          account: { id: 'a3', name: 'Courant', type: 'checking' },
+        },
       ],
     );
     const r = await svc.build('u');
@@ -53,10 +63,7 @@ describe('FeesService', () => {
 
   it('computes a weighted TER, annual cost and projection', async () => {
     const svc = makeService(
-      [
-        pos({ id: 'h1', value: 10000, ter: 0.2 }),
-        pos({ id: 'h2', value: 30000, ter: 0.1 }),
-      ],
+      [pos({ id: 'h1', value: 10000, ter: 0.2 }), pos({ id: 'h2', value: 30000, ter: 0.1 })],
       [],
     );
     const r = await svc.build('u');

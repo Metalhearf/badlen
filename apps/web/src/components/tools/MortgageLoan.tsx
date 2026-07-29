@@ -52,22 +52,59 @@ export function MortgageLoan() {
   const [rate, setRate] = usePersistentState('badlen:outils:pret:rate', 3.5);
   const [insurance, setInsurance] = usePersistentState('badlen:outils:pret:insurance', 0.15);
 
-  const r = useMemo(() => amortize(amount, years, rate, insurance), [amount, years, rate, insurance]);
+  const r = useMemo(
+    () => amortize(amount, years, rate, insurance),
+    [amount, years, rate, insurance],
+  );
 
   return (
     <ToolShell
       inputs={
         <>
-          <NumberField label={t('mortgage.field.amount')} value={amount} onChange={setAmount} step={5000} unit="€" />
-          <NumberField label={t('mortgage.field.years')} value={years} onChange={setYears} step={1} min={1} max={30} unit={t('common.unitYears')} />
-          <NumberField label={t('mortgage.field.rate')} value={rate} onChange={setRate} step={0.1} min={0} max={20} unit="%" decimals={2} />
-          <NumberField label={t('mortgage.field.insurance')} value={insurance} onChange={setInsurance} step={0.05} min={0} max={5} unit="%" decimals={2} />
+          <NumberField
+            label={t('mortgage.field.amount')}
+            value={amount}
+            onChange={setAmount}
+            step={5000}
+            unit="€"
+          />
+          <NumberField
+            label={t('mortgage.field.years')}
+            value={years}
+            onChange={setYears}
+            step={1}
+            min={1}
+            max={30}
+            unit={t('common.unitYears')}
+          />
+          <NumberField
+            label={t('mortgage.field.rate')}
+            value={rate}
+            onChange={setRate}
+            step={0.1}
+            min={0}
+            max={20}
+            unit="%"
+            decimals={2}
+          />
+          <NumberField
+            label={t('mortgage.field.insurance')}
+            value={insurance}
+            onChange={setInsurance}
+            step={0.05}
+            min={0}
+            max={5}
+            unit="%"
+            decimals={2}
+          />
         </>
       }
       result={
         <>
           <p className="text-center text-sm text-ink-faint">{t('mortgage.monthlyPayment')}</p>
-          <p className="tnum text-center font-display text-5xl tracking-tight">{formatEur(r.monthly)}</p>
+          <p className="tnum text-center font-display text-5xl tracking-tight">
+            {formatEur(r.monthly)}
+          </p>
           <p className="mb-4 text-center text-sm text-ink-faint">
             {t('mortgage.ofWhichInsurance', { amount: formatEur(r.insuranceMonthly) })}
           </p>
@@ -88,13 +125,23 @@ export function MortgageLoan() {
           </div>
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={r.bars} margin={{ top: 4, right: 4, bottom: 0, left: 4 }} barCategoryGap={2}>
+              <BarChart
+                data={r.bars}
+                margin={{ top: 4, right: 4, bottom: 0, left: 4 }}
+                barCategoryGap={2}
+              >
                 <XAxis
                   dataKey="year"
                   tickLine={false}
                   axisLine={false}
                   tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                  tickFormatter={(y: number) => (y === 1 ? t('common.today') : y === years ? t('common.yearsLabel', { years }) : '')}
+                  tickFormatter={(y: number) =>
+                    y === 1
+                      ? t('common.today')
+                      : y === years
+                        ? t('common.yearsLabel', { years })
+                        : ''
+                  }
                   ticks={[1, years]}
                 />
                 <YAxis
@@ -107,7 +154,12 @@ export function MortgageLoan() {
                 <Tooltip content={<LoanTooltip />} cursor={{ fill: 'var(--surface-2)' }} />
                 <Bar dataKey="capital" stackId="1" fill={TOOL_COLORS.capital} />
                 <Bar dataKey="interest" stackId="1" fill={TOOL_COLORS.interestLoan} />
-                <Bar dataKey="insurance" stackId="1" fill={TOOL_COLORS.insurance} radius={[2, 2, 0, 0]} />
+                <Bar
+                  dataKey="insurance"
+                  stackId="1"
+                  fill={TOOL_COLORS.insurance}
+                  radius={[2, 2, 0, 0]}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -125,7 +177,13 @@ export function MortgageLoan() {
   );
 }
 
-function LoanTooltip({ active, payload }: { active?: boolean; payload?: Array<{ payload: YearBar }> }) {
+function LoanTooltip({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload: YearBar }>;
+}) {
   const { t } = useTranslation('tools');
   if (!active || !payload?.length) return null;
   const p = payload[0]!.payload;

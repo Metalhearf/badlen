@@ -205,10 +205,7 @@ export class BudgetService {
     let expenses = new Decimal(0);
     const byCategory = new Map<string, Decimal>();
     const bySource = new Map<string, Decimal>();
-    const recurringAgg = new Map<
-      string,
-      { total: Decimal; count: number; months: Set<string> }
-    >();
+    const recurringAgg = new Map<string, { total: Decimal; count: number; months: Set<string> }>();
 
     for (const tx of txs) {
       if (internalIds.has(tx.id)) continue; // netted internal transfer
@@ -249,9 +246,7 @@ export class BudgetService {
     }
 
     const available = income.minus(expenses);
-    const savingsRate = income.gt(0)
-      ? Math.round(available.div(income).mul(100).toNumber())
-      : 0;
+    const savingsRate = income.gt(0) ? Math.round(available.div(income).mul(100).toNumber()) : 0;
 
     const expensesByCategory: ExpenseCategoryRow[] = [...byCategory.entries()]
       .filter(([, v]) => v.gt(0))
@@ -296,7 +291,10 @@ export class BudgetService {
    * a transfer-like outflow on one account paired with an equal inflow on another
    * account within a few days. Both legs are returned so the caller can exclude them.
    */
-  private async findInternalTransferIds(userId: string, period: BudgetPeriod): Promise<Set<string>> {
+  private async findInternalTransferIds(
+    userId: string,
+    period: BudgetPeriod,
+  ): Promise<Set<string>> {
     const rows = await this.prisma.transaction.findMany({
       where: { account: { userId }, date: { gte: period.start, lte: period.end } },
       select: { id: true, accountId: true, date: true, amount: true, label: true },

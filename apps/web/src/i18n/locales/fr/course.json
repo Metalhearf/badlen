@@ -231,11 +231,7 @@
           "quiz": [
             {
               "question": "Un placement gagne 50 % une année puis perd 50 % l'année suivante: où en est le capital?",
-              "options": [
-                "Revenu à son point de départ",
-                "Amputé d'un quart",
-                "Amputé de moitié"
-              ],
+              "options": ["Revenu à son point de départ", "Amputé d'un quart", "Amputé de moitié"],
               "answer": 1,
               "why": "Les taux se multiplient au lieu de s'additionner: la baisse s'applique à un capital plus gros que celui sur lequel la hausse avait porté."
             },

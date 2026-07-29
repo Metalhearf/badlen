@@ -7,10 +7,7 @@ import { ValuationService } from './valuation.service';
  * touches (account.findMany, priceHistory.findMany). Amounts are Decimal like
  * what Prisma returns, so .toString() works.
  */
-function makeService(fixtures: {
-  accounts: unknown[];
-  prices: unknown[];
-}) {
+function makeService(fixtures: { accounts: unknown[]; prices: unknown[] }) {
   const prisma = {
     account: { findMany: vi.fn().mockResolvedValue(fixtures.accounts) },
     priceHistory: { findMany: vi.fn().mockResolvedValue(fixtures.prices) },

@@ -243,7 +243,7 @@ describe('AnalyticsService.performance', () => {
     // organic gain = (endTit - startTit) - contributions (2000) = -700.
     expect(y.gainEur).toBe(-700);
     // apports = net-worth change not explained by the equity gain.
-    expect(y.apports).toBe((2300 - 1000) - -700);
+    expect(y.apports).toBe(2300 - 1000 - -700);
   });
 
   it('returns a null benchmark when no ETF price service is wired', async () => {
@@ -263,7 +263,13 @@ describe('AnalyticsService.performance', () => {
         { date: '2025-03-31', close: 121 },
       ]),
     };
-    const svc = makePerfService(snapshots, trades, [], [{ assetId: 'a1', account: { type: 'pea' } }], etfPrice);
+    const svc = makePerfService(
+      snapshots,
+      trades,
+      [],
+      [{ assetId: 'a1', account: { type: 'pea' } }],
+      etfPrice,
+    );
     const res = await svc.performance('user-1');
 
     expect(res.benchmark).not.toBeNull();

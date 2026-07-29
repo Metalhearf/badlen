@@ -29,18 +29,30 @@ function buildSeeds(t: (k: string) => string) {
     { id: uid(), name: t('budget.seed.assuranceVie'), amount: 200 },
   ];
   const depenses: Group[] = [
-    { id: uid(), name: t('budget.seed.logement'), items: [
-      { id: uid(), name: t('budget.seed.loyer'), amount: 500 },
-      { id: uid(), name: t('budget.seed.charges'), amount: 120 },
-    ] },
-    { id: uid(), name: t('budget.seed.vieQuotidienne'), items: [
-      { id: uid(), name: t('budget.seed.courses'), amount: 300 },
-      { id: uid(), name: t('budget.seed.restaurants'), amount: 100 },
-    ] },
-    { id: uid(), name: t('budget.seed.abonnements'), items: [
-      { id: uid(), name: t('budget.seed.internet'), amount: 50 },
-      { id: uid(), name: t('budget.seed.sport'), amount: 20 },
-    ] },
+    {
+      id: uid(),
+      name: t('budget.seed.logement'),
+      items: [
+        { id: uid(), name: t('budget.seed.loyer'), amount: 500 },
+        { id: uid(), name: t('budget.seed.charges'), amount: 120 },
+      ],
+    },
+    {
+      id: uid(),
+      name: t('budget.seed.vieQuotidienne'),
+      items: [
+        { id: uid(), name: t('budget.seed.courses'), amount: 300 },
+        { id: uid(), name: t('budget.seed.restaurants'), amount: 100 },
+      ],
+    },
+    {
+      id: uid(),
+      name: t('budget.seed.abonnements'),
+      items: [
+        { id: uid(), name: t('budget.seed.internet'), amount: 50 },
+        { id: uid(), name: t('budget.seed.sport'), amount: 20 },
+      ],
+    },
   ];
   return { revenus, invest, depenses };
 }
@@ -57,9 +69,18 @@ export function BudgetSankey() {
   if (!seedsRef.current) seedsRef.current = buildSeeds(t);
   const seeds = seedsRef.current;
   const [tab, setTab] = useState<Tab>('revenus');
-  const [revenus, setRevenus] = usePersistentState<Item[]>('badlen:outils:budget:revenus', seeds.revenus);
-  const [invest, setInvest] = usePersistentState<Item[]>('badlen:outils:budget:invest', seeds.invest);
-  const [depenses, setDepenses] = usePersistentState<Group[]>('badlen:outils:budget:depenses', seeds.depenses);
+  const [revenus, setRevenus] = usePersistentState<Item[]>(
+    'badlen:outils:budget:revenus',
+    seeds.revenus,
+  );
+  const [invest, setInvest] = usePersistentState<Item[]>(
+    'badlen:outils:budget:invest',
+    seeds.invest,
+  );
+  const [depenses, setDepenses] = usePersistentState<Group[]>(
+    'badlen:outils:budget:depenses',
+    seeds.depenses,
+  );
   const chartRef = useRef<HTMLDivElement>(null);
 
   const revenusTotal = revenus.reduce((s, r) => s + r.amount, 0);
@@ -67,7 +88,8 @@ export function BudgetSankey() {
   const depensesTotal = depenses.reduce((s, g) => s + g.items.reduce((t, i) => t + i.amount, 0), 0);
   const reste = revenusTotal - investTotal - depensesTotal;
   const savingsRate = revenusTotal > 0 ? Math.round((investTotal / revenusTotal) * 100) : 0;
-  const savingsPossible = revenusTotal > 0 ? Math.round(((revenusTotal - depensesTotal) / revenusTotal) * 100) : 0;
+  const savingsPossible =
+    revenusTotal > 0 ? Math.round(((revenusTotal - depensesTotal) / revenusTotal) * 100) : 0;
 
   const sankey = useMemo(() => {
     const nodes: Array<{ name: string; color: string }> = [];
@@ -83,7 +105,12 @@ export function BudgetSankey() {
       if (r.amount > 0) links.push({ source: revIdx[i]!, target: budgetIdx, value: r.amount });
     });
 
-    if (reste > 0) links.push({ source: budgetIdx, target: add(t('budget.node.reste'), COL_RESTE), value: reste });
+    if (reste > 0)
+      links.push({
+        source: budgetIdx,
+        target: add(t('budget.node.reste'), COL_RESTE),
+        value: reste,
+      });
 
     depenses.forEach((g, gi) => {
       const total = g.items.reduce((t, i) => t + i.amount, 0);
@@ -92,7 +119,8 @@ export function BudgetSankey() {
       const catIdx = add(g.name, color);
       links.push({ source: budgetIdx, target: catIdx, value: total });
       g.items.forEach((it) => {
-        if (it.amount > 0) links.push({ source: catIdx, target: add(it.name, color), value: it.amount });
+        if (it.amount > 0)
+          links.push({ source: catIdx, target: add(it.name, color), value: it.amount });
       });
     });
 
@@ -100,7 +128,8 @@ export function BudgetSankey() {
       const bucketIdx = add(t('budget.node.invest'), COL_INVEST);
       links.push({ source: budgetIdx, target: bucketIdx, value: investTotal });
       invest.forEach((it) => {
-        if (it.amount > 0) links.push({ source: bucketIdx, target: add(it.name, COL_INVEST), value: it.amount });
+        if (it.amount > 0)
+          links.push({ source: bucketIdx, target: add(it.name, COL_INVEST), value: it.amount });
       });
     }
 
@@ -126,7 +155,11 @@ export function BudgetSankey() {
           <FlatEditor items={revenus} setItems={setRevenus} addLabel={t('budget.add.revenu')} />
         )}
         {tab === 'investissements' && (
-          <FlatEditor items={invest} setItems={setInvest} addLabel={t('budget.add.investissement')} />
+          <FlatEditor
+            items={invest}
+            setItems={setInvest}
+            addLabel={t('budget.add.investissement')}
+          />
         )}
         {tab === 'depenses' && <GroupEditor groups={depenses} setGroups={setDepenses} />}
       </div>
@@ -167,7 +200,9 @@ export function BudgetSankey() {
               </Sankey>
             </ResponsiveContainer>
           ) : (
-            <p className="grid h-full place-items-center text-sm text-ink-faint">{t('budget.empty')}</p>
+            <p className="grid h-full place-items-center text-sm text-ink-faint">
+              {t('budget.empty')}
+            </p>
           )}
         </div>
       </div>
@@ -186,7 +221,15 @@ export function BudgetSankey() {
 
 /* ---- editors ---- */
 
-function Row({ item, onChange, onDelete }: { item: Item; onChange: (i: Item) => void; onDelete: () => void }) {
+function Row({
+  item,
+  onChange,
+  onDelete,
+}: {
+  item: Item;
+  onChange: (i: Item) => void;
+  onDelete: () => void;
+}) {
   const { t } = useTranslation('tools');
   return (
     <div className="flex items-center gap-2 border-b border-line py-2 last:border-0">
@@ -204,7 +247,11 @@ function Row({ item, onChange, onDelete }: { item: Item; onChange: (i: Item) => 
         className="no-spinner tnum w-24 bg-transparent text-right text-sm text-ink focus:outline-none"
       />
       <span className="text-sm text-ink-faint">€</span>
-      <button onClick={onDelete} aria-label={t('budget.aria.delete')} className="text-ink-faint hover:text-negative">
+      <button
+        onClick={onDelete}
+        aria-label={t('budget.aria.delete')}
+        className="text-ink-faint hover:text-negative"
+      >
         <IconTrash width={15} height={15} />
       </button>
     </div>
@@ -213,13 +260,24 @@ function Row({ item, onChange, onDelete }: { item: Item; onChange: (i: Item) => 
 
 function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="mt-1 inline-flex items-center gap-1.5 text-sm text-brand hover:underline">
+    <button
+      onClick={onClick}
+      className="mt-1 inline-flex items-center gap-1.5 text-sm text-brand hover:underline"
+    >
       <IconPlus width={15} height={15} /> {label}
     </button>
   );
 }
 
-function FlatEditor({ items, setItems, addLabel }: { items: Item[]; setItems: (i: Item[]) => void; addLabel: string }) {
+function FlatEditor({
+  items,
+  setItems,
+  addLabel,
+}: {
+  items: Item[];
+  setItems: (i: Item[]) => void;
+  addLabel: string;
+}) {
   const { t } = useTranslation('tools');
   return (
     <Card className="!p-4">
@@ -231,14 +289,18 @@ function FlatEditor({ items, setItems, addLabel }: { items: Item[]; setItems: (i
           onDelete={() => setItems(items.filter((x) => x.id !== it.id))}
         />
       ))}
-      <AddButton label={addLabel} onClick={() => setItems([...items, { id: uid(), name: t('budget.newItem'), amount: 0 }])} />
+      <AddButton
+        label={addLabel}
+        onClick={() => setItems([...items, { id: uid(), name: t('budget.newItem'), amount: 0 }])}
+      />
     </Card>
   );
 }
 
 function GroupEditor({ groups, setGroups }: { groups: Group[]; setGroups: (g: Group[]) => void }) {
   const { t } = useTranslation('tools');
-  const patch = (id: string, fn: (g: Group) => Group) => setGroups(groups.map((g) => (g.id === id ? fn(g) : g)));
+  const patch = (id: string, fn: (g: Group) => Group) =>
+    setGroups(groups.map((g) => (g.id === id ? fn(g) : g)));
   return (
     <div className="flex flex-col gap-4">
       {groups.map((g) => (
@@ -253,19 +315,30 @@ function GroupEditor({ groups, setGroups }: { groups: Group[]; setGroups: (g: Gr
             <Row
               key={it.id}
               item={it}
-              onChange={(n) => patch(g.id, (x) => ({ ...x, items: x.items.map((y) => (y.id === it.id ? n : y)) }))}
-              onDelete={() => patch(g.id, (x) => ({ ...x, items: x.items.filter((y) => y.id !== it.id) }))}
+              onChange={(n) =>
+                patch(g.id, (x) => ({ ...x, items: x.items.map((y) => (y.id === it.id ? n : y)) }))
+              }
+              onDelete={() =>
+                patch(g.id, (x) => ({ ...x, items: x.items.filter((y) => y.id !== it.id) }))
+              }
             />
           ))}
           <AddButton
             label={t('budget.add.depense')}
-            onClick={() => patch(g.id, (x) => ({ ...x, items: [...x.items, { id: uid(), name: t('budget.newItem'), amount: 0 }] }))}
+            onClick={() =>
+              patch(g.id, (x) => ({
+                ...x,
+                items: [...x.items, { id: uid(), name: t('budget.newItem'), amount: 0 }],
+              }))
+            }
           />
         </Card>
       ))}
       <AddButton
         label={t('budget.add.categorie')}
-        onClick={() => setGroups([...groups, { id: uid(), name: t('budget.newCategory'), items: [] }])}
+        onClick={() =>
+          setGroups([...groups, { id: uid(), name: t('budget.newCategory'), items: [] }])
+        }
       />
     </div>
   );
@@ -282,7 +355,14 @@ interface NodeProps {
   payload?: { name: string; value: number; color?: string };
   containerWidth?: number;
 }
-function SankeyNode({ x = 0, y = 0, width = 0, height = 0, payload, containerWidth = 0 }: NodeProps) {
+function SankeyNode({
+  x = 0,
+  y = 0,
+  width = 0,
+  height = 0,
+  payload,
+  containerWidth = 0,
+}: NodeProps) {
   const color = payload?.color ?? 'var(--c-other)';
   const leftHalf = x < containerWidth / 2;
   const tx = leftHalf ? x + width + 6 : x - 6;
@@ -337,7 +417,20 @@ function SankeyLink({
   );
 }
 
-function SankeyTooltip({ active, payload }: { active?: boolean; payload?: Array<{ payload: { name?: string; value?: number; source?: { name: string }; target?: { name: string } } }> }) {
+function SankeyTooltip({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: Array<{
+    payload: {
+      name?: string;
+      value?: number;
+      source?: { name: string };
+      target?: { name: string };
+    };
+  }>;
+}) {
   if (!active || !payload?.length) return null;
   const p = payload[0]!.payload;
   const label = p.source && p.target ? `${p.source.name} → ${p.target.name}` : p.name;
@@ -358,7 +451,10 @@ function exportChart(container: HTMLDivElement | null) {
   const styles = getComputedStyle(document.documentElement);
   // Inline the CSS variables the SVG references so the export is self-contained.
   const resolve = (v: string) =>
-    v.replace(/var\((--[a-z0-9-]+)\)/gi, (_, name: string) => styles.getPropertyValue(name).trim() || '#000');
+    v.replace(
+      /var\((--[a-z0-9-]+)\)/gi,
+      (_, name: string) => styles.getPropertyValue(name).trim() || '#000',
+    );
   clone.querySelectorAll('*').forEach((el) => {
     for (const attr of ['fill', 'stroke']) {
       const val = el.getAttribute(attr);

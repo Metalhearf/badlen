@@ -105,9 +105,27 @@ describe('PositionsService.computeForUser', () => {
     // Buy 10 @ 1000, buy 10 @ 1400 -> qty 20, cost 2400, avg cost 120.
     // Sell 10 @ 1500 -> realized = 1500 - 120*10 = 300.
     const trades = [
-      { assetId: 'a-etf', side: 'buy', quantity: new Decimal('10'), amount: new Decimal('1000'), date: new Date('2020-01-01') },
-      { assetId: 'a-etf', side: 'buy', quantity: new Decimal('10'), amount: new Decimal('1400'), date: new Date('2021-01-01') },
-      { assetId: 'a-etf', side: 'sell', quantity: new Decimal('10'), amount: new Decimal('1500'), date: new Date('2023-01-01') },
+      {
+        assetId: 'a-etf',
+        side: 'buy',
+        quantity: new Decimal('10'),
+        amount: new Decimal('1000'),
+        date: new Date('2020-01-01'),
+      },
+      {
+        assetId: 'a-etf',
+        side: 'buy',
+        quantity: new Decimal('10'),
+        amount: new Decimal('1400'),
+        date: new Date('2021-01-01'),
+      },
+      {
+        assetId: 'a-etf',
+        side: 'sell',
+        quantity: new Decimal('10'),
+        amount: new Decimal('1500'),
+        date: new Date('2023-01-01'),
+      },
     ];
     const { svc } = makeService({ holdings: [], prices: [], trades });
     const res = await svc.computeForUser('u1');
@@ -119,7 +137,13 @@ describe('PositionsService.computeForUser', () => {
 
   it('ignore les ventes sans achat prealable', async () => {
     const trades = [
-      { assetId: 'a-btc', side: 'sell', quantity: new Decimal('1'), amount: new Decimal('500'), date: new Date('2022-01-01') },
+      {
+        assetId: 'a-btc',
+        side: 'sell',
+        quantity: new Decimal('1'),
+        amount: new Decimal('500'),
+        date: new Date('2022-01-01'),
+      },
     ];
     const { svc } = makeService({ holdings: [], prices: [], trades });
     const res = await svc.computeForUser('u1');

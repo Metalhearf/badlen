@@ -51,12 +51,7 @@
         "name": "Épargne de précaution",
         "tag": "Le coussin",
         "desc": "Trois à six mois de charges, disponibles immédiatement et sans risque, pour absorber les imprévus sans casser vos placements.",
-        "examples": [
-          "Livret A",
-          "LDDS",
-          "LEP (sous conditions)",
-          "Compte à terme"
-        ],
+        "examples": ["Livret A", "LDDS", "LEP (sous conditions)", "Compte à terme"],
         "risk": "Nul",
         "liquidity": "Immédiate",
         "horizon": "Court",
@@ -69,11 +64,7 @@
         "name": "Fonds euros (assurance-vie)",
         "tag": "La sécurité",
         "desc": "Capital garanti, rendement modeste mais régulier. Idéal pour sécuriser une part du patrimoine tout en prenant date sur l'antériorité fiscale de l'assurance-vie.",
-        "examples": [
-          "Fonds euros classiques",
-          "Fonds euros dynamiques",
-          "Fonds euros immobiliers"
-        ],
+        "examples": ["Fonds euros classiques", "Fonds euros dynamiques", "Fonds euros immobiliers"],
         "risk": "Faible",
         "liquidity": "Moyenne",
         "horizon": "Moyen",

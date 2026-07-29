@@ -267,7 +267,13 @@ export function Login() {
                 {t('demo.or')}
                 <span className="h-px flex-1 bg-line" />
               </div>
-              <Button type="button" variant="outline" onClick={onDemo} disabled={busy} className="w-full">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onDemo}
+                disabled={busy}
+                className="w-full"
+              >
                 {t('demo.cta')}
               </Button>
               <p className="mt-2 text-center text-xs text-ink-faint">{t('demo.hint')}</p>

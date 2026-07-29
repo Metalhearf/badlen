@@ -81,7 +81,10 @@ export function Advice() {
               </div>
               <span
                 className="rounded-full px-3 py-1 text-sm font-medium"
-                style={{ color: band.color, background: 'color-mix(in srgb, ' + band.color + ' 12%, transparent)' }}
+                style={{
+                  color: band.color,
+                  background: 'color-mix(in srgb, ' + band.color + ' 12%, transparent)',
+                }}
               >
                 {t(`score.band.${band.key}`)}
               </span>
@@ -125,7 +128,10 @@ export function Advice() {
                             </span>
                           </div>
                           {r.metric && (
-                            <span className="tabular-nums text-sm font-medium" style={{ color: sev.color }}>
+                            <span
+                              className="tabular-nums text-sm font-medium"
+                              style={{ color: sev.color }}
+                            >
                               {r.metric}
                             </span>
                           )}

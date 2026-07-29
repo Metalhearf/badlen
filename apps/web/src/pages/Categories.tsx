@@ -118,10 +118,7 @@ export function Categories() {
       setToast(e instanceof ApiError ? e.message : t('categories.toast.recategorizeFailed')),
   });
 
-  const total = useMemo(
-    () => (summary ?? []).reduce((s, r) => s + Number(r.total), 0),
-    [summary],
-  );
+  const total = useMemo(() => (summary ?? []).reduce((s, r) => s + Number(r.total), 0), [summary]);
   // Fold everything past the top slices into a single "Autres" so the donut and
   // legend never reuse a colour (the palette is not cycled).
   const donutRows = useMemo(() => {
@@ -129,7 +126,10 @@ export function Categories() {
     if (rows.length <= PALETTE.length) return rows;
     const head = rows.slice(0, PALETTE.length - 1);
     const rest = rows.slice(PALETTE.length - 1).reduce((s, r) => s + Number(r.total), 0);
-    return [...head, { categoryId: '__autres__', name: t('categories.othersLabel'), total: String(rest) }];
+    return [
+      ...head,
+      { categoryId: '__autres__', name: t('categories.othersLabel'), total: String(rest) },
+    ];
   }, [summary, t]);
   const grouped = useMemo(() => groupCategories(categories ?? []), [categories]);
   const catOptions = useMemo<SelectOption<string>[]>(() => {

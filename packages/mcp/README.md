@@ -24,10 +24,10 @@ no model; it just forwards calls to your running Badlen instance.
 
 ## Environment
 
-| Var | Default | Meaning |
-|-----|---------|---------|
-| `BADLEN_URL` | `http://localhost:3001` | Base URL of the Badlen API |
-| `BADLEN_API_KEY` | (required) | The scoped API key |
+| Var              | Default                 | Meaning                    |
+| ---------------- | ----------------------- | -------------------------- |
+| `BADLEN_URL`     | `http://localhost:3001` | Base URL of the Badlen API |
+| `BADLEN_API_KEY` | (required)              | The scoped API key         |
 
 ## Register with Claude Code
 

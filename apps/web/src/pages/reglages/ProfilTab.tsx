@@ -58,7 +58,10 @@ export function ProfilTab() {
   const { t } = useTranslation('profile');
   const qc = useQueryClient();
   const { user, refresh } = useAuth();
-  const { data } = useQuery({ queryKey: ['profile'], queryFn: () => api.get<ProfileData>('/profile') });
+  const { data } = useQuery({
+    queryKey: ['profile'],
+    queryFn: () => api.get<ProfileData>('/profile'),
+  });
   const [form, setForm] = useState<Form>(EMPTY_FORM);
   const [firstName, setFirstName] = useState(user?.firstName ?? '');
   const [lastName, setLastName] = useState(user?.lastName ?? '');
@@ -116,7 +119,9 @@ export function ProfilTab() {
         />
         <DateField
           id="p-birth"
-          label={t('situation.birthDate') + (age !== null ? ` · ${t('situation.age', { age })}` : '')}
+          label={
+            t('situation.birthDate') + (age !== null ? ` · ${t('situation.age', { age })}` : '')
+          }
           value={form.birthDate}
           onChange={(iso) => set({ birthDate: iso })}
           onBlur={() => commit(form)}

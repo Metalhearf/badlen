@@ -11,7 +11,9 @@ const Ctx = createContext<PrivacyCtx>({ hidden: false, toggle: () => {} });
  * Persisted locally so it survives reloads. */
 export function PrivacyProvider({ children }: { children: ReactNode }) {
   const [hidden, setHidden] = usePersistentState<boolean>('badlen:pref:hideAmounts', false);
-  return <Ctx.Provider value={{ hidden, toggle: () => setHidden((h) => !h) }}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={{ hidden, toggle: () => setHidden((h) => !h) }}>{children}</Ctx.Provider>
+  );
 }
 
 export function usePrivacy() {

@@ -42,26 +42,77 @@ export function BorrowingCapacity() {
       inputs={
         <>
           <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-            <NumberField label={t('capacity.field.income1')} value={income1} onChange={setIncome1} step={100} unit="€" />
-            <NumberField label={t('capacity.field.income2')} value={income2} onChange={setIncome2} step={100} unit="€" />
+            <NumberField
+              label={t('capacity.field.income1')}
+              value={income1}
+              onChange={setIncome1}
+              step={100}
+              unit="€"
+            />
+            <NumberField
+              label={t('capacity.field.income2')}
+              value={income2}
+              onChange={setIncome2}
+              step={100}
+              unit="€"
+            />
           </div>
-          <NumberField label={t('capacity.field.debt')} value={debt} onChange={setDebt} step={50} unit="€" />
+          <NumberField
+            label={t('capacity.field.debt')}
+            value={debt}
+            onChange={setDebt}
+            step={50}
+            unit="€"
+          />
           <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-            <NumberField label={t('capacity.field.ratio')} value={ratio} onChange={setRatio} step={1} min={1} max={100} unit="%" />
-            <NumberField label={t('capacity.field.rate')} value={rate} onChange={setRate} step={0.1} min={0} max={25} decimals={2} unit="%" />
+            <NumberField
+              label={t('capacity.field.ratio')}
+              value={ratio}
+              onChange={setRatio}
+              step={1}
+              min={1}
+              max={100}
+              unit="%"
+            />
+            <NumberField
+              label={t('capacity.field.rate')}
+              value={rate}
+              onChange={setRate}
+              step={0.1}
+              min={0}
+              max={25}
+              decimals={2}
+              unit="%"
+            />
           </div>
-          <NumberField label={t('capacity.field.years')} value={years} onChange={setYears} step={1} min={1} max={30} unit={t('capacity.yearsUnit')} />
+          <NumberField
+            label={t('capacity.field.years')}
+            value={years}
+            onChange={setYears}
+            step={1}
+            min={1}
+            max={30}
+            unit={t('capacity.yearsUnit')}
+          />
           <div className="rounded-card bg-brand-soft px-6 py-5 text-center">
-            <p className="text-xs font-medium uppercase tracking-wider text-brand">{t('capacity.maxMonthly')}</p>
-            <p className="tnum font-display text-4xl tracking-tight text-brand">{formatEur(maxMonthly)}</p>
+            <p className="text-xs font-medium uppercase tracking-wider text-brand">
+              {t('capacity.maxMonthly')}
+            </p>
+            <p className="tnum font-display text-4xl tracking-tight text-brand">
+              {formatEur(maxMonthly)}
+            </p>
           </div>
         </>
       }
       result={
         <>
-          <p className="text-center text-sm text-ink-faint">{t('capacity.resultTitle', { years: selected })}</p>
+          <p className="text-center text-sm text-ink-faint">
+            {t('capacity.resultTitle', { years: selected })}
+          </p>
           <p className="mb-1 text-center">
-            <span className="tnum font-display text-4xl tracking-tight text-ink">{formatEur(capacity)}</span>
+            <span className="tnum font-display text-4xl tracking-tight text-ink">
+              {formatEur(capacity)}
+            </span>
           </p>
           <p className="mb-4 text-center text-xs text-ink-faint">{t('capacity.resultSubtitle')}</p>
           <div className="h-64">
@@ -97,8 +148,16 @@ export function BorrowingCapacity() {
             </ResponsiveContainer>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Pill color={TOOL_COLORS.initial} label={t('capacity.pill.income')} value={`${formatEur(income)}/${t('capacity.perMonth')}`} />
-            <Pill color={TOOL_COLORS.interest} label={t('capacity.pill.ratio')} value={`${ratio} %`} />
+            <Pill
+              color={TOOL_COLORS.initial}
+              label={t('capacity.pill.income')}
+              value={`${formatEur(income)}/${t('capacity.perMonth')}`}
+            />
+            <Pill
+              color={TOOL_COLORS.interest}
+              label={t('capacity.pill.ratio')}
+              value={`${ratio} %`}
+            />
           </div>
           <p className="mt-4 text-xs text-ink-faint">{t('capacity.note')}</p>
         </>

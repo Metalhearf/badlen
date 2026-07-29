@@ -23,7 +23,10 @@ function makeController() {
       return { name, args };
     };
   const positions = { computeForUser: record('positions.computeForUser') };
-  const analytics = { performance: record('analytics.performance'), build: record('analytics.build') };
+  const analytics = {
+    performance: record('analytics.performance'),
+    build: record('analytics.build'),
+  };
   const ctrl = new PublicApiController(
     {} as never,
     {} as never,

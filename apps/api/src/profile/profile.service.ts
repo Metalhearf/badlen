@@ -100,7 +100,9 @@ export class ProfileService {
   /** Average monthly real spend over the last 12 months (internal transfers excluded). */
   private async avgMonthlyExpenses(userId: string): Promise<Decimal> {
     const now = new Date();
-    const cutoff = new Date(Date.UTC(now.getUTCFullYear() - 1, now.getUTCMonth(), now.getUTCDate()));
+    const cutoff = new Date(
+      Date.UTC(now.getUTCFullYear() - 1, now.getUTCMonth(), now.getUTCDate()),
+    );
     const rows = await this.prisma.transaction.findMany({
       where: {
         account: { userId },
@@ -111,7 +113,10 @@ export class ProfileService {
       select: { amount: true },
     });
     if (rows.length === 0) return new Decimal(0);
-    const total = rows.reduce((s, r) => s.plus(new Decimal(r.amount.toString()).abs()), new Decimal(0));
+    const total = rows.reduce(
+      (s, r) => s.plus(new Decimal(r.amount.toString()).abs()),
+      new Decimal(0),
+    );
     return total.div(12);
   }
 }

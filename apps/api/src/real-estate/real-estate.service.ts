@@ -78,7 +78,11 @@ export class RealEstateService {
     return {
       properties,
       loans,
-      totals: { propertyValue: round2(propertyValue), debt: round2(debt), equity: round2(propertyValue - debt) },
+      totals: {
+        propertyValue: round2(propertyValue),
+        debt: round2(debt),
+        equity: round2(propertyValue - debt),
+      },
     };
   }
 
@@ -88,7 +92,9 @@ export class RealEstateService {
    * the schedule itself is derived from the terms for a clean principal/interest split.
    */
   private amortize(loan: LoanAccount, fallbackBalance: number, now: Date): LoanAmortization | null {
-    const principal = loan.loanOriginalPrincipal ? Number(loan.loanOriginalPrincipal.toString()) : 0;
+    const principal = loan.loanOriginalPrincipal
+      ? Number(loan.loanOriginalPrincipal.toString())
+      : 0;
     const ratePct = loan.loanRatePct ? Number(loan.loanRatePct.toString()) : 0;
     const term = loan.loanTermMonths ?? 0;
     const start = loan.openedAt;
@@ -135,7 +141,12 @@ export class RealEstateService {
       // Yearly point (and the final one) for the chart.
       if (m % 12 === 0 || m === term) {
         const d = new Date(Date.UTC(startDate.getUTCFullYear(), startDate.getUTCMonth() + m, 1));
-        schedule.push({ date: ymd(d), balance: round2(balance), principalCum: round2(principalCum), interestCum: round2(interestCum) });
+        schedule.push({
+          date: ymd(d),
+          balance: round2(balance),
+          principalCum: round2(principalCum),
+          interestCum: round2(interestCum),
+        });
       }
     }
     if (monthsElapsed === 0) {
@@ -149,7 +160,9 @@ export class RealEstateService {
       currentInterest = 0;
     }
 
-    const payoff = new Date(Date.UTC(startDate.getUTCFullYear(), startDate.getUTCMonth() + term, 1));
+    const payoff = new Date(
+      Date.UTC(startDate.getUTCFullYear(), startDate.getUTCMonth() + term, 1),
+    );
     const totalInterest = payment * term - principal;
 
     // Prefer the derived balance; if terms are missing/odd, fall back to the manual balance.
@@ -179,7 +192,9 @@ export class RealEstateService {
 }
 
 function monthsBetween(from: Date, to: Date): number {
-  return (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + (to.getUTCMonth() - from.getUTCMonth());
+  return (
+    (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + (to.getUTCMonth() - from.getUTCMonth())
+  );
 }
 function clamp(n: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, n));

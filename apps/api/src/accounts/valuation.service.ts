@@ -120,7 +120,8 @@ export class ValuationService {
         valueEur: value.toFixed(2),
         gainAbs: gainAbs ? gainAbs.toFixed(2) : null,
         gainPct,
-        costBasis: account.costBasis !== null ? new Decimal(account.costBasis.toString()).toFixed(2) : null,
+        costBasis:
+          account.costBasis !== null ? new Decimal(account.costBasis.toString()).toFixed(2) : null,
         archived: account.archivedAt !== null,
         openedAt: account.openedAt ? account.openedAt.toISOString().slice(0, 10) : null,
         realEstateKind: account.realEstateKind,

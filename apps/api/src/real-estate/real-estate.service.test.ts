@@ -12,10 +12,16 @@ describe('RealEstateService.computeForUser', () => {
   it('amortizes a fixed-rate loan (payment, total interest, payoff, zero balance)', async () => {
     const svc = makeService([
       {
-        id: 'loan1', type: 'loan', name: 'Prêt immobilier', institution: 'BoursoBank',
+        id: 'loan1',
+        type: 'loan',
+        name: 'Prêt immobilier',
+        institution: 'BoursoBank',
         openedAt: new Date('2015-01-15'),
-        loanOriginalPrincipal: dec('200000'), loanRatePct: dec('2.4'), loanTermMonths: 240,
-        linkedAccountId: null, manualBalances: [{ balance: dec('120000') }],
+        loanOriginalPrincipal: dec('200000'),
+        loanRatePct: dec('2.4'),
+        loanTermMonths: 240,
+        linkedAccountId: null,
+        manualBalances: [{ balance: dec('120000') }],
       },
     ]);
     const res = await svc.computeForUser('u1');
@@ -39,15 +45,28 @@ describe('RealEstateService.computeForUser', () => {
   it('pairs a property with its financing loan and computes equity + LTV', async () => {
     const svc = makeService([
       {
-        id: 'house', type: 'real_estate', name: 'Maison', institution: null,
-        openedAt: new Date('2015-01-15'), loanOriginalPrincipal: null, loanRatePct: null,
-        loanTermMonths: null, linkedAccountId: null, manualBalances: [{ balance: dec('300000') }],
+        id: 'house',
+        type: 'real_estate',
+        name: 'Maison',
+        institution: null,
+        openedAt: new Date('2015-01-15'),
+        loanOriginalPrincipal: null,
+        loanRatePct: null,
+        loanTermMonths: null,
+        linkedAccountId: null,
+        manualBalances: [{ balance: dec('300000') }],
       },
       {
-        id: 'loan1', type: 'loan', name: 'Prêt', institution: null,
+        id: 'loan1',
+        type: 'loan',
+        name: 'Prêt',
+        institution: null,
         openedAt: new Date('2015-01-15'),
-        loanOriginalPrincipal: dec('200000'), loanRatePct: dec('2.4'), loanTermMonths: 240,
-        linkedAccountId: 'house', manualBalances: [{ balance: dec('120000') }],
+        loanOriginalPrincipal: dec('200000'),
+        loanRatePct: dec('2.4'),
+        loanTermMonths: 240,
+        linkedAccountId: 'house',
+        manualBalances: [{ balance: dec('120000') }],
       },
     ]);
     const res = await svc.computeForUser('u1');
@@ -64,9 +83,16 @@ describe('RealEstateService.computeForUser', () => {
   it('skips a loan without terms', async () => {
     const svc = makeService([
       {
-        id: 'loanx', type: 'loan', name: 'Prêt conso', institution: null,
-        openedAt: null, loanOriginalPrincipal: null, loanRatePct: null, loanTermMonths: null,
-        linkedAccountId: null, manualBalances: [{ balance: dec('5000') }],
+        id: 'loanx',
+        type: 'loan',
+        name: 'Prêt conso',
+        institution: null,
+        openedAt: null,
+        loanOriginalPrincipal: null,
+        loanRatePct: null,
+        loanTermMonths: null,
+        linkedAccountId: null,
+        manualBalances: [{ balance: dec('5000') }],
       },
     ]);
     const res = await svc.computeForUser('u1');

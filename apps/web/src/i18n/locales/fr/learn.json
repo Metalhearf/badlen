@@ -73,42 +73,27 @@
       {
         "term": "Abattement pour durée de détention",
         "def": "Réduction de la plus-value imposable qui augmente avec le nombre d'années de détention, jusqu'à l'exonération totale après 22 ans pour l'impôt sur le revenu et 30 ans pour les prélèvements sociaux. Elle vise l'immobilier, pas les titres cotés.",
-        "aliases": [
-          "abattement pour durée de détention",
-          "abattement pour durée"
-        ]
+        "aliases": ["abattement pour durée de détention", "abattement pour durée"]
       },
       {
         "term": "Assurance-vie",
         "def": "Enveloppe souple mêlant fonds euro (garanti) et unités de compte (UC). Avantage fiscal après 8 ans.",
-        "aliases": [
-          "assurance vie",
-          "assurance-vie"
-        ]
+        "aliases": ["assurance vie", "assurance-vie"]
       },
       {
         "term": "Clause bénéficiaire",
         "def": "Désignation, inscrite dans un contrat d'assurance vie, des personnes qui recevront le capital au décès du souscripteur. Elle échappe aux règles de la succession et se modifie à tout moment.",
-        "aliases": [
-          "clause bénéficiaire"
-        ]
+        "aliases": ["clause bénéficiaire"]
       },
       {
         "term": "Courbe des taux",
         "def": "Représentation des taux obtenus selon la durée du placement ou de l'emprunt, du jour le jour aux échéances longues. Quand elle s'inverse, les échéances longues rapportent moins que les courtes.",
-        "aliases": [
-          "courbe des taux",
-          "pente de la courbe des taux"
-        ]
+        "aliases": ["courbe des taux", "pente de la courbe des taux"]
       },
       {
         "term": "CTO",
         "def": "Compte-titres ordinaire: aucun plafond, tout type d'actif, mais fiscalité pleine (flat tax).",
-        "aliases": [
-          "CTO",
-          "compte-titres ordinaire",
-          "compte-titres"
-        ]
+        "aliases": ["CTO", "compte-titres ordinaire", "compte-titres"]
       },
       {
         "term": "DCA (investissement régulier)",
@@ -123,450 +108,272 @@
       {
         "term": "Démembrement de propriété",
         "def": "Séparation entre l'usufruit, qui donne l'usage du bien et ses revenus, et la nue-propriété, qui donne le droit d'en disposer. Le nu-propriétaire achète avec une décote et retrouve la pleine propriété à l'extinction de l'usufruit.",
-        "aliases": [
-          "démembrement",
-          "nue-propriété",
-          "usufruit",
-          "nu-propriétaire"
-        ]
+        "aliases": ["démembrement", "nue-propriété", "usufruit", "nu-propriétaire"]
       },
       {
         "term": "Dividende",
         "def": "Part du bénéfice qu'une société verse à ses actionnaires. Le jour du détachement, le cours baisse du montant versé: le patrimoine du porteur ne bouge pas, seule la forme de la somme change.",
-        "aliases": [
-          "dividende",
-          "détachement du dividende",
-          "taux de distribution"
-        ]
+        "aliases": ["dividende", "détachement du dividende", "taux de distribution"]
       },
       {
         "term": "Dividendes réinvestis",
         "def": "Mode de calcul d'un indice ou d'une performance qui ajoute les dividendes versés au lieu de les ignorer. L'écart avec la version hors dividendes vaut chaque année le rendement distribué, soit environ 1,5 à 2 % sur un indice mondial.",
-        "aliases": [
-          "dividendes réinvestis",
-          "hors dividendes"
-        ]
+        "aliases": ["dividendes réinvestis", "hors dividendes"]
       },
       {
         "term": "Drawdown",
         "def": "Baisse depuis le dernier sommet. Mesure le pire creux traversé par un portefeuille.",
-        "aliases": [
-          "drawdown"
-        ]
+        "aliases": ["drawdown"]
       },
       {
         "term": "Droits d'entrée",
         "def": "Commission prélevée sur chaque versement avant investissement, de sorte qu'une part seulement du montant travaille. Selon les distributeurs, elle prend le nom de frais sur versement ou de commission de souscription.",
-        "aliases": [
-          "droits d'entrée",
-          "frais sur versement",
-          "commission de souscription"
-        ]
+        "aliases": ["droits d'entrée", "frais sur versement", "commission de souscription"]
       },
       {
         "term": "Droits de mutation",
         "def": "Taxes perçues par le département et la commune quand un bien immobilier change de mains, encaissées par le notaire en même temps que ses émoluments. Elles forment l'essentiel des frais d'acte, environ 7 à 8 % du prix dans l'ancien.",
-        "aliases": [
-          "droits de mutation",
-          "frais d'acte",
-          "frais de notaire"
-        ]
+        "aliases": ["droits de mutation", "frais d'acte", "frais de notaire"]
       },
       {
         "term": "Duration",
         "def": "Mesure en années de la sensibilité du prix d'une obligation à une variation des taux. Une duration de 7 signifie qu'une hausse des taux d'un point fait perdre environ 7 % au prix, et l'inverse en cas de baisse.",
-        "aliases": [
-          "duration"
-        ]
+        "aliases": ["duration"]
       },
       {
         "term": "Écart de suivi",
         "def": "Différence de performance entre un fonds indiciel et l'indice qu'il réplique, le plus souvent négative puisqu'elle absorbe les frais, les coûts de transaction et la fiscalité des revenus encaissés par le fonds.",
-        "aliases": [
-          "écart de suivi",
-          "écart à l'indice"
-        ]
+        "aliases": ["écart de suivi", "écart à l'indice"]
       },
       {
         "term": "Effet de levier",
         "def": "Usage de la dette pour investir plus que ses fonds propres. Il multiplie dans les deux sens le rendement de l'actif financé et n'ajoute de la valeur que si ce rendement dépasse le coût complet du crédit.",
-        "aliases": [
-          "effet de levier",
-          "levier"
-        ]
+        "aliases": ["effet de levier", "levier"]
       },
       {
         "term": "ETF",
         "def": "Fonds coté qui réplique un indice (ex. MSCI World). Très diversifié, peu coûteux, acheté comme une action.",
-        "aliases": [
-          "ETF",
-          "fonds indiciel coté",
-          "fonds cotés"
-        ]
+        "aliases": ["ETF", "fonds indiciel coté", "fonds cotés"]
       },
       {
         "term": "Fait générateur",
         "def": "Événement précis qui rend un gain imposable, par exemple une vente ou une conversion en euros. Tant qu'il ne survient pas, la hausse de valeur reste latente et n'a pas à être déclarée.",
-        "aliases": [
-          "fait générateur"
-        ]
+        "aliases": ["fait générateur"]
       },
       {
         "term": "FIRE",
         "def": "Financial Independence, Retire Early: viser l'indépendance financière et un arrêt anticipé du travail.",
-        "aliases": [
-          "FIRE"
-        ]
+        "aliases": ["FIRE"]
       },
       {
         "term": "Fonds euro / UC",
         "def": "Fonds euro: support garanti en capital, rendement modéré. UC: supports en actions/obligations, non garantis.",
-        "aliases": [
-          "fonds euro",
-          "fonds en euros",
-          "unité de compte",
-          "unités de compte"
-        ]
+        "aliases": ["fonds euro", "fonds en euros", "unité de compte", "unités de compte"]
       },
       {
         "term": "Garantie des dépôts",
         "def": "Dispositif qui indemnise les déposants jusqu'à 100 000 € par personne et par établissement si la banque fait défaut. Répartir ses avoirs sur deux établissements double donc le montant couvert.",
-        "aliases": [
-          "garantie des dépôts",
-          "fonds de garantie des dépôts"
-        ]
+        "aliases": ["garantie des dépôts", "fonds de garantie des dépôts"]
       },
       {
         "term": "Impôt sur la fortune immobilière (IFI)",
         "def": "Impôt annuel dû par les foyers dont le patrimoine immobilier, diminué des dettes qui s'y rattachent, dépasse 1,3 million d'euros au 1er janvier. Les placements financiers n'entrent pas dans son assiette.",
-        "aliases": [
-          "impôt sur la fortune immobilière",
-          "IFI"
-        ]
+        "aliases": ["impôt sur la fortune immobilière", "IFI"]
       },
       {
         "term": "Indice pondéré par les capitalisations",
         "def": "Indice où chaque société pèse à hauteur de sa valeur boursière. Les plus grandes entreprises et les pays les plus valorisés y dominent mécaniquement, sans décision du porteur.",
-        "aliases": [
-          "indice pondéré par les capitalisations",
-          "pondéré par les capitalisations"
-        ]
+        "aliases": ["indice pondéré par les capitalisations", "pondéré par les capitalisations"]
       },
       {
         "term": "Intérêts composés",
         "def": "Mécanisme par lequel les gains d'une période s'ajoutent au capital et produisent à leur tour des gains. La croissance devient exponentielle, si bien que la durée pèse autant que le taux.",
-        "aliases": [
-          "intérêts composés",
-          "capitalisation des intérêts",
-          "rendement composé"
-        ]
+        "aliases": ["intérêts composés", "capitalisation des intérêts", "rendement composé"]
       },
       {
         "term": "Jeton indexé sur une devise",
         "def": "Actif numérique censé valoir en permanence une unité de monnaie, euro ou dollar, grâce aux réserves détenues par son émetteur. Un décrochage survient dès que ces réserves sont mises en doute.",
-        "aliases": [
-          "jeton indexé sur une devise",
-          "jeton indexé",
-          "stablecoin"
-        ]
+        "aliases": ["jeton indexé sur une devise", "jeton indexé", "stablecoin"]
       },
       {
         "term": "Livret réglementé",
         "def": "Compte d'épargne dont l'État fixe le taux, le plafond et la fiscalité. Le Livret A (22 950 €) et le LDDS (12 000 €) restent disponibles à tout moment et leurs intérêts échappent à l'impôt comme aux prélèvements sociaux.",
-        "aliases": [
-          "livret réglementé",
-          "livrets réglementés",
-          "épargne réglementée",
-          "Livret A"
-        ]
+        "aliases": ["livret réglementé", "livrets réglementés", "épargne réglementée", "Livret A"]
       },
       {
         "term": "Lump sum",
         "def": "Tout investir en une seule fois. Statistiquement souvent gagnant sur le long terme, mais psychologiquement plus dur.",
-        "aliases": [
-          "lump sum"
-        ]
+        "aliases": ["lump sum"]
       },
       {
         "term": "Micro-BIC (location meublée)",
         "def": "Régime fiscal simplifié des loyers d'un logement meublé, imposés en bénéfices industriels et commerciaux. Il applique un abattement forfaitaire de 50 % jusqu'à 77 700 € de recettes, là où le régime réel déduit les charges et l'amortissement.",
-        "aliases": [
-          "micro-BIC",
-          "bénéfices industriels et commerciaux",
-          "régime réel"
-        ]
+        "aliases": ["micro-BIC", "bénéfices industriels et commerciaux", "régime réel"]
       },
       {
         "term": "Moins-value",
         "def": "Perte constatée lors d'une vente, égale au prix de cession diminué du prix d'achat. Déclarée l'année où elle naît, elle s'impute sur les plus-values de même nature et le solde reste utilisable dix ans.",
-        "aliases": [
-          "moins-value",
-          "moins-values",
-          "moins-values de cession"
-        ]
+        "aliases": ["moins-value", "moins-values", "moins-values de cession"]
       },
       {
         "term": "Obligation",
         "def": "Titre de dette: l'acheteur prête à un État ou à une entreprise contre des intérêts et le remboursement du capital à l'échéance. Le rendement est connu dès l'achat si le titre est conservé jusqu'au terme.",
-        "aliases": [
-          "obligataire",
-          "emprunt d'État",
-          "obligation d'État",
-          "titre de dette"
-        ]
+        "aliases": ["obligataire", "emprunt d'État", "obligation d'État", "titre de dette"]
       },
       {
         "term": "PEA",
         "def": "Plan d'épargne en actions: actions européennes, gains exonérés d'impôt sur le revenu après 5 ans.",
-        "aliases": [
-          "PEA",
-          "plan d'épargne en actions"
-        ]
+        "aliases": ["PEA", "plan d'épargne en actions"]
       },
       {
         "term": "PER",
         "def": "Plan d'épargne retraite: versements déductibles du revenu imposable, capital bloqué jusqu'à la retraite (sauf cas).",
-        "aliases": [
-          "PER",
-          "plan d'épargne retraite"
-        ]
+        "aliases": ["PER", "plan d'épargne retraite"]
       },
       {
         "term": "PFU / flat tax",
         "def": "Prélèvement forfaitaire unique de 31,4 % sur les gains: 12,8 % d'impôt + 18,6 % de prélèvements sociaux. Assurance-vie, foncier et plus-values immobilières: 17,2 %.",
-        "aliases": [
-          "PFU",
-          "prélèvement forfaitaire unique",
-          "flat tax"
-        ]
+        "aliases": ["PFU", "prélèvement forfaitaire unique", "flat tax"]
       },
       {
         "term": "Phrase de récupération",
         "def": "Suite de 12 ou 24 mots qui régénère une clé privée, donc l'accès aux fonds inscrits sur le registre. Quiconque la lit contrôle les avoirs, et la perdre rend le solde inaccessible définitivement.",
-        "aliases": [
-          "phrase de récupération"
-        ]
+        "aliases": ["phrase de récupération"]
       },
       {
         "term": "Plus-value latente / réalisée",
         "def": "Latente: gain non encore encaissé (position non vendue). Réalisée: gain encaissé après une vente.",
-        "aliases": [
-          "plus-value latente",
-          "plus-value réalisée"
-        ]
+        "aliases": ["plus-value latente", "plus-value réalisée"]
       },
       {
         "term": "Prélèvements sociaux",
         "def": "Contributions assises sur les revenus du capital (CSG, CRDS, prélèvement de solidarité), dues même en l'absence d'impôt sur le revenu. En 2026: 18,6 % sur les revenus mobiliers, le PEA et la location meublée, 17,2 % sur l'assurance vie et les revenus fonciers.",
-        "aliases": [
-          "prélèvements sociaux",
-          "CSG-CRDS",
-          "CRDS",
-          "prélèvement de solidarité"
-        ]
+        "aliases": ["prélèvements sociaux", "CSG-CRDS", "CRDS", "prélèvement de solidarité"]
       },
       {
         "term": "Prime de risque",
         "def": "Supplément de rendement attendu d'un actif par rapport au taux sans risque de même durée. Elle rémunère l'acceptation de pertes possibles et n'est jamais acquise d'avance.",
-        "aliases": [
-          "prime de risque"
-        ]
+        "aliases": ["prime de risque"]
       },
       {
         "term": "PRU",
         "def": "Prix de revient unitaire: votre coût d'achat moyen d'une ligne, base de calcul de la plus-value.",
-        "aliases": [
-          "PRU",
-          "prix de revient unitaire"
-        ]
+        "aliases": ["PRU", "prix de revient unitaire"]
       },
       {
         "term": "Quotient familial",
         "def": "Mécanisme qui divise le revenu imposable par un nombre de parts fixé selon la composition du foyer, applique le barème, puis multiplie l'impôt obtenu par ce même nombre. Il abaisse le taux marginal des familles.",
-        "aliases": [
-          "quotient familial",
-          "système du quotient"
-        ]
+        "aliases": ["quotient familial", "système du quotient"]
       },
       {
         "term": "Rachat (assurance vie)",
         "def": "Retrait de tout ou partie de l'épargne d'un contrat d'assurance vie. Il est réputé contenir du capital et du gain dans la proportion du contrat, si bien que seule la fraction de gain est imposable.",
-        "aliases": [
-          "rachat partiel",
-          "droit de rachat",
-          "rachat total"
-        ]
+        "aliases": ["rachat partiel", "droit de rachat", "rachat total"]
       },
       {
         "term": "Rééquilibrage",
         "def": "Retour périodique aux proportions cibles d'un portefeuille, en vendant ce qui a le plus monté et en renforçant ce qui a baissé, ou en orientant les versements suivants vers la poche sous-pondérée.",
-        "aliases": [
-          "rééquilibrage",
-          "rééquilibrer",
-          "seuil de dérive"
-        ]
+        "aliases": ["rééquilibrage", "rééquilibrer", "seuil de dérive"]
       },
       {
         "term": "Registre distribué",
         "def": "Base de données répliquée sur des milliers de machines, où chaque transaction est vérifiée collectivement puis inscrite sans possibilité d'annulation. C'est le support commun des actifs numériques.",
-        "aliases": [
-          "registre distribué",
-          "chaîne de blocs",
-          "blockchain"
-        ]
+        "aliases": ["registre distribué", "chaîne de blocs", "blockchain"]
       },
       {
         "term": "Rendement réel",
         "def": "Rendement d'un placement une fois l'inflation retirée, obtenu en divisant (1 + rendement) par (1 + inflation). Il mesure le gain de pouvoir d'achat, là où le rendement nominal ne compte que des euros.",
-        "aliases": [
-          "rendement réel",
-          "termes réels",
-          "rendement nominal"
-        ]
+        "aliases": ["rendement réel", "termes réels", "rendement nominal"]
       },
       {
         "term": "Réserve de précaution",
         "def": "Somme disponible sous quelques jours, placée sans risque de perte en capital, destinée aux imprévus. Elle se dimensionne en mois de dépenses courantes et se reconstitue en priorité après chaque usage.",
-        "aliases": [
-          "réserve de précaution",
-          "épargne de précaution"
-        ]
+        "aliases": ["réserve de précaution", "épargne de précaution"]
       },
       {
         "term": "Réserve héréditaire",
         "def": "Part minimale du patrimoine que la loi attribue aux enfants et dont un testament ne peut pas les priver. Le solde, appelé quotité disponible, se transmet librement à la personne de son choix.",
-        "aliases": [
-          "réserve héréditaire",
-          "quotité disponible"
-        ]
+        "aliases": ["réserve héréditaire", "quotité disponible"]
       },
       {
         "term": "Revenu fiscal de référence (RFR)",
         "def": "Agrégat calculé par l'administration, plus large que le revenu imposable car il réintègre les revenus du capital taxés au forfait et les plus-values. Il sert de critère d'accès à de nombreuses aides et exonérations.",
-        "aliases": [
-          "revenu fiscal de référence"
-        ]
+        "aliases": ["revenu fiscal de référence"]
       },
       {
         "term": "Revenus fonciers (micro-foncier)",
         "def": "Catégorie fiscale des loyers d'un logement loué vide, imposés au barème de l'impôt sur le revenu. Le micro-foncier applique un abattement forfaitaire de 30 % sous 15 000 € de recettes annuelles.",
-        "aliases": [
-          "revenus fonciers",
-          "micro-foncier"
-        ]
+        "aliases": ["revenus fonciers", "micro-foncier"]
       },
       {
         "term": "Risque de contrepartie",
         "def": "Risque que l'établissement qui détient vos avoirs, ou qui s'est engagé par contrat envers votre fonds, fasse défaut. Il s'ajoute au risque de marché et ne se réduit pas en diversifiant les actifs détenus.",
-        "aliases": [
-          "risque de contrepartie",
-          "contrepartie bancaire"
-        ]
+        "aliases": ["risque de contrepartie", "contrepartie bancaire"]
       },
       {
         "term": "Risque de séquence",
         "def": "Effet de l'ordre dans lequel arrivent les rendements sur un capital soumis à des retraits. De mauvaises années au début de la phase de consommation peuvent faire échouer un plan dont le rendement moyen est pourtant correct.",
-        "aliases": [
-          "risque de séquence",
-          "ordre des rendements"
-        ]
+        "aliases": ["risque de séquence", "ordre des rendements"]
       },
       {
         "term": "SCPI",
         "def": "Pierre-papier: part d'un parc immobilier géré par une société, qui verse des loyers réguliers.",
-        "aliases": [
-          "SCPI",
-          "société civile de placement immobilier",
-          "pierre-papier"
-        ]
+        "aliases": ["SCPI", "société civile de placement immobilier", "pierre-papier"]
       },
       {
         "term": "Taux annuel effectif global (TAEG)",
         "def": "Coût complet d'un crédit exprimé en pourcentage annuel: taux d'intérêt, assurance emprunteur, garantie et frais de dossier réunis. C'est le chiffre qui rend deux offres de prêt comparables.",
-        "aliases": [
-          "taux annuel effectif global",
-          "TAEG"
-        ]
+        "aliases": ["taux annuel effectif global", "TAEG"]
       },
       {
         "term": "Taux d'effort",
         "def": "Part des revenus absorbée par les remboursements de crédit, assurance comprise. La norme française le plafonne à 35 % pour un emprunteur, et le même calcul sert à juger la solvabilité d'un locataire.",
-        "aliases": [
-          "taux d'effort"
-        ]
+        "aliases": ["taux d'effort"]
       },
       {
         "term": "Taux de retrait",
         "def": "Pourcentage du capital consommé chaque année une fois la phase de retraits commencée, réindexé sur l'inflation. Un taux de 4 % suppose 25 fois les dépenses annuelles, un taux de 3 % environ 33 fois.",
-        "aliases": [
-          "taux de retrait",
-          "taux de retrait sûr"
-        ]
+        "aliases": ["taux de retrait", "taux de retrait sûr"]
       },
       {
         "term": "Taux directeur",
         "def": "Taux auquel une banque centrale rémunère ou prête les liquidités des banques, par exemple la facilité de dépôt en zone euro. Il fixe le prix de l'argent court et se répercute sur le crédit, l'épargne garantie et les obligations.",
-        "aliases": [
-          "taux directeur",
-          "taux directeurs",
-          "facilité de dépôt"
-        ]
+        "aliases": ["taux directeur", "taux directeurs", "facilité de dépôt"]
       },
       {
         "term": "Taux marginal d'imposition",
         "def": "Taux de la tranche la plus élevée atteinte par le revenu d'un foyer. Il indique ce que coûte en impôt l'euro suivant gagné, ou ce que rapporte un euro déduit, et reste supérieur au taux moyen d'imposition.",
-        "aliases": [
-          "taux marginal d'imposition",
-          "taux marginal"
-        ]
+        "aliases": ["taux marginal d'imposition", "taux marginal"]
       },
       {
         "term": "Taux sans risque",
         "def": "Rémunération d'un placement dont le remboursement est tenu pour certain, en pratique un emprunt d'État de la durée considérée porté jusqu'à son terme. Il sert de point de comparaison à tout autre placement.",
-        "aliases": [
-          "taux sans risque",
-          "actif sans risque"
-        ]
+        "aliases": ["taux sans risque", "actif sans risque"]
       },
       {
         "term": "TER / frais courants",
         "def": "Pourcentage annuel prélevé par un fonds directement dans sa valeur liquidative, pas sur votre compte espèces.",
-        "aliases": [
-          "TER",
-          "frais courants"
-        ]
+        "aliases": ["TER", "frais courants"]
       },
       {
         "term": "TRI (taux de rendement interne)",
         "def": "Rendement qui tient compte de la date et du montant de chaque versement. Reflète votre gain réel dans le temps.",
-        "aliases": [
-          "TRI",
-          "taux de rentabilité interne",
-          "taux de rendement interne"
-        ]
+        "aliases": ["TRI", "taux de rentabilité interne", "taux de rendement interne"]
       },
       {
         "term": "TTWR (rendement pondéré par le temps)",
         "def": "Performance des supports eux-mêmes, indépendamment de vos versements. Sert à comparer à un indice.",
-        "aliases": [
-          "TTWR",
-          "performance pondérée par le temps",
-          "rendement pondéré par le temps"
-        ]
+        "aliases": ["TTWR", "performance pondérée par le temps", "rendement pondéré par le temps"]
       },
       {
         "term": "Valeur liquidative",
         "def": "Prix d'une part de fonds, égal à l'actif net divisé par le nombre de parts et arrêté une fois par jour de bourse. Les frais du fonds y sont déjà déduits, ce qui les rend invisibles sur un relevé.",
-        "aliases": [
-          "valeur liquidative"
-        ]
+        "aliases": ["valeur liquidative"]
       },
       {
         "term": "Volatilité",
         "def": "Ampleur des variations d'un actif. Plus elle est élevée, plus ça monte et descend fort.",
-        "aliases": [
-          "volatilité"
-        ]
+        "aliases": ["volatilité"]
       }
     ]
   },
