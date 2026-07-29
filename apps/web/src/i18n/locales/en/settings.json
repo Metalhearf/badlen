@@ -46,16 +46,14 @@
   "preferences.language.label": "Language",
   "preferences.language.help": "French or English.",
   "preferences.dateFormat.label": "Date format",
-  "preferences.dateFormat.help": "How dates appear across the app.",
+  "preferences.dateFormat.help": "How dates appear across Badlen.",
   "preferences.dateFormat.locale": "Locale (fr-FR)",
   "preferences.dateFormat.dmy": "DD/MM/YYYY",
   "preferences.dateFormat.iso": "YYYY-MM-DD",
   "preferences.defaultPeriod.label": "Default period",
   "preferences.defaultPeriod.help": "Window shown when opening the dashboard and wealth pages.",
-  "preferences.currency.label": "Currency",
-  "preferences.currency.help": "Valuation base (multi-currency coming soon).",
   "providers.claude.name": "Claude API key",
-  "providers.claude.help": "For AI import of statements (coming soon).",
+  "providers.claude.help": "Used to extract transactions from a statement. Your key, your quota.",
   "providers.moralis.name": "Moralis API key",
   "providers.moralis.help": "Enables detection of ERC-20 tokens on your Ethereum addresses.",
   "providers.coingecko.name": "CoinGecko key (optional)",
@@ -72,7 +70,7 @@
   "apiKeys.title": "API access keys",
   "apiKeys.description": "Personal read-only tokens to query your data from a script, a notebook or an assistant. Each key carries precise permissions and can be revoked at any time.",
   "apiKeys.new": "New key",
-  "apiKeys.warning": "A key is a static secret equivalent to a password. In production, serve the API over HTTPS: the app listens in plain text on localhost by default.",
+  "apiKeys.warning": "A key is a static secret equivalent to a password. In production, serve the API over HTTPS: Badlen listens in plain text on localhost by default.",
   "apiKeys.copyNow": "Copy this key now. It will never be shown again.",
   "apiKeys.copied": "Copied",
   "apiKeys.copy": "Copy",
@@ -196,5 +194,16 @@
     "theme": {
       "system": "System"
     }
+  },
+  "progressReset": {
+    "title": "Start over",
+    "description": "Restart the achievement path, or clear your place in the course. Your accounts, transactions and settings are untouched.",
+    "achievements": "Reset achievements",
+    "course": "Reset the course",
+    "confirmAchievements": "Reset the achievements? What you did in Badlen (theme picked, pages visited, course, export) goes back to undone. Achievements computed from your own data tick again straight away.",
+    "confirmCourse": "Reset your course progress? Ticked sections and quiz answers will be erased.",
+    "doneAchievements": "Achievements reset.",
+    "doneCourse": "Course progress reset.",
+    "failed": "The reset failed."
   }
 }

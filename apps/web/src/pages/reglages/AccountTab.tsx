@@ -5,6 +5,8 @@ import { useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../../lib/api';
 import { useAuth } from '../../auth/AuthProvider';
 import { downloadBlob } from '../../lib/download';
+import { resetAchievements } from '../../lib/achievements';
+import { resetCourseProgress } from '../../lib/courseProgress';
 import { Button, Card, TextField } from '../../components/ui';
 
 export function ProfileCard() {
@@ -191,6 +193,67 @@ export function DataCard() {
         </label>
       </div>
       {result && <p className="mt-3 text-sm text-positive">{result}</p>}
+      {error && <p className="mt-3 text-sm text-negative">{error}</p>}
+    </Card>
+  );
+}
+
+/**
+ * Starting the guided path over. Two separate things, because they are separate
+ * losses: the achievements (only the reported facts are really forgotten, the rest
+ * is recomputed from the data, so no step becomes impossible) and the place in the
+ * course, which is genuinely erased.
+ */
+export function ProgressResetCard() {
+  const { t } = useTranslation('settings');
+  const { user } = useAuth();
+  const isDemo = user?.isDemo ?? false;
+  const [done, setDone] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const achievements = useMutation({
+    mutationFn: resetAchievements,
+    onSuccess: () => setDone(t('progressReset.doneAchievements')),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('progressReset.failed')),
+  });
+  const course = useMutation({
+    mutationFn: resetCourseProgress,
+    onSuccess: () => setDone(t('progressReset.doneCourse')),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('progressReset.failed')),
+  });
+
+  function run(mut: { mutate: () => void }, confirmKey: string) {
+    setDone(null);
+    setError(null);
+    if (!window.confirm(t(confirmKey))) return;
+    mut.mutate();
+  }
+
+  return (
+    <Card className="animate-rise">
+      <h3 className="font-display text-lg tracking-tight">{t('progressReset.title')}</h3>
+      <p className="mt-1 text-sm text-ink-soft">{t('progressReset.description')}</p>
+      {isDemo ? (
+        <p className="mt-4 text-sm text-ink-faint">{t('danger.demoBlocked')}</p>
+      ) : (
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Button
+            variant="outline"
+            onClick={() => run(achievements, 'progressReset.confirmAchievements')}
+            disabled={achievements.isPending}
+          >
+            {t('progressReset.achievements')}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => run(course, 'progressReset.confirmCourse')}
+            disabled={course.isPending}
+          >
+            {t('progressReset.course')}
+          </Button>
+        </div>
+      )}
+      {done && <p className="mt-3 text-sm text-positive">{done}</p>}
       {error && <p className="mt-3 text-sm text-negative">{error}</p>}
     </Card>
   );

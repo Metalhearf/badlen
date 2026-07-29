@@ -12,6 +12,7 @@ test.beforeEach(async ({ page }) => {
 // these words (e.g. "Simulateur de patrimoine", "Budget mensuel"). Comptes and
 // Positions are tabs of the merged Patrimoine page, not sidebar entries.
 const NAV: { label: string; path: RegExp }[] = [
+  { label: 'Progression', path: /\/progression$/ },
   { label: 'Patrimoine', path: /\/patrimoine$/ },
   { label: 'Immobilier', path: /\/immobilier$/ },
   { label: 'Frais', path: /\/frais$/ },
@@ -128,4 +129,47 @@ test('answering a section quiz correctly ticks it off', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Lu', exact: true }).first()).toBeVisible();
   const [done] = await counter(page);
   expect(done).toBe('1');
+});
+
+// The add hub separates what you create: a container (an account) in section 1,
+// a line inside an existing one in section 2. A line form always starts by
+// asking which account it lands in.
+test('the add hub separates accounts from lines', async ({ page }) => {
+  await page.goto('/ajouter');
+  await expect(page.getByRole('heading', { name: '1. Ouvrir un compte' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '2. Garnir un compte' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Biens détenus en direct' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Actions & fonds' }).click();
+  await expect(page).toHaveURL(/\/ajouter\/titres$/);
+  await expect(page.getByText('Compte de destination')).toBeVisible();
+});
+
+// Achievements: the four tiers are listed, and the sidebar block shows where the
+// reader stands. The demo account is read-only, so the API reports it complete.
+test('the progression page lists the four tiers', async ({ page }) => {
+  await page.goto('/progression');
+  for (const n of [1, 2, 3, 4]) {
+    await expect(page.getByRole('heading', { name: new RegExp(`^Palier ${n} ·`) })).toBeVisible();
+  }
+  await expect(page.getByText('Créer ton compte')).toBeVisible();
+  await expect(page.getByText('Récompense').first()).toBeVisible();
+});
+
+test('the sidebar shows the tier being worked on', async ({ page }) => {
+  // The block sits under the brand and links to the page.
+  const block = page.getByRole('link', { name: /du palier \d/ });
+  await expect(block).toBeVisible();
+  await block.click();
+  await expect(page).toHaveURL(/\/progression$/);
+});
+
+// Each container in the accounts table links straight to its own line form,
+// with the account preselected.
+test('an account row links to its add-a-line form', async ({ page }) => {
+  await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
+  const row = page.getByRole('row').filter({ hasText: 'Portefeuille crypto' });
+  await row.getByRole('link', { name: 'Ajouter une ligne' }).click();
+  await expect(page).toHaveURL(/\/ajouter\/crypto\?account=/);
+  await expect(page.getByText('Compte de destination')).toBeVisible();
 });

@@ -13,6 +13,7 @@ import {
   type DateFormat,
 } from '../../lib/prefs';
 import { Card, Chip, Select } from '../../components/ui';
+import { signalAchievement } from '../../lib/achievements';
 import i18n from '../../i18n';
 
 // A day past the 12th so the day/month order is unambiguous in the option previews.
@@ -44,7 +45,12 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
                 <button
                   key={s.id}
                   type="button"
-                  onClick={() => setSkin(s.id)}
+                  onClick={() => {
+                    // Picking a palette is a tier-1 achievement: a feature many
+                    // users never find, and one click to try.
+                    signalAchievement('theme_picked');
+                    setSkin(s.id);
+                  }}
                   aria-pressed={skin === s.id}
                   className={clsx(
                     'flex flex-col gap-2 rounded-[var(--radius-sm)] border p-2.5 text-left transition-colors',

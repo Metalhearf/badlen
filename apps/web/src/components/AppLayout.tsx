@@ -32,7 +32,12 @@ import {
   IconMoon,
   IconMenu,
   IconClose,
+  IconTrophy,
 } from './icons';
+import { signalAchievement, useAchievements } from '../lib/achievements';
+import { TierRing, tierMedal } from './progress/TierRing';
+import { AchievementToasts } from './progress/AchievementToasts';
+import { HoverCard } from './HoverCard';
 
 interface NavEntry {
   to: string;
@@ -91,6 +96,7 @@ const SECTIONS: NavSection[] = [
     items: [
       { to: '/apprendre', labelKey: 'nav.apprendre', icon: IconBook },
       { to: '/outils', labelKey: 'nav.simulateurs', icon: IconCalculator },
+      { to: '/progression', labelKey: 'nav.progression', icon: IconTrophy },
     ],
   },
 ];
@@ -100,21 +106,33 @@ const SECTIONS: NavSection[] = [
  * `collapsed` is only ever true on desktop; the drawer always renders expanded.
  * `onNavigate` lets the drawer close itself when a link is tapped.
  */
-/** "Demonstration version" card shown under the brand in the sidebar/drawer. */
+/** Demo marker, as a chip beside the app name: one word is enough, and the room
+ * under the brand goes to the progress block. What it means is carried by the
+ * app's own explanation bubble rather than a native browser tooltip. */
 function DemoBadge({ className }: { className?: string }) {
   const { t } = useTranslation();
   return (
-    <div
-      className={clsx('flex items-start gap-2 rounded-[var(--radius-sm)] px-2.5 py-2', className)}
-      style={{ background: 'color-mix(in srgb, var(--c-cash) 15%, transparent)' }}
+    <HoverCard
+      title={t('demo.badgeTitle')}
+      body={t('demo.badgeSub')}
+      // Opens down and to the right: the chip sits at the top of a narrow sidebar,
+      // where an upward or left-aligned card would fall off the screen.
+      align="left"
+      placement="below"
+      className={className}
     >
-      <IconInfo width={15} height={15} style={{ color: 'var(--c-cash)', marginTop: 1, flexShrink: 0 }} />
-      <div className="leading-tight">
-        <div className="text-xs font-semibold" style={{ color: 'var(--c-cash)' }}>
-          {t('demo.badgeTitle')}
-        </div>
-      </div>
-    </div>
+      <span
+        tabIndex={0}
+        className="inline-flex shrink-0 cursor-help items-center gap-1 rounded-full px-2 py-0.5 text-[0.65rem] font-semibold tracking-wide uppercase outline-none"
+        style={{
+          background: 'color-mix(in srgb, var(--c-cash) 15%, transparent)',
+          color: 'var(--c-cash)',
+        }}
+      >
+        <IconInfo width={11} height={11} style={{ flexShrink: 0 }} />
+        {t('demo.chip')}
+      </span>
+    </HoverCard>
   );
 }
 
@@ -129,12 +147,25 @@ function NavList({
   const { pathname } = useLocation();
   // Per-section open/closed state, persisted. Only affects the expanded sidebar.
   const [open, setOpen] = usePersistentState<Record<string, boolean>>('badlen:nav:sections', {});
+  // Every page is in the menu from the first login: achievements nudge, they never
+  // hide a feature. The tier only decorates its own entry with a medal.
+  const { data: achievements } = useAchievements();
+  const reachedTier = achievements?.reachedTier ?? 0;
 
   const itemActive = (to: string, end?: boolean) =>
-    to === '/' ? pathname === '/' : end ? pathname === to : pathname === to || pathname.startsWith(`${to}/`);
+    to === '/'
+      ? pathname === '/'
+      : end
+        ? pathname === to
+        : pathname === to || pathname.startsWith(`${to}/`);
 
   return (
-    <nav className={clsx('scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto', collapsed ? 'mt-6 gap-2' : 'gap-4')}>
+    <nav
+      className={clsx(
+        'scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto',
+        collapsed ? 'mt-6 gap-2' : 'gap-4',
+      )}
+    >
       {SECTIONS.map((section) => {
         const hasActive = section.items.some((it) => itemActive(it.to, it.end));
         // Collapsible only when the sidebar is expanded. A section holding the
@@ -142,7 +173,9 @@ function NavList({
         const foldable = Boolean(section.collapsible) && !collapsed && Boolean(section.titleKey);
         const key = section.titleKey ?? section.items[0]!.to;
         const isOpen =
-          !foldable || hasActive || (section.titleKey ? (open[section.titleKey] ?? !section.defaultCollapsed) : true);
+          !foldable ||
+          hasActive ||
+          (section.titleKey ? (open[section.titleKey] ?? !section.defaultCollapsed) : true);
         return (
           <div key={key} className="flex flex-col gap-0.5">
             {section.separator && !collapsed && <div className="mx-3 mb-3 h-px bg-line" />}
@@ -188,6 +221,12 @@ function NavList({
                   >
                     <Icon />
                     {!collapsed && <span className="flex-1">{text}</span>}
+                    {/* Tier reached, as a medal on the progression entry. */}
+                    {!collapsed && to === '/progression' && reachedTier > 0 && (
+                      <span className="text-sm leading-none" aria-hidden>
+                        {tierMedal(reachedTier)}
+                      </span>
+                    )}
                   </NavLink>
                 );
               })}
@@ -195,6 +234,63 @@ function NavList({
         );
       })}
     </nav>
+  );
+}
+
+/**
+ * Progress block, right under the brand so it is the first thing seen: the tier
+ * currently being worked on, its name, and how far along it is. Collapses to the
+ * ring alone in the narrow sidebar.
+ */
+function ProgressBlock({
+  collapsed = false,
+  onNavigate,
+  className,
+}: {
+  collapsed?: boolean;
+  onNavigate?: () => void;
+  className?: string;
+}) {
+  const { t } = useTranslation('progress');
+  const { data } = useAchievements();
+  if (!data) return null;
+
+  // The tier in progress, or the last one once everything is earned.
+  const pending = data.tiers.find((x) => !x.complete);
+  const tier = pending ?? data.tiers[data.tiers.length - 1];
+  if (!tier) return null;
+  const pct = tier.total ? (tier.done / tier.total) * 100 : 0;
+
+  return (
+    <Link
+      to="/progression"
+      onClick={onNavigate}
+      title={collapsed ? t('title') : undefined}
+      className={clsx(
+        'flex items-center gap-2.5 rounded-[var(--radius-sm)] border border-line transition-colors hover:border-line-strong hover:bg-surface-2',
+        collapsed ? 'justify-center p-1.5' : 'px-2.5 py-2',
+        className,
+      )}
+    >
+      <TierRing pct={pct} size={collapsed ? 30 : 34} stroke={3}>
+        <span className="text-[0.7rem] leading-none" aria-hidden>
+          {tierMedal(tier.tier)}
+        </span>
+      </TierRing>
+      {!collapsed && (
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="block truncate text-xs font-medium text-ink">
+            {t(`tiers.${tier.tier}.name`)}
+          </span>
+          <span className="block font-mono text-[0.7rem] text-ink-faint">
+            {/* Nothing left to do: say so, rather than a redundant "4/4 of tier 4". */}
+            {pending
+              ? t('tierFraction', { done: tier.done, total: tier.total, n: tier.tier })
+              : t('allEarned')}
+          </span>
+        </span>
+      )}
+    </Link>
   );
 }
 
@@ -254,16 +350,6 @@ function UserMenu({
               <p className="truncate px-3 py-1.5 text-xs text-ink-faint">{user.email}</p>
             )}
             <NavLink
-              to="/reglages"
-              onClick={() => {
-                setMenuOpen(false);
-                onNavigate?.();
-              }}
-              className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"
-            >
-              <IconSettings width={16} height={16} /> {t('menu.settings')}
-            </NavLink>
-            <NavLink
               to="/ajouter"
               onClick={() => {
                 setMenuOpen(false);
@@ -312,10 +398,25 @@ function UserMenu({
               {theme === 'dark' ? t('menu.themeLight') : t('menu.themeDark')}
             </button>
             <button
-              onClick={() => togglePrivacy()}
+              onClick={() => {
+                // Trying privacy mode is one of the tier-2 achievements: only the
+                // browser knows it happened.
+                if (!amountsHidden) signalAchievement('privacy_tried');
+                togglePrivacy();
+              }}
               className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"
             >
-              <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <svg
+                width={16}
+                height={16}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
                 {amountsHidden ? (
                   <>
                     <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
@@ -331,6 +432,16 @@ function UserMenu({
               {amountsHidden ? t('menu.showAmounts') : t('menu.hideAmounts')}
             </button>
             <div className="my-1 border-t border-line" />
+            <NavLink
+              to="/reglages"
+              onClick={() => {
+                setMenuOpen(false);
+                onNavigate?.();
+              }}
+              className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"
+            >
+              <IconSettings width={16} height={16} /> {t('menu.settings')}
+            </NavLink>
             <button
               onClick={() => {
                 setMenuOpen(false);
@@ -396,7 +507,7 @@ export function AppLayout() {
           />
         </button>
 
-        <div className={clsx('flex items-baseline gap-2 px-2', collapsed && 'justify-center px-0')}>
+        <div className={clsx('flex items-center gap-2 px-2', collapsed && 'justify-center px-0')}>
           <Link to="/" aria-label="Badlen" className="inline-block">
             {collapsed ? (
               <span className="font-display text-2xl font-semibold text-brand">B</span>
@@ -404,10 +515,11 @@ export function AppLayout() {
               <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
             )}
           </Link>
+          {user?.isDemo && !collapsed && <DemoBadge className="ml-auto" />}
         </div>
         {!collapsed && <p className="px-2 text-xs text-ink-faint">{t('app.tagline')}</p>}
-        {user?.isDemo && !collapsed && <DemoBadge className="mx-2 mt-3" />}
-        {!collapsed && <div className="mb-8" />}
+        <ProgressBlock collapsed={collapsed} className={collapsed ? 'mt-4' : 'mx-2 mt-4'} />
+        {!collapsed && <div className="mb-6" />}
 
         <NavList collapsed={collapsed} />
         <UserMenu collapsed={collapsed} />
@@ -433,7 +545,7 @@ export function AppLayout() {
             drawerOpen ? 'translate-x-0' : '-translate-x-full',
           )}
         >
-          <div className="mb-8 flex items-center justify-between">
+          <div className="mb-4 flex items-center justify-between gap-2">
             <Link
               to="/"
               aria-label="Badlen"
@@ -443,6 +555,7 @@ export function AppLayout() {
               <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
               <span className="h-1.5 w-1.5 rounded-full bg-brand" />
             </Link>
+            {user?.isDemo && <DemoBadge className="ml-auto" />}
             <button
               onClick={() => setDrawerOpen(false)}
               aria-label={t('menu.closeMenu')}
@@ -451,7 +564,7 @@ export function AppLayout() {
               <IconClose width={20} height={20} />
             </button>
           </div>
-          {user?.isDemo && <DemoBadge className="mb-6" />}
+          <ProgressBlock onNavigate={() => setDrawerOpen(false)} className="mb-6" />
           <NavList onNavigate={() => setDrawerOpen(false)} />
           <UserMenu onNavigate={() => setDrawerOpen(false)} />
         </aside>
@@ -468,34 +581,41 @@ export function AppLayout() {
           >
             <IconMenu width={22} height={22} />
           </button>
-          <Link to="/" aria-label="Badlen" className="font-display text-xl font-semibold tracking-tight">
+          <Link
+            to="/"
+            aria-label="Badlen"
+            className="font-display text-xl font-semibold tracking-tight"
+          >
             Badlen
           </Link>
         </header>
 
         <div className="px-6 py-8 max-md:px-4">
           <RouteErrorBoundary>
-          <Suspense
-            fallback={
-              <div className="mx-auto flex max-w-5xl flex-col gap-6">
-                <div>
-                  <Skeleton className="h-7 w-48" />
-                  <Skeleton className="mt-2 h-3 w-72" />
+            <Suspense
+              fallback={
+                <div className="mx-auto flex max-w-5xl flex-col gap-6">
+                  <div>
+                    <Skeleton className="h-7 w-48" />
+                    <Skeleton className="mt-2 h-3 w-72" />
+                  </div>
+                  <div className="grid grid-cols-3 gap-4 max-md:grid-cols-1">
+                    <CardSkeleton />
+                    <CardSkeleton />
+                    <CardSkeleton />
+                  </div>
+                  <CardSkeleton lines={6} />
                 </div>
-                <div className="grid grid-cols-3 gap-4 max-md:grid-cols-1">
-                  <CardSkeleton />
-                  <CardSkeleton />
-                  <CardSkeleton />
-                </div>
-                <CardSkeleton lines={6} />
-              </div>
-            }
-          >
-            <Outlet />
-          </Suspense>
+              }
+            >
+              <Outlet />
+            </Suspense>
           </RouteErrorBoundary>
         </div>
       </main>
+
+      {/* Unlock announcements, above everything and out of the layout flow. */}
+      <AchievementToasts />
     </div>
   );
 }

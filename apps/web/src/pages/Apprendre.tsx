@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { signalAchievement } from '../lib/achievements';
 import { Card, TabsBar } from '../components/ui';
 import { InvestmentPyramid } from '../components/advice/InvestmentPyramid';
 import { CourseIndex, CourseChapterView } from '../components/learn/CourseView';
@@ -25,7 +27,6 @@ export function Apprendre() {
   const { t } = useTranslation('learn');
   const { pathname } = useLocation();
   const { slug } = useParams();
-  if (slug) return <CourseChapterView />;
 
   const view = pathname.endsWith('/concepts')
     ? 'concepts'
@@ -34,6 +35,16 @@ export function Apprendre() {
       : pathname.endsWith('/pyramide')
         ? 'pyramide'
         : 'cours';
+
+  // Two of the discovery achievements: the pyramid and the concept cards are only
+  // ever seen from here, and the API cannot know a tab was opened.
+  useEffect(() => {
+    if (slug) return;
+    if (view === 'pyramide') signalAchievement('pyramid_visited');
+    if (view === 'concepts') signalAchievement('concept_read');
+  }, [view, slug]);
+
+  if (slug) return <CourseChapterView />;
 
   return (
     <div className="flex flex-col gap-6">

@@ -1,0 +1,147 @@
+{
+  "title": "Progress",
+  "subtitle": "Four tiers to get the hang of Badlen. None of them depends on what you own, and nothing is ever hidden in the meantime.",
+  "loading": "Loading your progress...",
+  "tierLabel": "Tier {{n}}",
+  "percent": "{{pct}}%",
+  "currentTier": "{{medal}} tier {{n}} · {{name}}",
+  "noTierYet": "No tier completed yet",
+  "overall": "{{done}} of {{total}} achievements",
+  "nextUp": "Next up: {{label}}",
+  "allDone": "Everything is unlocked. All that is left is using it.",
+  "unlockedOn": "Earned on {{date}}",
+  "onboarding": {
+    "title": "Discover Badlen",
+    "body": "Seven small steps to give Badlen something to work with.",
+    "cta": "See my progress",
+    "dismiss": "Hide this card"
+  },
+  "toast": {
+    "title": "Achievement unlocked",
+    "cta": "See my progress",
+    "close": "Close"
+  },
+  "tiers": {
+    "1": {
+      "name": "Discovery",
+      "blurb": "The bare minimum for Badlen to have something to show you."
+    },
+    "2": {
+      "name": "Getting started",
+      "blurb": "You run the day to day: accounts filled in, spending sorted, tools at hand."
+    },
+    "3": {
+      "name": "Command",
+      "blurb": "You tidy up, you lock down, and the history starts to talk."
+    },
+    "4": {
+      "name": "Expert",
+      "blurb": "The course behind you, clean data, six months of hindsight."
+    }
+  },
+  "items": {
+    "account_created": {
+      "label": "Create your account",
+      "help": "Already done: you are here."
+    },
+    "theme_picked": {
+      "label": "Pick a theme",
+      "help": "Twelve palettes in Settings, each in light and dark."
+    },
+    "profile_filled": {
+      "label": "Fill in your investor profile",
+      "help": "Age, situation, income: this is what tailors the advice."
+    },
+    "first_account": {
+      "label": "Add a first account",
+      "help": "A current account, a savings account, a brokerage account, whatever you have."
+    },
+    "account_valued": {
+      "label": "Give that account a value",
+      "help": "A balance or a position in it, otherwise there is nothing to value."
+    },
+    "course_first_section": {
+      "label": "Read one section of the course",
+      "help": "Just one, to see what it covers."
+    },
+    "pyramid_visited": {
+      "label": "Visit the savings pyramid",
+      "help": "The order in which wealth gets built, floor by floor."
+    },
+    "three_accounts": {
+      "label": "Track three accounts",
+      "help": "Net worth only reads properly once it is roughly complete."
+    },
+    "categorized_10": {
+      "label": "Categorize ten transactions",
+      "help": "By hand, or in one go with automatic categorization."
+    },
+    "privacy_tried": {
+      "label": "Try privacy mode",
+      "help": "It masks every amount. In the menu under your name, at the foot of the sidebar."
+    },
+    "concept_read": {
+      "label": "Read a Concept card",
+      "help": "The basics, one card per idea."
+    },
+    "tool_used": {
+      "label": "Use a simulator",
+      "help": "Compound interest, borrowing capacity, savings goal."
+    },
+    "tracked_3m": {
+      "label": "Three months of history",
+      "help": "Nothing to click: counted from sign-up, or from the oldest point you imported."
+    },
+    "course_chapter_1": {
+      "label": "Finish one chapter of the course",
+      "help": "Eight chapters in all, start with whichever you like."
+    },
+    "totp_enabled": {
+      "label": "Turn on two-factor authentication",
+      "help": "A six-digit code on top of the password."
+    },
+    "category_rule": {
+      "label": "Create a categorization rule",
+      "help": "One word in a label, one category, settled for good."
+    },
+    "sub_category": {
+      "label": "Create a sub-category",
+      "help": "To tell apart two expenses from the same family."
+    },
+    "categorized_80": {
+      "label": "Categorize 80% of your transactions",
+      "help": "Below that, the budget stays an approximation."
+    },
+    "accounts_opened_at": {
+      "label": "Date the opening of your open accounts",
+      "help": "That date drives the tax maturity of a brokerage plan or a life-insurance policy. Closed accounts are left out."
+    },
+    "tracked_6m": {
+      "label": "Six months of history",
+      "help": "Nothing to click either. Enough to compare one month against another."
+    },
+    "course_chapters_4": {
+      "label": "Finish four chapters of the course",
+      "help": "Halfway there."
+    },
+    "course_done": {
+      "label": "Finish the course",
+      "help": "All eight chapters, every section ticked."
+    },
+    "categorized_95": {
+      "label": "Categorize 95% of your transactions",
+      "help": "The budget becomes reliable down to the line."
+    },
+    "data_exported": {
+      "label": "Export your data",
+      "help": "A backup of your own, outside Badlen, from Settings > Account."
+    }
+  },
+  "reward": "Reward",
+  "rewardBadge": "{{name}} badge",
+  "tierDone": "Tier complete",
+  "goThere": "Go to where \"{{label}}\" happens",
+  "goNow": "Go there",
+  "tierFraction": "{{done}}/{{total}} of tier {{n}}",
+  "allEarned": "All earned"
+}

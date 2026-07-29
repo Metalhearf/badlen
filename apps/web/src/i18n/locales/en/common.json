@@ -11,6 +11,7 @@
   "nav.synthese": "Overview",
   "nav.conseils": "Advice",
   "nav.immobilier": "Real estate",
+  "demo.chip": "Demo",
   "demo.badgeTitle": "Demonstration version",
   "demo.badgeSub": "Read-only · sample data",
   "nav.transactions": "Transactions",
@@ -49,5 +50,6 @@
   "nav.section.apprendre": "Learn",
   "nav.pyramide": "Pyramid",
   "nav.concepts": "Concepts",
-  "nav.apprendre": "Learn"
+  "nav.apprendre": "Learn",
+  "nav.progression": "Progress"
 }

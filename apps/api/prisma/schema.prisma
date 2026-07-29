@@ -50,6 +50,39 @@ model User {
   apiKeys        ApiKey[]
   trades         Trade[]
   categoryRules  CategoryRule[]
+  courseProgress CourseProgress?
+  achievements   UserAchievement[]
+}
+
+// Where a reader is in the course. Server-side so the place is kept across
+// devices, and so the course-related achievements survive a cleared browser.
+// Read and written whole, for one user at a time, never aggregated in SQL: two
+// Json columns mirroring the client store beat two relational tables holding a
+// row per section (~334 rows for a reader who finishes).
+model CourseProgress {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  read      Json     @default("{}") // { chapterSlug: [sectionIndex, ...] }
+  quiz      Json     @default("{}") // { chapterSlug: { sectionIndex: [pickedOption|null, ...] } }
+  updatedAt DateTime @updatedAt
+}
+
+// One unlocked achievement. Criteria that can be derived from the user's own data
+// are re-evaluated on every read, so this table never becomes the source of truth
+// for them: it only dates the unlock and remembers whether the celebration was
+// shown. Facts only the browser knows (theme picked, simulator opened, course
+// progress) are written here through the signal endpoint.
+model UserAchievement {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key        String
+  unlockedAt DateTime  @default(now())
+  seenAt     DateTime? // set once the unlock has been shown to the user
+
+  @@unique([userId, key])
+  @@index([userId])
 }
 
 // Scoped, revocable API keys for programmatic read-only access (the /v1 surface).

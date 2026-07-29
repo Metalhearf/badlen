@@ -10,16 +10,19 @@ test('adds a manual account then deletes it', async ({ page }) => {
   await login(page);
   const name = `E2E compte ${Date.now()}`;
 
-  await page.getByRole('tab', { name: 'Comptes', exact: true }).click();
+  // Login lands on the overview; the accounts table lives on Patrimoine.
+  await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Vos comptes' })).toBeVisible();
 
-  // Reveal the add forms and fill the "compte déclaratif" (manual) one.
-  await page.getByRole('button', { name: 'Ajouter un compte ou une ligne' }).click();
+  // Go through the add hub: an account is a container, so it lives in section 1.
+  await page.getByRole('link', { name: 'Ajouter un compte ou une ligne' }).click();
+  await page.getByRole('link', { name: 'Comptes courants' }).click();
   await page.locator('#m-name').fill(name);
   await page.locator('#m-bal').fill('4242');
   await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
 
   // The new account shows up in the table.
+  await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
   const row = page.getByRole('row').filter({ hasText: name });
   await expect(row).toBeVisible();
   await expect(row).toContainText('4 242,00');

@@ -5,12 +5,16 @@ test.describe('authentication', () => {
   test('signs in as the read-only demo account', async ({ page }) => {
     await loginDemo(page);
     await expect(page).toHaveURL('http://localhost:5173/');
-    await expect(page.getByText('Version de démonstration').first()).toBeVisible();
+    // The demo marker is a chip beside the app name.
+    await expect(page.getByText('Démo', { exact: true }).first()).toBeVisible();
   });
 
   test('rejects invalid credentials and stays on the sign-in page', async ({ page }) => {
     await page.goto('/connexion');
-    await page.locator('#identifier').fill(DEV_USER.identifier);
+    // A made-up login, so the test needs no credentials of its own. Both fields
+    // are `required`, so leaving the identifier empty would block the submit in
+    // the browser and never reach the API.
+    await page.locator('#identifier').fill('nobody-e2e');
     await page.locator('#password').fill('wrong-password');
     await page.locator('button[type=submit]').click();
     // An error is shown and we are not let into the app.

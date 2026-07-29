@@ -1,7 +1,9 @@
+import { useEffect } from 'react';
 import { NavLink, Navigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { TOOLS } from '../components/tools/registry';
+import { signalAchievement } from '../lib/achievements';
 
 // Single simulators hub: a rail lists every calculator (vertical on desktop,
 // a horizontal scroll on mobile) and the selected one renders beside it. The
@@ -10,6 +12,10 @@ export function Outils() {
   const { t } = useTranslation('tools');
   const { slug } = useParams();
   const tool = TOOLS.find((x) => x.slug === slug);
+  // Opening a simulator is a tier-2 achievement.
+  useEffect(() => {
+    if (tool) signalAchievement('tool_used');
+  }, [tool]);
   if (!tool) return <Navigate to={`/outils/${TOOLS[0]!.slug}`} replace />;
 
   return (

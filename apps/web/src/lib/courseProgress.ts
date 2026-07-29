@@ -1,10 +1,16 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
+import { api } from './api';
+import { useAuth } from '../auth/AuthProvider';
 
 /**
- * Course progress, kept locally: which sections the reader ticked off and which
- * quiz option they picked. It is a bookmark, not user data worth syncing to the
- * API, so localStorage is enough. A tiny store with subscribers keeps the
- * chapter reader and the contents page in sync within the same tab.
+ * Course progress: which sections the reader ticked off and which quiz option they
+ * picked. The store lives in the browser (localStorage, so ticking stays instant
+ * and works offline) and mirrors to the API, which is the source of truth across
+ * devices: eight of the achievements read this progress, so losing it with a
+ * cleared browser would take badges with it.
+ *
+ * A tiny store with subscribers keeps the chapter reader and the contents page in
+ * sync within the same tab.
  */
 const READ_KEY = 'badlen:course:read';
 const QUIZ_KEY = 'badlen:course:quiz';
@@ -49,7 +55,7 @@ function loadQuiz(): QuizState {
   return parsed as QuizState;
 }
 
-function commit(next: Partial<Progress>) {
+function commit(next: Partial<Progress>, { push = true } = {}) {
   state = { ...state, ...next };
   try {
     if (next.read) localStorage.setItem(READ_KEY, JSON.stringify(state.read));
@@ -57,7 +63,116 @@ function commit(next: Partial<Progress>) {
   } catch {
     // Private mode or a full quota: progress is best-effort.
   }
+  if (push) schedulePush();
   for (const l of listeners) l();
+}
+
+// --- Server mirror -------------------------------------------------------------
+
+// Pushing is off until the server state has been merged in, so an empty local
+// store can never wipe a reader's progress, and off for good on the read-only
+// demo account.
+let canPush = false;
+let pushTimer: ReturnType<typeof setTimeout> | null = null;
+let hydrating: Promise<void> | null = null;
+
+/** Debounced: ticking every section of a chapter in a row is one request. */
+function schedulePush() {
+  if (!canPush) return;
+  if (pushTimer) clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => {
+    pushTimer = null;
+    void api.put('/course/progress', { read: state.read, quiz: state.quiz }).catch(() => {
+      // Offline or a restarting API: the local copy stands, and the next tick retries.
+    });
+  }, 800);
+}
+
+/** Union of the ticks: a section read on either side stays read. */
+function mergeRead(local: ReadState, remote: ReadState): ReadState {
+  const out: ReadState = {};
+  for (const slug of new Set([...Object.keys(local), ...Object.keys(remote)])) {
+    const union = new Set([...(local[slug] ?? []), ...(remote[slug] ?? [])]);
+    out[slug] = [...union].sort((a, b) => a - b);
+  }
+  return out;
+}
+
+/** Answer by answer, this browser wins where it has a pick: it is the one the
+ * reader just used. Elsewhere the server's answers fill in. */
+function mergeQuiz(local: QuizState, remote: QuizState): QuizState {
+  const out: QuizState = {};
+  for (const slug of new Set([...Object.keys(local), ...Object.keys(remote)])) {
+    const l = local[slug] ?? {};
+    const r = remote[slug] ?? {};
+    const sections: Record<number, (number | null)[]> = {};
+    for (const key of new Set([...Object.keys(l), ...Object.keys(r)])) {
+      const si = Number(key);
+      const lp = l[si] ?? [];
+      const rp = r[si] ?? [];
+      const len = Math.max(lp.length, rp.length);
+      sections[si] = Array.from({ length: len }, (_, i) => lp[i] ?? rp[i] ?? null);
+    }
+    out[slug] = sections;
+  }
+  return out;
+}
+
+/** Stable stringification, so "same progress" does not depend on key order. */
+function canonical(p: Progress): string {
+  const sortKeys = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v;
+    if (v && typeof v === 'object') {
+      return Object.fromEntries(
+        Object.entries(v as Record<string, unknown>)
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([k, val]) => [k, sortKeys(val)]),
+      );
+    }
+    return v;
+  };
+  return JSON.stringify(sortKeys({ read: p.read, quiz: p.quiz }));
+}
+
+/**
+ * Loads the stored progress and merges it with whatever this browser holds, once
+ * per page load. This is also the migration path: a reader who progressed before
+ * the server took over sees their ticks pushed on the first run.
+ */
+export function syncCourseProgress({ canWrite }: { canWrite: boolean }): Promise<void> {
+  hydrating ??= (async () => {
+    try {
+      const remote = await api.get<Progress>('/course/progress');
+      const merged: Progress = {
+        read: mergeRead(state.read, remote.read ?? {}),
+        quiz: mergeQuiz(state.quiz, remote.quiz ?? {}),
+      };
+      const differs =
+        canonical(merged) !== canonical({ read: remote.read ?? {}, quiz: remote.quiz ?? {} });
+      commit(merged, { push: false });
+      canPush = canWrite;
+      if (differs) schedulePush();
+    } catch {
+      // No server progress available: the app keeps working on the local copy.
+    }
+  })();
+  return hydrating;
+}
+
+/** Clears the reader's place, here and on the server. The course text is untouched. */
+export async function resetCourseProgress(): Promise<void> {
+  await api.del('/course/progress');
+  commit({ read: {}, quiz: {} }, { push: false });
+}
+
+/** Mounted once by the Learn area: pulls the stored progress, then mirrors ticks. */
+export function useCourseSync(): void {
+  const { user } = useAuth();
+  const canWrite = Boolean(user) && !user?.isDemo;
+  useEffect(() => {
+    if (!user) return;
+    void syncCourseProgress({ canWrite });
+  }, [user, canWrite]);
 }
 
 export function toggleSectionRead(slug: string, index: number) {
@@ -111,6 +226,10 @@ export const isSectionRead = (s: ReadState, slug: string, index: number) =>
 
 export const sectionPicks = (s: QuizState, slug: string, section: number): (number | null)[] =>
   s[slug]?.[section] ?? [];
+
+/** Chapters whose every section is ticked off. Drives the course achievements. */
+export const chaptersDone = (s: ReadState, chapters: { slug: string; total: number }[]): number =>
+  chapters.filter((c) => c.total > 0 && readCount(s, c.slug, c.total) === c.total).length;
 
 /** Overall percentage across every chapter, rounded to an integer. */
 export function overallPercent(s: ReadState, chapters: { slug: string; total: number }[]): number {

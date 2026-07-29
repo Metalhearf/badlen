@@ -1,0 +1,226 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { ACHIEVEMENTS, SIGNAL_KEYS, TIERS, type Facts, type Tier } from './registry';
+
+export interface AchievementState {
+  key: string;
+  tier: Tier;
+  done: boolean;
+  unlockedAt: string | null;
+  /** Present on countable criteria only, and only once the target is meaningful. */
+  current?: number;
+  target?: number;
+}
+
+export interface TierState {
+  tier: Tier;
+  done: number;
+  total: number;
+  complete: boolean;
+  /** A tier is open once every tier before it is complete. Informational only: a
+   * later tier is never closed, its achievements can be earned in any order. */
+  open: boolean;
+  achievements: AchievementState[];
+}
+
+export interface AchievementsResponse {
+  tiers: TierState[];
+  /** Highest tier whose predecessors are all complete too (0 = none yet). */
+  reachedTier: number;
+  done: number;
+  total: number;
+  pct: number;
+  /** Unlocked but never shown to the user: what the celebration should announce. */
+  unseen: string[];
+}
+
+const DAY_MS = 86_400_000;
+
+@Injectable()
+export class AchievementsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async build(userId: string): Promise<AchievementsResponse> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { isDemo: true, createdAt: true, investorProfile: true, totpEnabled: true },
+    });
+    if (!user) throw new NotFoundException('Utilisateur introuvable');
+
+    const [facts, stored] = await Promise.all([
+      this.gatherFacts(userId, user),
+      this.stored(userId),
+    ]);
+
+    const states: AchievementState[] = ACHIEVEMENTS.map((def) => {
+      const progress = def.progress?.(facts);
+      const derived = def.done ?? (progress ? () => progress.current >= progress.target : null);
+      const done = derived ? derived(facts) : stored.has(def.key);
+      const row = stored.get(def.key);
+      return {
+        key: def.key,
+        tier: def.tier,
+        done,
+        unlockedAt: row?.unlockedAt.toISOString() ?? null,
+        ...(progress && progress.target > 0
+          ? { current: progress.current, target: progress.target }
+          : {}),
+      };
+    });
+
+    // Date the unlocks we have just observed. On a first read, an existing user can
+    // satisfy a dozen criteria at once: those are marked seen straight away, so the
+    // app does not greet them with a burst of celebrations for the past.
+    // The demo account is read-only, so nothing is written for it: its criteria are
+    // still evaluated against its real seeded data, they just carry no date.
+    const fresh = user.isDemo ? [] : states.filter((s) => s.done && !stored.has(s.key));
+    if (fresh.length) {
+      const now = new Date();
+      const seenAt = stored.size === 0 ? now : null;
+      await this.prisma.userAchievement.createMany({
+        data: fresh.map((s) => ({ userId, key: s.key, unlockedAt: now, seenAt })),
+        skipDuplicates: true,
+      });
+      for (const s of fresh) {
+        s.unlockedAt = now.toISOString();
+        if (!seenAt) stored.set(s.key, { unlockedAt: now, seenAt: null });
+      }
+    }
+
+    const tiers: TierState[] = TIERS.map((tier) => {
+      const items = states.filter((s) => s.tier === tier);
+      const done = items.filter((s) => s.done).length;
+      return {
+        tier,
+        done,
+        total: items.length,
+        complete: done === items.length,
+        open: true, // recomputed below, once every tier is known
+        achievements: items,
+      };
+    });
+    let reachedTier = 0;
+    for (const t of tiers) {
+      t.open = t.tier === 1 || reachedTier >= t.tier - 1;
+      if (t.complete && reachedTier === t.tier - 1) reachedTier = t.tier;
+    }
+
+    const done = states.filter((s) => s.done).length;
+    const unseen = states
+      .filter((s) => s.done && stored.get(s.key)?.seenAt === null)
+      .map((s) => s.key);
+
+    return {
+      tiers,
+      reachedTier,
+      done,
+      total: states.length,
+      pct: Math.round((done / states.length) * 100),
+      unseen,
+    };
+  }
+
+  /** Records a fact the API cannot observe on its own (a theme picked, a chapter
+   * finished, the data exported). Unknown keys and derived criteria are refused. */
+  async record(userId: string, key: string): Promise<void> {
+    if (!SIGNAL_KEYS.has(key)) throw new BadRequestException(`Succès inconnu: ${key}`);
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { isDemo: true },
+    });
+    if (!user || user.isDemo) return;
+    await this.prisma.userAchievement.upsert({
+      where: { userId_key: { userId, key } },
+      create: { userId, key },
+      update: {}, // already earned: keep the original date
+    });
+  }
+
+  /**
+   * Forgets every recorded unlock. Criteria derived from the user's own data are
+   * re-earned on the very next read (their date restarts, that is all), so there is
+   * no way to end up owing a step that cannot be redone: "create your account"
+   * comes back ticked by itself. What really goes back to zero are the reported
+   * facts: theme picked, privacy tried, pages visited, simulator opened, course
+   * progress, data exported.
+   */
+  async reset(userId: string): Promise<{ cleared: number }> {
+    const { count } = await this.prisma.userAchievement.deleteMany({ where: { userId } });
+    return { cleared: count };
+  }
+
+  /** Marks celebrations as shown. Without keys, everything pending is cleared. */
+  async markSeen(userId: string, keys?: string[]): Promise<void> {
+    await this.prisma.userAchievement.updateMany({
+      where: { userId, seenAt: null, ...(keys?.length ? { key: { in: keys } } : {}) },
+      data: { seenAt: new Date() },
+    });
+  }
+
+  private async stored(userId: string) {
+    const rows = await this.prisma.userAchievement.findMany({
+      where: { userId },
+      select: { key: true, unlockedAt: true, seenAt: true },
+    });
+    return new Map(rows.map((r) => [r.key, { unlockedAt: r.unlockedAt, seenAt: r.seenAt }]));
+  }
+
+  private async gatherFacts(
+    userId: string,
+    user: { createdAt: Date; investorProfile: unknown; totpEnabled: boolean },
+  ): Promise<Facts> {
+    const [
+      accounts,
+      valuedAccounts,
+      openAccounts,
+      accountsMissingOpenedAt,
+      transactions,
+      categorizedTransactions,
+      categoryRules,
+      subCategories,
+      snapshotSpan,
+    ] = await Promise.all([
+      this.prisma.account.count({ where: { userId } }),
+      this.prisma.account.count({
+        where: {
+          userId,
+          OR: [{ holdings: { some: {} } }, { manualBalances: { some: {} } }],
+        },
+      }),
+      this.prisma.account.count({ where: { userId, archivedAt: null } }),
+      this.prisma.account.count({ where: { userId, archivedAt: null, openedAt: null } }),
+      this.prisma.transaction.count({ where: { account: { userId } } }),
+      this.prisma.transaction.count({ where: { account: { userId }, categoryId: { not: null } } }),
+      this.prisma.categoryRule.count({ where: { userId } }),
+      this.prisma.category.count({ where: { userId, parentId: { not: null } } }),
+      this.prisma.netWorthSnapshot.aggregate({
+        where: { userId },
+        _min: { date: true },
+        _max: { date: true },
+      }),
+    ]);
+
+    const profile = user.investorProfile;
+    // History available to the evolution chart: the snapshot span when statements
+    // reach back further than the account itself.
+    const from = snapshotSpan._min.date;
+    const to = snapshotSpan._max.date;
+    const spanDays = from && to ? Math.floor((to.getTime() - from.getTime()) / DAY_MS) : 0;
+    const sinceSignup = Math.floor((Date.now() - user.createdAt.getTime()) / DAY_MS);
+
+    return {
+      accounts,
+      valuedAccounts,
+      openAccounts,
+      accountsMissingOpenedAt,
+      transactions,
+      categorizedTransactions,
+      categoryRules,
+      subCategories,
+      hasInvestorProfile:
+        !!profile && typeof profile === 'object' && Object.keys(profile).length > 0,
+      totpEnabled: user.totpEnabled,
+      daysTracked: Math.max(0, spanDays, sinceSignup),
+    };
+  }
+}

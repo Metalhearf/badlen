@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { ApiError } from './lib/api';
+import { queryClient } from './lib/queryClient';
 import { TOOLS } from './components/tools/registry';
 
 // A rebuilt/redeployed app changes chunk hashes, so an already-open tab can fail
@@ -46,6 +46,9 @@ const Immobilier = lazy(() =>
 );
 const Frais = lazy(() => import('./pages/Frais').then((m) => ({ default: m.Frais })));
 const Apprendre = lazy(() => import('./pages/Apprendre').then((m) => ({ default: m.Apprendre })));
+const Progression = lazy(() =>
+  import('./pages/Progression').then((m) => ({ default: m.Progression })),
+);
 const NotFound = lazy(() => import('./pages/NotFound').then((m) => ({ default: m.NotFound })));
 const ForgotPassword = lazy(() =>
   import('./pages/PasswordReset').then((m) => ({ default: m.ForgotPassword })),
@@ -53,27 +56,6 @@ const ForgotPassword = lazy(() =>
 const ResetPassword = lazy(() =>
   import('./pages/PasswordReset').then((m) => ({ default: m.ResetPassword })),
 );
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      // Retry transient failures (network hiccup, API restart, 5xx) but never
-      // auth/client errors (4xx), so a page recovers on its own after a blip
-      // instead of getting stuck on its loading state.
-      retry: (failureCount, error) => {
-        const status = error instanceof ApiError ? error.status : 0;
-        if (status >= 400 && status < 500) return false;
-        return failureCount < 3;
-      },
-      retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 8000),
-      // Refetch when the tab regains focus or the network reconnects, so coming
-      // back to the app after a backend restart reloads the data.
-      refetchOnWindowFocus: true,
-      refetchOnReconnect: true,
-      staleTime: 30_000,
-    },
-  },
-});
 
 export function App() {
   return (
@@ -133,6 +115,7 @@ export function App() {
                     <Route path="apprendre/concepts" element={<Apprendre />} />
                     <Route path="apprendre/glossaire" element={<Apprendre />} />
                     <Route path="apprendre/pyramide" element={<Apprendre />} />
+                    <Route path="progression" element={<Progression />} />
                     <Route path="reglages" element={<Reglages />} />
                     {/* Unknown paths: 404 inside the shell (unauthed users are sent
                       to /connexion by ProtectedRoute before reaching here). */}

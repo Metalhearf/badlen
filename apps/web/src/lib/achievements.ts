@@ -1,0 +1,195 @@
+import { useQuery } from '@tanstack/react-query';
+import { ApiError, api } from './api';
+import { queryClient } from './queryClient';
+import { useAuth } from '../auth/AuthProvider';
+
+/** One criterion, as the API resolves it. Labels live in the `progress` locale. */
+export interface AchievementState {
+  key: string;
+  tier: number;
+  done: boolean;
+  unlockedAt: string | null;
+  /** Countable criteria only: fills a small bar next to the label. */
+  current?: number;
+  target?: number;
+}
+
+export interface TierState {
+  tier: number;
+  done: number;
+  total: number;
+  complete: boolean;
+  /** False while an earlier tier is unfinished. Informational: a later tier is
+   * never closed, its achievements can be earned in any order. */
+  open: boolean;
+  achievements: AchievementState[];
+}
+
+export interface AchievementsData {
+  tiers: TierState[];
+  reachedTier: number;
+  done: number;
+  total: number;
+  pct: number;
+  unseen: string[];
+}
+
+export const ACHIEVEMENTS_KEY = ['achievements'] as const;
+
+// Signals a demo visitor earns during their visit. The demo account is read-only,
+// so the API refuses to record them; keeping them here means what the visitor just
+// did still ticks, without inventing anything about the seeded data itself.
+const DEMO_SIGNALS_KEY = 'badlen:demo:signals';
+
+/** Set once the first-run card is dismissed by hand. Lives here so resetting the
+ * path can bring the card back. */
+export const ONBOARDING_DISMISSED_KEY = 'badlen:onboarding:dismissed';
+const OPEN_TIERS_KEY = 'badlen:progress:openTiers';
+
+function readDemoSignals(): Set<string> {
+  try {
+    const raw = localStorage.getItem(DEMO_SIGNALS_KEY);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : null;
+    return new Set(
+      Array.isArray(parsed) ? parsed.filter((k): k is string => typeof k === 'string') : [],
+    );
+  } catch {
+    return new Set();
+  }
+}
+
+function rememberDemoSignal(key: string): void {
+  const all = readDemoSignals();
+  all.add(key);
+  try {
+    localStorage.setItem(DEMO_SIGNALS_KEY, JSON.stringify([...all]));
+  } catch {
+    // Private mode: the tick simply will not survive a reload.
+  }
+}
+
+/** Folds the visitor's own actions into the response, then recomputes the counts. */
+function withDemoSignals(data: AchievementsData, keys: Set<string>): AchievementsData {
+  if (!keys.size) return data;
+  const tiers = data.tiers.map((t) => {
+    const achievements = t.achievements.map((a) =>
+      a.done || !keys.has(a.key) ? a : { ...a, done: true },
+    );
+    const done = achievements.filter((a) => a.done).length;
+    return { ...t, achievements, done, complete: done === achievements.length };
+  });
+  let reachedTier = 0;
+  for (const t of tiers) {
+    t.open = t.tier === 1 || reachedTier >= t.tier - 1;
+    if (t.complete && reachedTier === t.tier - 1) reachedTier = t.tier;
+  }
+  const done = tiers.reduce((n, t) => n + t.done, 0);
+  return {
+    ...data,
+    tiers,
+    reachedTier,
+    done,
+    pct: data.total ? Math.round((done / data.total) * 100) : 0,
+  };
+}
+
+export function useAchievements() {
+  const { user } = useAuth();
+  const isDemo = user?.isDemo ?? false;
+  return useQuery({
+    queryKey: ACHIEVEMENTS_KEY,
+    queryFn: () => api.get<AchievementsData>('/achievements'),
+    staleTime: 60_000,
+    // The demo account earns nothing server-side: its criteria are evaluated
+    // against its real seeded data, and this visit's own clicks are added here.
+    select: isDemo ? (d) => withDemoSignals(d, readDemoSignals()) : undefined,
+  });
+}
+
+/** Facts the API cannot observe on its own; the server refuses anything else. */
+export type SignalKey =
+  | 'theme_picked'
+  | 'privacy_tried'
+  | 'pyramid_visited'
+  | 'concept_read'
+  | 'tool_used'
+  | 'course_first_section'
+  | 'course_chapter_1'
+  | 'course_chapters_4'
+  | 'course_done';
+
+const sent = new Set<SignalKey>();
+
+/**
+ * Reports a client-only fact, at most once per page load: the server keeps the
+ * first date, so repeating it would only add noise. Failures are swallowed on
+ * purpose (the demo account is read-only, and gamification must never break a
+ * page).
+ */
+export function signalAchievement(key: SignalKey): void {
+  if (sent.has(key)) return;
+  sent.add(key);
+  void api
+    .post('/achievements/signal', { key })
+    .then(() => queryClient.invalidateQueries({ queryKey: ACHIEVEMENTS_KEY }))
+    .catch((err: unknown) => {
+      // The read-only demo account cannot be written to: keep the tick locally so
+      // the visitor still sees what they just did.
+      if (err instanceof ApiError && err.status === 403) {
+        rememberDemoSignal(key);
+        void queryClient.invalidateQueries({ queryKey: ACHIEVEMENTS_KEY });
+        return;
+      }
+      // Anything else (offline, restarting API): retry on the next page load.
+      sent.delete(key);
+    });
+}
+
+/**
+ * Starts the path over. The API forgets the recorded unlocks; the criteria read
+ * from the user's own data are simply earned again on the next read, so nobody can
+ * end up owing a step they have no way to redo. The browser-side leftovers go too:
+ * the dismissed first-run card comes back, and the folded tiers return to their
+ * default.
+ */
+export async function resetAchievements(): Promise<void> {
+  await api.del('/achievements');
+  sent.clear();
+  for (const key of [DEMO_SIGNALS_KEY, ONBOARDING_DISMISSED_KEY, OPEN_TIERS_KEY]) {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Nothing to clean up in private mode.
+    }
+  }
+  await queryClient.invalidateQueries({ queryKey: ACHIEVEMENTS_KEY });
+}
+
+/**
+ * Where to go to earn each achievement. No page is ever hidden or locked (someone
+ * evaluating the app should see everything it does on day one), so the nudge is a
+ * link rather than a gate. Criteria met by time, or from a menu that is always at
+ * hand, get no link.
+ */
+export const ACHIEVEMENT_LINKS: Record<string, string> = {
+  theme_picked: '/reglages?tab=preferences',
+  profile_filled: '/reglages?tab=profil',
+  first_account: '/ajouter',
+  account_valued: '/patrimoine',
+  course_first_section: '/apprendre',
+  pyramid_visited: '/apprendre/pyramide',
+  three_accounts: '/ajouter',
+  categorized_10: '/transactions',
+  concept_read: '/apprendre/concepts',
+  tool_used: '/outils',
+  course_chapter_1: '/apprendre',
+  totp_enabled: '/reglages?tab=securite',
+  category_rule: '/categories',
+  sub_category: '/categories',
+  categorized_80: '/transactions',
+  accounts_opened_at: '/patrimoine',
+  course_chapters_4: '/apprendre',
+  course_done: '/apprendre',
+  categorized_95: '/transactions',
+  data_exported: '/reglages?tab=compte',
+};

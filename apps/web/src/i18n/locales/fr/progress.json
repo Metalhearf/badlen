@@ -1,0 +1,147 @@
+{
+  "title": "Progression",
+  "subtitle": "Quatre paliers pour prendre Badlen en main. Aucun ne dépend de ce que tu possèdes, et rien n'est jamais masqué en attendant.",
+  "loading": "Chargement de ta progression...",
+  "tierLabel": "Palier {{n}}",
+  "percent": "{{pct}} %",
+  "currentTier": "{{medal}} palier {{n}} · {{name}}",
+  "noTierYet": "Aucun palier terminé pour l'instant",
+  "overall": "{{done}} succès sur {{total}}",
+  "nextUp": "Prochaine étape : {{label}}",
+  "allDone": "Tout est débloqué. Il ne reste plus qu'à t'en servir.",
+  "unlockedOn": "Obtenu le {{date}}",
+  "onboarding": {
+    "title": "Découvre Badlen",
+    "body": "Sept petites étapes pour que Badlen ait de quoi travailler.",
+    "cta": "Voir ma progression",
+    "dismiss": "Masquer cette carte"
+  },
+  "toast": {
+    "title": "Succès débloqué",
+    "cta": "Voir ma progression",
+    "close": "Fermer"
+  },
+  "tiers": {
+    "1": {
+      "name": "Découverte",
+      "blurb": "Le strict nécessaire pour que Badlen ait quelque chose à te montrer."
+    },
+    "2": {
+      "name": "Prise en main",
+      "blurb": "Tu tiens le quotidien : des comptes complets, des dépenses triées, les outils en main."
+    },
+    "3": {
+      "name": "Maîtrise",
+      "blurb": "Tu ranges, tu sécurises, et l'historique commence à parler."
+    },
+    "4": {
+      "name": "Expert",
+      "blurb": "Le cours derrière toi, des données propres, six mois de recul."
+    }
+  },
+  "items": {
+    "account_created": {
+      "label": "Créer ton compte",
+      "help": "Déjà fait : tu es ici."
+    },
+    "theme_picked": {
+      "label": "Choisir un thème",
+      "help": "Douze palettes dans Réglages, chacune en clair et en sombre."
+    },
+    "profile_filled": {
+      "label": "Renseigner ton profil investisseur",
+      "help": "Âge, situation, revenus : c'est ce qui personnalise les conseils."
+    },
+    "first_account": {
+      "label": "Ajouter un premier compte",
+      "help": "Un compte courant, un livret, un PEA, ce que tu as sous la main."
+    },
+    "account_valued": {
+      "label": "Donner une valeur à ce compte",
+      "help": "Un solde ou une ligne dedans, sinon il n'y a rien à valoriser."
+    },
+    "course_first_section": {
+      "label": "Lire une section du cours",
+      "help": "Une seule, juste pour voir de quoi il parle."
+    },
+    "pyramid_visited": {
+      "label": "Visiter la pyramide de l'épargne",
+      "help": "L'ordre dans lequel un patrimoine se construit, étage par étage."
+    },
+    "three_accounts": {
+      "label": "Suivre trois comptes",
+      "help": "Le patrimoine ne devient lisible qu'une fois à peu près complet."
+    },
+    "categorized_10": {
+      "label": "Catégoriser dix transactions",
+      "help": "À la main, ou d'un coup avec la catégorisation automatique."
+    },
+    "privacy_tried": {
+      "label": "Essayer le mode privé",
+      "help": "Il masque tous les montants. Dans le menu de ton nom, en bas de la barre latérale."
+    },
+    "concept_read": {
+      "label": "Lire une fiche Concept",
+      "help": "Les notions de base, une carte par idée."
+    },
+    "tool_used": {
+      "label": "Utiliser un simulateur",
+      "help": "Intérêts composés, capacité d'emprunt, objectif d'épargne."
+    },
+    "tracked_3m": {
+      "label": "Trois mois d'historique",
+      "help": "Rien à cliquer : depuis ton inscription, ou depuis le plus ancien point que tu as importé."
+    },
+    "course_chapter_1": {
+      "label": "Terminer un chapitre du cours",
+      "help": "Huit chapitres au total, commence par celui que tu veux."
+    },
+    "totp_enabled": {
+      "label": "Activer la double authentification",
+      "help": "Un code à six chiffres en plus du mot de passe."
+    },
+    "category_rule": {
+      "label": "Créer une règle de catégorisation",
+      "help": "Un mot dans un libellé, une catégorie, et c'est réglé pour toujours."
+    },
+    "sub_category": {
+      "label": "Créer une sous-catégorie",
+      "help": "Pour séparer deux dépenses d'une même famille."
+    },
+    "categorized_80": {
+      "label": "Catégoriser 80 % de tes transactions",
+      "help": "En dessous, le budget reste une approximation."
+    },
+    "accounts_opened_at": {
+      "label": "Dater l'ouverture de tes comptes ouverts",
+      "help": "C'est cette date qui déclenche la maturité fiscale du PEA et de l'assurance-vie. Les comptes clôturés ne comptent pas."
+    },
+    "tracked_6m": {
+      "label": "Six mois d'historique",
+      "help": "Rien à cliquer non plus. De quoi comparer un mois à un autre."
+    },
+    "course_chapters_4": {
+      "label": "Terminer quatre chapitres du cours",
+      "help": "La moitié du chemin."
+    },
+    "course_done": {
+      "label": "Terminer le cours",
+      "help": "Les huit chapitres, toutes sections cochées."
+    },
+    "categorized_95": {
+      "label": "Catégoriser 95 % de tes transactions",
+      "help": "Le budget devient fiable à la ligne près."
+    },
+    "data_exported": {
+      "label": "Exporter tes données",
+      "help": "Une sauvegarde à toi, hors de Badlen, depuis Réglages > Compte."
+    }
+  },
+  "reward": "Récompense",
+  "rewardBadge": "Badge {{name}}",
+  "tierDone": "Palier terminé",
+  "goThere": "Aller où se fait « {{label}} »",
+  "goNow": "Y aller",
+  "tierFraction": "{{done}}/{{total}} du palier {{n}}",
+  "allEarned": "Tout est acquis"
+}

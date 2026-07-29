@@ -5,6 +5,7 @@ import { clsx } from 'clsx';
 import { Card } from '../ui';
 import { IconArrowLeft, IconArrowRight, IconCheck, IconChevronLeft } from '../icons';
 import {
+  chaptersDone,
   isSectionRead,
   markSectionRead,
   nextUnread,
@@ -15,8 +16,11 @@ import {
   setChapterRead,
   setQuizPick,
   toggleSectionRead,
+  useCourseSync,
   useProgress,
+  type ReadState,
 } from '../../lib/courseProgress';
+import { signalAchievement } from '../../lib/achievements';
 import { useAuth } from '../../auth/AuthProvider';
 import { GlossaryText, planBlock, useGlossaryMatcher } from './GlossaryText';
 import './bundles';
@@ -65,6 +69,26 @@ function useDemoSeed(chapters: CourseChapter[]) {
   }, [isDemo, chapters]);
 }
 
+/**
+ * Reports the course achievements. The course text and its section counts live in
+ * this bundle and not in the API, so the browser is the only place that can tell a
+ * finished chapter from a started one.
+ */
+function useCourseSignals(chapters: CourseChapter[], read: ReadState) {
+  useCourseSync();
+  useEffect(() => {
+    if (!chapters.length) return;
+    const totals = chapters.map((c) => ({ slug: c.slug, total: c.sections.length }));
+    const sectionsRead = totals.reduce((n, c) => n + readCount(read, c.slug, c.total), 0);
+    const done = chaptersDone(read, totals);
+
+    if (sectionsRead >= 1) signalAchievement('course_first_section');
+    if (done >= 1) signalAchievement('course_chapter_1');
+    if (done >= 4) signalAchievement('course_chapters_4');
+    if (done >= chapters.length) signalAchievement('course_done');
+  }, [chapters, read]);
+}
+
 /** Thin progress bar, used for the whole course and for a single chapter. */
 function ProgressBar({ pct, className }: { pct: number; className?: string }) {
   return (
@@ -83,6 +107,7 @@ export function CourseIndex() {
   const chapters = useChapters();
   const { read } = useProgress();
   useDemoSeed(chapters);
+  useCourseSignals(chapters, read);
   const totals = chapters.map((c) => ({ slug: c.slug, total: c.sections.length }));
   const pct = overallPercent(read, totals);
   const next = nextUnread(read, totals);
@@ -301,6 +326,7 @@ export function CourseChapterView() {
   const chapters = useChapters();
   const { read: readState, quiz: quizState } = useProgress();
   useDemoSeed(chapters);
+  useCourseSignals(chapters, readState);
   const glossary = useGlossaryMatcher();
   const index = chapters.findIndex((c) => c.slug === slug);
   const chapterAt = index < 0 ? undefined : chapters[index];

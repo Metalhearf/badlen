@@ -46,16 +46,14 @@
   "preferences.language.label": "Langue",
   "preferences.language.help": "Français ou anglais.",
   "preferences.dateFormat.label": "Format de date",
-  "preferences.dateFormat.help": "Comment les dates s'affichent dans l'app.",
+  "preferences.dateFormat.help": "Comment les dates s'affichent dans Badlen.",
   "preferences.dateFormat.locale": "Localité (fr-FR)",
   "preferences.dateFormat.dmy": "JJ/MM/AAAA",
   "preferences.dateFormat.iso": "AAAA-MM-JJ",
   "preferences.defaultPeriod.label": "Période par défaut",
   "preferences.defaultPeriod.help": "Fenêtre affichée à l'ouverture du tableau de bord et du patrimoine.",
-  "preferences.currency.label": "Devise",
-  "preferences.currency.help": "Base de valorisation (multidevise à venir).",
   "providers.claude.name": "Clé API Claude",
-  "providers.claude.help": "Pour l'import IA de relevés (à venir).",
+  "providers.claude.help": "Sert à extraire les transactions d'un relevé. Ta clé, ton quota.",
   "providers.moralis.name": "Clé API Moralis",
   "providers.moralis.help": "Active la détection des tokens ERC-20 sur vos adresses Ethereum.",
   "providers.coingecko.name": "Clé CoinGecko (optionnel)",
@@ -196,5 +194,16 @@
     "theme": {
       "system": "Système"
     }
+  },
+  "progressReset": {
+    "title": "Repartir de zéro",
+    "description": "Recommencer le parcours de succès, ou effacer ta place dans le cours. Tes comptes, transactions et réglages ne sont pas touchés.",
+    "achievements": "Réinitialiser les succès",
+    "course": "Réinitialiser le cours",
+    "confirmAchievements": "Réinitialiser les succès ? Les actions que tu as faites dans Badlen (thème choisi, pages visitées, cours, export) redeviennent à faire. Les succès calculés depuis tes données se recochent immédiatement.",
+    "confirmCourse": "Réinitialiser ta progression dans le cours ? Les sections cochées et tes réponses aux QCM seront effacées.",
+    "doneAchievements": "Succès réinitialisés.",
+    "doneCourse": "Progression du cours réinitialisée.",
+    "failed": "La réinitialisation a échoué."
   }
 }
