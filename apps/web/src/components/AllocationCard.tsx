@@ -1,17 +1,18 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip, Treemap } from 'recharts';
-import {
-  ACCOUNT_CATEGORY,
-  CATEGORY_LABEL,
-  type AccountType,
-  type AssetClass,
-} from '@badlen/shared';
+import { ACCOUNT_CATEGORY, type AccountType, type AssetClass } from '@badlen/shared';
 import { Card, Select } from './ui';
 import { IconPie, IconGrid } from './icons';
-import { formatEur } from '../lib/format';
+import { formatEur, formatPercent } from '../lib/format';
 import { Money } from '../lib/privacy';
-import { ASSET_CLASS_COLOR, ASSET_CLASS_LABEL, CATEGORY_COLOR, PALETTE } from '../lib/assetClasses';
+import {
+  ASSET_CLASS_COLOR,
+  assetClassLabel,
+  categoryLabel,
+  CATEGORY_COLOR,
+  PALETTE,
+} from '../lib/assetClasses';
 
 interface AllocAccount {
   id: string;
@@ -60,10 +61,13 @@ function buildSegments(accounts: AllocAccount[], group: Grouping): Segment[] {
   return [...map.entries()]
     .map(([key, value]) => ({
       key,
-      label: group === 'type' ? (CATEGORY_LABEL[key] ?? key) : ASSET_CLASS_LABEL[key as AssetClass],
+      label: group === 'type' ? categoryLabel(key) : assetClassLabel(key),
       value,
       pct: (value / total) * 100,
-      color: group === 'type' ? (CATEGORY_COLOR[key] ?? 'var(--c-other)') : ASSET_CLASS_COLOR[key as AssetClass],
+      color:
+        group === 'type'
+          ? (CATEGORY_COLOR[key] ?? 'var(--c-other)')
+          : ASSET_CLASS_COLOR[key as AssetClass],
     }))
     .sort((x, y) => y.value - x.value);
 }
@@ -88,30 +92,30 @@ export function AllocationCard({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h3 className="font-display text-lg tracking-tight">{t('allocation.title')}</h3>
         <div className="flex items-center gap-2">
-        <Select
-          value={group}
-          onChange={setGroup}
-          options={(Object.keys(GROUP_LABEL_KEY) as Grouping[]).map((g) => ({
-            value: g,
-            label: t(GROUP_LABEL_KEY[g]),
-          }))}
-        />
-        <div className="flex gap-1 rounded-[var(--radius-sm)] border border-line p-0.5">
-          <button
-            onClick={() => setView('pie')}
-            aria-label={t('allocation.viewPie')}
-            className={`rounded p-1.5 ${view === 'pie' ? 'bg-surface-2 text-ink' : 'text-ink-faint'}`}
-          >
-            <IconPie width={16} height={16} />
-          </button>
-          <button
-            onClick={() => setView('treemap')}
-            aria-label={t('allocation.viewTreemap')}
-            className={`rounded p-1.5 ${view === 'treemap' ? 'bg-surface-2 text-ink' : 'text-ink-faint'}`}
-          >
-            <IconGrid width={16} height={16} />
-          </button>
-        </div>
+          <Select
+            value={group}
+            onChange={setGroup}
+            options={(Object.keys(GROUP_LABEL_KEY) as Grouping[]).map((g) => ({
+              value: g,
+              label: t(GROUP_LABEL_KEY[g]),
+            }))}
+          />
+          <div className="flex gap-1 rounded-[var(--radius-sm)] border border-line p-0.5">
+            <button
+              onClick={() => setView('pie')}
+              aria-label={t('allocation.viewPie')}
+              className={`rounded p-1.5 ${view === 'pie' ? 'bg-surface-2 text-ink' : 'text-ink-faint'}`}
+            >
+              <IconPie width={16} height={16} />
+            </button>
+            <button
+              onClick={() => setView('treemap')}
+              aria-label={t('allocation.viewTreemap')}
+              className={`rounded p-1.5 ${view === 'treemap' ? 'bg-surface-2 text-ink' : 'text-ink-faint'}`}
+            >
+              <IconGrid width={16} height={16} />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -122,7 +126,12 @@ export function AllocationCard({
               {t('allocation.total')}
             </span>
             <span className="tnum font-display text-base leading-none tracking-tight">
-              <Money>{formatEur(segments.reduce((s, x) => s + x.value, 0), { compact: true })}</Money>
+              <Money>
+                {formatEur(
+                  segments.reduce((s, x) => s + x.value, 0),
+                  { compact: true },
+                )}
+              </Money>
             </span>
           </div>
         )}
@@ -178,12 +187,18 @@ export function AllocationCard({
             style={{ opacity: dim(s.key) }}
           >
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
-            <span className="flex-1 truncate text-ink-soft">{s.label}</span>
-            <span className="shrink-0 whitespace-nowrap tnum text-ink-faint">
-              {s.pct.toFixed(1)}&nbsp;%
+            {/* This card is a narrow column, so the row cannot hold a long class
+                name, a share and a full amount at once. The share is what an
+                allocation is read for, the amount is abbreviated, and the name
+                keeps its full form one hover away (and in the chart tooltip). */}
+            <span className="min-w-0 flex-1 truncate text-ink-soft" title={s.label}>
+              {s.label}
             </span>
-            <span className="w-24 shrink-0 whitespace-nowrap text-right tnum text-ink">
-              <Money>{formatEur(s.value)}</Money>
+            <span className="w-14 shrink-0 whitespace-nowrap text-right tnum text-ink-faint">
+              {formatPercent(s.pct)}
+            </span>
+            <span className="w-16 shrink-0 whitespace-nowrap text-right tnum text-ink">
+              <Money>{formatEur(s.value, { compact: true })}</Money>
             </span>
           </li>
         ))}
@@ -214,7 +229,15 @@ function TreeCell(props: CellProps) {
   const opacity = active && active !== key ? 0.3 : 1;
   return (
     <g>
-      <rect x={x} y={y} width={width} height={height} rx={4} fill={seg.color} fillOpacity={opacity} />
+      <rect
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        rx={4}
+        fill={seg.color}
+        fillOpacity={opacity}
+      />
       {show && (
         <>
           <text x={x + 8} y={y + 18} fill="var(--paper)" fontSize={11} fontWeight={600}>
@@ -229,7 +252,13 @@ function TreeCell(props: CellProps) {
   );
 }
 
-function SegTooltip({ active, payload }: { active?: boolean; payload?: Array<{ payload: Segment }> }) {
+function SegTooltip({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload: Segment }>;
+}) {
   if (!active || !payload?.length) return null;
   const s = payload[0]!.payload;
   return (
