@@ -1,0 +1,351 @@
+/**
+ * The numbers behind the demonstration account.
+ *
+ * Kept apart from the persistence code for two reasons. It is a model, so it is
+ * worth testing on its own (the portfolio has to stay coherent: today's holdings,
+ * the history that leads to them and the loans against the properties all derive
+ * from the same schedule). And it is anchored to a date passed in, so the same
+ * model can be rebuilt later to keep the demo current without editing anything.
+ *
+ * The portfolio is deliberately modest: a household with a home, a small rental
+ * studio, a few thousand euros invested and a token amount of crypto. A demo that
+ * shows half a million euros teaches nothing to the person reading it.
+ */
+
+/** Months of history to synthesize (16 years). */
+export const MONTHS = 192;
+/**
+ * The recent window gets one point per day instead of one per month. Without it,
+ * picking "1 month" on a chart drew a single point.
+ */
+export const DAILY_DAYS = 120;
+
+// Timeline anchors, in months before the anchor date.
+export const HOUSE_AGE = 132; // main residence bought ~11 years ago
+export const SCPI_AGE = 48;
+export const PEA_AGE = 120;
+export const AV_AGE = 84;
+export const CTO_AGE = 96;
+export const CRYPTO_AGE = 108;
+export const CROWD_AGE = 48;
+export const STUDIO_AGE = 60;
+
+// Main residence and its mortgage. The loan covers nearly the whole price,
+// because the down payment has to come out of the savings modelled below: a
+// household holding eighteen thousand euros today never put fifty thousand down
+// eleven years ago, and pretending otherwise made net worth jump by the missing
+// amount on the month of the purchase.
+export const HOUSE_PURCHASE = 200_000;
+export const HOUSE_VALUE_NOW = 240_000;
+export const LOAN_PRINCIPAL = 195_000;
+export const LOAN_RATE = 2.4;
+export const LOAN_TERM = 300; // 25 years, so the instalment stays affordable
+export const HOUSE_DOWN_PAYMENT = HOUSE_PURCHASE - LOAN_PRINCIPAL;
+
+// A small rental studio, financed by its own loan. Sized, with the mortgage, so
+// the two monthly payments stay under the 35 % HCSF debt-ratio ceiling.
+export const STUDIO_PURCHASE = 42_000;
+export const STUDIO_VALUE_NOW = 44_000;
+export const STUDIO_PRINCIPAL = 40_000;
+export const STUDIO_RATE = 1.9;
+export const STUDIO_TERM = 240;
+export const STUDIO_DOWN_PAYMENT = STUDIO_PURCHASE - STUDIO_PRINCIPAL;
+
+// Cash and cash-like balances today.
+export const CHECKING_NOW = 2_500;
+export const LIVRET_A_NOW = 12_000;
+export const LDDS_NOW = 6_000;
+export const CROWD_NOW = 5_300;
+export const SCPI_NOW = 1_000;
+export const SCPI_COST = 950;
+
+// Invested contributions, which is what a saver actually decides. The lump sums
+// are small because each one is taken out of the savings modelled below: an
+// opening deposit larger than the savings of the time would make invested capital
+// appear from nowhere on that month. The monthly instalments come out of income,
+// not out of the savings stock, so they need no such counterpart.
+export const PEA_LUMP = 5_000;
+export const PEA_MONTHLY = 250;
+export const PEA_MONTHLY_COUNT = PEA_AGE; // a standing order since the PEA opened
+export const AV_DEPOSIT = 5_800;
+export const CTO_DEPOSIT = 5_800;
+
+// Crypto is expressed as a value today, because that is how someone thinks about
+// a token position ("a few hundred euros of bitcoin"), and the quantity follows.
+export const BTC_VALUE_NOW = 600;
+export const ETH_VALUE_NOW = 400;
+
+const MS_PER_DAY = 86_400_000;
+const DAYS_PER_MONTH = 365.25 / 12;
+
+export interface Lot {
+  asset: 'etf' | 'fund' | 'stock' | 'btc' | 'eth';
+  /** Months before the anchor date. */
+  age: number;
+  quantity: number;
+  unitPrice: number;
+  amount: number;
+}
+
+export interface SnapshotPoint {
+  date: Date;
+  /** Months before the anchor date, fractional for daily points. */
+  age: number;
+  byCat: Record<string, number>;
+  net: number;
+}
+
+export type PriceKey = 'etf' | 'fund' | 'stock' | 'btc' | 'eth';
+
+export interface DemoModel {
+  monthDate: (age: number) => Date;
+  price: Record<PriceKey, (age: number) => number>;
+  /** Dated buys. Holdings and cost basis are the sum of these, never set apart. */
+  lots: Lot[];
+  quantity: Record<PriceKey, number>;
+  costBasis: Record<PriceKey, number>;
+  /** Value today of each invested and crypto line. */
+  valueNow: Record<PriceKey, number>;
+  house: { value: (age: number) => number; remaining: (age: number) => number; payment: number };
+  studio: { value: (age: number) => number; remaining: (age: number) => number; payment: number };
+  /** Dates prices are published for: monthly, then daily over the recent window. */
+  priceDates: { date: Date; age: number }[];
+  snapshots: SnapshotPoint[];
+}
+
+/** Monthly payment of a fixed-rate amortizing loan. */
+export function monthlyPayment(principal: number, ratePct: number, term: number): number {
+  const r = ratePct / 100 / 12;
+  return r > 0 ? (principal * r) / (1 - Math.pow(1 + r, -term)) : principal / term;
+}
+
+/** Outstanding balance after `paid` monthly instalments (fractional months floor). */
+function amortization(principal: number, ratePct: number, term: number) {
+  const r = ratePct / 100 / 12;
+  const payment = monthlyPayment(principal, ratePct, term);
+  const balances: number[] = [principal];
+  for (let m = 1, b = principal; m <= term; m++) {
+    b = Math.max(0, b - (payment - b * r));
+    balances.push(b);
+  }
+  return (paid: number) => balances[Math.min(Math.max(0, Math.floor(paid)), term)]!;
+}
+
+export function buildDemoModel(now: Date): DemoModel {
+  const monthDate = (age: number) =>
+    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - Math.round(age), 1));
+  const nowMonths = now.getUTCFullYear() * 12 + now.getUTCMonth();
+  const yearFrac = (age: number) => (nowMonths - age) / 12;
+  const progress = (age: number) => (MONTHS - 1 - age) / (MONTHS - 1);
+  const lerp = (a: number, b: number, p: number) => a + (b - a) * p;
+  const clamp01 = (p: number) => Math.max(0, Math.min(1, p));
+
+  // Deterministic factor built from calendar "events": each [center, amp, width]
+  // adds a Gaussian bump onto 1 (a negative amplitude is a drawdown). Recent years
+  // land near 1, so today's values stay anchored while the past gains real shape.
+  const bump = (y: number, c: number, w: number) => Math.exp(-((y - c) ** 2) / w);
+  const factor = (age: number, events: [number, number, number][], floor: number) =>
+    Math.max(floor, 1 + events.reduce((s, [c, a, w]) => s + a * bump(yearFrac(age), c, w), 0));
+  const MARKET: [number, number, number][] = [
+    [2011.7, -0.15, 0.15],
+    [2015.8, -0.1, 0.12],
+    [2018.95, -0.13, 0.1],
+    [2020.22, -0.32, 0.05],
+    [2022.55, -0.22, 0.3],
+  ];
+  const mkt = (age: number) => factor(age, MARKET, 0.45) * (1 + 0.015 * Math.sin(age * 1.7));
+  const CRYPTO: [number, number, number][] = [
+    [2017.95, 1.9, 0.05],
+    [2018.95, -0.6, 0.25],
+    [2021.35, 1.3, 0.05],
+    [2021.9, 1.9, 0.04],
+    [2022.9, -0.5, 0.5],
+    [2024.2, 0.7, 0.1],
+  ];
+  const cyc = (age: number) => factor(age, CRYPTO, 0.2);
+
+  const price: Record<PriceKey, (age: number) => number> = {
+    etf: (age) => lerp(40, 95, progress(age)) * mkt(age),
+    // A prudent multi-asset fund: dampened exposure to the same market.
+    fund: (age) => lerp(110, 152, progress(age)) * (0.4 + 0.6 * mkt(age)),
+    stock: (age) => lerp(90, 175, progress(age)) * mkt(age),
+    btc: (age) => lerp(2500, 58000, progress(age)) * cyc(age),
+    eth: (age) => lerp(120, 2900, progress(age)) * cyc(age),
+  };
+
+  // --- lots -----------------------------------------------------------------
+  // Invested lines are contribution-driven: the saver decides an amount, and the
+  // quantity follows from the price that month. Crypto is the other way round: the
+  // position is described by what it is worth today, and the dated buys are sized
+  // to land exactly there, so no line is ever set by hand next to its own history.
+  const lots: Lot[] = [];
+  const buyAmount = (asset: PriceKey, age: number, amount: number) => {
+    const unitPrice = price[asset](age);
+    lots.push({
+      asset: asset as Lot['asset'],
+      age,
+      amount,
+      unitPrice,
+      quantity: amount / unitPrice,
+    });
+  };
+  const buyQuantity = (asset: PriceKey, age: number, quantity: number) => {
+    const unitPrice = price[asset](age);
+    lots.push({
+      asset: asset as Lot['asset'],
+      age,
+      quantity,
+      unitPrice,
+      amount: quantity * unitPrice,
+    });
+  };
+
+  buyAmount('etf', PEA_AGE, PEA_LUMP);
+  for (let age = PEA_MONTHLY_COUNT - 1; age >= 0; age--) buyAmount('etf', age, PEA_MONTHLY);
+  buyAmount('fund', AV_AGE, AV_DEPOSIT);
+  buyAmount('stock', CTO_AGE, CTO_DEPOSIT);
+
+  // Three buys per coin, spread over the cycles, weighted oldest-first.
+  const CRYPTO_BUYS: { asset: PriceKey; target: number; plan: [number, number][] }[] = [
+    {
+      asset: 'btc',
+      target: BTC_VALUE_NOW,
+      plan: [
+        [100, 0.5],
+        [60, 0.3],
+        [30, 0.2],
+      ],
+    },
+    {
+      asset: 'eth',
+      target: ETH_VALUE_NOW,
+      plan: [
+        [95, 0.5],
+        [55, 0.3],
+        [25, 0.2],
+      ],
+    },
+  ];
+  for (const { asset, target, plan } of CRYPTO_BUYS) {
+    const totalQuantity = target / price[asset](0);
+    for (const [age, weight] of plan) buyQuantity(asset, age, totalQuantity * weight);
+  }
+
+  const keys: PriceKey[] = ['etf', 'fund', 'stock', 'btc', 'eth'];
+  const sum = (fn: (l: Lot) => number, asset: PriceKey, upToAge = 0) =>
+    lots.filter((l) => l.asset === asset && l.age >= upToAge).reduce((s, l) => s + fn(l), 0);
+  const quantityAt = (asset: PriceKey, age: number) => sum((l) => l.quantity, asset, age);
+  const byKey = <T>(fn: (k: PriceKey) => T) =>
+    Object.fromEntries(keys.map((k) => [k, fn(k)])) as Record<PriceKey, T>;
+
+  const quantity = byKey((k) => quantityAt(k, 0));
+  const costBasis = byKey((k) => sum((l) => l.amount, k));
+  const valueNow = byKey((k) => quantity[k] * price[k](0));
+
+  // --- properties and their loans ------------------------------------------
+  const homeAmort = amortization(LOAN_PRINCIPAL, LOAN_RATE, LOAN_TERM);
+  const studioAmort = amortization(STUDIO_PRINCIPAL, STUDIO_RATE, STUDIO_TERM);
+  const house = {
+    value: (age: number) =>
+      age > HOUSE_AGE
+        ? 0
+        : lerp(HOUSE_PURCHASE, HOUSE_VALUE_NOW, clamp01((HOUSE_AGE - age) / HOUSE_AGE)),
+    remaining: (age: number) => (age > HOUSE_AGE ? 0 : homeAmort(HOUSE_AGE - age)),
+    payment: monthlyPayment(LOAN_PRINCIPAL, LOAN_RATE, LOAN_TERM),
+  };
+  const studio = {
+    value: (age: number) =>
+      age > STUDIO_AGE
+        ? 0
+        : lerp(STUDIO_PURCHASE, STUDIO_VALUE_NOW, clamp01((STUDIO_AGE - age) / STUDIO_AGE)),
+    remaining: (age: number) => (age > STUDIO_AGE ? 0 : studioAmort(STUDIO_AGE - age)),
+    payment: monthlyPayment(STUDIO_PRINCIPAL, STUDIO_RATE, STUDIO_TERM),
+  };
+
+  // --- the points history is sampled at ------------------------------------
+  // Daily over the recent window, monthly before it. A month-start that falls
+  // inside the daily window is dropped, so no date is published twice.
+  const dayDate = (daysAgo: number) => {
+    const d = new Date(now.getTime() - daysAgo * MS_PER_DAY);
+    return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  };
+  const points: { date: Date; age: number }[] = [];
+  for (let age = MONTHS - 1; age >= 0; age--) {
+    const date = monthDate(age);
+    if ((now.getTime() - date.getTime()) / MS_PER_DAY <= DAILY_DAYS) continue;
+    points.push({ date, age });
+  }
+  for (let d = DAILY_DAYS; d >= 0; d--) points.push({ date: dayDate(d), age: d / DAYS_PER_MONTH });
+
+  // --- balances through time ------------------------------------------------
+  const investedAt = (age: number) =>
+    quantityAt('etf', age) * price.etf(age) +
+    quantityAt('fund', age) * price.fund(age) +
+    quantityAt('stock', age) * price.stock(age);
+  const cryptoAt = (age: number) =>
+    quantityAt('btc', age) * price.btc(age) + quantityAt('eth', age) * price.eth(age);
+  // Checking wobbles month to month around a rising baseline.
+  const checkingAt = (age: number) =>
+    Math.max(
+      300,
+      lerp(900, CHECKING_NOW, progress(age)) +
+        420 * Math.sin(age * 0.9) +
+        240 * Math.sin(age * 2.3),
+    );
+  // Savings climb, and dip when money leaves them. Every lump sum elsewhere in the
+  // portfolio has its counterpart here (the two down payments, the three opening
+  // deposits), plus a car and some works, so nothing is ever funded from thin air.
+  const OUTFLOWS: [number, number][] = [
+    [HOUSE_AGE, HOUSE_DOWN_PAYMENT],
+    [STUDIO_AGE, STUDIO_DOWN_PAYMENT],
+    [PEA_AGE, PEA_LUMP],
+    [AV_AGE, AV_DEPOSIT],
+    [CTO_AGE, CTO_DEPOSIT],
+  ];
+  const withdrawal = (age: number, atAge: number, amount: number) =>
+    amount * bump(yearFrac(age), yearFrac(atAge), 0.02);
+  const savingsAt = (age: number) =>
+    Math.max(
+      1200,
+      lerp(2200, LIVRET_A_NOW + LDDS_NOW, progress(age)) -
+        OUTFLOWS.reduce((s, [atAge, amount]) => s + withdrawal(age, atAge, amount), 0) -
+        4000 * bump(yearFrac(age), 2019.5, 0.05) -
+        3000 * bump(yearFrac(age), 2023.2, 0.05),
+    );
+  const rampTo = (target: number, startAge: number) => (age: number) =>
+    age > startAge ? 0 : lerp(0, target, clamp01((startAge - age) / startAge));
+
+  const crowdAt = rampTo(CROWD_NOW, CROWD_AGE);
+  const scpiAt = rampTo(SCPI_NOW, SCPI_AGE);
+
+  const snapshots: SnapshotPoint[] = points.map(({ date, age }) => {
+    // Property is carried as equity (value minus its loan) so the stacked history
+    // and the net line agree without double counting the debt.
+    const byCat: Record<string, number> = {
+      courant: checkingAt(age),
+      livret: savingsAt(age),
+      investissement: investedAt(age),
+      crypto: cryptoAt(age),
+      crowdlending: crowdAt(age),
+      immobilier:
+        scpiAt(age) +
+        Math.max(0, house.value(age) - house.remaining(age)) +
+        Math.max(0, studio.value(age) - studio.remaining(age)),
+    };
+    const net = Object.values(byCat).reduce((s, v) => s + v, 0);
+    return { date, age, byCat, net };
+  });
+
+  return {
+    monthDate,
+    price,
+    lots,
+    quantity,
+    costBasis,
+    valueNow,
+    house,
+    studio,
+    priceDates: points,
+    snapshots,
+  };
+}
