@@ -28,6 +28,8 @@ In scope, on a default install:
 - authorization: any path that lets one user read or write another user's data, or that bypasses the
   global `JwtAuthGuard`, the admin guard or the read-only demo guard;
 - the scoped read-only `/api/v1` surface: key verification, scope enforcement, key leakage;
+- the static file serving the API does for the compiled app: path traversal out of the served
+  directory, or a request under `/api` answered with the app shell instead of reaching the API;
 - secrets at rest: the AES-256-GCM encrypted credentials and TOTP secrets;
 - parsing of untrusted input (CSV and AI import, JSON data import) leading to injection or
   server-side crashes;
@@ -49,6 +51,10 @@ Badlen is meant to be self-hosted, and the deployment is your half of the securi
 - set your own `JWT_ACCESS_SECRET` and `SECRET_ENCRYPTION_KEY`; never ship the example values;
 - serve it over HTTPS through a reverse proxy and set `COOKIE_SECURE=true`;
 - set `REGISTRATION_ENABLED=false` once your account exists;
+- the application container publishes its port on every interface (`BIND_ADDRESS=0.0.0.0`), because
+  self-hosting usually means reaching the instance from another device on the network. Set
+  `BIND_ADDRESS=127.0.0.1` if it should only be reachable through a tunnel or a reverse proxy on the
+  same host, and remember that a published Docker port is inserted ahead of most host firewalls;
 - keep it off the public internet if you can (VPN or private network), and never publish
   `docker-compose.dev.yml`, which exposes Postgres on :5432 with development credentials;
 - back up the Postgres volume: losing `SECRET_ENCRYPTION_KEY` makes the stored provider keys and

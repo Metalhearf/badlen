@@ -4,8 +4,10 @@ import { ValidationPipe, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
+import compression from 'compression';
 import { localeContext } from './common/request-locale';
 import { AppModule } from './app.module';
+import { resolveWebRoot, spaHandler } from './static/spa';
 import type { AppConfig } from './config/configuration';
 
 async function bootstrap(): Promise<void> {
@@ -15,6 +17,17 @@ async function bootstrap(): Promise<void> {
   // Raise body limit for CSV/AI imports and data export/import.
   app.useBodyParser('json', { limit: '25mb' });
   app.useBodyParser('urlencoded', { limit: '25mb', extended: true });
+
+  // Compress everything: the SPA chunks served below, and the API's own JSON, which
+  // gets large on the course, analytics and export routes. The nginx tier this
+  // replaced compressed neither.
+  app.use(compression());
+
+  // Serve the compiled SPA when it is bundled next to the API (the container), so
+  // one process answers both the app and its API on one origin. Nothing to do in
+  // development: Vite owns :5173 and proxies /api here.
+  const webRoot = resolveWebRoot(__dirname, config.get('WEB_DIST', { infer: true }));
+  if (webRoot) app.use(spaHandler(webRoot));
 
   app.use(cookieParser());
   // Opens an async context holding the request's language, so an error thrown deep
@@ -31,7 +44,12 @@ async function bootstrap(): Promise<void> {
 
   const port = config.get('PORT', { infer: true });
   await app.listen(port);
-  Logger.log(`Badlen API listening on http://localhost:${port}/api`, 'Bootstrap');
+  Logger.log(
+    webRoot
+      ? `Badlen listening on http://localhost:${port} (API under /api, app from ${webRoot})`
+      : `Badlen API listening on http://localhost:${port}/api`,
+    'Bootstrap',
+  );
 }
 
 void bootstrap();

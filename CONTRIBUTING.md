@@ -84,6 +84,33 @@ Two specs write, so they skip themselves unless you point them at a real account
 `E2E_USER` and `E2E_PASSWORD`. They use the system Chromium (`/usr/bin/chromium`), so there is no
 browser download.
 
+## How it ships
+
+One image, built from `Dockerfile.api`, serves both halves of the app: the API, and the compiled SPA
+copied to `/app/public` and served by `apps/api/src/static/spa.ts`. `docker-compose.yml` runs three
+services, `postgres`, the one-shot `migrate` job and `api`, and publishes `api` on `WEB_PORT`.
+
+There used to be a second nginx container in front. It did an SPA fallback, one no-cache header and a
+reverse proxy to the API that existed only because the two tiers were split, and it compressed
+nothing. Folding it in cost about eighty lines and removed a container, an image and an origin
+boundary. `spa.ts` documents the two invariants it has to hold (`/api` is never answered with the app
+shell, the service worker is never cached) and `spa.test.ts` checks them over real HTTP.
+
+Development is unaffected: no `public/` directory sits next to the API's `dist/`, so `resolveWebRoot`
+finds nothing and static serving stays off. Vite owns `:5173` and proxies `/api` to `:3001`, which is
+also what the Playwright suite drives. To exercise the production path locally, build the web app and
+point the API at it: `pnpm --filter @badlen/web build` then
+`WEB_DIST=../web/dist pnpm --filter @badlen/api dev` (the path is relative to `apps/api`, where the
+script runs), and read the whole app off `:3001`.
+
+Responses are compressed by the `compression` middleware, in `main.ts`, ahead of everything else, so
+it covers the SPA chunks and the API's JSON alike: the whole build goes from 2.6 MB to 1.3 MB on the
+wire, and `/api/transactions` on the demo account from 44 kB to 3 kB. It compresses per request,
+which costs CPU: measured on the 545 kB main chunk, gzip on the fly serves about 170 requests per
+second against about 800 uncompressed. That is far above what a self-hosted instance asks of it,
+especially with `/assets/` marked immutable so a returning visitor refetches nothing, but it is the
+reason to reach for build-time Brotli rather than nginx if this ever becomes the bottleneck.
+
 ## Database migrations
 
 Prisma owns the schema (`apps/api/prisma/schema.prisma`). To create and apply a migration during

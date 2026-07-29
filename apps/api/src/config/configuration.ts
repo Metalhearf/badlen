@@ -31,6 +31,10 @@ const envSchema = z.object({
     .string()
     .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes base64-encoded'),
   WEB_ORIGIN: z.string().default('http://localhost:5173'),
+  // Directory holding the compiled SPA. Absent means "look next to the compiled API"
+  // (see static/spa.ts), which is where the container puts it; in development no
+  // build is there and Vite serves the app instead.
+  WEB_DIST: z.string().optional(),
   COOKIE_SECURE: envBool(false),
   // Self-host toggle: set to false to close public sign-ups once your account exists.
   REGISTRATION_ENABLED: envBool(true),

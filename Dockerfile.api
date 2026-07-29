@@ -1,6 +1,8 @@
-# Multi-stage build for the NestJS API in the pnpm monorepo. The runtime image is
-# a pruned, production-only closure produced by `pnpm deploy` (isolates the API's
-# prod dependencies + @badlen/shared), so it ships neither dev tooling nor the web app.
+# Multi-stage build for Badlen: one image serving both the API and the compiled SPA.
+# The runtime is a pruned, production-only closure produced by `pnpm deploy` (the
+# API's prod dependencies + @badlen/shared), so it carries no dev tooling, plus the
+# web app's static output. The stack used to run a second nginx container for those
+# static files; the API serves them itself now (see apps/api/src/static/spa.ts).
 FROM node:22-alpine AS build
 RUN corepack enable && apk add --no-cache openssl
 WORKDIR /repo
@@ -28,6 +30,7 @@ COPY . .
 RUN pnpm --filter @badlen/shared build \
   && pnpm --filter @badlen/api exec prisma generate \
   && pnpm --filter @badlen/api build \
+  && pnpm --filter @badlen/web build \
   && pnpm --filter @badlen/api deploy --prod --no-optional --legacy /app \
   && cd /app && /repo/apps/api/node_modules/.bin/prisma generate \
   && cd /repo && pnpm --filter @badlen/api deploy --no-optional --legacy /migrate
@@ -51,6 +54,10 @@ RUN apk add --no-cache openssl
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /app /app
+# The compiled SPA, served by the API from /app/public. `resolveWebRoot` looks for it
+# one directory up from the compiled entry point (/app/dist/main.js), so the layout
+# here is what switches static serving on; nothing else needs configuring.
+COPY --from=build /repo/apps/web/dist /app/public
 # Run as the unprivileged user shipped with the base image.
 USER node
 EXPOSE 3001

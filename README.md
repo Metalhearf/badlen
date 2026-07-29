@@ -160,6 +160,9 @@ A pnpm monorepo in TypeScript end to end.
 | **API**    | NestJS, Prisma, PostgreSQL, ports/adapters modules                                    |
 | **Shared** | Domain enums, canonical import schema (zod), money, valuation and performance helpers |
 
+It deploys as a single application container: the API serves the compiled interface itself, so there
+is one image, one process and one origin to put behind your reverse proxy.
+
 Values are always in `Decimal`, EUR-based, never floats. Auth uses an HttpOnly access cookie plus a
 rotating, hashed refresh token. Secrets are encrypted at rest.
 See [docs/architecture.md](docs/architecture.md) for the module map, the data model and the request
@@ -176,12 +179,26 @@ cp .env.example .env   # set POSTGRES_PASSWORD, JWT/refresh/crypto secrets
 docker compose up -d --build
 ```
 
-The web app is served on `WEB_PORT` (8080 by default). A one-shot `migrate` service applies the
-pending migrations before the API starts, on every `up`.
-Put your own reverse proxy in front for HTTPS, then set `COOKIE_SECURE=true`. Registration can be
-closed once your account exists, either with `REGISTRATION_ENABLED=false` or from the admin tab.
-`DEMO_SEED_ENABLED=true` seeds a read-only demonstration account with sample data, which is what the
-screenshots above show.
+Three containers: PostgreSQL, a one-shot `migrate` job that applies the pending migrations on every
+`up`, and the application, which serves the interface and its API from the same origin.
+
+Open `http://localhost:8080`. `WEB_PORT` changes that port, and `BIND_ADDRESS` which interfaces it
+is published on: all of them by default, so another device on your network reaches the instance
+straight away. Set `BIND_ADDRESS=127.0.0.1` to keep it on the machine, which is what you want behind
+a tunnel (cloudflared, Tailscale) or a reverse proxy running on the same host.
+
+Put your own reverse proxy in front for HTTPS, point it at `WEB_PORT`, then set `PUBLIC_URL` to the
+address you serve and `COOKIE_SECURE=true`. Registration can be closed once your account exists,
+either with `REGISTRATION_ENABLED=false` or from the admin tab. `DEMO_SEED_ENABLED=true` seeds a
+read-only demonstration account with sample data, which is what the screenshots above show.
+
+> **Upgrading from a release before this one.** The stack no longer has a separate `web` container:
+> the application serves its own static files, the way Vaultwarden or Jellyfin do. `docker compose up
+-d --build` is all it takes, but the old container is not part of the project anymore and Compose
+> will not remove it for you, so run `docker compose down --remove-orphans` first (or
+> `docker compose rm -s -f web`). Nothing in `.env` changes: `WEB_PORT` still selects the port, and
+> `PUBLIC_URL` still describes the address you serve. A reverse proxy that pointed at the `web`
+> service should now point at `api`, on container port 3001.
 
 ### Development
 
