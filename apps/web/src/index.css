@@ -12,7 +12,7 @@
   --surface-2: #f0ede4;
   --ink: #1b1b17;
   --ink-soft: #57564f;
-  --ink-faint: #8a887e;
+  --ink-faint: #727067;
   --line: #e4e0d7;
   --line-strong: #d3cec1;
 
@@ -25,7 +25,11 @@
   /* Categorical palette for asset-class charts. Distinct, saturated hues chosen
      so adjacent series stay separable in normal and colour-blind vision
      (validated with the dataviz palette checker). Equities keeps the brand green;
-     cash is blue (not a second green); "other" stays a neutral residual grey. */
+     cash is blue (not a second green); "other" stays a neutral residual grey.
+     Liabilities get their own hue (--c-liability): they are a stacked band on the
+     allocation-drift chart, and reusing --negative there put the loss colour a
+     ΔE 2 away from crypto under simulated colour blindness. --negative stays for
+     polarity (losses, drawdown, negative months). */
   --c-cash: #2a78d6;
   --c-bonds: #eda100;
   --c-equities: #1f6f53;
@@ -33,7 +37,8 @@
   --c-real-estate: #6a4bd0;
   --c-livret: #c24d84;
   --c-other: #9a978c;
-  --c-collectible: #6fae1f;
+  --c-liability: #ab4500;
+  --c-collectible: #0095b9;
 
   --radius: 12px;
   --radius-sm: 8px;
@@ -46,7 +51,7 @@
   --surface-2: #23231d;
   --ink: #ece9df;
   --ink-soft: #a3a092;
-  --ink-faint: #6f6d63;
+  --ink-faint: #86847a;
   --line: #2c2b25;
   --line-strong: #3a382f;
 
@@ -61,9 +66,10 @@
   --c-equities: #57b394;
   --c-crypto: #d95926;
   --c-real-estate: #9085e9;
-  --c-livret: #d55181;
+  --c-livret: #d44590;
   --c-other: #a8a599;
-  --c-collectible: #a3d94a;
+  --c-liability: #ffbc9e;
+  --c-collectible: #029ab1;
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px -14px rgba(0, 0, 0, 0.6);
 }
@@ -77,17 +83,17 @@
 
 /* Minimal, monochrome UI, colourful curves (light). */
 [data-skin='minimal'] {
-  --paper: #ffffff;
+  --paper: #fafafa;
   --surface: #ffffff;
   --surface-2: #f4f4f5;
   --ink: #18181b;
   --ink-soft: #52525b;
-  --ink-faint: #a1a1aa;
+  --ink-faint: #74747c;
   --line: #e4e4e7;
   --line-strong: #d4d4d8;
   --brand: #18181b;
   --brand-soft: #f4f4f5;
-  --positive: #16a34a;
+  --positive: #00883a;
   --negative: #dc2626;
   --gold: #a16207;
   --c-cash: #2563eb;
@@ -97,7 +103,8 @@
   --c-real-estate: #7c3aed;
   --c-livret: #db2777;
   --c-other: #71717a;
-  --c-collectible: #65a30d;
+  --c-liability: #b31700;
+  --c-collectible: #0891b2;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px -14px rgba(0, 0, 0, 0.12);
 }
 [data-skin='minimal'][data-theme='dark'] {
@@ -106,7 +113,7 @@
   --surface-2: #18181b;
   --ink: #fafafa;
   --ink-soft: #a1a1aa;
-  --ink-faint: #71717a;
+  --ink-faint: #7d7d86;
   --line: #27272a;
   --line-strong: #3f3f46;
   --brand: #fafafa;
@@ -121,7 +128,8 @@
   --c-real-estate: #a78bfa;
   --c-livret: #f472b6;
   --c-other: #a1a1aa;
-  --c-collectible: #a3e635;
+  --c-liability: #e15346;
+  --c-collectible: #22d3ee;
 }
 
 /* Tokyo Night, light (Day) + dark. */
@@ -130,14 +138,14 @@
   --surface: #e9e9ee;
   --surface-2: #d5d8e3;
   --ink: #343b58;
-  --ink-soft: #5a648e;
-  --ink-faint: #8990b3;
+  --ink-soft: #57618b;
+  --ink-faint: #5a6182;
   --line: #cdd0dd;
   --line-strong: #bcc0d0;
-  --brand: #2e7de9;
-  --brand-soft: #dae4f7;
-  --positive: #587539;
-  --negative: #f52a65;
+  --brand: #0e64ce;
+  --brand-soft: #dde7fa;
+  --positive: #557236;
+  --negative: #ce024e;
   --gold: #8c6c3e;
   --c-cash: #2e7de9;
   --c-bonds: #8c6c3e;
@@ -146,7 +154,8 @@
   --c-real-estate: #7847bd;
   --c-livret: #f52a65;
   --c-other: #8990b3;
-  --c-collectible: #8a9a3f;
+  --c-liability: #a91d5d;
+  --c-collectible: #0084a7;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px -14px rgba(0, 0, 0, 0.14);
 }
 [data-skin='tokyo-night'][data-theme='dark'] {
@@ -155,7 +164,7 @@
   --surface-2: #24283b;
   --ink: #c0caf5;
   --ink-soft: #a9b1d6;
-  --ink-faint: #565f89;
+  --ink-faint: #7e88b5;
   --line: #292e42;
   --line-strong: #3b4261;
   --brand: #7aa2f7;
@@ -168,9 +177,10 @@
   --c-equities: #9ece6a;
   --c-crypto: #ff9e64;
   --c-real-estate: #bb9af7;
-  --c-livret: #f7768e;
+  --c-livret: #ff007c;
   --c-other: #565f89;
-  --c-collectible: #cdd67a;
+  --c-liability: #ba5d61;
+  --c-collectible: #02d3c6;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
 }
 
@@ -180,15 +190,15 @@
   --surface: #e6e9ef;
   --surface-2: #ccd0da;
   --ink: #4c4f69;
-  --ink-soft: #6c6f85;
-  --ink-faint: #9ca0b0;
+  --ink-soft: #63667c;
+  --ink-faint: #646876;
   --line: #ccd0da;
   --line-strong: #bcc0cc;
-  --brand: #1e66f5;
-  --brand-soft: #dbe1f8;
-  --positive: #40a02b;
-  --negative: #d20f39;
-  --gold: #df8e1d;
+  --brand: #135cea;
+  --brand-soft: #e2e8ff;
+  --positive: #1d7a00;
+  --negative: #ce0436;
+  --gold: #bd7500;
   --c-cash: #1e66f5;
   --c-bonds: #df8e1d;
   --c-equities: #40a02b;
@@ -196,7 +206,8 @@
   --c-real-estate: #8839ef;
   --c-livret: #ea76cb;
   --c-other: #9ca0b0;
-  --c-collectible: #8a9a2c;
+  --c-liability: #ce0436;
+  --c-collectible: #009677;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px -14px rgba(0, 0, 0, 0.14);
 }
 [data-skin='catppuccin-mocha'][data-theme='dark'] {
@@ -205,7 +216,7 @@
   --surface-2: #313244;
   --ink: #cdd6f4;
   --ink-soft: #a6adc8;
-  --ink-faint: #6c7086;
+  --ink-faint: #898ea5;
   --line: #313244;
   --line-strong: #45475a;
   --brand: #89b4fa;
@@ -218,9 +229,10 @@
   --c-equities: #a6e3a1;
   --c-crypto: #fab387;
   --c-real-estate: #cba6f7;
-  --c-livret: #f5c2e7;
+  --c-livret: #e78ac7;
   --c-other: #6c7086;
-  --c-collectible: #d3de88;
+  --c-liability: #e8395d;
+  --c-collectible: #33ab94;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
 }
 
@@ -231,7 +243,7 @@
   --surface-2: #e8e5f0;
   --ink: #22212c;
   --ink-soft: #565374;
-  --ink-faint: #8b88a8;
+  --ink-faint: #6d6a89;
   --line: #e2dfec;
   --line-strong: #d0cce0;
   --brand: #7b3fb5;
@@ -244,9 +256,10 @@
   --c-equities: #1c7c34;
   --c-crypto: #c26518;
   --c-real-estate: #7b3fb5;
-  --c-livret: #c43a92;
+  --c-livret: #cb367e;
   --c-other: #8b88a8;
-  --c-collectible: #8fa832;
+  --c-liability: #9c1f00;
+  --c-collectible: #02a26d;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px -14px rgba(0, 0, 0, 0.14);
 }
 [data-skin='dracula'][data-theme='dark'] {
@@ -255,13 +268,13 @@
   --surface-2: #44475a;
   --ink: #f8f8f2;
   --ink-soft: #c8cadd;
-  --ink-faint: #6272a4;
+  --ink-faint: #8899ce;
   --line: #3c3f52;
   --line-strong: #565a75;
   --brand: #bd93f9;
   --brand-soft: #343746;
   --positive: #50fa7b;
-  --negative: #ff5555;
+  --negative: #ff6c68;
   --gold: #f1fa8c;
   --c-cash: #8be9fd;
   --c-bonds: #f1fa8c;
@@ -270,7 +283,8 @@
   --c-real-estate: #bd93f9;
   --c-livret: #ff79c6;
   --c-other: #6272a4;
-  --c-collectible: #e6f07a;
+  --c-liability: #fa6b51;
+  --c-collectible: #15b073;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
 }
 
@@ -281,22 +295,23 @@
   --surface-2: #dfe4ec;
   --ink: #2e3440;
   --ink-soft: #434c5e;
-  --ink-faint: #7b88a1;
+  --ink-faint: #616d86;
   --line: #dbe0e9;
   --line-strong: #c8cfdb;
-  --brand: #5e81ac;
-  --brand-soft: #dde5f0;
+  --brand: #5578a3;
+  --brand-soft: #ffffff;
   --positive: #5e7d4f;
   --negative: #b4535c;
   --gold: #a3801f;
-  --c-cash: #5e81ac;
+  --c-cash: #608dc4;
   --c-bonds: #a3801f;
   --c-equities: #5e7d4f;
   --c-crypto: #bf6a3f;
-  --c-real-estate: #96688f;
-  --c-livret: #4c6a95;
+  --c-real-estate: #95659d;
+  --c-livret: #316092;
   --c-other: #7b88a1;
-  --c-collectible: #869a45;
+  --c-liability: #a12e3c;
+  --c-collectible: #41a389;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05), 0 8px 24px -14px rgba(0, 0, 0, 0.14);
 }
 [data-skin='nord'][data-theme='dark'] {
@@ -305,23 +320,348 @@
   --surface-2: #3b4252;
   --ink: #eceff4;
   --ink-soft: #d8dee9;
-  --ink-faint: #7b88a1;
+  --ink-faint: #99a7c1;
   --line: #3b4252;
   --line-strong: #4c566a;
   --brand: #88c0d0;
   --brand-soft: #3b4252;
   --positive: #a3be8c;
-  --negative: #bf616a;
+  --negative: #ef8c94;
   --gold: #ebcb8b;
   --c-cash: #81a1c1;
   --c-bonds: #ebcb8b;
-  --c-equities: #a3be8c;
-  --c-crypto: #d08770;
-  --c-real-estate: #b48ead;
-  --c-livret: #5e81ac;
+  --c-equities: #9ac374;
+  --c-crypto: #d98166;
+  --c-real-estate: #ad8bcd;
+  --c-livret: #8a73ed;
   --c-other: #7b88a1;
-  --c-collectible: #c2cf7e;
+  --c-liability: #ff419a;
+  --c-collectible: #63c7e1;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
+}
+
+/* Rosé Pine, light (Dawn) + dark (Moon).
+   Chart hues: the six published accents, with two nudged at constant hue —
+   `foam` for cash (pine and foam share a hue, so the two biggest slices would
+   otherwise read as one colour) and `rose` for bonds (it sits next to iris).
+   Both stay within ΔE 4.4 of the published value. `collectible` has no accent
+   left to take, so it is a darkened iris. */
+[data-skin='rose-pine'] {
+  --paper: #faf4ed;
+  --surface: #fffaf3;
+  --surface-2: #f2e9e1;
+  --ink: #464261;
+  --ink-soft: #706c8a;
+  --ink-faint: #716c7e;
+  --line: #dfdad9;
+  --line-strong: #cecacd;
+  --brand: #7e6896;
+  --brand-soft: #fbf7fe;
+  --positive: #286983;
+  --negative: #aa5a71;
+  --gold: #cb8102;
+  --c-cash: #4ca3b2;
+  --c-bonds: #e07c78;
+  --c-equities: #286983;
+  --c-crypto: #ea9d34;
+  --c-real-estate: #907aa9;
+  --c-livret: #b4637a;
+  --c-other: #9893a5;
+  --c-liability: #a70f3e;
+  --c-collectible: #5f4a80;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px -14px rgba(70, 66, 97, 0.18);
+}
+[data-skin='rose-pine'][data-theme='dark'] {
+  --paper: #232136;
+  --surface: #2a273f;
+  --surface-2: #393552;
+  --ink: #e0def4;
+  --ink-soft: #938fad;
+  --ink-faint: #918dab;
+  --line: #393552;
+  --line-strong: #44415a;
+  --brand: #c4a7e7;
+  --brand-soft: #302b48;
+  --positive: #4b9bbd;
+  --negative: #eb6f92;
+  --gold: #f6c177;
+  --c-cash: #9ccfd8;
+  --c-bonds: #ff8d8a;
+  --c-equities: #3e8fb0;
+  --c-crypto: #f6c177;
+  --c-real-estate: #c4a7e7;
+  --c-livret: #eb6f92;
+  --c-other: #6e6a86;
+  --c-liability: #bb533b;
+  --c-collectible: #9a7bc9;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
+}
+
+/* Gruvbox, light medium + dark medium. Every chart hue is a published gruvbox
+   value: the faded/neutral set in light, the bright/neutral set in dark. */
+[data-skin='gruvbox'] {
+  --paper: #fbf1c7;
+  --surface: #f9f5d7;
+  --surface-2: #ebdbb2;
+  --ink: #3c3836;
+  --ink-soft: #504945;
+  --ink-faint: #77695a;
+  --line: #ebdbb2;
+  --line-strong: #d5c4a1;
+  --brand: #767107;
+  --brand-soft: #faf4c6;
+  --positive: #767107;
+  --negative: #9d0006;
+  --gold: #b57614;
+  --c-cash: #076678;
+  --c-bonds: #d79921;
+  --c-equities: #79740e;
+  --c-crypto: #d65d0e;
+  --c-real-estate: #8f3f71;
+  --c-livret: #689d6a;
+  --c-other: #928374;
+  --c-liability: #860400;
+  --c-collectible: #427b58;
+  --shadow-card: 0 1px 2px rgba(60, 56, 54, 0.06), 0 8px 24px -14px rgba(60, 56, 54, 0.2);
+}
+[data-skin='gruvbox'][data-theme='dark'] {
+  --paper: #282828;
+  --surface: #32302f;
+  --surface-2: #3c3836;
+  --ink: #ebdbb2;
+  --ink-soft: #d5c4a1;
+  --ink-faint: #a49586;
+  --line: #3c3836;
+  --line-strong: #504945;
+  --brand: #b8bb26;
+  --brand-soft: #34331a;
+  --positive: #b8bb26;
+  --negative: #ff6550;
+  --gold: #fabd2f;
+  --c-cash: #458588;
+  --c-bonds: #fabd2f;
+  --c-equities: #b8bb26;
+  --c-crypto: #fe8019;
+  --c-real-estate: #b16286;
+  --c-livret: #8ec07c;
+  --c-other: #928374;
+  --c-liability: #ffc7c7;
+  --c-collectible: #689d6a;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
+}
+
+/* Solarized, light + dark. The palette is one set of accents shared by both
+   appearances (that is its whole point), so the --c-* values are identical and
+   only the monotones swap. Page is base2, cards base3, so cards lift.
+   Magenta is nudged ΔE 2 to clear orange, which sits next to it. */
+[data-skin='solarized'] {
+  --paper: #eee8d5;
+  --surface: #fdf6e3;
+  --surface-2: #e4ddc7;
+  --ink: #556b72;
+  --ink-soft: #566c74;
+  --ink-faint: #5e6b6b;
+  --line: #ded7bf;
+  --line-strong: #cec7ad;
+  --brand: #0075ba;
+  --brand-soft: #eff7ff;
+  --positive: #667601;
+  --negative: #d52928;
+  --gold: #b18600;
+  --c-cash: #268bd2;
+  --c-bonds: #b58900;
+  --c-equities: #859900;
+  --c-crypto: #cb4b16;
+  --c-real-estate: #6c71c4;
+  --c-livret: #da2582;
+  --c-other: #93a1a1;
+  --c-liability: #a10033;
+  --c-collectible: #2aa198;
+  --shadow-card: 0 1px 2px rgba(88, 110, 117, 0.07), 0 8px 24px -14px rgba(0, 43, 54, 0.2);
+}
+[data-skin='solarized'][data-theme='dark'] {
+  --paper: #002b36;
+  --surface: #073642;
+  --surface-2: #0e4552;
+  --ink: #93a1a1;
+  --ink-soft: #8c9d9f;
+  --ink-faint: #859ca4;
+  --line: #0b3d49;
+  --line-strong: #15505d;
+  --brand: #41a1ea;
+  --brand-soft: #052f3c;
+  --positive: #8ea219;
+  --negative: #fe695e;
+  --gold: #b58900;
+  --c-other: #657b83;
+  --c-liability: #ff7968;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
+}
+
+/* GitHub Primer, light + dark. Chart hues are the Primer functional roles
+   (success / accent / sponsors / severe / done / attention); `collectible` is a
+   teal, the one family Primer's semantic roles leave unused here. */
+[data-skin='github'] {
+  --paper: #f6f8fa;
+  --surface: #ffffff;
+  --surface-2: #eaeef2;
+  --ink: #1f2328;
+  --ink-soft: #59636e;
+  --ink-faint: #6a7380;
+  --line: #d1d9e0;
+  --line-strong: #afb8c1;
+  --brand: #0969da;
+  --brand-soft: #ddf4ff;
+  --positive: #1a7f37;
+  --negative: #cf222e;
+  --gold: #9a6700;
+  --c-cash: #0969da;
+  --c-bonds: #9a6700;
+  --c-equities: #1a7f37;
+  --c-crypto: #bc4c00;
+  --c-real-estate: #8250df;
+  --c-livret: #bf3989;
+  --c-other: #6e7781;
+  --c-liability: #97002c;
+  --c-collectible: #00808f;
+  --shadow-card: 0 1px 0 rgba(31, 35, 40, 0.04), 0 8px 24px -14px rgba(31, 35, 40, 0.16);
+}
+[data-skin='github'][data-theme='dark'] {
+  --paper: #0d1117;
+  --surface: #151b23;
+  --surface-2: #21262d;
+  --ink: #e6edf3;
+  --ink-soft: #9198a1;
+  --ink-faint: #7d8590;
+  --line: #30363d;
+  --line-strong: #3d444d;
+  --brand: #4493f8;
+  --brand-soft: #121d2f;
+  --positive: #3fb950;
+  --negative: #f85149;
+  --gold: #d29922;
+  --c-cash: #4493f8;
+  --c-bonds: #d29922;
+  --c-equities: #3fb950;
+  --c-crypto: #db6d28;
+  --c-real-estate: #a371f7;
+  --c-livret: #db61a2;
+  --c-other: #6e7681;
+  --c-liability: #cc1234;
+  --c-collectible: #39c0d0;
+  --shadow-card: 0 1px 2px rgba(1, 4, 9, 0.5), 0 10px 30px -14px rgba(1, 4, 9, 0.8);
+}
+
+/* Ayu, light + dark. The only warm brand accent of the set. Chart hues are the
+   published accents; `livret` is the exception, rotated off `purple` because the
+   palette has no magenta and its pink sits on top of the orange. */
+[data-skin='ayu'] {
+  --paper: #f8f9fa;
+  --surface: #fcfcfc;
+  --surface-2: #ebeef0;
+  --ink: #5c6166;
+  --ink-soft: #6f7277;
+  --ink-faint: #717274;
+  --line: #e7e9eb;
+  --line-strong: #d6d9dc;
+  --brand: #bb5900;
+  --brand-soft: #fefbf9;
+  --positive: #5d7e00;
+  --negative: #c64b4e;
+  --gold: #bf8505;
+  --c-cash: #22a4e6;
+  --c-bonds: #eba400;
+  --c-equities: #86b300;
+  --c-crypto: #fa8532;
+  --c-real-estate: #a37acc;
+  --c-livret: #aa67ac;
+  --c-other: #adaeb1;
+  --c-liability: #c34943;
+  --c-collectible: #4cbf99;
+  --shadow-card: 0 1px 2px rgba(92, 97, 102, 0.06), 0 8px 24px -14px rgba(92, 97, 102, 0.18);
+}
+[data-skin='ayu'][data-theme='dark'] {
+  --paper: #0d1017;
+  --surface: #10141c;
+  --surface-2: #161a24;
+  --ink: #bfbdb6;
+  --ink-soft: #9a9892;
+  --ink-faint: #74808e;
+  --line: #1b1f29;
+  --line-strong: #2a2f3a;
+  --brand: #ffb454;
+  --brand-soft: #241c10;
+  --positive: #aad94c;
+  --negative: #f07178;
+  --gold: #ffb454;
+  --c-cash: #59c2ff;
+  --c-bonds: #ffb454;
+  --c-equities: #aad94c;
+  --c-crypto: #ff8f40;
+  --c-real-estate: #d2a6ff;
+  --c-livret: #e98dc7;
+  --c-other: #5a6673;
+  --c-liability: #fb4c66;
+  --c-collectible: #95e6cb;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5), 0 10px 30px -14px rgba(0, 0, 0, 0.8);
+}
+
+/* High contrast. The one skin with no palette to quote, so its chart hues are
+   computed rather than picked: each slot keeps its semantic hue family, and hue
+   and lightness inside that family are chosen to maximise the worst adjacent
+   separation under a WCAG floor against the surface (4.5:1 light, 5:1 dark).
+   Blur shadows are replaced by a hard 1px ring: a soft shadow is invisible at
+   this contrast level. Crypto is deliberately amber, not brick red, so a crypto
+   slice never reads as a loss. */
+[data-skin='high-contrast'] {
+  --paper: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #e0e0e0;
+  --ink: #000000;
+  --ink-soft: #2e2e2e;
+  --ink-faint: #545454;
+  --line: #4a4a4a;
+  --line-strong: #000000;
+  --brand: #0b3fa8;
+  --brand-soft: #dce6ff;
+  --positive: #005c1f;
+  --negative: #a4001c;
+  --gold: #6b4a00;
+  --c-cash: #026fb9;
+  --c-bonds: #6a4d01;
+  --c-equities: #007907;
+  --c-crypto: #a94e00;
+  --c-real-estate: #6e00ba;
+  --c-livret: #723776;
+  --c-other: #4a4a4a;
+  --c-liability: #780016;
+  --c-collectible: #00736c;
+  --shadow-card: 0 0 0 1px #000000;
+}
+[data-skin='high-contrast'][data-theme='dark'] {
+  --paper: #000000;
+  --surface: #0d0d0d;
+  --surface-2: #1f1f1f;
+  --ink: #ffffff;
+  --ink-soft: #e6e6e6;
+  --ink-faint: #b4b4b4;
+  --line: #8a8a8a;
+  --line-strong: #ffffff;
+  --brand: #7cb0ff;
+  --brand-soft: #0d1b33;
+  --positive: #4ce06e;
+  --negative: #ff8b82;
+  --gold: #ffd75f;
+  --c-cash: #0098f3;
+  --c-bonds: #a27e03;
+  --c-equities: #63a744;
+  --c-crypto: #e05f00;
+  --c-real-estate: #ad56ff;
+  --c-livret: #d158ac;
+  --c-other: #9e9e9e;
+  --c-liability: #ff9780;
+  --c-collectible: #00959f;
+  --shadow-card: 0 0 0 1px #ffffff;
 }
 
 @theme inline {

@@ -26,18 +26,19 @@ describe('ASSET_CLASS_COLOR', () => {
   });
 
   it('covers the same asset classes as the label map', () => {
-    expect(Object.keys(ASSET_CLASS_COLOR).sort()).toEqual(
-      Object.keys(ASSET_CLASS_LABEL).sort(),
-    );
+    expect(Object.keys(ASSET_CLASS_COLOR).sort()).toEqual(Object.keys(ASSET_CLASS_LABEL).sort());
   });
 });
 
 describe('CATEGORY_COLOR', () => {
-  it('maps account categories to colours, passif to the negative token', () => {
+  it('maps account categories to chart tokens, never to a status colour', () => {
     expect(CATEGORY_COLOR.investissement).toBe('var(--c-equities)');
     expect(CATEGORY_COLOR.courant).toBe('var(--c-cash)');
     expect(CATEGORY_COLOR.livret).toBe('var(--c-livret)');
-    expect(CATEGORY_COLOR.passif).toBe('var(--negative)');
+    // liabilities are a series like any other, so they get a categorical token
+    // rather than --negative, which is reserved for polarity
+    expect(CATEGORY_COLOR.passif).toBe('var(--c-liability)');
+    expect(Object.values(CATEGORY_COLOR)).not.toContain('var(--negative)');
   });
 });
 

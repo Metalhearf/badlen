@@ -29,7 +29,9 @@ export const CATEGORY_COLOR: Record<string, string> = {
   crowdlending: 'var(--c-bonds)',
   immobilier: 'var(--c-real-estate)',
   objets: 'var(--c-collectible)',
-  passif: 'var(--negative)',
+  // Its own hue, not --negative: this is a series in the allocation-drift chart,
+  // and the loss colour sat a ΔE 2 from crypto under simulated colour blindness.
+  passif: 'var(--c-liability)',
   autre: 'var(--c-other)',
 };
 
