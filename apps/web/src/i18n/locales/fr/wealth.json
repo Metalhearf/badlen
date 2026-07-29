@@ -75,7 +75,8 @@
     "actionUnarchive": "Réactiver",
     "actionDelete": "Supprimer",
     "addToggleHide": "Masquer",
-    "addToggleShow": "Ajouter un compte ou une ligne"
+    "addToggleShow": "Ajouter un compte ou une ligne",
+    "actionAddLine": "Ajouter une ligne"
   },
   "editDialog": {
     "title": "Modifier le compte",
@@ -94,21 +95,33 @@
     "confirm": "Supprimer",
     "deleting": "Suppression…"
   },
-  "addCrypto": {
-    "title": "Portefeuille crypto",
+  "addLine": {
+    "targetAccount": "Compte de destination",
+    "added": "{{name}} ajouté. Le formulaire reste ouvert pour la ligne suivante."
+  },
+  "addCryptoWallet": {
+    "modeManual": "Manuel",
+    "modeAddress": "Adresse suivie",
     "name": "Nom",
-    "namePlaceholder": "Portefeuille BTC",
+    "namePlaceholder": "Ledger, Kraken, Portefeuille BTC…",
+    "institution": "Support (optionnel)",
+    "institutionPlaceholder": "Ledger, Binance, Kraken…",
     "chain": "Chaîne",
     "address": "Adresse publique",
-    "submit": "Ajouter et synchroniser",
-    "submitting": "Ajout…",
-    "modeAddress": "Adresse",
-    "modeTicker": "Ticker + quantité",
+    "manualHint": "Vous saisirez ensuite vos lignes une par une : chaque ticker est valorisé automatiquement. Aucune connexion à l'exchange n'est nécessaire.",
+    "addressHint": "Le solde est lu directement sur la chaîne et resynchronisé : pas de saisie de lignes.",
+    "submit": "Créer le portefeuille",
+    "submitting": "Création…"
+  },
+  "addCrypto": {
+    "title": "Ligne crypto",
+    "noTarget": "Une ligne crypto se range dans un portefeuille. Créez-en un d'abord.",
     "symbol": "Ticker",
     "quantity": "Quantité",
-    "tickerName": "Nom du compte (optionnel)",
-    "tickerNamePlaceholder": "Ex. Binance, Ledger…",
-    "tickerHint": "Toute crypto cotée sur Yahoo Finance (prix en EUR récupéré automatiquement)."
+    "costBasis": "Prix de revient (€)",
+    "tickerHint": "Toute crypto cotée sur Yahoo Finance (prix en EUR récupéré automatiquement).",
+    "submit": "Ajouter la ligne",
+    "submitting": "Ajout…"
   },
   "addManual": {
     "title": "Compte déclaratif",
@@ -126,8 +139,7 @@
   },
   "addEtf": {
     "title": "Ligne ETF",
-    "noTarget": "Créez d'abord un compte PEA, CTO ou assurance-vie pour y ajouter des ETF par ISIN.",
-    "account": "Compte",
+    "noTarget": "Une ligne de fonds se range dans une enveloppe. Créez d'abord un PEA, un CTO ou une assurance-vie.",
     "quantity": "Quantité",
     "costBasis": "Prix de revient (€)",
     "fees": "Frais (€)",
@@ -222,7 +234,21 @@
   },
   "add": {
     "title": "Compléter mon patrimoine",
-    "subtitle": "Choisissez une catégorie à ajouter.",
+    "subtitle": "Ouvrez un compte, garnissez-le de lignes, ou déclarez un bien détenu en direct.",
+    "groups": {
+      "accounts": {
+        "title": "1. Ouvrir un compte",
+        "subtitle": "Le contenant : une enveloppe ou un compte chez un établissement."
+      },
+      "lines": {
+        "title": "2. Garnir un compte",
+        "subtitle": "Le contenu : une ligne (fonds, crypto) placée dans un compte existant."
+      },
+      "assets": {
+        "title": "Biens détenus en direct",
+        "subtitle": "Chacun a sa propre fiche : rien à garnir ensuite."
+      }
+    },
     "backToHub": "← Toutes les catégories",
     "backToAccounts": "← Mes comptes",
     "importNote": "L'import de relevés bancaires (CSV, PDF) se fera via l'intégration MCP, plus depuis le web.",
@@ -247,21 +273,9 @@
         "title": "Compte-titres",
         "subtitle": "Compte-titres ordinaire (CTO)."
       },
-      "titres": {
-        "title": "Actions & fonds",
-        "subtitle": "Une ligne ETF ou fonds par ISIN, prix en direct."
-      },
-      "crypto": {
-        "title": "Crypto",
-        "subtitle": "Toute crypto par ticker, prix récupéré automatiquement."
-      },
-      "immobilier": {
-        "title": "Immobilier",
-        "subtitle": "Un bien avec sa fiche détaillée et son prêt."
-      },
-      "scpi": {
-        "title": "SCPI",
-        "subtitle": "Pierre-papier (parts de SCPI)."
+      "cryptoWallet": {
+        "title": "Portefeuille crypto",
+        "subtitle": "Adresse suivie (BTC, ETH) ou portefeuille manuel (Ledger, exchange)."
       },
       "crowdlending": {
         "title": "Crowdlending",
@@ -279,13 +293,29 @@
         "title": "Startups & PME",
         "subtitle": "Titres non cotés, startups françaises et étrangères."
       },
-      "exotique": {
-        "title": "Actifs exotiques",
-        "subtitle": "Montres, voitures, vélos et autres alternatifs."
+      "titres": {
+        "title": "Actions & fonds",
+        "subtitle": "Une ligne par ISIN dans un PEA, CTO ou assurance-vie."
+      },
+      "crypto": {
+        "title": "Crypto",
+        "subtitle": "Une ligne par ticker dans un portefeuille existant, prix automatique."
+      },
+      "immobilier": {
+        "title": "Immobilier",
+        "subtitle": "Un bien avec sa fiche détaillée et son prêt."
+      },
+      "scpi": {
+        "title": "SCPI",
+        "subtitle": "Pierre-papier (parts de SCPI)."
       },
       "metaux": {
         "title": "Métaux précieux",
         "subtitle": "Or, argent, palladium sous toutes leurs formes."
+      },
+      "exotique": {
+        "title": "Actifs exotiques",
+        "subtitle": "Montres, voitures, vélos et autres alternatifs."
       }
     },
     "todo": "Bientôt",

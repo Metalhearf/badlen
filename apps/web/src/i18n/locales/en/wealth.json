@@ -75,7 +75,8 @@
     "actionUnarchive": "Reactivate",
     "actionDelete": "Delete",
     "addToggleHide": "Hide",
-    "addToggleShow": "Add an account or a line"
+    "addToggleShow": "Add an account or a line",
+    "actionAddLine": "Add a line"
   },
   "editDialog": {
     "title": "Edit account",
@@ -94,21 +95,33 @@
     "confirm": "Delete",
     "deleting": "Deleting…"
   },
-  "addCrypto": {
-    "title": "Crypto wallet",
+  "addLine": {
+    "targetAccount": "Destination account",
+    "added": "{{name}} added. The form stays open for the next line."
+  },
+  "addCryptoWallet": {
+    "modeManual": "Manual",
+    "modeAddress": "Watched address",
     "name": "Name",
-    "namePlaceholder": "BTC wallet",
+    "namePlaceholder": "Ledger, Kraken, BTC wallet…",
+    "institution": "Platform (optional)",
+    "institutionPlaceholder": "Ledger, Binance, Kraken…",
     "chain": "Chain",
     "address": "Public address",
-    "submit": "Add and sync",
-    "submitting": "Adding…",
-    "modeAddress": "Address",
-    "modeTicker": "Ticker + quantity",
+    "manualHint": "You will then enter your lines one by one: each ticker is priced automatically. No connection to the exchange is needed.",
+    "addressHint": "The balance is read straight from the chain and resynced: no lines to enter.",
+    "submit": "Create the wallet",
+    "submitting": "Creating…"
+  },
+  "addCrypto": {
+    "title": "Crypto line",
+    "noTarget": "A crypto line belongs in a wallet. Create one first.",
     "symbol": "Ticker",
     "quantity": "Quantity",
-    "tickerName": "Account name (optional)",
-    "tickerNamePlaceholder": "e.g. Binance, Ledger…",
-    "tickerHint": "Any coin quoted on Yahoo Finance (EUR price fetched automatically)."
+    "costBasis": "Cost basis (€)",
+    "tickerHint": "Any coin quoted on Yahoo Finance (EUR price fetched automatically).",
+    "submit": "Add the line",
+    "submitting": "Adding…"
   },
   "addManual": {
     "title": "Declarative account",
@@ -126,8 +139,7 @@
   },
   "addEtf": {
     "title": "ETF line",
-    "noTarget": "First create a PEA, CTO or life insurance account to add ETFs by ISIN.",
-    "account": "Account",
+    "noTarget": "A fund line belongs in a wrapper. First create a PEA, a CTO or a life insurance account.",
     "quantity": "Quantity",
     "costBasis": "Cost basis (€)",
     "fees": "Fees (€)",
@@ -222,7 +234,21 @@
   },
   "add": {
     "title": "Complete my wealth",
-    "subtitle": "Pick a category to add.",
+    "subtitle": "Open an account, fill it with lines, or record an asset you hold directly.",
+    "groups": {
+      "accounts": {
+        "title": "1. Open an account",
+        "subtitle": "The container: a wrapper or an account at an institution."
+      },
+      "lines": {
+        "title": "2. Fill an account",
+        "subtitle": "The contents: a line (fund, coin) placed inside an existing account."
+      },
+      "assets": {
+        "title": "Directly held assets",
+        "subtitle": "Each has its own sheet: nothing to fill afterwards."
+      }
+    },
     "backToHub": "← All categories",
     "backToAccounts": "← My accounts",
     "importNote": "Importing bank statements (CSV, PDF) will happen through the MCP integration, no longer from the web.",
@@ -247,21 +273,9 @@
         "title": "Securities account",
         "subtitle": "Ordinary brokerage account (CTO)."
       },
-      "titres": {
-        "title": "Stocks & funds",
-        "subtitle": "An ETF or fund line by ISIN, live price."
-      },
-      "crypto": {
-        "title": "Crypto",
-        "subtitle": "Any coin by ticker, price fetched automatically."
-      },
-      "immobilier": {
-        "title": "Real estate",
-        "subtitle": "A property with its full sheet and loan."
-      },
-      "scpi": {
-        "title": "REITs (SCPI)",
-        "subtitle": "Paper real estate (REIT/SCPI shares)."
+      "cryptoWallet": {
+        "title": "Crypto wallet",
+        "subtitle": "Watched address (BTC, ETH) or manual wallet (Ledger, exchange)."
       },
       "crowdlending": {
         "title": "Crowdlending",
@@ -279,13 +293,29 @@
         "title": "Startups & SMEs",
         "subtitle": "Unlisted shares, French and foreign startups."
       },
-      "exotique": {
-        "title": "Exotic assets",
-        "subtitle": "Watches, cars, bikes and other alternatives."
+      "titres": {
+        "title": "Stocks & funds",
+        "subtitle": "One line per ISIN inside a PEA, CTO or life insurance."
+      },
+      "crypto": {
+        "title": "Crypto",
+        "subtitle": "One line per ticker inside an existing wallet, priced automatically."
+      },
+      "immobilier": {
+        "title": "Real estate",
+        "subtitle": "A property with its full sheet and loan."
+      },
+      "scpi": {
+        "title": "REITs (SCPI)",
+        "subtitle": "Paper real estate (REIT/SCPI shares)."
       },
       "metaux": {
         "title": "Precious metals",
         "subtitle": "Gold, silver, palladium in any form."
+      },
+      "exotique": {
+        "title": "Exotic assets",
+        "subtitle": "Watches, cars, bikes and other alternatives."
       }
     },
     "todo": "Soon",

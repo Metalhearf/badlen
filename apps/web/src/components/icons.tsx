@@ -44,6 +44,11 @@ import {
   EyeOff,
   Pyramid,
   BookOpen,
+  Wallet,
+  Coins,
+  Lock,
+  Circle,
+  ArrowUpRight,
   type LucideProps,
 } from 'lucide-react';
 
@@ -103,3 +108,8 @@ export const IconBarChart = make(BarChart3);
 export const IconLandmark = make(Landmark);
 export const IconAlert = make(AlertTriangle);
 export const IconCheck = make(CircleCheck);
+export const IconWallet = make(Wallet);
+export const IconCoins = make(Coins);
+export const IconLock = make(Lock);
+export const IconCircle = make(Circle);
+export const IconArrowUpRight = make(ArrowUpRight);
