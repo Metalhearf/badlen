@@ -24,9 +24,13 @@ const Transactions = lazy(() =>
   import('./pages/Transactions').then((m) => ({ default: m.Transactions })),
 );
 const Reglages = lazy(() => import('./pages/Reglages').then((m) => ({ default: m.Reglages })));
-const Categories = lazy(() => import('./pages/Categories').then((m) => ({ default: m.Categories })));
+const Categories = lazy(() =>
+  import('./pages/Categories').then((m) => ({ default: m.Categories })),
+);
 const Budget = lazy(() => import('./pages/Budget').then((m) => ({ default: m.Budget })));
-const Patrimoine = lazy(() => import('./pages/Patrimoine').then((m) => ({ default: m.Patrimoine })));
+const Patrimoine = lazy(() =>
+  import('./pages/Patrimoine').then((m) => ({ default: m.Patrimoine })),
+);
 const Ajouter = lazy(() => import('./pages/Ajouter').then((m) => ({ default: m.Ajouter })));
 const Outils = lazy(() => import('./pages/Outils').then((m) => ({ default: m.Outils })));
 const Evolution = lazy(() => import('./pages/Evolution').then((m) => ({ default: m.Evolution })));
@@ -37,7 +41,9 @@ const Projections = lazy(() =>
   import('./pages/Projections').then((m) => ({ default: m.Projections })),
 );
 const Advice = lazy(() => import('./pages/Advice').then((m) => ({ default: m.Advice })));
-const Immobilier = lazy(() => import('./pages/Immobilier').then((m) => ({ default: m.Immobilier })));
+const Immobilier = lazy(() =>
+  import('./pages/Immobilier').then((m) => ({ default: m.Immobilier })),
+);
 const Frais = lazy(() => import('./pages/Frais').then((m) => ({ default: m.Frais })));
 const Apprendre = lazy(() => import('./pages/Apprendre').then((m) => ({ default: m.Apprendre })));
 const NotFound = lazy(() => import('./pages/NotFound').then((m) => ({ default: m.NotFound })));
@@ -74,61 +80,68 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <PrivacyProvider>
-        <BrowserRouter>
-          <AuthProvider>
-            <Routes>
-              <Route path="/connexion" element={<Login />} />
-              <Route
-                path="/mot-de-passe-oublie"
-                element={
-                  <Suspense fallback={null}>
-                    <ForgotPassword />
-                  </Suspense>
-                }
-              />
-              <Route
-                path="/reinitialiser"
-                element={
-                  <Suspense fallback={null}>
-                    <ResetPassword />
-                  </Suspense>
-                }
-              />
-              <Route element={<ProtectedRoute />}>
-                <Route element={<AppLayout />}>
-                  <Route index element={<Dashboard />} />
-                  <Route path="conseils" element={<Advice />} />
-                  <Route path="immobilier" element={<Immobilier />} />
-                  <Route path="frais" element={<Frais />} />
-                  <Route path="patrimoine" element={<Patrimoine />} />
-                  <Route path="patrimoine/positions" element={<Patrimoine />} />
-                  <Route path="ajouter" element={<Ajouter />} />
-                  <Route path="ajouter/:kind" element={<Ajouter />} />
-                  <Route path="patrimoine/ajouter" element={<Navigate to="/ajouter" replace />} />
-                  <Route path="comptes" element={<Navigate to="/patrimoine" replace />} />
-                  <Route path="positions" element={<Navigate to="/patrimoine/positions" replace />} />
-                  <Route path="transactions" element={<Transactions />} />
-                  <Route path="categories" element={<Categories />} />
-                  <Route path="budget" element={<Budget />} />
-                  <Route path="evolution" element={<Evolution />} />
-                  <Route path="performance" element={<Performance />} />
-                  <Route path="projections" element={<Projections />} />
-                  <Route path="outils" element={<Navigate to={`/outils/${TOOLS[0]!.slug}`} replace />} />
-                  <Route path="outils/:slug" element={<Outils />} />
-                  <Route path="apprendre" element={<Apprendre />} />
-                  <Route path="apprendre/cours" element={<Apprendre />} />
-                  <Route path="apprendre/cours/:slug" element={<Apprendre />} />
-                  <Route path="apprendre/glossaire" element={<Apprendre />} />
-                  <Route path="apprendre/pyramide" element={<Apprendre />} />
-                  <Route path="reglages" element={<Reglages />} />
-                  {/* Unknown paths: 404 inside the shell (unauthed users are sent
+          <BrowserRouter>
+            <AuthProvider>
+              <Routes>
+                <Route path="/connexion" element={<Login />} />
+                <Route
+                  path="/mot-de-passe-oublie"
+                  element={
+                    <Suspense fallback={null}>
+                      <ForgotPassword />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/reinitialiser"
+                  element={
+                    <Suspense fallback={null}>
+                      <ResetPassword />
+                    </Suspense>
+                  }
+                />
+                <Route element={<ProtectedRoute />}>
+                  <Route element={<AppLayout />}>
+                    <Route index element={<Dashboard />} />
+                    <Route path="conseils" element={<Advice />} />
+                    <Route path="immobilier" element={<Immobilier />} />
+                    <Route path="frais" element={<Frais />} />
+                    <Route path="patrimoine" element={<Patrimoine />} />
+                    <Route path="patrimoine/positions" element={<Patrimoine />} />
+                    <Route path="ajouter" element={<Ajouter />} />
+                    <Route path="ajouter/:kind" element={<Ajouter />} />
+                    <Route path="patrimoine/ajouter" element={<Navigate to="/ajouter" replace />} />
+                    <Route path="comptes" element={<Navigate to="/patrimoine" replace />} />
+                    <Route
+                      path="positions"
+                      element={<Navigate to="/patrimoine/positions" replace />}
+                    />
+                    <Route path="transactions" element={<Transactions />} />
+                    <Route path="categories" element={<Categories />} />
+                    <Route path="budget" element={<Budget />} />
+                    <Route path="evolution" element={<Evolution />} />
+                    <Route path="performance" element={<Performance />} />
+                    <Route path="projections" element={<Projections />} />
+                    <Route
+                      path="outils"
+                      element={<Navigate to={`/outils/${TOOLS[0]!.slug}`} replace />}
+                    />
+                    <Route path="outils/:slug" element={<Outils />} />
+                    <Route path="apprendre" element={<Apprendre />} />
+                    <Route path="apprendre/cours" element={<Navigate to="/apprendre" replace />} />
+                    <Route path="apprendre/cours/:slug" element={<Apprendre />} />
+                    <Route path="apprendre/concepts" element={<Apprendre />} />
+                    <Route path="apprendre/glossaire" element={<Apprendre />} />
+                    <Route path="apprendre/pyramide" element={<Apprendre />} />
+                    <Route path="reglages" element={<Reglages />} />
+                    {/* Unknown paths: 404 inside the shell (unauthed users are sent
                       to /connexion by ProtectedRoute before reaching here). */}
-                  <Route path="*" element={<NotFound />} />
+                    <Route path="*" element={<NotFound />} />
+                  </Route>
                 </Route>
-              </Route>
-            </Routes>
-          </AuthProvider>
-        </BrowserRouter>
+              </Routes>
+            </AuthProvider>
+          </BrowserRouter>
         </PrivacyProvider>
       </ThemeProvider>
     </QueryClientProvider>

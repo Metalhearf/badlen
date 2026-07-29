@@ -11,6 +11,7 @@ import { NavLink } from 'react-router-dom';
 import { Money } from '../lib/privacy';
 import { isoToFr, frToIso } from '../lib/date';
 import { IconCaretUp, IconEye, IconEyeOff } from './icons';
+import { InfoDot } from './HoverCard';
 import { useTranslation } from 'react-i18next';
 
 export function Button({
@@ -71,7 +72,13 @@ export function TabsBar<T extends string>({
     >
       {items.map((it) =>
         it.to != null ? (
-          <NavLink key={it.key} to={it.to} end={it.end} role="tab" className={({ isActive }) => folderTab(isActive)}>
+          <NavLink
+            key={it.key}
+            to={it.to}
+            end={it.end}
+            role="tab"
+            className={({ isActive }) => folderTab(isActive)}
+          >
             {it.label}
           </NavLink>
         ) : (
@@ -106,7 +113,8 @@ export function TextField({
   const [caps, setCaps] = useState(false);
   const inputType = isPassword ? (reveal ? 'text' : 'password') : props.type;
   const trackCaps = isPassword
-    ? (e: { getModifierState: (k: 'CapsLock') => boolean }) => setCaps(e.getModifierState('CapsLock'))
+    ? (e: { getModifierState: (k: 'CapsLock') => boolean }) =>
+        setCaps(e.getModifierState('CapsLock'))
     : undefined;
 
   // Themed stepper: use the input's native step logic (respects step/min/max) then
@@ -425,15 +433,7 @@ export function StatTile({
     <>
       <p className="flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-ink-faint">
         {label}
-        {info && (
-          <span
-            title={info}
-            aria-label={info}
-            className="grid h-3.5 w-3.5 cursor-help place-items-center rounded-full border border-line-strong text-[9px] font-semibold normal-case text-ink-faint"
-          >
-            i
-          </span>
-        )}
+        {info && <InfoDot text={info} title={label} />}
       </p>
       <p
         className={clsx(

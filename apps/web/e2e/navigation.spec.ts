@@ -60,19 +60,38 @@ test('opens the mortgage simulator and switches to capacity mode', async ({ page
   await expect(page.getByText('Mensualité maximale')).toBeVisible();
 });
 
-// The Learn area opens on its course contents; a chapter is a deep-linkable page
+// The Learn area lands on the course contents; a chapter is a deep-linkable page
 // with prev/next navigation back to the contents.
 test('opens a course chapter and walks to the next one', async ({ page }) => {
   await page.getByRole('link', { name: 'Apprendre', exact: true }).click();
-  await page.getByRole('tab', { name: 'Cours', exact: true }).click();
-  await expect(page).toHaveURL(/\/apprendre\/cours$/);
+  await expect(page).toHaveURL(/\/apprendre$/);
 
   await page.getByRole('link', { name: /Chapitre 1/ }).click();
   await expect(page).toHaveURL(/\/apprendre\/cours\/[a-z-]+$/);
   await expect(page.getByText('À retenir')).toBeVisible();
 
-  await page.getByRole('link', { name: /Chapitre suivant/ }).click();
-  await expect(page.getByRole('link', { name: /Chapitre précédent/ })).toBeVisible();
-  await page.getByRole('link', { name: 'Sommaire du cours' }).click();
-  await expect(page).toHaveURL(/\/apprendre\/cours$/);
+  // Two of each: the icon in the sticky bar and the labelled card at the end.
+  await page.getByRole('link', { name: 'Chapitre suivant', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Chapitre précédent', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Le cours' }).click();
+  await expect(page).toHaveURL(/\/apprendre$/);
+});
+
+// Reading state is local: ticking a section moves the progress counter, and the
+// quiz next to it grades an answer in place.
+test('answers a section quiz and marks the section as read', async ({ page }) => {
+  await page.goto('/apprendre/cours/arithmetique-du-long-terme');
+  const firstSection = page.locator('ol').first();
+  await expect(firstSection).toBeVisible();
+
+  // Any option reveals the answer, so the assertion does not depend on content.
+  await page
+    .getByRole('button', { name: /^Il manque/ })
+    .first()
+    .click();
+  await expect(page.getByText(/^(Exact\.|Non\.)/).first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Marquer comme lu' }).first().click();
+  await expect(page.getByRole('button', { name: 'Lu', exact: true }).first()).toBeVisible();
+  await expect(page.getByText('1/6')).toBeVisible();
 });

@@ -19,6 +19,7 @@ import {
 } from 'recharts';
 import { api } from '../lib/api';
 import { Card, Chip, Loading, StatTile } from '../components/ui';
+import { InfoDot } from '../components/HoverCard';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/prefs';
@@ -116,13 +117,21 @@ function CascadeCard({ annual }: { annual: PerformanceAnnual[] }) {
       <p className={clsx('font-display text-3xl tracking-tight tnum', signClass(variation))}>
         <Money>{sign(variation)}</Money>
       </p>
-      <p className="mb-5 text-xs uppercase tracking-wider text-ink-faint">{t('cascade.variation')}</p>
+      <p className="mb-5 text-xs uppercase tracking-wider text-ink-faint">
+        {t('cascade.variation')}
+      </p>
       <div className="flex flex-col gap-3">
         {driver(t('cascade.contrib'), y.apports, 'var(--c-cash)')}
-        {driver(t('cascade.gains'), y.gainEur, y.gainEur >= 0 ? 'var(--positive)' : 'var(--negative)')}
+        {driver(
+          t('cascade.gains'),
+          y.gainEur,
+          y.gainEur >= 0 ? 'var(--positive)' : 'var(--negative)',
+        )}
       </div>
       <p className="mt-5 border-t border-line pt-3 text-xs text-ink-faint">
-        <MoneyText>{t('cascade.fromTo', { start: formatEur(y.start), end: formatEur(y.end) })}</MoneyText>
+        <MoneyText>
+          {t('cascade.fromTo', { start: formatEur(y.start), end: formatEur(y.end) })}
+        </MoneyText>
       </p>
     </Card>
   );
@@ -153,12 +162,14 @@ function PerformanceInvestmentsCard({ perf }: { perf: PerformanceData | undefine
           <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-md:grid-cols-1">
             <StatTile
               label={t('perf.invested.label')}
-              money value={formatEur(s!.contributionsNet ?? 0)}
+              money
+              value={formatEur(s!.contributionsNet ?? 0)}
               info={t('perf.invested.info')}
             />
             <StatTile
               label={t('perf.investedValue.label')}
-              money value={formatEur(s!.investedValue ?? 0)}
+              money
+              value={formatEur(s!.investedValue ?? 0)}
               info={t('perf.investedValue.info')}
             />
             <StatTile
@@ -294,7 +305,11 @@ function BenchmarkTooltip({
   const p = payload[0]!.payload;
   return (
     <TooltipShell title={formatDate(String(label))}>
-      <Row color="var(--brand)" label={t('evolution.benchmark.yourPortfolio')} value={oneDecimal(p.portfolio)} />
+      <Row
+        color="var(--brand)"
+        label={t('evolution.benchmark.yourPortfolio')}
+        value={oneDecimal(p.portfolio)}
+      />
       <Row
         color="var(--ink-faint)"
         label={indexLabel ?? t('evolution.benchmark.index')}
@@ -410,7 +425,11 @@ function DrawdownTooltip({
   const p = payload[0]!.payload;
   return (
     <TooltipShell title={formatDate(String(label))}>
-      <Row color="var(--negative)" label={t('evolution.drawdown.label')} value={`${oneDecimal(p.dd)} %`} />
+      <Row
+        color="var(--negative)"
+        label={t('evolution.drawdown.label')}
+        value={`${oneDecimal(p.dd)} %`}
+      />
     </TooltipShell>
   );
 }
@@ -476,11 +495,17 @@ function ContribGainTooltip({
   const p = payload[0]!.payload;
   return (
     <TooltipShell title={String(label)}>
-      <Row color="var(--c-other)" label={t('evolution.contrib.netContributions')} money value={formatEur(p.apports)} />
+      <Row
+        color="var(--c-other)"
+        label={t('evolution.contrib.netContributions')}
+        money
+        value={formatEur(p.apports)}
+      />
       <Row
         color={p.gainEur >= 0 ? 'var(--positive)' : 'var(--negative)'}
         label={t('evolution.contrib.gains')}
-        money value={formatEur(p.gainEur)}
+        money
+        value={formatEur(p.gainEur)}
       />
     </TooltipShell>
   );
@@ -613,14 +638,25 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
               <th className="py-3 pl-5 text-left font-medium">{t('evolution.annual.col.year')}</th>
               <th className="py-3 text-right font-medium">{t('evolution.annual.col.start')}</th>
               <th className="py-3 text-right font-medium">{t('evolution.annual.col.end')}</th>
-              <th className="py-3 text-right font-medium" title={t('evolution.annual.col.gainInfo')}>
-                {t('evolution.annual.col.gain')}
+              <th className="py-3 text-right font-medium">
+                <span className="inline-flex items-center gap-1">
+                  {t('evolution.annual.col.gain')}
+                  <InfoDot
+                    text={t('evolution.annual.col.gainInfo')}
+                    title={t('evolution.annual.col.gain')}
+                    align="right"
+                  />
+                </span>
               </th>
-              <th
-                className="py-3 pr-5 text-right font-medium"
-                title={t('evolution.annual.col.netContributionsInfo')}
-              >
-                {t('evolution.annual.col.netContributions')}
+              <th className="py-3 pr-5 text-right font-medium">
+                <span className="inline-flex items-center gap-1">
+                  {t('evolution.annual.col.netContributions')}
+                  <InfoDot
+                    text={t('evolution.annual.col.netContributionsInfo')}
+                    title={t('evolution.annual.col.netContributions')}
+                    align="right"
+                  />
+                </span>
               </th>
             </tr>
           </thead>
@@ -631,14 +667,24 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
                   {a.year}
                   {a.year === currentYear && <span className="text-ink-faint">&nbsp;*</span>}
                 </td>
-                <td className="py-3 text-right tnum text-ink-soft"><Money>{formatEur(a.start)}</Money></td>
-                <td className="py-3 text-right tnum text-ink-soft"><Money>{formatEur(a.end)}</Money></td>
+                <td className="py-3 text-right tnum text-ink-soft">
+                  <Money>{formatEur(a.start)}</Money>
+                </td>
+                <td className="py-3 text-right tnum text-ink-soft">
+                  <Money>{formatEur(a.end)}</Money>
+                </td>
                 <td className={clsx('py-3 text-right tnum leading-tight', signClass(a.gainEur))}>
-                  <div><Money>{formatEur(a.gainEur)}</Money></div>
+                  <div>
+                    <Money>{formatEur(a.gainEur)}</Money>
+                  </div>
                   <div className="text-xs opacity-80">{perfPctSigned(a.perfPct)}</div>
                 </td>
-                <td className={clsx('py-3 pr-5 text-right tnum leading-tight', signClass(a.apports))}>
-                  <div><Money>{formatEur(a.apports)}</Money></div>
+                <td
+                  className={clsx('py-3 pr-5 text-right tnum leading-tight', signClass(a.apports))}
+                >
+                  <div>
+                    <Money>{formatEur(a.apports)}</Money>
+                  </div>
                   <div className="text-xs opacity-80">
                     {perfPctSigned(a.start > 0 ? (a.apports / a.start) * 100 : null)}
                   </div>

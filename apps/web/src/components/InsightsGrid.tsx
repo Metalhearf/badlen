@@ -6,6 +6,7 @@ import { clsx } from 'clsx';
 import type { AssetClass } from '@badlen/shared';
 import { api } from '../lib/api';
 import { usePersistentState } from '../lib/usePersistentState';
+import { HintText } from './HoverCard';
 import { Card } from './ui';
 import { formatEur } from '../lib/format';
 import { Money, MoneyText } from '../lib/privacy';
@@ -64,7 +65,17 @@ interface Item {
 
 function EyeIcon({ open }: { open: boolean }) {
   return (
-    <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg
+      width={15}
+      height={15}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
       <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
       <circle cx="12" cy="12" r="3" />
       {!open && <path d="m3 3 18 18" />}
@@ -75,7 +86,10 @@ function EyeIcon({ open }: { open: boolean }) {
 function Bar({ pct, color, title }: { pct: number; color: string; title?: string }) {
   return (
     <div className="h-2 overflow-hidden rounded-full bg-surface-2" title={title}>
-      <div className="h-full rounded-full" style={{ width: `${Math.min(100, pct)}%`, background: color }} />
+      <div
+        className="h-full rounded-full"
+        style={{ width: `${Math.min(100, pct)}%`, background: color }}
+      />
     </div>
   );
 }
@@ -84,7 +98,10 @@ function Bar({ pct, color, title }: { pct: number; color: string; title?: string
 // the same personalizable grid as the headline figures.
 function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean } {
   const { t } = useTranslation('profile');
-  const { data } = useQuery({ queryKey: ['profile'], queryFn: () => api.get<ProfileData>('/profile') });
+  const { data } = useQuery({
+    queryKey: ['profile'],
+    queryFn: () => api.get<ProfileData>('/profile'),
+  });
   if (!data) return { items: [], complete: true, loaded: false };
 
   const sit = data.situation ?? {};
@@ -109,7 +126,9 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
               <span key={c.assetClass} className="flex items-center gap-1.5 text-xs text-ink-soft">
                 <span
                   className="inline-block h-2 w-2 rounded-full"
-                  style={{ background: ASSET_CLASS_COLOR[c.assetClass as AssetClass] ?? 'var(--c-other)' }}
+                  style={{
+                    background: ASSET_CLASS_COLOR[c.assetClass as AssetClass] ?? 'var(--c-other)',
+                  }}
                 />
                 {ASSET_CLASS_LABEL[c.assetClass as AssetClass] ?? c.assetClass} {c.pct.toFixed(0)} %
               </span>
@@ -123,7 +142,8 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
   const barTitle = `${t('matelas.cash', { amount: formatEur(data.cash) })} · ${t('matelas.need', { amount: formatEur(d.monthlyNeed) })}`;
   const reasons = [t(`situation.pro.${sit.pro ?? 'autre'}`)];
   if (sit.owner) reasons.push(t('matelas.whyOwner'));
-  if ((sit.dependents ?? 0) > 0) reasons.push(t('matelas.whyDependents', { count: sit.dependents }));
+  if ((sit.dependents ?? 0) > 0)
+    reasons.push(t('matelas.whyDependents', { count: sit.dependents }));
   if (d.age !== null && d.age >= 55) reasons.push(t('matelas.whyAge'));
   const targetWhy = t('matelas.whyIntro') + reasons.join(', ');
   items.push({
@@ -136,17 +156,24 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
         </Link>
       ) : (
         <>
-          <p className="font-display text-xl tracking-tight">{t('matelas.covered', { months: d.covered.toFixed(1) })}</p>
-          <Bar pct={(d.covered / d.targetMonths) * 100} color={STATUS_COLOR[d.matelasStatus!]} title={barTitle} />
+          <p className="font-display text-xl tracking-tight">
+            {t('matelas.covered', { months: d.covered.toFixed(1) })}
+          </p>
+          <Bar
+            pct={(d.covered / d.targetMonths) * 100}
+            color={STATUS_COLOR[d.matelasStatus!]}
+            title={barTitle}
+          />
           <p className="text-xs text-ink-faint">
             <span className="font-medium" style={{ color: STATUS_COLOR[d.matelasStatus!] }}>
               {t(`matelas.${d.matelasStatus}`)}
             </span>
             {' · '}
-            <span className="cursor-help underline decoration-dotted underline-offset-2" title={targetWhy}>
+            <HintText text={targetWhy}>
               {t('matelas.targetShort', { months: d.targetMonths })}
-            </span>
-            {d.covered >= d.targetMonths * 1.5 && ` · ${t('matelas.multiple', { x: (d.covered / d.targetMonths).toFixed(1) })}`}
+            </HintText>
+            {d.covered >= d.targetMonths * 1.5 &&
+              ` · ${t('matelas.multiple', { x: (d.covered / d.targetMonths).toFixed(1) })}`}
           </p>
         </>
       ),
@@ -167,10 +194,18 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
           </p>
         ) : (
           <>
-            <p className="font-display text-xl tracking-tight tnum">{t('debt.ratio', { ratio: d.debtRatio.toFixed(1) })}</p>
-            <Bar pct={(d.debtRatio / 35) * 100} color={d.debtRatio <= 35 ? 'var(--positive)' : 'var(--negative)'} />
+            <p className="font-display text-xl tracking-tight tnum">
+              {t('debt.ratio', { ratio: d.debtRatio.toFixed(1) })}
+            </p>
+            <Bar
+              pct={(d.debtRatio / 35) * 100}
+              color={d.debtRatio <= 35 ? 'var(--positive)' : 'var(--negative)'}
+            />
             <p className="text-xs text-ink-faint">
-              <span className="font-medium" style={{ color: d.debtRatio <= 35 ? 'var(--positive)' : 'var(--negative)' }}>
+              <span
+                className="font-medium"
+                style={{ color: d.debtRatio <= 35 ? 'var(--positive)' : 'var(--negative)' }}
+              >
                 {d.debtRatio <= 35 ? t('debt.ok') : t('debt.high')}
               </span>
               {' · '}
@@ -213,17 +248,25 @@ export function InsightsGrid({ title }: { title?: string }) {
           {c.items.map((it, i) => (
             <li key={i} className="flex items-center gap-2.5 text-sm">
               <span className="w-5 shrink-0 text-center text-base leading-none">
-                {c.id === 'top-category' ? (CATEGORY_EMOJI[it.label] ?? '💸') : (MEDALS[i] ?? `${i + 1}`)}
+                {c.id === 'top-category'
+                  ? (CATEGORY_EMOJI[it.label] ?? '💸')
+                  : (MEDALS[i] ?? `${i + 1}`)}
               </span>
-              <span className="tnum shrink-0 font-medium text-ink">{it.value.includes('\u20ac') ? <Money>{it.value}</Money> : it.value}</span>
+              <span className="tnum shrink-0 font-medium text-ink">
+                {it.value.includes('\u20ac') ? <Money>{it.value}</Money> : it.value}
+              </span>
               <span className="truncate text-ink-soft">{it.label}</span>
             </li>
           ))}
         </ul>
       ) : (
         <>
-          <p className={clsx('font-display text-3xl tracking-tight tnum', TONE_VALUE[c.tone])}>{c.value.includes('\u20ac') ? <Money>{c.value}</Money> : c.value}</p>
-          <p className="text-sm text-ink-soft"><MoneyText>{c.detail}</MoneyText></p>
+          <p className={clsx('font-display text-3xl tracking-tight tnum', TONE_VALUE[c.tone])}>
+            {c.value.includes('\u20ac') ? <Money>{c.value}</Money> : c.value}
+          </p>
+          <p className="text-sm text-ink-soft">
+            <MoneyText>{c.detail}</MoneyText>
+          </p>
         </>
       ),
   }));
@@ -238,7 +281,8 @@ export function InsightsGrid({ title }: { title?: string }) {
   }
 
   const hiddenSet = new Set(hidden);
-  const toggle = (id: string) => setHidden((h) => (h.includes(id) ? h.filter((x) => x !== id) : [...h, id]));
+  const toggle = (id: string) =>
+    setHidden((h) => (h.includes(id) ? h.filter((x) => x !== id) : [...h, id]));
   const shown = manage ? allItems : allItems.filter((c) => !hiddenSet.has(c.id));
   const hiddenCount = allItems.filter((c) => hiddenSet.has(c.id)).length;
   const showHint = profile.loaded && !profile.complete;
@@ -277,7 +321,13 @@ export function InsightsGrid({ title }: { title?: string }) {
           {shown.map((c) => {
             const isHidden = hiddenSet.has(c.id);
             return (
-              <Card key={c.id} className={clsx('animate-rise relative flex flex-col gap-2', isHidden && 'opacity-45')}>
+              <Card
+                key={c.id}
+                className={clsx(
+                  'animate-rise relative flex flex-col gap-2',
+                  isHidden && 'opacity-45',
+                )}
+              >
                 {manage && (
                   <button
                     onClick={() => toggle(c.id)}
@@ -288,7 +338,9 @@ export function InsightsGrid({ title }: { title?: string }) {
                     <EyeIcon open={!isHidden} />
                   </button>
                 )}
-                <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">{c.title}</p>
+                <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">
+                  {c.title}
+                </p>
                 {c.body}
               </Card>
             );

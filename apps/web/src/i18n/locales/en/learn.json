@@ -1,44 +1,545 @@
 {
   "title": "Learn",
   "subtitle": "A course in chapters, the basics to invest, a glossary, and the savings pyramid.",
-  "tabs": { "cours": "Course", "concepts": "Concepts", "glossaire": "Glossary", "pyramide": "Pyramid" },
+  "tabs": {
+    "cours": "Course",
+    "concepts": "Concepts",
+    "glossaire": "Glossary",
+    "pyramide": "Pyramid"
+  },
   "concepts": {
     "note": "Educational content, not investment advice. Caps and rates cited for 2026, subject to change.",
     "list": [
-      { "emoji": "🌱", "title": "Compound interest", "body": "Gains generate gains of their own. Over 20 to 30 years, this is the main driver of returns. Starting early and staying invested often matters more than timing the market." },
-      { "emoji": "💸", "title": "The weight of fees over time", "body": "One extra point of fees a year is huge over time. At ~6 % gross return, 1 % of fees cuts about a quarter of the final capital over 30 years, and 2 % nearly 40 %. A broad ETF costs ~0.20 %/year, an active fund often 1.5 to 2 %. Watch the TER (see the Fees page)." },
-      { "emoji": "🧺", "title": "Diversification", "body": "Don't bet everything on one line. A world equity ETF holds around 1,500 companies in a single product and smooths company-specific risk. You also spread across asset classes: equities, bonds, real estate, cash." },
-      { "emoji": "📉", "title": "Inflation", "body": "At 2 % inflation a year, 1,000 € is worth only ~820 € of purchasing power in 10 years. Leaving too much cash idle is a slow loss. Think in real return, that is, net of inflation." },
-      { "emoji": "📦", "title": "Tax wrappers", "body": "PEA (European equities, gains income-tax-exempt after 5 years), life insurance (flexible, tax advantage after 8 years), PER (contributions deductible, locked until retirement), brokerage account (no limit but full taxation). Choose by horizon and taxation." },
-      { "emoji": "🛟", "title": "Emergency fund", "body": "Before investing, keep 3 to 6 months of expenses in accessible savings: Livret A (cap 22,950 €), LDDS (12,000 €), LEP (10,000 €, income-tested). The cushion that avoids selling investments at the worst moment." },
-      { "emoji": "⏳", "title": "Horizon and risk", "body": "Equities rise over the long term but swing in the short term. Money needed within 3 to 5 years: cash or euro fund. Long-term money: equities. Match the level of risk to the horizon." },
-      { "emoji": "📅", "title": "Invest regularly (DCA)", "body": "Investing a fixed amount every month smooths the purchase price and avoids guessing the market. Simple, automatic, effective over time. Investing all at once (lump sum) often wins on average but is harder to live through." },
-      { "emoji": "⚖️", "title": "Rebalancing", "body": "Over time the best-performing asset class takes over and distorts your allocation, so your risk. Rebalancing now and then (trimming winners, topping up the rest) resets risk to the level you want." },
-      { "emoji": "🧾", "title": "The flat tax", "body": "Outside matured wrappers, gains (capital gains, dividends, interest) are taxed at 31.4 %: 12.8 % income tax plus 18.6 % social charges since 2026. Life insurance, rental income and property gains stay at 17.2 %. The PEA (5 years) and life insurance (8 years) reduce the income-tax share, not the social charges." },
-      { "emoji": "🔥", "title": "The 4 % rule", "body": "To live off your capital, it is often estimated you can withdraw about 4 %/year from a diversified portfolio without depleting it. Hence the FIRE target: aim for 25 times your annual expenses." }
+      {
+        "emoji": "🌱",
+        "title": "Compound interest",
+        "body": "Gains generate gains of their own. Over 20 to 30 years, this is the main driver of returns. Starting early and staying invested often matters more than timing the market."
+      },
+      {
+        "emoji": "💸",
+        "title": "The weight of fees over time",
+        "body": "One extra point of fees a year is huge over time. At ~6 % gross return, 1 % of fees cuts about a quarter of the final capital over 30 years, and 2 % nearly 40 %. A broad ETF costs ~0.20 %/year, an active fund often 1.5 to 2 %. Watch the TER (see the Fees page)."
+      },
+      {
+        "emoji": "🧺",
+        "title": "Diversification",
+        "body": "Don't bet everything on one line. A world equity ETF holds around 1,500 companies in a single product and smooths company-specific risk. You also spread across asset classes: equities, bonds, real estate, cash."
+      },
+      {
+        "emoji": "📉",
+        "title": "Inflation",
+        "body": "At 2 % inflation a year, 1,000 € is worth only ~820 € of purchasing power in 10 years. Leaving too much cash idle is a slow loss. Think in real return, that is, net of inflation."
+      },
+      {
+        "emoji": "📦",
+        "title": "Tax wrappers",
+        "body": "PEA (European equities, gains income-tax-exempt after 5 years), life insurance (flexible, tax advantage after 8 years), PER (contributions deductible, locked until retirement), brokerage account (no limit but full taxation). Choose by horizon and taxation."
+      },
+      {
+        "emoji": "🛟",
+        "title": "Emergency fund",
+        "body": "Before investing, keep 3 to 6 months of expenses in accessible savings: Livret A (cap 22,950 €), LDDS (12,000 €), LEP (10,000 €, income-tested). The cushion that avoids selling investments at the worst moment."
+      },
+      {
+        "emoji": "⏳",
+        "title": "Horizon and risk",
+        "body": "Equities rise over the long term but swing in the short term. Money needed within 3 to 5 years: cash or euro fund. Long-term money: equities. Match the level of risk to the horizon."
+      },
+      {
+        "emoji": "📅",
+        "title": "Invest regularly (DCA)",
+        "body": "Investing a fixed amount every month smooths the purchase price and avoids guessing the market. Simple, automatic, effective over time. Investing all at once (lump sum) often wins on average but is harder to live through."
+      },
+      {
+        "emoji": "⚖️",
+        "title": "Rebalancing",
+        "body": "Over time the best-performing asset class takes over and distorts your allocation, so your risk. Rebalancing now and then (trimming winners, topping up the rest) resets risk to the level you want."
+      },
+      {
+        "emoji": "🧾",
+        "title": "The flat tax",
+        "body": "Outside matured wrappers, gains (capital gains, dividends, interest) are taxed at 31.4 %: 12.8 % income tax plus 18.6 % social charges since 2026. Life insurance, rental income and property gains stay at 17.2 %. The PEA (5 years) and life insurance (8 years) reduce the income-tax share, not the social charges."
+      },
+      {
+        "emoji": "🔥",
+        "title": "The 4 % rule",
+        "body": "To live off your capital, it is often estimated you can withdraw about 4 %/year from a diversified portfolio without depleting it. Hence the FIRE target: aim for 25 times your annual expenses."
+      }
     ]
   },
   "glossaire": {
-    "note": "A short lexicon of terms that come up often. It will grow with the next chapters.",
+    "note": "The vocabulary used in the course, explained in one line. Terms dotted-underlined in a chapter open their definition on hover.",
     "list": [
-      { "term": "DCA (regular investing)", "def": "Investing a fixed amount at regular intervals, whatever the price. Smooths the entry point and removes emotion." },
-      { "term": "Lump sum", "def": "Investing everything at once. Statistically often better over the long run, but psychologically harder." },
-      { "term": "ETF", "def": "A listed fund that tracks an index (e.g. MSCI World). Very diversified, low cost, bought like a stock." },
-      { "term": "TER / ongoing charge", "def": "The annual percentage a fund takes straight from its NAV, not from your cash account." },
-      { "term": "Average cost", "def": "Your average purchase price of a holding, the basis for computing capital gain." },
-      { "term": "Volatility", "def": "How much an asset moves. The higher it is, the sharper the ups and downs." },
-      { "term": "Drawdown", "def": "The drop from the last peak. Measures the worst trough a portfolio has been through." },
-      { "term": "IRR (internal rate of return)", "def": "A return that accounts for the date and size of every contribution. Reflects your real gain over time." },
-      { "term": "TWR (time-weighted return)", "def": "The performance of the holdings themselves, independent of your contributions. Used to compare to an index." },
-      { "term": "PEA", "def": "Equity savings plan: European equities, gains income-tax-exempt after 5 years." },
-      { "term": "Life insurance", "def": "A flexible wrapper mixing euro fund (guaranteed) and unit-linked (UC). Tax advantage after 8 years." },
-      { "term": "PER", "def": "Retirement savings plan: contributions deductible from taxable income, locked until retirement (with exceptions)." },
-      { "term": "Brokerage account (CTO)", "def": "No cap, any asset type, but full taxation (flat tax)." },
-      { "term": "Euro fund / unit-linked", "def": "Euro fund: capital-guaranteed, modest return. Unit-linked (UC): equity/bond supports, not guaranteed." },
-      { "term": "SCPI", "def": "Paper real estate: a share of a managed property portfolio that pays regular rent." },
-      { "term": "Flat tax", "def": "A 31.4 % levy on gains: 12.8 % income tax plus 18.6 % social charges. Life insurance, rental income and property gains: 17.2 %." },
-      { "term": "FIRE", "def": "Financial Independence, Retire Early: aiming for financial independence and stopping work early." },
-      { "term": "Unrealized / realized gain", "def": "Unrealized: a gain not yet cashed in (position not sold). Realized: a gain booked after a sale." }
+      {
+        "term": "Annual percentage rate (APR)",
+        "def": "The full cost of a loan expressed as a yearly percentage: interest rate, borrower's insurance, guarantee and arrangement fees combined. It is the figure that makes two loan offers comparable.",
+        "aliases": [
+          "annual percentage rate",
+          "APR"
+        ]
+      },
+      {
+        "term": "Average cost",
+        "def": "Your average purchase price of a holding, the basis for computing capital gain.",
+        "aliases": [
+          "average cost"
+        ]
+      },
+      {
+        "term": "Beneficiary clause",
+        "def": "The wording in a life insurance contract naming who receives the capital when the policyholder dies. It sits outside succession rules and can be changed at any time.",
+        "aliases": [
+          "beneficiary clause"
+        ]
+      },
+      {
+        "term": "Bond",
+        "def": "A debt security: the buyer lends to a state or a company in exchange for interest and repayment of the principal at maturity. The return is known at purchase if the bond is held to term.",
+        "aliases": [
+          "bond",
+          "government bond"
+        ]
+      },
+      {
+        "term": "Brokerage account (CTO)",
+        "def": "No cap, any asset type, but full taxation (flat tax).",
+        "aliases": [
+          "CTO",
+          "brokerage account"
+        ]
+      },
+      {
+        "term": "Capital loss",
+        "def": "The loss booked on a sale, the disposal price minus the purchase price. Declared in the year it arises, it offsets gains of the same nature and the balance stays usable for ten years.",
+        "aliases": [
+          "capital loss",
+          "capital losses"
+        ]
+      },
+      {
+        "term": "Compound interest",
+        "def": "Mechanism where the gains of one period are added to the capital and go on producing gains of their own. Growth becomes exponential, so duration weighs as much as the rate.",
+        "aliases": [
+          "compound interest",
+          "compounding"
+        ]
+      },
+      {
+        "term": "Counterparty risk",
+        "def": "The risk that the institution holding your assets, or contractually committed to your fund, defaults. It sits on top of market risk and is not reduced by diversifying the assets held.",
+        "aliases": [
+          "counterparty risk",
+          "bank counterparty"
+        ]
+      },
+      {
+        "term": "Currency pegged token (stablecoin)",
+        "def": "A digital asset meant to trade permanently at one unit of currency, euro or dollar, thanks to reserves held by its issuer. It depegs as soon as those reserves are called into question.",
+        "aliases": [
+          "currency pegged token",
+          "stablecoin"
+        ]
+      },
+      {
+        "term": "DCA (regular investing)",
+        "def": "Investing a fixed amount at regular intervals, whatever the price. Smooths the entry point and removes emotion.",
+        "aliases": [
+          "DCA",
+          "regular investing"
+        ]
+      },
+      {
+        "term": "Deposit guarantee",
+        "def": "A scheme that compensates depositors up to 100,000 € per person and per institution if the bank fails. Spreading holdings across two institutions therefore doubles the covered amount.",
+        "aliases": [
+          "deposit guarantee",
+          "deposit guarantee scheme"
+        ]
+      },
+      {
+        "term": "Distributed ledger",
+        "def": "A database replicated across thousands of machines, where every transaction is checked collectively then recorded with no way to reverse it. It is the shared infrastructure of digital assets.",
+        "aliases": [
+          "distributed ledger",
+          "blockchain"
+        ]
+      },
+      {
+        "term": "Dividend",
+        "def": "The share of profit a company pays out to its shareholders. On the ex-date the price drops by the amount paid, so the holder's wealth is unchanged and only its form differs.",
+        "aliases": [
+          "dividend",
+          "distribution rate"
+        ]
+      },
+      {
+        "term": "Drawdown",
+        "def": "The drop from the last peak. Measures the worst trough a portfolio has been through.",
+        "aliases": [
+          "drawdown"
+        ]
+      },
+      {
+        "term": "Duration",
+        "def": "A measure in years of how sensitive a bond price is to a change in interest rates. A duration of 7 means a one point rise in rates costs roughly 7 % of the price and the reverse when rates fall.",
+        "aliases": [
+          "duration"
+        ]
+      },
+      {
+        "term": "Effort ratio (debt to income)",
+        "def": "Share of income absorbed by loan repayments, insurance included. The French rule caps it at 35 % for a borrower and the same calculation is used to assess a tenant's solvency.",
+        "aliases": [
+          "effort ratio",
+          "debt to income"
+        ]
+      },
+      {
+        "term": "Entry load",
+        "def": "A commission taken out of each contribution before it is invested, so only part of the amount goes to work. Depending on the distributor it is called a subscription commission or a contribution fee.",
+        "aliases": [
+          "entry load",
+          "subscription commission",
+          "contribution fee"
+        ]
+      },
+      {
+        "term": "ETF",
+        "def": "A listed fund that tracks an index (e.g. MSCI World). Very diversified, low cost, bought like a stock.",
+        "aliases": [
+          "ETF",
+          "exchange traded fund"
+        ]
+      },
+      {
+        "term": "Euro fund / unit-linked",
+        "def": "Euro fund: capital-guaranteed, modest return. Unit-linked (UC): equity/bond supports, not guaranteed.",
+        "aliases": [
+          "euro fund",
+          "unit-linked"
+        ]
+      },
+      {
+        "term": "FIRE",
+        "def": "Financial Independence, Retire Early: aiming for financial independence and stopping work early.",
+        "aliases": [
+          "FIRE"
+        ]
+      },
+      {
+        "term": "Flat tax",
+        "def": "A 31.4 % levy on gains: 12.8 % income tax plus 18.6 % social charges. Life insurance, rental income and property gains: 17.2 %.",
+        "aliases": [
+          "flat tax",
+          "prélèvement forfaitaire unique"
+        ]
+      },
+      {
+        "term": "Holding period allowance",
+        "def": "A reduction of the taxable gain that grows with the number of years the asset is held, reaching full exemption after 22 years for income tax and 30 years for social levies. It covers real estate, not listed securities.",
+        "aliases": [
+          "holding period allowance",
+          "holding period allowances"
+        ]
+      },
+      {
+        "term": "IRR (internal rate of return)",
+        "def": "A return that accounts for the date and size of every contribution. Reflects your real gain over time.",
+        "aliases": [
+          "IRR",
+          "internal rate of return"
+        ]
+      },
+      {
+        "term": "Leverage",
+        "def": "Using debt to invest more than one's own equity. It multiplies the financed asset's return in both directions and only adds value when that return exceeds the full cost of the credit.",
+        "aliases": [
+          "leverage",
+          "leverage ratio"
+        ]
+      },
+      {
+        "term": "Life insurance",
+        "def": "A flexible wrapper mixing euro fund (guaranteed) and unit-linked (UC). Tax advantage after 8 years.",
+        "aliases": [
+          "life insurance"
+        ]
+      },
+      {
+        "term": "Lump sum",
+        "def": "Investing everything at once. Statistically often better over the long run, but psychologically harder.",
+        "aliases": [
+          "lump sum"
+        ]
+      },
+      {
+        "term": "Marginal tax rate",
+        "def": "The rate of the highest bracket a household's income reaches. It shows what the next euro earned costs in tax, or what a euro deducted saves, and always sits above the average rate.",
+        "aliases": [
+          "marginal tax rate",
+          "marginal rate"
+        ]
+      },
+      {
+        "term": "Market-cap weighted index",
+        "def": "An index where each company weighs in line with its market value. The largest companies and the most highly valued countries dominate mechanically with no decision from the holder.",
+        "aliases": [
+          "market-cap weighted index",
+          "capitalisation-weighted"
+        ]
+      },
+      {
+        "term": "Micro-BIC (furnished lettings)",
+        "def": "The simplified tax regime for income from furnished lettings, taxed as industrial and commercial profits. It gives a flat 50 % allowance up to 77,700 € of receipts, whereas the actual-expenses regime deducts costs and depreciation.",
+        "aliases": [
+          "micro-BIC",
+          "industrial and commercial profits"
+        ]
+      },
+      {
+        "term": "Net asset value",
+        "def": "The price of one fund unit, equal to net assets divided by the number of units and struck once per trading day. The fund's charges are already deducted from it, which keeps them off any statement.",
+        "aliases": [
+          "net asset value"
+        ]
+      },
+      {
+        "term": "PEA",
+        "def": "Equity savings plan: European equities, gains income-tax-exempt after 5 years.",
+        "aliases": [
+          "PEA"
+        ]
+      },
+      {
+        "term": "PER",
+        "def": "Retirement savings plan: contributions deductible from taxable income, locked until retirement (with exceptions).",
+        "aliases": [
+          "PER"
+        ]
+      },
+      {
+        "term": "Policy rate",
+        "def": "The rate at which a central bank remunerates or lends bank liquidity, for instance the euro area deposit facility. It sets the price of short-term money and feeds through to credit, guaranteed savings and bonds.",
+        "aliases": [
+          "policy rate",
+          "policy rates",
+          "deposit facility"
+        ]
+      },
+      {
+        "term": "Precautionary reserve",
+        "def": "A sum available within a few days and held with no risk of capital loss, kept for unforeseen events. It is sized in months of current spending and rebuilt as a priority after each use.",
+        "aliases": [
+          "precautionary reserve",
+          "emergency fund"
+        ]
+      },
+      {
+        "term": "Quotient familial (family quotient)",
+        "def": "A mechanism that divides taxable income by a number of shares set by household composition, applies the scale, then multiplies the resulting tax by that same number. It lowers a family's marginal rate.",
+        "aliases": [
+          "quotient familial",
+          "family quotient"
+        ]
+      },
+      {
+        "term": "Real estate wealth tax (IFI)",
+        "def": "An annual tax owed by households whose real estate wealth, net of the debt attached to it, exceeds 1.3 million euros on 1 January. Financial investments stay outside its base.",
+        "aliases": [
+          "real estate wealth tax",
+          "IFI"
+        ]
+      },
+      {
+        "term": "Real return",
+        "def": "The return on a holding once inflation is removed, obtained by dividing (1 + return) by (1 + inflation). It measures purchasing power gained where a nominal return only counts euros.",
+        "aliases": [
+          "real return",
+          "real terms"
+        ]
+      },
+      {
+        "term": "Rebalancing",
+        "def": "Periodically returning a portfolio to its target proportions by selling what rose most and topping up what fell, or by steering later contributions to the underweight sleeve.",
+        "aliases": [
+          "rebalancing",
+          "rebalance"
+        ]
+      },
+      {
+        "term": "Recovery phrase",
+        "def": "A sequence of 12 or 24 words that regenerates a private key and with it access to the funds on the ledger. Anyone who reads it controls the holdings and losing it locks the balance away for good.",
+        "aliases": [
+          "recovery phrase",
+          "seed phrase"
+        ]
+      },
+      {
+        "term": "Regulated passbook account",
+        "def": "A savings account whose rate, ceiling and tax treatment are set by the State. The livret A (22,950 €) and the LDDS (12,000 €) stay available at any time and their interest escapes both income tax and social levies.",
+        "aliases": [
+          "regulated passbook",
+          "regulated savings account",
+          "livret A"
+        ]
+      },
+      {
+        "term": "Réserve héréditaire (forced heirship share)",
+        "def": "The minimum share of an estate the law reserves for the children, which a will cannot take away. The remainder, the quotité disponible, can be left freely to anyone.",
+        "aliases": [
+          "forced heirship share",
+          "quotité disponible"
+        ]
+      },
+      {
+        "term": "Revenu fiscal de référence (reference taxable income)",
+        "def": "An aggregate computed by the tax authority, broader than taxable income because it adds back investment income taxed at the flat rate and capital gains. Access to many benefits and exemptions is tested on it.",
+        "aliases": [
+          "revenu fiscal de référence",
+          "reference taxable income"
+        ]
+      },
+      {
+        "term": "Revenus fonciers (unfurnished rental income)",
+        "def": "The French tax category for rent from an unfurnished letting, taxed at the income tax scale. The micro-foncier option applies a flat 30 % allowance under 15,000 € of annual receipts.",
+        "aliases": [
+          "revenus fonciers",
+          "micro-foncier"
+        ]
+      },
+      {
+        "term": "Risk premium",
+        "def": "The extra return expected from an asset over the risk-free rate of the same maturity. It pays for accepting possible losses and is never secured in advance.",
+        "aliases": [
+          "risk premium"
+        ]
+      },
+      {
+        "term": "Risk-free rate",
+        "def": "The return on an investment whose repayment is treated as certain, in practice a government bond of the same maturity held to term. It is the reference point for any other investment.",
+        "aliases": [
+          "risk-free rate",
+          "risk-free asset"
+        ]
+      },
+      {
+        "term": "SCPI",
+        "def": "Paper real estate: a share of a managed property portfolio that pays regular rent.",
+        "aliases": [
+          "SCPI"
+        ]
+      },
+      {
+        "term": "Sequence risk",
+        "def": "The effect of the order in which returns arrive on capital subject to withdrawals. Bad years at the start of the spending phase can sink a plan whose average return still looks fine.",
+        "aliases": [
+          "sequence risk",
+          "sequence of returns risk"
+        ]
+      },
+      {
+        "term": "Social levies",
+        "def": "Contributions charged on capital income (CSG, CRDS, solidarity levy), due even when no income tax is. In 2026: 18.6 % on securities income, the PEA and furnished lettings, 17.2 % on life insurance and unfurnished rents.",
+        "aliases": [
+          "social levies",
+          "CSG-CRDS"
+        ]
+      },
+      {
+        "term": "Split ownership (usufruit and nue-propriété)",
+        "def": "A split between the usufruit, which carries the use of an asset and its income, and the nue-propriété, which carries the right to dispose of it. The bare owner buys at a discount and regains full ownership when the usufruit ends.",
+        "aliases": [
+          "split ownership",
+          "bare ownership",
+          "usufruct"
+        ]
+      },
+      {
+        "term": "Surrender (life insurance withdrawal)",
+        "def": "A withdrawal of all or part of the savings held in a life insurance contract. It is deemed to contain principal and gain in the contract's proportions, so only the gain portion is taxable.",
+        "aliases": [
+          "partial surrender",
+          "right of surrender"
+        ]
+      },
+      {
+        "term": "Taxable event",
+        "def": "The specific event that makes a gain taxable, a sale or a conversion into currency for instance. Until it occurs the rise in value stays unrealised and nothing has to be declared.",
+        "aliases": [
+          "taxable event"
+        ]
+      },
+      {
+        "term": "TER / ongoing charge",
+        "def": "The annual percentage a fund takes straight from its NAV, not from your cash account.",
+        "aliases": [
+          "TER",
+          "ongoing charge",
+          "ongoing charges"
+        ]
+      },
+      {
+        "term": "Total return",
+        "def": "A way of computing an index or a return that adds distributed dividends back in instead of ignoring them. The gap with the price-only version equals the yield distributed each year, roughly 1.5 to 2 % on a global index.",
+        "aliases": [
+          "total return",
+          "price return"
+        ]
+      },
+      {
+        "term": "Tracking difference",
+        "def": "The return gap between an index fund and the index it replicates, usually negative since it absorbs charges, transaction costs and tax on the income the fund receives.",
+        "aliases": [
+          "tracking difference"
+        ]
+      },
+      {
+        "term": "Transfer duty",
+        "def": "Taxes levied by the department and the municipality when a property changes hands, collected by the notaire along with the notarial fees. They make up most of the deed costs, around 7 to 8 % of the price on existing property.",
+        "aliases": [
+          "transfer duty",
+          "deed costs"
+        ]
+      },
+      {
+        "term": "TWR (time-weighted return)",
+        "def": "The performance of the holdings themselves, independent of your contributions. Used to compare to an index.",
+        "aliases": [
+          "TWR",
+          "time-weighted return"
+        ]
+      },
+      {
+        "term": "Unrealized / realized gain",
+        "def": "Unrealized: a gain not yet cashed in (position not sold). Realized: a gain booked after a sale.",
+        "aliases": [
+          "unrealized gain",
+          "realized gain"
+        ]
+      },
+      {
+        "term": "Volatility",
+        "def": "How much an asset moves. The higher it is, the sharper the ups and downs.",
+        "aliases": [
+          "volatility"
+        ]
+      },
+      {
+        "term": "Withdrawal rate",
+        "def": "The percentage of capital consumed each year once the drawdown phase starts, reindexed on inflation. A 4 % rate assumes 25 times annual spending, a 3 % rate about 33 times.",
+        "aliases": [
+          "withdrawal rate",
+          "safe withdrawal rate"
+        ]
+      },
+      {
+        "term": "Yield curve",
+        "def": "The set of rates available by maturity, from the overnight rate out to long maturities. When it inverts, long maturities pay less than short ones do.",
+        "aliases": [
+          "yield curve",
+          "slope of the yield curve"
+        ]
+      }
     ]
   },
   "pyramide": {

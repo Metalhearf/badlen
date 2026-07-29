@@ -6,6 +6,7 @@ import { api } from '../lib/api';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { CATEGORY_LABEL } from '@badlen/shared';
 import { Card, StatTile, Loading } from '../components/ui';
+import { InfoDot } from '../components/HoverCard';
 import { formatEur } from '../lib/format';
 import { Money } from '../lib/privacy';
 
@@ -46,7 +47,15 @@ export function Frais() {
       </div>
 
       <div className="grid grid-cols-3 gap-5 max-md:grid-cols-1">
-        <StatTile card large money label={t('kpi.total')} value={formatEur(data.totalPaid)} sub={t('kpi.totalNote')} subClass="text-ink-faint" />
+        <StatTile
+          card
+          large
+          money
+          label={t('kpi.total')}
+          value={formatEur(data.totalPaid)}
+          sub={t('kpi.totalNote')}
+          subClass="text-ink-faint"
+        />
         <StatTile card large label={t('kpi.pct')} value={`${num2(data.pctOfInvested)} %`} />
         <StatTile
           card
@@ -55,7 +64,11 @@ export function Frais() {
           info={t('kpi.projectedInfo')}
           label={t('kpi.projected', { years: data.projected.years })}
           value={formatEur(data.projected.amount)}
-          sub={data.avgTer != null ? t('kpi.projectedNote', { ter: num2(data.projected.ter) }) : t('kpi.projectedNoteDefault', { ter: num2(data.projected.ter) })}
+          sub={
+            data.avgTer != null
+              ? t('kpi.projectedNote', { ter: num2(data.projected.ter) })
+              : t('kpi.projectedNoteDefault', { ter: num2(data.projected.ter) })
+          }
           subClass="text-ink-faint"
         />
       </div>
@@ -78,7 +91,9 @@ export function Frais() {
                   <tr key={a.accountId} className="border-b border-line last:border-0">
                     <td className="py-2.5">
                       <span className="font-medium">{a.name}</span>
-                      <span className="ml-2 text-xs text-ink-faint">{CATEGORY_LABEL[a.category] ?? a.category}</span>
+                      <span className="ml-2 text-xs text-ink-faint">
+                        {CATEGORY_LABEL[a.category] ?? a.category}
+                      </span>
                     </td>
                     <td className="py-2.5 text-right tnum text-negative">
                       <Money>{formatEur(a.fees)}</Money>
@@ -98,9 +113,23 @@ export function Frais() {
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.byYear} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-                  <XAxis dataKey="year" tick={{ fontSize: 11, fill: 'var(--ink-faint)' }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 11, fill: 'var(--ink-faint)' }} axisLine={false} tickLine={false} width={44} />
-                  <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: number) => formatEur(v)} cursor={{ fill: 'var(--surface-2)' }} />
+                  <XAxis
+                    dataKey="year"
+                    tick={{ fontSize: 11, fill: 'var(--ink-faint)' }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 11, fill: 'var(--ink-faint)' }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={44}
+                  />
+                  <Tooltip
+                    contentStyle={TOOLTIP_STYLE}
+                    formatter={(v: number) => formatEur(v)}
+                    cursor={{ fill: 'var(--surface-2)' }}
+                  />
                   <Bar dataKey="fees" radius={[4, 4, 0, 0]}>
                     {data.byYear.map((d) => (
                       <Cell key={d.year} fill="var(--negative)" />
@@ -116,7 +145,9 @@ export function Frais() {
       <Card className="animate-rise">
         <div className="mb-1 flex items-baseline justify-between">
           <h3 className="font-display text-lg tracking-tight">{t('funds.title')}</h3>
-          <span className="text-xs uppercase tracking-wider text-ink-faint">{t('funds.subtitle')}</span>
+          <span className="text-xs uppercase tracking-wider text-ink-faint">
+            {t('funds.subtitle')}
+          </span>
         </div>
         <p className="mb-4 max-w-prose text-xs text-ink-faint">{t('funds.hint')}</p>
         {data.funds.length === 0 ? (
@@ -130,12 +161,7 @@ export function Frais() {
                 <th className="py-2 text-right font-medium">
                   <span className="inline-flex items-center gap-1">
                     {t('funds.terCol')}
-                    <span
-                      title={t('funds.terInfo')}
-                      className="grid h-3.5 w-3.5 cursor-help place-items-center rounded-full border border-line-strong text-[9px] font-semibold normal-case text-ink-faint"
-                    >
-                      i
-                    </span>
+                    <InfoDot text={t('funds.terInfo')} title={t('funds.terCol')} align="right" />
                   </span>
                 </th>
                 <th className="py-2 text-right font-medium">{t('funds.annualCost')}</th>

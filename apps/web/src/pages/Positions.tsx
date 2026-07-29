@@ -50,10 +50,25 @@ interface PositionsData {
 }
 interface PositionDetail {
   history: { date: string; value: number }[];
-  lots: { date: string; type: string; quantity: number; unitPrice: number; perfSince: number | null }[];
+  lots: {
+    date: string;
+    type: string;
+    quantity: number;
+    unitPrice: number;
+    perfSince: number | null;
+  }[];
 }
 
-type SortKey = 'name' | 'kind' | 'quantity' | 'costBasisUnit' | 'price' | 'value' | 'weight' | 'gainAbs' | 'gainPct';
+type SortKey =
+  | 'name'
+  | 'kind'
+  | 'quantity'
+  | 'costBasisUnit'
+  | 'price'
+  | 'value'
+  | 'weight'
+  | 'gainAbs'
+  | 'gainPct';
 
 // Format a quantity with up to 4 decimals, French style.
 function formatQty(q: number): string {
@@ -86,7 +101,9 @@ export function PositionsView() {
   }, [expanded]);
 
   const toggleSort = (key: SortKey) =>
-    setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'desc' }));
+    setSort((s) =>
+      s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'desc' },
+    );
 
   const sorted = useMemo(() => {
     const rows = data?.positions ?? [];
@@ -109,120 +126,196 @@ export function PositionsView() {
   return (
     <>
       <div className="grid grid-cols-3 gap-5 max-md:grid-cols-1">
-            <SummaryCard title={t('positions.summaryUnrealized')} value={data.summary.unrealized} tone />
-            <SummaryCard
-              title={t('positions.summaryRealized')}
-              value={data.summary.realized}
-              tone
-              note={t('positions.summaryRealizedNote')}
-            />
-            <SummaryCard title={t('positions.summaryTotal')} value={data.summary.total} tone />
-          </div>
+        <SummaryCard
+          title={t('positions.summaryUnrealized')}
+          value={data.summary.unrealized}
+          tone
+        />
+        <SummaryCard
+          title={t('positions.summaryRealized')}
+          value={data.summary.realized}
+          tone
+          note={t('positions.summaryRealizedNote')}
+        />
+        <SummaryCard title={t('positions.summaryTotal')} value={data.summary.total} tone />
+      </div>
 
-          {(() => {
-            const top = [...data.positions].sort((a, b) => b.weight - a.weight)[0];
-            if (!top) return null;
-            return (
-              <Card className="animate-rise">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="max-w-prose">
-                    <h3 className="font-display text-lg tracking-tight">
-                      {t('positions.diversTitle')}
-                    </h3>
-                    <p className="mt-1 text-sm text-ink-soft">{t('positions.diversNote')}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-xs uppercase tracking-wider text-ink-faint">
-                      {t('positions.diversTop')}
-                    </p>
-                    <p className="tnum font-display text-2xl tracking-tight">
-                      {formatWeight(top.weight)}
-                    </p>
-                    <p className="text-xs text-ink-faint">{top.name}</p>
-                  </div>
-                </div>
-              </Card>
-            );
-          })()}
-
-          <FiscalCard positions={data.positions} />
-
-          <Card className="animate-rise overflow-hidden !p-0">
-            <div className="flex items-center justify-between border-b border-line px-5 py-4">
-              <div>
-                <h3 className="font-display text-lg tracking-tight">{t('positions.tableTitle')}</h3>
-                <p className="text-xs text-ink-faint">{t('positions.tableSubtitle')}</p>
+      {(() => {
+        const top = [...data.positions].sort((a, b) => b.weight - a.weight)[0];
+        if (!top) return null;
+        return (
+          <Card className="animate-rise">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="max-w-prose">
+                <h3 className="font-display text-lg tracking-tight">
+                  {t('positions.diversTitle')}
+                </h3>
+                <p className="mt-1 text-sm text-ink-soft">{t('positions.diversNote')}</p>
               </div>
-              <span className="tnum text-sm font-medium">
-                <Money>{formatEur(sorted.reduce((s, p) => s + p.value, 0))}</Money>
-              </span>
+              <div className="text-right">
+                <p className="text-xs uppercase tracking-wider text-ink-faint">
+                  {t('positions.diversTop')}
+                </p>
+                <p className="tnum font-display text-2xl tracking-tight">
+                  {formatWeight(top.weight)}
+                </p>
+                <p className="text-xs text-ink-faint">{top.name}</p>
+              </div>
             </div>
-
-            {sorted.length === 0 ? (
-              <p className="px-5 py-6 text-sm text-ink-faint">{t('positions.empty')}</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[52rem] text-sm">
-                  <thead>
-                    <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
-                      <SortTh label={t('positions.colName')} col="name" sort={sort} onClick={toggleSort} className="pl-5 text-left" />
-                      <SortTh label={t('positions.colKind')} col="kind" sort={sort} onClick={toggleSort} className="text-left" />
-                      <SortTh label={t('positions.colQuantity')} col="quantity" sort={sort} onClick={toggleSort} className="text-right" />
-                      <SortTh label={t('positions.colCostBasis')} col="costBasisUnit" sort={sort} onClick={toggleSort} className="text-right" />
-                      <SortTh label={t('positions.colPrice')} col="price" sort={sort} onClick={toggleSort} className="text-right" />
-                      <SortTh label={t('positions.colValue')} col="value" sort={sort} onClick={toggleSort} className="text-right" />
-                      <SortTh label={t('positions.colWeight')} col="weight" sort={sort} onClick={toggleSort} className="text-right" />
-                      <SortTh label={t('positions.colGainAbs')} col="gainAbs" sort={sort} onClick={toggleSort} className="text-right" />
-                      <SortTh label={t('positions.colGainPct')} col="gainPct" sort={sort} onClick={toggleSort} className="text-right" />
-                      <th className="py-2.5 pr-5 pl-4 text-right font-medium">{t('positions.colTrend')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sorted.map((p) => (
-                        <tr
-                          key={p.id}
-                          onClick={() => setExpanded(p.id)}
-                          className="cursor-pointer border-b border-line last:border-0 hover:bg-surface-2"
-                        >
-                          <td className="py-3 pl-5">
-                            <span className="font-medium">{p.name}</span>
-                            {p.ticker && <span className="ml-2 text-xs text-ink-faint">{p.ticker}</span>}
-                          </td>
-                          <td className="py-3">
-                            <span className="rounded-full border border-line px-2 py-0.5 text-[10px] uppercase tracking-wide text-ink-soft">
-                              {t(`positions.kind.${p.kind}`, { defaultValue: p.kind })}
-                            </span>
-                          </td>
-                          <td className="py-3 text-right tnum">{formatQty(p.quantity)}</td>
-                          <td className="py-3 text-right tnum">
-                            {p.costBasisUnit !== null ? <Money>{formatEur(p.costBasisUnit)}</Money> : '—'}
-                          </td>
-                          <td className="py-3 text-right tnum"><Money>{formatEur(p.price)}</Money></td>
-                          <td className="py-3 text-right tnum font-medium"><Money>{formatEur(p.value)}</Money></td>
-                          <td className="py-3 text-right tnum text-ink-soft">{formatWeight(p.weight)}</td>
-                          <td className={clsx('py-3 text-right tnum', p.gainAbs !== null ? signClass(p.gainAbs) : 'text-ink-faint')}>
-                            {p.gainAbs !== null ? (
-                              <>
-                                {p.gainAbs >= 0 ? '+' : ''}
-                                <Money>{formatEur(p.gainAbs)}</Money>
-                              </>
-                            ) : '—'}
-                          </td>
-                          <td className={clsx('py-3 text-right tnum', p.gainPct !== null ? signClass(p.gainPct) : 'text-ink-faint')}>
-                            {p.gainPct !== null ? formatPct(p.gainPct) : '—'}
-                          </td>
-                          <td className="py-3 pr-5 pl-4">
-                            <div className="ml-auto h-8 w-24">
-                              <Sparkline data={p.spark} up={(p.gainAbs ?? 0) >= 0} />
-                            </div>
-                          </td>
-                        </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
           </Card>
+        );
+      })()}
+
+      <FiscalCard positions={data.positions} />
+
+      <Card className="animate-rise overflow-hidden !p-0">
+        <div className="flex items-center justify-between border-b border-line px-5 py-4">
+          <div>
+            <h3 className="font-display text-lg tracking-tight">{t('positions.tableTitle')}</h3>
+            <p className="text-xs text-ink-faint">{t('positions.tableSubtitle')}</p>
+          </div>
+          <span className="tnum text-sm font-medium">
+            <Money>{formatEur(sorted.reduce((s, p) => s + p.value, 0))}</Money>
+          </span>
+        </div>
+
+        {sorted.length === 0 ? (
+          <p className="px-5 py-6 text-sm text-ink-faint">{t('positions.empty')}</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[52rem] text-sm">
+              <thead>
+                <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
+                  <SortTh
+                    label={t('positions.colName')}
+                    col="name"
+                    sort={sort}
+                    onClick={toggleSort}
+                    className="pl-5 text-left"
+                  />
+                  <SortTh
+                    label={t('positions.colKind')}
+                    col="kind"
+                    sort={sort}
+                    onClick={toggleSort}
+                    className="text-left"
+                  />
+                  <SortTh
+                    label={t('positions.colQuantity')}
+                    col="quantity"
+                    sort={sort}
+                    onClick={toggleSort}
+                    className="text-right"
+                  />
+                  <SortTh
+                    label={t('positions.colCostBasis')}
+                    col="costBasisUnit"
+                    sort={sort}
+                    onClick={toggleSort}
+                    className="text-right"
+                  />
+                  <SortTh
+                    label={t('positions.colPrice')}
+                    col="price"
+                    sort={sort}
+                    onClick={toggleSort}
+                    className="text-right"
+                  />
+                  <SortTh
+                    label={t('positions.colValue')}
+                    col="value"
+                    sort={sort}
+                    onClick={toggleSort}
+                    className="text-right"
+                  />
+                  <SortTh
+                    label={t('positions.colWeight')}
+                    col="weight"
+                    sort={sort}
+                    onClick={toggleSort}
+                    className="text-right"
+                  />
+                  <SortTh
+                    label={t('positions.colGainAbs')}
+                    col="gainAbs"
+                    sort={sort}
+                    onClick={toggleSort}
+                    className="text-right"
+                  />
+                  <SortTh
+                    label={t('positions.colGainPct')}
+                    col="gainPct"
+                    sort={sort}
+                    onClick={toggleSort}
+                    className="text-right"
+                  />
+                  <th className="py-2.5 pr-5 pl-4 text-right font-medium">
+                    {t('positions.colTrend')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {sorted.map((p) => (
+                  <tr
+                    key={p.id}
+                    onClick={() => setExpanded(p.id)}
+                    className="cursor-pointer border-b border-line last:border-0 hover:bg-surface-2"
+                  >
+                    <td className="py-3 pl-5">
+                      <span className="font-medium">{p.name}</span>
+                      {p.ticker && <span className="ml-2 text-xs text-ink-faint">{p.ticker}</span>}
+                    </td>
+                    <td className="py-3">
+                      <span className="rounded-full border border-line px-2 py-0.5 text-[10px] uppercase tracking-wide text-ink-soft">
+                        {t(`positions.kind.${p.kind}`, { defaultValue: p.kind })}
+                      </span>
+                    </td>
+                    <td className="py-3 text-right tnum">{formatQty(p.quantity)}</td>
+                    <td className="py-3 text-right tnum">
+                      {p.costBasisUnit !== null ? <Money>{formatEur(p.costBasisUnit)}</Money> : '—'}
+                    </td>
+                    <td className="py-3 text-right tnum">
+                      <Money>{formatEur(p.price)}</Money>
+                    </td>
+                    <td className="py-3 text-right tnum font-medium">
+                      <Money>{formatEur(p.value)}</Money>
+                    </td>
+                    <td className="py-3 text-right tnum text-ink-soft">{formatWeight(p.weight)}</td>
+                    <td
+                      className={clsx(
+                        'py-3 text-right tnum',
+                        p.gainAbs !== null ? signClass(p.gainAbs) : 'text-ink-faint',
+                      )}
+                    >
+                      {p.gainAbs !== null ? (
+                        <>
+                          {p.gainAbs >= 0 ? '+' : ''}
+                          <Money>{formatEur(p.gainAbs)}</Money>
+                        </>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td
+                      className={clsx(
+                        'py-3 text-right tnum',
+                        p.gainPct !== null ? signClass(p.gainPct) : 'text-ink-faint',
+                      )}
+                    >
+                      {p.gainPct !== null ? formatPct(p.gainPct) : '—'}
+                    </td>
+                    <td className="py-3 pr-5 pl-4">
+                      <div className="ml-auto h-8 w-24">
+                        <Sparkline data={p.spark} up={(p.gainAbs ?? 0) >= 0} />
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
 
       {/* Position detail opens in a modal so it stays fully visible on long lists. */}
       {(() => {
@@ -264,8 +357,11 @@ export function PositionsView() {
  * PEA (5y) / AV (8y) maturity where only social charges remain. */
 function FiscalCard({ positions }: { positions: PositionRow[] }) {
   const { t } = useTranslation('wealth');
-  const PFU = 0.3;
-  const SOCIAL = 0.172;
+  // Since 2026 social charges split by asset: 18.6 % on securities, crypto and
+  // the PEA, 17.2 % kept on life insurance. Income tax on gains stays at 12.8 %.
+  const IR = 0.128;
+  const SOCIAL = 0.186;
+  const SOCIAL_AV = 0.172;
   const now = Date.now();
   // Is the wrapper past its tax maturity (PEA 5 years, AV 8 years from opening)?
   const isMatured = (p: PositionRow): boolean => {
@@ -282,9 +378,11 @@ function FiscalCard({ positions }: { positions: PositionRow[] }) {
     if (p.gainAbs == null || p.gainAbs <= 0) continue;
     any = true;
     const isWrapper = p.accountType === 'pea' || p.accountType === 'av';
+    // A matured wrapper drops the income-tax share and keeps its own social rate.
+    const social = p.accountType === 'av' ? SOCIAL_AV : SOCIAL;
     // Today's rate reflects the actual maturity status; "matured" is the target.
-    taxNow += p.gainAbs * (isWrapper && isMatured(p) ? SOCIAL : PFU);
-    taxMatured += p.gainAbs * (isWrapper ? SOCIAL : PFU);
+    taxNow += p.gainAbs * (isWrapper && isMatured(p) ? social : social + IR);
+    taxMatured += p.gainAbs * (isWrapper ? social : social + IR);
   }
   if (!any) return null;
   return (
@@ -296,11 +394,17 @@ function FiscalCard({ positions }: { positions: PositionRow[] }) {
         </span>
       </div>
       <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
-        <StatTile label={t('positions.fiscalToday')} money value={formatEur(taxNow)} valueClass="text-negative" />
+        <StatTile
+          label={t('positions.fiscalToday')}
+          money
+          value={formatEur(taxNow)}
+          valueClass="text-negative"
+        />
         <StatTile label={t('positions.fiscalMatured')} money value={formatEur(taxMatured)} />
         <StatTile
           label={t('positions.fiscalSaving')}
-          money value={formatEur(taxNow - taxMatured)}
+          money
+          value={formatEur(taxNow - taxMatured)}
           valueClass="text-positive"
           info={t('positions.fiscalSavingInfo')}
         />
@@ -376,7 +480,14 @@ function Sparkline({ data, up }: { data: number[]; up: boolean }) {
   return (
     <ResponsiveContainer width="100%" height="100%">
       <LineChart data={chartData} margin={{ top: 2, right: 2, bottom: 2, left: 2 }}>
-        <Line type="monotone" dataKey="value" stroke={color} strokeWidth={1.5} dot={false} isAnimationActive={false} />
+        <Line
+          type="monotone"
+          dataKey="value"
+          stroke={color}
+          strokeWidth={1.5}
+          dot={false}
+          isAnimationActive={false}
+        />
       </LineChart>
     </ResponsiveContainer>
   );
@@ -406,153 +517,169 @@ function PositionDetailPanel({
 
   return (
     <div className="flex flex-col gap-6">
-    <div className="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
-      <div>
-        <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">
-          {t('positions.valueOverTime', { name })}
-        </p>
-        {isLoading || !data ? (
-          <p className="text-sm text-ink-faint">{t('loading')}</p>
-        ) : data.history.length < 2 ? (
-          <p className="text-sm text-ink-faint">{t('positions.notEnoughHistory')}</p>
-        ) : (
-          <div className="h-48">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data.history} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-                <defs>
-                  <linearGradient id={`pos-${id}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.22} />
-                    <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <XAxis
-                  dataKey="date"
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                  minTickGap={32}
-                  tickFormatter={formatTick}
-                />
-                <YAxis
-                  width={48}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                  tickFormatter={(v: number) => pf.axis(formatEur(v, { compact: true }))}
-                />
-                <Tooltip
-                  cursor={{ stroke: 'var(--line-strong)' }}
-                  contentStyle={TOOLTIP_STYLE}
-                  labelFormatter={(label) => formatDate(String(label))}
-                  formatter={(v: number) => [pf.amount(formatEur(v)), t('positions.tooltipValue')]}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="value"
-                  stroke="var(--brand)"
-                  strokeWidth={2}
-                  fill={`url(#pos-${id})`}
-                />
-                {/* Buy/sell lots, snapped to the nearest point on the curve. */}
-                {data.lots.map((l, i) => {
-                  const t0 = new Date(l.date).getTime();
-                  const near = data.history.reduce((a, b) =>
-                    Math.abs(new Date(b.date).getTime() - t0) < Math.abs(new Date(a.date).getTime() - t0) ? b : a,
-                  );
-                  return (
-                    <ReferenceDot
-                      key={`${l.date}-${i}`}
-                      x={near.date}
-                      y={near.value}
-                      r={3}
-                      fill={l.type === 'sell' ? 'var(--negative)' : 'var(--brand)'}
-                      stroke="var(--surface)"
-                      strokeWidth={1.5}
-                      isFront
-                    />
-                  );
-                })}
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-      </div>
+      <div className="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
+        <div>
+          <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">
+            {t('positions.valueOverTime', { name })}
+          </p>
+          {isLoading || !data ? (
+            <p className="text-sm text-ink-faint">{t('loading')}</p>
+          ) : data.history.length < 2 ? (
+            <p className="text-sm text-ink-faint">{t('positions.notEnoughHistory')}</p>
+          ) : (
+            <div className="h-48">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={data.history} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+                  <defs>
+                    <linearGradient id={`pos-${id}`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.22} />
+                      <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <XAxis
+                    dataKey="date"
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+                    minTickGap={32}
+                    tickFormatter={formatTick}
+                  />
+                  <YAxis
+                    width={48}
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+                    tickFormatter={(v: number) => pf.axis(formatEur(v, { compact: true }))}
+                  />
+                  <Tooltip
+                    cursor={{ stroke: 'var(--line-strong)' }}
+                    contentStyle={TOOLTIP_STYLE}
+                    labelFormatter={(label) => formatDate(String(label))}
+                    formatter={(v: number) => [
+                      pf.amount(formatEur(v)),
+                      t('positions.tooltipValue'),
+                    ]}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="value"
+                    stroke="var(--brand)"
+                    strokeWidth={2}
+                    fill={`url(#pos-${id})`}
+                  />
+                  {/* Buy/sell lots, snapped to the nearest point on the curve. */}
+                  {data.lots.map((l, i) => {
+                    const t0 = new Date(l.date).getTime();
+                    const near = data.history.reduce((a, b) =>
+                      Math.abs(new Date(b.date).getTime() - t0) <
+                      Math.abs(new Date(a.date).getTime() - t0)
+                        ? b
+                        : a,
+                    );
+                    return (
+                      <ReferenceDot
+                        key={`${l.date}-${i}`}
+                        x={near.date}
+                        y={near.value}
+                        r={3}
+                        fill={l.type === 'sell' ? 'var(--negative)' : 'var(--brand)'}
+                        stroke="var(--surface)"
+                        strokeWidth={1.5}
+                        isFront
+                      />
+                    );
+                  })}
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
 
-      {data && (
-      <div>
-        {feesTotal !== null && feesTotal > 0 && (
-          <div className="mb-3 flex items-baseline justify-between rounded-[var(--radius-sm)] border border-line bg-surface-2 px-3 py-2">
-            <span className="text-xs uppercase tracking-wider text-ink-faint">
-              {t('positions.feesTotal')}
-            </span>
-            <span className="tnum text-sm font-semibold text-negative">
-              −<Money>{formatEur(feesTotal)}</Money>
-            </span>
-          </div>
-        )}
-        <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">
-          {t('positions.lotsTitle')} {data.lots.length > 0 && `(${data.lots.length})`}
-        </p>
-        {data.lots.length === 0 ? (
-          <div className="rounded-[var(--radius-sm)] border border-dashed border-line px-4 py-6 text-sm text-ink-faint">
-            {t('positions.lotsEmpty')}
-          </div>
-        ) : (
-          (() => {
-            // Long DCA lines have dozens of lots; show the most recent, expandable.
-            const MAX_LOTS = 6;
-            const reversed = [...data.lots].reverse();
-            const recent = showAllLots ? reversed : reversed.slice(0, MAX_LOTS);
-            const older = data.lots.length - recent.length;
-            return (
-              <div className="overflow-hidden rounded-[var(--radius-sm)] border border-line">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
-                      <th className="py-2 pl-3 text-left font-medium">{t('positions.lotDate')}</th>
-                      <th className="py-2 text-left font-medium">{t('positions.lotType')}</th>
-                      <th className="py-2 text-right font-medium">{t('positions.lotQuantity')}</th>
-                      <th className="py-2 pr-3 text-right font-medium">{t('positions.lotUnitPrice')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {recent.map((l, i) => (
-                      <tr key={i} className="border-b border-line last:border-0">
-                        <td className="py-2 pl-3 tnum">{formatDate(l.date)}</td>
-                        <td className="py-2">
-                          <span
-                            className={clsx(
-                              'rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wide',
-                              l.type === 'sell'
-                                ? 'bg-negative/10 text-negative'
-                                : 'bg-brand-soft text-brand',
-                            )}
-                          >
-                            {l.type === 'sell' ? t('positions.lotSell') : t('positions.lotBuy')}
-                          </span>
-                        </td>
-                        <td className="py-2 text-right tnum">{formatQty(l.quantity)}</td>
-                        <td className="py-2 pr-3 text-right tnum"><Money>{formatEur(l.unitPrice)}</Money></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {(older > 0 || showAllLots) && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllLots((v) => !v)}
-                    className="w-full border-t border-line px-3 py-2 text-left text-xs text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink"
-                  >
-                    {showAllLots ? t('positions.lotsLess') : t('positions.lotsMore', { n: older })}
-                  </button>
-                )}
+        {data && (
+          <div>
+            {feesTotal !== null && feesTotal > 0 && (
+              <div className="mb-3 flex items-baseline justify-between rounded-[var(--radius-sm)] border border-line bg-surface-2 px-3 py-2">
+                <span className="text-xs uppercase tracking-wider text-ink-faint">
+                  {t('positions.feesTotal')}
+                </span>
+                <span className="tnum text-sm font-semibold text-negative">
+                  −<Money>{formatEur(feesTotal)}</Money>
+                </span>
               </div>
-            );
-          })()
+            )}
+            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">
+              {t('positions.lotsTitle')} {data.lots.length > 0 && `(${data.lots.length})`}
+            </p>
+            {data.lots.length === 0 ? (
+              <div className="rounded-[var(--radius-sm)] border border-dashed border-line px-4 py-6 text-sm text-ink-faint">
+                {t('positions.lotsEmpty')}
+              </div>
+            ) : (
+              (() => {
+                // Long DCA lines have dozens of lots; show the most recent, expandable.
+                const MAX_LOTS = 6;
+                const reversed = [...data.lots].reverse();
+                const recent = showAllLots ? reversed : reversed.slice(0, MAX_LOTS);
+                const older = data.lots.length - recent.length;
+                return (
+                  <div className="overflow-hidden rounded-[var(--radius-sm)] border border-line">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
+                          <th className="py-2 pl-3 text-left font-medium">
+                            {t('positions.lotDate')}
+                          </th>
+                          <th className="py-2 text-left font-medium">{t('positions.lotType')}</th>
+                          <th className="py-2 text-right font-medium">
+                            {t('positions.lotQuantity')}
+                          </th>
+                          <th className="py-2 pr-3 text-right font-medium">
+                            {t('positions.lotUnitPrice')}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {recent.map((l, i) => (
+                          <tr key={i} className="border-b border-line last:border-0">
+                            <td className="py-2 pl-3 tnum">{formatDate(l.date)}</td>
+                            <td className="py-2">
+                              <span
+                                className={clsx(
+                                  'rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wide',
+                                  l.type === 'sell'
+                                    ? 'bg-negative/10 text-negative'
+                                    : 'bg-brand-soft text-brand',
+                                )}
+                              >
+                                {l.type === 'sell' ? t('positions.lotSell') : t('positions.lotBuy')}
+                              </span>
+                            </td>
+                            <td className="py-2 text-right tnum">{formatQty(l.quantity)}</td>
+                            <td className="py-2 pr-3 text-right tnum">
+                              <Money>{formatEur(l.unitPrice)}</Money>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {(older > 0 || showAllLots) && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllLots((v) => !v)}
+                        className="w-full border-t border-line px-3 py-2 text-left text-xs text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink"
+                      >
+                        {showAllLots
+                          ? t('positions.lotsLess')
+                          : t('positions.lotsMore', { n: older })}
+                      </button>
+                    )}
+                  </div>
+                );
+              })()
+            )}
+          </div>
         )}
       </div>
-      )}
-    </div>
       <CompositionSection id={id} />
     </div>
   );
@@ -582,25 +709,45 @@ function CompositionSection({ id }: { id: string }) {
   const shown = sorted.slice(0, max);
   const rest = sorted.slice(max).reduce((s, x) => s + x.pct, 0);
   const pie = [
-    ...shown.map((s, i) => ({ name: t(`positions.sector.${s.key}`, s.key), pct: s.pct, color: PALETTE[i]! })),
-    ...(rest > 0.05 ? [{ name: t('positions.sectorOther'), pct: round1(rest), color: PALETTE[max]! }] : []),
+    ...shown.map((s, i) => ({
+      name: t(`positions.sector.${s.key}`, s.key),
+      pct: s.pct,
+      color: PALETTE[i]!,
+    })),
+    ...(rest > 0.05
+      ? [{ name: t('positions.sectorOther'), pct: round1(rest), color: PALETTE[max]! }]
+      : []),
   ];
 
   return (
     <div className="border-t border-line pt-5">
-      <p className="mb-4 text-xs font-medium uppercase tracking-wider text-ink-faint">{t('positions.composition')}</p>
+      <p className="mb-4 text-xs font-medium uppercase tracking-wider text-ink-faint">
+        {t('positions.composition')}
+      </p>
 
       <div className="flex items-start gap-6 max-sm:flex-col">
         {pie.length > 0 && (
           <div className="h-36 w-36 shrink-0">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={pie} dataKey="pct" nameKey="name" innerRadius={34} outerRadius={58} paddingAngle={1.5} stroke="var(--surface)" strokeWidth={2}>
+                <Pie
+                  data={pie}
+                  dataKey="pct"
+                  nameKey="name"
+                  innerRadius={34}
+                  outerRadius={58}
+                  paddingAngle={1.5}
+                  stroke="var(--surface)"
+                  strokeWidth={2}
+                >
                   {pie.map((s) => (
                     <Cell key={s.name} fill={s.color} />
                   ))}
                 </Pie>
-                <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: number, n: string) => [`${oneDecimal(v)} %`, n]} />
+                <Tooltip
+                  contentStyle={TOOLTIP_STYLE}
+                  formatter={(v: number, n: string) => [`${oneDecimal(v)} %`, n]}
+                />
               </PieChart>
             </ResponsiveContainer>
           </div>
@@ -610,12 +757,17 @@ function CompositionSection({ id }: { id: string }) {
         <div className="grid flex-1 grid-cols-2 gap-x-8 gap-y-4 max-sm:grid-cols-1">
           {pie.length > 0 && (
             <div>
-              <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">{t('positions.sectorsTitle')}</p>
+              <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">
+                {t('positions.sectorsTitle')}
+              </p>
               <ul className="flex flex-col gap-1.5 text-sm">
                 {pie.map((s) => (
                   <li key={s.name} className="flex items-center justify-between gap-3">
                     <span className="flex min-w-0 items-center gap-2">
-                      <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
+                      <span
+                        className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ background: s.color }}
+                      />
                       <span className="truncate text-ink-soft">{s.name}</span>
                     </span>
                     <span className="tnum shrink-0 text-ink">{oneDecimal(s.pct)} %</span>
@@ -631,7 +783,9 @@ function CompositionSection({ id }: { id: string }) {
               const restH = round1(Math.max(0, 100 - topH.reduce((s, h) => s + h.pct, 0)));
               return (
                 <div>
-                  <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">{t('positions.topHoldings')}</p>
+                  <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">
+                    {t('positions.topHoldings')}
+                  </p>
                   <ul className="flex flex-col gap-1.5 text-sm">
                     {topH.map((h) => (
                       <li key={h.name} className="flex items-center justify-between gap-3">
@@ -641,7 +795,9 @@ function CompositionSection({ id }: { id: string }) {
                     ))}
                     {restH > 0.05 && (
                       <li className="flex items-center justify-between gap-3">
-                        <span className="truncate text-ink-faint">{t('positions.sectorOther')}</span>
+                        <span className="truncate text-ink-faint">
+                          {t('positions.sectorOther')}
+                        </span>
                         <span className="tnum shrink-0 text-ink-faint">{oneDecimal(restH)} %</span>
                       </li>
                     )}

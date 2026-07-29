@@ -41,7 +41,10 @@
         ],
         "risk": "Faible",
         "liquidity": "Faible",
-        "horizon": "Très long"
+        "horizon": "Très long",
+        "role": "Le logement est d'abord un besoin. L'achat ne devient intéressant que si la durée de détention dépasse le point mort des frais d'acquisition, souvent cinq à huit ans.",
+        "before": "Rien, c'est le point de départ. Mais un achat mobilise l'apport et la capacité d'emprunt, donc il conditionne tout ce qui suit.",
+        "watch": "Compter sa résidence dans le patrimoine productif: elle ne verse aucun revenu et se revend lentement."
       },
       "precaution": {
         "short": "Épargne de précaution",
@@ -56,7 +59,10 @@
         ],
         "risk": "Nul",
         "liquidity": "Immédiate",
-        "horizon": "Court"
+        "horizon": "Court",
+        "role": "De l'argent disponible en 48 heures, dimensionné en mois de dépenses courantes, pour absorber un imprévu sans vendre un placement au mauvais moment.",
+        "before": "Rien non plus, mais aucun placement risqué ne se justifie tant que ce coussin n'existe pas.",
+        "watch": "Un matelas trop épais coûte cher: au-delà du besoin réel, chaque euro dormant perd du pouvoir d'achat."
       },
       "fonds": {
         "short": "Fonds euros",
@@ -70,7 +76,10 @@
         ],
         "risk": "Faible",
         "liquidity": "Moyenne",
-        "horizon": "Moyen"
+        "horizon": "Moyen",
+        "role": "La poche de stabilité: capital garanti, rendement modéré, pour la part du patrimoine qui doit rester prévisible à court et moyen terme.",
+        "before": "L'épargne de précaution complète et les crédits à la consommation soldés.",
+        "watch": "Confondre garantie du capital et protection du pouvoir d'achat. Un rendement sous l'inflation perd en termes réels."
       },
       "stocks": {
         "short": "Actions",
@@ -84,7 +93,10 @@
         ],
         "risk": "Élevé",
         "liquidity": "Élevée",
-        "horizon": "Long"
+        "horizon": "Long",
+        "role": "Le moteur du patrimoine sur longue période. On y accepte des variations fortes en échange d'une prime de risque, via des fonds larges et peu chargés en frais.",
+        "before": "Un horizon d'au moins cinq à huit ans et une réserve de liquidité déjà constituée.",
+        "watch": "Vendre pendant une baisse. Une perte de prix ne devient définitive qu'au moment de la vente."
       },
       "property": {
         "short": "Immobilier",
@@ -99,7 +111,10 @@
         ],
         "risk": "Moyen",
         "liquidity": "Faible",
-        "horizon": "Long"
+        "horizon": "Long",
+        "role": "Le seul actif qu'une banque finance à crédit. L'effet de levier compte autant dans le résultat que le bien lui-même.",
+        "before": "Une capacité d'emprunt disponible et de la trésorerie pour les travaux, la vacance et les charges.",
+        "watch": "Raisonner en rendement brut. Charges, fiscalité et mois sans locataire décident du flux réellement encaissé."
       },
       "exotic": {
         "short": "Exotique",
@@ -113,8 +128,14 @@
         ],
         "risk": "Très élevé",
         "liquidity": "Variable",
-        "horizon": "Variable"
+        "horizon": "Variable",
+        "role": "La poche où la perte totale est un scénario ordinaire: actifs numériques, sociétés non cotées, objets de collection.",
+        "before": "Tout le reste. Elle se dimensionne à partir de la somme que l'on accepte de perdre entièrement.",
+        "watch": "Un rendement élevé annoncé sans risque cache une illiquidité, un levier, une probabilité de défaut ou une fraude."
       }
-    }
+    },
+    "roleLabel": "À quoi sert cet étage",
+    "beforeLabel": "Avant d'y monter",
+    "watchLabel": "Le piège"
   }
 }

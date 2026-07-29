@@ -18,6 +18,8 @@ import {
   ArchiveRestore,
   ArrowUp,
   ArrowDown,
+  ArrowLeft,
+  ArrowRight,
   Pencil,
   LogOut,
   PiggyBank,
@@ -79,6 +81,8 @@ export const IconArchive = make(Archive);
 export const IconArchiveRestore = make(ArchiveRestore);
 export const IconArrowUp = make(ArrowUp);
 export const IconArrowDown = make(ArrowDown);
+export const IconArrowLeft = make(ArrowLeft);
+export const IconArrowRight = make(ArrowRight);
 export const IconEdit = make(Pencil);
 export const IconLogout = make(LogOut);
 export const IconBudget = make(PiggyBank);

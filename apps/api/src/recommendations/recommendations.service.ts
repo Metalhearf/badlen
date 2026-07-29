@@ -302,7 +302,7 @@ export class RecommendationsService {
             severity: 'good',
             title: `${labelCap} fiscalement mature`,
             metric: null,
-            detail: `Ouvert le ${frDate(opened)}, votre ${label} a passé le cap des ${years} ans le ${frDate(mature)}: les gains sont exonérés d'impôt sur le revenu au retrait (prélèvements sociaux de 17,2 % toujours dus).`,
+            detail: `Ouvert le ${frDate(opened)}, votre ${label} a passé le cap des ${years} ans le ${frDate(mature)}: les gains sont exonérés d'impôt sur le revenu au retrait (prélèvements sociaux de ${a.type === 'pea' ? '18,6' : '17,2'} % toujours dus).`,
           },
           1,
         );

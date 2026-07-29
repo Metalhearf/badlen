@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Card, TabsBar } from '../components/ui';
 import { InvestmentPyramid } from '../components/advice/InvestmentPyramid';
 import { CourseIndex, CourseChapterView } from '../components/learn/CourseView';
+// Registers the `learn` and `course` locale bundles this page reads.
+import '../components/learn/bundles';
 
 interface Concept {
   emoji: string;
@@ -15,20 +17,23 @@ interface Term {
 }
 
 // Learning space: one page, four tabs (Course, Concepts, Glossary, Pyramid),
-// URL-driven so each is deep-linkable. Kept in one sidebar entry; the pyramid is
-// a tab, not a top-level item. The course tab also renders one chapter at
-// /apprendre/cours/:slug, with the tab bar still in place.
+// URL-driven so each is deep-linkable. The course is the landing tab since it is
+// the substance of the section. Reading a chapter (/apprendre/cours/:slug) drops
+// the page title and the tab strip: the chapter carries its own compact bar, so
+// the reader is not three levels deep in chrome.
 export function Apprendre() {
   const { t } = useTranslation('learn');
   const { pathname } = useLocation();
   const { slug } = useParams();
-  const view = pathname.includes('/cours')
-    ? 'cours'
+  if (slug) return <CourseChapterView />;
+
+  const view = pathname.endsWith('/concepts')
+    ? 'concepts'
     : pathname.endsWith('/glossaire')
       ? 'glossaire'
       : pathname.endsWith('/pyramide')
         ? 'pyramide'
-        : 'concepts';
+        : 'cours';
 
   return (
     <div className="flex flex-col gap-6">
@@ -39,14 +44,14 @@ export function Apprendre() {
 
       <TabsBar
         items={[
-          { key: 'cours', label: t('tabs.cours'), to: '/apprendre/cours' },
-          { key: 'concepts', label: t('tabs.concepts'), to: '/apprendre', end: true },
+          { key: 'cours', label: t('tabs.cours'), to: '/apprendre', end: true },
+          { key: 'concepts', label: t('tabs.concepts'), to: '/apprendre/concepts' },
           { key: 'glossaire', label: t('tabs.glossaire'), to: '/apprendre/glossaire' },
           { key: 'pyramide', label: t('tabs.pyramide'), to: '/apprendre/pyramide' },
         ]}
       />
 
-      {view === 'cours' && (slug ? <CourseChapterView /> : <CourseIndex />)}
+      {view === 'cours' && <CourseIndex />}
       {view === 'concepts' && <ConceptsView />}
       {view === 'glossaire' && <GlossaireView />}
       {view === 'pyramide' && <PyramideView />}
@@ -103,9 +108,7 @@ function PyramideView() {
   return (
     <div className="flex flex-col gap-4">
       <p className="max-w-prose text-sm text-ink-soft">{t('pyramide.intro')}</p>
-      <div className="mx-auto w-full max-w-3xl">
-        <InvestmentPyramid />
-      </div>
+      <InvestmentPyramid />
     </div>
   );
 }

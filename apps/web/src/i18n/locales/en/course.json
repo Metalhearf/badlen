@@ -3,11 +3,26 @@
   "note": "Educational content, not investment advice. Amounts, rates and caps are the 2026 French figures and will change.",
   "chapterLabel": "Chapter {{n}}",
   "pointsLabel": "{{count}} points",
-  "back": "Course contents",
+  "back": "The course",
   "prev": "Previous chapter",
   "next": "Next chapter",
   "takeawayLabel": "Key point",
   "missing": "That chapter does not exist.",
+  "progressLabel": "Your progress",
+  "progressDetail": "{{done}} of {{total}} sections marked as read.",
+  "percent": "{{pct}} %",
+  "allDone": "You have been through all eight chapters.",
+  "start": "Start",
+  "resume": "Resume",
+  "doneBadge": "Read",
+  "sectionsDone": "{{done}}/{{total}}",
+  "markRead": "Mark as read",
+  "markedRead": "Read",
+  "markChapterRead": "Mark the whole chapter as read",
+  "markChapterUnread": "Reset this chapter",
+  "quizTitle": "Check yourself",
+  "quizRight": "Correct.",
+  "quizWrong": "No.",
   "chapters": [
     {
       "slug": "arithmetique-du-long-terme",
@@ -36,6 +51,28 @@
               "lead": "Regularity matters more than the initial amount",
               "body": "as soon as the horizon lengthens. At 7 % a year, 500 EUR paid in monthly for twenty years produces on the order of 260 000 EUR against 120 000 EUR contributed; over forty years, about 1.3 million EUR against 240 000 EUR contributed. Doubling the duration multiplies the result by five while the effort has merely doubled. Symmetrically, a ten-year late start means paying in a little more than twice as much each month to aim at the same target."
             }
+          ],
+          "quiz": [
+            {
+              "question": "Why does delaying the start of an investment by one year cost so much?",
+              "options": [
+                "The missing year is the first one, the least productive",
+                "The missing year is the last one, the largest",
+                "The annual rate obtained is mechanically lower"
+              ],
+              "answer": 1,
+              "why": "Capital grows through successive doublings on an ever wider base, so the year given up is the final one rather than the opening one."
+            },
+            {
+              "question": "In a monthly contribution plan, what mostly determines the balance after ten years?",
+              "options": [
+                "The amounts actually paid in",
+                "The gains built up by compounding",
+                "The vehicle's return over the past year"
+              ],
+              "answer": 0,
+              "why": "After ten years gains make up only a quarter to a third of the balance, so saving effort dominates and compounding takes over much later."
+            }
           ]
         },
         {
@@ -57,6 +94,28 @@
             },
             {
               "body": "Every euro tied up is measured against the compounded return given up, not against zero. A 20 000 EUR surplus earning 2 % against an allocation at 6 % leaves around 34 000 EUR on the table after twenty years, roughly 29 700 EUR versus 64 100 EUR. That amount is the accepted price of a useful reserve. It turns into a loss only on the portion beyond the identified liquidity need."
+            }
+          ],
+          "quiz": [
+            {
+              "question": "How is a real return derived from a nominal one?",
+              "options": [
+                "By subtracting inflation from the nominal rate",
+                "By subtracting inflation then management fees",
+                "By dividing (1 + nominal) by (1 + inflation)"
+              ],
+              "answer": 2,
+              "why": "The two rates compound rather than add up, so subtraction is an acceptable shortcut only while inflation stays low."
+            },
+            {
+              "question": "What does a capital-guaranteed vehicle paying less than inflation actually guarantee?",
+              "options": [
+                "That the displayed balance will dip in some months",
+                "That the balance rises while purchasing power falls",
+                "That the spending power of the capital is preserved"
+              ],
+              "answer": 1,
+              "why": "The guarantee covers a number of euros not what they buy, and the shortfall never shows up as a line on the statement."
             }
           ]
         },
@@ -80,6 +139,28 @@
             {
               "body": "Two returns are comparable only under equal conditions, on four counts: same duration, same liquidity, same treatment of fees, same treatment of tax. A rate quoted net of management fees but gross of tax, a rental yield gross of running costs and a fund performance net of ongoing charges do not sit on the same scale. Bringing candidates to the same measurement point before comparing them often makes the apparent gap disappear."
             }
+          ],
+          "quiz": [
+            {
+              "question": "Why does one point of annual fees cost far more than one point of capital?",
+              "options": [
+                "Because it is taken every year on a growing base",
+                "Because it comes on top of the entry charges",
+                "Because it cuts one point off the final year's return"
+              ],
+              "answer": 0,
+              "why": "The charge repeats and applies to an ever larger balance, so its effect compounds instead of staying proportional."
+            },
+            {
+              "question": "Why does a gain taxed every year end up below the same gain taxed once on exit?",
+              "options": [
+                "Because the rate charged on exit is lower",
+                "Because the annual tax applies to capital not to the gain",
+                "Because deferred tax keeps earning a return"
+              ],
+              "answer": 2,
+              "why": "As long as it is unpaid the amount owed stays invested and works, so deferral acts like extra capital at the same tax rate."
+            }
           ]
         },
         {
@@ -101,6 +182,28 @@
             },
             {
               "body": "Leverage is not a source of return but a multiplier of the financed asset's return, measured as the ratio of the total cost of the operation to the equity committed. It adds value only when the asset's net return exceeds the full cost of the debt, insurance and ancillary charges included. The leverage ratio sets the amplitude: the higher it is, the more a modest move in the asset price absorbs or doubles the equity committed."
+            }
+          ],
+          "quiz": [
+            {
+              "question": "What happens to a shareholder's wealth on the day a dividend is detached?",
+              "options": [
+                "It stays flat since the price drops by the amount paid",
+                "It rises by the amount credited to the account",
+                "It rises as long as the company stays profitable"
+              ],
+              "answer": 0,
+              "why": "Cash simply moves from the company to the holder without creating anything, so only total return, price plus income, shows what was earned."
+            },
+            {
+              "question": "Why does an asset producing no income lack a valuation anchor?",
+              "options": [
+                "Because its available supply is capped",
+                "Because its custody costs are hard to price",
+                "Because there is no future flow to discount"
+              ],
+              "answer": 2,
+              "why": "A valuation is built by discounting expected income back to today, so with no flow only the next buyer's price remains."
             }
           ]
         },
@@ -124,6 +227,28 @@
             {
               "body": "A static ratio and a dynamic rate answer different questions. A ratio of annual income to capital committed serves to screen candidates and set a rejection threshold; the IRR compares two financing structures or a project against a financial investment. The first assumes a complete denominator, all entry costs included, the second a complete series of flows, exit included. Each is distorted by omission, and always in the direction that flatters the operation under review."
             }
+          ],
+          "quiz": [
+            {
+              "question": "A holding gains 50 % one year then loses 50 % the next: where does the capital stand?",
+              "options": [
+                "Back at its starting point",
+                "Down by a quarter",
+                "Down by half"
+              ],
+              "answer": 1,
+              "why": "Returns multiply instead of adding up, and the fall applies to a larger base than the one the rise was computed on."
+            },
+            {
+              "question": "What does a time-weighted performance measure?",
+              "options": [
+                "The result obtained by the investor, contributions included",
+                "The average return on recently invested amounts",
+                "The vehicle's behaviour with contribution timing removed"
+              ],
+              "answer": 2,
+              "why": "It isolates the vehicle or the manager from payment dates, whereas an IRR depends on how much was committed and when."
+            }
           ]
         },
         {
@@ -142,6 +267,28 @@
             {
               "lead": "A past return is not an expected return,",
               "body": "and the 5 % real figure on developed-market equities is a very long-period average, one that contains flat decades and index falls on the order of 50 % during major crises. Extrapolating the last decade over the next three assumes that the rate regime, the entry valuations and the demographics that produced it repeat. A compounded projection is a sensitivity test, not a forecast."
+            }
+          ],
+          "quiz": [
+            {
+              "question": "What does an asset's risk premium represent?",
+              "options": [
+                "Compensation for loss periods to be lived through",
+                "Extra return specific to the better assets",
+                "A margin secured above the risk-free rate"
+              ],
+              "answer": 0,
+              "why": "The expected excess return is paid for with stretches of losses, so it rewards discomfort rather than stacking freely on the risk-free rate."
+            },
+            {
+              "question": "What bias comes from comparing a ten-year holding with a short-term rate?",
+              "options": [
+                "None, the risk-free rate does not vary with maturity",
+                "The apparent premium is inflated by a mismatched benchmark",
+                "The apparent premium is shrunk by an overly high benchmark"
+              ],
+              "answer": 1,
+              "why": "The risk-free rate has to be read at an equivalent maturity, and a shorter benchmark usually pays less which widens the measured gap."
             }
           ]
         }
@@ -173,6 +320,28 @@
             {
               "body": "Liquidity and volatility are independent axes. A money market fund is liquid and stable, a share liquid and volatile, a unit of an unlisted property vehicle illiquid and deceptively stable, a direct holding illiquid and volatile. An asset that can be sold is not thereby a reserve: the question is the price obtained on the day the sale becomes compulsory."
             }
+          ],
+          "quiz": [
+            {
+              "question": "Between a very jumpy broad index and one quiet single stock, where does permanent loss sit?",
+              "options": [
+                "In the single stock, which can be delisted",
+                "In the index, whose swings are wider",
+                "In both equally, since volatility covers it"
+              ],
+              "answer": 0,
+              "why": "Volatility measures the size of the swings, not the disappearance of an asset. An index refreshes its components while a single issuer can default or be removed from the market."
+            },
+            {
+              "question": "Why does an appraised property show low volatility?",
+              "options": [
+                "Because rental income smooths the price moves",
+                "Because it is genuinely decorrelated from listed markets",
+                "Because its value is estimated, smoothed and revised late"
+              ],
+              "answer": 2,
+              "why": "The price is not set continuously by trades, it is estimated from time to time. The calm on the chart comes from the valuation calendar rather than from lower risk."
+            }
           ]
         },
         {
@@ -194,6 +363,28 @@
             },
             {
               "body": "Stacking funds that hold the same securities adds fees without reducing risk, so the number of lines on a statement measures nothing. Three global equity funds, two sector funds on the same theme, several tokens from the same speculative segment: internal correlation sits close to 1 and the exposure stays single. The check to run is the overlap of the underlying holdings."
+            }
+          ],
+          "quiz": [
+            {
+              "question": "Why does the market not reward the risk attached to one company?",
+              "options": [
+                "Because it stays too small to matter in a portfolio",
+                "Because any investor can remove it by diversifying",
+                "Because indices already absorb its consequences"
+              ],
+              "answer": 1,
+              "why": "Only risk that no holder can remove gets paid. Adding positions erases specific risk while leaving the expected return untouched so there is nothing left to reward."
+            },
+            {
+              "question": "A statement lists three global equity funds and two funds from the same sector. What does that show?",
+              "options": [
+                "The line count proves the portfolio is diversified",
+                "Each added line cuts the risk a little further",
+                "Fees add up while the exposure stays a single one"
+              ],
+              "answer": 2,
+              "why": "What matters is the overlap of the underlying holdings: funds holding the same securities move together. The portfolio simply pays several times for one exposure."
             }
           ]
         },
@@ -217,6 +408,28 @@
             {
               "body": "Recovery is asymmetric: after a 50 % fall it takes a 100 % rise to get back to the starting point, and after -80 %, a fivefold move. Digital asset cycles have produced declines of 70 to 80 % on several occasions. That arithmetic means a sleeve is sized on the plausible maximum drawdown rather than on the average expected return."
             }
+          ],
+          "quiz": [
+            {
+              "question": "Against which case should the protection from government bonds be tested?",
+              "options": [
+                "An inflation shock, where both sleeves fall together",
+                "A long horizon, where correlation settles back down",
+                "A rising market, where equities climb on their own"
+              ],
+              "answer": 0,
+              "why": "The bond cushion works when rates fall in response to a growth crisis. When inflation is what triggers the crisis the expected correlation stops holding."
+            },
+            {
+              "question": "What follows from the fact that a 50 % fall needs a 100 % rise to break even?",
+              "options": [
+                "A fall is recovered by a rise of the same size",
+                "The average expected return is enough to size a sleeve",
+                "A sleeve is sized on the plausible maximum drawdown"
+              ],
+              "answer": 2,
+              "why": "Getting back to the starting point costs more than the fall itself and that cost grows with the depth of the decline. The worst case rather than the average bounds the amount committed."
+            }
           ]
         },
         {
@@ -238,6 +451,28 @@
             },
             {
               "body": "For a class where total loss is plausible, the allocation is chosen on the acceptable loss rather than on the expected return, that is on the share of wealth that can vanish without changing a dated plan. The amount is set before the first purchase and measured against the largest fall already observed on that class, never against its recent performance. A zero allocation remains a valid allocation."
+            }
+          ],
+          "quiz": [
+            {
+              "question": "What actually bounds the risky share of an allocation?",
+              "options": [
+                "Stated tolerance, which reflects what the investor has lived",
+                "Financial capacity, which is established from facts",
+                "Both equally, once you average the two"
+              ],
+              "answer": 1,
+              "why": "Income stability and an available reserve can be checked, whereas a tolerance stated before any real decline is almost always overestimated."
+            },
+            {
+              "question": "A sharp fall happens right after withdrawals begin. What is the effect?",
+              "options": [
+                "The plan weakens as withdrawals bite into shrunken capital",
+                "The effect is neutral since the average return is unchanged",
+                "The effect helps, just as it does while still contributing"
+              ],
+              "answer": 0,
+              "why": "Drawing on reduced capital leaves less base to ride the rebound, which makes the order of returns decisive. While still contributing the same move works the other way as payments buy cheaper."
             }
           ]
         },
@@ -264,6 +499,28 @@
             {
               "body": "Selling rules are written in cold blood: an amount reached that genuinely changes the financial situation, an identified need for cash with a date, an objective deterioration of the investment case. Without a rule set in advance, the decision falls to the emotion of the moment, which produces two symmetric mistakes, never realising an exceptional gain or selling everything during a panic. Taking profit also means provisioning the tax due for the year of the sale."
             }
+          ],
+          "quiz": [
+            {
+              "question": "A satellite sleeve breaks its cap because it rose sharply. What should happen?",
+              "options": [
+                "Raise the cap to match today's valuation",
+                "Bring the sleeve back under the cap set at the start",
+                "Wait for the next decline before deciding"
+              ],
+              "answer": 1,
+              "why": "The cap states the loss that can be absorbed and is decided before committing. Rewriting it after a rise hands the risk level of the portfolio over to the market."
+            },
+            {
+              "question": "Where does switching between vehicles trigger no immediate tax?",
+              "options": [
+                "Inside an assurance vie or a PEA left untouched",
+                "In an ordinary securities account, as tax is deferred",
+                "In every case, since tax is only due on final exit"
+              ],
+              "answer": 0,
+              "why": "Those wrappers tax on withdrawal only, so internal rebalancing costs nothing. In an ordinary securities account the same trade makes the gain taxable in the year of the sale."
+            }
           ]
         },
         {
@@ -282,6 +539,28 @@
             },
             {
               "body": "Spending through scheduled sales of a fraction of the capital works better than hunting for distributed income. Restricting the portfolio to distributing assets tilts the allocation towards sleeves that perform less well or are taxed on payment, whereas an unrealised gain is only taxed on disposal. The counterpart is sequence risk, that is selling mechanically during a deep decline: the fix is to keep several years of spending in guaranteed vehicles and to draw on that reserve in the bad years."
+            }
+          ],
+          "quiz": [
+            {
+              "question": "What is a withdrawal rate?",
+              "options": [
+                "A property of the capital, whatever the allocation",
+                "A simulation result tying allocation, horizon and rate",
+                "The average return observed on equities"
+              ],
+              "answer": 1,
+              "why": "The rate is read as the share of past scenarios where the capital lasts the tested period. Changing the horizon or the allocation therefore changes the sustainable rate."
+            },
+            {
+              "question": "How should a target capital be uplifted for tax?",
+              "options": [
+                "By uplifting only the gain contained in the withdrawals",
+                "By applying the flat rate to every euro taken out",
+                "By applying one rate across all the wrappers held"
+              ],
+              "answer": 0,
+              "why": "A redemption takes out a mix of capital and gain and only the gain is taxed. Uplifting by the full rate taxes money that was partly paid in to begin with."
             }
           ]
         }
@@ -314,6 +593,28 @@
               "lead": "The gap between the best bid and the best offer is a cost",
               "body": "added to the stated commission without appearing on any statement. Its width depends on the depth of the book, therefore on the volume traded in the security. Some brokers price limit orders lower for that reason, since resting an order in the book adds depth instead of removing it."
             }
+          ],
+          "quiz": [
+            {
+              "question": "What happens when a large market order reaches a thinly traded security?",
+              "options": [
+                "It fills in full at the last published price.",
+                "It waits until a counterparty accepts that same price.",
+                "It walks up the book and gets a worse average price."
+              ],
+              "answer": 2,
+              "why": "A market order takes the resting liquidity level by level, so on a shallow book the later levels are less favourable and the average price drifts away from the quote."
+            },
+            {
+              "question": "What does the gap between the best bid and the best offer depend on?",
+              "options": [
+                "On the depth of the book, so on traded volume.",
+                "On the commission schedule set by the broker.",
+                "On the validity period chosen for the order."
+              ],
+              "answer": 0,
+              "why": "That gap is an implicit cost that shows on no statement: the more orders rest in the book, the tighter it gets, and it is separate from the commission charged."
+            }
           ]
         },
         {
@@ -336,6 +637,28 @@
               "lead": "A distributed profit is no longer invested in the company",
               "body": "and a generous payout policy usually signals growth that has slowed. A dividend also triggers taxation on a date and for an amount the holder did not choose: outside a privileged wrapper the prélèvement forfaitaire unique, the flat rate applied by default to French investment income, stands at 31.4 % since 2026. An unrealised gain, by contrast, leaves the timing of taxation under control. Payouts are mostly annual in France and quarterly in American practice. Comparing a total return figure with an index computed excluding dividends finally manufactures an annual gap equal to the dividend yield, on the order of 1.5 to 2 % on a global index and more on European ones."
             }
+          ],
+          "quiz": [
+            {
+              "question": "What does the shareholder's rank mean when a company is wound up?",
+              "options": [
+                "He is repaid before creditors, pro rata to his shares.",
+                "He receives only what is left once creditors are paid.",
+                "He gets back at least the capital he originally put in."
+              ],
+              "answer": 1,
+              "why": "A share is a residual claim: creditors are served first, and when liabilities exceed assets there is nothing left to share among holders."
+            },
+            {
+              "question": "Why does buying a share the day before the ex-date bring nothing?",
+              "options": [
+                "Because the coupon stays with the seller until the record date.",
+                "Because the payment goes only to holders registered for two years.",
+                "Because the price opens reduced by the amount distributed."
+              ],
+              "answer": 2,
+              "why": "The cash paid out leaves the company's value: the price is marked down by the same amount on the morning of the ex-date, which makes the move neutral."
+            }
           ]
         },
         {
@@ -354,6 +677,28 @@
             },
             {
               "body": "That mechanism handles one risk only, the obsolescence of companies taken one at a time; it cushions nothing during a general market fall. It does underpin the structural argument against a portfolio of stocks picked once and then left in place: nobody updates it, and the declining lines stay in. Symmetrically, measuring a portfolio against an index of different scope reports nothing beyond that difference in scope."
+            }
+          ],
+          "quiz": [
+            {
+              "question": "What does capitalisation weighting imply in a broad index?",
+              "options": [
+                "Weight concentrates in the most highly valued lines of the moment.",
+                "Every company counts the same whatever its share price.",
+                "Sectors are represented by their weight in the economy."
+              ],
+              "answer": 0,
+              "why": "Weight comes from the market price times the number of shares, so the index tracks current valuation rather than an equal split or an economic reality."
+            },
+            {
+              "question": "What does the rotation of index constituents protect against?",
+              "options": [
+                "Against a general market fall, cushioned by the reviews.",
+                "Against the decline of a single company, which drops out.",
+                "Against the performance gap with an index of other scope."
+              ],
+              "answer": 1,
+              "why": "Reviews gradually drop companies whose capitalisation shrinks, but they change nothing when the whole market falls at the same time."
             }
           ]
         },
@@ -378,6 +723,28 @@
               "lead": "On a modest yielding class the vehicle matters more than the security selection",
               "body": "because denominations of 1,000 euros make diversification in individual bonds expensive in capital, and a defensive sleeve built on three or four issuers cushions nothing. A fund solves diversification. But a few tenths of a point of annual fees take a large fraction of a low contractual yield."
             }
+          ],
+          "quiz": [
+            {
+              "question": "What does holding a bond to maturity provide?",
+              "options": [
+                "The face value is revalued in line with observed inflation.",
+                "Issuer default stops being a risk for the holder.",
+                "The return is known at purchase and price swings wash out."
+              ],
+              "answer": 2,
+              "why": "The contract fixes the coupons and the repayment of face value: a price loss only materialises on an earlier sale, leaving default as the remaining risk."
+            },
+            {
+              "question": "Why can a bond fund show a loss while its holdings keep paying coupons?",
+              "options": [
+                "Because rising rates push older issues to a discount.",
+                "Because the coupons collected are kept by the manager.",
+                "Because the issuers have had their credit ratings cut."
+              ],
+              "answer": 0,
+              "why": "Once new issues offer more, bonds already held only trade at a discount, and the discount grows with the remaining maturity of those bonds."
+            }
           ]
         },
         {
@@ -399,6 +766,28 @@
             {
               "lead": "Locking up cash is not always paid for",
               "body": "because a fixed-term deposit trades availability for a rate guaranteed over a set period, and leaving early ends in a degraded rate or in the penalty written into the contract. The slope of the yield curve settles the rest. After a rapid tightening cycle it flattens and then inverts: long maturities pay less than the overnight rate, and the lock-up becomes a pure cost."
+            }
+          ],
+          "quiz": [
+            {
+              "question": "How should an agency rating on an issuer be read?",
+              "options": [
+                "As a verified measure of the default to come over the term.",
+                "As an opinion, often published after prices have moved.",
+                "As a level valid for every issue of that same borrower."
+              ],
+              "answer": 1,
+              "why": "A rating assesses a probability rather than guaranteeing it: the price has already absorbed the downgrade when it is published, and a subordinated issue can rank below its issuer."
+            },
+            {
+              "question": "What happens to locked-up cash when the yield curve inverts?",
+              "options": [
+                "It pays more, since the term premium rises with maturity.",
+                "It stays neutral, since leaving early carries no cost.",
+                "It costs yield, long maturities paying less than overnight."
+              ],
+              "answer": 2,
+              "why": "After a fast tightening cycle long maturities pay less than the overnight rate, so availability is given up without a higher rate in exchange."
             }
           ]
         },
@@ -425,6 +814,28 @@
             },
             {
               "body": "Bank deposits are covered up to 100,000 euros per client and per institution, a ceiling harmonised across the Union. Securities fall under a separate scheme of around 70,000 euros, which covers their restitution rather than their value. Life insurance has its own, capped at 70,000 euros per policyholder and per insurer. Cover follows the institution's licence rather than the commercial brand: an online subsidiary does not necessarily create a second ceiling. Regulated passbooks rely instead on a state guarantee, separate from the deposit guarantee fund."
+            }
+          ],
+          "quiz": [
+            {
+              "question": "How should a taxable bank passbook be compared with an exempt regulated one?",
+              "options": [
+                "By reducing the taxable rate to what is left after tax.",
+                "By putting the two headline rates side by side as shown.",
+                "By deducting social levies from the exempt passbook rate."
+              ],
+              "answer": 0,
+              "why": "The exempt passbook rate is already net while the other bears the flat tax, so only converting gross into net puts the two figures on the same scale."
+            },
+            {
+              "question": "Why does the return of a fonds en euros react slowly to market rates?",
+              "options": [
+                "Because its rate is administered and revised twice a year.",
+                "Because it rests on a bond portfolio renewed slowly.",
+                "Because the insurer must pay out all of its financial profits."
+              ],
+              "answer": 1,
+              "why": "The bonds held are only gradually replaced by recent issues, and the insurer's reserve smooths the result further, on the way up as much as on the way down."
             }
           ]
         }
@@ -458,6 +869,28 @@
               "lead": "The comparison a fund publishes lends itself to several arrangements,",
               "body": "all of them within the rules. The reference index named in the documentation can be narrower, or weaker, than the universe actually invested in. A cash pocket earning the short-term rate brings return without exposure to the target market, so the gap against the index improves during falling phases. Since the performance fee is computed on that same index, the arrangement ends up being billed."
             }
+          ],
+          "quiz": [
+            {
+              "question": "Why is the share of managers beaten by their index likely understated?",
+              "options": [
+                "Active fund charges are left out of the count.",
+                "Funds wound up or merged away leave the databases.",
+                "The indices used cover too broad a universe."
+              ],
+              "answer": 1,
+              "why": "The measure covers only funds still alive, while the worst ones vanished along the way, so the index is compared against a population of survivors."
+            },
+            {
+              "question": "A manager beats the index over ten years by overweighting small caps. What follows?",
+              "options": [
+                "His stock picking has proved itself over a long horizon.",
+                "Those exposures pay more with no added risk.",
+                "The result comes from a tilt that index funds replicate."
+              ],
+              "answer": 2,
+              "why": "Departing from capitalisation weights loads up on small and cheaply valued companies; that profile has sometimes paid more but it is now available without a manager and at a fraction of the cost."
+            }
           ]
         },
         {
@@ -484,6 +917,28 @@
               "lead": "An index fund is not diversified by nature,",
               "body": "since replicating a narrow sector index, a single country or a leveraged index is still index management. The index label describes the management method, never the breadth of the exposure obtained, which is read in the index tracked. A global equity exposure, for that matter, fits in a single line."
             }
+          ],
+          "quiz": [
+            {
+              "question": "A broad equity index fund charges 0.05 % a year. What does that say about its risk?",
+              "options": [
+                "Nothing: it takes the full fall of its market.",
+                "Its risk is low, since its cost is low too.",
+                "Its risk indicator caps the loss that is possible."
+              ],
+              "answer": 0,
+              "why": "Cost and risk are separate things: with no defensive pocket and no manager cutting exposure, the fund follows its market down, and the regulatory indicator only summarises past volatility."
+            },
+            {
+              "question": "What does the index label guarantee about a fund's diversification?",
+              "options": [
+                "Risk is spread across a broad market by construction.",
+                "Leverage and sector concentration are ruled out.",
+                "Nothing: the breadth shows in the index actually tracked."
+              ],
+              "answer": 2,
+              "why": "Tracking a narrow sector, a single country or a leveraged index is still index management: the label describes the management method, not the reach of the exposure obtained."
+            }
           ]
         },
         {
@@ -501,6 +956,28 @@
             },
             {
               "body": "Dividends and coupons collected on the basket flow up into the fund, which either reinvests them internally or distributes them to holders, usually one to four times a year. The accumulating version (marked \"acc\" or \"cap\") produces the compounding effect with no action, no order costs and no taxable event; the distributing version (\"dist\") creates an immediate cash flow, triggers income tax inside an unprotected wrapper and forces manual reinvestment, often incomplete since the amount distributed can be smaller than the price of one share. During accumulation, capitalisation keeps control of the tax calendar; during the drawdown phase, distribution becomes the natural tool for regular income."
+            }
+          ],
+          "quiz": [
+            {
+              "question": "How does a plan reserved for European shares reach a global index?",
+              "options": [
+                "Through an exemption granted to very diversified indices.",
+                "Through a fund holding eligible shares and swapping their return.",
+                "By parking a minority pocket outside the permitted universe."
+              ],
+              "answer": 1,
+              "why": "The universe restriction applies to the securities actually held rather than to the index targeted: the fund meets the eligible share threshold, then obtains the other index's return through a swap."
+            },
+            {
+              "question": "What does picking a distributing share class instead of an accumulating one bring?",
+              "options": [
+                "A cash flow to reinvest yourself, taxable outside a shelter.",
+                "A higher total return delivered by the same fund.",
+                "Faster compounding thanks to income being paid out."
+              ],
+              "answer": 0,
+              "why": "Income collected on the basket is the same in both versions; distribution merely moves it out of the fund, which creates a taxable event and leaves reinvestment to the holder."
             }
           ]
         },
@@ -520,6 +997,28 @@
             },
             {
               "body": "A discretionary mandate adds its own fees to those of the funds it buys, and only the sum of the two means anything. Structured products call for the same scrutiny, with cumulative distribution commissions of several points over the life of the product, hidden behind the coupon promise. That coupon is conditional: it depends on call conditions and barriers that have to be read, and partial contractual protection of capital is not a capital guarantee."
+            }
+          ],
+          "quiz": [
+            {
+              "question": "Why are the fees a wrapper quotes not enough to judge a set-up?",
+              "options": [
+                "They include transaction costs that will never be paid.",
+                "They move every year with the fund's performance.",
+                "The fund's own charges come out of the net asset value."
+              ],
+              "answer": 2,
+              "why": "Fund charges are taken before the value is struck, so they show on no statement: only the two levels added together measure the cost actually borne."
+            },
+            {
+              "question": "How is advice presented as free actually paid for?",
+              "options": [
+                "By a one-off commission taken at subscription.",
+                "By a slice of the annual charges of the product held.",
+                "By the distributor, who offers it to win the balance."
+              ],
+              "answer": 1,
+              "why": "That retrocession flows back to the distributor for as long as the money stays put, which tilts the recommendation towards the most heavily loaded products."
             }
           ]
         },
@@ -550,6 +1049,28 @@
             {
               "body": "The employer abondement (matching contribution) is one of the few immediate returns available to a private individual that owe nothing to markets. A bonus directed into the épargne salariale (French employee savings scheme) escapes income tax and bears only the CSG-CRDS social contributions. It can trigger an employer top-up of up to 300 % of the amount paid in, capped at 8 % of the annual social security ceiling, about 3,800 EUR in 2026. The counterpart is a five-year lock computed bonus by bonus, hence rolling, together with a long list of early release cases. Paying in beyond the amount that triggers the maximum match ties up capital for nothing. Putting those sums into the fund invested in one's own employer's shares stacks two already linked risks, earned income and capital depending on the same company, whereas internal switching stays free at any time, even though listed index funds are absent from the statutory list of eligible holdings."
             }
+          ],
+          "quiz": [
+            {
+              "question": "In which order should the fund and the wrapper be settled?",
+              "options": [
+                "The fund and its all-in cost first, tax treatment second.",
+                "The best treated wrapper first, its catalogue second.",
+                "Both together, the tax break offsetting the charges."
+              ],
+              "answer": 0,
+              "why": "The cost of the contents is taken every year on the whole balance and weighs more on the outcome than optimising the container: two points of annual charges cannot be made up."
+            },
+            {
+              "question": "What immediate tax effect does a contribution to the retirement plan have?",
+              "options": [
+                "A permanent exemption on the amounts paid in.",
+                "A tax reduction of the same size for every household.",
+                "A deduction from income, worth the marginal rate."
+              ],
+              "answer": 2,
+              "why": "The contribution leaves the taxable base, so the saving depends on the household's marginal rate; tax is not cancelled but deferred, the deducted portion being taxed again on exit."
+            }
           ]
         },
         {
@@ -568,6 +1089,28 @@
             },
             {
               "body": "A dated short-term need has no place in a container designed for the long run. A property deposit due in two years belongs in regulated savings accounts and then in money market funds, whose volatility is close to zero, whatever tax advantage is on offer elsewhere. The rule works both ways: a wrapper's tax treatment never compensates for being forced to sell at the wrong moment, and opening a wrapper that will not be funded makes sense only when seniority is precisely the point."
+            }
+          ],
+          "quiz": [
+            {
+              "question": "Why open a seniority-based wrapper early, even with a token payment?",
+              "options": [
+                "The first payment sets the ceiling for later ones.",
+                "The thresholds count years held, not euros paid in.",
+                "Entry loads are lower on small amounts."
+              ],
+              "answer": 1,
+              "why": "The clock starts at opening and runs regardless of the sums invested, so the seniority is already there on the day the capital shows up."
+            },
+            {
+              "question": "Should an old expensive contract be kept just to preserve its seniority?",
+              "options": [
+                "Rarely: the fee gap compounds on the whole balance.",
+                "Yes: the tax advantage outweighs the annual charges.",
+                "Yes: moving to another institution keeps the seniority."
+              ],
+              "answer": 0,
+              "why": "Charges are taken every year on the entire capital, whereas the seniority benefit applies once, on exit, and only to the gain portion."
             }
           ]
         }
@@ -596,6 +1139,28 @@
             },
             {
               "body": "Annual rent divided by price measures locally what use costs relative to capital: 2 to 4 % in the most expensive metropolitan areas, 6 to 10 % in low-price towns. A low ratio favours renting, a high ratio makes ownership rational, bearing in mind that low-yield markets more often carry the appreciation potential. An indexation asymmetry follows. A rent is revised once a year against an index; a fixed-rate instalment stays frozen in nominal euros and can be renegotiated or refinanced."
+            }
+          ],
+          "quiz": [
+            {
+              "question": "Why does a main residence read poorly as a yielding asset?",
+              "options": [
+                "It escapes property tax and maintenance charges.",
+                "It provides a service and any gain only shows up on resale.",
+                "It pays an implicit income that offsets the loan interest."
+              ],
+              "answer": 1,
+              "why": "Shelter is a service, not a cash inflow. The outflows such as property tax, charges and interest are certain while the capital gain stays uncertain and deferred to the sale."
+            },
+            {
+              "question": "Why does comparing a market rent with the loan instalment alone flatter buying?",
+              "options": [
+                "The market rent already prices in the future appreciation.",
+                "The instalment repays principal which stays with the owner.",
+                "The bare instalment leaves out property tax, charges and maintenance."
+              ],
+              "answer": 2,
+              "why": "The right comparison uses the fully loaded instalment. Leaving out property tax, non-recoverable charges and a maintenance provision understates what ownership actually costs."
             }
           ]
         },
@@ -626,6 +1191,28 @@
               "lead": "A loan secured on a pledged securities portfolio",
               "body": "raises liquidity without selling, so without triggering capital gains tax or leaving the market, for a loan-to-value of roughly 50 to 70 % depending on the volatility of the pledged assets. The price of that flexibility is a usually floating rate, the immobilisation of the pledged securities and the margin call: a market fall then forces a cash top-up or a forced sale at the worst moment. That is the structural difference with an amortising loan secured on a property, where a fall in the property's value compels nothing as long as the instalments are paid."
             }
+          ],
+          "quiz": [
+            {
+              "question": "With a 20 % down payment, what does a 10 % fall in the property's value do?",
+              "options": [
+                "It wipes out around half of the equity committed.",
+                "It cuts the equity by 10 %, in line with the value.",
+                "It stays with the bank as long as the instalments are paid."
+              ],
+              "answer": 0,
+              "why": "A 20 % down payment means leverage of 5. The move applies to the whole capital, so it hits the equity five times harder, upwards as well as downwards."
+            },
+            {
+              "question": "What risk does a loan secured on pledged securities carry that a property-backed loan does not?",
+              "options": [
+                "Immediate taxation of the gains on the pledged securities.",
+                "A margin call forcing a top-up or a sale into a falling market.",
+                "An automatic rise in the instalments when markets drop."
+              ],
+              "answer": 1,
+              "why": "The collateral is repriced daily, so once it drops below the accepted ratio the lender asks for cash, whereas a property losing value demands nothing while the instalment is paid."
+            }
           ]
         },
         {
@@ -648,6 +1235,28 @@
             {
               "body": "Rent per square metre rises as floor area falls, which makes small units more profitable at the price of faster turnover. Value is then manufactured by work on the property: refurbishment, redistribution of space, furnishing, with fit-out costs that can be quoted where structural work stays unpredictable. Each format trades liquidity, entry ticket and management load differently. A single flat is liquid but depends on one tenant; a whole building pools that risk against a high ticket and a slow resale, albeit one that can be split unit by unit. A parking space escapes the protective regime of residential leases, with free term and notice and no winter eviction moratorium, but it carries proportionally heavy deed costs for a ticket that sometimes stays under 10,000 €. A commercial unit comes with a nine-year lease that is largely negotiable, against direct exposure to the local economy."
             }
+          ],
+          "quiz": [
+            {
+              "question": "Why is a gross yield computed on the headline price alone misleading?",
+              "options": [
+                "It uses gross rent instead of rent net of charges.",
+                "It ignores deed costs, fees and works, so it inflates the ratio.",
+                "It assumes twelve months of rent with no vacancy at all."
+              ],
+              "answer": 1,
+              "why": "The denominator should be the full cost of the operation. Dropping the entry costs shrinks that base and lifts the yield by roughly ten percent in relative terms."
+            },
+            {
+              "question": "What does the internal rate of return add that gross and net yields do not?",
+              "options": [
+                "It accounts for the timing of the flows over the whole holding.",
+                "It neutralises leverage by restating the deal as a cash purchase.",
+                "It builds inflation into the resale price that is used."
+              ],
+              "answer": 0,
+              "why": "Yields are static ratios for a typical year. The internal rate of return discounts the whole series of flows, which is what makes a debt-financed deal comparable with a financial investment."
+            }
           ]
         },
         {
@@ -667,6 +1276,28 @@
               "lead": "Two families of rules cap rental income and force spending,",
               "body": "namely rent control and energy performance. Where rent control applies, the initial rent must stay within a band around a reference rent, roughly minus 30 % and plus 20 %, then rises only once a year against an index; the supplement charged for exceptional features remains contestable by the tenant. The energy performance certificate governs both the right to let and the resale. Rents on classes F and G are frozen. Dwellings rated G can no longer be let under a new lease since January 2025; the ban reaches F in 2028 and E in 2034. That timetable has already been amended and the calculation method of the certificate was revised on 1 January 2026. Climbing several classes usually means touching the building envelope, hence obtaining a vote of the co-ownership."
             }
+          ],
+          "quiz": [
+            {
+              "question": "From when can the buyer no longer walk away without losing the deposit?",
+              "options": [
+                "As soon as the seller accepts the written offer.",
+                "At the end of the withdrawal period, failed conditions aside.",
+                "At the signature of the notarised deed."
+              ],
+              "answer": 1,
+              "why": "Backing out is free during the period that follows notification of the preliminary contract. After that only a proven failure of a condition precedent, financing above all, allows an exit."
+            },
+            {
+              "question": "What does a landlord risk if a furnished let lacks some required equipment?",
+              "options": [
+                "Requalification as an unfurnished let, so no more depreciation.",
+                "The rent being capped at the reference rent of the area.",
+                "Repaying the tenant the second month of the deposit."
+              ],
+              "answer": 0,
+              "why": "The tax regime follows the legal nature of the lease. Without the equipment set by decree the contract reverts to a three-year unfurnished let and depreciation goes with it."
+            }
           ]
         },
         {
@@ -685,6 +1316,28 @@
             {
               "lead": "A société civile (French civil property company) allows joint ownership and organises transmission through gifts of shares",
               "body": "leaving a choice between tax transparency, each partner being taxed on their share, and corporation tax at 25 %, cut under conditions to 15 % on the first 42,500 € of profit; that second option permits depreciating the property. The corporation tax option is paid for on exit: the gain is computed on a net book value reduced by depreciation, then distributing the proceeds to an individual bears the prélèvement forfaitaire unique, the flat rate applied by default to French investment income, 31.4 % since 2026. The structure requires at least two partners, annual accounts and meeting formalities. Carrying on a furnished letting business habitually through such a company also invites requalification as commercial."
+            }
+          ],
+          "quiz": [
+            {
+              "question": "What does depreciation do in a furnished let under the actual-expenses regime?",
+              "options": [
+                "It lowers the value of the property and the expected resale price.",
+                "It grants a tax reduction equal to the amount written down each year.",
+                "It wipes out taxable profit with no cash out, then is clawed back on sale."
+              ],
+              "answer": 2,
+              "why": "It is a book entry with no cash outflow, and the amounts deducted are now added back into the capital gain. The benefit is a deferral rather than an exemption."
+            },
+            {
+              "question": "How does a landlord become a professional furnished landlord?",
+              "options": [
+                "By opting for the status when registering the activity.",
+                "Automatically, once both receipt tests are crossed together.",
+                "By going over the receipts ceiling of the micro-BIC regime."
+              ],
+              "answer": 1,
+              "why": "The status is observed rather than chosen: it needs furnished receipts above the threshold and above the household's other earned income, so a pay cut alone can trigger it."
             }
           ]
         },
@@ -707,6 +1360,28 @@
             },
             {
               "body": "Holding SCPI units inside a French life insurance contract changes six parameters at once: a universe restricted to the insurer's selection, an entry price cut by 2 to 3 %, a shorter delay before income starts, a fraction of the rents kept by the insurer with around 85 % passed on, the taxation of the wrapper instead of property income, and no possibility of borrowing. The trade-off runs between tax efficiency and freedom of selection; direct ownership remains the only route for a debt-funded project. The liquidity presented as an advantage depends on the insurer's willingness, which has already suspended redemptions on some units in stressed periods and can unilaterally change the list of available units."
+            }
+          ],
+          "quiz": [
+            {
+              "question": "Why does an SCPI unit sit at an unrealised loss from day one?",
+              "options": [
+                "The delay before the first rent runs to several months.",
+                "Management fees are taken out of the rents collected.",
+                "The redemption value is the price minus the entry commission."
+              ],
+              "answer": 2,
+              "why": "The subscription commission is inside the price paid but not inside the price obtained on exit. That gap has to be earned back through distributions and revaluation, hence a long holding period."
+            },
+            {
+              "question": "What happens when redemption requests exceed subscriptions?",
+              "options": [
+                "A queue forms because there is no buy-back obligation.",
+                "The manager buys the units back with its own cash.",
+                "The unit price falls until the orders balance out."
+              ],
+              "answer": 0,
+              "why": "Units change hands by matching orders rather than by continuous quotation. With no buyer facing the seller the exit is postponed, and the pending volume appears in the periodic reports."
             }
           ]
         }
@@ -739,6 +1414,28 @@
               "lead": "The universe sorts by function and by risk",
               "body": "into five families: monetary store of value, first layer programmable platform, scaling network that inherits security from a main layer, token pegged to a currency, token with no identifiable use. The probability of total loss rises as one moves down that scale, and holding ten tokens from the same speculative segment multiplies a single exposure. A low unit price says nothing since only total supply matters. A currency pegged token, for its part, carries issuer risk, reserve risk and depeg risk."
             }
+          ],
+          "quiz": [
+            {
+              "question": "Why do addresses on a public ledger fail to provide anonymity?",
+              "options": [
+                "Civil identities are written into every validated block.",
+                "Balances are public and a regulated contact point links an address to its holder.",
+                "A regulator can reverse a transaction to identify its author."
+              ],
+              "answer": 1,
+              "why": "The ledger shows only addresses but the whole history stays readable by anyone, so one pass through an intermediary that checks identity is enough to tie those flows to a person."
+            },
+            {
+              "question": "What can be inferred from a token with a very low unit price?",
+              "options": [
+                "That it has more room to rise than an expensive token.",
+                "That the network is recent and therefore lightly valued.",
+                "Nothing, as long as the total number of units is unknown."
+              ],
+              "answer": 2,
+              "why": "The size of a network is price times total supply, so a unit price taken alone tells you nothing until the number of circulating units is known."
+            }
           ]
         },
         {
@@ -760,6 +1457,28 @@
             },
             {
               "body": "Execution cost is mostly fixed in absolute terms, which governs the rhythm of movements more than their size. Order fees sit at most around 1 to 1.5 % with a decent venue, the gap between quoted buy and sell prices adds to that, and withdrawal to a personal wallet is usually a flat charge per operation: grouping several scheduled purchases into a single transfer divides that line. On a programmable chain the price of computation is set by auction. A small transfer sent during congestion can therefore cost several percent of the amount, and a flaw in an unaudited contract means a permanent loss."
+            }
+          ],
+          "quiz": [
+            {
+              "question": "What does holding a wallet recovery phrase amount to?",
+              "options": [
+                "It amounts to ownership since it allows any movement to be signed.",
+                "It works as a password that the device maker can reset.",
+                "It holds a copy of the tokens kept away from the ledger."
+              ],
+              "answer": 0,
+              "why": "A wallet stores no assets, only the ability to sign, so anyone who rebuilds the key from those words has exactly the same power as the original holder."
+            },
+            {
+              "question": "Why does the inability to withdraw assets to an external address disqualify a platform?",
+              "options": [
+                "Because withdrawal fees there end up higher than elsewhere.",
+                "Because the regulator forbids that kind of service.",
+                "Because the client holds a claim on the company rather than the asset."
+              ],
+              "answer": 2,
+              "why": "With no exit to a personal wallet the position exists only in the operator's books, so if the operator fails there is nothing to recover on the ledger."
             }
           ]
         },
@@ -783,6 +1502,28 @@
               "lead": "Two opposite engines share the same label,",
               "body": "the leveraged buyout and venture capital. The first has a debt funded holding company acquire a business with recurring cash flow, then repays that debt from dividends flowing up, so profitability depends on the cost of credit and on the exit multiple. The second follows a power law: the result comes from one or two holdings, and the rest return nothing. Copying that second logic with two or three lines makes no statistical sense."
             }
+          ],
+          "quiz": [
+            {
+              "question": "Why does a private fund often show a loss during its first years?",
+              "options": [
+                "Because the manager overpaid for the holdings.",
+                "Because fees are taken at once while no disposal has happened yet.",
+                "Because entry valuations are deliberately understated."
+              ],
+              "answer": 1,
+              "why": "Early on fees are charged immediately, holdings stay booked at cost and nothing has been distributed yet, so the dip in cumulative flows is how the vehicle is expected to behave."
+            },
+            {
+              "question": "Why does uncalled capital weigh on the return of a subscription?",
+              "options": [
+                "It must stay available and poorly paid, and it counts in the calculation.",
+                "It is drawn upfront by the manager and paid at the fund rate.",
+                "It is forfeited if the manager never calls it before wind-up."
+              ],
+              "answer": 0,
+              "why": "The commitment ties up cash that must answer a call within a fortnight, and that waiting amount is part of the money actually put to work, not just the capital already paid in."
+            }
           ]
         },
         {
@@ -804,6 +1545,28 @@
             },
             {
               "body": "Small ticket entry routes each carry a trade-off. Buying the listed shares of an asset management firm provides liquidity but exposes the buyer to its fee revenue and its own stock market valuation, not to the performance of its funds. A fund of funds provides diversification against an extra fee layer. A private equity unit inside an assurance vie brings the ticket down to about a thousand euros at the cost of a restricted universe and stacked wrapper fees, and a tax advantaged vehicle imposes an investment mandate that weighs on expected return."
+            }
+          ],
+          "quiz": [
+            {
+              "question": "What is left of a private fund when the manager sits at the bottom of the distribution?",
+              "options": [
+                "The average return of the asset class, fees included.",
+                "A weak return offset by the liquidity of the vehicle.",
+                "High fees, a long lock-up and an ordinary return."
+              ],
+              "answer": 2,
+              "why": "The premium credited to private markets is pulled up by the top of the manager distribution, so outside that top the constraints remain without the extra return that would justify them."
+            },
+            {
+              "question": "Why read the multiple alongside the internal rate of return?",
+              "options": [
+                "Because the multiple accounts for inflation while the rate does not.",
+                "Because the rate can be lifted by timing the cash flows.",
+                "Because the rate ignores the fees charged by the manager."
+              ],
+              "answer": 1,
+              "why": "Delaying a call, using a bridge facility or distributing early lifts the reported rate without returning one extra euro, whereas capital returned over capital called stays put."
             }
           ]
         },
@@ -830,6 +1593,28 @@
             {
               "body": "Art indices show gains above equity indices, but they are built after the fact on signatures that became expensive, ignore unsold works and exclude insurance, conservation and sale commissions, which commonly total 20 to 30 % of the price once the seller and buyer sides are added together at auction. Such a curve reads as a price index of winners. Fractional ownership lowers the ticket and adds divisibility without liquidity, and resale depends on the manager selling the whole work."
             }
+          ],
+          "quiz": [
+            {
+              "question": "Why can the sale of a young company return nothing to ordinary shareholders?",
+              "options": [
+                "Preferred shares are repaid first and can absorb everything.",
+                "Ordinary shares can only be sold after ten years of holding.",
+                "The last round valuation is only the manager's estimate."
+              ],
+              "answer": 0,
+              "why": "Professional investors sit ahead in the repayment order, so on a mid-sized sale the proceeds can be used up entirely before reaching the other shareholders."
+            },
+            {
+              "question": "Why does an art market index overstate what a real buyer earns?",
+              "options": [
+                "It is expressed in a currency other than the transaction one.",
+                "It covers periods too short to be compared with equities.",
+                "It keeps the names that grew expensive and skips unsold works and fees."
+              ],
+              "answer": 2,
+              "why": "The index is rebuilt after the fact on signatures that succeeded, leaves aside works that never sold and omits holding costs as well as sale commissions, which makes it a curve of winners."
+            }
           ]
         },
         {
@@ -847,6 +1632,28 @@
             },
             {
               "body": "Wealth size governs access: below roughly 2 million euros of financial wealth, direct and properly diversified private market exposure is arithmetically out of reach and the alternative pocket caps out around 5 %; above it, the pocket can approach the customary prudence ceiling of 20 %. That pocket is locked up and is excluded from the calculation of capacity to absorb an unforeseen expense. As regulation, audit and listed vehicles reduce access risks, expected return contracts. None of these assets is necessary to a well performing allocation."
+            }
+          ],
+          "quiz": [
+            {
+              "question": "What is the cap on a private markets pocket measured against?",
+              "options": [
+                "The sums already paid to the manager of the fund.",
+                "Capital committed, including future calls.",
+                "The estimated value of the units on the calculation date."
+              ],
+              "answer": 1,
+              "why": "Signing creates an obligation to fund the calls still to come, so counting only the amounts already paid understates both the real exposure and the cash it locks up."
+            },
+            {
+              "question": "Why prefer a monthly cadence over a weekly one for scheduled buying?",
+              "options": [
+                "Because a flat fee per order eats into small amounts.",
+                "Because buying less often improves the average price obtained.",
+                "Because spacing orders out reduces portfolio volatility."
+              ],
+              "answer": 0,
+              "why": "The point of scheduled buying is behavioural rather than about pricing, so when the cost per operation is fixed, splitting into micro purchases sends a growing share of each payment to fees."
             }
           ]
         }
@@ -879,6 +1686,28 @@
               "lead": "The income tax rate says nothing about what a euro of salary costs",
               "body": "since between the employer's outlay and final consumption sit employer contributions, roughly 25 to 40 % of gross pay, employee contributions of around 20 % for a manager, income tax, then 20 % VAT on what gets spent. Those contributions buy pension, unemployment and health entitlements, they are not pure taxes. On the capital side there is a lesser known symmetry: a resident living off investment income with no earned income and no replacement income owes a 6.5 % health insurance contribution on that income above an allowance indexed to the social security ceiling, a contribution that decreases and then vanishes as soon as even modest earned income appears."
             }
+          ],
+          "quiz": [
+            {
+              "question": "Why does a household average rate stay below its marginal rate?",
+              "options": [
+                "The marginal rate hits only the last slice of income",
+                "The average rate is computed after the 10 % allowance",
+                "The marginal rate also includes social levies"
+              ],
+              "answer": 0,
+              "why": "Each bracket taxes only the portion of income that passes through it, so the highest rate touches just the top slice and the burden measured on total income lands lower."
+            },
+            {
+              "question": "Beyond the tax due in the year of the sale, what does a large capital gain change?",
+              "options": [
+                "Nothing, since that gain is taxed at the flat rate and sits apart",
+                "It lowers the household average rate for that year",
+                "It inflates the reference income and can close entitlements"
+              ],
+              "answer": 2,
+              "why": "The reference taxable income adds back gains taxed at the flat rate and it governs access to benefits and exemptions for the two following years."
+            }
           ]
         },
         {
@@ -901,6 +1730,28 @@
             {
               "lead": "A tax advantage exists because the market return of the product is judged insufficient without it",
               "body": "and capped new build rental schemes, which succeed one another and expire with each budget act, are the most visible version of it. They trade a spread out reduction for a new build premium often between 15 and 30 % over an equivalent existing property, controlled rents, a letting commitment of several years and a resale that coincides with every other unit in the programme. The intermediation commission, frequently close to 5 % of the price, is collected at signature. The order of decision holds for any product: validate the economics of the deal without tax, then pick the wrapper or the regime."
+            }
+          ],
+          "quiz": [
+            {
+              "question": "Which advantage still benefits a household that owes no tax?",
+              "options": [
+                "A deduction from taxable income",
+                "A tax reduction",
+                "A tax credit"
+              ],
+              "answer": 2,
+              "why": "A credit is set against the tax and the excess is refunded, while a reduction is lost when no tax is due and a deduction is worth nothing at a zero marginal rate."
+            },
+            {
+              "question": "In which order should a property scheme carrying a tax break be judged?",
+              "options": [
+                "Compare the promised reduction with rival schemes first",
+                "Validate the deal on its own economics first",
+                "Pick the one with the shortest letting commitment"
+              ],
+              "answer": 1,
+              "why": "The break exists because the market return of the product is judged too weak without it, so a deal that fails on its own economics stays a bad deal with the tax."
             }
           ]
         },
@@ -931,6 +1782,28 @@
               "lead": "Selling a main home is exempt from capital gains tax, selling a rental property is not",
               "body": "and the latter bears income tax and social levies, with holding period allowances leading to exemption from income tax after twenty two years and from social levies after thirty. Under the actual expense regime for furnished lettings, the depreciation booked during operation is now added back into the resale gain calculation, which shifts the benefit from the holding period to the exit. A rotation strategy timed on the exhaustion of short lived depreciation has to be recomputed under that rule, transfer costs included."
             }
+          ],
+          "quiz": [
+            {
+              "question": "Why is a withdrawal from a recent assurance vie contract lightly taxed?",
+              "options": [
+                "Gains are exempt before eight years of holding",
+                "The withdrawal holds only a small share of gain",
+                "The insurer sells the lines with no gain first"
+              ],
+              "answer": 1,
+              "why": "A withdrawal is deemed to contain capital and gain in the same proportion as the contract, so a contract with little gain returns almost only capital."
+            },
+            {
+              "question": "Why is a US dividend hit harder than a French one?",
+              "options": [
+                "The flat rate is raised on foreign securities",
+                "The foreign withholding adds to the social levies",
+                "The tax credit only covers the income tax part"
+              ],
+              "answer": 2,
+              "why": "The foreign withholding is offset only up to the income tax share of the flat levy, so the remainder stacks on top of the French tax."
+            }
           ]
         },
         {
@@ -945,6 +1818,28 @@
             },
             {
               "body": "Cutting that base always means parting with something: gifting full ownership, gifting the usufruit (right to use and to income) for a set period, giving to an eligible body, or selling. A temporary gift of usufruit takes the asset out of the donor's base for the chosen period, with gift duties computed on about 23 % of the full ownership value per ten year period, provided the arrangement has real substance: the usufruit holder must occupy the property or collect its income, otherwise it is an abuse of law. A gift to certain bodies offsets 75 % of its amount against the tax due, capped at 50 000 €, which means a gift of about 66 700 € to use the benefit fully. Each lever is judged by comparing the tax avoided over time with the income given up or the ownership surrendered."
+            }
+          ],
+          "quiz": [
+            {
+              "question": "What does crossing the liability threshold trigger?",
+              "options": [
+                "Tax limited to the slice above the threshold",
+                "Tax on a slice built up below the threshold",
+                "Tax computed on gross rather than net wealth"
+              ],
+              "answer": 1,
+              "why": "The first taxable bracket starts lower than the entry threshold, so becoming liable pulls an already accumulated slice into tax, with only a relief softening the step."
+            },
+            {
+              "question": "What condition makes a temporary gift of usufruit remove the asset from the base?",
+              "options": [
+                "The usufruit holder occupies it or collects its income",
+                "The asset is held through a civil property company",
+                "The gift covers full ownership instead"
+              ],
+              "answer": 0,
+              "why": "The arrangement must have real substance, so a recipient who draws neither use nor income from the asset leaves it open to an abuse of law challenge."
             }
           ]
         },
@@ -971,6 +1866,28 @@
             {
               "body": "Assurance vie proceeds do not follow succession rules: who receives what is set by the beneficiary clause of the contract, outside the estate and outside the reserve as long as premiums are not manifestly excessive relative to the estate. For premiums paid before age seventy, each beneficiary has a 152 500 € allowance, then the levy is 20 % up to 700 000 € and 31.25 % above. For premiums paid after that age, the allowance drops to 30 500 € shared among all beneficiaries and covers only the capital paid in, gains staying exempt. A clause should be reread periodically: a former spouse still named or a child born after subscription produces a split nobody intended."
             }
+          ],
+          "quiz": [
+            {
+              "question": "How is inheritance tax computed?",
+              "options": [
+                "On the whole estate, then split between the heirs",
+                "On each share, after one identical allowance",
+                "On each share, with allowance and scale set by kinship"
+              ],
+              "answer": 2,
+              "why": "Every heir is taxed separately with an allowance and rates tied to the family link, which spreads the outcome widely between beneficiaries."
+            },
+            {
+              "question": "What changes when a securities account is gifted rather than sold before gifting the cash?",
+              "options": [
+                "The unrealised gain is carried over to the recipient",
+                "The cost basis becomes the value of the day and the gain vanishes",
+                "Gift duties no longer apply to that amount"
+              ],
+              "answer": 1,
+              "why": "The gift resets the recipient cost basis, whereas selling first makes the donor gain taxable before anything is passed on."
+            }
           ]
         },
         {
@@ -989,6 +1906,28 @@
             },
             {
               "body": "Every parameter quoted here is a political variable. The renewal period for gift allowances was six years, then ten, before being set at fifteen; inheritance allowances are no longer indexed; the scope of the real estate wealth tax and the rate of the prélèvement forfaitaire unique return in almost every budget act. A plan built over thirty years has to stay revisable, and any figure learned in a course must be rechecked on the date it is applied."
+            }
+          ],
+          "quiz": [
+            {
+              "question": "What weighs most on the amount passed on free of duty?",
+              "options": [
+                "Picking the single best transfer tool",
+                "The number of fifteen year cycles left",
+                "The value of the estate on the day of death"
+              ],
+              "answer": 1,
+              "why": "Allowances rebuild every fifteen years and stack with the other tools, so starting early multiplies the number of passes available."
+            },
+            {
+              "question": "Why should liquidity be planned in a transfer of wealth?",
+              "options": [
+                "Duties are paid in cash within a short deadline",
+                "Property cannot be sold before the estate is divided",
+                "Heirs have to buy out the other heirs shares"
+              ],
+              "answer": 0,
+              "why": "Payment is due in cash shortly after the death while the assets received are often illiquid, which pushes heirs into rushed sales."
             }
           ]
         }
@@ -1019,6 +1958,28 @@
               "lead": "Time to financial independence depends far more on the savings rate than on returns",
               "body": "because that rate acts on two terms at once, raising annual accumulation and lowering the spending level to be covered at the end. Under conventional assumptions (real return around 5 %, 4 % annual withdrawal), the orders of magnitude are roughly 50 working years at a 10 % savings rate, 35 years at 20 %, 27 years at 30 %, 17 years at 50 %. The function is convex. The first points gained remove many years, the last ones far fewer. Compressing spending to three quarters of income shortens the schedule further, shifts the entire cost onto the present and leaves the plan fragile to any drift in return, tax or later-life spending assumptions."
             }
+          ],
+          "quiz": [
+            {
+              "question": "What happens to a 25 % savings rate left entirely on a regulated passbook account?",
+              "options": [
+                "Purchasing power grows at the pace of markets",
+                "Purchasing power stays roughly unchanged",
+                "The capital falls each year in nominal terms"
+              ],
+              "answer": 1,
+              "why": "An administered rate sits structurally close to inflation, so the saving effort is real but the money is never exposed to a return and nothing accumulates beyond what is paid in."
+            },
+            {
+              "question": "Why does the savings rate matter more than returns for time to financial independence?",
+              "options": [
+                "Because each extra point removes the same number of years",
+                "Because it improves the return earned on money already invested",
+                "Because it raises accumulation and lowers the spending to cover"
+              ],
+              "answer": 2,
+              "why": "The savings rate acts on both sides of the equation at once, which a return does not. Its effect is convex: the first points gained remove many years, later ones far fewer."
+            }
           ]
         },
         {
@@ -1040,6 +2001,28 @@
             {
               "lead": "The macro split into three blocks",
               "body": "(roughly 50 % constrained needs, 30 % wants, 20 % invested savings, applied to after-tax income) trades granularity for durability, with variants tilted further towards investment, 50/20/30 or 40/20/40. The trap is reclassifying a want as a need: a housing upgrade or a subscription moved into the constrained block inflates the very part of the budget one refuses to discuss. A granular method dropped after six weeks is worth less than a crude rule held for ten years, and realistic steering time once the system is in place amounts to about an hour a month."
+            }
+          ],
+          "quiz": [
+            {
+              "question": "Why look at twelve months rather than one supposedly typical month?",
+              "options": [
+                "Because a short window misses annual charges and flatters the result",
+                "Because automatic categorisation needs a year of history",
+                "Because annual charges cannot be spread over the year"
+              ],
+              "answer": 0,
+              "why": "Insurance, local taxes, servicing and holidays do not fall every month, so ignoring them makes the budget look in surplus eleven months out of twelve before it derails on the twelfth."
+            },
+            {
+              "question": "In zero-based budgeting, what does a zero balance left to allocate mean?",
+              "options": [
+                "That the account will be empty at the end of the period",
+                "That every euro has been given a destination",
+                "That spending has absorbed all the savings"
+              ],
+              "answer": 1,
+              "why": "The zero applies to the allocation, not to the bank balance: savings and provisions count as assignments in the same way as spending does."
             }
           ]
         },
@@ -1070,6 +2053,28 @@
               "lead": "A dated project is not a reserve",
               "body": "and a separate pocket holds the property deposit, the vehicle replacement or the known tax deadline. Without that separation the same euro is counted twice and the reserve turns out to be already committed on the day something unexpected happens. Below three to five years, the project pocket stays on a guaranteed vehicle. After the reserve has been drawn on, rebuilding it becomes the first destination of monthly savings, ahead of any new scheduled investment."
             }
+          ],
+          "quiz": [
+            {
+              "question": "In what unit is the reserve target set?",
+              "options": [
+                "In months of net income",
+                "As a percentage of financial wealth",
+                "In months of actual current spending"
+              ],
+              "answer": 2,
+              "why": "After a job loss it is the standard of living that must be funded. Reasoning in months of salary oversizes high earners who save and undersizes households carrying heavy fixed charges."
+            },
+            {
+              "question": "How should a taxable money market fund be compared to a regulated passbook?",
+              "options": [
+                "By first restating the money market rate after tax",
+                "By setting the headline rates side by side, both capitals being guaranteed",
+                "By preferring the money market fund whenever its headline rate is higher"
+              ],
+              "answer": 0,
+              "why": "Interest on the regulated passbook escapes both income tax and social levies while the fund's interest does not, so only after-tax rates on both sides make the comparison valid."
+            }
           ]
         },
         {
@@ -1090,6 +2095,28 @@
             },
             {
               "body": "Three distinct objects hide behind the word card. Immediate debit bounds spending by the available balance. Deferred debit accumulates payments and collects them in one block early the following month, which is a free few-week cash facility but disconnects the purchase from the balance and builds a monthly collection that can become unmanageable; cash withdrawals, by contrast, are still debited immediately. A credit card in the strict sense is backed by a revolving credit line, whose rate commonly sits well above 10 %. The distinction is printed on the front, in standardised wording, where the word CREDIT denotes deferred debit in Europe and not a revolving line."
+            }
+          ],
+          "quiz": [
+            {
+              "question": "Why remove incident fees before optimising an allocation?",
+              "options": [
+                "Because no regulatory cap applies to them",
+                "Because they are charged before interest is computed",
+                "Because one such charge costs the equivalent of years of return"
+              ],
+              "answer": 2,
+              "why": "A few euros of commission on a small direct debit amounts to tens of percent of the sum, while a guaranteed vehicle yields a few points a year, so the two magnitudes are not comparable."
+            },
+            {
+              "question": "In Europe, what does the word CREDIT printed on a card indicate?",
+              "options": [
+                "Deferred debit",
+                "A revolving credit line attached to the card",
+                "An overdraft facility on the account"
+              ],
+              "answer": 0,
+              "why": "The standardised wording signals that the debit is postponed to early the following month. A card backed by a revolving line is a separate object whose rate runs into tens of percent."
             }
           ]
         },
@@ -1113,6 +2140,28 @@
             {
               "body": "Regularity rests on structure more than on willpower: cut execution friction down to a few minutes, then attach the action to a marker already present in the month, payday for instance. A monthly check is enough for a long-term portfolio, complemented by a deeper review a few times a year covering allocation and fees. Checking positions daily raises anxiety and encourages badly timed action without improving a single decision."
             }
+          ],
+          "quiz": [
+            {
+              "question": "What does someone risk by stepping out of the market to avoid a fall?",
+              "options": [
+                "Paying more in fixed charges per order",
+                "Taking the worst sessions, clustered in rising markets",
+                "Missing the best sessions, clustered around troughs"
+              ],
+              "answer": 2,
+              "why": "The strongest sessions mostly occur in falling markets or just after a low point, so seeking shelter means being absent when the rebound happens."
+            },
+            {
+              "question": "Why does the return an investor obtains differ from that of the fund held?",
+              "options": [
+                "Because contributions and withdrawals land at the wrong times",
+                "Because the published return is net of management fees",
+                "Because the published return is an arithmetic average"
+              ],
+              "answer": 0,
+              "why": "The published figure assumes one sum held from start to finish, whereas the holder adds after rises and trims after falls, and only a calculation weighted by amounts and dates exposes the gap."
+            }
           ]
         },
         {
@@ -1132,10 +2181,33 @@
             {
               "body": "The order of operations is constrained: measure the flows, balance income against spending, extinguish any debt whose cost exceeds the expected net return of a risk-free investment, build the reserve, invest the surplus. The most frequent error is investing while a high-rate loan is still running or while no reserve exists, which forces a sale at the wrong time. Inaction has a measurable cost of its own, between savings left on default vehicles, fees never examined and delegation without oversight. And without consolidating all accounts, neither the fees nor the progress can be observed."
             }
+          ],
+          "quiz": [
+            {
+              "question": "Why does human capital dominate the balance sheet early in a working life?",
+              "options": [
+                "Because salary is not exposed to market swings",
+                "Because a few points of salary pay more than a few points of return",
+                "Because training costs are deductible from taxable income"
+              ],
+              "answer": 1,
+              "why": "On a still modest portfolio, two extra points of performance are worth a few hundred euros a year while a pay rise is worth several thousand, recurring and compoundable."
+            },
+            {
+              "question": "Which sequence applies before investing a surplus?",
+              "options": [
+                "Clear debt costing more than a risk-free investment, then build the reserve",
+                "Invest alongside expensive debt so as not to lose years of compounding",
+                "Build the reserve, then repay the loans out of the gains obtained"
+              ],
+              "answer": 0,
+              "why": "Repaying expensive debt earns a certain return above what a risk-free investment offers, and with no reserve behind it the first unexpected event forces a sale at the worst moment."
+            }
           ]
         }
       ],
       "takeaway": "Returns are endured, the savings rate is decided. A reserve sized in months of actual spending, incident fees eliminated and contributions automated produce a measurable effect where the choice of entry point does not."
     }
-  ]
+  ],
+  "quizHint": "Pick an answer. You can change it."
 }

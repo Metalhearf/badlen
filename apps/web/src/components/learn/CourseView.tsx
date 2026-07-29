@@ -1,18 +1,20 @@
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { clsx } from 'clsx';
 import { Card } from '../ui';
-import { IconChevronLeft } from '../icons';
-import i18n from '../../i18n';
-import courseFr from '../../i18n/locales/fr/course.json';
-import courseEn from '../../i18n/locales/en/course.json';
-
-// The course text weighs ~300 kB per language, so it is excluded from the eager
-// locale glob and registered here: it then ships with the lazily loaded Learn
-// chunk instead of the initial bundle. Runs at module load, before any render.
-if (!i18n.hasResourceBundle('fr', 'course')) {
-  i18n.addResourceBundle('fr', 'course', courseFr);
-  i18n.addResourceBundle('en', 'course', courseEn);
-}
+import { IconArrowLeft, IconArrowRight, IconCheck, IconChevronLeft } from '../icons';
+import {
+  isSectionRead,
+  nextUnread,
+  overallPercent,
+  readCount,
+  setChapterRead,
+  toggleSectionRead,
+  useReadState,
+} from '../../lib/courseProgress';
+import { GlossaryText, planBlock, useGlossaryMatcher } from './GlossaryText';
+import './bundles';
 
 interface CourseItem {
   /** Opening clause of the sentence, emphasized. Optional: some points read
@@ -20,9 +22,16 @@ interface CourseItem {
   lead?: string;
   body: string;
 }
+interface QuizQuestion {
+  question: string;
+  options: string[];
+  answer: number;
+  why: string;
+}
 interface CourseSection {
   title: string;
   items: CourseItem[];
+  quiz?: QuizQuestion[];
 }
 export interface CourseChapter {
   slug: string;
@@ -42,54 +51,225 @@ function useChapters(): CourseChapter[] {
 
 const countItems = (c: CourseChapter) => c.sections.reduce((n, s) => n + s.items.length, 0);
 
-/** Table of contents: one card per chapter, numbered, deep-linking to the reader. */
+/** Thin progress bar, used for the whole course and for a single chapter. */
+function ProgressBar({ pct, className }: { pct: number; className?: string }) {
+  return (
+    <div className={clsx('h-1.5 overflow-hidden rounded-full bg-surface-2', className)}>
+      <div
+        className="h-full rounded-full bg-brand transition-[width] duration-300"
+        style={{ width: `${pct}%` }}
+      />
+    </div>
+  );
+}
+
+/** Table of contents: one card per chapter with its own reading progress. */
 export function CourseIndex() {
   const { t } = useTranslation('course');
   const chapters = useChapters();
+  const read = useReadState();
+  const totals = chapters.map((c) => ({ slug: c.slug, total: c.sections.length }));
+  const pct = overallPercent(read, totals);
+  const next = nextUnread(read, totals);
+  const nextChapter = next ? chapters.find((c) => c.slug === next.slug) : undefined;
+
   return (
-    <div className="flex flex-col gap-4">
-      <p className="max-w-prose text-sm text-ink-soft">{t('intro')}</p>
-      <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
-        {chapters.map((c, i) => (
+    <div className="flex flex-col gap-5">
+      <div className="flex items-end justify-between gap-6 max-md:flex-col max-md:items-start">
+        <p className="max-w-prose text-sm text-ink-soft">{t('intro')}</p>
+        {nextChapter ? (
           <Link
-            key={c.slug}
-            to={`/apprendre/cours/${c.slug}`}
-            className="group rounded-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            to={`/apprendre/cours/${nextChapter.slug}`}
+            className="inline-flex shrink-0 items-center gap-2 rounded-[var(--radius-sm)] bg-brand px-4 py-2.5 text-sm font-medium text-paper hover:brightness-110"
           >
-            <Card className="animate-rise flex h-full flex-col gap-2 transition-colors group-hover:border-line-strong">
-              <div className="flex items-baseline gap-2 font-mono text-xs tracking-wide text-ink-faint uppercase">
-                <span>{t('chapterLabel', { n: i + 1 })}</span>
-                <span aria-hidden>·</span>
-                <span>{t('pointsLabel', { count: countItems(c) })}</span>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <span className="text-xl leading-none">{c.emoji}</span>
-                <h3 className="font-display text-base tracking-tight group-hover:text-brand">
-                  {c.title}
-                </h3>
-              </div>
-              <p className="text-sm text-ink-soft">{c.subtitle}</p>
-            </Card>
+            {pct === 0 ? t('start') : t('resume')}
+            <IconArrowRight className="h-4 w-4" />
           </Link>
-        ))}
+        ) : null}
+      </div>
+
+      <Card className="flex flex-col gap-2">
+        <div className="flex items-baseline justify-between">
+          <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
+            {t('progressLabel')}
+          </span>
+          <span className="font-mono text-sm text-ink">{t('percent', { pct })}</span>
+        </div>
+        <ProgressBar pct={pct} />
+        <p className="text-xs text-ink-faint">
+          {next
+            ? t('progressDetail', {
+                done: totals.reduce((n, c) => n + readCount(read, c.slug, c.total), 0),
+                total: totals.reduce((n, c) => n + c.total, 0),
+              })
+            : t('allDone')}
+        </p>
+      </Card>
+
+      <div className="grid gap-4 xl:grid-cols-3 md:grid-cols-2">
+        {chapters.map((c, i) => {
+          const done = readCount(read, c.slug, c.sections.length);
+          const chapterPct = Math.round((done / c.sections.length) * 100);
+          return (
+            <Link
+              key={c.slug}
+              to={`/apprendre/cours/${c.slug}`}
+              className="group rounded-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              <Card className="animate-rise flex h-full flex-col gap-2.5 transition-colors group-hover:border-line-strong">
+                <div className="flex items-center justify-between gap-2 font-mono text-xs tracking-wide text-ink-faint uppercase">
+                  <span>{t('chapterLabel', { n: i + 1 })}</span>
+                  {done === c.sections.length ? (
+                    <span className="inline-flex items-center gap-1 text-brand">
+                      <IconCheck className="h-3.5 w-3.5" />
+                      {t('doneBadge')}
+                    </span>
+                  ) : (
+                    <span>{t('pointsLabel', { count: countItems(c) })}</span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <span className="text-xl leading-none">{c.emoji}</span>
+                  <h3 className="font-display text-base tracking-tight group-hover:text-brand">
+                    {c.title}
+                  </h3>
+                </div>
+                <p className="flex-1 text-sm text-ink-soft">{c.subtitle}</p>
+                <ProgressBar pct={chapterPct} className="mt-1" />
+              </Card>
+            </Link>
+          );
+        })}
       </div>
       <p className="max-w-prose text-xs text-ink-faint">{t('note')}</p>
     </div>
   );
 }
 
-/** The reader for one chapter: numbered teaching points, then prev/next. */
+/** One multiple-choice question: pick an option, then see the answer explained. */
+function Question({ q, n }: { q: QuizQuestion; n: number }) {
+  const { t } = useTranslation('course');
+  const [picked, setPicked] = useState<number | null>(null);
+  const answered = picked !== null;
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm font-medium text-ink">
+        <span className="mr-1.5 font-mono text-xs text-ink-faint">{n}.</span>
+        {q.question}
+      </p>
+      <div className="flex flex-col gap-1.5">
+        {q.options.map((opt, i) => {
+          const right = i === q.answer;
+          const chosen = picked === i;
+          return (
+            // Answering stays open: clicking another option simply changes the
+            // pick. This is a self-check, not an exam.
+            <button
+              key={opt}
+              type="button"
+              aria-pressed={chosen}
+              onClick={() => setPicked(chosen ? null : i)}
+              className={clsx(
+                'rounded-[var(--radius-sm)] border px-3 py-2 text-left text-sm transition-colors',
+                !answered &&
+                  'border-line text-ink-soft hover:border-line-strong hover:bg-surface-2',
+                answered && right && 'border-positive/60 bg-positive/10 text-ink',
+                answered && !right && chosen && 'border-negative/60 bg-negative/10 text-ink',
+                answered &&
+                  !right &&
+                  !chosen &&
+                  'border-line text-ink-faint hover:border-line-strong hover:text-ink-soft',
+              )}
+            >
+              {opt}
+            </button>
+          );
+        })}
+      </div>
+      {answered ? (
+        <p className="text-xs leading-relaxed text-ink-soft">
+          <span
+            className={clsx('font-medium', picked === q.answer ? 'text-positive' : 'text-negative')}
+          >
+            {picked === q.answer ? t('quizRight') : t('quizWrong')}
+          </span>{' '}
+          {q.why}
+        </p>
+      ) : (
+        <p className="text-xs text-ink-faint">{t('quizHint')}</p>
+      )}
+    </div>
+  );
+}
+
+/** Right-hand rail of a section: check your understanding, then tick it off. */
+function SectionAside({
+  quiz,
+  read,
+  onToggle,
+}: {
+  quiz?: QuizQuestion[];
+  read: boolean;
+  onToggle: () => void;
+}) {
+  const { t } = useTranslation('course');
+  return (
+    <aside className="flex flex-col gap-4 xl:border-l xl:border-line xl:pl-6 max-xl:border-t max-xl:border-line max-xl:pt-5">
+      {quiz?.length ? (
+        <div className="flex flex-col gap-4">
+          <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
+            {t('quizTitle')}
+          </span>
+          {quiz.map((q, i) => (
+            <Question key={q.question} q={q} n={i + 1} />
+          ))}
+        </div>
+      ) : null}
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-pressed={read}
+        className={clsx(
+          'inline-flex items-center justify-center gap-2 rounded-[var(--radius-sm)] border px-3 py-2 text-sm font-medium transition-colors',
+          read
+            ? 'border-brand/50 bg-brand/10 text-brand'
+            : 'border-line text-ink-soft hover:border-line-strong hover:bg-surface-2 hover:text-ink',
+        )}
+      >
+        <IconCheck className="h-4 w-4" />
+        {read ? t('markedRead') : t('markRead')}
+      </button>
+    </aside>
+  );
+}
+
+/** The reader for one chapter: numbered teaching points, quiz, prev/next. */
 export function CourseChapterView() {
   const { t } = useTranslation('course');
   const { slug } = useParams();
   const chapters = useChapters();
+  const readState = useReadState();
+  const glossary = useGlossaryMatcher();
   const index = chapters.findIndex((c) => c.slug === slug);
+  const chapterAt = index < 0 ? undefined : chapters[index];
+  // Each section decides its own glossary links: lead and body of every point,
+  // flattened in reading order, so a term is underlined once per section.
+  const plans = useMemo(
+    () =>
+      (chapterAt?.sections ?? []).map((s) =>
+        planBlock(
+          s.items.flatMap((it) => [it.lead ?? '', it.body]),
+          glossary,
+        ),
+      ),
+    [chapterAt, glossary],
+  );
 
   if (index < 0) {
     return (
       <Card className="flex flex-col items-start gap-3">
         <p className="text-sm text-ink-soft">{t('missing')}</p>
-        <Link to="/apprendre/cours" className="text-sm font-medium text-brand hover:underline">
+        <Link to="/apprendre" className="text-sm font-medium text-brand hover:underline">
           {t('back')}
         </Link>
       </Card>
@@ -99,71 +279,146 @@ export function CourseChapterView() {
   const chapter = chapters[index]!;
   const prev = chapters[index - 1];
   const next = chapters[index + 1];
+  const total = chapter.sections.length;
+  const done = readCount(readState, chapter.slug, total);
+  const pct = Math.round((done / total) * 100);
   let n = 0;
 
   return (
     <div className="flex flex-col gap-5">
-      <Link
-        to="/apprendre/cours"
-        className="inline-flex items-center gap-1 self-start text-sm text-ink-soft hover:text-ink"
-      >
-        <IconChevronLeft className="h-4 w-4" />
-        {t('back')}
-      </Link>
+      {/* Compact bar replacing the page title and the tab strip while reading:
+          one level of chrome instead of three. */}
+      <div className="sticky top-0 z-20 -mx-6 border-b border-line bg-paper/95 px-6 py-3 backdrop-blur max-md:-mx-4 max-md:px-4">
+        <div className="flex items-center gap-4">
+          <Link
+            to="/apprendre"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-[var(--radius-sm)] border border-line px-3 py-1.5 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"
+          >
+            <IconChevronLeft className="h-4 w-4" />
+            {t('back')}
+          </Link>
+          <div className="min-w-0 flex-1 max-sm:hidden">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="truncate font-mono text-xs tracking-wide text-ink-faint uppercase">
+                {t('chapterLabel', { n: index + 1 })} · {chapter.title}
+              </span>
+              <span className="shrink-0 font-mono text-xs text-ink-soft">
+                {t('sectionsDone', { done, total })}
+              </span>
+            </div>
+            <ProgressBar pct={pct} className="mt-1.5" />
+          </div>
+          <div className="flex shrink-0 gap-1.5">
+            {prev ? (
+              <Link
+                to={`/apprendre/cours/${prev.slug}`}
+                aria-label={t('prev')}
+                title={prev.title}
+                className="rounded-[var(--radius-sm)] border border-line p-2 text-ink-soft hover:bg-surface-2 hover:text-ink"
+              >
+                <IconArrowLeft className="h-4 w-4" />
+              </Link>
+            ) : null}
+            {next ? (
+              <Link
+                to={`/apprendre/cours/${next.slug}`}
+                aria-label={t('next')}
+                title={next.title}
+                className="rounded-[var(--radius-sm)] border border-line p-2 text-ink-soft hover:bg-surface-2 hover:text-ink"
+              >
+                <IconArrowRight className="h-4 w-4" />
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      </div>
 
       <header className="flex flex-col gap-1.5">
-        <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
-          {t('chapterLabel', { n: index + 1 })}
-        </span>
-        <h3 className="flex items-center gap-2.5 font-display text-2xl tracking-tight">
-          <span className="text-2xl leading-none">{chapter.emoji}</span>
+        <h2 className="flex items-center gap-3 font-display text-3xl tracking-tight">
+          <span className="text-3xl leading-none">{chapter.emoji}</span>
           {chapter.title}
-        </h3>
+        </h2>
         <p className="max-w-prose text-sm text-ink-soft">{chapter.subtitle}</p>
       </header>
 
       <div className="flex flex-col gap-4">
-        {chapter.sections.map((s) => (
-          <Card key={s.title} className="animate-rise flex flex-col gap-3">
-            <h4 className="font-display text-base tracking-tight text-brand">{s.title}</h4>
-            <ol className="flex flex-col gap-3">
-              {s.items.map((it) => {
-                n += 1;
-                return (
-                  <li key={it.body} className="flex gap-3">
-                    <span className="mt-0.5 w-6 shrink-0 text-right font-mono text-xs text-ink-faint">
-                      {String(n).padStart(2, '0')}
-                    </span>
-                    <p className="max-w-prose text-sm text-ink-soft">
-                      {it.lead ? <span className="font-medium text-ink">{it.lead} </span> : null}
-                      {it.body}
-                    </p>
-                  </li>
-                );
-              })}
-            </ol>
-          </Card>
-        ))}
+        {chapter.sections.map((s, si) => {
+          const sectionRead = isSectionRead(readState, chapter.slug, si);
+          const plan = plans[si] ?? [];
+          return (
+            <Card
+              key={s.title}
+              className={clsx(
+                'animate-rise transition-colors',
+                sectionRead && 'border-brand/40 bg-brand/[0.03]',
+              )}
+            >
+              {/* Wide reading column, with the quiz taking the room the text
+                  does not need rather than leaving a gutter. */}
+              <div className="grid gap-7 xl:grid-cols-[minmax(0,1fr)_minmax(300px,26rem)]">
+                <div className="flex flex-col gap-4">
+                  <h3 className="font-display text-xl tracking-tight text-brand">{s.title}</h3>
+                  <ol className="flex flex-col gap-5">
+                    {s.items.map((it, ii) => {
+                      n += 1;
+                      return (
+                        <li key={it.body} className="flex gap-4">
+                          <span className="mt-1.5 w-6 shrink-0 text-right font-mono text-xs text-ink-faint">
+                            {String(n).padStart(2, '0')}
+                          </span>
+                          <p className="max-w-[80ch] text-[1.0625rem] leading-[1.75] text-ink-soft">
+                            {it.lead ? (
+                              <span className="font-medium text-ink">
+                                <GlossaryText text={it.lead} hits={plan[ii * 2]} />{' '}
+                              </span>
+                            ) : null}
+                            <GlossaryText text={it.body} hits={plan[ii * 2 + 1]} />
+                          </p>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
+                <SectionAside
+                  quiz={s.quiz}
+                  read={sectionRead}
+                  onToggle={() => toggleSectionRead(chapter.slug, si)}
+                />
+              </div>
+            </Card>
+          );
+        })}
       </div>
 
-      <Card
-        className="flex flex-col gap-1.5"
-        // Tinted like a margin note so the summary reads apart from the lesson body.
-      >
+      <Card className="flex flex-col gap-1.5">
         <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
           {t('takeawayLabel')}
         </span>
-        <p className="max-w-prose text-sm text-ink">{chapter.takeaway}</p>
+        <p className="max-w-[80ch] text-[1.0625rem] leading-[1.75] text-ink">{chapter.takeaway}</p>
       </Card>
+
+      <div className="flex justify-center">
+        <button
+          type="button"
+          onClick={() => setChapterRead(chapter.slug, total, done < total)}
+          className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] border border-line-strong px-4 py-2.5 text-sm font-medium text-ink hover:bg-surface-2"
+        >
+          <IconCheck className="h-4 w-4" />
+          {done < total ? t('markChapterRead') : t('markChapterUnread')}
+        </button>
+      </div>
 
       <nav className="flex items-stretch justify-between gap-3 max-sm:flex-col">
         {prev ? (
           <Link
             to={`/apprendre/cours/${prev.slug}`}
-            className="flex-1 rounded-[var(--radius-sm)] border border-line px-4 py-3 text-sm hover:bg-surface-2"
+            className="flex flex-1 items-center gap-3 rounded-[var(--radius-sm)] border border-line px-4 py-3 text-sm hover:bg-surface-2"
           >
-            <span className="block text-xs text-ink-faint">{t('prev')}</span>
-            <span className="text-ink">{prev.title}</span>
+            <IconArrowLeft className="h-4 w-4 shrink-0 text-ink-faint" />
+            <span>
+              <span className="block text-xs text-ink-faint">{t('prev')}</span>
+              <span className="text-ink">{prev.title}</span>
+            </span>
           </Link>
         ) : (
           <span className="flex-1" />
@@ -171,10 +426,13 @@ export function CourseChapterView() {
         {next ? (
           <Link
             to={`/apprendre/cours/${next.slug}`}
-            className="flex-1 rounded-[var(--radius-sm)] border border-line px-4 py-3 text-right text-sm hover:bg-surface-2"
+            className="flex flex-1 items-center justify-end gap-3 rounded-[var(--radius-sm)] border border-line px-4 py-3 text-right text-sm hover:bg-surface-2"
           >
-            <span className="block text-xs text-ink-faint">{t('next')}</span>
-            <span className="text-ink">{next.title}</span>
+            <span>
+              <span className="block text-xs text-ink-faint">{t('next')}</span>
+              <span className="text-ink">{next.title}</span>
+            </span>
+            <IconArrowRight className="h-4 w-4 shrink-0 text-ink-faint" />
           </Link>
         ) : (
           <span className="flex-1" />
