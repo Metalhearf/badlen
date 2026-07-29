@@ -5,6 +5,8 @@ import { signalAchievement } from '../lib/achievements';
 import { Card, TabsBar } from '../components/ui';
 import { InvestmentPyramid } from '../components/advice/InvestmentPyramid';
 import { CourseIndex, CourseChapterView } from '../components/learn/CourseView';
+import { conceptBridge } from '../components/learn/bridges';
+import { ToolBridge } from '../components/learn/ToolBridge';
 // Registers the `learn` and `course` locale bundles this page reads.
 import '../components/learn/bundles';
 
@@ -76,13 +78,16 @@ function ConceptsView() {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
-        {list.map((c) => (
+        {list.map((c, i) => (
           <Card key={c.title} className="animate-rise flex flex-col gap-2">
             <div className="flex items-center gap-2.5">
               <span className="text-xl leading-none">{c.emoji}</span>
               <h3 className="font-display text-base tracking-tight">{c.title}</h3>
             </div>
             <p className="text-sm text-ink-soft">{c.body}</p>
+            {/* Pinned to the bottom of the card so the bridged cards of a row
+                line up rather than each sitting under its own text. */}
+            <ToolBridge bridge={conceptBridge(i)} className="mt-auto pt-3.5" />
           </Card>
         ))}
       </div>

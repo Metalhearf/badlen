@@ -7,6 +7,10 @@
     "glossaire": "Glossaire",
     "pyramide": "Pyramide"
   },
+  "bridge": {
+    "label": "Essayer",
+    "openTool": "Ouvrir l'outil {{tool}}"
+  },
   "concepts": {
     "note": "Contenu pédagogique, pas un conseil en investissement. Plafonds et taux cités pour 2026, susceptibles d'évoluer.",
     "list": [

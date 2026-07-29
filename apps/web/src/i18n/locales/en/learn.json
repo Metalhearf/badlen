@@ -7,6 +7,10 @@
     "glossaire": "Glossary",
     "pyramide": "Pyramid"
   },
+  "bridge": {
+    "label": "Try it",
+    "openTool": "Open the {{tool}} tool"
+  },
   "concepts": {
     "note": "Educational content, not investment advice. Caps and rates cited for 2026, subject to change.",
     "list": [

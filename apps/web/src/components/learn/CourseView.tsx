@@ -23,6 +23,8 @@ import {
 import { signalAchievement } from '../../lib/achievements';
 import { useAuth } from '../../auth/AuthProvider';
 import { GlossaryText, planBlock, useGlossaryMatcher } from './GlossaryText';
+import { courseBridge } from './bridges';
+import { ToolBridge } from './ToolBridge';
 import './bundles';
 
 interface CourseItem {
@@ -456,6 +458,7 @@ export function CourseChapterView() {
                       );
                     })}
                   </ol>
+                  <ToolBridge bridge={courseBridge(chapter.slug, si)} className="mt-1" />
                 </div>
                 <SectionAside
                   quiz={s.quiz}

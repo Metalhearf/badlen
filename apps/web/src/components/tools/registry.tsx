@@ -16,7 +16,7 @@ import {
   IconTrophy,
 } from '../icons';
 
-interface ToolDef {
+export interface ToolDef {
   slug: string;
   /**
    * Plain French label kept so the sidebar (AppLayout) can render tool names
