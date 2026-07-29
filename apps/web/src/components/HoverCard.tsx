@@ -30,8 +30,11 @@ export function HoverCard({
       <span
         role="tooltip"
         className={clsx(
-          'pointer-events-none invisible absolute bottom-full z-40 mb-2 flex w-72 flex-col gap-1 rounded-card border border-line bg-surface p-3 text-left normal-case opacity-0 shadow-[var(--shadow-card)] transition-opacity duration-150',
-          'group-hover/hc:visible group-hover/hc:opacity-100 group-focus-within/hc:visible group-focus-within/hc:opacity-100',
+          // Hidden with `display: none` rather than `visibility`: an absolutely
+          // positioned card still takes part in the scrollable area, and a 288px
+          // bubble near the right edge would widen the whole page on a phone.
+          'pointer-events-none absolute bottom-full z-40 mb-2 hidden w-72 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-card border border-line bg-surface p-3 text-left normal-case shadow-[var(--shadow-card)]',
+          'group-hover/hc:flex group-focus-within/hc:flex',
           align === 'left' && 'left-0',
           align === 'center' && 'left-1/2 -translate-x-1/2',
           align === 'right' && 'right-0',

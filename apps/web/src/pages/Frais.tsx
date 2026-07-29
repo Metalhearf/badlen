@@ -43,7 +43,7 @@ export function Frais() {
     <div className="flex flex-col gap-6">
       <div>
         <h2 className="font-display text-3xl tracking-tight">{t('title')}</h2>
-        <p className="mt-1 max-w-prose text-sm text-ink-soft">{t('subtitle')}</p>
+        <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
       </div>
 
       <div className="grid grid-cols-3 gap-5 max-md:grid-cols-1">
@@ -149,7 +149,7 @@ export function Frais() {
             {t('funds.subtitle')}
           </span>
         </div>
-        <p className="mb-4 max-w-prose text-xs text-ink-faint">{t('funds.hint')}</p>
+        <p className="mb-4 text-xs text-ink-faint">{t('funds.hint')}</p>
         {data.funds.length === 0 ? (
           <p className="py-4 text-sm text-ink-faint">{t('funds.empty')}</p>
         ) : (

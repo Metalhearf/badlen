@@ -147,7 +147,7 @@ export function Transactions() {
       ) : (
         <Card className="animate-rise">
           <div className="flex flex-col items-center gap-4 py-12 text-center">
-            <p className="max-w-prose text-ink-soft">{t('transactions.empty')}</p>
+            <p className="text-ink-soft">{t('transactions.empty')}</p>
           </div>
         </Card>
       )}

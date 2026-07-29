@@ -17,7 +17,16 @@ import {
 } from 'recharts';
 import { api, ApiError } from '../lib/api';
 import { useAuth } from '../auth/AuthProvider';
-import { Button, Card, DateField, Select, StatTile, TextField, Skeleton, CardSkeleton } from '../components/ui';
+import {
+  Button,
+  Card,
+  DateField,
+  Select,
+  StatTile,
+  TextField,
+  Skeleton,
+  CardSkeleton,
+} from '../components/ui';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { formatEur } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
@@ -41,7 +50,14 @@ import type {
 } from '../lib/realEstate';
 
 // Real-estate kinds for the edit dialog's type selector.
-const REAL_ESTATE_KINDS = ['residence_principale', 'residence_secondaire', 'locatif', 'lmnp', 'scpi', 'autre'];
+const REAL_ESTATE_KINDS = [
+  'residence_principale',
+  'residence_secondaire',
+  'locatif',
+  'lmnp',
+  'scpi',
+  'autre',
+];
 
 interface AmortizationPoint {
   date: string;
@@ -123,7 +139,9 @@ export function Immobilier() {
   // real estate") is a holding, so it lives in its own lighter section.
   const physical = data?.properties.filter((p) => p.kind !== 'scpi') ?? [];
   const paper = data?.properties.filter((p) => p.kind === 'scpi') ?? [];
-  const unlinkedLoans = data?.loans.filter((l) => !data.properties.some((p) => p.loan?.accountId === l.accountId)) ?? [];
+  const unlinkedLoans =
+    data?.loans.filter((l) => !data.properties.some((p) => p.loan?.accountId === l.accountId)) ??
+    [];
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -157,12 +175,22 @@ export function Immobilier() {
       {data && !hasContent && (
         <Card className="animate-rise">
           <div className="flex flex-col items-center gap-4 py-12 text-center">
-            <svg width={40} height={40} viewBox="0 0 24 24" fill="none" stroke="var(--ink-faint)" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <svg
+              width={40}
+              height={40}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="var(--ink-faint)"
+              strokeWidth={1.5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
               <path d="M3 10.5 12 3l9 7.5" />
               <path d="M5 9.5V21h14V9.5" />
               <path d="M9 21v-6h6v6" />
             </svg>
-            <p className="max-w-prose text-ink-soft">{t('empty')}</p>
+            <p className="text-ink-soft">{t('empty')}</p>
             {canEdit ? (
               <Button onClick={() => setEditing('new')}>{t('emptyCta')}</Button>
             ) : (
@@ -177,9 +205,26 @@ export function Immobilier() {
       {hasContent && (
         <>
           <div className="grid grid-cols-3 gap-4 max-md:grid-cols-1">
-            <StatTile card label={t('totals.value')} money value={formatEur(data.totals.propertyValue)} />
-            <StatTile card label={t('totals.debt')} money value={formatEur(data.totals.debt)} valueClass="text-negative" />
-            <StatTile card label={t('totals.equity')} money value={formatEur(data.totals.equity)} valueClass="text-positive" />
+            <StatTile
+              card
+              label={t('totals.value')}
+              money
+              value={formatEur(data.totals.propertyValue)}
+            />
+            <StatTile
+              card
+              label={t('totals.debt')}
+              money
+              value={formatEur(data.totals.debt)}
+              valueClass="text-negative"
+            />
+            <StatTile
+              card
+              label={t('totals.equity')}
+              money
+              value={formatEur(data.totals.equity)}
+              valueClass="text-positive"
+            />
           </div>
 
           {/* Group heading shown only when both kinds coexist. */}
@@ -210,7 +255,12 @@ export function Immobilier() {
               </div>
               <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
                 {paper.map((p) => (
-                  <PaperCard key={p.accountId} property={p} canEdit={canEdit} onEdit={() => setEditing(p)} />
+                  <PaperCard
+                    key={p.accountId}
+                    property={p}
+                    canEdit={canEdit}
+                    onEdit={() => setEditing(p)}
+                  />
                 ))}
               </div>
             </div>
@@ -242,7 +292,17 @@ function EditButton({ onClick, label }: { onClick: () => void; label: string }) 
       title={label}
       className="rounded-[var(--radius-sm)] p-1.5 text-ink-faint hover:bg-surface-2 hover:text-ink"
     >
-      <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <svg
+        width={16}
+        height={16}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+      >
         <path d="M12 20h9" />
         <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
       </svg>
@@ -281,47 +341,57 @@ function PropertyCard({
         aria-expanded={open}
         className="flex w-full cursor-pointer flex-col gap-3 text-left"
       >
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-display text-xl tracking-tight">{p.name}</h2>
-            {p.kind && (
-              <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-ink-soft">
-                {t(`kind.${p.kind}`)}
-              </span>
-            )}
-          </div>
-          <p className="mt-0.5 text-xs text-ink-faint">
-            {[
-              p.areaSqm ? `${p.areaSqm} m²` : null,
-              p.builtYear ? String(p.builtYear) : null,
-              p.address,
-              p.institution,
-            ]
-              .filter(Boolean)
-              .join(' · ') || ' '}
-          </p>
-        </div>
-        <div className="flex items-start gap-2">
-          <div className="text-right">
-            <div className="font-display text-2xl tabular-nums"><Money>{formatEur(p.value)}</Money></div>
-            <div className="text-sm text-positive tabular-nums">
-              {t('prop.equity')} <Money>{formatEur(p.equity)}</Money>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-display text-xl tracking-tight">{p.name}</h2>
+              {p.kind && (
+                <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-ink-soft">
+                  {t(`kind.${p.kind}`)}
+                </span>
+              )}
             </div>
+            <p className="mt-0.5 text-xs text-ink-faint">
+              {[
+                p.areaSqm ? `${p.areaSqm} m²` : null,
+                p.builtYear ? String(p.builtYear) : null,
+                p.address,
+                p.institution,
+              ]
+                .filter(Boolean)
+                .join(' · ') || ' '}
+            </p>
           </div>
-          {canEdit && <EditButton onClick={onEdit} label={t('edit.button')} />}
-          <Chevron open={open} />
+          <div className="flex items-start gap-2">
+            <div className="text-right">
+              <div className="font-display text-2xl tabular-nums">
+                <Money>{formatEur(p.value)}</Money>
+              </div>
+              <div className="text-sm text-positive tabular-nums">
+                {t('prop.equity')} <Money>{formatEur(p.equity)}</Money>
+              </div>
+            </div>
+            {canEdit && <EditButton onClick={onEdit} label={t('edit.button')} />}
+            <Chevron open={open} />
+          </div>
         </div>
-      </div>
 
         {/* Equity vs debt bar (always visible for financed properties) */}
         {p.loan && (
           <div className="w-full">
             <div className="flex h-2.5 overflow-hidden rounded-full bg-surface-2">
-              <div className="h-full" style={{ width: `${100 - (p.ltv ?? 0)}%`, background: 'var(--positive)' }} />
-              <div className="h-full" style={{ width: `${p.ltv ?? 0}%`, background: 'var(--negative)' }} />
+              <div
+                className="h-full"
+                style={{ width: `${100 - (p.ltv ?? 0)}%`, background: 'var(--positive)' }}
+              />
+              <div
+                className="h-full"
+                style={{ width: `${p.ltv ?? 0}%`, background: 'var(--negative)' }}
+              />
             </div>
-            <p className="mt-1.5 text-xs text-ink-faint">{t('prop.ltv', { ltv: (p.ltv ?? 0).toFixed(0) })}</p>
+            <p className="mt-1.5 text-xs text-ink-faint">
+              {t('prop.ltv', { ltv: (p.ltv ?? 0).toFixed(0) })}
+            </p>
           </div>
         )}
       </div>
@@ -349,7 +419,10 @@ function DetailsSummary({ details }: { details: Record<string, unknown> | null }
   const chips: ReactNode[] = [];
   const chip = (key: string, node: ReactNode) =>
     chips.push(
-      <span key={key} className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-ink-soft">
+      <span
+        key={key}
+        className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-ink-soft"
+      >
         {node}
       </span>,
     );
@@ -397,7 +470,15 @@ function Chevron({ open }: { open: boolean }) {
 }
 
 // SCPI / paper real estate: no m2, no loan, just the position value.
-function PaperCard({ property: p, canEdit, onEdit }: { property: PropertyRow; canEdit: boolean; onEdit: () => void }) {
+function PaperCard({
+  property: p,
+  canEdit,
+  onEdit,
+}: {
+  property: PropertyRow;
+  canEdit: boolean;
+  onEdit: () => void;
+}) {
   const { t } = useTranslation('realEstate');
   return (
     <Card>
@@ -413,7 +494,9 @@ function PaperCard({ property: p, canEdit, onEdit }: { property: PropertyRow; ca
           {canEdit && <EditButton onClick={onEdit} label={t('edit.button')} />}
         </div>
       </div>
-      <div className="mt-3 font-display text-2xl tabular-nums"><Money>{formatEur(p.value)}</Money></div>
+      <div className="mt-3 font-display text-2xl tabular-nums">
+        <Money>{formatEur(p.value)}</Money>
+      </div>
     </Card>
   );
 }
@@ -432,7 +515,9 @@ function SelectField({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">{label}</span>
+      <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
+        {label}
+      </span>
       <Select fullWidth value={value} onChange={onChange} options={options} />
     </label>
   );
@@ -507,17 +592,23 @@ export function PropertyEditDialog({
     return o;
   });
   const setNum = (k: string, v: string) => setNums((s) => ({ ...s, [k]: v }));
-  const [amenities, setAmenities] = useState<Record<string, { quality: string; condition: string }>>(() => {
+  const [amenities, setAmenities] = useState<
+    Record<string, { quality: string; condition: string }>
+  >(() => {
     const o: Record<string, { quality: string; condition: string }> = {};
     for (const k of AMENITY_KEYS) {
-      o[k] = { quality: d0.amenities?.[k]?.quality ?? '', condition: d0.amenities?.[k]?.condition ?? '' };
+      o[k] = {
+        quality: d0.amenities?.[k]?.quality ?? '',
+        condition: d0.amenities?.[k]?.condition ?? '',
+      };
     }
     return o;
   });
   const setAmenity = (k: string, field: 'quality' | 'condition', v: string) =>
     setAmenities((s) => ({ ...s, [k]: { ...s[k]!, [field]: v } }));
 
-  const num = (s: string): number | undefined => (s.trim() === '' ? undefined : Number(s.replace(',', '.')));
+  const num = (s: string): number | undefined =>
+    s.trim() === '' ? undefined : Number(s.replace(',', '.'));
 
   // Build the details payload, omitting empty or undefined fields.
   const buildDetails = (): RealEstateDetails => {
@@ -585,7 +676,9 @@ export function PropertyEditDialog({
             fresh.properties.find((x) => x.accountId === created.id)?.loan ??
             fresh.loans.find((l) => l.accountId === loanAcc.id);
           if (freshLoan) {
-            await api.post(`/accounts/${loanAcc.id}/balance`, { balance: freshLoan.remainingBalance });
+            await api.post(`/accounts/${loanAcc.id}/balance`, {
+              balance: freshLoan.remainingBalance,
+            });
           }
         }
         return;
@@ -621,7 +714,9 @@ export function PropertyEditDialog({
           fresh.properties.find((x) => x.accountId === p.accountId)?.loan ??
           fresh.loans.find((l) => l.accountId === p.loan!.accountId);
         if (freshLoan) {
-          await api.post(`/accounts/${p.loan.accountId}/balance`, { balance: freshLoan.remainingBalance });
+          await api.post(`/accounts/${p.loan.accountId}/balance`, {
+            balance: freshLoan.remainingBalance,
+          });
         }
       }
     },
@@ -634,182 +729,347 @@ export function PropertyEditDialog({
 
   const body = (
     <>
-        {isCreate && <p className="mb-3 text-xs text-ink-faint">{t('create.requiredNote')}</p>}
-        <div className="flex flex-col gap-3">
-          <TextField id="pe-name" label={`${t('edit.name')} *`} value={name} onChange={(e) => setName(e.target.value)} />
-          <TextField
-            id="pe-inst"
-            label={t('edit.institution')}
-            value={institution}
-            onChange={(e) => setInstitution(e.target.value)}
-          />
-          {!isScpi && (
-            <label className="flex flex-col gap-1.5 text-sm">
-              <span className="text-ink-soft">{t('form.kind')}</span>
-              <Select
-                fullWidth
-                value={kind}
-                onChange={setKind}
-                options={[
-                  { value: '', label: t('form.kindNone') },
-                  ...REAL_ESTATE_KINDS.map((k) => ({ value: k, label: t(`kind.${k}`) })),
-                ]}
-              />
-            </label>
-          )}
-          <TextField
-            id="pe-value"
-            type="number"
-            step="0.01"
-            label={t('edit.value')}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-          />
-          <DateField id="pe-opened" label={t('edit.openedAt')} value={openedAt} onChange={setOpenedAt} />
-          {!isScpi && (
-            <>
-              {/* General */}
-              <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
-                <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">{t('sheet.sections.general')}</p>
-                <TextField id="pe-desc" label={t('sheet.description')} value={description} onChange={(e) => setDescription(e.target.value)} />
-                <div className="grid grid-cols-2 gap-3">
-                  <SelectField
-                    label={t('sheet.propertyType')}
-                    value={propertyType}
-                    onChange={setPropertyType}
-                    options={[
-                      { value: '', label: t('sheet.none') },
-                      ...PROPERTY_TYPES.map((v) => ({ value: v, label: t(`sheet.type.${v}`) })),
-                    ]}
-                  />
-                  <SelectField
-                    label={t('sheet.dpe')}
-                    value={dpe}
-                    onChange={setDpe}
-                    options={[
-                      { value: '', label: t('sheet.none') },
-                      ...DPE_GRADES.map((v) => ({ value: v, label: v })),
-                    ]}
-                  />
-                </div>
-                <TextField id="pe-addr" label={t('form.address')} value={address} onChange={(e) => setAddress(e.target.value)} />
-              </div>
-
-              {/* Purchase & fees */}
-              <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
-                <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">{t('sheet.sections.purchase')}</p>
-                <div className="grid grid-cols-2 gap-3">
-                  <TextField id="pe-purchase" type="number" label={t('sheet.purchasePrice')} value={nums.purchasePrice ?? ''} onChange={(e) => setNum('purchasePrice', e.target.value)} />
-                  <TextField id="pe-agency" type="number" label={t('sheet.agencyFees')} value={nums.agencyFees ?? ''} onChange={(e) => setNum('agencyFees', e.target.value)} />
-                  <TextField id="pe-notary" type="number" label={t('sheet.notaryFees')} value={nums.notaryFees ?? ''} onChange={(e) => setNum('notaryFees', e.target.value)} />
-                  <TextField id="pe-works" type="number" label={t('sheet.worksFees')} value={nums.worksFees ?? ''} onChange={(e) => setNum('worksFees', e.target.value)} />
-                  <TextField id="pe-furnish" type="number" label={t('sheet.furnishingFees')} value={nums.furnishingFees ?? ''} onChange={(e) => setNum('furnishingFees', e.target.value)} />
-                </div>
-              </div>
-
-              {/* Surface & rooms */}
-              <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
-                <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">{t('sheet.sections.surface')}</p>
-                <div className="grid grid-cols-2 gap-3">
-                  <TextField id="pe-area" type="number" label={t('form.area')} value={area} onChange={(e) => setArea(e.target.value)} />
-                  <TextField id="pe-built" type="number" label={t('form.builtYear')} value={builtYear} onChange={(e) => setBuiltYear(e.target.value)} />
-                  <TextField id="pe-floor" type="number" label={t('sheet.floor')} value={nums.floor ?? ''} onChange={(e) => setNum('floor', e.target.value)} />
-                  <TextField id="pe-bfloors" type="number" label={t('sheet.buildingFloors')} value={nums.buildingFloors ?? ''} onChange={(e) => setNum('buildingFloors', e.target.value)} />
-                  <TextField id="pe-rooms" type="number" label={t('sheet.rooms')} value={nums.rooms ?? ''} onChange={(e) => setNum('rooms', e.target.value)} />
-                  <TextField id="pe-baths" type="number" label={t('sheet.bathrooms')} value={nums.bathrooms ?? ''} onChange={(e) => setNum('bathrooms', e.target.value)} />
-                  <TextField id="pe-garages" type="number" label={t('sheet.garages')} value={nums.garages ?? ''} onChange={(e) => setNum('garages', e.target.value)} />
-                  <TextField id="pe-parking" type="number" label={t('sheet.parkingSpots')} value={nums.parkingSpots ?? ''} onChange={(e) => setNum('parkingSpots', e.target.value)} />
-                  <TextField id="pe-garden" type="number" label={t('sheet.gardenSqm')} value={nums.gardenSqm ?? ''} onChange={(e) => setNum('gardenSqm', e.target.value)} />
-                  <TextField id="pe-balcony" type="number" label={t('sheet.balconySqm')} value={nums.balconySqm ?? ''} onChange={(e) => setNum('balconySqm', e.target.value)} />
-                </div>
-              </div>
-
-              {/* Options */}
-              <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
-                <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">{t('sheet.sections.options')}</p>
-                <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={elevator} onChange={(e) => setElevator(e.target.checked)} className="h-4 w-4 accent-[var(--brand)]" />
-                    <span>{t('sheet.elevator')}</span>
-                  </label>
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={isNew} onChange={(e) => setIsNew(e.target.checked)} className="h-4 w-4 accent-[var(--brand)]" />
-                    <span>{t('sheet.isNew')}</span>
-                  </label>
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={furnished} onChange={(e) => setFurnished(e.target.checked)} className="h-4 w-4 accent-[var(--brand)]" />
-                    <span>{t('sheet.furnished')}</span>
-                  </label>
-                </div>
-              </div>
-
-              {/* Amenities matrix */}
-              <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
-                <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">{t('sheet.sections.amenities')}</p>
-                <div className="grid grid-cols-[1fr_1fr_1fr] items-center gap-x-2 gap-y-2">
-                  <span />
-                  <span className="text-[11px] font-medium uppercase tracking-wider text-ink-faint">{t('sheet.quality')}</span>
-                  <span className="text-[11px] font-medium uppercase tracking-wider text-ink-faint">{t('sheet.condition')}</span>
-                  {AMENITY_KEYS.map((k) => (
-                    <Fragment key={k}>
-                      <span className="text-sm text-ink-soft">{t(`sheet.amenity.${k}`)}</span>
-                      <Select
-                        fullWidth
-                        value={amenities[k]!.quality}
-                        onChange={(v) => setAmenity(k, 'quality', v)}
-                        options={[
-                          { value: '', label: t('sheet.none') },
-                          ...QUALITY_LEVELS.map((v) => ({ value: v, label: t(`sheet.qualityLevel.${v}`) })),
-                        ]}
-                      />
-                      <Select
-                        fullWidth
-                        value={amenities[k]!.condition}
-                        onChange={(v) => setAmenity(k, 'condition', v)}
-                        options={[
-                          { value: '', label: t('sheet.none') },
-                          ...CONDITION_LEVELS.map((v) => ({ value: v, label: t(`sheet.conditionLevel.${v}`) })),
-                        ]}
-                      />
-                    </Fragment>
-                  ))}
-                </div>
-              </div>
-            </>
-          )}
-
-          {(isCreate || p?.loan) && (
+      {isCreate && <p className="mb-3 text-xs text-ink-faint">{t('create.requiredNote')}</p>}
+      <div className="flex flex-col gap-3">
+        <TextField
+          id="pe-name"
+          label={`${t('edit.name')} *`}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <TextField
+          id="pe-inst"
+          label={t('edit.institution')}
+          value={institution}
+          onChange={(e) => setInstitution(e.target.value)}
+        />
+        {!isScpi && (
+          <label className="flex flex-col gap-1.5 text-sm">
+            <span className="text-ink-soft">{t('form.kind')}</span>
+            <Select
+              fullWidth
+              value={kind}
+              onChange={setKind}
+              options={[
+                { value: '', label: t('form.kindNone') },
+                ...REAL_ESTATE_KINDS.map((k) => ({ value: k, label: t(`kind.${k}`) })),
+              ]}
+            />
+          </label>
+        )}
+        <TextField
+          id="pe-value"
+          type="number"
+          step="0.01"
+          label={t('edit.value')}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        />
+        <DateField
+          id="pe-opened"
+          label={t('edit.openedAt')}
+          value={openedAt}
+          onChange={setOpenedAt}
+        />
+        {!isScpi && (
+          <>
+            {/* General */}
             <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
               <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">
-                {t('edit.loanTitle')}
-                {isCreate && <span className="ml-2 lowercase text-ink-faint">{t('create.loanOptional')}</span>}
+                {t('sheet.sections.general')}
+              </p>
+              <TextField
+                id="pe-desc"
+                label={t('sheet.description')}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <SelectField
+                  label={t('sheet.propertyType')}
+                  value={propertyType}
+                  onChange={setPropertyType}
+                  options={[
+                    { value: '', label: t('sheet.none') },
+                    ...PROPERTY_TYPES.map((v) => ({ value: v, label: t(`sheet.type.${v}`) })),
+                  ]}
+                />
+                <SelectField
+                  label={t('sheet.dpe')}
+                  value={dpe}
+                  onChange={setDpe}
+                  options={[
+                    { value: '', label: t('sheet.none') },
+                    ...DPE_GRADES.map((v) => ({ value: v, label: v })),
+                  ]}
+                />
+              </div>
+              <TextField
+                id="pe-addr"
+                label={t('form.address')}
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+              />
+            </div>
+
+            {/* Purchase & fees */}
+            <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
+              <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">
+                {t('sheet.sections.purchase')}
               </p>
               <div className="grid grid-cols-2 gap-3">
                 <TextField
-                  id="pe-principal"
+                  id="pe-purchase"
                   type="number"
-                  label={t('edit.principal')}
-                  value={principal}
-                  onChange={(e) => setPrincipal(e.target.value)}
+                  label={t('sheet.purchasePrice')}
+                  value={nums.purchasePrice ?? ''}
+                  onChange={(e) => setNum('purchasePrice', e.target.value)}
                 />
-                <TextField id="pe-rate" type="number" step="0.01" label={t('edit.rate')} value={rate} onChange={(e) => setRate(e.target.value)} />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <TextField id="pe-term" type="number" label={t('edit.term')} value={term} onChange={(e) => setTerm(e.target.value)} />
-                <DateField id="pe-start" label={t('edit.start')} value={loanStart} onChange={setLoanStart} />
+                <TextField
+                  id="pe-agency"
+                  type="number"
+                  label={t('sheet.agencyFees')}
+                  value={nums.agencyFees ?? ''}
+                  onChange={(e) => setNum('agencyFees', e.target.value)}
+                />
+                <TextField
+                  id="pe-notary"
+                  type="number"
+                  label={t('sheet.notaryFees')}
+                  value={nums.notaryFees ?? ''}
+                  onChange={(e) => setNum('notaryFees', e.target.value)}
+                />
+                <TextField
+                  id="pe-works"
+                  type="number"
+                  label={t('sheet.worksFees')}
+                  value={nums.worksFees ?? ''}
+                  onChange={(e) => setNum('worksFees', e.target.value)}
+                />
+                <TextField
+                  id="pe-furnish"
+                  type="number"
+                  label={t('sheet.furnishingFees')}
+                  value={nums.furnishingFees ?? ''}
+                  onChange={(e) => setNum('furnishingFees', e.target.value)}
+                />
               </div>
             </div>
-          )}
-        </div>
-        {error && <p className="mt-3 text-sm text-negative">{error}</p>}
-        <div className="mt-5 flex justify-end gap-3">
-          <Button variant="outline" onClick={onClose} disabled={mut.isPending}>
-            {t('edit.cancel')}
-          </Button>
-          <Button onClick={() => mut.mutate()} disabled={mut.isPending}>
-            {mut.isPending ? t('edit.saving') : t('edit.save')}
-          </Button>
-        </div>
+
+            {/* Surface & rooms */}
+            <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
+              <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">
+                {t('sheet.sections.surface')}
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <TextField
+                  id="pe-area"
+                  type="number"
+                  label={t('form.area')}
+                  value={area}
+                  onChange={(e) => setArea(e.target.value)}
+                />
+                <TextField
+                  id="pe-built"
+                  type="number"
+                  label={t('form.builtYear')}
+                  value={builtYear}
+                  onChange={(e) => setBuiltYear(e.target.value)}
+                />
+                <TextField
+                  id="pe-floor"
+                  type="number"
+                  label={t('sheet.floor')}
+                  value={nums.floor ?? ''}
+                  onChange={(e) => setNum('floor', e.target.value)}
+                />
+                <TextField
+                  id="pe-bfloors"
+                  type="number"
+                  label={t('sheet.buildingFloors')}
+                  value={nums.buildingFloors ?? ''}
+                  onChange={(e) => setNum('buildingFloors', e.target.value)}
+                />
+                <TextField
+                  id="pe-rooms"
+                  type="number"
+                  label={t('sheet.rooms')}
+                  value={nums.rooms ?? ''}
+                  onChange={(e) => setNum('rooms', e.target.value)}
+                />
+                <TextField
+                  id="pe-baths"
+                  type="number"
+                  label={t('sheet.bathrooms')}
+                  value={nums.bathrooms ?? ''}
+                  onChange={(e) => setNum('bathrooms', e.target.value)}
+                />
+                <TextField
+                  id="pe-garages"
+                  type="number"
+                  label={t('sheet.garages')}
+                  value={nums.garages ?? ''}
+                  onChange={(e) => setNum('garages', e.target.value)}
+                />
+                <TextField
+                  id="pe-parking"
+                  type="number"
+                  label={t('sheet.parkingSpots')}
+                  value={nums.parkingSpots ?? ''}
+                  onChange={(e) => setNum('parkingSpots', e.target.value)}
+                />
+                <TextField
+                  id="pe-garden"
+                  type="number"
+                  label={t('sheet.gardenSqm')}
+                  value={nums.gardenSqm ?? ''}
+                  onChange={(e) => setNum('gardenSqm', e.target.value)}
+                />
+                <TextField
+                  id="pe-balcony"
+                  type="number"
+                  label={t('sheet.balconySqm')}
+                  value={nums.balconySqm ?? ''}
+                  onChange={(e) => setNum('balconySqm', e.target.value)}
+                />
+              </div>
+            </div>
+
+            {/* Options */}
+            <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
+              <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">
+                {t('sheet.sections.options')}
+              </p>
+              <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={elevator}
+                    onChange={(e) => setElevator(e.target.checked)}
+                    className="h-4 w-4 accent-[var(--brand)]"
+                  />
+                  <span>{t('sheet.elevator')}</span>
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={isNew}
+                    onChange={(e) => setIsNew(e.target.checked)}
+                    className="h-4 w-4 accent-[var(--brand)]"
+                  />
+                  <span>{t('sheet.isNew')}</span>
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={furnished}
+                    onChange={(e) => setFurnished(e.target.checked)}
+                    className="h-4 w-4 accent-[var(--brand)]"
+                  />
+                  <span>{t('sheet.furnished')}</span>
+                </label>
+              </div>
+            </div>
+
+            {/* Amenities matrix */}
+            <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
+              <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">
+                {t('sheet.sections.amenities')}
+              </p>
+              <div className="grid grid-cols-[1fr_1fr_1fr] items-center gap-x-2 gap-y-2">
+                <span />
+                <span className="text-[11px] font-medium uppercase tracking-wider text-ink-faint">
+                  {t('sheet.quality')}
+                </span>
+                <span className="text-[11px] font-medium uppercase tracking-wider text-ink-faint">
+                  {t('sheet.condition')}
+                </span>
+                {AMENITY_KEYS.map((k) => (
+                  <Fragment key={k}>
+                    <span className="text-sm text-ink-soft">{t(`sheet.amenity.${k}`)}</span>
+                    <Select
+                      fullWidth
+                      value={amenities[k]!.quality}
+                      onChange={(v) => setAmenity(k, 'quality', v)}
+                      options={[
+                        { value: '', label: t('sheet.none') },
+                        ...QUALITY_LEVELS.map((v) => ({
+                          value: v,
+                          label: t(`sheet.qualityLevel.${v}`),
+                        })),
+                      ]}
+                    />
+                    <Select
+                      fullWidth
+                      value={amenities[k]!.condition}
+                      onChange={(v) => setAmenity(k, 'condition', v)}
+                      options={[
+                        { value: '', label: t('sheet.none') },
+                        ...CONDITION_LEVELS.map((v) => ({
+                          value: v,
+                          label: t(`sheet.conditionLevel.${v}`),
+                        })),
+                      ]}
+                    />
+                  </Fragment>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+
+        {(isCreate || p?.loan) && (
+          <div className="mt-1 flex flex-col gap-3 border-t border-line pt-4">
+            <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">
+              {t('edit.loanTitle')}
+              {isCreate && (
+                <span className="ml-2 lowercase text-ink-faint">{t('create.loanOptional')}</span>
+              )}
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <TextField
+                id="pe-principal"
+                type="number"
+                label={t('edit.principal')}
+                value={principal}
+                onChange={(e) => setPrincipal(e.target.value)}
+              />
+              <TextField
+                id="pe-rate"
+                type="number"
+                step="0.01"
+                label={t('edit.rate')}
+                value={rate}
+                onChange={(e) => setRate(e.target.value)}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <TextField
+                id="pe-term"
+                type="number"
+                label={t('edit.term')}
+                value={term}
+                onChange={(e) => setTerm(e.target.value)}
+              />
+              <DateField
+                id="pe-start"
+                label={t('edit.start')}
+                value={loanStart}
+                onChange={setLoanStart}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+      {error && <p className="mt-3 text-sm text-negative">{error}</p>}
+      <div className="mt-5 flex justify-end gap-3">
+        <Button variant="outline" onClick={onClose} disabled={mut.isPending}>
+          {t('edit.cancel')}
+        </Button>
+        <Button onClick={() => mut.mutate()} disabled={mut.isPending}>
+          {mut.isPending ? t('edit.saving') : t('edit.save')}
+        </Button>
+      </div>
     </>
   );
 
@@ -828,7 +1088,9 @@ export function PropertyEditDialog({
         className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="mb-4 font-display text-lg tracking-tight">{isCreate ? t('create.title') : t('edit.title')}</h3>
+        <h3 className="mb-4 font-display text-lg tracking-tight">
+          {isCreate ? t('create.title') : t('edit.title')}
+        </h3>
         {body}
       </div>
     </div>
@@ -862,8 +1124,12 @@ function LoanBlock({ loan }: { loan: LoanAmortization }) {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">{t('loan.monthly')}</p>
-          <div className="font-display text-2xl tabular-nums"><Money>{formatEur(loan.monthlyPayment)}</Money></div>
+          <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">
+            {t('loan.monthly')}
+          </p>
+          <div className="font-display text-2xl tabular-nums">
+            <Money>{formatEur(loan.monthlyPayment)}</Money>
+          </div>
           <p className="mt-1 text-xs text-ink-soft">
             <MoneyText>
               {t('loan.splitNote', {
@@ -875,10 +1141,12 @@ function LoanBlock({ loan }: { loan: LoanAmortization }) {
         </div>
         <div className="text-right text-sm">
           <div className="text-ink-soft">
-            {t('loan.payoff')}: <span className="tabular-nums text-ink">{formatDate(loan.payoffDate)}</span>
+            {t('loan.payoff')}:{' '}
+            <span className="tabular-nums text-ink">{formatDate(loan.payoffDate)}</span>
           </div>
           <div className="text-ink-faint">
-            {t('loan.remaining', { months: loan.monthsRemaining })} · {t('loan.rate', { rate: frRate(loan.ratePct) })}
+            {t('loan.remaining', { months: loan.monthsRemaining })} ·{' '}
+            {t('loan.rate', { rate: frRate(loan.ratePct) })}
           </div>
         </div>
       </div>
@@ -886,66 +1154,138 @@ function LoanBlock({ loan }: { loan: LoanAmortization }) {
       {/* Progress */}
       <div>
         <div className="mb-1.5 flex items-center justify-between text-xs">
-          <span className="text-ink-soft">{t('loan.progress', { pct: loan.progressPct.toFixed(0) })}</span>
+          <span className="text-ink-soft">
+            {t('loan.progress', { pct: loan.progressPct.toFixed(0) })}
+          </span>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-surface-2">
-          <div className="h-full rounded-full" style={{ width: `${loan.progressPct}%`, background: 'var(--positive)' }} />
+          <div
+            className="h-full rounded-full"
+            style={{ width: `${loan.progressPct}%`, background: 'var(--positive)' }}
+          />
         </div>
       </div>
 
       {/* Key figures */}
       <div className="grid grid-cols-3 gap-4 max-md:grid-cols-1">
-        <StatTile label={t('loan.paidPrincipal')} money value={formatEur(loan.paidPrincipal)} valueClass="text-positive" />
-        <StatTile label={t('loan.paidInterest')} money value={formatEur(loan.paidInterest)} valueClass="text-negative" />
+        <StatTile
+          label={t('loan.paidPrincipal')}
+          money
+          value={formatEur(loan.paidPrincipal)}
+          valueClass="text-positive"
+        />
+        <StatTile
+          label={t('loan.paidInterest')}
+          money
+          value={formatEur(loan.paidInterest)}
+          valueClass="text-negative"
+        />
         <StatTile label={t('loan.totalInterest')} money value={formatEur(loan.totalInterest)} />
       </div>
 
       {/* Two charts side by side to keep the loan detail compact */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-      {/* Yearly principal vs interest: shows the shift from interest-heavy to principal-heavy */}
-      <div>
-        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-ink-faint">{t('loan.splitChart')}</p>
-        <ResponsiveContainer width="100%" height={200}>
-          <BarChart data={yearly} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
-            <CartesianGrid vertical={false} stroke="var(--line)" />
-            <XAxis dataKey="date" tickFormatter={year} tick={{ fill: 'var(--ink-faint)', fontSize: 11 }} interval={1} />
-            <YAxis tickFormatter={(v: number) => pf.axis(eur0(v))} tick={{ fill: 'var(--ink-faint)', fontSize: 11 }} width={48} />
-            <Tooltip
-              contentStyle={TOOLTIP_STYLE}
-              labelFormatter={(v: string) => year(v)}
-              formatter={(v: number, n: string) => [pf.amount(formatEur(v)), n === 'capital' ? t('loan.capital') : t('loan.interest')]}
-            />
-            <ReferenceLine x={yearly.find((p) => year(p.date) === todayYear)?.date} stroke="var(--ink-faint)" strokeDasharray="3 3" />
-            <Bar dataKey="interest" stackId="s" fill="var(--negative)" isAnimationActive={false} />
-            <Bar dataKey="capital" stackId="s" fill="var(--positive)" radius={[2, 2, 0, 0]} isAnimationActive={false} />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
+        {/* Yearly principal vs interest: shows the shift from interest-heavy to principal-heavy */}
+        <div>
+          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-ink-faint">
+            {t('loan.splitChart')}
+          </p>
+          <ResponsiveContainer width="100%" height={200}>
+            <BarChart data={yearly} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
+              <CartesianGrid vertical={false} stroke="var(--line)" />
+              <XAxis
+                dataKey="date"
+                tickFormatter={year}
+                tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+                interval={1}
+              />
+              <YAxis
+                tickFormatter={(v: number) => pf.axis(eur0(v))}
+                tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+                width={48}
+              />
+              <Tooltip
+                contentStyle={TOOLTIP_STYLE}
+                labelFormatter={(v: string) => year(v)}
+                formatter={(v: number, n: string) => [
+                  pf.amount(formatEur(v)),
+                  n === 'capital' ? t('loan.capital') : t('loan.interest'),
+                ]}
+              />
+              <ReferenceLine
+                x={yearly.find((p) => year(p.date) === todayYear)?.date}
+                stroke="var(--ink-faint)"
+                strokeDasharray="3 3"
+              />
+              <Bar
+                dataKey="interest"
+                stackId="s"
+                fill="var(--negative)"
+                isAnimationActive={false}
+              />
+              <Bar
+                dataKey="capital"
+                stackId="s"
+                fill="var(--positive)"
+                radius={[2, 2, 0, 0]}
+                isAnimationActive={false}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
 
-      {/* Remaining balance over time */}
-      <div>
-        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-ink-faint">{t('loan.balanceChart')}</p>
-        <ResponsiveContainer width="100%" height={200}>
-          <AreaChart data={loan.schedule} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
-            <defs>
-              <linearGradient id="reBal" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--c-real-estate)" stopOpacity={0.35} />
-                <stop offset="100%" stopColor="var(--c-real-estate)" stopOpacity={0.03} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid vertical={false} stroke="var(--line)" />
-            <XAxis dataKey="date" tickFormatter={year} tick={{ fill: 'var(--ink-faint)', fontSize: 11 }} interval={2} />
-            <YAxis tickFormatter={(v: number) => pf.axis(eur0(v))} tick={{ fill: 'var(--ink-faint)', fontSize: 11 }} width={48} />
-            <Tooltip
-              contentStyle={TOOLTIP_STYLE}
-              labelFormatter={(v: string) => formatDate(v)}
-              formatter={(v: number) => [pf.amount(formatEur(v)), t('totals.debt')]}
-            />
-            <ReferenceLine x={loan.schedule.find((p) => year(p.date) === todayYear)?.date} stroke="var(--ink-faint)" strokeDasharray="3 3" label={{ value: t('loan.today'), fill: 'var(--ink-faint)', fontSize: 10, position: 'insideTopRight' }} />
-            <Area type="monotone" dataKey="balance" stroke="var(--c-real-estate)" strokeWidth={2} fill="url(#reBal)" isAnimationActive={false} />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
+        {/* Remaining balance over time */}
+        <div>
+          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-ink-faint">
+            {t('loan.balanceChart')}
+          </p>
+          <ResponsiveContainer width="100%" height={200}>
+            <AreaChart data={loan.schedule} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
+              <defs>
+                <linearGradient id="reBal" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--c-real-estate)" stopOpacity={0.35} />
+                  <stop offset="100%" stopColor="var(--c-real-estate)" stopOpacity={0.03} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid vertical={false} stroke="var(--line)" />
+              <XAxis
+                dataKey="date"
+                tickFormatter={year}
+                tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+                interval={2}
+              />
+              <YAxis
+                tickFormatter={(v: number) => pf.axis(eur0(v))}
+                tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+                width={48}
+              />
+              <Tooltip
+                contentStyle={TOOLTIP_STYLE}
+                labelFormatter={(v: string) => formatDate(v)}
+                formatter={(v: number) => [pf.amount(formatEur(v)), t('totals.debt')]}
+              />
+              <ReferenceLine
+                x={loan.schedule.find((p) => year(p.date) === todayYear)?.date}
+                stroke="var(--ink-faint)"
+                strokeDasharray="3 3"
+                label={{
+                  value: t('loan.today'),
+                  fill: 'var(--ink-faint)',
+                  fontSize: 10,
+                  position: 'insideTopRight',
+                }}
+              />
+              <Area
+                type="monotone"
+                dataKey="balance"
+                stroke="var(--c-real-estate)"
+                strokeWidth={2}
+                fill="url(#reBal)"
+                isAnimationActive={false}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
       </div>
     </div>
   );

@@ -61,7 +61,7 @@ export function Dashboard() {
         <h2 className="font-display text-3xl tracking-tight">{t('dashboard.title')}</h2>
         <Card className="animate-rise">
           <div className="flex flex-col items-start gap-3 py-8">
-            <p className="max-w-prose text-ink-soft">{t('dashboard.empty')}</p>
+            <p className="text-ink-soft">{t('dashboard.empty')}</p>
             <Link to="/comptes">
               <Button>{t('dashboard.addAccount')}</Button>
             </Link>

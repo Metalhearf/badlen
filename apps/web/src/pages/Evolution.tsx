@@ -17,7 +17,13 @@ import { formatEur, formatPct, signClass } from '../lib/format';
 import { usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/prefs';
 import { CATEGORY_COLOR } from '../lib/assetClasses';
-import { LegendItem, Row, TooltipShell, oneDecimal, useMonthTick } from '../components/analytics/chartKit';
+import {
+  LegendItem,
+  Row,
+  TooltipShell,
+  oneDecimal,
+  useMonthTick,
+} from '../components/analytics/chartKit';
 
 interface SeriesPoint {
   date: string;
@@ -64,7 +70,7 @@ export function Evolution() {
 
       {!hasData ? (
         <Card className="animate-rise">
-          <p className="max-w-prose py-8 text-ink-soft">{t('evolution.empty')}</p>
+          <p className="py-8 text-ink-soft">{t('evolution.empty')}</p>
         </Card>
       ) : (
         <>
@@ -205,9 +211,24 @@ function PortfolioTooltip({
   const p = payload[0]!.payload;
   return (
     <TooltipShell title={formatDate(String(label))}>
-      <Row color="var(--ink-faint)" label={t('evolution.portfolio.total')} money value={formatEur(p.total)} />
-      <Row color="var(--brand)" label={t('evolution.portfolio.securities')} money value={formatEur(p.titres)} />
-      <Row color="var(--c-cash)" label={t('evolution.portfolio.cash')} money value={formatEur(p.liquidites)} />
+      <Row
+        color="var(--ink-faint)"
+        label={t('evolution.portfolio.total')}
+        money
+        value={formatEur(p.total)}
+      />
+      <Row
+        color="var(--brand)"
+        label={t('evolution.portfolio.securities')}
+        money
+        value={formatEur(p.titres)}
+      />
+      <Row
+        color="var(--c-cash)"
+        label={t('evolution.portfolio.cash')}
+        money
+        value={formatEur(p.liquidites)}
+      />
     </TooltipShell>
   );
 }

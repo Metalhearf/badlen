@@ -169,7 +169,16 @@
     "deleteTitle": "Supprimer l'utilisateur",
     "deleteBody": "Supprimer « {{username}} » et toutes ses données (comptes, positions, transactions) ? Cette action est irréversible.",
     "cancel": "Annuler",
-    "confirmDelete": "Supprimer définitivement"
+    "confirmDelete": "Supprimer définitivement",
+    "colSecurity": "Sécurité",
+    "colLastSeen": "Dernière connexion",
+    "totpOn": "2FA active",
+    "totpOff": "2FA inactive",
+    "apiKeys_one": "{{count}} clé API",
+    "apiKeys_other": "{{count}} clés API",
+    "sessions_one": "{{count}} session",
+    "sessions_other": "{{count}} sessions",
+    "never": "Jamais"
   },
   "about": {
     "nameTitle": "Le nom",

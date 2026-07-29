@@ -36,7 +36,7 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
       <div className="flex flex-col gap-6">
         <div>
           <p className="text-sm font-medium">{t('preferences.skin.label')}</p>
-          <p className="mb-3 max-w-prose text-xs text-ink-faint">{t('preferences.skin.help')}</p>
+          <p className="mb-3 text-xs text-ink-faint">{t('preferences.skin.help')}</p>
           <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-2">
             {SKINS.map((s) => {
               const sw = s.swatches[theme] ?? s.swatches.dark ?? s.swatches.light!;
@@ -48,7 +48,9 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
                   aria-pressed={skin === s.id}
                   className={clsx(
                     'flex flex-col gap-2 rounded-[var(--radius-sm)] border p-2.5 text-left transition-colors',
-                    skin === s.id ? 'border-brand ring-1 ring-brand' : 'border-line hover:border-line-strong',
+                    skin === s.id
+                      ? 'border-brand ring-1 ring-brand'
+                      : 'border-line hover:border-line-strong',
                   )}
                 >
                   <div
@@ -56,9 +58,16 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
                     style={{ background: sw.bg, boxShadow: `inset 0 0 0 1px ${sw.surface}` }}
                   >
                     {sw.dots.map((c, i) => (
-                      <span key={i} className="h-2.5 w-2.5 rounded-full" style={{ background: c }} />
+                      <span
+                        key={i}
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{ background: c }}
+                      />
                     ))}
-                    <span className="ml-auto h-6 w-1.5 rounded-full" style={{ background: sw.brand }} />
+                    <span
+                      className="ml-auto h-6 w-1.5 rounded-full"
+                      style={{ background: sw.brand }}
+                    />
                   </div>
                   <span className="text-xs font-medium">{s.label}</span>
                 </button>
@@ -89,10 +98,7 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
             ]}
           />
         </Pref>
-        <Pref
-          label={t('preferences.dateFormat.label')}
-          help={t('preferences.dateFormat.help')}
-        >
+        <Pref label={t('preferences.dateFormat.label')} help={t('preferences.dateFormat.help')}>
           <Select
             value={dateFmt}
             onChange={setDateFmt}
@@ -124,7 +130,7 @@ function Pref({ label, help, children }: { label: string; help: string; children
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <p className="text-sm font-medium">{label}</p>
-        <p className="max-w-prose text-xs text-ink-faint">{help}</p>
+        <p className="text-xs text-ink-faint">{help}</p>
       </div>
       {children}
     </div>

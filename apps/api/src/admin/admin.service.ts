@@ -47,10 +47,33 @@ export class AdminService implements OnApplicationBootstrap {
         lastName: true,
         role: true,
         isDemo: true,
+        totpEnabled: true,
         createdAt: true,
         _count: { select: { accounts: true } },
       },
     });
+
+    // Live sessions and last sign-in come from the refresh tokens; a revoked or
+    // expired one no longer counts as a session.
+    const now = new Date();
+    const tokens = await this.prisma.refreshToken.findMany({
+      select: { userId: true, createdAt: true, revokedAt: true, expiresAt: true },
+    });
+    const sessions = new Map<string, number>();
+    const lastSeen = new Map<string, Date>();
+    for (const tk of tokens) {
+      if (!tk.revokedAt && tk.expiresAt > now) {
+        sessions.set(tk.userId, (sessions.get(tk.userId) ?? 0) + 1);
+      }
+      const seen = lastSeen.get(tk.userId);
+      if (!seen || tk.createdAt > seen) lastSeen.set(tk.userId, tk.createdAt);
+    }
+    const keys = await this.prisma.apiKey.groupBy({
+      by: ['userId'],
+      where: { revokedAt: null },
+      _count: { _all: true },
+    });
+    const apiKeys = new Map(keys.map((k) => [k.userId, k._count._all]));
     // Transaction count is not a direct user relation; fetch per user in one grouped query.
     const txByUser = await this.prisma.transaction.groupBy({
       by: ['accountId'],
@@ -71,19 +94,28 @@ export class AdminService implements OnApplicationBootstrap {
       lastName: u.lastName,
       role: u.role,
       isDemo: u.isDemo,
+      totpEnabled: u.totpEnabled,
       createdAt: u.createdAt,
+      lastSeenAt: lastSeen.get(u.id) ?? null,
+      sessions: sessions.get(u.id) ?? 0,
+      apiKeys: apiKeys.get(u.id) ?? 0,
       accounts: u._count.accounts,
       transactions: txCount.get(u.id) ?? 0,
     }));
   }
 
   async deleteUser(actingUserId: string, targetId: string): Promise<void> {
-    if (actingUserId === targetId) throw new BadRequestException('Vous ne pouvez pas supprimer votre propre compte ici.');
-    const target = await this.prisma.user.findUnique({ where: { id: targetId }, select: { role: true } });
+    if (actingUserId === targetId)
+      throw new BadRequestException('Vous ne pouvez pas supprimer votre propre compte ici.');
+    const target = await this.prisma.user.findUnique({
+      where: { id: targetId },
+      select: { role: true },
+    });
     if (!target) throw new NotFoundException('Utilisateur introuvable');
     if (target.role === 'admin') {
       const admins = await this.prisma.user.count({ where: { role: 'admin' } });
-      if (admins <= 1) throw new ForbiddenException('Impossible de supprimer le dernier administrateur.');
+      if (admins <= 1)
+        throw new ForbiddenException('Impossible de supprimer le dernier administrateur.');
     }
     await this.prisma.user.delete({ where: { id: targetId } });
   }

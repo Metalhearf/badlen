@@ -119,7 +119,10 @@ export function SecurityTab() {
               {visible.map((s) => {
                 const info = parseAgent(s.userAgent, t);
                 return (
-                  <li key={s.id} className="flex items-center justify-between gap-3 border-b border-line px-5 py-3 last:border-0">
+                  <li
+                    key={s.id}
+                    className="flex items-center justify-between gap-3 border-b border-line px-5 py-3 last:border-0"
+                  >
                     <div className="flex min-w-0 items-center gap-3">
                       <span className="shrink-0 text-2xl leading-none" aria-hidden>
                         {info.deviceEmoji}
@@ -144,7 +147,10 @@ export function SecurityTab() {
                         </p>
                         <p className="truncate text-xs text-ink-faint">
                           {s.ip ? `${s.ip} · ` : ''}
-                          {t('sessions.since', { created: formatDate(s.createdAt), expires: formatDate(s.expiresAt) })}
+                          {t('sessions.since', {
+                            created: formatDate(s.createdAt),
+                            expires: formatDate(s.expiresAt),
+                          })}
                         </p>
                       </div>
                     </div>
@@ -267,7 +273,7 @@ function TwoFactorCard() {
               </span>
             )}
           </div>
-          <p className="mt-1 max-w-prose text-sm text-ink-soft">{t('twoFactor.description')}</p>
+          <p className="mt-1 text-sm text-ink-soft">{t('twoFactor.description')}</p>
         </div>
         {enabled && !disabling && (
           <Button variant="outline" onClick={() => setDisabling(true)}>
@@ -348,16 +354,14 @@ function TwoFactorCard() {
       )}
 
       {/* Freshly minted recovery codes: shown exactly once. */}
-      {freshCodes && (
-        <RecoveryCodesBox codes={freshCodes} onDismiss={() => setFreshCodes(null)} />
-      )}
+      {freshCodes && <RecoveryCodesBox codes={freshCodes} onDismiss={() => setFreshCodes(null)} />}
 
       {/* Recovery codes management, visible once 2FA is on. */}
       {enabled && !disabling && !freshCodes && (
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
           <div>
             <p className="text-sm font-medium">{t('twoFactor.recoveryTitle')}</p>
-            <p className="max-w-prose text-xs text-ink-faint">
+            <p className="text-xs text-ink-faint">
               {t('twoFactor.recoveryLeft', { count: status?.recoveryCodesLeft ?? 0 })}
             </p>
           </div>

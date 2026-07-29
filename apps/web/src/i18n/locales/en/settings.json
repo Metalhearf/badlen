@@ -169,7 +169,16 @@
     "deleteTitle": "Delete user",
     "deleteBody": "Delete \"{{username}}\" and all their data (accounts, positions, transactions)? This cannot be undone.",
     "cancel": "Cancel",
-    "confirmDelete": "Delete permanently"
+    "confirmDelete": "Delete permanently",
+    "colSecurity": "Security",
+    "colLastSeen": "Last sign-in",
+    "totpOn": "2FA on",
+    "totpOff": "2FA off",
+    "apiKeys_one": "{{count}} API key",
+    "apiKeys_other": "{{count}} API keys",
+    "sessions_one": "{{count}} session",
+    "sessions_other": "{{count}} sessions",
+    "never": "Never"
   },
   "about": {
     "nameTitle": "The name",

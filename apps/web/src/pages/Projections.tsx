@@ -74,7 +74,8 @@ export function Projections() {
   });
   const { data: budget } = useQuery({
     queryKey: ['budget', '1y', 'all', 'projections'],
-    queryFn: () => api.get<{ income: string; expenses: string; available: string }>('/budget?window=1y'),
+    queryFn: () =>
+      api.get<{ income: string; expenses: string; available: string }>('/budget?window=1y'),
   });
 
   // Picks up the default rate returned by the API on first load.
@@ -193,7 +194,9 @@ export function Projections() {
 
       {projection.length > 1 && (
         <Card className="animate-rise">
-          <h3 className="mb-4 font-display text-lg tracking-tight">{t('projections.curveTitle')}</h3>
+          <h3 className="mb-4 font-display text-lg tracking-tight">
+            {t('projections.curveTitle')}
+          </h3>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={projection} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
@@ -270,8 +273,13 @@ export function Projections() {
           </div>
           <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
             <li className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: 'var(--brand)' }} />
-              <span>{t('projections.scenarioMid')} ({rate.toString().replace('.', ',')} %)</span>
+              <span
+                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                style={{ background: 'var(--brand)' }}
+              />
+              <span>
+                {t('projections.scenarioMid')} ({rate.toString().replace('.', ',')} %)
+              </span>
             </li>
             <li className="flex items-center gap-2">
               <span className="h-0.5 w-4 shrink-0" style={{ background: 'var(--ink-faint)' }} />
@@ -303,7 +311,7 @@ export function Projections() {
         {isLoading && !data ? (
           <p className="py-8 text-sm text-ink-faint">{t('projections.loading')}</p>
         ) : milestones.length === 0 ? (
-          <p className="max-w-prose py-8 text-ink-soft">{t('projections.empty')}</p>
+          <p className="py-8 text-ink-soft">{t('projections.empty')}</p>
         ) : (
           <div className="overflow-x-auto">
             <div className="flex min-w-max items-center px-10 py-9">
@@ -338,7 +346,9 @@ export function Projections() {
                             {formatMonth(m.reached!)}
                           </span>
                         ) : m.projected ? (
-                          <span className={`tnum ${isNext ? 'font-medium text-brand' : 'text-ink-faint'}`}>
+                          <span
+                            className={`tnum ${isNext ? 'font-medium text-brand' : 'text-ink-faint'}`}
+                          >
                             {formatMonth(m.projected)}
                           </span>
                         ) : (

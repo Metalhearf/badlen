@@ -81,19 +81,33 @@ test('opens a course chapter and walks to the next one', async ({ page }) => {
 });
 
 // Reading state is local: marking a section moves the progress counter, and a
-// section answered correctly marks itself.
+// section answered correctly marks itself. A chapter the demo sample does not
+// touch keeps these two starting from zero.
+const FRESH_CHAPTER = '/apprendre/cours/immobilier-et-credit';
+
+/** Reads the "done/total" counter of the sticky chapter bar. */
+async function counter(page: import('@playwright/test').Page) {
+  return (
+    await page
+      .getByText(/^\d+\/\d+$/)
+      .first()
+      .innerText()
+  ).split('/');
+}
+
 test('marks a section as read by hand', async ({ page }) => {
-  await page.goto('/apprendre/cours/arithmetique-du-long-terme');
+  await page.goto(FRESH_CHAPTER);
   await expect(page.locator('ol').first()).toBeVisible();
-  await expect(page.getByText('0/6')).toBeVisible();
+  const [done, total] = await counter(page);
+  expect(done).toBe('0');
 
   await page.getByRole('button', { name: 'Marquer comme lu' }).first().click();
   await expect(page.getByRole('button', { name: 'Lu', exact: true }).first()).toBeVisible();
-  await expect(page.getByText('1/6')).toBeVisible();
+  await expect(page.getByText(`1/${total}`)).toBeVisible();
 });
 
 test('answering a section quiz correctly ticks it off', async ({ page }) => {
-  await page.goto('/apprendre/cours/arithmetique-du-long-terme');
+  await page.goto(FRESH_CHAPTER);
   // Scoped to the content: the app sidebar is an <aside> too.
   const quiz = page.locator('main aside').first();
   await expect(quiz).toBeVisible();
@@ -112,5 +126,6 @@ test('answering a section quiz correctly ticks it off', async ({ page }) => {
   }
 
   await expect(page.getByRole('button', { name: 'Lu', exact: true }).first()).toBeVisible();
-  await expect(page.getByText('1/6')).toBeVisible();
+  const [done] = await counter(page);
+  expect(done).toBe('1');
 });

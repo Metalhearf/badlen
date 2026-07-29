@@ -110,7 +110,7 @@ function ApiKeysCard() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-display text-lg tracking-tight">{t('apiKeys.title')}</h3>
-          <p className="mt-1 max-w-prose text-sm text-ink-soft">{t('apiKeys.description')}</p>
+          <p className="mt-1 text-sm text-ink-soft">{t('apiKeys.description')}</p>
         </div>
         {!creating && !fresh && (
           <Button onClick={() => setCreating(true)}>{t('apiKeys.new')}</Button>
@@ -292,9 +292,7 @@ function CredentialCard({
               </span>
             )}
           </div>
-          <p className="mt-1 max-w-prose text-sm text-ink-soft">
-            {t(`providers.${providerKey}.help`)}
-          </p>
+          <p className="mt-1 text-sm text-ink-soft">{t(`providers.${providerKey}.help`)}</p>
         </div>
         {current && (
           <button

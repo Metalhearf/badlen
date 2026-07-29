@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
@@ -10,10 +10,14 @@ import {
   nextUnread,
   overallPercent,
   readCount,
+  sectionPicks,
+  seedDemoProgress,
   setChapterRead,
+  setQuizPick,
   toggleSectionRead,
-  useReadState,
+  useProgress,
 } from '../../lib/courseProgress';
+import { useAuth } from '../../auth/AuthProvider';
 import { GlossaryText, planBlock, useGlossaryMatcher } from './GlossaryText';
 import './bundles';
 
@@ -52,6 +56,15 @@ function useChapters(): CourseChapter[] {
 
 const countItems = (c: CourseChapter) => c.sections.reduce((n, s) => n + s.items.length, 0);
 
+/** A demo visitor starts mid-course rather than on an empty progress bar. */
+function useDemoSeed(chapters: CourseChapter[]) {
+  const { user } = useAuth();
+  const isDemo = user?.isDemo ?? false;
+  useEffect(() => {
+    if (isDemo && chapters.length) seedDemoProgress(chapters);
+  }, [isDemo, chapters]);
+}
+
 /** Thin progress bar, used for the whole course and for a single chapter. */
 function ProgressBar({ pct, className }: { pct: number; className?: string }) {
   return (
@@ -68,7 +81,8 @@ function ProgressBar({ pct, className }: { pct: number; className?: string }) {
 export function CourseIndex() {
   const { t } = useTranslation('course');
   const chapters = useChapters();
-  const read = useReadState();
+  const { read } = useProgress();
+  useDemoSeed(chapters);
   const totals = chapters.map((c) => ({ slug: c.slug, total: c.sections.length }));
   const pct = overallPercent(read, totals);
   const next = nextUnread(read, totals);
@@ -77,7 +91,7 @@ export function CourseIndex() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-end justify-between gap-6 max-md:flex-col max-md:items-start">
-        <p className="max-w-prose text-sm text-ink-soft">{t('intro')}</p>
+        <p className="text-sm text-ink-soft">{t('intro')}</p>
         {nextChapter ? (
           <Link
             to={`/apprendre/cours/${nextChapter.slug}`}
@@ -142,7 +156,7 @@ export function CourseIndex() {
           );
         })}
       </div>
-      <p className="max-w-prose text-xs text-ink-faint">{t('note')}</p>
+      <p className="text-xs text-ink-faint">{t('note')}</p>
     </div>
   );
 }
@@ -219,18 +233,21 @@ function Question({
 function SectionAside({
   quiz,
   read,
+  picks,
+  onPick,
   onToggle,
   onSolved,
 }: {
   quiz?: QuizQuestion[];
   read: boolean;
+  picks: (number | null)[];
+  onPick: (question: number, value: number | null) => void;
   onToggle: () => void;
   /** Fired once every question of the section is answered correctly. */
   onSolved: () => void;
 }) {
   const { t } = useTranslation('course');
-  const [picks, setPicks] = useState<(number | null)[]>(() => (quiz ?? []).map(() => null));
-  const solved = quiz?.length ? picks.every((p, i) => p === quiz[i]!.answer) : false;
+  const solved = quiz?.length ? quiz.every((q, i) => picks[i] === q.answer) : false;
   // Getting the whole quiz right ticks the section off: answering is the proof
   // of reading. Only ever adds the tick, so a later wrong pick does not undo it.
   const solvedRef = useRef(false);
@@ -254,7 +271,7 @@ function SectionAside({
               q={q}
               n={i + 1}
               picked={picks[i] ?? null}
-              onPick={(v) => setPicks((prev) => prev.map((p, j) => (j === i ? v : p)))}
+              onPick={(v) => onPick(i, v)}
             />
           ))}
         </div>
@@ -282,7 +299,8 @@ export function CourseChapterView() {
   const { t } = useTranslation('course');
   const { slug } = useParams();
   const chapters = useChapters();
-  const readState = useReadState();
+  const { read: readState, quiz: quizState } = useProgress();
+  useDemoSeed(chapters);
   const glossary = useGlossaryMatcher();
   const index = chapters.findIndex((c) => c.slug === slug);
   const chapterAt = index < 0 ? undefined : chapters[index];
@@ -372,7 +390,7 @@ export function CourseChapterView() {
           <span className="text-3xl leading-none">{chapter.emoji}</span>
           {chapter.title}
         </h2>
-        <p className="max-w-prose text-sm text-ink-soft">{chapter.subtitle}</p>
+        <p className="text-sm text-ink-soft">{chapter.subtitle}</p>
       </header>
 
       <div className="flex flex-col gap-4">
@@ -416,6 +434,8 @@ export function CourseChapterView() {
                 <SectionAside
                   quiz={s.quiz}
                   read={sectionRead}
+                  picks={sectionPicks(quizState, chapter.slug, si)}
+                  onPick={(qi, value) => setQuizPick(chapter.slug, si, qi, value)}
                   onToggle={() => toggleSectionRead(chapter.slug, si)}
                   onSolved={() => markSectionRead(chapter.slug, si)}
                 />

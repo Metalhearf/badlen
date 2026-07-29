@@ -146,7 +146,7 @@ export function PositionsView() {
         return (
           <Card className="animate-rise">
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="max-w-prose">
+              <div>
                 <h3 className="font-display text-lg tracking-tight">
                   {t('positions.diversTitle')}
                 </h3>

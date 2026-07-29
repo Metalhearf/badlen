@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { clsx } from 'clsx';
 import { api, ApiError } from '../../lib/api';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDate } from '../../lib/prefs';
@@ -15,7 +16,11 @@ interface AdminUser {
   lastName: string | null;
   role: string;
   isDemo: boolean;
+  totpEnabled: boolean;
   createdAt: string;
+  lastSeenAt: string | null;
+  sessions: number;
+  apiKeys: number;
   accounts: number;
   transactions: number;
 }
@@ -27,14 +32,18 @@ export function AdminTab() {
   const [toDelete, setToDelete] = useState<AdminUser | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const { data: users } = useQuery({ queryKey: ['admin-users'], queryFn: () => api.get<AdminUser[]>('/admin/users') });
+  const { data: users } = useQuery({
+    queryKey: ['admin-users'],
+    queryFn: () => api.get<AdminUser[]>('/admin/users'),
+  });
   const { data: settings } = useQuery({
     queryKey: ['admin-settings'],
     queryFn: () => api.get<{ registrationEnabled: boolean }>('/admin/settings'),
   });
 
   const toggleReg = useMutation({
-    mutationFn: (registrationEnabled: boolean) => api.put('/admin/settings', { registrationEnabled }),
+    mutationFn: (registrationEnabled: boolean) =>
+      api.put('/admin/settings', { registrationEnabled }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-settings'] }),
   });
 
@@ -57,7 +66,7 @@ export function AdminTab() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h3 className="font-display text-lg tracking-tight">{t('admin.registrationTitle')}</h3>
-            <p className="mt-1 max-w-prose text-sm text-ink-soft">{t('admin.registrationDescription')}</p>
+            <p className="mt-1 text-sm text-ink-soft">{t('admin.registrationDescription')}</p>
           </div>
           <label className="flex cursor-pointer items-center gap-2 text-sm">
             <input
@@ -78,7 +87,9 @@ export function AdminTab() {
       <Card className="animate-rise overflow-hidden !p-0">
         <div className="border-b border-line px-5 py-4">
           <h3 className="font-display text-lg tracking-tight">{t('admin.usersTitle')}</h3>
-          <p className="mt-1 text-sm text-ink-soft">{t('admin.usersDescription', { count: users?.length ?? 0 })}</p>
+          <p className="mt-1 text-sm text-ink-soft">
+            {t('admin.usersDescription', { count: users?.length ?? 0 })}
+          </p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[44rem] text-sm">
@@ -86,7 +97,9 @@ export function AdminTab() {
               <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-faint">
                 <th className="px-5 py-2.5 font-medium">{t('admin.colUser')}</th>
                 <th className="px-3 py-2.5 font-medium">{t('admin.colRole')}</th>
+                <th className="px-3 py-2.5 font-medium">{t('admin.colSecurity')}</th>
                 <th className="px-3 py-2.5 font-medium">{t('admin.colCreated')}</th>
+                <th className="px-3 py-2.5 font-medium">{t('admin.colLastSeen')}</th>
                 <th className="px-3 py-2.5 text-right font-medium">{t('admin.colAccounts')}</th>
                 <th className="px-3 py-2.5 text-right font-medium">{t('admin.colTx')}</th>
                 <th className="px-3 py-2.5" />
@@ -101,22 +114,67 @@ export function AdminTab() {
                     <td className="px-5 py-3">
                       <div className="font-medium">
                         {u.username}
-                        {isSelf && <span className="ml-2 text-xs text-ink-faint">{t('admin.you')}</span>}
+                        {isSelf && (
+                          <span className="ml-2 text-xs text-ink-faint">{t('admin.you')}</span>
+                        )}
                       </div>
-                      <div className="text-xs text-ink-faint">{name ? `${name} · ${u.email}` : u.email}</div>
+                      <div className="text-xs text-ink-faint">
+                        {name ? `${name} · ${u.email}` : u.email}
+                      </div>
                     </td>
                     <td className="px-3 py-3">
                       {u.isDemo ? (
-                        <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-ink-soft">{t('admin.demo')}</span>
+                        <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-ink-soft">
+                          {t('admin.demo')}
+                        </span>
                       ) : u.role === 'admin' ? (
-                        <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">{t('admin.admin')}</span>
+                        <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">
+                          {t('admin.admin')}
+                        </span>
                       ) : (
                         <span className="text-xs text-ink-soft">{t('admin.user')}</span>
                       )}
                     </td>
+                    <td className="px-3 py-3">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={clsx(
+                            'rounded-full px-2 py-0.5 text-xs',
+                            u.totpEnabled
+                              ? 'bg-brand-soft font-medium text-brand'
+                              : 'bg-surface-2 text-ink-faint',
+                          )}
+                        >
+                          {u.totpEnabled ? t('admin.totpOn') : t('admin.totpOff')}
+                        </span>
+                        {u.apiKeys > 0 && (
+                          <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-ink-soft">
+                            {t('admin.apiKeys', { count: u.apiKeys })}
+                          </span>
+                        )}
+                      </div>
+                    </td>
                     <td className="px-3 py-3 text-ink-soft">{formatDate(u.createdAt)}</td>
-                    <td className="px-3 py-3 text-right tabular-nums text-ink-soft">{u.accounts}</td>
-                    <td className="px-3 py-3 text-right tabular-nums text-ink-soft">{u.transactions}</td>
+                    <td className="px-3 py-3 text-ink-soft">
+                      {u.lastSeenAt ? (
+                        <>
+                          {formatDate(u.lastSeenAt)}
+                          {u.sessions > 0 && (
+                            <span className="ml-2 text-xs text-ink-faint">
+                              {t('admin.sessions', { count: u.sessions })}
+                            </span>
+                          )}
+                        </>
+                      ) : (
+                        <span className="text-ink-faint">{t('admin.never')}</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-3 text-right tabular-nums text-ink-soft">
+                      {u.accounts}
+                    </td>
+                    <td className="px-3 py-3 text-right tabular-nums text-ink-soft">
+                      {u.transactions}
+                    </td>
                     <td className="px-3 py-3 text-right">
                       {!isSelf && (
                         <button
@@ -137,12 +195,17 @@ export function AdminTab() {
       </Card>
 
       {toDelete && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={() => setToDelete(null)}>
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4"
+          onClick={() => setToDelete(null)}
+        >
           <div
             className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="font-display text-lg tracking-tight text-negative">{t('admin.deleteTitle')}</h3>
+            <h3 className="font-display text-lg tracking-tight text-negative">
+              {t('admin.deleteTitle')}
+            </h3>
             <p className="mt-2 text-sm text-ink-soft">
               {t('admin.deleteBody', { username: toDelete.username })}
             </p>

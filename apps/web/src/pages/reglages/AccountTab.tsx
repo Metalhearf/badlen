@@ -34,8 +34,21 @@ export function ProfileCard() {
     <Card className="animate-rise">
       <h3 className="mb-4 font-display text-lg tracking-tight">{t('profile.title')}</h3>
       <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-        <TextField id="p-username" label={t('profile.username')} value={username} onChange={(e) => setUsername(e.target.value)} spellCheck={false} />
-        <TextField id="p-email" label={t('profile.email')} type="email" value={email} onChange={(e) => setEmail(e.target.value)} spellCheck={false} />
+        <TextField
+          id="p-username"
+          label={t('profile.username')}
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          spellCheck={false}
+        />
+        <TextField
+          id="p-email"
+          label={t('profile.email')}
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          spellCheck={false}
+        />
       </div>
       <div className="mt-4 flex items-center gap-3">
         <Button onClick={() => mut.mutate()} disabled={!dirty || mut.isPending}>
@@ -78,9 +91,30 @@ export function PasswordCard() {
     <Card className="animate-rise">
       <h3 className="mb-4 font-display text-lg tracking-tight">{t('password.title')}</h3>
       <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
-        <TextField id="pw-cur" label={t('password.current')} type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
-        <TextField id="pw-new" label={t('password.new')} type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
-        <TextField id="pw-cfm" label={t('password.confirm')} type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
+        <TextField
+          id="pw-cur"
+          label={t('password.current')}
+          type="password"
+          value={current}
+          onChange={(e) => setCurrent(e.target.value)}
+          autoComplete="current-password"
+        />
+        <TextField
+          id="pw-new"
+          label={t('password.new')}
+          type="password"
+          value={next}
+          onChange={(e) => setNext(e.target.value)}
+          autoComplete="new-password"
+        />
+        <TextField
+          id="pw-cfm"
+          label={t('password.confirm')}
+          type="password"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+          autoComplete="new-password"
+        />
       </div>
       <div className="mt-4 flex items-center gap-3">
         <Button onClick={() => mut.mutate()} disabled={!canSubmit}>
@@ -146,7 +180,7 @@ export function DataCard() {
   return (
     <Card className="animate-rise">
       <h3 className="font-display text-lg tracking-tight">{t('data.title')}</h3>
-      <p className="mt-1 max-w-prose text-sm text-ink-soft">{t('data.description')}</p>
+      <p className="mt-1 text-sm text-ink-soft">{t('data.description')}</p>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Button onClick={exportData}>{t('data.export')}</Button>
         <label className="cursor-pointer text-sm text-ink-soft">
@@ -180,7 +214,11 @@ export function DangerZoneCard() {
     try {
       const data = await api.get<unknown>('/data/export?scope=full');
       const stamp = new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-');
-      downloadBlob(`badlen-backup-${stamp}.json`, JSON.stringify(data, null, 2), 'application/json');
+      downloadBlob(
+        `badlen-backup-${stamp}.json`,
+        JSON.stringify(data, null, 2),
+        'application/json',
+      );
       setBackedUp(true);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t('common.failure'));
@@ -208,7 +246,7 @@ export function DangerZoneCard() {
   return (
     <Card className="animate-rise border-negative/40">
       <h3 className="font-display text-lg tracking-tight text-negative">{t('danger.title')}</h3>
-      <p className="mt-1 max-w-prose text-sm text-ink-soft">{t('danger.description')}</p>
+      <p className="mt-1 text-sm text-ink-soft">{t('danger.description')}</p>
       {isDemo ? (
         <p className="mt-4 text-sm text-ink-faint">{t('danger.demoBlocked')}</p>
       ) : (
@@ -228,7 +266,9 @@ export function DangerZoneCard() {
             className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="font-display text-lg tracking-tight text-negative">{t('danger.confirmTitle')}</h3>
+            <h3 className="font-display text-lg tracking-tight text-negative">
+              {t('danger.confirmTitle')}
+            </h3>
             <p className="mt-2 text-sm text-ink-soft">{t('danger.confirmBody')}</p>
 
             {/* Step 1: offer a full backup first. */}

@@ -39,7 +39,7 @@ export function Apprendre() {
     <div className="flex flex-col gap-6">
       <div>
         <h2 className="font-display text-3xl tracking-tight">{t('title')}</h2>
-        <p className="mt-1 max-w-prose text-sm text-ink-soft">{t('subtitle')}</p>
+        <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
       </div>
 
       <TabsBar
@@ -75,7 +75,7 @@ function ConceptsView() {
           </Card>
         ))}
       </div>
-      <p className="max-w-prose text-xs text-ink-faint">{t('concepts.note')}</p>
+      <p className="text-xs text-ink-faint">{t('concepts.note')}</p>
     </div>
   );
 }
@@ -98,7 +98,7 @@ function GlossaireView() {
           ))}
         </dl>
       </Card>
-      <p className="max-w-prose text-xs text-ink-faint">{t('glossaire.note')}</p>
+      <p className="text-xs text-ink-faint">{t('glossaire.note')}</p>
     </div>
   );
 }
@@ -107,7 +107,7 @@ function PyramideView() {
   const { t } = useTranslation('learn');
   return (
     <div className="flex flex-col gap-4">
-      <p className="max-w-prose text-sm text-ink-soft">{t('pyramide.intro')}</p>
+      <p className="text-sm text-ink-soft">{t('pyramide.intro')}</p>
       <InvestmentPyramid />
     </div>
   );

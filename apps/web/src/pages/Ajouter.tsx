@@ -80,7 +80,14 @@ export function Ajouter() {
     queryFn: () => api.get<AccountRow[]>('/accounts'),
   });
   const invalidate = () => {
-    for (const key of ['accounts', 'dashboard', 'real-estate', 'positions', 'analytics', 'insights']) {
+    for (const key of [
+      'accounts',
+      'dashboard',
+      'real-estate',
+      'positions',
+      'analytics',
+      'insights',
+    ]) {
       void qc.invalidateQueries({ queryKey: [key] });
     }
   };
@@ -88,12 +95,16 @@ export function Ajouter() {
   // Sub-page: render the form for the chosen category.
   if (kind) {
     let form: ReactElement | null = null;
-    if (MANUAL_TYPE[kind]) form = <AddManualCard onDone={invalidate} presetType={MANUAL_TYPE[kind]} />;
+    if (MANUAL_TYPE[kind])
+      form = <AddManualCard onDone={invalidate} presetType={MANUAL_TYPE[kind]} />;
     else if (kind === 'titres') form = <AddEtfCard accounts={accounts ?? []} onDone={invalidate} />;
     else if (kind === 'crypto') form = <AddCryptoCard onDone={invalidate} />;
     else if (kind === 'metaux' || kind === 'exotique')
       form = (
-        <AddObjectCard onDone={invalidate} presetCategory={kind === 'metaux' ? 'metaux' : 'montres'} />
+        <AddObjectCard
+          onDone={invalidate}
+          presetCategory={kind === 'metaux' ? 'metaux' : 'montres'}
+        />
       );
     else if (kind === 'immobilier' || kind === 'scpi')
       form = (
@@ -125,7 +136,7 @@ export function Ajouter() {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <header>
         <h1 className="font-display text-2xl tracking-tight">{t('add.title')}</h1>
-        <p className="mt-1 max-w-prose text-sm text-ink-soft">{t('add.subtitle')}</p>
+        <p className="mt-1 text-sm text-ink-soft">{t('add.subtitle')}</p>
       </header>
 
       <div className="grid grid-cols-3 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
