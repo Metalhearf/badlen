@@ -98,11 +98,18 @@ export function useAchievements() {
   const isDemo = user?.isDemo ?? false;
   return useQuery({
     queryKey: ACHIEVEMENTS_KEY,
-    queryFn: () => api.get<AchievementsData>('/achievements'),
-    staleTime: 60_000,
     // The demo account earns nothing server-side: its criteria are evaluated
-    // against its real seeded data, and this visit's own clicks are added here.
-    select: isDemo ? (d) => withDemoSignals(d, readDemoSignals()) : undefined,
+    // against its real seeded data, and this visit's own clicks are folded in
+    // here. It has to happen while the data is being produced, not as a
+    // render-time transform: the store the ticks live in is invisible to the
+    // query cache, so remembering one (the 403 branch below) would leave the
+    // cached answer untouched, nothing would re-render, and what the visitor
+    // just did would stay hidden until the next navigation or reload.
+    queryFn: async () => {
+      const data = await api.get<AchievementsData>('/achievements');
+      return isDemo ? withDemoSignals(data, readDemoSignals()) : data;
+    },
+    staleTime: 60_000,
   });
 }
 
