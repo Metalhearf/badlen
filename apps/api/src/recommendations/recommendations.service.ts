@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { formatEur } from '@badlen/shared';
+import type { Locale } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
 import { PositionsService } from '../positions/positions.service';
 import { NON_EXPENSE_CATEGORIES } from '../categories/categories.service';
+import { COPY, fmt } from './messages';
 import type { Recommendation, RecommendationsResponse, RecoSeverity } from './dto';
 
 // Account types that make up the invested (equity/fund) bucket, where cost basis
@@ -12,6 +13,12 @@ import type { Recommendation, RecommendationsResponse, RecoSeverity } from './dt
 const INVESTED_TYPES = ['pea', 'av', 'cto'];
 
 const SEVERITY_RANK: Record<RecoSeverity, number> = { warning: 0, info: 1, good: 2 };
+
+/** The copy and the number formats for one request, passed to every rule. */
+interface Copy {
+  c: (typeof COPY)[Locale];
+  f: ReturnType<typeof fmt>;
+}
 
 /**
  * Rule-based advisory engine. It reads the user's real portfolio (allocation,
@@ -26,7 +33,9 @@ export class RecommendationsService {
     private readonly positions: PositionsService,
   ) {}
 
-  async build(userId: string): Promise<RecommendationsResponse> {
+  async build(userId: string, locale: Locale = 'fr'): Promise<RecommendationsResponse> {
+    const c = COPY[locale];
+    const f = fmt(locale);
     const [v, pos] = await Promise.all([
       this.valuation.computeForUser(userId),
       this.positions.computeForUser(userId),
@@ -47,12 +56,13 @@ export class RecommendationsService {
       if (health != null) healths.push(health);
     };
 
-    this.diversification(pos, add);
-    await this.liquidity(userId, net, classValue('cash'), add);
-    await this.regularity(userId, add);
-    this.crypto(classShare('crypto'), add);
-    this.tax(v.accounts, add);
-    await this.fees(userId, v.accounts, add);
+    const t: Copy = { c, f };
+    this.diversification(pos, add, t);
+    await this.liquidity(userId, net, classValue('cash'), add, t);
+    await this.regularity(userId, add, t);
+    this.crypto(classShare('crypto'), add, t);
+    this.tax(v.accounts, add, t);
+    await this.fees(userId, v.accounts, add, t);
 
     const score = healths.length
       ? Math.round((healths.reduce((a, b) => a + b, 0) / healths.length) * 100)
@@ -66,6 +76,7 @@ export class RecommendationsService {
   private diversification(
     pos: Awaited<ReturnType<PositionsService['computeForUser']>>,
     add: (r: Recommendation, health?: number) => void,
+    { c, f }: Copy,
   ): void {
     if (pos.positions.length === 0) return;
     // positions are sorted by descending value, so the first is the heaviest.
@@ -77,9 +88,9 @@ export class RecommendationsService {
           id: 'diversification',
           category: 'diversification',
           severity: 'warning',
-          title: 'Concentration élevée',
-          metric: pct1(w),
-          detail: `${top.name} pèse ${pct1(w)} de vos positions investies. Même s'il s'agit d'un fonds large, une ligne aussi dominante concentre le risque (émetteur, zone, style). Diversifier sur d'autres supports le réduirait.`,
+          title: c.diversification.highTitle,
+          metric: f.pct1(w),
+          detail: c.diversification.high(top.name, f.pct1(w)),
         },
         0.35,
       );
@@ -89,9 +100,9 @@ export class RecommendationsService {
           id: 'diversification',
           category: 'diversification',
           severity: 'info',
-          title: 'Diversification correcte',
-          metric: pct1(w),
-          detail: `Votre plus grosse ligne (${top.name}) représente ${pct1(w)} des positions. C'est réparti, gardez simplement un oeil sur cette concentration au fil des versements.`,
+          title: c.diversification.okTitle,
+          metric: f.pct1(w),
+          detail: c.diversification.ok(top.name, f.pct1(w)),
         },
         0.75,
       );
@@ -101,9 +112,9 @@ export class RecommendationsService {
           id: 'diversification',
           category: 'diversification',
           severity: 'good',
-          title: 'Bonne diversification',
-          metric: pct1(w),
-          detail: `Aucune ligne ne dépasse ${pct1(w)} de vos positions investies: le risque est bien réparti.`,
+          title: c.diversification.goodTitle,
+          metric: f.pct1(w),
+          detail: c.diversification.good(f.pct1(w)),
         },
         1,
       );
@@ -116,6 +127,7 @@ export class RecommendationsService {
     net: Decimal,
     cash: Decimal,
     add: (r: Recommendation, health?: number) => void,
+    { c, f }: Copy,
   ): Promise<void> {
     const monthly = await this.avgMonthlyExpenses(userId);
     const cashShare = net.gt(0) ? cash.div(net).mul(100).toNumber() : 0;
@@ -128,9 +140,9 @@ export class RecommendationsService {
             id: 'liquidity',
             category: 'liquidity',
             severity: 'warning',
-            title: 'Matelas de sécurité limité',
-            metric: `${frOneDp(months)} mois`,
-            detail: `Vos liquidités couvrent environ ${frOneDp(months)} mois de dépenses. Viser 3 à 6 mois offre une réserve confortable avant d'investir davantage.`,
+            title: c.liquidity.lowTitle,
+            metric: c.liquidity.months(f.num1(months)),
+            detail: c.liquidity.low(f.num1(months)),
           },
           0.4,
         );
@@ -140,9 +152,9 @@ export class RecommendationsService {
             id: 'liquidity',
             category: 'liquidity',
             severity: 'info',
-            title: 'Liquidités abondantes',
-            metric: `${Math.round(months)} mois`,
-            detail: `Vos liquidités couvrent environ ${Math.round(months)} mois de dépenses (${pct0(cashShare)} du patrimoine), bien au-delà d'un matelas de 3 à 6 mois. Investir l'excédent le ferait travailler plutôt que de dormir.`,
+            title: c.liquidity.highTitle,
+            metric: c.liquidity.months(String(Math.round(months))),
+            detail: c.liquidity.high(Math.round(months), f.pct0(cashShare)),
           },
           0.7,
         );
@@ -152,9 +164,9 @@ export class RecommendationsService {
             id: 'liquidity',
             category: 'liquidity',
             severity: 'good',
-            title: 'Matelas de sécurité sain',
-            metric: `${Math.round(months)} mois`,
-            detail: `Vos liquidités couvrent environ ${Math.round(months)} mois de dépenses: une réserve saine sans excès dormant.`,
+            title: c.liquidity.goodTitle,
+            metric: c.liquidity.months(String(Math.round(months))),
+            detail: c.liquidity.good(Math.round(months)),
           },
           1,
         );
@@ -169,9 +181,9 @@ export class RecommendationsService {
           id: 'liquidity',
           category: 'liquidity',
           severity: 'info',
-          title: 'Part de liquidités élevée',
-          metric: pct0(cashShare),
-          detail: `Les liquidités représentent ${pct0(cashShare)} de votre patrimoine. Une fois votre matelas de sécurité constitué, investir l'excédent le ferait travailler.`,
+          title: c.liquidity.shareTitle,
+          metric: f.pct0(cashShare),
+          detail: c.liquidity.share(f.pct0(cashShare)),
         },
         0.7,
       );
@@ -182,6 +194,7 @@ export class RecommendationsService {
   private async regularity(
     userId: string,
     add: (r: Recommendation, health?: number) => void,
+    { c }: Copy,
   ): Promise<void> {
     const buys = await this.prisma.trade.findMany({
       where: { userId, side: 'buy' },
@@ -202,9 +215,9 @@ export class RecommendationsService {
           id: 'regularity',
           category: 'regularity',
           severity: 'good',
-          title: 'Investissement régulier',
-          metric: `${n}/12 mois`,
-          detail: `Vous avez investi sur ${n} des 12 derniers mois. La régularité lisse le point d'entrée et le risque de mauvais timing. Comme dit l'adage, « time in the market beats timing the market ».`,
+          title: c.regularity.goodTitle,
+          metric: c.regularity.ofMonths(n),
+          detail: c.regularity.good(n),
         },
         1,
       );
@@ -214,9 +227,9 @@ export class RecommendationsService {
           id: 'regularity',
           category: 'regularity',
           severity: 'info',
-          title: 'Investissement irrégulier',
-          metric: `${n}/12 mois`,
-          detail: `Vous avez investi sur ${n} des 12 derniers mois. Un versement programmé (méthode DCA) lisserait le point d'entrée et automatiserait l'effort d'épargne.`,
+          title: c.regularity.irregularTitle,
+          metric: c.regularity.ofMonths(n),
+          detail: c.regularity.irregular(n),
         },
         0.65,
       );
@@ -226,9 +239,9 @@ export class RecommendationsService {
           id: 'regularity',
           category: 'regularity',
           severity: 'info',
-          title: 'Pas de versement récent',
-          metric: '0/12 mois',
-          detail: `Aucun achat investi sur les 12 derniers mois. Reprendre des versements réguliers, même modestes, accélère la capitalisation.`,
+          title: c.regularity.noneTitle,
+          metric: c.regularity.ofMonths(0),
+          detail: c.regularity.none,
         },
         0.55,
       );
@@ -236,7 +249,11 @@ export class RecommendationsService {
   }
 
   /** Crypto exposure as a share of assets. */
-  private crypto(share: number, add: (r: Recommendation, health?: number) => void): void {
+  private crypto(
+    share: number,
+    add: (r: Recommendation, health?: number) => void,
+    { c, f }: Copy,
+  ): void {
     if (share < 0.5) return; // negligible, not worth a card
     if (share > 15) {
       add(
@@ -244,9 +261,9 @@ export class RecommendationsService {
           id: 'crypto',
           category: 'crypto',
           severity: 'warning',
-          title: 'Exposition crypto élevée',
-          metric: pct1(share),
-          detail: `La crypto pèse ${pct1(share)} de vos actifs. C'est un actif très volatil: assurez-vous que ce montant reste supportable en cas de forte baisse.`,
+          title: c.crypto.highTitle,
+          metric: f.pct1(share),
+          detail: c.crypto.high(f.pct1(share)),
         },
         0.5,
       );
@@ -256,9 +273,9 @@ export class RecommendationsService {
           id: 'crypto',
           category: 'crypto',
           severity: 'info',
-          title: 'Exposition crypto notable',
-          metric: pct1(share),
-          detail: `La crypto représente ${pct1(share)} de vos actifs. Une part mesurée est cohérente, tant qu'elle correspond à votre tolérance au risque.`,
+          title: c.crypto.notableTitle,
+          metric: f.pct1(share),
+          detail: c.crypto.notable(f.pct1(share)),
         },
         0.8,
       );
@@ -268,9 +285,9 @@ export class RecommendationsService {
           id: 'crypto',
           category: 'crypto',
           severity: 'good',
-          title: 'Exposition crypto mesurée',
-          metric: pct1(share),
-          detail: `La crypto reste sous 5 % de vos actifs (${pct1(share)}): une exposition satellite raisonnable.`,
+          title: c.crypto.measuredTitle,
+          metric: f.pct1(share),
+          detail: c.crypto.measured(f.pct1(share)),
         },
         1,
       );
@@ -281,15 +298,14 @@ export class RecommendationsService {
   private tax(
     accounts: Awaited<ReturnType<ValuationService['computeForUser']>>['accounts'],
     add: (r: Recommendation, health?: number) => void,
+    { c, f }: Copy,
   ): void {
     const now = new Date();
     for (const a of accounts) {
       if (a.archived) continue;
       if ((a.type !== 'pea' && a.type !== 'av') || !a.openedAt) continue;
       const years = a.type === 'pea' ? 5 : 8;
-      const label = a.type === 'pea' ? 'PEA' : 'assurance-vie';
-      // Capitalized form for the start of a title (PEA stays PEA).
-      const labelCap = a.type === 'pea' ? 'PEA' : 'Assurance-vie';
+      const wrapper = c.tax.wrapper(a.type);
       const opened = new Date(a.openedAt);
       const mature = new Date(opened);
       mature.setUTCFullYear(mature.getUTCFullYear() + years);
@@ -300,9 +316,16 @@ export class RecommendationsService {
             id: `tax-${a.id}`,
             category: 'tax',
             severity: 'good',
-            title: `${labelCap} fiscalement mature`,
+            title: c.tax.matureTitle(a.type),
             metric: null,
-            detail: `Ouvert le ${frDate(opened)}, votre ${label} a passé le cap des ${years} ans le ${frDate(mature)}: les gains sont exonérés d'impôt sur le revenu au retrait (prélèvements sociaux de ${a.type === 'pea' ? '18,6' : '17,2'} % toujours dus).`,
+            detail: c.tax.mature(
+              wrapper,
+              f.date(opened),
+              years,
+              f.date(mature),
+              // Social levies rose to 18.6 % on PEA gains; life insurance stays at 17.2 %.
+              f.num1(a.type === 'pea' ? 18.6 : 17.2),
+            ),
           },
           1,
         );
@@ -312,9 +335,9 @@ export class RecommendationsService {
             id: `tax-${a.id}`,
             category: 'tax',
             severity: 'info',
-            title: `${labelCap} : maturité fiscale à venir`,
-            metric: frDate(mature),
-            detail: `Ouvert le ${frDate(opened)}, votre ${label} atteint le cap fiscal des ${years} ans le ${frDate(mature)}. Éviter tout retrait avant cette date préserve l'antériorité fiscale du plan.`,
+            title: c.tax.comingTitle(a.type),
+            metric: f.date(mature),
+            detail: c.tax.coming(wrapper, f.date(opened), years, f.date(mature)),
           },
           0.9,
         );
@@ -327,6 +350,7 @@ export class RecommendationsService {
     userId: string,
     accounts: Awaited<ReturnType<ValuationService['computeForUser']>>['accounts'],
     add: (r: Recommendation, health?: number) => void,
+    { c, f }: Copy,
   ): Promise<void> {
     const investedValue = accounts
       .filter((a) => INVESTED_TYPES.includes(a.type))
@@ -348,9 +372,9 @@ export class RecommendationsService {
       id: 'fees',
       category: 'fees',
       severity: 'info',
-      title: 'Coût de détention',
-      metric: formatEur(fees.toFixed(2)),
-      detail: `Vous avez payé ${formatEur(fees.toFixed(2))} de frais cumulés, soit ${pct1(pct)} de votre portefeuille investi. Privilégier des supports à faible TER limite ce coût sur le long terme.`,
+      title: c.fees.title,
+      metric: f.eur(fees.toFixed(2)),
+      detail: c.fees.detail(f.eur(fees.toFixed(2)), f.pct1(pct)),
     });
   }
 
@@ -376,26 +400,4 @@ export class RecommendationsService {
     );
     return total.div(12);
   }
-}
-
-/** Percentage with one decimal, French comma. */
-function pct1(n: number): string {
-  return `${n.toFixed(1).replace('.', ',')} %`;
-}
-
-/** Percentage with no decimals. */
-function pct0(n: number): string {
-  return `${Math.round(n)} %`;
-}
-
-/** Plain number with one decimal, French comma. */
-function frOneDp(n: number): string {
-  return n.toFixed(1).replace('.', ',');
-}
-
-/** DD/MM/YYYY from a Date. */
-function frDate(d: Date): string {
-  const day = String(d.getUTCDate()).padStart(2, '0');
-  const month = String(d.getUTCMonth() + 1).padStart(2, '0');
-  return `${day}/${month}/${d.getUTCFullYear()}`;
 }

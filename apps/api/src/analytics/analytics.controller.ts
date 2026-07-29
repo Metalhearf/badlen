@@ -10,7 +10,7 @@ export class AnalyticsController {
 
   @Get()
   get(@CurrentUser() user: AuthUser, @Query() query: AnalyticsQueryDto) {
-    return this.analytics.build(user.id, query.rate);
+    return this.analytics.build(user.id, query.rate, toLocale(query.lang));
   }
 
   @Get('performance')

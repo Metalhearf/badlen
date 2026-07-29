@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { computeWindowChange, formatEur, ASSET_CLASS_LABEL } from '@badlen/shared';
+import { computeWindowChange, formatEur, assetClassPhrase } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
 import { CategoriesService, NON_EXPENSE_CATEGORIES } from '../categories/categories.service';
@@ -85,7 +85,7 @@ export class InsightsService {
     cards.push({
       id: 'net-worth',
       title: m.netWorthTitle,
-      value: this.eur(v.netWorth.net),
+      value: this.eur(v.netWorth.net, locale),
       detail: m.netWorthDetail(v.accounts.length),
       tone: 'brand',
     });
@@ -110,7 +110,7 @@ export class InsightsService {
         cards.push({
           id: 'year-change',
           title: m.yearChangeTitle,
-          value: `${abs.gte(0) ? '+' : ''}${this.eur(change.abs)}`,
+          value: `${abs.gte(0) ? '+' : ''}${this.eur(change.abs, locale)}`,
           detail: m.yearChangeDetail(`${change.pct >= 0 ? '+' : ''}${change.pct.toFixed(1)}`),
           tone: abs.gte(0) ? 'positive' : 'negative',
         });
@@ -132,7 +132,7 @@ export class InsightsService {
       cards.push({
         id: 'investment-gain',
         title: m.investTitle,
-        value: `${gain.gte(0) ? '+' : ''}${this.eur(gain.toFixed(2))}`,
+        value: `${gain.gte(0) ? '+' : ''}${this.eur(gain.toFixed(2), locale)}`,
         detail: gain.gt(0)
           ? m.investDetailPos(pct.toFixed(1), months.toFixed(1))
           : m.investDetailFlat(pct.toFixed(1)),
@@ -147,7 +147,10 @@ export class InsightsService {
         id: 'allocation',
         title: m.allocationTitle,
         value: `${top.pct.toFixed(0)} %`,
-        detail: m.allocationDetail(this.classLabel(top.assetClass), this.eur(top.valueEur)),
+        detail: m.allocationDetail(
+          this.classLabel(top.assetClass, locale),
+          this.eur(top.valueEur, locale),
+        ),
         tone: 'neutral',
       });
     }
@@ -167,7 +170,8 @@ export class InsightsService {
       select: { label: true, amount: true, date: true },
     });
     if (expenses.length > 0) {
-      const abs = (v: Decimal.Value) => this.eur(new Decimal(v.toString()).abs().toFixed(2));
+      const abs = (v: Decimal.Value) =>
+        this.eur(new Decimal(v.toString()).abs().toFixed(2), locale);
       const short = (s: string) => (s.length > 34 ? `${s.slice(0, 33)}…` : s);
       const items = expenses.map((e) => ({ value: abs(e.amount), label: short(e.label) }));
       cards.push({
@@ -183,7 +187,9 @@ export class InsightsService {
     // 6. Main spending categories, the top 3, shown as a small podium.
     const catSummary = await this.categories.summary(userId);
     if (catSummary.length > 0) {
-      const items = catSummary.slice(0, 3).map((c) => ({ value: this.eur(c.total), label: c.name }));
+      const items = catSummary
+        .slice(0, 3)
+        .map((c) => ({ value: this.eur(c.total, locale), label: c.name }));
       cards.push({
         id: 'top-category',
         title: m.topCategoryTitle,
@@ -213,11 +219,13 @@ export class InsightsService {
     return { smicNetMonthly: SMIC_NET_MONTHLY, cards };
   }
 
-  private eur(v: Decimal.Value): string {
-    return formatEur(v);
+  private eur(v: Decimal.Value, locale: Locale = 'fr'): string {
+    return formatEur(v, { locale });
   }
 
-  private classLabel(c: string): string {
-    return (ASSET_CLASS_LABEL as Record<string, string>)[c] ?? c;
+  // Sentence form: the card reads "Les liquidités pèsent le plus", so French
+  // needs the article that English does not.
+  private classLabel(c: string, locale: Locale = 'fr'): string {
+    return assetClassPhrase(c, locale);
   }
 }

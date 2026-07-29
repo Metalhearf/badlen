@@ -40,6 +40,11 @@ export class AnalyticsQueryDto {
   @Min(-100)
   @Max(1000)
   rate?: number;
+
+  // Language for the labels the service composes (category names).
+  @IsOptional()
+  @IsString()
+  lang?: string;
 }
 
 export interface SeriesPoint {

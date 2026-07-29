@@ -72,11 +72,7 @@ function makeService() {
   const valuation = { computeForUser: vi.fn().mockResolvedValue(userVal) };
   const positions = { computeForUser: vi.fn().mockResolvedValue(posVal) };
 
-  const svc = new RecommendationsService(
-    prisma as never,
-    valuation as never,
-    positions as never,
-  );
+  const svc = new RecommendationsService(prisma as never, valuation as never, positions as never);
   return { svc };
 }
 
@@ -114,6 +110,35 @@ describe('RecommendationsService.build', () => {
     expect(res.score).toBe(83);
   });
 
+  it('writes the same cards in English, with English punctuation', async () => {
+    const { svc } = makeService();
+    const res = await svc.build('user-1', 'en');
+    const byId = Object.fromEntries(res.recommendations.map((r) => [r.id, r]));
+
+    expect(byId['diversification']?.title).toBe('High concentration');
+    expect(byId['diversification']?.metric).toBe('70.0 %');
+    expect(byId['regularity']?.metric).toBe('7/12 months');
+    expect(byId['tax-pea-1']?.title).toBe('PEA is tax-mature');
+    // The severities and the score are language-independent.
+    expect(byId['diversification']?.severity).toBe('warning');
+    expect(res.score).toBe(83);
+  });
+
+  it('phrases every card it can produce in both languages', async () => {
+    const { svc } = makeService();
+    const [fr, en] = await Promise.all([svc.build('user-1', 'fr'), svc.build('user-1', 'en')]);
+
+    expect(en.recommendations.map((r) => r.id)).toEqual(fr.recommendations.map((r) => r.id));
+    for (const [i, card] of en.recommendations.entries()) {
+      const other = fr.recommendations[i]!;
+      expect(card.title, `title of ${card.id}`).not.toBe('');
+      expect(card.detail, `detail of ${card.id}`).not.toBe('');
+      // A card left untranslated would read identically in both languages. PEA
+      // keeps its French name, so only the detail sentence is compared.
+      expect(card.detail, `detail of ${card.id} is untranslated`).not.toBe(other.detail);
+    }
+  });
+
   it('returns a perfect score and no cards for an empty portfolio', async () => {
     const prisma = {
       trade: { findMany: vi.fn().mockResolvedValue([]) },
@@ -133,11 +158,7 @@ describe('RecommendationsService.build', () => {
         positions: [],
       }),
     };
-    const svc = new RecommendationsService(
-      prisma as never,
-      valuation as never,
-      positions as never,
-    );
+    const svc = new RecommendationsService(prisma as never, valuation as never, positions as never);
 
     const res = await svc.build('user-1');
     expect(res.recommendations).toHaveLength(0);

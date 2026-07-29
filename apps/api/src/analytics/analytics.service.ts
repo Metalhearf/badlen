@@ -1,5 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { ACCOUNT_CATEGORY, CATEGORY_LABEL } from '@badlen/shared';
+import { ACCOUNT_CATEGORY, categoryLabel } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { EtfPriceService } from '../integrations/etf-price.service';
 import { ymd } from '../common/date-utc';
@@ -36,7 +36,7 @@ const DEFAULT_RISK_FREE = 2;
 // dated Trade lots). Crypto also has dated lots but lives in its own category,
 // excluded here so its flows don't sit without matching value in `titres`.
 const PERF_NOTE: Record<Locale, string> = {
-  fr: "Performance du portefeuille investi (Actions & Fonds : PEA et assurance-vie, lots datés réels). La crypto est exclue de ce calcul (catégorie distincte).",
+  fr: 'Performance du portefeuille investi (Actions & Fonds : PEA et assurance-vie, lots datés réels). La crypto est exclue de ce calcul (catégorie distincte).',
   en: 'Performance of the invested portfolio (Stocks & Funds: PEA and life insurance, real dated lots). Crypto is excluded from this calculation (separate category).',
 };
 
@@ -65,7 +65,7 @@ export class AnalyticsService {
     @Optional() private readonly etfPrice?: EtfPriceService,
   ) {}
 
-  async build(userId: string, rate?: number): Promise<AnalyticsResponse> {
+  async build(userId: string, rate?: number, locale: Locale = 'fr'): Promise<AnalyticsResponse> {
     const effectiveRate = rate === undefined || Number.isNaN(rate) ? DEFAULT_RATE : rate;
 
     const snapshots = (await this.prisma.netWorthSnapshot.findMany({
@@ -87,7 +87,7 @@ export class AnalyticsService {
     }
     const categories = ANALYTICS_CATEGORIES.filter((k) => seen.has(k)).map((key) => ({
       key,
-      label: CATEGORY_LABEL[key] ?? key,
+      label: categoryLabel(key, locale),
     }));
 
     const series: SeriesPoint[] = [];
@@ -204,7 +204,8 @@ export class AnalyticsService {
       ? months.findIndex((m) => m.monthKey >= firstContribKey)
       : -1;
 
-    const totalValue = snapshots.length > 0 ? Number(snapshots[snapshots.length - 1]!.net.toString()) : 0;
+    const totalValue =
+      snapshots.length > 0 ? Number(snapshots[snapshots.length - 1]!.net.toString()) : 0;
     const investedValue = months.length > 0 ? months[months.length - 1]!.titres : 0;
     const unrealizedGain = investedValue - contributionsNet;
     const unrealizedGainPct =
@@ -225,13 +226,11 @@ export class AnalyticsService {
     for (const r of chained) ttwrTotal *= 1 + r;
     ttwrTotal -= 1;
     const nMonths = chained.length;
-    const annualizedTtwr =
-      nMonths > 0 ? Math.pow(1 + ttwrTotal, 12 / nMonths) - 1 : null;
+    const annualizedTtwr = nMonths > 0 ? Math.pow(1 + ttwrTotal, 12 / nMonths) - 1 : null;
 
     const volatility = chained.length >= 2 ? stdev(chained) * Math.sqrt(12) * 100 : 0;
     const ttwrPct = annualizedTtwr === null ? null : round2(annualizedTtwr * 100);
-    const sharpe =
-      volatility > 0 && ttwrPct !== null ? round2((ttwrPct - rf) / volatility) : null;
+    const sharpe = volatility > 0 && ttwrPct !== null ? round2((ttwrPct - rf) / volatility) : null;
 
     // IRR cashflows over the investment era only (from the first purchase): -C[m]
     // per month plus the terminal invested value. Scoping avoids diluting the rate
@@ -470,7 +469,8 @@ function computeDrawdown(series: SeriesPoint[]): Drawdown {
 }
 
 function computeMilestones(snapshots: SnapshotRow[], rate: number): Milestone[] {
-  const latestNet = snapshots.length > 0 ? Number(snapshots[snapshots.length - 1]!.net.toString()) : 0;
+  const latestNet =
+    snapshots.length > 0 ? Number(snapshots[snapshots.length - 1]!.net.toString()) : 0;
   const latestDate = snapshots.length > 0 ? snapshots[snapshots.length - 1]!.date : new Date();
 
   return MILESTONE_THRESHOLDS.map((threshold) => {
@@ -543,10 +543,7 @@ function solveIrr(cashflows: number[]): number | null {
 
 // Drawdown on the TWR performance index (excluding contributions). I starts at 100 and
 // compounds by each monthly return; null months carry the index forward.
-function computePerfDrawdown(
-  months: { date: Date }[],
-  returns: (number | null)[],
-): Drawdown {
+function computePerfDrawdown(months: { date: Date }[], returns: (number | null)[]): Drawdown {
   const points: DrawdownPoint[] = [];
   let index = 100;
   let peak = 100;
