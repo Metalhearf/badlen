@@ -1,20 +1,72 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { ASSET_CLASSES } from '@badlen/shared';
 import {
-  ASSET_CLASS_LABEL,
+  assetClassLabel,
+  accountTypeLabel,
+  categoryLabel,
   ASSET_CLASS_COLOR,
   CATEGORY_COLOR,
   PALETTE,
-  ACCOUNT_TYPE_LABEL,
 } from './assetClasses';
+import { PREF_LANG_KEY } from './prefs';
+import { installLocalStorage } from '../test/localStorage';
 
-describe('ASSET_CLASS_LABEL', () => {
-  it('maps each asset class to its French label', () => {
-    expect(ASSET_CLASS_LABEL.cash).toBe('Liquidités');
-    expect(ASSET_CLASS_LABEL.bonds).toBe('Obligations');
-    expect(ASSET_CLASS_LABEL.equities).toBe('Actions / ETF');
-    expect(ASSET_CLASS_LABEL.crypto).toBe('Crypto');
-    expect(ASSET_CLASS_LABEL.real_estate).toBe('Immobilier / Crowdlending');
-    expect(ASSET_CLASS_LABEL.other).toBe('Autre');
+installLocalStorage();
+
+/** The labels follow the stored language preference, so the tests set it. */
+function setLang(lang: 'fr' | 'en') {
+  // Written JSON-encoded, the way the settings form writes it.
+  localStorage.setItem(PREF_LANG_KEY, JSON.stringify(lang));
+}
+
+describe('domain labels', () => {
+  afterEach(() => localStorage.removeItem(PREF_LANG_KEY));
+
+  it('reads asset classes in French', () => {
+    setLang('fr');
+    expect(assetClassLabel('cash')).toBe('Liquidités');
+    expect(assetClassLabel('equities')).toBe('Actions / ETF');
+    expect(assetClassLabel('real_estate')).toBe('Immobilier / Crowdlending');
+  });
+
+  it('reads asset classes in English', () => {
+    setLang('en');
+    expect(assetClassLabel('cash')).toBe('Cash');
+    expect(assetClassLabel('equities')).toBe('Equities / ETFs');
+    expect(assetClassLabel('real_estate')).toBe('Real estate / Crowdlending');
+  });
+
+  it('falls back to French when no preference is stored', () => {
+    expect(assetClassLabel('cash')).toBe('Liquidités');
+  });
+
+  it('translates account types, keeping the French product names', () => {
+    setLang('en');
+    expect(accountTypeLabel('checking')).toBe('Current account');
+    expect(accountTypeLabel('loan')).toBe('Loan / liability');
+    // PEA and assurance-vie are French wrappers: their names are not translated.
+    expect(accountTypeLabel('pea')).toBe('PEA');
+  });
+
+  it('translates account categories', () => {
+    setLang('en');
+    expect(categoryLabel('investissement')).toBe('Stocks & funds');
+    expect(categoryLabel('passif')).toBe('Loans / liabilities');
+  });
+
+  it('returns the key itself for an unknown value', () => {
+    expect(assetClassLabel('unheard-of')).toBe('unheard-of');
+    expect(categoryLabel('unheard-of')).toBe('unheard-of');
+    expect(accountTypeLabel('unheard-of')).toBe('unheard-of');
+  });
+
+  it('labels every asset class in both languages', () => {
+    for (const lang of ['fr', 'en'] as const) {
+      setLang(lang);
+      for (const c of ASSET_CLASSES) {
+        expect(assetClassLabel(c), `${c} in ${lang}`).not.toBe(c);
+      }
+    }
   });
 });
 
@@ -25,8 +77,8 @@ describe('ASSET_CLASS_COLOR', () => {
     expect(ASSET_CLASS_COLOR.real_estate).toBe('var(--c-real-estate)');
   });
 
-  it('covers the same asset classes as the label map', () => {
-    expect(Object.keys(ASSET_CLASS_COLOR).sort()).toEqual(Object.keys(ASSET_CLASS_LABEL).sort());
+  it('covers every asset class', () => {
+    expect(Object.keys(ASSET_CLASS_COLOR).sort()).toEqual([...ASSET_CLASSES].sort());
   });
 });
 
@@ -49,11 +101,18 @@ describe('PALETTE', () => {
   });
 });
 
-describe('ACCOUNT_TYPE_LABEL', () => {
-  it('maps account types to French labels', () => {
-    expect(ACCOUNT_TYPE_LABEL.checking).toBe('Compte courant');
-    expect(ACCOUNT_TYPE_LABEL.pea).toBe('PEA');
-    expect(ACCOUNT_TYPE_LABEL.av).toBe('Assurance-vie');
-    expect(ACCOUNT_TYPE_LABEL.loan).toBe('Prêt / passif');
+// Guards the bug this pass fixed: the settings form JSON-encodes the language, so
+// a reader that compared the raw value to 'en' silently stayed in French.
+describe('language preference', () => {
+  beforeEach(() => localStorage.removeItem(PREF_LANG_KEY));
+
+  it('honours the JSON-encoded form written by the settings form', () => {
+    localStorage.setItem(PREF_LANG_KEY, '"en"');
+    expect(assetClassLabel('cash')).toBe('Cash');
+  });
+
+  it('honours a bare value too', () => {
+    localStorage.setItem(PREF_LANG_KEY, 'en');
+    expect(assetClassLabel('cash')).toBe('Cash');
   });
 });

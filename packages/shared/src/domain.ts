@@ -1,7 +1,12 @@
 /**
  * Domain enums shared between the API and the web app.
  * Kept framework-agnostic so both Prisma and the frontend can rely on the same source of truth.
+ *
+ * The human-readable labels live here too, one table per language. Both sides
+ * render them (the web in its lists and charts, the API in the sentences it
+ * composes), so a single table is the only way to keep them from drifting.
  */
+import { DEFAULT_LOCALE, pick, type Locale, type Localized } from './locale.js';
 
 export const ACCOUNT_TYPES = [
   'checking', // current account
@@ -45,16 +50,62 @@ export const ASSET_CLASSES = [
 ] as const;
 export type AssetClass = (typeof ASSET_CLASSES)[number];
 
-/** Human-readable labels for asset classes (shared single source). */
-export const ASSET_CLASS_LABEL: Record<AssetClass, string> = {
-  cash: 'Les liquidités',
-  bonds: 'Les obligations',
-  equities: 'Les actions / ETF',
-  crypto: 'La crypto',
-  real_estate: "L'immobilier / crowdlending",
-  collectible: 'Les objets & collections',
-  other: 'La catégorie « autre »',
+/** Asset class labels, as a list item or a chart legend would show them. */
+const ASSET_CLASS_LABELS: Localized<Record<AssetClass, string>> = {
+  fr: {
+    cash: 'Liquidités',
+    bonds: 'Obligations',
+    equities: 'Actions / ETF',
+    crypto: 'Crypto',
+    real_estate: 'Immobilier / Crowdlending',
+    collectible: 'Objets & collections',
+    other: 'Autre',
+  },
+  en: {
+    cash: 'Cash',
+    bonds: 'Bonds',
+    equities: 'Equities / ETFs',
+    crypto: 'Crypto',
+    real_estate: 'Real estate / Crowdlending',
+    collectible: 'Objects & collections',
+    other: 'Other',
+  },
 };
+
+/**
+ * The same classes as they read inside a sentence. French needs the article
+ * ("les liquidités dominent"), English does not, which is exactly why this cannot
+ * be built by concatenation.
+ */
+const ASSET_CLASS_PHRASES: Localized<Record<AssetClass, string>> = {
+  fr: {
+    cash: 'Les liquidités',
+    bonds: 'Les obligations',
+    equities: 'Les actions / ETF',
+    crypto: 'La crypto',
+    real_estate: "L'immobilier / crowdlending",
+    collectible: 'Les objets & collections',
+    other: 'La catégorie « autre »',
+  },
+  en: {
+    cash: 'Cash',
+    bonds: 'Bonds',
+    equities: 'Equities and ETFs',
+    crypto: 'Crypto',
+    real_estate: 'Real estate and crowdlending',
+    collectible: 'Objects and collections',
+    other: 'The "other" category',
+  },
+};
+
+export function assetClassLabel(c: AssetClass | string, locale: Locale = DEFAULT_LOCALE): string {
+  return pick(ASSET_CLASS_LABELS, locale)[c as AssetClass] ?? c;
+}
+
+/** Sentence form, for text the API composes. */
+export function assetClassPhrase(c: AssetClass | string, locale: Locale = DEFAULT_LOCALE): string {
+  return pick(ASSET_CLASS_PHRASES, locale)[c as AssetClass] ?? c;
+}
 
 /** Default asset class for a whole account, used when it holds no line-item positions. */
 // Accepts the raw string stored by Prisma; unknown values map to 'other'.
@@ -105,17 +156,72 @@ export const ACCOUNT_CATEGORY: Record<AccountType, string> & Record<string, stri
   other: 'autre',
 };
 
-export const CATEGORY_LABEL: Record<string, string> = {
-  courant: 'Comptes courants',
-  livret: 'Livrets',
-  investissement: 'Actions & Fonds',
-  crypto: 'Crypto',
-  crowdlending: 'Crowdlending',
-  immobilier: 'Immobilier',
-  passif: 'Prêts / passifs',
-  objets: 'Objets & collections',
-  autre: 'Autre',
+const CATEGORY_LABELS: Localized<Record<string, string>> = {
+  fr: {
+    courant: 'Comptes courants',
+    livret: 'Livrets',
+    investissement: 'Actions & Fonds',
+    crypto: 'Crypto',
+    crowdlending: 'Crowdlending',
+    immobilier: 'Immobilier',
+    passif: 'Prêts / passifs',
+    objets: 'Objets & collections',
+    autre: 'Autre',
+  },
+  en: {
+    courant: 'Current accounts',
+    livret: 'Savings accounts',
+    investissement: 'Stocks & funds',
+    crypto: 'Crypto',
+    crowdlending: 'Crowdlending',
+    immobilier: 'Real estate',
+    passif: 'Loans / liabilities',
+    objets: 'Objects & collections',
+    autre: 'Other',
+  },
 };
+
+export function categoryLabel(key: string, locale: Locale = DEFAULT_LOCALE): string {
+  return pick(CATEGORY_LABELS, locale)[key] ?? key;
+}
+
+/**
+ * Account type labels. French keeps the local product names (PEA, assurance-vie,
+ * livret) in English too: they are the names of French wrappers, and translating
+ * them would name a product that does not exist.
+ */
+const ACCOUNT_TYPE_LABELS: Localized<Record<string, string>> = {
+  fr: {
+    checking: 'Compte courant',
+    savings: 'Livret',
+    cto: 'CTO',
+    pea: 'PEA',
+    av: 'Assurance-vie',
+    crypto_wallet: 'Portefeuille crypto',
+    crowdlending: 'Crowdlending',
+    real_estate: 'Immobilier',
+    loan: 'Prêt / passif',
+    object: 'Objet / collection',
+    other: 'Autre',
+  },
+  en: {
+    checking: 'Current account',
+    savings: 'Savings account',
+    cto: 'Securities account',
+    pea: 'PEA',
+    av: 'Life insurance',
+    crypto_wallet: 'Crypto wallet',
+    crowdlending: 'Crowdlending',
+    real_estate: 'Real estate',
+    loan: 'Loan / liability',
+    object: 'Object / collection',
+    other: 'Other',
+  },
+};
+
+export function accountTypeLabel(type: string, locale: Locale = DEFAULT_LOCALE): string {
+  return pick(ACCOUNT_TYPE_LABELS, locale)[type] ?? type;
+}
 
 /** Asset class for an individual position, derived from the asset kind. */
 // Accepts the raw string stored by Prisma; unknown values map to 'other'.

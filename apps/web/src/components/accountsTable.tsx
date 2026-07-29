@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
-import { ACCOUNT_CATEGORY, CATEGORY_LABEL, type AssetClass } from '@badlen/shared';
-import { ASSET_CLASS_COLOR } from '../lib/assetClasses';
+import { ACCOUNT_CATEGORY, type AssetClass } from '@badlen/shared';
+import { ASSET_CLASS_COLOR, categoryLabel } from '../lib/assetClasses';
 import { IconArrowUp, IconArrowDown } from './icons';
 
 type AccountSortKey = 'name' | 'category' | 'institution' | 'valueEur' | 'gainPct';
@@ -9,10 +9,10 @@ interface SortState {
   dir: 'asc' | 'desc';
 }
 
-/** Account category key + French label, derived from the account type. */
+/** Account category key + its label in the reader's language, from the type. */
 export function accountCategory(type: string): { key: string; label: string } {
   const key = ACCOUNT_CATEGORY[type] ?? 'autre';
-  return { key, label: CATEGORY_LABEL[key] ?? key };
+  return { key, label: categoryLabel(key) };
 }
 
 // Minimal shape the shared comparator needs; callers may pass richer rows.

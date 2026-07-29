@@ -3,9 +3,10 @@ import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 
 import { TOOLTIP_STYLE } from '../../lib/chart';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, ToolShell } from './toolkit';
+import { formatNumber } from '../../lib/format';
 
 const RATES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20];
-const frOneDp = (n: number) => n.toFixed(1).replace('.', ',');
+const oneDp = (n: number) => formatNumber(n, { decimals: 1 });
 
 export function RuleOf72() {
   const { t } = useTranslation('tools');
@@ -29,14 +30,20 @@ export function RuleOf72() {
             unit="%"
           />
           <div className="rounded-card bg-brand-soft px-6 py-5 text-center">
-            <p className="text-xs font-medium uppercase tracking-wider text-brand">{t('rule72.doublingIn')}</p>
-            <p className="tnum font-display text-5xl tracking-tight text-brand">{t('common.yearsLabel', { years: frOneDp(years) })}</p>
+            <p className="text-xs font-medium uppercase tracking-wider text-brand">
+              {t('rule72.doublingIn')}
+            </p>
+            <p className="tnum font-display text-5xl tracking-tight text-brand">
+              {t('common.yearsLabel', { years: oneDp(years) })}
+            </p>
           </div>
           <div className="overflow-hidden rounded-[var(--radius-sm)] border border-line">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-ink-faint">
-                  <th className="px-3 py-2 text-left text-xs font-medium uppercase tracking-wider">{t('rule72.col.rate')}</th>
+                  <th className="px-3 py-2 text-left text-xs font-medium uppercase tracking-wider">
+                    {t('rule72.col.rate')}
+                  </th>
                   <th className="px-3 py-2 text-left text-xs font-medium uppercase tracking-wider">
                     {t('rule72.col.doubling')}
                   </th>
@@ -46,7 +53,9 @@ export function RuleOf72() {
                 {RATES.map((r) => (
                   <tr key={r} className={r === closest ? 'bg-surface-2' : ''}>
                     <td className="tnum px-3 py-1.5">{r} %</td>
-                    <td className="tnum px-3 py-1.5 text-ink-soft">{t('common.yearsLabel', { years: frOneDp(72 / r) })}</td>
+                    <td className="tnum px-3 py-1.5 text-ink-soft">
+                      {t('common.yearsLabel', { years: oneDp(72 / r) })}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -61,7 +70,13 @@ export function RuleOf72() {
           <div className="h-80">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 4 }}>
-                <XAxis dataKey="rate" tickLine={false} axisLine={false} tick={{ fill: 'var(--ink-faint)', fontSize: 11 }} interval={0} />
+                <XAxis
+                  dataKey="rate"
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+                  interval={0}
+                />
                 <YAxis
                   width={44}
                   tickLine={false}
@@ -72,7 +87,10 @@ export function RuleOf72() {
                 <Tooltip
                   cursor={{ fill: 'var(--surface-2)' }}
                   contentStyle={TOOLTIP_STYLE}
-                  formatter={(v: number) => [t('common.yearsLabel', { years: frOneDp(v) }), t('rule72.tooltipLabel')]}
+                  formatter={(v: number) => [
+                    t('common.yearsLabel', { years: oneDp(v) }),
+                    t('rule72.tooltipLabel'),
+                  ]}
                 />
                 <Bar dataKey="years" radius={[3, 3, 0, 0]} isAnimationActive={false}>
                   {data.map((d) => (

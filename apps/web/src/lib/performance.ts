@@ -1,3 +1,4 @@
+import { formatNumber, formatPct, formatPercent } from './format';
 /**
  * Types and helpers for GET /analytics/performance.
  * These metrics describe the invested portfolio (stocks and funds), not the
@@ -61,21 +62,20 @@ export interface PerformanceData {
   note: string;
 }
 
-/** Percentage with one decimal (French comma), or a dash if null. */
+/** Percentage with one decimal, or a dash if null. */
 export function perfPct(value: number | null | undefined): string {
   if (value == null) return '—';
-  return `${value.toFixed(1).replace('.', ',')} %`;
+  return formatPercent(value);
 }
 
 /** Signed percentage (+/-) with one decimal, or a dash if null. */
 export function perfPctSigned(value: number | null | undefined): string {
   if (value == null) return '—';
-  const sign = value > 0 ? '+' : '';
-  return `${sign}${value.toFixed(1).replace('.', ',')} %`;
+  return formatPct(value);
 }
 
-/** Number with two decimals (French comma), or a dash if null. */
+/** Number with two decimals, or a dash if null. */
 export function perfNum2(value: number | null | undefined): string {
   if (value == null) return '—';
-  return value.toFixed(2).replace('.', ',');
+  return formatNumber(value, { decimals: 2 });
 }

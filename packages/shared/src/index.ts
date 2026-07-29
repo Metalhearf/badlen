@@ -1,3 +1,4 @@
+export * from './locale.js';
 export * from './domain.js';
 export * from './money.js';
 export * from './canonical.js';

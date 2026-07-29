@@ -5,9 +5,9 @@ import type { TimeWindow } from '@badlen/shared';
 import { Card, Select } from './ui';
 import { IconCaretUp } from './icons';
 import { TOOLTIP_STYLE } from '../lib/chart';
-import { formatEur, signClass } from '../lib/format';
+import { formatEur, formatPercent, signClass } from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
-import { readDateFormat, formatDate } from '../lib/prefs';
+import { dateLocale, readDateFormat, formatDate } from '../lib/prefs';
 
 // Shared net-worth card: net/gross Select + variation pill + area chart.
 // The right-side header controls (category filter, window chips, ...) differ
@@ -48,7 +48,9 @@ export function NetWorthChartCard({
   // Compact ticks: day + month for the local format, otherwise the preferred format.
   const formatTick = (v: string) =>
     dateFmt === 'locale'
-      ? new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short' }).format(new Date(v))
+      ? new Intl.DateTimeFormat(dateLocale(), { day: '2-digit', month: 'short' }).format(
+          new Date(v),
+        )
       : formatDate(v, dateFmt);
 
   return (
@@ -66,7 +68,9 @@ export function NetWorthChartCard({
         {controls}
       </div>
 
-      <p className="tnum font-display text-5xl tracking-tight"><Money>{formatEur(netWorthValue)}</Money></p>
+      <p className="tnum font-display text-5xl tracking-tight">
+        <Money>{formatEur(netWorthValue)}</Money>
+      </p>
       <div className="mt-2 flex items-center gap-2.5 text-sm">
         <span className={`tnum font-medium ${signClass(changeAbs)}`}>
           {changeAbs >= 0 ? '+' : ''}
@@ -78,7 +82,7 @@ export function NetWorthChartCard({
           }`}
         >
           <IconCaretUp className={changePct >= 0 ? '' : 'rotate-180'} />
-          {Math.abs(changePct).toFixed(2).replace('.', ',')}&nbsp;%
+          {formatPercent(Math.abs(changePct), 2)}
         </span>
         <span className="text-ink-faint">
           {window === 'all' ? t('netWorth.variationSinceStart') : t('netWorth.variationOverPeriod')}

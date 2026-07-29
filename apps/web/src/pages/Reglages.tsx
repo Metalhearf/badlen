@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { WINDOW_LABELS_LONG } from '../lib/windows';
+import { windowLabelsLong } from '../lib/windows';
 import { useAuth } from '../auth/AuthProvider';
 import { TabsBar } from '../components/ui';
-import { ProfileCard, PasswordCard, DataCard, DangerZoneCard } from './reglages/AccountTab';
+import {
+  ProfileCard,
+  PasswordCard,
+  DataCard,
+  ProgressResetCard,
+  DangerZoneCard,
+} from './reglages/AccountTab';
 import { CredentialsTab } from './reglages/AccessKeysTab';
 import { PreferencesCard } from './reglages/PreferencesTab';
 import { SecurityTab } from './reglages/SecurityTab';
@@ -47,11 +53,12 @@ export function Reglages() {
           <ProfileCard />
           <PasswordCard />
           <DataCard />
+          <ProgressResetCard />
           <DangerZoneCard />
         </div>
       )}
       {tab === 'cles' && <CredentialsTab />}
-      {tab === 'preferences' && <PreferencesCard windowLabels={WINDOW_LABELS_LONG} />}
+      {tab === 'preferences' && <PreferencesCard windowLabels={windowLabelsLong()} />}
       {tab === 'securite' && <SecurityTab />}
       {tab === 'apropos' && <AboutCard />}
       {tab === 'administration' && isAdmin && <AdminTab />}

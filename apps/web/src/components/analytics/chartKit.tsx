@@ -1,4 +1,5 @@
-import { readDateFormat, formatDate } from '../../lib/prefs';
+import { dateLocale, readDateFormat, formatDate } from '../../lib/prefs';
+import { formatNumber } from '../../lib/format';
 import { Money } from '../../lib/privacy';
 
 // Compact ticks (month + year) respecting the date format preference.
@@ -6,12 +7,14 @@ export function useMonthTick() {
   const dateFmt = readDateFormat();
   return (v: string) =>
     dateFmt === 'locale'
-      ? new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit' }).format(new Date(v))
+      ? new Intl.DateTimeFormat(dateLocale(), { month: 'short', year: '2-digit' }).format(
+          new Date(v),
+        )
       : formatDate(v, dateFmt);
 }
 
 // One decimal, French comma.
-export const oneDecimal = (n: number) => n.toFixed(1).replace('.', ',');
+export const oneDecimal = (n: number) => formatNumber(n, { decimals: 1 });
 
 // Cell background tint: green for a positive return, terracotta for a
 // negative one; opacity (0 -> ~0.5) is proportional to |value| capped at 8%.
@@ -43,7 +46,17 @@ export function TooltipShell({ title, children }: { title: string; children: Rea
   );
 }
 
-export function Row({ color, label, value, money = false }: { color: string; label: string; value: string; money?: boolean }) {
+export function Row({
+  color,
+  label,
+  value,
+  money = false,
+}: {
+  color: string;
+  label: string;
+  value: string;
+  money?: boolean;
+}) {
   return (
     <div className="flex items-center gap-2">
       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color }} />

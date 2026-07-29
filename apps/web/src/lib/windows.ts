@@ -1,23 +1,22 @@
-import type { TimeWindow } from '@badlen/shared';
+import { TIME_WINDOWS, windowLabelLong, windowLabelShort, type TimeWindow } from '@badlen/shared';
+import { activeLocale } from './format';
 
-/** Short labels for time windows (chart badges). */
-export const WINDOW_LABELS_SHORT: Record<TimeWindow, string> = {
-  '24h': '24h',
-  '7d': '7J',
-  '1m': '1M',
-  '3m': '3M',
-  ytd: 'YTD',
-  '1y': '1A',
-  all: 'Tout',
-};
+/**
+ * Time window labels in the reader's language. Built on each call rather than
+ * frozen at import time, because the language can change without a reload.
+ */
+export function windowLabelsShort(): Record<TimeWindow, string> {
+  const locale = activeLocale();
+  return Object.fromEntries(TIME_WINDOWS.map((w) => [w, windowLabelShort(w, locale)])) as Record<
+    TimeWindow,
+    string
+  >;
+}
 
-/** Long labels for time windows (Settings preferences). */
-export const WINDOW_LABELS_LONG: Record<TimeWindow, string> = {
-  '24h': '24 heures',
-  '7d': '7 jours',
-  '1m': '1 mois',
-  '3m': '3 mois',
-  ytd: 'Depuis janvier',
-  '1y': '1 an',
-  all: 'Tout',
-};
+export function windowLabelsLong(): Record<TimeWindow, string> {
+  const locale = activeLocale();
+  return Object.fromEntries(TIME_WINDOWS.map((w) => [w, windowLabelLong(w, locale)])) as Record<
+    TimeWindow,
+    string
+  >;
+}

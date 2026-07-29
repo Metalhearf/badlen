@@ -1,13 +1,13 @@
 import { Fragment, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { AssetClass } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
 import { Button, Card, Chip, DateField, Select, TextField, Skeleton } from './ui';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { Money } from '../lib/privacy';
-import { ACCOUNT_TYPE_LABEL, CATEGORY_COLOR } from '../lib/assetClasses';
+import { accountTypeLabel, CATEGORY_COLOR } from '../lib/assetClasses';
 import { usePersistentState } from '../lib/usePersistentState';
 import {
   IconRefresh,
@@ -52,6 +52,14 @@ const REAL_ESTATE_KINDS = [
   'scpi',
   'autre',
 ];
+
+// Account types that hold lines, mapped to the /ajouter sub-page that adds one.
+const LINE_FORM: Record<string, string> = {
+  pea: 'titres',
+  av: 'titres',
+  cto: 'titres',
+  crypto_wallet: 'crypto',
+};
 
 const MANUAL_TYPES = [
   'checking',
@@ -117,7 +125,10 @@ export function AccountsManager() {
 
   // Groups by account category (for the grouped view + the category donut).
   const groups = useMemo(() => {
-    const map = new Map<string, { key: string; label: string; total: number; accounts: AccountRow[] }>();
+    const map = new Map<
+      string,
+      { key: string; label: string; total: number; accounts: AccountRow[] }
+    >();
     for (const a of sorted) {
       const { key, label } = accountCategory(a.type);
       const g = map.get(key) ?? { key, label, total: 0, accounts: [] };
@@ -131,7 +142,7 @@ export function AccountsManager() {
   const assetTotal = groups.reduce((s, g) => s + Math.max(0, g.total), 0);
 
   const renderRow = (a: AccountRow, inGroup = false): ReactNode => {
-    const typeLabel = ACCOUNT_TYPE_LABEL[a.type] ?? a.type;
+    const typeLabel = accountTypeLabel(a.type);
     const showType = typeLabel.toLowerCase() !== a.name.toLowerCase();
     return (
       <tr
@@ -140,19 +151,27 @@ export function AccountsManager() {
       >
         <td className={inGroup ? 'py-3 pl-12' : 'py-3 pl-5'}>
           {/* Nested rows get a faint guide line to tie them to their category header. */}
-          {inGroup && <span className="mr-3 inline-block h-3.5 w-px translate-y-0.5 bg-line align-middle" />}
+          {inGroup && (
+            <span className="mr-3 inline-block h-3.5 w-px translate-y-0.5 bg-line align-middle" />
+          )}
           <AccountColorDot assetClass={a.assetClass} />
           <span className="font-medium">{a.name}</span>
           {!inGroup && showType && <span className="ml-2 text-xs text-ink-faint">{typeLabel}</span>}
           {a.archived && <ArchivedBadge />}
         </td>
         {/* Grouped: the group header owns the category, so show the finer account type here. */}
-        <td className="py-3 text-ink-soft">{inGroup ? typeLabel : accountCategory(a.type).label}</td>
+        <td className="py-3 text-ink-soft">
+          {inGroup ? typeLabel : accountCategory(a.type).label}
+        </td>
         <td className="py-3 text-ink-faint">{a.institution ?? '—'}</td>
-        <td className={`py-3 text-right tnum font-medium ${Number(a.valueEur) < 0 ? 'text-negative' : ''}`}>
+        <td
+          className={`py-3 text-right tnum font-medium ${Number(a.valueEur) < 0 ? 'text-negative' : ''}`}
+        >
           <Money>{formatEur(a.valueEur)}</Money>
         </td>
-        <td className={`py-3 text-right tnum ${a.gainPct !== null ? signClass(a.gainPct) : 'text-ink-faint'}`}>
+        <td
+          className={`py-3 text-right tnum ${a.gainPct !== null ? signClass(a.gainPct) : 'text-ink-faint'}`}
+        >
           {a.gainAbs !== null && a.gainPct !== null ? (
             <div className="leading-tight">
               <div>
@@ -172,8 +191,23 @@ export function AccountsManager() {
         </td>
         <td className="py-3 pr-5 pl-4 text-right">
           <div className="flex justify-end gap-0.5">
+            {/* Containers get a direct route to their own "add a line" form. */}
+            {LINE_FORM[a.type] && !a.archived && (
+              <Link
+                to={`/ajouter/${LINE_FORM[a.type]}?account=${a.id}`}
+                aria-label={t('manager.actionAddLine')}
+                title={t('manager.actionAddLine')}
+                className="rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
+              >
+                <IconPlus width={16} height={16} />
+              </Link>
+            )}
             {a.type === 'crypto_wallet' && (
-              <IconBtn label={t('manager.actionSync')} onClick={() => syncMut.mutate(a.id)} disabled={syncMut.isPending}>
+              <IconBtn
+                label={t('manager.actionSync')}
+                onClick={() => syncMut.mutate(a.id)}
+                disabled={syncMut.isPending}
+              >
                 <IconRefresh width={16} height={16} />
               </IconBtn>
             )}
@@ -185,7 +219,11 @@ export function AccountsManager() {
               onClick={() => archiveMut.mutate({ id: a.id, archived: !a.archived })}
               disabled={archiveMut.isPending}
             >
-              {a.archived ? <IconArchiveRestore width={16} height={16} /> : <IconArchive width={16} height={16} />}
+              {a.archived ? (
+                <IconArchiveRestore width={16} height={16} />
+              ) : (
+                <IconArchive width={16} height={16} />
+              )}
             </IconBtn>
             <IconBtn label={t('manager.actionDelete')} danger onClick={() => setToDelete(a)}>
               <IconTrash width={16} height={16} />
@@ -223,7 +261,9 @@ export function AccountsManager() {
                 {t('manager.viewSplit')}
               </Chip>
             </div>
-            <span className="tnum text-sm font-medium"><Money>{formatEur(total)}</Money></span>
+            <span className="tnum text-sm font-medium">
+              <Money>{formatEur(total)}</Money>
+            </span>
           </div>
         </div>
         {isLoading ? (
@@ -240,18 +280,51 @@ export function AccountsManager() {
               <table className="w-full min-w-[42rem] text-sm">
                 <thead>
                   <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
-                    <SortHeader label={t('accountsCol.name')} col="name" sort={sort} onClick={toggleSort} className="pl-5 text-left" />
-                    <SortHeader label={t('accountsCol.category')} col="category" sort={sort} onClick={toggleSort} className="text-left" />
-                    <SortHeader label={t('accountsCol.institution')} col="institution" sort={sort} onClick={toggleSort} className="text-left" />
-                    <SortHeader label={t('accountsCol.value')} col="valueEur" sort={sort} onClick={toggleSort} className="text-right" />
-                    <SortHeader label={t('accountsCol.gain')} col="gainPct" sort={sort} onClick={toggleSort} className="text-right" />
-                    <th className="py-2.5 pr-5 pl-4 text-right font-medium">{t('accountsCol.actions')}</th>
+                    <SortHeader
+                      label={t('accountsCol.name')}
+                      col="name"
+                      sort={sort}
+                      onClick={toggleSort}
+                      className="pl-5 text-left"
+                    />
+                    <SortHeader
+                      label={t('accountsCol.category')}
+                      col="category"
+                      sort={sort}
+                      onClick={toggleSort}
+                      className="text-left"
+                    />
+                    <SortHeader
+                      label={t('accountsCol.institution')}
+                      col="institution"
+                      sort={sort}
+                      onClick={toggleSort}
+                      className="text-left"
+                    />
+                    <SortHeader
+                      label={t('accountsCol.value')}
+                      col="valueEur"
+                      sort={sort}
+                      onClick={toggleSort}
+                      className="text-right"
+                    />
+                    <SortHeader
+                      label={t('accountsCol.gain')}
+                      col="gainPct"
+                      sort={sort}
+                      onClick={toggleSort}
+                      className="text-right"
+                    />
+                    <th className="py-2.5 pr-5 pl-4 text-right font-medium">
+                      {t('accountsCol.actions')}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {grouped
                     ? groups.map((g) => {
-                        const share = assetTotal > 0 && g.total > 0 ? (g.total / assetTotal) * 100 : null;
+                        const share =
+                          assetTotal > 0 && g.total > 0 ? (g.total / assetTotal) * 100 : null;
                         const color = CATEGORY_COLOR[g.key] ?? 'var(--c-other)';
                         const open = !(groupCollapsed[g.key] ?? false);
                         return (
@@ -279,7 +352,9 @@ export function AccountsManager() {
                                 </div>
                               </td>
                               <td />
-                              <td className="py-2.5 text-right tnum font-medium"><Money>{formatEur(g.total)}</Money></td>
+                              <td className="py-2.5 text-right tnum font-medium">
+                                <Money>{formatEur(g.total)}</Money>
+                              </td>
                               <td />
                               <td className="pr-5" />
                             </tr>
@@ -315,7 +390,9 @@ export function AccountsManager() {
               <b className="text-ink">{toDelete.name}</b> {t('deleteDialog.bodySuffix')}
             </>
           }
-          confirmLabel={deleteMut.isPending ? t('deleteDialog.deleting') : t('deleteDialog.confirm')}
+          confirmLabel={
+            deleteMut.isPending ? t('deleteDialog.deleting') : t('deleteDialog.confirm')
+          }
           onCancel={() => setToDelete(null)}
           onConfirm={() => deleteMut.mutate(toDelete.id)}
           pending={deleteMut.isPending}
@@ -400,7 +477,9 @@ function EditDialog({
   const [kind, setKind] = useState(account.realEstateKind ?? '');
   const [area, setArea] = useState(account.areaSqm != null ? String(account.areaSqm) : '');
   const [address, setAddress] = useState(account.address ?? '');
-  const [builtYear, setBuiltYear] = useState(account.builtYear != null ? String(account.builtYear) : '');
+  const [builtYear, setBuiltYear] = useState(
+    account.builtYear != null ? String(account.builtYear) : '',
+  );
   const [error, setError] = useState<string | null>(null);
   const mut = useMutation({
     mutationFn: async () => {
@@ -437,7 +516,12 @@ function EditDialog({
       >
         <h3 className="mb-4 font-display text-lg tracking-tight">{t('editDialog.title')}</h3>
         <div className="flex flex-col gap-3">
-          <TextField id="edit-name" label={t('editDialog.name')} value={name} onChange={(e) => setName(e.target.value)} />
+          <TextField
+            id="edit-name"
+            label={t('editDialog.name')}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
           <TextField
             id="edit-inst"
             label={t('editDialog.institution')}
@@ -457,7 +541,12 @@ function EditDialog({
             />
           )}
           {showOpenedAt && (
-            <DateField id="edit-openedat" label={t('editDialog.openedAt')} value={openedAt} onChange={setOpenedAt} />
+            <DateField
+              id="edit-openedat"
+              label={t('editDialog.openedAt')}
+              value={openedAt}
+              onChange={setOpenedAt}
+            />
           )}
           {isObject && (
             <TextField
@@ -540,10 +629,7 @@ function ConfirmDialog({
 }) {
   const { t } = useTranslation('wealth');
   return (
-    <div
-      className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4"
-      onClick={onCancel}
-    >
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onCancel}>
       <div
         className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
         onClick={(e) => e.stopPropagation()}
@@ -567,25 +653,88 @@ function ConfirmDialog({
   );
 }
 
-export function AddCryptoCard({ onDone }: { onDone: () => void }) {
+/** Target-account picker shared by the "add a line" forms. A line always lands
+ * in an existing container, so the account comes first, before the line itself. */
+function TargetAccountField({
+  id,
+  accounts,
+  value,
+  onChange,
+}: {
+  id: string;
+  accounts: AccountRow[];
+  value: string;
+  onChange: (v: string) => void;
+}) {
   const { t } = useTranslation('wealth');
-  const [error, setError] = useState<string | null>(null);
+  return (
+    <label className="block" htmlFor={id}>
+      <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
+        {t('addLine.targetAccount')}
+      </span>
+      <Select
+        fullWidth
+        value={value}
+        onChange={onChange}
+        options={accounts.map((a) => ({
+          value: a.id,
+          label: a.institution ? `${a.name} — ${a.institution}` : a.name,
+        }))}
+      />
+    </label>
+  );
+}
 
-  // A single flow: any coin by ticker + quantity, priced automatically via Yahoo.
+/** Shown when no container of the right kind exists yet: a line has nowhere to
+ * go, so we point at the account types that can hold it instead of dead-ending. */
+function NoTargetNotice({
+  message,
+  links,
+}: {
+  message: string;
+  links: { to: string; label: string }[];
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-ink-soft">{message}</p>
+      <div className="flex flex-wrap gap-2">
+        {links.map((l) => (
+          <Link
+            key={l.to}
+            to={l.to}
+            className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] border border-line-strong px-3 py-2 text-sm font-medium text-ink-soft hover:bg-surface-2 hover:text-ink"
+          >
+            <IconPlus width={15} height={15} />
+            {l.label}
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Open a crypto container: either a watched on-chain address (BTC/ETH, synced
+ * automatically) or a plain manual wallet (Ledger, an exchange…) you fill by hand. */
+export function AddCryptoWalletCard({ onDone }: { onDone: () => void }) {
+  const { t } = useTranslation('wealth');
+  const navigate = useNavigate();
+  const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<'manual' | 'address'>('manual');
+  const [chain, setChain] = useState<'BTC' | 'ETH'>('BTC');
+
   const mut = useMutation({
-    mutationFn: async (body: { name: string; symbol: string; quantity: number }) => {
-      const acc = await api.post<{ id: string }>('/accounts', {
-        name: body.name || body.symbol.toUpperCase(),
+    mutationFn: (body: { name: string; institution?: string; address?: string }) =>
+      api.post<{ id: string }>('/accounts', {
+        name: body.name,
         type: 'crypto_wallet',
-      });
-      await api.post(`/accounts/${acc.id}/crypto-holding`, {
-        symbol: body.symbol,
-        quantity: body.quantity,
-      });
-    },
-    onSuccess: () => {
+        institution: body.institution || undefined,
+        ...(mode === 'address' ? { chain, address: body.address } : {}),
+      }),
+    onSuccess: (account) => {
       setError(null);
       onDone();
+      // A watched address syncs its own lines; a manual wallet still needs them.
+      navigate(mode === 'address' ? '/patrimoine' : `/ajouter/crypto?account=${account.id}`);
     },
     onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
   });
@@ -594,9 +743,118 @@ export function AddCryptoCard({ onDone }: { onDone: () => void }) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     mut.mutate({
-      name: String(f.get('name') ?? ''),
+      name: String(f.get('name')),
+      institution: String(f.get('institution') ?? ''),
+      address: String(f.get('address') ?? '').trim(),
+    });
+  }
+
+  return (
+    <Card className="animate-rise">
+      {/* The page heading already names this form, so the card leads with the choice. */}
+      <div className="mb-4 flex w-fit gap-1 rounded-full border border-line bg-surface p-0.5">
+        <Chip active={mode === 'manual'} onClick={() => setMode('manual')}>
+          {t('addCryptoWallet.modeManual')}
+        </Chip>
+        <Chip active={mode === 'address'} onClick={() => setMode('address')}>
+          {t('addCryptoWallet.modeAddress')}
+        </Chip>
+      </div>
+      <form onSubmit={submit} className="flex flex-col gap-3">
+        <div className="grid grid-cols-2 gap-3">
+          <TextField
+            id="cw-name"
+            name="name"
+            label={t('addCryptoWallet.name')}
+            placeholder={t('addCryptoWallet.namePlaceholder')}
+            required
+          />
+          <TextField
+            id="cw-inst"
+            name="institution"
+            label={t('addCryptoWallet.institution')}
+            placeholder={t('addCryptoWallet.institutionPlaceholder')}
+          />
+        </div>
+        {mode === 'address' && (
+          <div className="grid grid-cols-[8rem_1fr] gap-3 max-sm:grid-cols-1">
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
+                {t('addCryptoWallet.chain')}
+              </span>
+              <Select
+                fullWidth
+                value={chain}
+                onChange={(v) => setChain(v as 'BTC' | 'ETH')}
+                options={[
+                  { value: 'BTC', label: 'Bitcoin' },
+                  { value: 'ETH', label: 'Ethereum' },
+                ]}
+              />
+            </label>
+            <TextField
+              id="cw-address"
+              name="address"
+              label={t('addCryptoWallet.address')}
+              placeholder={chain === 'BTC' ? 'bc1…' : '0x…'}
+              required
+              spellCheck={false}
+            />
+          </div>
+        )}
+        {error && <p className="text-sm text-negative">{error}</p>}
+        <p className="text-xs text-ink-faint">
+          {mode === 'address' ? t('addCryptoWallet.addressHint') : t('addCryptoWallet.manualHint')}
+        </p>
+        <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">
+          {mut.isPending ? t('addCryptoWallet.submitting') : t('addCryptoWallet.submit')}
+        </Button>
+      </form>
+    </Card>
+  );
+}
+
+/** Add a coin line (ticker + quantity) inside an existing crypto container.
+ * The wallet is the account; the coins are its lines, like funds in a PEA. */
+export function AddCryptoCard({
+  accounts,
+  onDone,
+  presetAccountId,
+}: {
+  accounts: AccountRow[];
+  onDone: () => void;
+  presetAccountId?: string;
+}) {
+  const { t } = useTranslation('wealth');
+  const [error, setError] = useState<string | null>(null);
+  const [added, setAdded] = useState<string | null>(null);
+  const [accountId, setAccountId] = useState(presetAccountId ?? '');
+  const targets = accounts.filter((a) => a.type === 'crypto_wallet' && !a.archived);
+  const acctId = accountId || targets[0]?.id || '';
+
+  const mut = useMutation({
+    mutationFn: (body: { symbol: string; quantity: number; costBasis?: number }) =>
+      api.post(`/accounts/${acctId}/crypto-holding`, {
+        symbol: body.symbol,
+        quantity: body.quantity,
+        costBasis: body.costBasis,
+      }),
+    onSuccess: (_res, body) => {
+      setError(null);
+      setAdded(body.symbol.toUpperCase());
+      onDone();
+    },
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
+  });
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const costRaw = Number(f.get('cost'));
+    mut.mutate({
       symbol: String(f.get('symbol')).trim(),
       quantity: Number(f.get('quantity')),
+      costBasis: Number.isNaN(costRaw) || costRaw === 0 ? undefined : costRaw,
     });
     e.currentTarget.reset();
   }
@@ -604,18 +862,56 @@ export function AddCryptoCard({ onDone }: { onDone: () => void }) {
   return (
     <Card className="animate-rise">
       <h3 className="mb-4 font-display text-lg tracking-tight">{t('addCrypto.title')}</h3>
-      <form onSubmit={submit} className="flex flex-col gap-3">
-        <div className="grid grid-cols-2 gap-3">
-          <TextField id="c-symbol" name="symbol" label={t('addCrypto.symbol')} placeholder="BTC, ETH, SOL, ADA…" required spellCheck={false} />
-          <TextField id="c-qty" name="quantity" type="number" step="any" label={t('addCrypto.quantity')} placeholder="0" required />
-        </div>
-        <TextField id="c-tname" name="name" label={t('addCrypto.tickerName')} placeholder={t('addCrypto.tickerNamePlaceholder')} />
-        {error && <p className="text-sm text-negative">{error}</p>}
-        <p className="text-xs text-ink-faint">{t('addCrypto.tickerHint')}</p>
-        <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">
-          {mut.isPending ? t('addCrypto.submitting') : t('addCrypto.submit')}
-        </Button>
-      </form>
+      {targets.length === 0 ? (
+        <NoTargetNotice
+          message={t('addCrypto.noTarget')}
+          links={[{ to: '/ajouter/crypto-wallet', label: t('add.tiles.cryptoWallet.title') }]}
+        />
+      ) : (
+        <form onSubmit={submit} className="flex flex-col gap-3">
+          <TargetAccountField
+            id="c-account"
+            accounts={targets}
+            value={acctId}
+            onChange={setAccountId}
+          />
+          <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
+            <TextField
+              id="c-symbol"
+              name="symbol"
+              label={t('addCrypto.symbol')}
+              placeholder="BTC, ETH, SOL, ADA…"
+              required
+              spellCheck={false}
+            />
+            <TextField
+              id="c-qty"
+              name="quantity"
+              type="number"
+              step="any"
+              label={t('addCrypto.quantity')}
+              placeholder="0"
+              required
+            />
+            <TextField
+              id="c-cost"
+              name="cost"
+              type="number"
+              step="0.01"
+              label={t('addCrypto.costBasis')}
+              placeholder="0.00"
+            />
+          </div>
+          {error && <p className="text-sm text-negative">{error}</p>}
+          {added && !error && (
+            <p className="text-sm text-brand">{t('addLine.added', { name: added })}</p>
+          )}
+          <p className="text-xs text-ink-faint">{t('addCrypto.tickerHint')}</p>
+          <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">
+            {mut.isPending ? t('addCrypto.submitting') : t('addCrypto.submit')}
+          </Button>
+        </form>
+      )}
     </Card>
   );
 }
@@ -665,7 +961,13 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
       <h3 className="mb-4 font-display text-lg tracking-tight">{t('addManual.title')}</h3>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-3">
-          <TextField id="m-name" name="name" label={t('addManual.name')} placeholder={t('addManual.namePlaceholder')} required />
+          <TextField
+            id="m-name"
+            name="name"
+            label={t('addManual.name')}
+            placeholder={t('addManual.namePlaceholder')}
+            required
+          />
           {!presetType && (
             <label className="block">
               <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
@@ -675,7 +977,10 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
                 fullWidth
                 value={type}
                 onChange={setType}
-                options={MANUAL_TYPES.map((mt) => ({ value: mt, label: ACCOUNT_TYPE_LABEL[mt] ?? mt }))}
+                options={MANUAL_TYPES.map((mt) => ({
+                  value: mt,
+                  label: accountTypeLabel(mt),
+                }))}
               />
             </label>
           )}
@@ -692,13 +997,17 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
             name="balance"
             type="number"
             step="0.01"
-            label={type === 'loan' ? t('addManual.balanceLoan') : type === 'real_estate' ? t('addManual.balanceRealEstate') : t('addManual.balanceDefault')}
+            label={
+              type === 'loan'
+                ? t('addManual.balanceLoan')
+                : type === 'real_estate'
+                  ? t('addManual.balanceRealEstate')
+                  : t('addManual.balanceDefault')
+            }
             placeholder="0.00"
           />
         </div>
-        {type === 'loan' && (
-          <p className="text-xs text-ink-faint">{t('addManual.loanNote')}</p>
-        )}
+        {type === 'loan' && <p className="text-xs text-ink-faint">{t('addManual.loanNote')}</p>}
         {error && <p className="text-sm text-negative">{error}</p>}
         <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">
           {mut.isPending ? t('addManual.submitting') : t('addManual.submit')}
@@ -765,7 +1074,8 @@ export function AddObjectCard({
       name: String(f.get('name')),
       quantity: Number(f.get('quantity')) || 1,
       unitValue: Number(f.get('unitValue')) || 0,
-      purchasePrice: f.get('purchasePrice') && !Number.isNaN(purchasePrice) ? purchasePrice : undefined,
+      purchasePrice:
+        f.get('purchasePrice') && !Number.isNaN(purchasePrice) ? purchasePrice : undefined,
       note: String(f.get('note') ?? '') || undefined,
     });
     e.currentTarget.reset();
@@ -773,10 +1083,18 @@ export function AddObjectCard({
 
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">{t(`add.tiles.${presetCategory === 'metaux' ? 'metaux' : 'exotique'}.title`)}</h3>
+      <h3 className="mb-4 font-display text-lg tracking-tight">
+        {t(`add.tiles.${presetCategory === 'metaux' ? 'metaux' : 'exotique'}.title`)}
+      </h3>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-3">
-          <TextField id="o-name" name="name" label={t('add.addObject.name')} placeholder={t('add.addObject.namePlaceholder')} required />
+          <TextField
+            id="o-name"
+            name="name"
+            label={t('add.addObject.name')}
+            placeholder={t('add.addObject.namePlaceholder')}
+            required
+          />
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
               {t('add.addObject.category')}
@@ -785,19 +1103,55 @@ export function AddObjectCard({
               fullWidth
               value={category}
               onChange={setCategory}
-              options={OBJECT_CATEGORIES.map((c) => ({ value: c, label: t(`add.addObject.cat.${c}`) }))}
+              options={OBJECT_CATEGORIES.map((c) => ({
+                value: c,
+                label: t(`add.addObject.cat.${c}`),
+              }))}
             />
           </label>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <TextField id="o-qty" name="quantity" type="number" step="any" label={t('add.addObject.quantity')} placeholder="1" defaultValue="1" />
-          <TextField id="o-unit" name="unitValue" type="number" step="0.01" label={t('add.addObject.unitValue')} placeholder={t('add.addObject.unitValuePlaceholder')} required />
+          <TextField
+            id="o-qty"
+            name="quantity"
+            type="number"
+            step="any"
+            label={t('add.addObject.quantity')}
+            placeholder="1"
+            defaultValue="1"
+          />
+          <TextField
+            id="o-unit"
+            name="unitValue"
+            type="number"
+            step="0.01"
+            label={t('add.addObject.unitValue')}
+            placeholder={t('add.addObject.unitValuePlaceholder')}
+            required
+          />
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <TextField id="o-buy" name="purchasePrice" type="number" step="0.01" label={t('add.addObject.purchasePrice')} placeholder="0.00" />
-          <DateField id="o-date" label={t('add.addObject.purchaseDate')} value={purchaseDate} onChange={setPurchaseDate} />
+          <TextField
+            id="o-buy"
+            name="purchasePrice"
+            type="number"
+            step="0.01"
+            label={t('add.addObject.purchasePrice')}
+            placeholder="0.00"
+          />
+          <DateField
+            id="o-date"
+            label={t('add.addObject.purchaseDate')}
+            value={purchaseDate}
+            onChange={setPurchaseDate}
+          />
         </div>
-        <TextField id="o-note" name="note" label={t('add.addObject.note')} placeholder={t('add.addObject.notePlaceholder')} />
+        <TextField
+          id="o-note"
+          name="note"
+          label={t('add.addObject.note')}
+          placeholder={t('add.addObject.notePlaceholder')}
+        />
         {error && <p className="text-sm text-negative">{error}</p>}
         <p className="text-xs text-ink-faint">{t('add.addObject.hint')}</p>
         <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">
@@ -810,11 +1164,20 @@ export function AddObjectCard({
 
 const INVESTMENT_TYPES = ['cto', 'pea', 'av'];
 
-export function AddEtfCard({ accounts, onDone }: { accounts: AccountRow[]; onDone: () => void }) {
+export function AddEtfCard({
+  accounts,
+  onDone,
+  presetAccountId,
+}: {
+  accounts: AccountRow[];
+  onDone: () => void;
+  presetAccountId?: string;
+}) {
   const { t } = useTranslation('wealth');
   const [error, setError] = useState<string | null>(null);
-  const [accountId, setAccountId] = useState('');
-  const targets = accounts.filter((a) => INVESTMENT_TYPES.includes(a.type));
+  const [added, setAdded] = useState<string | null>(null);
+  const [accountId, setAccountId] = useState(presetAccountId ?? '');
+  const targets = accounts.filter((a) => INVESTMENT_TYPES.includes(a.type) && !a.archived);
 
   const mut = useMutation({
     mutationFn: (body: {
@@ -832,8 +1195,9 @@ export function AddEtfCard({ accounts, onDone }: { accounts: AccountRow[]; onDon
         feesTotal: body.feesTotal,
         ter: body.ter,
       }),
-    onSuccess: () => {
+    onSuccess: (_res, body) => {
       setError(null);
+      setAdded(body.isin);
       onDone();
     },
     onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
@@ -862,20 +1226,22 @@ export function AddEtfCard({ accounts, onDone }: { accounts: AccountRow[]; onDon
     <Card className="animate-rise">
       <h3 className="mb-4 font-display text-lg tracking-tight">{t('addEtf.title')}</h3>
       {targets.length === 0 ? (
-        <p className="text-sm text-ink-faint">{t('addEtf.noTarget')}</p>
+        <NoTargetNotice
+          message={t('addEtf.noTarget')}
+          links={[
+            { to: '/ajouter/pea', label: t('add.tiles.pea.title') },
+            { to: '/ajouter/cto', label: t('add.tiles.cto.title') },
+            { to: '/ajouter/av', label: t('add.tiles.av.title') },
+          ]}
+        />
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-3">
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
-              {t('addEtf.account')}
-            </span>
-            <Select
-              fullWidth
-              value={acctId}
-              onChange={setAccountId}
-              options={targets.map((a) => ({ value: a.id, label: a.name }))}
-            />
-          </label>
+          <TargetAccountField
+            id="e-account"
+            accounts={targets}
+            value={acctId}
+            onChange={setAccountId}
+          />
           <TextField id="e-isin" name="isin" label="ISIN" placeholder="LU1681043599" required />
           <div className="grid grid-cols-2 gap-3">
             <TextField
@@ -915,6 +1281,9 @@ export function AddEtfCard({ accounts, onDone }: { accounts: AccountRow[]; onDon
             />
           </div>
           {error && <p className="text-sm text-negative">{error}</p>}
+          {added && !error && (
+            <p className="text-sm text-brand">{t('addLine.added', { name: added })}</p>
+          )}
           <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">
             {mut.isPending ? t('addEtf.submitting') : t('addEtf.submit')}
           </Button>

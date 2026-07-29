@@ -2,14 +2,16 @@ import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CATEGORY_LABEL, TIME_WINDOWS, type AssetClass, type TimeWindow } from '@badlen/shared';
+import { TIME_WINDOWS, type AssetClass, type TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
 import { Button, Card, Chip, Loading, Select } from '../components/ui';
 import { readDefaultWindow } from '../lib/prefs';
-import { WINDOW_LABELS_SHORT } from '../lib/windows';
+import { windowLabelsShort } from '../lib/windows';
+import { categoryLabel } from '../lib/assetClasses';
 import { AllocationCard } from '../components/AllocationCard';
 import { NetWorthChartCard } from '../components/NetWorthChartCard';
 import { InsightsGrid } from '../components/InsightsGrid';
+import { OnboardingCard } from '../components/progress/OnboardingCard';
 
 // Order of the category filter dropdown.
 const CATEGORIES = [
@@ -43,6 +45,7 @@ interface DashboardData {
 
 export function Dashboard() {
   const { t } = useTranslation('wealth');
+  const windowLabels = windowLabelsShort();
   const [window, setWindow] = useState<TimeWindow>(readDefaultWindow);
   const [category, setCategory] = useState('all');
   const [mode, setMode] = useState<'net' | 'gross'>('net');
@@ -59,6 +62,7 @@ export function Dashboard() {
     return (
       <div className="flex flex-col gap-6">
         <h2 className="font-display text-3xl tracking-tight">{t('dashboard.title')}</h2>
+        <OnboardingCard />
         <Card className="animate-rise">
           <div className="flex flex-col items-start gap-3 py-8">
             <p className="text-ink-soft">{t('dashboard.empty')}</p>
@@ -77,6 +81,9 @@ export function Dashboard() {
 
   return (
     <div className="flex flex-col gap-6">
+      {/* First-run guide, gone on its own once the first tier is complete */}
+      <OnboardingCard />
+
       {/* Top row: net-worth chart (70%) beside allocation (30%), equal height */}
       <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-10">
         {/* Net-worth card: gross/net + category + window all live here */}
@@ -99,13 +106,13 @@ export function Dashboard() {
                 onChange={setCategory}
                 options={CATEGORIES.map((c) => ({
                   value: c,
-                  label: c === 'all' ? t('dashboard.allCategories') : (CATEGORY_LABEL[c] ?? c),
+                  label: c === 'all' ? t('dashboard.allCategories') : categoryLabel(c),
                 }))}
               />
               <div className="flex gap-1 rounded-full border border-line bg-surface p-1">
                 {TIME_WINDOWS.map((w) => (
                   <Chip key={w} active={w === window} onClick={() => setWindow(w)}>
-                    {WINDOW_LABELS_SHORT[w]}
+                    {windowLabels[w]}
                   </Chip>
                 ))}
               </div>

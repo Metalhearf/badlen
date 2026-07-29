@@ -20,9 +20,9 @@ import { PALETTE } from '../lib/assetClasses';
 import { api } from '../lib/api';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { Card, Loading, StatTile } from '../components/ui';
-import { formatEur, formatPct, signClass } from '../lib/format';
+import { formatEur, formatNumber, formatPct, signClass } from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
-import { readDateFormat, formatDate } from '../lib/prefs';
+import { dateLocale, readDateFormat, formatDate } from '../lib/prefs';
 import { IconArrowUp, IconArrowDown, IconClose } from '../components/icons';
 
 interface PositionRow {
@@ -70,9 +70,9 @@ type SortKey =
   | 'gainAbs'
   | 'gainPct';
 
-// Format a quantity with up to 4 decimals, French style.
+// A quantity of shares or coins: up to 4 decimals, in the reader's punctuation.
 function formatQty(q: number): string {
-  return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 4 }).format(q);
+  return formatNumber(q, { maxDecimals: 4 });
 }
 function formatWeight(w: number): string {
   return `${w.toFixed(1).replace('.', ',')} %`;
@@ -512,7 +512,9 @@ function PositionDetailPanel({
   const dateFmt = readDateFormat();
   const formatTick = (v: string) =>
     dateFmt === 'locale'
-      ? new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit' }).format(new Date(v))
+      ? new Intl.DateTimeFormat(dateLocale(), { month: 'short', year: '2-digit' }).format(
+          new Date(v),
+        )
       : formatDate(v, dateFmt);
 
   return (
@@ -812,4 +814,4 @@ function CompositionSection({ id }: { id: string }) {
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
-const oneDecimal = (n: number) => n.toFixed(1).replace('.', ',');
+const oneDecimal = (n: number) => formatNumber(n, { decimals: 1 });

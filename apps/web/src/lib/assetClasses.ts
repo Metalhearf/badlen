@@ -1,14 +1,27 @@
-import type { AssetClass } from '@badlen/shared';
+import {
+  accountTypeLabel as accountTypeLabelIn,
+  assetClassLabel as assetClassLabelIn,
+  categoryLabel as categoryLabelIn,
+  type AssetClass,
+} from '@badlen/shared';
+import { activeLocale } from './format';
 
-export const ASSET_CLASS_LABEL: Record<AssetClass, string> = {
-  cash: 'Liquidités',
-  bonds: 'Obligations',
-  equities: 'Actions / ETF',
-  crypto: 'Crypto',
-  real_estate: 'Immobilier / Crowdlending',
-  collectible: 'Objets & collections',
-  other: 'Autre',
-};
+/**
+ * Domain labels in the language the reader picked. The tables live in the shared
+ * package because the API composes sentences from the same words; these wrappers
+ * only inject the active locale, so a component never has to thread it through.
+ */
+export function assetClassLabel(c: AssetClass | string): string {
+  return assetClassLabelIn(c, activeLocale());
+}
+
+export function accountTypeLabel(type: string): string {
+  return accountTypeLabelIn(type, activeLocale());
+}
+
+export function categoryLabel(key: string): string {
+  return categoryLabelIn(key, activeLocale());
+}
 
 export const ASSET_CLASS_COLOR: Record<AssetClass, string> = {
   cash: 'var(--c-cash)',
@@ -48,17 +61,3 @@ export const PALETTE = [
   '#8a5c6f',
   'var(--c-other)',
 ];
-
-export const ACCOUNT_TYPE_LABEL: Record<string, string> = {
-  checking: 'Compte courant',
-  savings: 'Livret',
-  cto: 'CTO',
-  pea: 'PEA',
-  av: 'Assurance-vie',
-  crypto_wallet: 'Portefeuille crypto',
-  crowdlending: 'Crowdlending',
-  real_estate: 'Immobilier',
-  loan: 'Prêt / passif',
-  object: 'Objet / collection',
-  other: 'Autre',
-};

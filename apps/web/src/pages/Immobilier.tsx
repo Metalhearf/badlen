@@ -28,7 +28,7 @@ import {
   CardSkeleton,
 } from '../components/ui';
 import { TOOLTIP_STYLE } from '../lib/chart';
-import { formatEur } from '../lib/format';
+import { formatEur, formatNumber } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/prefs';
 import {
@@ -1292,5 +1292,5 @@ function LoanBlock({ loan }: { loan: LoanAmortization }) {
 }
 
 function frRate(rate: number): string {
-  return rate.toFixed(2).replace('.', ',');
+  return formatNumber(rate, { decimals: 2 });
 }

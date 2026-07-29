@@ -1,8 +1,9 @@
 import { Decimal } from 'decimal.js';
+import { BCP47, DEFAULT_LOCALE, type Locale } from './locale.js';
 
 /**
  * Money is always computed with Decimal, never a JS float. Amounts are valued in
- * EUR for aggregation. Only the two helpers below are consumed in production.
+ * EUR for aggregation. Only the helpers below are consumed in production.
  */
 
 /** Percentage change from `base` to `current`, returned as a number (e.g. 12.5 for +12.5%). */
@@ -13,15 +14,46 @@ export function pctChange(base: Decimal.Value, current: Decimal.Value): number {
 }
 
 /**
- * Shared EUR formatting (fr-FR locale), single source for the web and the API.
- * EUR currency style, optional compact notation, 1 decimal in compact and 2 otherwise.
+ * Shared EUR formatting, single source for the web and the API. EUR currency
+ * style, optional compact notation, 1 decimal in compact and 2 otherwise. The
+ * locale drives the separators and where the euro sign sits, so an English reader
+ * gets their own punctuation rather than French punctuation.
  */
-export function formatEur(value: Decimal.Value, opts: { compact?: boolean } = {}): string {
+export function formatEur(
+  value: Decimal.Value,
+  opts: { compact?: boolean; locale?: Locale } = {},
+): string {
   const n = new Decimal(value).toNumber();
-  return new Intl.NumberFormat('fr-FR', {
+  return new Intl.NumberFormat(BCP47[opts.locale ?? DEFAULT_LOCALE], {
     style: 'currency',
     currency: 'EUR',
     notation: opts.compact ? 'compact' : 'standard',
     maximumFractionDigits: opts.compact ? 1 : 2,
   }).format(n);
+}
+
+/** A plain number with a fixed number of decimals, in the locale's punctuation. */
+export function formatNumber(
+  value: Decimal.Value,
+  opts: { decimals?: number; maxDecimals?: number; locale?: Locale } = {},
+): string {
+  const n = new Decimal(value).toNumber();
+  const { decimals, maxDecimals } = opts;
+  return new Intl.NumberFormat(BCP47[opts.locale ?? DEFAULT_LOCALE], {
+    minimumFractionDigits: decimals ?? 0,
+    maximumFractionDigits: maxDecimals ?? decimals ?? 0,
+  }).format(n);
+}
+
+/**
+ * A percentage already expressed in percent (12.5 means 12.5 %). `sign` forces a
+ * leading plus on gains, which a variation needs and a share does not.
+ */
+export function formatPct(
+  value: number,
+  opts: { decimals?: number; sign?: boolean; locale?: Locale } = {},
+): string {
+  const body = formatNumber(value, { decimals: opts.decimals ?? 1, locale: opts.locale });
+  const plus = opts.sign && value > 0 ? '+' : '';
+  return `${plus}${body} %`;
 }

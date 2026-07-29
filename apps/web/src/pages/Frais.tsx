@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../lib/api';
 import { TOOLTIP_STYLE } from '../lib/chart';
-import { CATEGORY_LABEL } from '@badlen/shared';
+import { categoryLabel } from '../lib/assetClasses';
 import { Card, StatTile, Loading } from '../components/ui';
 import { InfoDot } from '../components/HoverCard';
-import { formatEur } from '../lib/format';
+import { formatEur, formatNumber } from '../lib/format';
 import { Money } from '../lib/privacy';
 
 interface FeesData {
@@ -31,7 +31,7 @@ interface FeesData {
   }[];
 }
 
-const num2 = (n: number) => n.toFixed(2).replace('.', ',');
+const num2 = (n: number) => formatNumber(n, { decimals: 2 });
 
 export function Frais() {
   const { t } = useTranslation('fees');
@@ -92,7 +92,7 @@ export function Frais() {
                     <td className="py-2.5">
                       <span className="font-medium">{a.name}</span>
                       <span className="ml-2 text-xs text-ink-faint">
-                        {CATEGORY_LABEL[a.category] ?? a.category}
+                        {categoryLabel(a.category)}
                       </span>
                     </td>
                     <td className="py-2.5 text-right tnum text-negative">

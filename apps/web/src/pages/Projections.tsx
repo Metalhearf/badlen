@@ -16,6 +16,7 @@ import { TOOLTIP_STYLE } from '../lib/chart';
 import { Card, StatTile } from '../components/ui';
 import { formatEur } from '../lib/format';
 import { usePrivacyFormat } from '../lib/privacy';
+import { dateLocale } from '../lib/prefs';
 
 // Small inline checkmark (no dedicated icon in the exported lucide set).
 function CheckMark() {
@@ -52,11 +53,11 @@ function formatThreshold(v: number): string {
   return `${Math.round(v / 1000)} k€`;
 }
 
-// "2021-04" -> "avr. 2021".
+// "2021-04" -> "avr. 2021" (or "Apr 2021" in English).
 function formatMonth(ym: string): string {
   const [y, m] = ym.split('-').map(Number);
   if (!y || !m) return ym;
-  return new Intl.DateTimeFormat('fr-FR', { month: 'short', year: 'numeric' }).format(
+  return new Intl.DateTimeFormat(dateLocale(), { month: 'short', year: 'numeric' }).format(
     new Date(y, m - 1, 1),
   );
 }

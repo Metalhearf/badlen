@@ -19,10 +19,16 @@ import { Card, Chip, DateField, Select } from '../components/ui';
 import { formatEur, signClass } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { PALETTE } from '../lib/assetClasses';
+import { dateLocale } from '../lib/prefs';
 
 type Window = '1m' | '3m' | '6m' | '1y' | 'custom';
 // '6m' is budget-only, so it is not in the shared TimeWindow label map.
-const WINDOW_LABEL: Record<Exclude<Window, 'custom'>, string> = { '1m': '1M', '3m': '3M', '6m': '6M', '1y': '1A' };
+const WINDOW_LABEL: Record<Exclude<Window, 'custom'>, string> = {
+  '1m': '1M',
+  '3m': '3M',
+  '6m': '6M',
+  '1y': '1A',
+};
 
 type NodeKind = 'income' | 'budget' | 'expense' | 'available';
 
@@ -133,7 +139,12 @@ export function Budget() {
         </Chip>
         {custom && (
           <div className="flex items-end gap-2">
-            <DateField id="budget-start" label={t('budget.start')} value={start} onChange={setStart} />
+            <DateField
+              id="budget-start"
+              label={t('budget.start')}
+              value={start}
+              onChange={setStart}
+            />
             <span className="pb-2.5 text-ink-faint">→</span>
             <DateField id="budget-end" label={t('budget.end')} value={end} onChange={setEnd} />
           </div>
@@ -153,17 +164,20 @@ export function Budget() {
             <div className="grid grid-cols-4 gap-4 max-md:grid-cols-2">
               <Figure
                 label={t('budget.stat.income')}
-                money value={formatEur(income)}
+                money
+                value={formatEur(income)}
                 className="text-positive"
               />
               <Figure
                 label={t('budget.stat.expenses')}
-                money value={formatEur(-expenses)}
+                money
+                value={formatEur(-expenses)}
                 className="text-negative"
               />
               <Figure
                 label={t('budget.stat.available')}
-                money value={formatEur(available)}
+                money
+                value={formatEur(available)}
                 className={signClass(available)}
               />
               <Figure
@@ -224,12 +238,16 @@ function TrendsCard({
   const tick = (m: string) => {
     const [y, mo] = m.split('-').map(Number);
     return y && mo
-      ? new Intl.DateTimeFormat('fr-FR', { month: 'short', year: '2-digit' }).format(
+      ? new Intl.DateTimeFormat(dateLocale(), { month: 'short', year: '2-digit' }).format(
           new Date(y, mo - 1, 1),
         )
       : m;
   };
-  const axis = { tickLine: false, axisLine: false, tick: { fill: 'var(--ink-faint)', fontSize: 11 } };
+  const axis = {
+    tickLine: false,
+    axisLine: false,
+    tick: { fill: 'var(--ink-faint)', fontSize: 11 },
+  };
   return (
     <Card className="animate-rise">
       <h3 className="mb-4 font-display text-lg tracking-tight">{t('budget.trends.title')}</h3>
@@ -243,7 +261,11 @@ function TrendsCard({
               <LineChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
                 <CartesianGrid vertical={false} stroke="var(--line)" />
                 <XAxis dataKey="month" {...axis} minTickGap={28} tickFormatter={tick} />
-                <YAxis width={44} {...axis} tickFormatter={(v: number) => pf.axis(formatEur(v, { compact: true }))} />
+                <YAxis
+                  width={44}
+                  {...axis}
+                  tickFormatter={(v: number) => pf.axis(formatEur(v, { compact: true }))}
+                />
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
                   labelFormatter={tick}
@@ -252,18 +274,38 @@ function TrendsCard({
                     n === 'income' ? t('budget.trends.income') : t('budget.trends.expenses'),
                   ]}
                 />
-                <Line type="monotone" dataKey="income" stroke="var(--positive)" strokeWidth={2} dot={false} isAnimationActive={false} />
-                <Line type="monotone" dataKey="expenses" stroke="var(--negative)" strokeWidth={2} dot={false} isAnimationActive={false} />
+                <Line
+                  type="monotone"
+                  dataKey="income"
+                  stroke="var(--positive)"
+                  strokeWidth={2}
+                  dot={false}
+                  isAnimationActive={false}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="expenses"
+                  stroke="var(--negative)"
+                  strokeWidth={2}
+                  dot={false}
+                  isAnimationActive={false}
+                />
               </LineChart>
             </ResponsiveContainer>
           </div>
           <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
             <li className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ background: 'var(--positive)' }} />
+              <span
+                className="h-2.5 w-2.5 rounded-full"
+                style={{ background: 'var(--positive)' }}
+              />
               {t('budget.trends.income')}
             </li>
             <li className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ background: 'var(--negative)' }} />
+              <span
+                className="h-2.5 w-2.5 rounded-full"
+                style={{ background: 'var(--negative)' }}
+              />
               {t('budget.trends.expenses')}
             </li>
           </ul>
@@ -289,7 +331,14 @@ function TrendsCard({
                   labelFormatter={tick}
                   formatter={(v: number) => [`${v} %`, t('budget.trends.savingsRate')]}
                 />
-                <Area type="monotone" dataKey="savingsRate" stroke="var(--brand)" strokeWidth={2} fill="url(#bd-sr)" isAnimationActive={false} />
+                <Area
+                  type="monotone"
+                  dataKey="savingsRate"
+                  stroke="var(--brand)"
+                  strokeWidth={2}
+                  fill="url(#bd-sr)"
+                  isAnimationActive={false}
+                />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -299,7 +348,17 @@ function TrendsCard({
   );
 }
 
-function Figure({ label, value, className, money = false }: { label: string; value: string; className?: string; money?: boolean }) {
+function Figure({
+  label,
+  value,
+  className,
+  money = false,
+}: {
+  label: string;
+  value: string;
+  className?: string;
+  money?: boolean;
+}) {
   return (
     <div>
       <p className="text-xs uppercase tracking-wider text-ink-faint">{label}</p>
@@ -312,10 +371,7 @@ function Figure({ label, value, className, money = false }: { label: string; val
 
 function SankeyCard({ sankey }: { sankey: BudgetData['sankey'] }) {
   const { t } = useTranslation('pages');
-  const data = useMemo(
-    () => ({ nodes: colourNodes(sankey.nodes), links: sankey.links }),
-    [sankey],
-  );
+  const data = useMemo(() => ({ nodes: colourNodes(sankey.nodes), links: sankey.links }), [sankey]);
   return (
     <Card className="animate-rise">
       <h3 className="mb-4 font-display text-lg tracking-tight">{t('budget.cashflow')}</h3>
@@ -371,7 +427,9 @@ function DistributionCard({
               <li key={it.category}>
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-ink">{it.category}</span>
-                  <span className="tnum text-ink-soft"><Money>{formatEur(amount)}</Money></span>
+                  <span className="tnum text-ink-soft">
+                    <Money>{formatEur(amount)}</Money>
+                  </span>
                 </div>
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2">
                   <div
@@ -426,7 +484,14 @@ interface NodeProps {
   payload?: { name: string; value: number; color?: string };
   containerWidth?: number;
 }
-function SankeyNode({ x = 0, y = 0, width = 0, height = 0, payload, containerWidth = 0 }: NodeProps) {
+function SankeyNode({
+  x = 0,
+  y = 0,
+  width = 0,
+  height = 0,
+  payload,
+  containerWidth = 0,
+}: NodeProps) {
   const color = payload?.color ?? 'var(--c-other)';
   const leftHalf = x < containerWidth / 2;
   const tx = leftHalf ? x + width + 6 : x - 6;
@@ -442,7 +507,10 @@ function SankeyNode({ x = 0, y = 0, width = 0, height = 0, payload, containerWid
         fill="var(--ink)"
       >
         <tspan fontWeight={500}>{payload?.name}</tspan>
-        <tspan fill="var(--ink-faint)"> <Money>{formatEur(payload?.value ?? 0, { compact: true })}</Money></tspan>
+        <tspan fill="var(--ink-faint)">
+          {' '}
+          <Money>{formatEur(payload?.value ?? 0, { compact: true })}</Money>
+        </tspan>
       </text>
     </g>
   );
@@ -486,7 +554,12 @@ function SankeyTooltip({
 }: {
   active?: boolean;
   payload?: Array<{
-    payload: { name?: string; value?: number; source?: { name: string }; target?: { name: string } };
+    payload: {
+      name?: string;
+      value?: number;
+      source?: { name: string };
+      target?: { name: string };
+    };
   }>;
 }) {
   if (!active || !payload?.length) return null;
@@ -495,7 +568,9 @@ function SankeyTooltip({
   return (
     <div className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-xs shadow-[var(--shadow-card)]">
       <span className="text-ink-soft">{label} · </span>
-      <span className="tnum font-medium text-ink"><Money>{formatEur(p.value ?? 0)}</Money></span>
+      <span className="tnum font-medium text-ink">
+        <Money>{formatEur(p.value ?? 0)}</Money>
+      </span>
     </div>
   );
 }

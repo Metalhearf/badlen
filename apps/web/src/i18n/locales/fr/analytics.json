@@ -124,14 +124,5 @@
     "gains": "Gains",
     "variation": "Variation sur l'année",
     "fromTo": "{{start}} → {{end}}"
-  },
-  "fees": {
-    "title": "Coût de détention",
-    "subtitle": "Frais réels",
-    "paid": "Frais payés",
-    "pct": "% du portefeuille",
-    "projected": "Sur 20 ans",
-    "projectedInfo": "TER ~0,20 %/an (frais courants des ETF World) appliqué au portefeuille actuel, projeté linéairement sur 20 ans.",
-    "note": "Coût cumulé réel: TER des ETF (déjà prélevé dans la valeur liquidative) + courtage débité."
   }
 }

@@ -8,9 +8,9 @@ import { api } from '../lib/api';
 import { usePersistentState } from '../lib/usePersistentState';
 import { HintText } from './HoverCard';
 import { Card } from './ui';
-import { formatEur } from '../lib/format';
+import { formatEur, formatPercent } from '../lib/format';
 import { Money, MoneyText } from '../lib/privacy';
-import { ASSET_CLASS_COLOR, ASSET_CLASS_LABEL } from '../lib/assetClasses';
+import { ASSET_CLASS_COLOR, assetClassLabel } from '../lib/assetClasses';
 import { deriveProfile, riskBand, STATUS_COLOR, type ProfileData } from '../lib/profile';
 
 type Tone = 'positive' | 'negative' | 'neutral' | 'brand';
@@ -130,7 +130,7 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
                     background: ASSET_CLASS_COLOR[c.assetClass as AssetClass] ?? 'var(--c-other)',
                   }}
                 />
-                {ASSET_CLASS_LABEL[c.assetClass as AssetClass] ?? c.assetClass} {c.pct.toFixed(0)} %
+                {assetClassLabel(c.assetClass)} {formatPercent(c.pct, 0)}
               </span>
             ))}
         </div>
