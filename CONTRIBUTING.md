@@ -93,9 +93,22 @@ development:
 pnpm --filter @badlen/api exec prisma migrate dev --name my_change
 ```
 
-Commit the generated migration folder under `apps/api/prisma/migrations`. In production the stack
-runs `prisma migrate deploy`, which is why `prisma` is a runtime dependency of the API and not a dev
-dependency.
+Commit the generated migration folder under `apps/api/prisma/migrations`. The datasource URL lives in
+`apps/api/prisma.config.ts`, not in the schema: Prisma 7 removed the `url` field from
+`schema.prisma`, and the running API connects through the driver adapter in
+`src/prisma/prisma.service.ts` instead.
+
+In production the stack applies migrations from a one-shot `migrate` service (`docker-compose.yml`),
+built from the `migrate` stage of `Dockerfile.api`. The API service declares
+`condition: service_completed_successfully` on it, so the schema is always current before any request
+is served. That is why the CLI is a devDependency: only the migration image needs it, and since
+Prisma 7 it drags Prisma Studio and every other database driver along with it, roughly 250 MB that
+has no business in the application image.
+
+Keeping it out takes one flag. `@prisma/client` declares `prisma` as an optional peer dependency, and
+pnpm resolves it as soon as any manifest in the workspace asks for it, which puts it back in the
+production graph (`pnpm --filter @badlen/api why prisma --prod`). `pnpm deploy --prod --no-optional`
+is what drops it, and `Dockerfile.api` uses it.
 
 ## Adding a translation
 

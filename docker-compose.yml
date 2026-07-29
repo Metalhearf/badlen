@@ -16,14 +16,33 @@ services:
       timeout: 5s
       retries: 5
 
+  # One-shot job: applies pending migrations, then exits. It carries the Prisma CLI
+  # so the api image does not have to, and `api` waits for it to exit successfully,
+  # which is what guarantees the schema is current before any request is served.
+  # Re-running the stack replays it; `migrate deploy` is idempotent.
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+      target: migrate
+    restart: 'no'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-badlen}:${POSTGRES_PASSWORD:-badlen}@postgres:5432/${POSTGRES_DB:-badlen}?schema=public
+
   api:
     build:
       context: .
       dockerfile: Dockerfile.api
+      target: runtime
     restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
       NODE_ENV: production
       PORT: 3001

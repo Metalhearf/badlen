@@ -176,7 +176,8 @@ cp .env.example .env   # set POSTGRES_PASSWORD, JWT/refresh/crypto secrets
 docker compose up -d --build
 ```
 
-The web app is served on `WEB_PORT` (8080 by default) and the API applies its migrations on start.
+The web app is served on `WEB_PORT` (8080 by default). A one-shot `migrate` service applies the
+pending migrations before the API starts, on every `up`.
 Put your own reverse proxy in front for HTTPS, then set `COOKIE_SECURE=true`. Registration can be
 closed once your account exists, either with `REGISTRATION_ENABLED=false` or from the admin tab.
 `DEMO_SEED_ENABLED=true` seeds a read-only demonstration account with sample data, which is what the

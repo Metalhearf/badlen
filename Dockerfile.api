@@ -12,11 +12,39 @@ COPY apps/web/package.json apps/web/
 COPY packages/shared/package.json packages/shared/
 RUN pnpm install --frozen-lockfile
 COPY . .
+# Three things about the deploy steps below:
+#   - `--no-optional` is what keeps the Prisma CLI out of the runtime image. Since
+#     Prisma 7, `@prisma/client` declares `prisma` as an optional peer dependency,
+#     and pnpm resolves it because apps/api carries the CLI as a devDependency. A
+#     resolved peer of a production dependency belongs to the production graph, so
+#     without the flag `pnpm deploy --prod` pulls the CLI in along with Prisma
+#     Studio and the other database drivers, roughly 250 MB of them. Check with
+#     `pnpm --filter @badlen/api why prisma --prod`.
+#   - the client is generated a second time, from inside /app with the CLI that
+#     stayed in /repo: Prisma 7 writes the generated client into `@prisma/client`
+#     itself, and `pnpm deploy` reinstalls that package from the store.
+#   - /migrate is the same closure minus `--prod`, so it keeps the CLI. It is what
+#     the migration image below ships.
 RUN pnpm --filter @badlen/shared build \
   && pnpm --filter @badlen/api exec prisma generate \
   && pnpm --filter @badlen/api build \
-  && pnpm --filter @badlen/api deploy --prod --legacy /app \
-  && cd /app && node_modules/.bin/prisma generate
+  && pnpm --filter @badlen/api deploy --prod --no-optional --legacy /app \
+  && cd /app && /repo/apps/api/node_modules/.bin/prisma generate \
+  && cd /repo && pnpm --filter @badlen/api deploy --no-optional --legacy /migrate
+
+# One-shot migration runner, and the only image that carries the Prisma CLI. The
+# application container no longer applies migrations at start: docker-compose.yml
+# runs this to completion first (`service_completed_successfully`), so the schema
+# is current before the API serves any traffic. Building it from the same
+# `pnpm deploy` as the runtime image keeps the CLI at the version the lockfile
+# pins, so it can never drift from the client the API was built against.
+FROM node:22-alpine AS migrate
+RUN apk add --no-cache openssl
+ENV NODE_ENV=production
+WORKDIR /migrate
+COPY --from=build /migrate /migrate
+USER node
+CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
 
 FROM node:22-alpine AS runtime
 RUN apk add --no-cache openssl
@@ -26,5 +54,4 @@ COPY --from=build /app /app
 # Run as the unprivileged user shipped with the base image.
 USER node
 EXPOSE 3001
-# Apply migrations, then start. Idempotent on restart.
-CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && node dist/main.js"]
+CMD ["node", "dist/main.js"]
