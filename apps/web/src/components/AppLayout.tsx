@@ -104,11 +104,11 @@ const SECTIONS: NavSection[] = [
  * `collapsed` is only ever true on desktop; the drawer always renders expanded.
  * `onNavigate` lets the drawer close itself when a link is tapped.
  */
-/** Demo marker, as a chip immediately right of the user name: one word is enough,
- * and it sits on the account it describes, in the same spot on desktop and in the
- * mobile drawer. Explained by a native `title` rather than the app's hover card,
- * because the chip lives inside the account button and must not add a second
- * focusable target inside it. */
+/** Demo marker, as a chip right-aligned in the account button, just left of the
+ * caret: one word is enough, and it sits on the account it describes, in the
+ * same spot on desktop and in the mobile drawer. Explained by a native `title`
+ * rather than the app's hover card, because the chip lives inside the account
+ * button and must not add a second focusable target inside it. */
 function DemoBadge() {
   const { t } = useTranslation();
   return (
@@ -309,15 +309,18 @@ function UserMenu({
           {!collapsed && (
             <>
               {/* The name gives way (ellipsis) rather than the chip, and the
-                  spacer keeps the caret pinned right whatever the name's length. */}
+                  spacer pushes the chip and the caret to the right whatever the
+                  name's length. The chip sits just left of the caret, so the caret
+                  stays the button's outermost affordance; neither of them shrinks,
+                  so a long name ellipsises instead of squashing the caret. */}
               <span className="min-w-0 truncate text-sm font-medium">{user?.username}</span>
-              {user?.isDemo && <DemoBadge />}
               <span className="flex-1" />
+              {user?.isDemo && <DemoBadge />}
               <IconCaretUp
                 width={14}
                 height={14}
                 className={clsx(
-                  'text-ink-faint transition-transform group-hover:text-ink',
+                  'shrink-0 text-ink-faint transition-transform group-hover:text-ink',
                   !menuOpen && 'rotate-180',
                 )}
               />

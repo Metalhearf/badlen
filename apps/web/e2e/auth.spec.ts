@@ -5,7 +5,7 @@ test.describe('authentication', () => {
   test('signs in as the read-only demo account', async ({ page }) => {
     await loginDemo(page);
     await expect(page).toHaveURL('http://localhost:5173/');
-    // The demo marker is a chip right of the user name, in the account footer.
+    // The demo marker is a chip right-aligned in the account footer, left of the caret.
     await expect(
       page.getByRole('button', { name: 'demo' }).first().getByText('Démo', { exact: true }),
     ).toBeVisible();
