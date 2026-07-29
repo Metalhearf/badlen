@@ -9,11 +9,12 @@ a rewrite. Amounts are stored as `Decimal`, never as floats, with EUR as the val
 ## Ports and adapters
 
 The API is organized as one NestJS module per domain (accounts, transactions, budget, analytics,
-insights, positions, categories, credentials, api-keys, import and auth). External data providers
-are isolated behind adapters under `apps/api/src/integrations`. Domain modules depend on those
-adapter services rather than on provider SDKs directly, so a provider can be replaced without
-touching business logic. Shared calculation logic (money arithmetic, valuation, performance) lives
-in `packages/shared` and is reused by several modules.
+insights, positions, categories, real-estate, fees, recommendations, profile, credentials, api-keys,
+import, data-io, settings, admin and auth). External data providers are isolated behind adapters
+under `apps/api/src/integrations`. Domain modules depend on those adapter services rather than on
+provider SDKs directly, so a provider can be replaced without touching business logic. Shared
+calculation logic (money arithmetic, valuation, performance) lives in `packages/shared` and is reused
+by several modules.
 
 ## Request and authentication flow
 
@@ -37,8 +38,10 @@ addresses and provider API keys are encrypted at rest with AES-256-GCM, keyed by
 The Prisma schema (`apps/api/prisma/schema.prisma`) centers on the `User`, which owns every other
 entity through cascading relations.
 
-- **User**: credentials (`passwordHash`), role, encrypted `totpSecret`, `totpEnabled` and
-  `recoveryCodes` hashes.
+- **User**: credentials (`passwordHash`), `role` (`user` or `admin`), optional first and last name,
+  the `investorProfile` questionnaire (JSON), the `isDemo` flag for the read-only demonstration
+  account, the encrypted `totpSecret` with `totpEnabled` and `recoveryCodes` hashes, and the
+  single-use `resetTokenHash` with its expiry for password reset.
 - **RefreshToken**: hashed rotating refresh tokens for sessions, with optional `userAgent`.
 - **ApiKey**: scoped, revocable read-only keys for the `/v1` surface. Only the SHA-256 hash and a
   display prefix are stored, alongside `scopes`, `expiresAt`, `lastUsedAt` and `revokedAt`.
@@ -48,7 +51,8 @@ entity through cascading relations.
   and AV 8-year tax maturity), `archivedAt` (closed accounts stay in history) and an optional
   account-level `costBasis`.
 - **Asset**: a security or coin (`kind` of etf, fund, stock or crypto) with optional `isin`,
-  `ticker` and `coingeckoId`.
+  `ticker` and `coingeckoId`, the fund ongoing charge (`ter`) and a lazily cached `composition`
+  (sector weightings and top holdings) with its fetch timestamp.
 - **Holding**: a position of an `Asset` inside an `Account`, with `quantity`, `costBasis` and
   cumulative `feesTotal`.
 - **Trade**: a dated buy or sell lot (`side`, `quantity`, `unitPrice`, `amount`, `fee`), which
@@ -68,6 +72,8 @@ entity through cascading relations.
 - **ImportBatch** and **StagedTransaction**: the import preview staging area (staged, committed or
   discarded), where each staged row carries an `isDuplicate` flag and an `include` toggle.
 - **MappingProfile**: saved column mappings per institution for CSV import.
+- **AppSetting**: a tiny key/value table for instance-wide settings an admin can change at runtime
+  (currently whether registration is open), which is why the setting overrides its env default.
 
 ## Valuation, snapshots and backfill
 
@@ -80,6 +86,41 @@ mutation and an on-demand endpoint). Because real snapshots cannot be created re
 backfill step reconstructs history: it fetches historical prices (CoinGecko for crypto, Yahoo for
 ETFs) and rebuilds past snapshots by valuing positions at historical prices, using the real dated
 quantities from `Trade` where available. Backfill never overwrites real snapshots.
+
+## Administration, demo and read-only paths
+
+A user carries a `role`. `AdminGuard` gates `/api/admin` on `role === 'admin'`, and on boot the admin
+module promotes the oldest non-demo account if no admin exists, so an existing single-user install
+does not lock its owner out. The admin surface lists users with their activity (accounts,
+transactions, live sessions, API keys, 2FA state) and toggles registration through `AppSetting`,
+which takes precedence over `REGISTRATION_ENABLED`.
+
+The demonstration account is a normal user flagged `isDemo`, seeded on boot when
+`DEMO_SEED_ENABLED` is set (a no-op once it exists) with a synthetic multi-asset portfolio.
+`ReadOnlyGuard` rejects every mutating request from it, so a public demo can be handed a one-click
+sign-in without exposing anything to change. The screenshots in the README come from that account.
+
+## Real estate, loans and fees
+
+Real estate and loans are ordinary accounts with a dedicated sheet: `real-estate` stores the property
+details and the loan terms, computes the amortization schedule (principal versus interest, payoff
+date, equity built) and feeds valuation. Loans are liabilities, so net worth is gross minus their
+balance.
+
+The fees module aggregates what has actually been paid (per-line `feesTotal`, plus `fee` and `tax` on
+transactions) and combines it with each fund's ongoing charge to project the drag forward. Ongoing
+charges are fetched from the price source when it publishes one, and are otherwise entered by hand;
+they are informational, since a TER is already reflected in the fund's price.
+
+## Recommendations and learning content
+
+The recommendations module derives advice cards from the user's own aggregates (emergency fund,
+concentration, cash share, fee level and so on). Nothing is fetched, nothing is stored: the rules run
+on read.
+
+The learning area (course, concepts, glossary, investment pyramid) is entirely client-side content
+living in the `course` and `learn` i18n namespaces, excluded from the eager locale glob and registered
+from the lazily loaded Learn chunk so the login path stays small.
 
 ## Integrations
 

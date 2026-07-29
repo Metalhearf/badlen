@@ -4,28 +4,34 @@
 
 **Your digital nest egg.** A self-hosted, open-source personal wealth manager.
 
-*Badlen* comes from the French *bas-de-laine*, the wool sock where you stash your savings.
+_Badlen_ comes from the French _bas-de-laine_, the wool sock where you stash your savings.
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-1f6f53.svg)](LICENSE)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178c6.svg?logo=typescript&logoColor=white)
-![React](https://img.shields.io/badge/React-149eca.svg?logo=react&logoColor=white)
-![NestJS](https://img.shields.io/badge/NestJS-e0234e.svg?logo=nestjs&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-336791.svg?logo=postgresql&logoColor=white)
 ![Self-hosted](https://img.shields.io/badge/Self--hosted-000.svg)
 
 <br />
 
-<img src="docs/screenshots/dashboard.png" alt="Badlen dashboard" width="880" />
+<img src="docs/screenshots/dashboard.png" alt="Badlen overview" width="880" />
 
 </div>
 
 <br />
 
 Badlen brings every account you own into one clean dashboard: checking and savings, PEA, life
-insurance and securities accounts, ETFs and funds, crypto, real estate and mortgages, crowdlending
-and more. It computes your net and gross worth, tracks its evolution and allocation over time, and
-measures real performance per position. You host it yourself, so your financial data never leaves
-your server. The interface is available in **French and English**, light and dark.
+insurance and securities accounts, ETFs and funds, crypto, real estate and mortgages, crowdlending,
+metals and collectibles. It computes your net and gross worth, tracks its evolution and allocation
+over time, measures real performance per position, and shows what your fees actually cost you. It
+also teaches: an eight chapter course, a glossary and a set of simulators sit next to your figures.
+You host it yourself, so your financial data never leaves your server. The interface ships in
+**French and English**, in **twelve colour themes**, light and dark.
+
+> **A note on where it comes from.** Badlen is built by a French user for their own wealth, so the
+> tax and wrapper side of it is France-centric today: PEA, assurance-vie, livrets, PEL, French social
+> levies, the 5 and 8 year tax marks. Those parts will read as foreign if you live elsewhere. The
+> rest is not specific to France at all: accounts and balances, positions and cost basis, ETF and
+> crypto prices, transactions, categories, budget, charts, performance metrics, advice, simulators
+> and the course all work on any portfolio, in euros. Support for other jurisdictions is welcome as
+> contributions rather than promised.
 
 ---
 
@@ -33,8 +39,12 @@ your server. The interface is available in **French and English**, light and dar
 
 <table>
   <tr>
+    <td width="50%"><img src="docs/screenshots/wealth.png" alt="Wealth" /><br /><sub><b>Wealth</b>: every account valued, editable, archivable</sub></td>
     <td width="50%"><img src="docs/screenshots/positions.png" alt="Positions" /><br /><sub><b>Positions</b>: holdings, gains, tax estimate, per-line history</sub></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/screenshots/performance.png" alt="Performance" /><br /><sub><b>Performance</b>: IRR, TWR, volatility, Sharpe, world-index benchmark</sub></td>
+    <td width="50%"><img src="docs/screenshots/evolution.png" alt="Evolution" /><br /><sub><b>Evolution</b>: stacked value, allocation drift, drawdown</sub></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/budget.png" alt="Budget" /><br /><sub><b>Budget</b>: cashflow Sankey, savings rate, recurring expenses</sub></td>
@@ -42,19 +52,63 @@ your server. The interface is available in **French and English**, light and dar
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/projections.png" alt="Projections" /><br /><sub><b>Projections</b>: FIRE progress, milestones, scenario cone</sub></td>
-    <td width="50%"><img src="docs/screenshots/add-hub.png" alt="Add hub" /><br /><sub><b>Add anything</b>: one hub, a form per asset category</sub></td>
+    <td width="50%"><img src="docs/screenshots/fees.png" alt="Fees" /><br /><sub><b>Fees</b>: what you paid, fund ongoing charges, 20 year drag</sub></td>
   </tr>
 </table>
 
+<details>
+<summary><b>More screens</b>: add hub, transactions, categories, simulators, settings, mobile</summary>
+<br />
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/add-hub.png" alt="Add hub" /><br /><sub><b>Add anything</b>: one hub, a form per asset category</sub></td>
+    <td width="50%"><img src="docs/screenshots/transactions.png" alt="Transactions" /><br /><sub><b>Transactions</b>: CSV or AI import, dedup, categorization</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/categories.png" alt="Categories" /><br /><sub><b>Categories</b>: spending breakdown, sub-categories, your own rules</sub></td>
+    <td width="50%"><img src="docs/screenshots/tools.png" alt="Simulators" /><br /><sub><b>Simulators</b>: eight calculators, none of them touching your data</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/preferences.png" alt="Settings" /><br /><sub><b>Settings</b>: theme, appearance, language, date format, window</sub></td>
+    <td width="50%"><img src="docs/screenshots/progression.png" alt="Progress" /><br /><sub><b>Progress</b>: four tiers of things to try, none gated behind what you own</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/mobile.png" alt="Mobile" /><br /><sub><b>Mobile</b>: responsive PWA with a sliding drawer</sub></td>
+    <td width="50%"></td>
+  </tr>
+</table>
+</details>
+
+### Learn, next to your own figures
+
+An eight chapter course on how wealth is built, measured and passed on: 48 sections, 238 numbered
+teaching points, 96 multiple-choice questions to check yourself, a 60 entry glossary that underlines
+its own terms inside the text, 11 concept cards and the savings pyramid. Progress is tracked per
+section, and a section ticks itself off when its questions are right.
+
+<div align="center">
+  <img src="docs/screenshots/course.png" alt="Course index with progress per chapter" width="880" />
+  <br /><br />
+  <img src="docs/screenshots/course-reader.png" alt="A course chapter with its quiz rail" width="880" />
+</div>
+
+### Twelve themes, light and dark
+
 <div align="center">
   <br />
-  <b>Light and dark, out of the box</b><br /><br />
-  <img src="docs/screenshots/dashboard-split.png" alt="Light and dark themes shown side by side, split along the diagonal" width="880" />
+  <img src="docs/screenshots/dashboard-split.png" alt="The overview shown in light and dark, split along the diagonal" width="880" />
   <br /><br />
-  <b>Six built-in themes, light and dark</b><br />
-  <sub>Badlen, Minimal, Tokyo Night, Catppuccin, Dracula, Nord. Each ships a light and a dark variant.</sub><br /><br />
-  <img src="docs/screenshots/themes.png" alt="Gallery of the six built-in color themes" width="880" />
+  <sub>Badlen, Minimal, Tokyo Night, Catppuccin, Dracula, Nord, Rosé Pine, Gruvbox, Solarized,
+  GitHub, Ayu, High Contrast. Every theme ships both appearances.</sub>
+  <br /><br />
+  <img src="docs/screenshots/themes.png" alt="The twelve themes in their dark appearance" width="880" />
+  <br /><br />
+  <img src="docs/screenshots/themes-light.png" alt="The twelve themes in their light appearance" width="880" />
 </div>
+
+Chart colours are not picked by eye. Every palette is measured for perceptual distance between
+adjacent series, in normal vision and in the common colour vision deficiencies, so an allocation ring
+stays readable whichever theme you run.
 
 ---
 
@@ -63,38 +117,55 @@ your server. The interface is available in **French and English**, light and dar
 - **Overview & Wealth**: net and gross worth, evolution curve (24h to full reconstructed history),
   allocation by asset, type or class (donut or Mondrian), valued and editable accounts, per-line
   performance since acquisition, privacy mode that masks every euro amount while keeping percentages.
-- **Positions, Evolution & Projections**: holdings with latent/realized/total gains, monthly
-  securities-vs-cash series, allocation drift, drawdown, milestones reached and projected,
+- **Positions, Evolution & Projections**: holdings with latent, realized and total gains, monthly
+  securities versus cash series, allocation drift, drawdown, milestones reached and projected,
   performance metrics (IRR, time-weighted return, volatility, Sharpe), benchmark against a world
   index, forward projections with a scenario cone, FIRE progress and estimated taxation on sale.
-- **A hub to add anything**: a grid of asset-category tiles (accounts, PEA/AV/CTO, stocks & funds
-  by ISIN, crypto, real estate, SCPI, crowdlending, loans), each routing to the right form.
-- **Crypto, two ways**: on-chain BTC/ETH balances (mempool.space, blockstream, public RPC), or any
+- **Advice**: rules read your own portfolio and flag what stands out, from a thin emergency fund to a
+  single line carrying most of the risk. Nothing is sold, and no score decides for you.
+- **Fees**: what you have actually paid per account, the ongoing charge of each fund (fetched from the
+  price source when it publishes one), and what that drag becomes over twenty years.
+- **A hub to add anything**: a grid of asset-category tiles (accounts, PEA, life insurance, securities
+  accounts, stocks and funds by ISIN, crypto, real estate, SCPI, crowdlending, loans, metals,
+  collectibles), each routing to the right form.
+- **Crypto, two ways**: on-chain BTC and ETH balances (mempool.space, blockstream, public RPC), or any
   coin by ticker priced via Yahoo (`SOL`, `ADA`, `XRP` and more) with real historical curves.
-- **ETF & fund prices by ISIN**: OpenFIGI resolution then keyless Yahoo quotes, with cost basis
-  and latent gain.
+- **ETF & fund prices by ISIN**: OpenFIGI resolution then keyless Yahoo quotes, with cost basis, dated
+  buy and sell lots, and latent gain.
 - **Real estate & loans**: a detailed property sheet (surface, EPC, rooms, fees, amenities) plus full
-  mortgage amortization (principal vs interest, payoff date, equity built).
-- **Transactions, categories & budget**: a categorized ledger, deterministic keyword
-  categorization, spending breakdown, and a cashflow Budget view (inflows/outflows, savings rate,
-  Sankey, recurring expenses).
-- **Simulators**: compound interest, wealth projection net of inflation, mortgage, monthly budget
-  (editable Sankey, PNG export), rule of 72, monetary erosion, savings goal.
-- **Security & settings**: Argon2 + JWT auth, TOTP 2FA with recovery codes, session management,
-  AES-256-GCM encrypted API credentials, scoped read-only API keys, JSON export/import.
+  mortgage amortization (principal versus interest, payoff date, equity built). Loans count as
+  liabilities, so net worth is gross minus debt.
+- **Transactions, categories & budget**: a categorized ledger, CSV import with preview and
+  deduplication, optional extraction from statements with your own Claude API key, deterministic
+  keyword categorization plus your own substring rules, spending breakdown, and a cashflow Budget view
+  (inflows, outflows, savings rate, Sankey, recurring expenses).
+- **Learn**: the course, concepts, glossary and investment pyramid described above, in both languages.
+- **Progress**: four tiers of things worth trying, from filling in an account to finishing the course.
+  Nothing depends on what you own, nothing is ever locked behind them, and the demo shows them all.
+- **Simulators**: compound interest, wealth projection net of inflation, property finance (monthly
+  payment or borrowing capacity), monthly budget with an editable Sankey and PNG export, rule of 72,
+  monetary erosion, savings goal.
+- **Security & administration**: Argon2 plus JWT auth, TOTP two-factor with single-use recovery codes,
+  password reset, session list and revocation, AES-256-GCM encrypted provider credentials, scoped
+  read-only API keys, an admin surface (users, open or close registration), JSON export and import.
+- **Read-only API and MCP**: a scoped `/api/v1` surface, and an [MCP server](packages/mcp) so Claude
+  Code or Claude Desktop can read your figures and push the transactions it extracted from your
+  statements, on your own subscription rather than with a key sitting on the server.
 
 ## Tech stack
 
 A pnpm monorepo in TypeScript end to end.
 
-| Layer | Stack |
-|-------|-------|
-| **Web** | React, Vite, Tailwind v4, Recharts, TanStack Query, React Router, react-i18next (PWA) |
-| **API** | NestJS, Prisma, PostgreSQL, ports/adapters modules |
-| **Shared** | Domain enums, canonical import schema (zod), money/perf/valuation utils (Decimal, never float) |
+| Layer      | Stack                                                                                 |
+| ---------- | ------------------------------------------------------------------------------------- |
+| **Web**    | React, Vite, Tailwind v4, Recharts, TanStack Query, React Router, react-i18next (PWA) |
+| **API**    | NestJS, Prisma, PostgreSQL, ports/adapters modules                                    |
+| **Shared** | Domain enums, canonical import schema (zod), money, valuation and performance helpers |
 
-Values are always in `Decimal`, EUR-based. Auth uses an HttpOnly access cookie plus a rotating,
-hashed refresh token. Secrets are encrypted at rest.
+Values are always in `Decimal`, EUR-based, never floats. Auth uses an HttpOnly access cookie plus a
+rotating, hashed refresh token. Secrets are encrypted at rest.
+See [docs/architecture.md](docs/architecture.md) for the module map, the data model and the request
+flow.
 
 ## Quick start (self-host)
 
@@ -107,8 +178,11 @@ cp .env.example .env   # set POSTGRES_PASSWORD, JWT/refresh/crypto secrets
 docker compose up -d --build
 ```
 
-The web app is served on the configured port; the API applies migrations on start. Registration can
-be closed for a single-user install via `REGISTRATION_ENABLED=false`.
+The web app is served on `WEB_PORT` (8080 by default) and the API applies its migrations on start.
+Put your own reverse proxy in front for HTTPS, then set `COOKIE_SECURE=true`. Registration can be
+closed once your account exists, either with `REGISTRATION_ENABLED=false` or from the admin tab.
+`DEMO_SEED_ENABLED=true` seeds a read-only demonstration account with sample data, which is what the
+screenshots above show.
 
 ### Development
 
@@ -120,16 +194,28 @@ pnpm --filter @badlen/api exec prisma migrate dev
 pnpm dev                                          # API on :3001, web on :5173
 ```
 
-Quality gate: `pnpm -r lint && pnpm -r typecheck && pnpm -r test && pnpm -r build`.
+Quality gate: `pnpm -r lint && pnpm -r typecheck && pnpm -r test && pnpm -r build`. End-to-end tests
+run separately, against a local instance: `pnpm --filter @badlen/web test:e2e`.
+[CONTRIBUTING.md](CONTRIBUTING.md) has the details.
 
 ## Data & privacy
 
 Self-hosted by design: your data lives in your PostgreSQL, nothing is sent to a third party except
-the price/on-chain lookups you trigger (Yahoo, CoinGecko, mempool.space, OpenFIGI). Everything is
-scoped per user, exportable and importable as JSON. A privacy toggle masks all amounts on screen.
+the price and on-chain lookups you trigger (Yahoo, CoinGecko, mempool.space, OpenFIGI) and, if you
+configure a key for it, the statement extraction you ask Claude to perform. Everything is scoped per
+user, exportable and importable as JSON. A privacy toggle masks all amounts on screen.
 
 > Some free price sources are unofficial endpoints; fine for personal self-hosting, review their
 > terms before any other use.
+
+Badlen computes and displays, it does not advise. The tax figures it estimates follow French rules
+and are indicative.
+
+## Contributing
+
+Issues and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) for the setup, the
+repository layout and the conventions, and please read the [code of conduct](CODE_OF_CONDUCT.md).
+Vulnerabilities go through [SECURITY.md](SECURITY.md), not through a public issue.
 
 ## License
 
