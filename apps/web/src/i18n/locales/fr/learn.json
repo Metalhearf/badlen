@@ -1,7 +1,7 @@
 {
   "title": "Apprendre",
-  "subtitle": "Les bases pour investir, un glossaire, et la pyramide de l'épargne.",
-  "tabs": { "concepts": "Concepts", "glossaire": "Glossaire", "pyramide": "Pyramide" },
+  "subtitle": "Un cours en chapitres, les bases pour investir, un glossaire, et la pyramide de l'épargne.",
+  "tabs": { "cours": "Cours", "concepts": "Concepts", "glossaire": "Glossaire", "pyramide": "Pyramide" },
   "concepts": {
     "note": "Contenu pédagogique, pas un conseil en investissement. Plafonds et taux cités pour 2026, susceptibles d'évoluer.",
     "list": [
@@ -14,7 +14,7 @@
       { "emoji": "⏳", "title": "Horizon et risque", "body": "Les actions montent sur le long terme mais fluctuent à court terme. Argent nécessaire dans moins de 3 à 5 ans: liquidités ou fonds euro. Argent de long terme: actions. On aligne le niveau de risque sur l'horizon." },
       { "emoji": "📅", "title": "Investir régulièrement (DCA)", "body": "Investir un montant fixe chaque mois lisse le prix d'achat et évite de tenter de deviner le marché. Simple, automatique, et efficace sur la durée. Investir tout d'un coup (lump sum) rapporte souvent plus en moyenne, mais est plus dur à vivre." },
       { "emoji": "⚖️", "title": "Le rééquilibrage", "body": "Avec le temps, la classe d'actifs qui a le plus monté prend le dessus et déforme votre allocation, donc votre risque. Rééquilibrer de temps en temps (alléger ce qui a monté, renforcer le reste) remet le risque au niveau voulu." },
-      { "emoji": "🧾", "title": "La flat tax (PFU)", "body": "Hors enveloppes arrivées à maturité, les gains (plus-values, dividendes, intérêts) sont taxés à 30 %: 12,8 % d'impôt sur le revenu plus 17,2 % de prélèvements sociaux. Le PEA (5 ans) et l'assurance-vie (8 ans) réduisent la part d'impôt." },
+      { "emoji": "🧾", "title": "La flat tax (PFU)", "body": "Hors enveloppes arrivées à maturité, les gains (plus-values, dividendes, intérêts) sont taxés à 31,4 %: 12,8 % d'impôt sur le revenu plus 18,6 % de prélèvements sociaux depuis 2026. L'assurance-vie, les revenus fonciers et les plus-values immobilières restent à 17,2 %. Le PEA (5 ans) et l'assurance-vie (8 ans) réduisent la part d'impôt, pas les prélèvements sociaux." },
       { "emoji": "🔥", "title": "La règle des 4 %", "body": "Pour vivre de son capital, on estime souvent qu'on peut retirer environ 4 %/an d'un portefeuille diversifié sans l'épuiser. D'où l'objectif dit FIRE: viser 25 fois ses dépenses annuelles." }
     ]
   },
@@ -36,7 +36,7 @@
       { "term": "CTO", "def": "Compte-titres ordinaire: aucun plafond, tout type d'actif, mais fiscalité pleine (flat tax)." },
       { "term": "Fonds euro / UC", "def": "Fonds euro: support garanti en capital, rendement modéré. UC: supports en actions/obligations, non garantis." },
       { "term": "SCPI", "def": "Pierre-papier: part d'un parc immobilier géré par une société, qui verse des loyers réguliers." },
-      { "term": "PFU / flat tax", "def": "Prélèvement forfaitaire unique de 30 % sur les gains: 12,8 % d'impôt + 17,2 % de prélèvements sociaux." },
+      { "term": "PFU / flat tax", "def": "Prélèvement forfaitaire unique de 31,4 % sur les gains: 12,8 % d'impôt + 18,6 % de prélèvements sociaux. Assurance-vie, foncier et plus-values immobilières: 17,2 %." },
       { "term": "FIRE", "def": "Financial Independence, Retire Early: viser l'indépendance financière et un arrêt anticipé du travail." },
       { "term": "Plus-value latente / réalisée", "def": "Latente: gain non encore encaissé (position non vendue). Réalisée: gain encaissé après une vente." }
     ]

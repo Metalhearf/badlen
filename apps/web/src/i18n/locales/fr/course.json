@@ -1,0 +1,1141 @@
+{
+  "intro": "Huit chapitres pour comprendre comment un patrimoine se construit, se mesure et se transmet. À lire dans l'ordre ou par sujet.",
+  "note": "Contenu pédagogique, pas un conseil en investissement. Les montants, taux et plafonds cités valent pour 2026 en France et évoluent.",
+  "chapterLabel": "Chapitre {{n}}",
+  "pointsLabel": "{{count}} points",
+  "back": "Sommaire du cours",
+  "prev": "Chapitre précédent",
+  "next": "Chapitre suivant",
+  "takeawayLabel": "À retenir",
+  "missing": "Ce chapitre n'existe pas.",
+  "chapters": [
+    {
+      "slug": "arithmetique-du-long-terme",
+      "emoji": "📈",
+      "title": "L'arithmétique du long terme",
+      "subtitle": "Ce qui multiplie un capital, ce qui l'érode sans apparaître sur un relevé et comment lire un rendement sans se tromper.",
+      "sections": [
+        {
+          "title": "La durée en exposant",
+          "items": [
+            {
+              "lead": "Un capital placé ne suit pas une droite",
+              "body": "mais une courbe: le capital initial multiplié par (1 + r) élevé à la puissance n, où le taux entre en base et la durée en exposant. À 7 % par an, 1 000 € valent environ 2 000 € après dix ans, 3 900 € après vingt ans et 7 600 € après trente ans. Tripler la durée ne triple pas le résultat, elle l'élève au cube."
+            },
+            {
+              "body": "La règle des 72 convertit un taux en durée de doublement: 72 divisé par le taux annuel exprimé en pourcentage donne le nombre d'années. À 7 %, un placement double en une dizaine d'années. À 3 %, il lui faut 24 ans, à 2 % il en faut 36. L'approximation tient entre 2 et 12 % environ et dérive au-delà; son usage réel est de traduire un écart de rendement en années perdues."
+            },
+            {
+              "lead": "La richesse finale se concentre dans le dernier tiers de la période",
+              "body": "parce que chaque doublement porte sur une base plus large. Sur trente ans à 7 %, la première décennie fait passer le capital de 1 à 2, la deuxième de 2 à 4, la troisième de 4 à près de 8. La dernière décennie apporte donc davantage que les vingt années qui la précèdent, et reporter un démarrage d'un an ne retire pas la première année de la courbe: cela retire la dernière."
+            },
+            {
+              "body": "Sur un plan de versements réguliers, la part des gains dans le capital final dépend surtout de la durée. Avec un rendement de 6 à 7 % par an, les gains représentent du quart au tiers du total au bout de dix ans, et de 75 à 80 % au bout de quarante. Les premières années sont pilotées par le montant versé, les dernières par le rendement composé. Suivre la performance de près au démarrage n'apprend donc presque rien."
+            },
+            {
+              "lead": "La régularité pèse plus que le montant initial",
+              "body": "dès que l'horizon s'allonge. À 7 % par an, 500 € versés chaque mois pendant vingt ans donnent de l'ordre de 260 000 € pour 120 000 € versés; sur quarante ans, environ 1,3 million d'euros pour 240 000 € versés. Doubler la durée multiplie le résultat par cinq alors que l'effort n'a fait que doubler. Symétriquement, un démarrage retardé de dix ans oblige à verser un peu plus du double chaque mois pour viser la même cible."
+            }
+          ]
+        },
+        {
+          "title": "Nominal, réel, pouvoir d'achat",
+          "items": [
+            {
+              "body": "Le rendement réel se calcule en divisant et non en soustrayant: (1 + nominal) divisé par (1 + inflation), moins 1. À 7 % nominal et 2 % d'inflation, le réel vaut 4,90 % et non 5 %. L'écart entre les deux méthodes reste négligeable à faible inflation et devient sensible au-delà de 5 %: 3 % nominal contre 6 % d'inflation donne -2,83 %, pas -3 %."
+            },
+            {
+              "lead": "Une garantie porte sur le nominal, jamais sur la valeur,",
+              "body": "et l'érosion n'apparaît sur aucune ligne d'un relevé. Un support servant 1,5 % face à 2,5 % d'inflation fait perdre environ 1 % de pouvoir d'achat par an, soit près de 10 % en dix ans, avec un solde qui monte chaque mois. La banque centrale de la zone euro vise 2 % à moyen terme et l'inflation française tourne autour de 2 % par an sur les dernières décennies, avec des pics au-delà de 5 % lors des chocs. Un rendement durablement inférieur à ce repère a une espérance réelle négative."
+            },
+            {
+              "body": "L'indice général des prix pondère un panier moyen qui n'est celui de personne. Un ménage dont le logement, l'énergie et les transports absorbent une large part du budget subit une inflation propre, qui peut s'écarter de plusieurs points de l'indice publié, dans les deux sens. Une cible de capital exprimée en euros d'aujourd'hui doit donc être réindexée chaque année. Sans quoi elle recule pendant qu'on l'approche."
+            },
+            {
+              "lead": "L'inflation érode aussi les dettes,",
+              "body": "ce qui place l'emprunteur à taux fixe dans la seule position où elle joue en sa faveur: la mensualité est figée en euros courants pendant que les prix et les revenus suivent la hausse. Un crédit à 3 % fixe dans un régime d'inflation à 2 % coûte de l'ordre de 1 % en termes réels. C'est ce qui sépare un emprunt long à taux fixe d'un placement, et pourquoi son remboursement anticipé n'est pas mécaniquement rentable."
+            },
+            {
+              "body": "Tout euro immobilisé se compare au rendement composé auquel on renonce, pas à zéro. Un excédent de 20 000 € rémunéré 2 % face à une allocation à 6 % laisse de l'ordre de 34 000 € sur la table au bout de vingt ans, soit environ 29 700 € contre 64 100 €. Ce montant est le prix accepté d'une réserve utile. Il ne devient une perte que sur la fraction qui dépasse le besoin de liquidité identifié."
+            }
+          ]
+        },
+        {
+          "title": "Frais et frottement fiscal",
+          "items": [
+            {
+              "lead": "Un pourcentage de frais annuels ne coûte pas ce pourcentage",
+              "body": "mais son cumul composé, le capital final valant celui du même placement sans frais multiplié par ((1 + r - f) / (1 + r)) élevé à la puissance n. Un point de frais par an ampute le capital final de l'ordre de 20 à 25 % sur trente ans, deux points de 40 à 45 %. Ces amplitudes dépendent du rendement brut retenu et se recalculent dès qu'on change l'hypothèse."
+            },
+            {
+              "body": "Le prélèvement annuel s'applique à un capital croissant: faible la première année, maximal la dernière. Juger un pourcentage négligeable au regard du capital d'aujourd'hui se trompe donc toujours dans le même sens. Traduit en durée, un point de frais sur un rendement brut de 7 % fait passer le temps de doublement d'environ dix ans à douze, soit près de deux ans de retard par doublement. Les écarts de chargement entre deux supports concurrents dépassent couramment un point par an."
+            },
+            {
+              "lead": "Un revenu distribué est imposé l'année du versement",
+              "body": "alors qu'une plus-value latente ne l'est qu'à la cession, ce qui fait du calendrier fiscal une variable de rendement. Hors enveloppe privilégiée, le prélèvement forfaitaire unique, taux fixe appliqué par défaut aux revenus du capital, atteint 31,4 % depuis 2026. Un dividende de 3 % ainsi taxé ne laisse que 2,06 % à réinvestir. Répété chaque année, cet écart de 0,94 point se comporte exactement comme un frais."
+            },
+            {
+              "body": "Le report d'imposition est en soi un levier de composition, puisque l'impôt non encore payé continue de produire du rendement. À rendement brut identique de 7 % sur vingt ans, un gain taxé une seule fois à la sortie laisse un multiple net d'environ 2,97, contre 2,55 si le même taux frappe le gain chaque année. Seize pour cent de capital final séparent les deux trajectoires, à pression fiscale nominalement égale."
+            },
+            {
+              "body": "Deux rendements ne sont comparables qu'à conditions égales, sur quatre points: même durée, même liquidité, même traitement des frais, même traitement de l'impôt. Un taux annoncé net de frais de gestion mais brut de fiscalité, un rendement locatif brut de charges et une performance de fonds nette de frais courants ne sont pas sur la même échelle. Ramener les candidats au même point de mesure avant de les comparer fait souvent disparaître l'écart apparent."
+            }
+          ]
+        },
+        {
+          "title": "L'origine économique d'un rendement",
+          "items": [
+            {
+              "body": "Un rendement se rattache toujours à un mécanisme identifiable: bénéfices d'une entreprise conservés ou distribués, coupon contractuel dû par un emprunteur, loyer versé par un occupant, prime payée pour accepter un blocage de capital, amplification par la dette, ou rareté sans aucun flux. Nommer le mécanisme indique ce qui peut casser et à quelle vitesse."
+            },
+            {
+              "lead": "Un actif sans flux ne rapporte que par le prix payé par l'acheteur suivant",
+              "body": "car il n'existe aucun revenu à actualiser, donc aucune borne interne de valorisation. S'y ajoutent des coûts de portage inconnus des actifs financiers: assurance, stockage, conservation, garde des clés selon les cas. Une offre plafonnée ne crée pas la demande, et un actif rare sans usage ni flux peut valoir zéro."
+            },
+            {
+              "body": "Le dividende ne crée pas de valeur le jour du versement, puisque le cours s'ajuste du montant détaché: la trésorerie quitte l'entreprise et arrive sur le compte du porteur, dont le patrimoine total n'a pas bougé. La grandeur à suivre est donc le rendement total, appréciation plus revenus, et non le taux de distribution affiché. Un support qui verse 5 % en rognant sa valeur d'autant ne rapporte rien, et cette illusion de revenu coûte en plus l'impôt dû sur le versement."
+            },
+            {
+              "lead": "Une action et une obligation ne portent pas le même contrat",
+              "body": "puisque la première est un droit de propriété résiduel, non plafonné, non garanti et servi après les créanciers en cas de faillite. La seconde est un prêt à rendement contractuel plafonné, connu dès l'achat si le titre est porté jusqu'à l'échéance, et exposé au défaut de l'émetteur. Sur plus d'un siècle, le rendement réel des actions de pays développés ressort de l'ordre de 5 % par an, à un ou deux points près selon les marchés, celui d'un prêt de bonne qualité très en dessous."
+            },
+            {
+              "body": "Le levier n'est pas une source de rendement mais un multiplicateur de celui de l'actif financé, mesuré par le rapport entre coût total de l'opération et fonds propres engagés. Il ajoute de la valeur seulement quand le rendement net de l'actif dépasse le coût complet de la dette, assurance et frais accessoires compris. Le rapport de levier fixe l'amplitude: plus il est élevé, plus une variation modeste du prix de l'actif absorbe ou double les fonds propres engagés."
+            }
+          ]
+        },
+        {
+          "title": "Mesurer un résultat",
+          "items": [
+            {
+              "lead": "La moyenne arithmétique des rendements annuels n'est pas le rendement obtenu",
+              "body": "puisque seule la moyenne géométrique se compose. Une hausse de 50 % suivie d'une baisse de 50 % affiche une moyenne de 0 % et laisse un capital amputé de 25 %, soit -13,4 % par an. L'écart entre les deux mesures croît avec la volatilité, parce qu'une baisse retire de la base ce que la hausse suivante devra reconstituer avant de produire le moindre gain."
+            },
+            {
+              "body": "Le taux de rentabilité interne (TRI) est le taux d'actualisation qui annule la valeur actuelle d'une chronique de flux datés, apports négatifs et retraits positifs. Il intègre montants et dates, mesure donc ce que l'investisseur a obtenu, et se calcule dans un tableur à partir de la seule liste des mouvements. Deux limites techniques: il peut admettre plusieurs solutions ou aucune quand les flux changent plusieurs fois de signe, et il n'a de sens qu'accompagné de sa période, un résultat semestriel ne s'annualisant pas de façon fiable."
+            },
+            {
+              "lead": "Deux performances mesurent deux objets différents",
+              "body": "car la performance pondérée par le temps neutralise le calendrier des versements et évalue le support ou le gérant, alors que le TRI, pondéré par les montants, évalue l'investisseur. Un versement important juste avant une hausse gonfle le second sans rien changer au premier. Comparer le TRI d'un portefeuille à la performance affichée d'un indice ne veut donc rien dire: on compare pondéré temps avec indice, et TRI avec TRI."
+            },
+            {
+              "body": "Un TRI se pilote sans créer un euro de valeur: retarder un appel de capitaux, financer temporairement par une ligne de crédit ou distribuer tôt améliorent le taux à multiple final inchangé. D'où la lecture du multiple à côté du taux, capital rendu rapporté au capital appelé. Un multiple de 2 atteint en quatre ans correspond à environ 19 % par an, le même multiple en huit ans à environ 9 %."
+            },
+            {
+              "body": "Un ratio statique et un taux dynamique ne répondent pas à la même question. Un rapport de revenu annuel au capital engagé sert à trier des candidats et à poser un seuil de refus; le TRI compare deux structures de financement ou un projet à un placement. Le premier suppose un dénominateur complet, tous frais d'entrée inclus, le second une chronique complète, flux de sortie inclus. Chacun se fausse par omission, et toujours dans le sens qui flatte l'opération examinée."
+            }
+          ]
+        },
+        {
+          "title": "Prime de risque et rendement attendu",
+          "items": [
+            {
+              "body": "La prime de risque est l'écart entre le rendement attendu d'un actif et le taux sans risque de même durée, seule justification recevable d'un rendement supérieur. Sur longue période, les actions ont dégagé face au sans risque une prime de l'ordre de 3 à 5 points par an. Elle se paie par des séquences de pertes: c'est une contrepartie, pas un supplément."
+            },
+            {
+              "lead": "Le taux sans risque n'est pas un taux nul,",
+              "body": "c'est la rémunération d'un emprunt d'État de la durée considérée, porté jusqu'à son terme: le remboursement y est certain en euros, jamais en pouvoir d'achat. Ce taux fixe le point de départ de toute comparaison et change avec la durée retenue, si bien qu'une prime se mesure toujours contre une échéance équivalente. Comparer un placement à dix ans au taux du jour le jour surestime mécaniquement la prime offerte. Et un taux sans risque nominalement positif mais inférieur à l'inflation garantit une perte réelle à celui qui s'y réfugie."
+            },
+            {
+              "body": "Un rendement élevé annoncé sans risque cache l'un de quatre mécanismes: une illiquidité, un levier, une probabilité de défaut ou une fraude. Le test consiste à demander qui paie ce rendement et qui perd si l'hypothèse casse. Un rendement obligataire supérieur au sans risque rémunère une probabilité de défaut, il ne l'annule pas, et une prime d'illiquidité paie une contrainte réelle, l'impossibilité de sortir avant plusieurs années."
+            },
+            {
+              "lead": "Un rendement passé n'est pas un rendement attendu,",
+              "body": "et le chiffre de 5 % réels par an sur les actions de pays développés est une moyenne de très longue période, qui contient des décennies plates et des reculs d'indice de l'ordre de 50 % lors des crises majeures. Extrapoler la dernière décennie sur les trois suivantes suppose que le régime de taux, les niveaux de valorisation d'entrée et la démographie qui l'ont produite se répètent. Une projection composée sert de test de sensibilité, pas de prévision."
+            }
+          ]
+        }
+      ],
+      "takeaway": "Un capital final se déduit de quatre variables: le montant versé, la durée, le rendement net de frais, d'impôt et d'inflation, et le calendrier des flux. Les trois dernières se mesurent mal dès qu'on confond nominal et réel, brut et net, ou moyenne arithmétique et rendement annualisé."
+    },
+    {
+      "slug": "risque-horizon-allocation",
+      "emoji": "⚖️",
+      "title": "Risque, horizon et répartition du capital",
+      "subtitle": "Séparer la variation de prix de la perte définitive, puis dimensionner chaque poche selon son horizon et la perte acceptable.",
+      "sections": [
+        {
+          "title": "Deux risques qui ne se mesurent pas de la même façon",
+          "items": [
+            {
+              "body": "La volatilité annualise la dispersion des rendements autour de leur moyenne. Elle décrit une amplitude, pas une probabilité de ruine. Les repères bougent peu d'un cycle à l'autre: proche de 0 % pour un support monétaire, 3 à 6 % pour la dette d'État, 15 à 20 % pour un portefeuille d'actions mondiales, 20 à 30 % sur les petites capitalisations et les pays émergents, 60 à 100 % sur les actifs numériques. À 18 % de volatilité, une année à -20 % n'a rien d'une anomalie: c'est un tirage attendu environ une année sur dix."
+            },
+            {
+              "body": "Le risque de perte définitive a une autre origine: le défaut de l'émetteur, la disparition de l'actif, la fraude. Il ne se lit pas dans la volatilité. Un indice large très volatil ne tombe pas à zéro tant que ses composants sont renouvelés, alors qu'un titre isolé peu agité peut être radié. Les deux risques appellent des réponses distinctes, l'horizon contre l'amplitude, la diversification et le refus d'acheter contre la disparition."
+            },
+            {
+              "body": "Un actif dont le prix est constaté rarement affiche une volatilité faible pour une raison de mesure et non de risque. Immobilier expertisé, parts de véhicules non cotés, participations valorisées par le gérant: la valeur publiée est une estimation lissée, révisée avec retard. La faible corrélation apparente de ces poches avec les marchés cotés est en partie un artefact de ce calendrier de valorisation."
+            },
+            {
+              "lead": "L'écart de résultat entre deux patrimoines de long terme vient d'abord de la répartition entre grandes classes d'actifs,",
+              "body": "et beaucoup moins du choix des lignes à l'intérieur de chaque classe. Deux portefeuilles investis l'un à 20 % et l'autre à 80 % en actions ne se rejoindront pas, quelle que soit la qualité des supports retenus de part et d'autre. Cette répartition est aussi ce qui se copie le plus mal: reprendre l'allocation d'un tiers importe son horizon, la stabilité de ses revenus, son capital humain et sa fiscalité, quatre paramètres qui n'ont aucune raison de coïncider."
+            },
+            {
+              "body": "Liquidité et volatilité sont deux axes indépendants. Un support monétaire est liquide et stable, une action liquide et volatile, une part de véhicule immobilier non coté illiquide et faussement stable, une participation directe illiquide et volatile. Un actif vendable ne fait pas pour autant une réserve: la question est le prix obtenu le jour où la vente devient obligatoire."
+            }
+          ]
+        },
+        {
+          "title": "Le risque que le marché ne paie pas",
+          "items": [
+            {
+              "lead": "Le risque propre à une entreprise, un secteur ou un pays n'est pas rémunéré,",
+              "body": "parce que le marché ne paie que le risque qu'aucun investisseur ne peut supprimer. Détenir un grand nombre de lignes fait disparaître ce risque spécifique sans réduire le rendement attendu. La diversification n'est donc pas un arbitrage entre performance et sécurité: c'est le seul gain sans contrepartie de la construction de portefeuille."
+            },
+            {
+              "body": "La diversification s'empile sur six niveaux qui ne se remplacent pas: les titres, les secteurs, les zones géographiques, les devises, les classes d'actifs, et l'étalement des achats dans le temps. Un support indiciel mondial règle les deux premiers en une ligne, avec plus de mille sociétés. Il ne règle ni la répartition entre classes ni le calendrier d'entrée, qui restent des décisions à prendre."
+            },
+            {
+              "lead": "Le biais domestique concentre le patrimoine là où se trouvent déjà l'emploi et les revenus,",
+              "body": "ce qui superpose deux expositions au même cycle économique. Un marché national qui pèse quelques pour cent de la capitalisation mondiale ne peut pas porter à lui seul une allocation actions. S'exposer à d'autres zones ajoute un risque de change, source de variation supplémentaire sans supplément de rendement attendu, dont l'effet se concentre sur les horizons courts."
+            },
+            {
+              "body": "Un indice pondéré par les capitalisations n'est pas une répartition neutre. Le poids suit la valeur de marché, donc les plus grosses lignes et le pays le plus valorisé dominent mécaniquement, à des niveaux qu'un porteur n'aurait pas choisis explicitement. Le porteur hérite ainsi d'un pari implicite sur une zone et sur une taille de sociétés, qu'il lui revient d'accepter ou de corriger par une autre ligne."
+            },
+            {
+              "body": "Empiler des supports qui détiennent les mêmes titres ajoute des frais sans réduire le risque, et le nombre de lignes d'un relevé ne mesure donc rien. Trois fonds actions mondiales, deux fonds sectoriels du même thème, plusieurs jetons du même segment spéculatif: la corrélation interne est proche de 1 et l'exposition reste unique. La vérification porte sur le recouvrement des sous-jacents."
+            }
+          ]
+        },
+        {
+          "title": "Corrélations instables et scénarios extrêmes",
+          "items": [
+            {
+              "body": "Les corrélations entre classes d'actifs ne sont pas des constantes. La décorrélation entre actions et emprunts d'État tient dans les crises de croissance, où la baisse des taux soutient les obligations pendant que les actions chutent. Elle disparaît dans un choc inflationniste: en 2022, les deux poches ont baissé ensemble. Une allocation construite sur une corrélation supposée stable doit être testée sur ce cas."
+            },
+            {
+              "lead": "Une poche d'emprunts d'État amortit les chocs et se paie par une sous-performance en phase de hausse,",
+              "body": "prix du service plutôt que défaut à corriger. Deux erreurs l'annulent: chercher du rendement en signatures spéculatives, c'est-à-dire chez des emprunteurs mal notés, dans la poche censée être défensive, et payer des frais de gestion élevés sur une classe à rendement contractuel modeste, où quelques dixièmes de point absorbent une part importante de la performance attendue."
+            },
+            {
+              "body": "Les rendements ne se distribuent pas selon une loi normale, leurs queues sont épaisses. Un petit nombre de séances et d'années extrêmes explique une part disproportionnée du résultat final, dans les deux sens. Un historique calme ne mesure donc pas le risque futur, et une allocation calibrée sur une décennie tranquille sous-estime le pire scénario."
+            },
+            {
+              "lead": "Le risque se lit en fréquence et en amplitude,",
+              "body": "deux dimensions qui ne se déduisent pas l'une de l'autre. En fréquence, un marché actions large termine en baisse entre une année sur quatre et une année sur trois selon la zone et la fenêtre retenues, et les phases de forte chute reviennent en moyenne une fois par décennie. En amplitude, les pires années des grands marchés dépassent -40 %, et la baisse maximale d'un indice actions mondial approche -50 %. Un plan se dimensionne sur l'amplitude."
+            },
+            {
+              "body": "La récupération est asymétrique: après une baisse de 50 %, il faut une hausse de 100 % pour revenir au point de départ, et après -80 %, une multiplication par cinq. Les cycles d'actifs numériques ont produit des reculs de 70 à 80 % à plusieurs reprises. Cette arithmétique impose de dimensionner une poche sur la baisse maximale plausible plutôt que sur le rendement moyen espéré."
+            }
+          ]
+        },
+        {
+          "title": "Horizon, séquence et désensibilisation",
+          "items": [
+            {
+              "lead": "L'horizon minimal usuel d'une poche actions se situe entre huit et dix ans,",
+              "body": "durée au-delà de laquelle la dispersion des résultats se resserre assez pour que la probabilité de sortir en perte devienne faible. En dessous, l'amplitude domine tout. Une dépense connue et datée à moins de trois à cinq ans reste sur support garanti, quel que soit le niveau des marchés au moment où on la provisionne."
+            },
+            {
+              "body": "La capacité financière à perdre et la tolérance psychologique déclarée sont deux grandeurs différentes, et la seconde est surestimée tant qu'aucune baisse réelle n'a été traversée. La capacité se lit sur deux axes: la stabilité des revenus, où période d'essai, contrat court, activité indépendante récente et activité mature sont des niveaux distincts, et l'existence d'une réserve disponible. La capacité se constate sur des faits, la tolérance seulement sur des déclarations, et c'est la première qui borne l'allocation."
+            },
+            {
+              "lead": "La désensibilisation réduit la part volatile à mesure que l'échéance approche,",
+              "body": "et l'heuristique la plus répandue fixe la part obligataire, en pourcentage, à un niveau proche de l'âge. Sa limite est connue: elle raisonne sur l'âge et non sur l'horizon du besoin. Un capital destiné à financer trente ans de dépenses garde un horizon long à 65 ans. Une allocation trop prudente échoue elle aussi, par insuffisance de rendement face à l'inflation."
+            },
+            {
+              "body": "Le risque de séquence désigne l'effet de l'ordre des rendements sur un capital soumis à des retraits. À rendement moyen identique, un plan échoue si les mauvaises années arrivent au début de la phase de consommation, parce que les retraits amputent alors un capital déjà réduit et qu'il reste moins de base pour capter le rebond. En phase d'accumulation, l'effet s'inverse: une baisse précoce fait acheter les versements suivants moins cher."
+            },
+            {
+              "body": "Pour une classe où la perte totale est plausible, l'allocation se choisit sur la perte acceptable et non sur le rendement espéré, c'est-à-dire sur la fraction du patrimoine qui peut disparaître sans modifier un projet daté. Le montant se fixe avant le premier achat et se compare à la baisse maximale déjà observée sur la classe, jamais à sa performance récente. Une allocation nulle reste une allocation valide."
+            }
+          ]
+        },
+        {
+          "title": "Poches, plafonds et rééquilibrage",
+          "items": [
+            {
+              "body": "L'ordre de construction pèse autant que le choix des supports: réserve de précaution disponible sous 24 à 72 heures, puis cœur de portefeuille diversifié et peu chargé en frais, puis poches satellites plafonnées. Les poches illiquides sortent du calcul de la capacité à absorber un imprévu, puisqu'elles ne se mobilisent pas dans le délai où le besoin se manifeste."
+            },
+            {
+              "lead": "Un plafond par poche s'écrit en pourcentage du patrimoine avant le premier achat,",
+              "body": "avec des ordres de grandeur usuels de 1 à 10 % pour les actifs numériques, 5 à 20 % pour l'ensemble des poches alternatives et 20 % au maximum pour une sélection de titres individuels. Un plafond n'est pas un objectif à atteindre. Il se vérifie au moment de l'engagement et non à la valorisation du jour, et un dépassement produit par la seule hausse de la poche appelle une correction plutôt qu'une révision du plafond après coup. Certaines classes imposent en outre un ticket d'entrée si élevé qu'il rend le plafond inatteignable en dessous d'un certain patrimoine: l'exposition y est alors hors de portée ou trop concentrée, donc porteuse d'un risque non rémunéré."
+            },
+            {
+              "lead": "Sans rééquilibrage, l'allocation cible devient une allocation subie,",
+              "body": "et la dérive va toujours dans le sens qui augmente le risque. Une poche satellite de 5 % qui triple pendant que le reste stagne pèse près de 14 % du portefeuille, niveau que personne n'a choisi. L'écart de volatilité entre poches accélère le phénomène, puisque c'est la poche la plus volatile qui a le plus monté."
+            },
+            {
+              "body": "Deux règles de rééquilibrage coexistent: le calendaire, une fois par an à date fixe, et le seuil de dérive, déclenché quand une poche s'écarte de 5 points de sa cible. La seconde réagit mieux aux mouvements violents, la première se tient sans surveillance. Dans les deux cas, le mécanisme vend ce qui a monté et achète ce qui a baissé. C'est contre-intuitif à l'exécution et c'est de là que vient son effet."
+            },
+            {
+              "body": "Le coût du rééquilibrage baisse quand il est porté par les versements plutôt que par les ventes: diriger l'épargne mensuelle vers la poche sous-pondérée corrige la dérive sans frais d'ordre ni impôt. Quand une vente est nécessaire, la localisation compte. Les arbitrages internes d'une assurance vie, contrat qui loge plusieurs supports sous une même enveloppe, et les ventes au sein d'un plan d'épargne en actions ne déclenchent aucune imposition tant qu'aucun retrait n'est effectué, alors que la même opération sur un compte-titres ordinaire rend le gain imposable l'année même."
+            },
+            {
+              "body": "Les règles de vente s'écrivent à froid: un montant atteint qui change réellement la situation patrimoniale, un besoin de liquidité identifié et daté, une dégradation objective de la thèse d'investissement. Sans règle préalable, la décision revient à l'émotion du moment, ce qui produit deux erreurs symétriques, ne jamais matérialiser une performance exceptionnelle ou tout vendre pendant une panique. Une prise de profit suppose de provisionner l'impôt dû au titre de l'année de cession."
+            }
+          ]
+        },
+        {
+          "title": "Consommer le capital",
+          "items": [
+            {
+              "lead": "Le capital cible s'obtient en divisant les dépenses annuelles par le taux de retrait retenu,",
+              "body": "soit 25 fois les dépenses à 4 % et environ 33 fois à 3 %. Le point de départ est le budget réel, pas le salaire actuel, et la cible se réindexe chaque année sur l'inflation. Le dénominateur ne compte que le capital mobilisable: la résidence principale, une épargne bloquée ou une poche illiquide ne financent aucun retrait mensuel."
+            },
+            {
+              "body": "Un taux de retrait n'est pas une propriété du capital, c'est un résultat statistique. Il vient de simulations de portefeuilles actions-obligations rejouées sur de longues séries de marché, inflation déduite, dont on lit la part de scénarios où le capital survit à l'horizon testé. Trois paramètres sont liés: l'allocation, l'horizon et le taux. Allonger l'horizon impose de baisser le taux, et une allocation très prudente échoue elle aussi, par manque de rendement. Les séries utilisées sont surtout américaines et hors frais, ce que la fiscalité et les frais français dégradent."
+            },
+            {
+              "lead": "La majoration fiscale du capital cible ne porte que sur la fraction imposable des retraits,",
+              "body": "pas sur le montant retiré. Gonfler la cible du taux forfaitaire entier revient à supposer que chaque euro sorti est un gain, alors qu'un rachat mélange capital et gain et que seul le gain est taxé. La ponction dépend ensuite du contenant: une enveloppe ancienne laisse sortir une part du gain sans impôt sur le revenu, un compte imposable taxe chaque cession au taux forfaitaire. La majoration se calcule donc contenant par contenant, une fois connue la part de gain que contient chaque euro retiré."
+            },
+            {
+              "body": "Consommer par cession programmée d'une fraction du capital est plus efficace que de rechercher des flux distribués. Se limiter aux actifs distributeurs biaise l'allocation vers des poches moins performantes ou taxées dès le versement, alors qu'une plus-value latente n'est imposée qu'à la cession. La contrepartie est le risque de séquence, c'est-à-dire vendre mécaniquement pendant une baisse profonde: le correctif consiste à garder plusieurs années de dépenses en supports garantis et à prélever sur cette réserve les années basses."
+            }
+          ]
+        }
+      ],
+      "takeaway": "Le risque se décompose en deux questions séparées: ce qui peut varier et ce qui peut disparaître. La variation se traite par l'horizon, la diversification et le rééquilibrage; la disparition se traite par un plafond écrit en pourcentage du patrimoine avant le premier achat."
+    },
+    {
+      "slug": "marches-cotes-propriete-et-creance",
+      "emoji": "🏛️",
+      "title": "Marchés cotés: propriété, créance et taux",
+      "subtitle": "Ce qu'un titre de capital, un titre de dette et un support de trésorerie confèrent réellement, et par quel mécanisme leur prix s'établit.",
+      "sections": [
+        {
+          "title": "Formation des prix et exécution des ordres",
+          "items": [
+            {
+              "lead": "Le cours affiché n'est que la trace du dernier échange exécuté",
+              "body": "et ne vaut aucune promesse sur le suivant. Une place de marché apparie des ordres déposés de part et d'autre, ce qui évite d'aller chercher soi-même une contrepartie; l'information qu'elle publie reste rétrospective. Sur un titre peu échangé, le prix qu'une vente obtiendrait s'écarte parfois fortement du dernier cours vu."
+            },
+            {
+              "body": "La cotation n'existe que sur une plage ouvrée. Sur une place européenne, la séance continue va de 9 h à 17 h 30, du lundi au vendredi; certains intermédiaires prolongent l'accès au-delà, en dehors du carnet central. Un ordre saisi hors de ces horaires part à la reprise, à un prix que personne ne connaît au moment de la saisie."
+            },
+            {
+              "body": "Une partie des échanges se noue hors marché organisé. Dans le gré à gré, les deux parties conviennent d'un prix sans passer par un carnet centralisé, et c'est ainsi que se traite l'essentiel des volumes obligataires. L'accès du particulier passe alors par des fonds, et les obligations de transparence relèvent du régulateur national dont dépend chaque intervenant."
+            },
+            {
+              "body": "L'ordre au marché achète la certitude d'exécution et accepte un prix inconnu; l'ordre à cours limité borne le prix et accepte de ne jamais trouver de contrepartie. Sur une ligne très échangée, le premier suffit et coûte peu. Sur un actif étroit, il remonte le carnet niveau par niveau et le prix moyen obtenu s'écarte du cours affiché. Un ordre limité laissé sans date de validité finit par s'exécuter dans un contexte qui n'a plus rien à voir avec celui de sa saisie."
+            },
+            {
+              "lead": "L'écart entre le meilleur prix d'achat et le meilleur prix de vente est un coût",
+              "body": "qui s'ajoute à la commission affichée sans apparaître sur le moindre relevé. Sa largeur dépend de la profondeur du carnet, donc du volume traité sur le titre. Certains courtiers tarifent d'ailleurs plus bas l'ordre limité, dont l'inscription au carnet ajoute de la profondeur au lieu d'en retirer."
+            }
+          ]
+        },
+        {
+          "title": "L'action: droits, dividendes, segments de taille",
+          "items": [
+            {
+              "body": "Une action confère trois droits et un rang. Voter en assemblée, recevoir au prorata la part des bénéfices que la société décide de distribuer, prétendre au résidu d'actif une fois les créanciers désintéressés. Ce dernier point définit le risque actions: l'actionnaire passe après les créanciers, et quand le passif excède l'actif il ne reçoit rien."
+            },
+            {
+              "body": "Les titres s'inscrivent au porteur, au nominatif administré (inscription au registre de l'émetteur, conservation maintenue chez le courtier) ou au nominatif pur (compte tenu par l'émetteur lui-même). Une société peut réserver aux inscrits au nominatif un dividende majoré, que la loi plafonne à 10 % et subordonne à deux ans d'inscription continue. Le nominatif pur impose en retour un compte par émetteur, donc la perte d'une vue consolidée du patrimoine."
+            },
+            {
+              "lead": "La capitalisation est le produit du cours par le nombre de titres en circulation",
+              "body": "et sert de critère de segmentation. Sur le marché américain, l'usage place les grandes capitalisations au-delà de 10 milliards de dollars et les petites sous 2 milliards. Ces bornes viennent des fournisseurs d'indices; ailleurs qu'aux États-Unis, elles sont fixées plus bas. Le segment commande la liquidité du titre et l'amplitude de ses variations. Le prix unitaire, lui, n'informe sur rien: une action à 5 € n'est pas moins chère qu'une action à 500 €, puisque le nombre de titres émis relève d'une décision de l'émetteur."
+            },
+            {
+              "body": "La distribution obéit à quatre dates: l'annonce, le détachement à partir duquel l'acheteur n'a plus droit au coupon, l'arrêté des positions qui fige les ayants droit, la mise en paiement. L'écart entre détachement et arrêté suit le délai de règlement-livraison de la place, aujourd'hui d'un à deux jours ouvrés et en cours de raccourcissement. Le cours est ajusté du montant distribué le matin du détachement: un titre coté 84 € qui verse 2,40 € ouvre à 81,60 €. Acheter la veille pour encaisser le coupon ne produit donc aucun gain."
+            },
+            {
+              "lead": "Un bénéfice distribué n'est plus investi dans l'entreprise",
+              "body": "et une politique de distribution généreuse signale le plus souvent une croissance qui ralentit. Le dividende déclenche en outre une imposition à une date et pour un montant que le porteur ne choisit pas: hors enveloppe privilégiée, le prélèvement forfaitaire unique s'établit à 31,4 % depuis 2026. Une plus-value latente laisse au contraire le pilotage du moment de l'imposition. Les versements sont majoritairement annuels en France, trimestriels dans la pratique américaine. Comparer une performance dividendes réinvestis à un indice calculé hors dividendes fabrique enfin un écart annuel égal au rendement du dividende, de l'ordre de 1,5 à 2 % sur un indice mondial et davantage sur les indices européens."
+            }
+          ]
+        },
+        {
+          "title": "Indices: périmètre, pondération, rotation",
+          "items": [
+            {
+              "lead": "Un indice combine une règle de périmètre et une règle de pondération",
+              "body": "où la première fixe l'univers et la seconde décide du poids de chaque ligne, par capitalisation, par prix ou à parts égales. Le même univers équipondéré ou pondéré par capitalisation produit deux expositions différentes: choisir un indice est déjà une décision d'allocation."
+            },
+            {
+              "body": "La pondération par capitalisation domine les indices grand public et concentre mécaniquement le poids sur les plus grosses lignes, donc sur les segments les mieux valorisés du moment, avec une concentration géographique implicite. Un indice large reflète l'état des prix de marché plus qu'une répartition économique."
+            },
+            {
+              "lead": "Les composants se renouvellent sans décision du porteur",
+              "body": "et les révisions sont généralement trimestrielles ou semestrielles; un indice d'actions de pays développés couvre couramment plus d'un millier de sociétés. Une société qui décline perd d'abord du poids par baisse de sa capitalisation, puis sort du périmètre à l'occasion d'une révision."
+            },
+            {
+              "body": "Cette mécanique ne traite qu'un risque, celui de l'obsolescence des sociétés prises une à une; elle n'amortit rien lors d'une baisse générale des marchés. Elle fonde en revanche l'argument structurel contre un portefeuille de titres choisis une fois puis laissé en place: personne ne le met à jour, et les lignes qui déclinent y demeurent. Symétriquement, mesurer un portefeuille contre un indice dont le périmètre diffère ne renseigne que sur cet écart de périmètre."
+            }
+          ]
+        },
+        {
+          "title": "L'obligation: coupon, portage, sensibilité aux taux",
+          "items": [
+            {
+              "lead": "Une obligation est un prêt découpé en titres",
+              "body": "dont l'émetteur sert les coupons calculés sur un nominal avant de rembourser ce nominal à l'échéance. Rien d'autre n'est promis. Le nominal unitaire des coupures est standardisé, couramment 1 000 € en zone euro pour les émissions accessibles au détail et 100 000 € pour celles réservées aux institutionnels; le coupon s'exprime en pourcentage de ce nominal, fixe ou révisable sur un taux court de référence."
+            },
+            {
+              "body": "Portée jusqu'à maturité, une obligation offre un rendement connu dès l'achat et n'expose qu'au défaut de l'émetteur: c'est la seule classe dont la rémunération est contractuelle, ce qui permet d'adosser une échéance de vie à une échéance de titre. Une moins-value de prix constatée en cours de vie s'efface au remboursement et ne se matérialise que si l'on vend avant. Un fonds obligataire de maturité longue ne rend pas ce service et ne tient pas lieu de trésorerie."
+            },
+            {
+              "lead": "Le coupon est un montant fixe en euros, le rendement une grandeur variable",
+              "body": "puisqu'il rapporte ce coupon au prix payé. Quand les taux de marché montent, les nouvelles émissions offrent mieux et les anciennes ne se négocient qu'avec une décote; la sensibilité du prix croît avec la maturité résiduelle, ce que résume la duration. Un fonds obligataire peut ainsi afficher une perte alors que tous ses titres paient normalement leurs coupons."
+            },
+            {
+              "body": "Le mot obligation recouvre des contrats aux propriétés très éloignées. Une émission indexée sur l'inflation, comme en émettent plusieurs États, protège le nominal en pouvoir d'achat contre un coupon réel plus faible. Une émission subordonnée accepte un rang inférieur en cas de défaut et facture ce rang à l'émetteur. La convertible embarque une option de conversion en actions, donc une part de risque actions, tandis que la perpétuelle ne rembourse jamais le nominal, ce qui explique le rendement supérieur qu'elle affiche."
+            },
+            {
+              "lead": "Sur une classe à rendement modeste, le véhicule pèse plus que le choix des titres",
+              "body": "car des coupures de 1 000 € rendent la diversification en titres vifs coûteuse en capital, et une poche défensive bâtie sur trois ou quatre émetteurs n'amortit rien. Le fonds règle la diversification. Mais quelques dixièmes de point de frais annuels prélèvent une fraction importante d'un rendement contractuel faible."
+            }
+          ]
+        },
+        {
+          "title": "Qualité de crédit et régime monétaire",
+          "items": [
+            {
+              "body": "Les agences notent une probabilité de défaut sur une échelle graduée, du meilleur cran aux catégories hautement spéculatives. La frontière dite catégorie investissement se situe à BBB- ou son équivalent Baa3; en dessous commence la dette à haut rendement. La note d'un émetteur ne se confond pas avec celle d'une émission donnée, dont le rang de subordination peut être inférieur."
+            },
+            {
+              "body": "Un rendement nettement supérieur à celui d'un emprunteur de référence de même échéance est le prix exigé par le marché pour une probabilité de défaut plus forte. Une notation reste une opinion: des produits structurés notés au meilleur cran se sont révélés toxiques avant 2008. La note suit d'ailleurs souvent le marché plutôt qu'elle ne l'annonce: le prix a déjà intégré la dégradation quand l'agence la publie."
+            },
+            {
+              "lead": "La banque centrale fixe le prix de l'argent au service d'une cible d'inflation",
+              "body": "établie à 2 % à moyen terme pour la zone euro, objectif auquel s'ajoute l'emploi dans le mandat américain. Une hausse des taux directeurs renchérit le crédit, freine la demande et rémunère mieux l'épargne garantie. L'amplitude possible se lit dans le cycle récent: le taux de la facilité de dépôt de la zone euro est passé sous zéro en 2014, a touché -0,50 % en 2019, est remonté à 4 % en septembre 2023, puis est redescendu à 2 % à la mi-2025 avant un relèvement à 2,25 % en juin 2026. Un cycle complet tient en une dizaine d'années."
+            },
+            {
+              "body": "Le régime de taux relève du contexte à observer, et aucune de ses inflexions ne se prévoit de façon fiable. Il commande en même temps la rémunération des supports garantis, le rendement obligataire et le coût d'un crédit immobilier; pour un même ménage, les deux derniers jouent en sens inverse. Quand la référence sans risque tombe à zéro, le supplément de rendement offert par une dette d'entreprise de qualité se comprime avec elle: il ne paie plus le risque de crédit pris, et la classe perd sa place dans un portefeuille."
+            },
+            {
+              "lead": "Immobiliser de la trésorerie ne se paie pas toujours",
+              "body": "car un compte à terme échange la disponibilité contre un taux garanti sur une durée fixée, et la sortie anticipée se solde par une rémunération dégradée ou par la pénalité prévue au contrat. La pente de la courbe des taux décide du reste. Après un cycle de resserrement rapide, elle s'aplatit puis s'inverse: les maturités longues rapportent alors moins que le jour le jour, et la durée d'immobilisation devient un coût sec."
+            }
+          ]
+        },
+        {
+          "title": "Trésorerie rémunérée et garanties",
+          "items": [
+            {
+              "lead": "Les livrets réglementés réunissent quatre propriétés rarement compatibles",
+              "body": "que sont le capital garanti, la disponibilité immédiate, un taux administré et l'exonération à la fois d'impôt sur le revenu et de prélèvements sociaux. Les plafonds de versement s'établissent à 22 950 € pour le livret A et à 12 000 € pour le livret de développement durable et solidaire, hors intérêts capitalisés qui peuvent porter le solde au-delà. Un seul livret de chaque type par personne, mais des plafonds individuels: un couple en dispose deux fois."
+            },
+            {
+              "body": "Comparer un taux brut fiscalisé au taux net d'un livret exonéré revient à rapprocher deux grandeurs qui ne se mesurent pas de la même façon. Un intérêt soumis au prélèvement forfaitaire unique, porté à 31,4 % depuis 2026, se multiplie par 0,686 pour devenir comparable. Ce seul calcul écarte la plupart des livrets bancaires à taux promotionnel, dont le taux d'appel court quelques mois sur un montant plafonné avant retour à un taux de base faible."
+            },
+            {
+              "lead": "Le taux d'un livret réglementé est un taux politique",
+              "body": "issu d'une formule liée à l'inflation et aux taux interbancaires courts, révisé en principe au 1er février et au 1er août, mais susceptible d'être gelé ou lissé par décision publique. Il ne suit donc pas mécaniquement le marché. Les intérêts se calculent par quinzaines et ne se capitalisent qu'une fois par an, en fin d'année: un versement effectué en début de quinzaine ne porte intérêt qu'à l'ouverture de la suivante, soit une quinzaine perdue."
+            },
+            {
+              "body": "Un fonds monétaire prête à très court terme à des États et à des institutions financières de première qualité, ce qui le fait suivre le taux au jour le jour de la zone euro: volatilité quasi nulle, règlement en un à deux jours ouvrés, frais de gestion de quelques centièmes à quelques dixièmes de point, intérêts fiscalisés. Il occupe la place laissée libre une fois les plafonds réglementés atteints. Deux confusions coûtent cher: le prendre pour un fonds obligataire, dont le capital n'est pas garanti, ou retenir une version en devise étrangère pour son taux affiché alors que le change peut effacer plusieurs années d'intérêts."
+            },
+            {
+              "lead": "Le fonds en euros garantit le capital et rend définitifs les intérêts crédités",
+              "body": "même s'il s'appuie sur un portefeuille obligataire à renouvellement lent: son rendement suit donc les taux de marché avec plusieurs années de retard, à la hausse comme à la baisse. L'assureur lisse les résultats par une réserve, alimentée les bonnes années et redistribuable pendant huit ans; la réglementation lui impose d'affecter aux assurés ou à cette réserve au moins 85 % des bénéfices financiers. Le taux annoncé chaque début d'année est net des frais de gestion du support, mais brut des prélèvements sociaux, retenus annuellement sur les intérêts au taux de 17,2 %, que l'assurance vie conserve en 2026 alors que les intérêts et dividendes imposables passent à 18,6 %. Deux clauses restent à lire: la garantie ne porte plus sur la totalité du capital dès que le support intègre des actions ou de l'immobilier, et un rachat exécuté avant le versement du complément annoncé fait perdre la fraction non créditée."
+            },
+            {
+              "body": "Les dépôts bancaires sont couverts à hauteur de 100 000 € par client et par établissement, plafond harmonisé dans l'Union. Les titres relèvent d'un dispositif distinct, de l'ordre de 70 000 €, qui porte sur leur restitution et non sur leur valeur. L'assurance vie dispose du sien, plafonné à 70 000 € par assuré et par assureur. La couverture suit l'agrément de l'établissement plutôt que l'enseigne commerciale: une filiale en ligne ne crée pas nécessairement un second plafond. Les livrets réglementés relèvent, eux, d'une garantie de l'État, distincte du fonds de garantie des dépôts."
+            }
+          ]
+        }
+      ],
+      "takeaway": "Ces trois briques se distinguent par le droit qu'elles confèrent: propriété résiduelle pour l'action, créance contractuelle pour l'obligation, dépôt garanti pour la trésorerie. Le rang de remboursement, la maturité et le traitement fiscal du support en disent plus long qu'un rendement affiché."
+    },
+    {
+      "slug": "supports-et-enveloppes",
+      "emoji": "🧱",
+      "title": "Choisir un support, puis un contenant",
+      "subtitle": "Deux décisions distinctes: quel support acheter, et dans quel contenant le loger. Les frais tranchent la première, cinq axes la seconde.",
+      "sections": [
+        {
+          "title": "Ce que montrent les comparaisons de gérants",
+          "items": [
+            {
+              "lead": "La gestion active cherche à faire mieux qu'un indice,",
+              "body": "soit en sélectionnant des titres, soit en choisissant ses moments d'entrée et de sortie. Les comparaisons publiées périodiquement par les fournisseurs d'indices convergent: plus l'horizon s'allonge, plus la proportion de gérants battus par leur référence augmente, et elle dépasse les quatre cinquièmes à dix ans dans la plupart des catégories. Les moyens ne sont pas en cause. La recherche, les données et l'accès aux émetteurs sont du côté du gérant."
+            },
+            {
+              "body": "Ces proportions sont mesurées de façon indulgente. Un fonds liquidé ou absorbé après plusieurs mauvaises années disparaît des bases de données, si bien qu'une statistique calculée sur les fonds encore en vie oppose à l'indice une population de rescapés. La première vérification à faire sur un chiffre de gestion active porte donc sur le sort réservé aux fonds éteints."
+            },
+            {
+              "lead": "La performance passée d'un gérant n'a pas de valeur prédictive,",
+              "body": "ce qui déplace le problème. Un gagnant existe toujours rétrospectivement; encore faut-il l'avoir désigné avant. La persistance des palmarès est faible: un fonds du premier quartile sur une période s'y maintient rarement sur la suivante. Les exceptions durables existent, mais elles se reconnaissent après coup et leur capacité d'accueil est bornée."
+            },
+            {
+              "body": "Une part de la surperformance affichée par un gérant s'explique par la forme de son portefeuille plutôt que par son talent de sélection. Tout écart aux poids de capitalisation charge en pratique les sociétés de petite taille et les titres à faible multiple de valorisation. Ces deux expositions ont historiquement rémunéré davantage, au prix d'une volatilité supérieure et de retards qui se comptent en années. Elles se répliquent désormais dans des fonds indiciels factoriels dont les frais sont sans commune mesure avec ceux d'une gestion discrétionnaire."
+            },
+            {
+              "lead": "La comparaison qu'un fonds publie se prête à plusieurs arrangements,",
+              "body": "tous conformes à la réglementation. L'indice de référence retenu dans la documentation peut être plus étroit, ou moins performant, que l'univers réellement investi. Une poche de liquidités rémunérée au taux court apporte du rendement sans exposition au marché visé, et l'écart contre l'indice s'améliore donc pendant les phases de baisse. Comme la commission de surperformance se calcule sur ce même indice, l'arrangement finit par se facturer."
+            }
+          ]
+        },
+        {
+          "title": "Fonds indiciels: mécanique et vérifications",
+          "items": [
+            {
+              "lead": "Un fonds indiciel renonce à sélectionner,",
+              "body": "donc sa performance est celle de l'indice diminuée de ses seuls coûts de fonctionnement. Sans recherche ni arbitrage discrétionnaire à financer, les frais annuels tombent d'un ordre de grandeur: environ 0,03 à 0,40 % pour un fonds actions large, contre 1,5 à 2,5 % pour un fonds actif distribué aux particuliers. Cet écart est acquis avant même de savoir lequel des deux aura raison sur les marchés."
+            },
+            {
+              "body": "Frais bas ne veut pas dire risque bas. Un fonds indiciel encaisse intégralement les baisses de son marché, sans poche défensive ni gérant pour réduire l'exposition. On juge donc ce type de fonds sur son coût et sur son écart à l'indice, jamais sur sa performance absolue, qui reste celle de son marché. L'indicateur synthétique de risque figurant sur la documentation résume d'ailleurs la volatilité passée du support et ne dit rien de la perte définitive possible."
+            },
+            {
+              "lead": "Le même objectif de réplication se vend sous deux formes d'accès.",
+              "body": "Le fonds non coté se souscrit à une valeur liquidative arrêtée une fois par jour de bourse, que le souscripteur découvre après l'exécution; aucun courtage n'est dû, mais des droits d'entrée peuvent annuler l'avantage de coût. Le fonds coté s'échange en séance contre une commission de courtage et un écart achat-vente, avec un prix affiché au moment de la saisie. Sur un horizon long, la performance servie est la même, et la décision se joue sur la grille tarifaire du distributeur et sur la maîtrise du prix d'exécution."
+            },
+            {
+              "body": "Le document d'information réglementaire remis avant souscription reste la seule source non commerciale sur un fonds. Il énonce la stratégie, la méthode de réplication, l'indicateur synthétique de risque, l'ensemble des frais avec leur impact chiffré selon plusieurs scénarios de sortie et un horizon de détention recommandé. Le nom commercial, lui, ne dit rien du contenu; et les frais courants affichés laissent de côté les coûts de transaction internes du fonds ainsi que l'éventuelle commission de performance."
+            },
+            {
+              "body": "Les frais de transaction se jugent en pourcentage du montant investi, avec une cible nettement sous 1 % par ordre. Quand le courtier applique un minimum de courtage, multiplier les petits ordres dégrade ce ratio et il devient préférable d'espacer les versements. L'écart achat-vente s'élargit à l'ouverture, à la clôture et lorsque le marché du sous-jacent est fermé, ce qui suffit à écarter ces trois moments pour un versement programmé."
+            },
+            {
+              "lead": "Un fonds indiciel n'est pas diversifié par nature,",
+              "body": "puisque répliquer un indice sectoriel étroit, un pays unique ou un indice à levier reste de la gestion indicielle. L'étiquette indicielle renseigne sur la méthode de gestion, jamais sur l'étendue de l'exposition obtenue, qui se lit dans l'indice suivi. Une exposition mondiale tient d'ailleurs dans une seule ligne."
+            }
+          ]
+        },
+        {
+          "title": "Réplication, écart de suivi, traitement des revenus",
+          "items": [
+            {
+              "body": "Trois techniques de réplication coexistent. La détention intégrale reprend toutes les lignes aux poids de l'indice; l'échantillonnage omet les titres minuscules ou peu liquides dont l'effet sur la performance est négligeable; la réplication par échange laisse le fonds détenir un panier quelconque, dont il troque contractuellement le rendement auprès d'une contrepartie bancaire contre le rendement indiciel. Cette troisième voie introduit un dérivé et un risque de contrepartie. La réglementation européenne des fonds grand public le plafonne à 10 % de l'actif net par contrepartie, et les émetteurs le maintiennent près de zéro par des réinitialisations et un collatéral ajusté quotidiennement. Si la contrepartie défaille, le fonds ne disparaît pas: il reste avec son panier réel et le collatéral reçu, dont la performance n'est plus celle de l'indice promis."
+            },
+            {
+              "lead": "La contrainte d'univers d'une enveloppe porte sur les titres détenus, pas sur l'indice suivi.",
+              "body": "Un indice mondial ou américain devient donc accessible dans un plan réservé aux actions européennes, dès lors que le fonds détient au moins 75 % d'actions de l'Union, seuil légal d'éligibilité, et obtient la performance de l'autre indice par contrat d'échange. Rejeter cette technique par principe revient à renoncer, dans certains cas, à la seule voie d'accès à une exposition sous abri fiscal."
+            },
+            {
+              "body": "Le niveau et la régularité de l'écart de suivi sont deux mesures distinctes. Le niveau, écart de performance cumulé sur la période, est structurellement négatif puisqu'il paie les frais, les coûts de transaction, le coût du contrat d'échange et la fiscalité des revenus encaissés par le fonds: quelques centièmes à quelques dixièmes de point par an pour un fonds actions large bien géré. La régularité, elle, se lit dans la dispersion de cet écart d'une période à l'autre et renseigne sur la stabilité du suivi. L'écart peut d'ailleurs être positif quand le prêt de titres ou le traitement des retenues à la source compense les frais, et la comparaison n'a de sens que face à la version dividendes réinvestis de l'indice."
+            },
+            {
+              "body": "Les dividendes et coupons encaissés sur le panier remontent dans le fonds, qui les réinvestit en interne ou les distribue au porteur, le plus souvent une à quatre fois par an. La version capitalisante (mention \"acc\" ou \"cap\") produit l'effet cumulatif sans acte de gestion, sans frais d'ordre et sans événement fiscal; la version distribuante (\"dist\") crée un flux immédiat, déclenche l'imposition des revenus dans une enveloppe non protégée et oblige à réinvestir soi-même, souvent de façon incomplète puisque le montant distribué peut être inférieur au prix d'une part. En phase d'accumulation la capitalisation garde la main sur le calendrier fiscal; en phase de consommation la distribution devient l'outil naturel du revenu régulier."
+            }
+          ]
+        },
+        {
+          "title": "Où se cachent les frais, et qui paie le conseil",
+          "items": [
+            {
+              "lead": "Les frais se cumulent à deux niveaux et ne se comparent qu'additionnés.",
+              "body": "Le contenant facture des frais de gestion, parfois une tenue de compte ou des droits de garde, et selon les distributeurs des frais sur versement, d'arbitrage, d'entrée ou de sortie. Le support prélève les siens dans la valeur liquidative, donc ils n'apparaissent sur aucun relevé, et les coûts de transaction internes du fonds s'y ajoutent. Les intitulés et les bases de calcul varient selon les distributeurs, ce qui rend trompeuse toute comparaison poste par poste."
+            },
+            {
+              "body": "Le marché français s'étale entre deux montages. Le sobre additionne quelques dixièmes de point d'enveloppe et quelques dixièmes de point de support, sans commission de souscription. Le chargé dépasse le point de pourcentage sur l'enveloppe, ajoute plus de deux points sur des fonds maison et prélève en outre des droits d'entrée. L'écart total avoisine couramment deux points par an. Retranchés d'une espérance de rendement brut de l'ordre de sept points, ces deux points en confisquent près du tiers chaque année, et l'écart se compose d'une année sur l'autre."
+            },
+            {
+              "lead": "La question à poser avant tout choix de support est qui paie le conseil.",
+              "body": "Un conseil non facturé est rémunéré ailleurs: la rétrocession, soit une part prélevée sur les frais annuels du produit, remonte au distributeur tant que l'encours reste en place. La recommandation suit donc le niveau de chargement du support vendu. Des honoraires facturés directement coûtent visiblement et n'ont pas cette pente. Le statut de l'intermédiaire et son mode de rémunération figurent dans la documentation réglementaire; ils peuvent aussi se demander."
+            },
+            {
+              "body": "Un mandat de gestion pilotée ajoute ses propres frais à ceux des supports qu'il achète, et seule la somme des deux a un sens. Les produits structurés relèvent du même contrôle, avec des commissions de distribution cumulées de plusieurs points sur la durée du produit, invisibles derrière la promesse de coupon. Ce coupon est conditionnel: il dépend de conditions de rappel et de barrières qu'il faut lire, et une protection contractuelle partielle du capital n'est pas une garantie en capital."
+            }
+          ]
+        },
+        {
+          "title": "Cinq axes pour comparer des enveloppes",
+          "items": [
+            {
+              "lead": "Une enveloppe est un contenant juridique, jamais un placement,",
+              "body": "et elle se juge sur cinq axes: univers autorisé, imposition des opérations internes, imposition à la sortie, frais propres au contenant, régime de transmission. Les enveloppes ne s'excluent pas, elles s'empilent et se remplissent dans un ordre, ce qui rend la question \"faut-il ouvrir ceci ou cela\" mal posée. Comme la qualité et le coût du contenu pèsent davantage sur le résultat final que l'optimisation du contenant, l'ordre de décision est supports et frais d'abord, fiscalité ensuite: aucun avantage fiscal ne rattrape deux points de frais annuels."
+            },
+            {
+              "body": "Le compte-titres ordinaire n'a ni plafond ni contrainte d'univers, la seule limite venant du catalogue de l'intermédiaire, et aucun avantage fiscal propre. Plus-values réalisées et revenus subissent le prélèvement forfaitaire unique, porté à 31,4 % depuis 2026, avec une option globale pour le barème progressif lorsque le taux marginal du foyer est plus faible. L'imposition frappe le gain et jamais le produit brut de la cession. Un courtier compétitif ne facture ni droits de garde ni frais annuels d'enveloppe, seulement les transactions; le titulaire déclare ses cessions chaque année."
+            },
+            {
+              "lead": "Le plan d'épargne en actions échange un univers restreint contre une exonération d'impôt sur le revenu.",
+              "body": "Les opérations internes ne sont ni imposées ni déclarées, et après cinq ans d'ancienneté un retrait ne supporte plus que les prélèvements sociaux sur la quote-part de gain, au taux de 18,6 % depuis 2026, au lieu de 31,4 % avant ce seuil. Le plan reste donc exonéré d'impôt sur le revenu, mais il figure parmi les enveloppes touchées par la hausse de la CSG sur les revenus du capital. Le plafond de 150 000 € porte sur les versements, pas sur la valorisation, qui peut le dépasser très largement sans conséquence; l'enveloppe n'a pas de terme et continue à recevoir des versements. En contrepartie, l'univers se limite aux actions européennes et aux fonds détenant au moins 75 % d'actions de l'Union, et un retrait avant cinq ans entraîne en principe la clôture du plan, hors les cas de sortie que la loi énumère."
+            },
+            {
+              "body": "En assurance vie, le souscripteur ne possède pas les titres mais une créance sur l'assureur assortie d'un droit de rachat. De là viennent la souplesse (arbitrages internes libres et sans fiscalité, accès fractionné à des supports variés, épargne disponible à tout moment) et les verrous (frais d'enveloppe inévitables, contrat non transférable d'un assureur à un autre, dépendance à la solidité de l'assureur, protégée à hauteur de 70 000 € par assuré et par assureur, plafond qui joue assureur par assureur de sorte qu'un encours réparti relève de plusieurs plafonds)."
+            },
+            {
+              "body": "Rien n'est imposé tant que rien ne sort, et un rachat partiel est réputé contenir capital et gain au prorata de la composition du contrat, si bien que seule la quote-part de gain est taxable. Après huit ans d'ancienneté s'ajoute un abattement annuel de 4 600 € sur les gains rachetés, doublé pour un couple marié ou pacsé, tous contrats du foyer confondus; au-delà, l'impôt tombe à 7,5 % pour la part correspondant à des versements inférieurs à 150 000 €. Les prélèvements sociaux restent dus sans abattement, au taux de 17,2 % que l'assurance vie conserve en 2026 alors que le compte-titres et le plan d'épargne en actions passent à 18,6 %. Fractionner les rachats sur plusieurs années permet donc une sortie progressive très peu imposée, mais l'assiette se calcule au niveau du contrat et non ligne par ligne: on ne choisit pas quelles positions racheter."
+            },
+            {
+              "lead": "Le plan d'épargne retraite n'exonère pas, il décale.",
+              "body": "Le versement se déduit du revenu imposable à hauteur de 10 % des revenus d'activité de l'année précédente, entre un plancher et un plafond tous deux indexés sur le plafond de la sécurité sociale; les droits non consommés des trois années antérieures restent utilisables. L'économie immédiate vaut le versement multiplié par le taux marginal. À la sortie en capital, la part correspondant aux versements déduits est réimposée au barème et les gains au prélèvement forfaitaire unique, désormais 31,4 %. L'intérêt repose donc sur deux effets: l'impôt non payé reste investi et produit un rendement pendant toute la phase d'épargne, et le taux marginal de la retraite est souvent inférieur à celui de la vie active. C'est un pari sur un écart de taux, payé par une indisponibilité jusqu'à la retraite hors cas limitativement énumérés."
+            },
+            {
+              "body": "L'abondement employeur figure parmi les rares rendements immédiats et indépendants des marchés qu'un particulier puisse obtenir. Une prime dirigée vers le plan d'épargne d'entreprise échappe à l'impôt sur le revenu et ne supporte que la CSG-CRDS. Elle peut déclencher un versement complémentaire de l'employeur allant jusqu'à 300 % des sommes versées, dans la limite de 8 % du plafond annuel de la sécurité sociale, soit environ 3 800 € en 2026. La contrepartie est une indisponibilité de cinq ans calculée prime par prime, donc glissante, assortie d'une longue liste de cas de déblocage anticipé. Verser au-delà du montant qui déclenche l'abondement maximal immobilise du capital sans contrepartie. Placer ces sommes sur le fonds investi en actions de son propre employeur superpose en revanche deux risques déjà liés, revenu du travail et capital dépendant de la même entreprise, alors que l'arbitrage interne reste libre à tout moment, même si les fonds indiciels cotés sont absents de la liste légale des supports éligibles."
+            }
+          ]
+        },
+        {
+          "title": "Ordre de remplissage et horloges d'ancienneté",
+          "items": [
+            {
+              "lead": "Ouvrir tôt une enveloppe à ancienneté arme un compteur qui ne coûte rien.",
+              "body": "Les seuils se comptent en années de détention, sans considération des montants versés: cinq ans pour le plan d'épargne en actions, huit ans pour l'assurance vie. Un contrat alimenté d'un versement symbolique fait courir l'horloge pendant qu'on épargne ailleurs, et l'antériorité acquise sera disponible le jour où le capital arrive. Attendre d'avoir du capital pour ouvrir consomme des années gratuites."
+            },
+            {
+              "body": "Le compteur d'ancienneté produit un piège symétrique. Le détenteur d'un vieux contrat chargé hésite à en changer pour ne pas repartir de zéro, alors que l'arithmétique tranche presque toujours en faveur des frais: l'écart de frais se compose chaque année sur la totalité de l'encours, tandis que l'économie fiscale ne joue qu'une fois, à la sortie, et sur la seule fraction de gain. L'assurance vie est la seule enveloppe non transférable entre établissements, alors que le plan d'épargne en actions, le compte-titres et le plan retraite le sont; un transfert interne chez le même assureur conserve l'ancienneté, et geler les versements sur l'ancien contrat tout en alimentant un contrat moderne évite de trancher."
+            },
+            {
+              "lead": "Les enveloppes se remplissent selon une hiérarchie de contraintes plutôt que par comparaison deux à deux.",
+              "body": "D'abord celle dont l'avantage fiscal est le plus fort et dont l'univers suffit au cœur du portefeuille; en parallèle l'ouverture anticipée, même au minimum, de celles dont l'avantage dépend d'une ancienneté, et tout dispositif employeur jusqu'à l'abondement maximal; ensuite le contenant sans plafond pour ce qui est inaccessible ailleurs; en dernier le contenant à déduction, et seulement si le taux marginal et l'horizon le justifient. Chaque arbitrage se ramène à quatre questions: univers accessible, fiscalité des gains, disponibilité, transmission."
+            },
+            {
+              "body": "Un besoin daté à horizon court n'a rien à faire dans un contenant conçu pour le long terme. Un apport immobilier prévu dans deux ans se loge en épargne réglementée puis en supports monétaires, dont la volatilité est quasi nulle, quel que soit l'avantage fiscal offert ailleurs. La règle vaut dans les deux sens: la fiscalité d'une enveloppe ne compense jamais l'obligation de vendre au mauvais moment, et ouvrir une enveloppe qu'on n'alimentera pas n'a de sens que si l'ancienneté est précisément l'enjeu."
+            }
+          ]
+        }
+      ],
+      "takeaway": "Le contenu pèse plus que le contenant. On arbitre d'abord le support et son coût total, tous niveaux additionnés, puis l'enveloppe selon l'univers visé, l'horizon et le régime de sortie; l'ordre inverse fait payer un avantage fiscal avec plusieurs points de frais annuels."
+    },
+    {
+      "slug": "immobilier-et-credit",
+      "emoji": "🏠",
+      "title": "Immobilier et crédit: le levier appliqué à un actif réel",
+      "subtitle": "Coût d'entrée, capacité d'emprunt, flux de trésorerie et régimes d'exploitation: ce qui décide du résultat d'un bien financé à crédit.",
+      "sections": [
+        {
+          "title": "Usage ou placement",
+          "items": [
+            {
+              "lead": "Un logement occupé par son propriétaire",
+              "body": "produit un service, se loger, et non un flux de revenus. Le gain éventuel ne se matérialise qu'à la revente, sous forme de plus-value incertaine, alors que taxe foncière, charges de copropriété, entretien et intérêts sont des sorties certaines. Aucune de ces sorties ne dépend du prix de revente. Traiter la résidence principale comme un actif de rendement fausse donc la lecture de l'allocation, d'autant qu'elle constitue la majeure partie du patrimoine brut d'un ménage propriétaire médian."
+            },
+            {
+              "body": "Une acquisition supporte des coûts d'entrée que rien ne restitue. Dans l'ancien, les frais d'acte tournent autour de 7 à 8,5 % du prix, la part départementale des droits de mutation ayant été relevée dans la plupart des départements depuis avril 2025, sauf pour un primo-accédant qui achète sa résidence principale. Dans le neuf, ils tombent à 2 ou 3 %. Les honoraires d'agence ajoutent 3 à 6 %, ce qui porte fréquemment le total à 10 ou 12 %. Il faut de l'ordre de 3 à 5 ans de capital amorti pour les absorber en régime de taux bas, plutôt 8 à 10 ans à taux élevés, frais de sortie et délai de vente compris. Les droits ne portent que sur l'immeuble: une ventilation du mobilier cédé réduit donc légalement l'assiette, à condition d'être justifiée par un inventaire chiffré et de rester dans une proportion modeste du prix, de l'ordre de 5 %."
+            },
+            {
+              "lead": "L'arbitrage entre acheter et louer",
+              "body": "se ramène à deux variables. La première est le rapport entre la mensualité chargée (taxe foncière, charges non récupérables et provision d'entretien comprises) et le loyer de marché équivalent; la seconde, l'horizon de stabilité géographique. Comparer un loyer à une mensualité nue surévalue systématiquement l'achat. La part affective de la décision n'est pas illégitime. Elle se budgète comme une dépense de confort, pas comme un rendement."
+            },
+            {
+              "body": "Le rapport du loyer annuel au prix mesure localement ce que coûte l'usage par rapport au capital: 2 à 4 % dans les métropoles les plus chères, 6 à 10 % dans des villes à prix bas. Un ratio bas favorise la location, un ratio élevé rend la propriété rationnelle, sachant que les marchés à faible rendement portent plus souvent le potentiel d'appréciation. S'y ajoute une asymétrie d'indexation. Un loyer se révalorise une fois l'an selon un indice; une mensualité à taux fixe reste figée en euros courants et peut être renégociée ou rachetée."
+            }
+          ]
+        },
+        {
+          "title": "Le levier et le coût complet de la dette",
+          "items": [
+            {
+              "body": "Le levier est le rapport entre le coût total de l'opération, frais inclus, et les fonds propres engagés. Un apport de 20 % correspond donc à un levier de 5, et une variation de 10 % de la valeur du bien déplace environ la moitié des fonds propres, dans les deux sens. Il crée de la valeur tant que le rendement net de l'actif dépasse le coût complet de la dette, et détruit du capital dans le cas inverse. Chaque euro d'apport sort par ailleurs des autres classes d'actifs pour toute la durée du prêt: payer comptant supprime le levier et immobilise un capital qui aurait pu financer plusieurs opérations."
+            },
+            {
+              "body": "La capacité d'emprunt résulte d'un taux d'effort maximal appliqué aux revenus, converti en capital par le taux et la durée. La norme de référence plafonne cet effort à 35 % des revenus, assurance emprunteur comprise, sur 25 ans au plus, 27 en cas de différé d'amortissement. Les prêteurs ne disposent que d'une marge de dérogation d'environ 20 % de leur production trimestrielle, majoritairement fléchée vers la résidence principale. Les loyers attendus ne sont retenus qu'à 70 ou 80 % et les crédits en cours se déduisent. La capacité est donc une ressource finie, partagée entre tous les projets, qu'une résidence principale consomme souvent en totalité."
+            },
+            {
+              "lead": "Le crédit immobilier est un produit d'acquisition de clientèle",
+              "body": "pour les banques, ce qui explique que les conditions varient d'un établissement à l'autre pour un dossier identique. Consulter plusieurs prêteurs, présenter trois mois de relevés sans incident et un plan de financement chiffré déplace davantage le taux qu'une discussion sur les frais de dossier. Un accord de principe n'a aucune valeur juridique: il sert d'argument de crédibilité face au vendeur. L'encours toléré par agence pour un même client oblige de toute façon à répartir les opérations entre plusieurs établissements."
+            },
+            {
+              "lead": "La structure du prêt pèse autant que son taux",
+              "body": "puisqu'elle fixe le calendrier des flux. Un prêt amortissable minimise le coût total. Un différé partiel ou total, souvent six mois et jusqu'à environ vingt-quatre en cas de travaux lourds, préserve la trésorerie contre un supplément d'intérêts. Un prêt in fine ne rembourse que des intérêts calculés sur un capital constant: il coûte le plus cher tout en libérant de la trésorerie plaçable. Allonger la durée augmente le total d'intérêts et réduit la mensualité, or pour un investissement locatif la trésorerie dégagée finance l'opération suivante, ce que l'économie d'intérêts ne fait pas."
+            },
+            {
+              "body": "Le coût réel d'un crédit additionne le taux, l'assurance emprunteur, la garantie et les frais de dossier, et ces trois derniers postes sont souvent plus négociables que le taux affiché. L'assurance se délègue à tout moment à garanties équivalentes depuis 2022, sans que la banque puisse s'y opposer; la garantie hypothécaire coûte de l'ordre de 1,5 % du capital emprunté, quand un cautionnement mutuel revient moins cher mais dépend de l'accord d'un organisme tiers; les frais de dossier prennent la forme d'un forfait de quelques centaines d'euros ou d'un pourcentage du capital rarement supérieur à 1 %. L'indemnité de remboursement anticipé est plafonnée au plus faible des deux montants, 3 % du capital restant dû ou six mois d'intérêts, et ne se supprime qu'à la signature."
+            },
+            {
+              "body": "Une dette se juge à l'usage du capital emprunté, pas à son montant. Financer un actif qui rapporte ou s'apprécie, à taux modéré, sur longue durée et sous garantie, n'a pas le même statut que financer une consommation qui se déprécie. On éteint en priorité toute dette dont le taux annuel effectif global dépasse le rendement attendu net d'un placement sans risque, puisque ce taux est une perte certaine opposée à un gain incertain. Le découvert autorisé et le crédit renouvelable en sont les cas extrêmes, à taux couramment à deux chiffres et proches du taux d'usure, avec des frais forfaitaires par incident au-delà du plafond."
+            },
+            {
+              "lead": "Un crédit garanti par un portefeuille de titres nantis",
+              "body": "mobilise de la liquidité sans vendre, donc sans déclencher l'imposition des plus-values ni sortir du marché, pour une quotité de l'ordre de 50 à 70 % de la valeur gagée selon la volatilité des actifs. Le prix de cette souplesse est un taux généralement variable, l'indisponibilité des titres nantis et l'appel de marge: une baisse des marchés impose alors un apport de liquidités ou une vente forcée au plus mauvais moment. C'est la différence structurelle avec un prêt amortissable adossé à un bien, où la baisse de valeur du bien n'oblige à rien tant que les mensualités sont payées."
+            }
+          ]
+        },
+        {
+          "title": "Rendement, flux et comparabilité",
+          "items": [
+            {
+              "body": "Le rendement brut rapporte le loyer annuel au coût complet de l'opération, soit prix plus honoraires plus frais d'acte plus travaux plus mobilier. Retenir le seul prix affiché gonfle le résultat d'environ dix pour cent en valeur relative. Le rendement net en retire les charges récurrentes, le rendement net d'impôt la fiscalité. Repères usuels sur le net de charges: 5 % acceptable, au-delà de 7 % bon, 10 % et plus rare, et un rendement net inférieur ou égal au taux d'emprunt signale une opération qui ne tient que par la plus-value espérée."
+            },
+            {
+              "lead": "Ces ratios sont statiques",
+              "body": "et ignorent le calendrier des flux. Le taux de rentabilité interne, qui annule la valeur actuelle nette de la chronique complète (apport, frais, loyers, mensualités, impôts, prix de revente net du capital restant dû), est le seul indicateur qui rende comparables une opération à crédit et un placement financier, ou deux structures de financement entre elles. Un achat à crédit affiche mécaniquement un taux supérieur à un achat comptant, puisque les sorties initiales se limitent à l'apport et aux frais. D'où l'obligation de comparer des taux calculés sur la même base fiscale."
+            },
+            {
+              "lead": "Le flux de trésorerie se lit par paliers successifs",
+              "body": "en partant des loyers, moins les mensualités, puis les charges réelles, puis l'impôt, et seul le dernier niveau dit si le bien s'autofinance. Un prévisionnel crédible provisionne la vacance, l'impayé et l'entretien au lieu de compter douze mois de loyer plein, et retient 1 000 à 2 000 € de charges annuelles récurrentes pour un petit logement (taxe foncière, assurance propriétaire non occupant, charges de copropriété, petits travaux). La délégation se soustrait du même flux: environ 5 à 9 % des loyers en gestion longue durée, 15 à 25 % en exploitation de courte durée, 2 à 4 % pour une garantie loyers impayés."
+            },
+            {
+              "body": "La tension locative d'une zone détermine la facilité de location, le pouvoir de fixation du loyer et la revente. Un mois de vacance coûte environ 8 % du loyer annuel, soit plus que la plupart des postes de charges, et c'est le premier filtre à appliquer, avant toute analyse du bien lui-même. Le couple rendement-risque se retrouve à l'échelle géographique: les zones à rendement élevé portent un risque locatif supérieur, les zones dites patrimoniales combinent faible rendement et potentiel d'appréciation."
+            },
+            {
+              "body": "Le loyer au mètre carré augmente quand la surface diminue, ce qui rend les petites surfaces plus rentables au prix d'une rotation plus forte. La valeur se fabrique ensuite par le travail sur le bien: remise en état, redistribution des surfaces, ameublement, le second œuvre restant chiffrable là où les travaux structurels sont aléatoires. Chaque support arbitre autrement liquidité, ticket d'entrée et charge de gestion. Un logement unique est liquide mais dépend d'un seul locataire; un immeuble mutualise ce risque contre un ticket élevé et une revente lente, quoique fractionnable lot par lot. Une place de stationnement échappe au statut protecteur des baux d'habitation, durée et préavis libres, sans suspension hivernale des expulsions, mais elle supporte des frais d'acte proportionnellement lourds pour un ticket qui reste parfois sous 10 000 €. Un local commercial relève d'un bail de neuf ans largement négociable, contre une exposition directe à l'économie locale."
+            }
+          ]
+        },
+        {
+          "title": "Acheter puis exploiter",
+          "items": [
+            {
+              "body": "L'analyse avant offre porte sur le bâtiment (structure, humidité, parties communes), sur le logement (plan modifiable, isolation, compteurs, étiquette énergétique) et sur la vie collective (procès-verbaux d'assemblée, travaux votés, impayés de charges, bail en cours). Des travaux votés mais non encore appelés se transmettent à l'acquéreur. La chaîne juridique va de l'offre écrite à l'acte authentique en passant par l'avant-contrat, qui fixe un dépôt de garantie de l'ordre de 5 à 10 % du prix et les conditions suspensives. Le point de non-retour est la fin du délai de rétractation de 10 jours suivant la notification de l'avant-contrat. Ensuite, seule la défaillance prouvée d'une condition suspensive, celle du financement en tête avec son montant, son taux et sa durée maximum, permet de sortir sans perdre le dépôt."
+            },
+            {
+              "lead": "Le choix du bail engage la durée d'occupation et le régime fiscal,",
+              "body": "avec 3 ans en location nue et un préavis locataire de 3 mois, ramené à 1 mois en zone tendue, 1 an en meublé de résidence principale avec un préavis de 1 mois, 9 mois non renouvelables pour un étudiant, 1 à 10 mois en bail mobilité sans dépôt de garantie. Un logement n'est juridiquement meublé que s'il comporte les onze catégories d'équipements fixées par décret, qui couvrent le couchage, l'occultation des chambres, la cuisson, le froid, la vaisselle et les ustensiles, le mobilier de repas et de rangement, l'éclairage et l'entretien ménager. En dessous, le bail est requalifiable en location nue, ce qui fait perdre l'amortissement et impose une durée de trois ans non voulue."
+            },
+            {
+              "body": "La solvabilité d'un candidat s'apprécie par un taux d'effort, loyer charges comprises rapporté aux revenus stables, avec un seuil de prudence usuel autour du tiers, et les pièces exigibles sont limitativement fixées par décret. Le dépôt de garantie est plafonné à un mois de loyer hors charges en location nue, deux mois en meublé. En cas de défaut, la récupération du logement prend de l'ordre de 6 à 18 mois, avec suspension des expulsions du 1er novembre au 31 mars. Une assurance loyers impayés coûte quelques pour cent du loyer, impose ses propres critères de dossier donc restreint le vivier de candidats et ne se cumule généralement pas avec une caution personne physique."
+            },
+            {
+              "lead": "Deux familles de règles plafonnent le revenu locatif et imposent des dépenses,",
+              "body": "à savoir l'encadrement des loyers et la performance énergétique. Là où l'encadrement s'applique, le loyer initial doit rester dans un intervalle borné autour d'un loyer de référence, environ moins 30 % et plus 20 %, puis ne se révalorise qu'une fois l'an selon un indice; le complément de loyer pour caractéristiques exceptionnelles reste contestable par le locataire. Le diagnostic de performance énergétique conditionne le droit de louer et la revente. Les loyers des classes F et G sont gelés. Les logements classés G ne peuvent plus faire l'objet d'un nouveau bail depuis janvier 2025; l'interdiction atteint les F en 2028 et les E en 2034. Ce calendrier a déjà été amendé et la méthode de calcul du diagnostic a été révisée au 1er janvier 2026. Remonter de plusieurs classes suppose généralement de toucher l'enveloppe du bâtiment, donc d'obtenir un vote de copropriété."
+            }
+          ]
+        },
+        {
+          "title": "L'imposition des loyers",
+          "items": [
+            {
+              "body": "En location nue, les loyers sont des revenus fonciers imposés au barème de l'impôt sur le revenu majoré de prélèvements sociaux maintenus à 17,2 % en 2026, avec un micro-foncier à 30 % d'abattement sous 15 000 € de recettes ou un régime réel qui déduit charges, intérêts et assurances d'emprunt. En meublé, ils relèvent des bénéfices industriels et commerciaux, dont les prélèvements sociaux sont portés à 18,6 %: micro-BIC à 50 % d'abattement sous un plafond de recettes révisé tous les trois ans, de l'ordre de 84 000 € pour 2026, ou régime réel qui ouvre l'amortissement. Les régimes du meublé de tourisme ont été rabotés par réformes successives, le non classé étant ramené à un abattement de 30 % sous 15 000 € de recettes, et les grandes villes y ajoutent enregistrement, quota annuel de nuitées pour une résidence principale et parfois compensation."
+            },
+            {
+              "lead": "L'amortissement est une écriture comptable, pas un décaissement, et",
+              "body": "il étale la valeur du bâti et des équipements sur leur durée d'usage. Le terrain n'est jamais amortissable, le mobilier se déprécie sur quelques années, le bâti sur des durées longues et par composant. Il peut annuler le résultat fiscal pendant une décennie sans rien changer à la valeur du bien, la fraction non utilisée se reportant sans limite de temps, en échange d'une comptabilité, d'une déclaration d'activité et d'une cotisation foncière des entreprises due dès la deuxième année. Depuis la réforme applicable aux cessions intervenues à compter de février 2025, les amortissements déduits sont réintégrés au calcul de la plus-value. L'avantage devient un report, pas une exonération."
+            },
+            {
+              "body": "Le statut de loueur professionnel ne se choisit pas: il s'impose dès que deux critères objectifs sont franchis ensemble, plus de 23 000 € de recettes meublées annuelles et des recettes supérieures aux autres revenus d'activité du foyer fiscal. Une baisse de salaire ou un congé peuvent donc faire basculer le statut sans décision de l'investisseur. Les effets sont l'imputation élargie des déficits sur le revenu global, le régime des plus-values professionnelles à la revente avec exonération possible après cinq ans d'activité sous conditions de recettes et l'affiliation aux cotisations sociales des indépendants, coût le plus souvent absent des simulations."
+            },
+            {
+              "lead": "Une société civile permet de détenir à plusieurs et d'organiser la transmission par donation de parts",
+              "body": "en laissant le choix entre la transparence fiscale, chaque associé étant imposé sur sa quote-part, et l'impôt sur les sociétés à 25 %, ramené sous conditions à 15 % sur les premiers 42 500 € de bénéfice; cette seconde option autorise l'amortissement du bien. L'option à l'impôt sur les sociétés se paie à la sortie: la plus-value de cession se calcule sur une valeur nette comptable diminuée des amortissements, puis la distribution du produit à une personne physique supporte le prélèvement forfaitaire unique, porté à 31,4 % depuis 2026. La structure suppose au moins deux associés, des comptes annuels et un formalisme d'assemblée. Exercer une activité de meublé de façon habituelle en société civile expose en outre à une requalification commerciale."
+            }
+          ]
+        },
+        {
+          "title": "Pierre-papier",
+          "items": [
+            {
+              "body": "Trois véhicules donnent une exposition immobilière sans gestion: la société civile de placement immobilier, non cotée, qui détient surtout de l'immobilier d'entreprise et distribue des loyers; une foncière cotée, qui se comporte comme une action et supporte la volatilité boursière en échange d'obligations de distribution; un organisme collectif mixte, qui mêle immeubles et titres financiers et dilue donc l'exposition recherchée. Le sous-jacent est proche, les risques sont opposés. La faible volatilité affichée par la société civile est un artefact de valorisation par expertise, pas une absence de risque."
+            },
+            {
+              "lead": "Le prix de souscription d'une société civile de placement immobilier intègre une commission de 8 à 12 % qui n'est pas récupérable,",
+              "body": "si bien que la valeur de retrait correspond au prix diminué de cette commission et qu'une moins-value latente existe dès le premier jour, ce qui impose une détention longue. Ce prix doit rester dans une bande d'environ plus ou moins 10 % autour de la valeur de reconstitution du patrimoine, estimée par expertise: acheter au-dessus revient à payer une prime qui bride toute revalorisation future. S'y ajoutent un délai de jouissance de 1 à 6 mois avant le premier loyer et des frais de gestion de 10 à 20 % des loyers encaissés, déjà retirés du taux de distribution annoncé, lequel reste brut de fiscalité."
+            },
+            {
+              "body": "La sélection d'une société civile s'appuie sur la diversification sectorielle et géographique, sur le taux d'occupation financier, dont un niveau supérieur à 90 % constitue le seuil de confort, et sur le niveau réel de frais, le taux d'occupation physique n'ayant pas de définition homogène entre sociétés de gestion. Le risque dominant porte sur la liquidité: la société de gestion n'est pas tenue de racheter les parts, elle confronte des ordres, et une file d'attente se forme dès que les retraits dépassent les souscriptions. Le volume des demandes de retrait non satisfaites figure dans les bulletins périodiques. Une hausse des taux d'intérêt relève les rendements exigés, fait baisser les valeurs d'expertise et pousse le fonds à céder des immeubles en position de faiblesse, ce qui dégrade encore la valeur pour ceux qui restent."
+            },
+            {
+              "lead": "Une part de société civile peut être scindée entre la propriété du titre et le droit aux revenus pour une durée fixée,",
+              "body": "et le nu-propriétaire achète avec une décote qui correspond aux loyers auxquels il renonce, de l'ordre de 12 % de la valeur pour trois ans et de 30 à 35 % pour dix ans, tandis que l'usufruit est souvent acquis par une entreprise qui place sa trésorerie. À l'échéance, la pleine propriété se reconstitue automatiquement et la décote n'est pas imposée, seule l'est la plus-value au-delà de la valeur en pleine propriété initiale. En contrepartie, aucun revenu n'est perçu pendant toute la période et une baisse du prix de part n'est compensée par aucun loyer, ce qui exclut ce montage pour qui a besoin de flux."
+            },
+            {
+              "body": "Loger des parts de société civile dans un contrat d'assurance vie change six paramètres à la fois: univers restreint à la sélection de l'assureur, prix d'entrée minoré de 2 à 3 %, délai de jouissance raccourci, fraction des loyers conservée par l'assureur avec de l'ordre de 85 % reversés, fiscalité de l'enveloppe au lieu des revenus fonciers, impossibilité d'emprunter. L'arbitrage se joue entre efficacité fiscale et liberté de sélection; la détention directe reste la seule voie pour un projet à crédit. La liquidité présentée comme un avantage dépend de la volonté de l'assureur, qui a déjà suspendu des rachats sur certains supports en période de tension et peut modifier unilatéralement la liste des unités de compte disponibles."
+            }
+          ]
+        }
+      ],
+      "takeaway": "L'immobilier est le seul actif qu'un particulier finance couramment à crédit sur vingt ans, et cette dette amplifie les erreurs autant que les gains. Le résultat se joue sur le prix d'achat, les frais d'entrée, le taux d'occupation et le régime d'imposition arrêté avant l'acquisition, davantage que sur la tendance générale des prix."
+    },
+    {
+      "slug": "actifs-numeriques-non-cote-tangibles",
+      "emoji": "🛰️",
+      "title": "Actifs numériques, non coté et biens tangibles",
+      "subtitle": "Trois familles d'actifs où la perte totale est un scénario ordinaire: mécanique, accès réel, conservation, dimensionnement.",
+      "sections": [
+        {
+          "title": "Ce que détient un registre distribué",
+          "items": [
+            {
+              "lead": "Un registre distribué public tient ensemble quatre propriétés",
+              "body": "dont la conjonction définit ce que l'on achète: validation ouverte à quiconque, vérification cryptographique de chaque état successif, identification par adresses plutôt que par identité civile, politique d'émission inscrite dans le protocole. La troisième produit un pseudonymat, pas un anonymat. Soldes et historiques sont publics, l'analyse des flux relie une adresse à une personne dès qu'existe un point de contact réglementé, et les sociétés spécialisées dans cette analyse situent la part des volumes liés à des activités illicites bien en dessous de 1 %. Les trois autres impliquent l'absence de recours, puisqu'aucune transaction ne s'annule."
+            },
+            {
+              "body": "La preuve de travail achète la sécurité avec de l'énergie: les validateurs dépensent du calcul pour obtenir le droit d'inscrire un bloc, et le protocole ajuste la difficulté à la puissance totale engagée pour tenir une cadence cible de dix minutes. Le coût d'une réécriture reste ainsi proportionnel à la valeur protégée. La décentralisation du protocole n'empêche pourtant pas la concentration de la couche qui l'exploite. Les économies d'échelle regroupent la validation dans quelques coalitions installées dans peu de pays, sensibles à une réglementation locale et au prix local de l'électricité."
+            },
+            {
+              "body": "La preuve d'enjeu remplace la dépense d'énergie par du capital immobilisé. Un validateur individuel bloque 32 unités en garantie, perçoit une part des frais du réseau et voit son dépôt entamé en cas de comportement fautif, pour une cadence de bloc de l'ordre de douze secondes. Ce rendement natif n'est pas un taux sans risque: il s'accompagne d'un délai de déblocage, d'un risque de pénalité technique, d'une exposition intégrale à la baisse du sous-jacent et, si la validation est déléguée, d'un risque de contrepartie."
+            },
+            {
+              "body": "L'offre du réseau historique est plafonnée à 21 millions d'unités et le flux d'émission est divisé par deux environ tous les quatre ans, jusqu'à une extinction attendue au siècle prochain. Le financement de la sécurité doit alors basculer de la création monétaire vers les seuls frais de transaction, question encore ouverte. Une division de l'émission ne produit pas mécaniquement une hausse de prix: elle ne porte que sur le flux nouveau, marginal au regard du stock déjà en circulation."
+            },
+            {
+              "lead": "L'univers se classe par fonction et par risque",
+              "body": "en cinq familles: réserve de valeur monétaire, plateforme programmable de premier niveau, réseau d'extension qui hérite de la sécurité d'une couche principale, jeton indexé sur une devise, jeton sans utilité identifiable. La probabilité de perte totale croît à mesure que l'on descend cette échelle, et détenir dix jetons du même segment spéculatif multiplie une exposition unique. Un prix unitaire bas n'indique rien puisque seule l'offre totale compte. Un jeton indexé sur une devise porte pour sa part un risque d'émetteur, de réserve et de décrochage."
+            }
+          ]
+        },
+        {
+          "title": "Conservation, contrepartie, coût d'exécution",
+          "items": [
+            {
+              "lead": "Un portefeuille ne contient aucun actif,",
+              "body": "seulement le pouvoir de signer des mouvements inscrits sur le registre. Une clé privée engendre une clé publique dont dérive une adresse partageable, et la sauvegarde de cette clé prend la forme d'une phrase de récupération de 12 ou 24 mots dont la détention vaut propriété. La perdre supprime l'accès sans recours. La stocker dans une photo, une messagerie ou un service en ligne revient à la publier."
+            },
+            {
+              "body": "Un support matériel isole la clé dans un composant qui signe sans jamais la divulguer, pour quelques dizaines d'euros, et s'achète neuf auprès du fabricant puisqu'un exemplaire d'occasion peut avoir été pré-initialisé. L'usage courant sépare un stock de long terme hors ligne d'une petite poche connectée pour les opérations, et la restauration de la sauvegarde se teste avant d'y déposer une somme significative. Le dispositif doit être documenté pour les héritiers: sans instruction de transmission, les fonds restent inscrits sur le registre et personne ne peut plus les déplacer."
+            },
+            {
+              "lead": "Déposer des actifs chez un intermédiaire transforme une détention au porteur en créance sur une entreprise",
+              "body": "exposée à deux modes de défaillance connus, l'intrusion informatique et l'emploi des avoirs clients pour financer l'activité de l'opérateur. La garantie des dépôts bancaires ne couvre pas ces avoirs. Un enregistrement réglementaire réduit le risque opérationnel sans garantir la restitution. Mieux vaut donc ne laisser en dépôt que la fraction utile aux opérations en cours."
+            },
+            {
+              "body": "La sélection d'un intermédiaire suit des critères hiérarchisés: statut vérifiable dans le registre public du régulateur, possibilité effective de retirer les actifs vers une adresse externe, niveau des frais par ordre et au retrait, existence d'un récapitulatif annuel des cessions exploitable pour la déclaration. Le retrait externe est éliminatoire. Sans lui, le détenteur possède une exposition dont la plateforme reste le débiteur, et non l'actif lui-même."
+            },
+            {
+              "body": "Le coût d'exécution est majoritairement fixe en valeur absolue, ce qui commande le rythme des mouvements plus que leur montant. Les frais d'ordre se situent au maximum autour de 1 à 1,5 % chez un acteur correct, l'écart entre prix affiché à l'achat et à la vente s'y ajoute, et le retrait vers un portefeuille personnel est le plus souvent forfaitaire par opération: regrouper plusieurs achats programmés en un seul transfert divise ce poste. Sur une chaîne programmable, le prix du calcul se fixe par enchère. Un petit transfert passé en période de congestion peut donc coûter plusieurs pourcents du montant, et une faille dans un contrat non audité se traduit par une perte définitive."
+            }
+          ]
+        },
+        {
+          "title": "Le cycle de vie d'un fonds non coté",
+          "items": [
+            {
+              "body": "Souscrire à un fonds non coté consiste à signer un engagement plutôt qu'à verser une somme. Le gérant appelle les capitaux au fil des acquisitions, au prorata de chaque part, sur une période d'investissement concentrée sur les cinq premières années. La durée de vie contractuelle atteint dix ans, prolongeable par tranches annuelles jusqu'à treize environ, et les distributions arrivent au rythme des cessions. Entre-temps, la valeur affichée est une estimation du gérant, pas un prix auquel on pourrait sortir."
+            },
+            {
+              "lead": "Le capital non appelé impose une contrainte de trésorerie permanente",
+              "body": "car un appel de fonds se règle sous un préavis courant de dix à quinze jours, et le défaut expose à des pénalités pouvant aller jusqu'à la perte des parts. Cette réserve doit rester disponible, donc faiblement rémunérée. Le rendement effectif de l'opération se calcule sur l'ensemble immobilisé et pas sur le seul capital appelé."
+            },
+            {
+              "body": "La courbe en J décrit le profil normal des premières années: les frais sont prélevés dès le départ, le capital est déployé à son prix d'achat et rien n'est distribué. Les flux nets cumulés atteignent leur point bas entre la troisième et la cinquième année, à hauteur de 50 à 80 % du montant engagé, avec un retour à l'équilibre vers la sixième ou la septième. Une moins-value à ce stade ne sépare pas un bon gérant d'un mauvais, et revendre sur le marché secondaire au creux cristallise la décote."
+            },
+            {
+              "body": "Les frais combinent une commission annuelle de l'ordre de 2 %, souvent assise sur le capital engagé plutôt que sur le capital investi, et une part d'environ 20 % de la plus-value au-delà d'un seuil contractuel de 7 à 8 % par an. Le seuil aligne partiellement les intérêts, la commission se perçoit sans performance. L'empilement fait le reste: un contrat d'assurance vie logeant un fonds de fonds qui souscrit lui-même des fonds sous-jacents peut absorber quatre à cinq points de rendement annuel."
+            },
+            {
+              "lead": "Deux moteurs opposés cohabitent sous la même étiquette,",
+              "body": "le rachat avec effet de levier et le capital-risque. Le premier fait acquérir une entreprise à trésorerie récurrente par une holding endettée, remboursée ensuite par les remontées de dividendes, montage dont la rentabilité dépend du coût du crédit et du multiple obtenu à la revente. Le second obéit à une loi de puissance: le résultat vient d'une ou deux participations, et la plupart des autres ne rendent rien. Transposer cette seconde logique sur deux ou trois lignes n'a pas de sens statistique."
+            }
+          ]
+        },
+        {
+          "title": "L'accès plutôt que la classe d'actifs",
+          "items": [
+            {
+              "body": "L'écart entre le premier et le dernier quartile des gérants non cotés atteint couramment 10 à 20 points de taux de rentabilité interne selon les millésimes, très au-delà de la dispersion observée sur les fonds cotés. La prime moyenne attribuée à la classe d'actifs provient du haut de cette distribution, et sans accès à ce haut de distribution il reste des frais élevés, une immobilisation longue et une performance ordinaire."
+            },
+            {
+              "lead": "L'accès est rationné en deux temps,",
+              "body": "d'abord par la réglementation, qui réserve les véhicules professionnels aux souscripteurs reconnus avertis, avec en France un seuil de patrimoine financier souvent fixé à 500 000 € et un ticket usuel de 100 000 €; ensuite par les gérants, dont les levées les plus recherchées se réservent aux souscripteurs déjà présents au tour précédent. Le seuil réglementaire ouvre donc l'accès à ce que les fonds les plus demandés n'ont pas placé."
+            },
+            {
+              "body": "La diversification correcte se calcule: ticket unitaire multiplié par le nombre de fonds, divisé par la part maximale acceptable du patrimoine. Quatre lignes de 100 000 € sous un plafond de 20 % supposent 2 millions d'euros de patrimoine financier. L'exigence porte sur deux axes indépendants, le gérant et l'année de déploiement: un millésime investi au sommet d'un cycle paie des valorisations qu'il peine ensuite à revendre."
+            },
+            {
+              "lead": "Le taux de rentabilité interne se pilote sans créer de valeur",
+              "body": "puisque retarder un appel, financer les acquisitions par une ligne de crédit relais ou distribuer tôt améliore le taux affiché sans qu'un euro supplémentaire revienne au souscripteur. Le multiple, capital rendu rapporté au capital appelé, se lit donc en parallèle: un multiple de 2 correspond à environ 19 % par an s'il est atteint en quatre ans et à environ 9 % par an en huit. Le taux d'un fonds jeune, dominé par les frais, n'a aucune valeur prédictive."
+            },
+            {
+              "body": "Les portes d'entrée à petit ticket ont chacune leur contrepartie. Acheter en Bourse l'action d'une société de gestion cotée procure la liquidité mais expose à ses revenus de commissions et à sa propre valorisation boursière, pas à la performance de ses fonds. Un fonds de fonds apporte la diversification contre une couche de frais supplémentaire. Une unité de compte non cotée en assurance vie descend le ticket vers le millier d'euros au prix d'un univers restreint et de frais d'enveloppe cumulés, et un véhicule à avantage fiscal impose un cahier des charges d'investissement qui pèse sur l'espérance de rendement."
+            }
+          ]
+        },
+        {
+          "title": "Participations directes et biens tangibles",
+          "items": [
+            {
+              "lead": "Entrer au capital d'une jeune entreprise expose à une dilution mécanique",
+              "body": "car chaque tour émet de nouvelles actions et réduit la part de qui ne resouscrit pas; une levée couvre en général dix-huit à vingt-quatre mois d'exploitation. La valorisation d'entrée pèse sur le résultat final autant que la qualité du projet, puisque lever haut crée l'obligation de lever plus haut ensuite, sous peine d'un tour à la baisse. Les investisseurs professionnels obtiennent des actions préférentielles remboursées avant les actions ordinaires, ce qui peut absorber la totalité du produit d'une cession moyenne."
+            },
+            {
+              "body": "La sortie est un événement rare. Moins d'une participation d'amorçage sur dix débouche sur une cession, et la proportion approche du tiers pour les tours avancés, avec un délai médian dépassant souvent huit à dix ans. Une valorisation de dernier tour n'est pas un prix de marché. Le principe dépasse le capital-risque: un patrimoine concentré et non liquide ne finance pas la vie courante, ce que vérifie aussi le salarié dont l'épargne est investie en titres de son employeur: son revenu et son capital dépendent alors du même risque."
+            },
+            {
+              "lead": "Le marché des objets de collection se dédouble",
+              "body": "en un marché primaire, où le fabricant fixe le prix et rationne l'accès, et un marché secondaire, où le prix se forme sur la rareté perçue. Quand la demande dépasse durablement l'offre neuve, la place dans la file d'attente devient elle-même une valeur, et le producteur a intérêt à entretenir la pénurie. Le phénomène ne concerne qu'une poignée de références: la quasi-totalité des objets de luxe perdent de la valeur dès l'achat."
+            },
+            {
+              "body": "Un bien tangible porte des coûts de portage qu'aucun actif financier ne connaît: assurance, stockage, entretien, restauration. Ils se paient chaque année en euros, indépendamment de l'évolution du prix, se retranchent avant toute comparaison de rendement, et le billet d'entrée éventuel, c'est-à-dire l'achat de pièces peu recherchées pour accéder plus tard à une référence contingentée, appartient au même calcul."
+            },
+            {
+              "body": "Quatre filtres cumulatifs remplacent l'intuition. Une notoriété établie et une demande internationale conditionnent la revente. La rareté doit être vérifiable par une production arrêtée ou limitée, et non par un argument commercial. L'ensemble complet, avec documents, accessoires et emballage d'origine, représente 10 à 30 % du prix sur les références de collection. La transaction passe enfin par un professionnel identifiable ou par une expertise indépendante de quelques centaines d'euros, réglée avant paiement."
+            },
+            {
+              "body": "Les indices d'art affichent des progressions supérieures aux indices actions, mais ils sont construits a posteriori sur les signatures devenues chères, ignorent les œuvres invendues et n'intègrent ni l'assurance, ni la conservation, ni les commissions de vente, qui atteignent couramment 20 à 30 % du prix en cumulant part vendeur et part acheteur dans une vente aux enchères. Une telle courbe se lit comme un indice de prix des gagnants. Le fractionnement d'une œuvre en parts abaisse le ticket et apporte la divisibilité sans la liquidité, et la revente dépend de la cession de l'œuvre entière par le gestionnaire."
+            }
+          ]
+        },
+        {
+          "title": "Dimensionner une poche à perte totale plausible",
+          "items": [
+            {
+              "body": "Le dimensionnement part de la perte acceptable: quelle fraction du patrimoine peut disparaître sans modifier un projet. Les ordres de grandeur couramment cités vont d'environ 1 % pour une tolérance faible à 5 ou 10 % pour une tolérance forte, sur une classe qui a connu des reculs de 70 à 80 % lors des cycles passés. La réserve de précaution et l'argent emprunté sont exclus de ce calcul."
+            },
+            {
+              "lead": "L'achat programmé sert de garde-fou comportemental",
+              "body": "sur un actif qui divise par trois ou quatre à chaque retournement: un montant fixe à intervalle fixe supprime la décision discrétionnaire, donc la peur de manquer la hausse comme la paralysie à l'achat en pleine baisse. La contrepartie est le coût, puisque multiplier les micro-achats sur une plateforme à frais forfaitaires détruit l'avantage, ce qui favorise une cadence mensuelle plutôt qu'hebdomadaire quand le frais est fixe."
+            },
+            {
+              "body": "Le délai de sortie sépare ces trois familles plus sûrement que leur volatilité. Un actif numérique se vend en quelques minutes, à un prix éventuellement effondré; une part de fonds fermé ne se cède qu'à un acheteur de gré à gré, avec une décote, ou attend la liquidation du véhicule dix ans après la souscription; un bien tangible demande des mois de recherche d'acquéreur et laisse une part importante du prix en commissions. Le plafond retenu se mesure donc sur le capital engagé, appels futurs compris, et non sur les sommes déjà versées."
+            },
+            {
+              "body": "La taille du patrimoine commande l'accès: en dessous de l'ordre de 2 millions d'euros de patrimoine financier, une exposition directe et correctement diversifiée au non coté est arithmétiquement hors d'atteinte, et la poche alternative se plafonne autour de 5 %; au-delà, elle peut approcher le plafond de prudence usuel de 20 %. Cette poche est immobilisée et s'exclut du calcul de la capacité à absorber un imprévu. À mesure que la réglementation, l'audit et les véhicules cotés réduisent les risques d'accès, l'espérance de rendement se contracte. Aucun de ces actifs n'est nécessaire à une allocation performante."
+            }
+          ]
+        }
+      ],
+      "takeaway": "Ces poches se jugent d'abord sur l'accès et la conservation, ensuite seulement sur le rendement espéré. Leur taille se déduit de la perte que le patrimoine peut absorber sans changer de plan."
+    },
+    {
+      "slug": "impot-du-foyer-et-transmission",
+      "emoji": "🧾",
+      "title": "Impôt du foyer et transmission",
+      "subtitle": "Taux marginal, valeur réelle d'un avantage fiscal, assiettes de plus-value par actif et calendrier de transmission.",
+      "sections": [
+        {
+          "title": "Barème, taux marginal, taux moyen",
+          "items": [
+            {
+              "lead": "Le barème de l'impôt sur le revenu compte cinq tranches, à 0, 11, 30, 41 et 45 %",
+              "body": "et chacune ne frappe que la fraction de revenu qui la traverse. Les salaires y entrent après un abattement forfaitaire de 10 %. Le taux marginal, celui de la dernière tranche atteinte, sert à chiffrer un arbitrage. Le taux moyen, l'impôt rapporté au revenu, mesure la charge réelle et reste toujours bien plus bas. Les seuils sont réindexés chaque année: un barème mémorisé devient faux."
+            },
+            {
+              "body": "Le quotient familial divise le revenu imposable par un nombre de parts avant l'application du barème, puis multiplie l'impôt obtenu par ce même nombre. Un couple marié ou pacsé compte deux parts, chaque enfant ajoute une demi-part, le troisième une part entière. L'effet passe par l'abaissement du taux marginal, et l'avantage tiré des demi-parts d'enfants est lui-même plafonné en euros, montant révisé chaque année. Deux foyers au même revenu global peuvent donc afficher des taux marginaux différents, ce qui change la valeur de toute déduction."
+            },
+            {
+              "body": "Le revenu net imposable n'est pas la seule assiette qui suit un foyer. Un agrégat plus large, le revenu fiscal de référence, réintègre notamment les revenus du capital taxés au forfait et les plus-values. C'est lui qui commande l'éligibilité aux bourses, à certaines aides et à des exonérations locales. Une cession importante le gonfle pour l'année de réalisation, avec des effets sur les droits ouverts les deux années suivantes."
+            },
+            {
+              "body": "L'impôt est prélevé à la source sur un taux calculé par l'administration, puis régularisé l'année suivante, et ce taux se module en déclarant un changement de situation. Un trop-versé n'est pas neutre: c'est une avance de trésorerie sans intérêt jusqu'à la régularisation. Un revenu exceptionnel non reproductible, prime ou indemnité, relève de la même logique déclarative. Le système du quotient n'ajoute qu'une fraction de ce revenu au revenu habituel pour calculer le supplément d'impôt, puis multiplie ce supplément par le même diviseur. L'option se demande dans la déclaration, elle n'est jamais appliquée d'office."
+            },
+            {
+              "lead": "Le taux d'impôt sur le revenu ne dit pas ce que coûte un euro de salaire",
+              "body": "puisque entre la dépense de l'employeur et la consommation finale s'empilent les cotisations patronales, de l'ordre de 25 à 40 % du brut, les cotisations salariales, environ 20 % pour un cadre, l'impôt, puis la TVA à 20 % sur ce qui est dépensé. Ces cotisations achètent des droits à la retraite, au chômage et à la santé, elles ne sont pas de purs prélèvements. Côté capital existe une symétrie moins connue: un résident qui vit de ses revenus de patrimoine sans revenu d'activité ni revenu de remplacement acquitte une cotisation d'assurance maladie de 6,5 % sur ces revenus au-delà d'une franchise indexée sur le plafond de la Sécurité sociale, cotisation dégressive puis annulée dès qu'apparaît un revenu d'activité même modeste."
+            }
+          ]
+        },
+        {
+          "title": "Déduction, réduction, crédit: trois valeurs différentes",
+          "items": [
+            {
+              "lead": "Une déduction retire une somme de l'assiette imposable",
+              "body": "et sa valeur réelle égale le montant multiplié par le taux marginal, soit 110, 300, 410 ou 450 € économisés pour 1 000 € déduits selon la tranche. Une réduction s'impute sur l'impôt dû et vaut son montant nominal, mais elle est perdue si l'impôt est insuffisant, reportable dans certains dispositifs et pas dans d'autres. Un crédit s'impute de la même façon et l'excédent est remboursé, il profite donc aussi à un foyer non imposable. Comparer un pourcentage de déduction et un pourcentage de réduction sans passer par cette conversion n'a aucun sens."
+            },
+            {
+              "body": "La somme des avantages fiscaux obtenus au titre d'une année est plafonnée à 10 000 € par foyer, majorée de 8 000 € pour l'investissement productif outre-mer. Le plafond s'apprécie au niveau du foyer et non par personne, et certains dispositifs n'y sont retenus que pour une fraction de leur montant. Restent hors plafond les dons aux organismes d'intérêt général, les frais de scolarité, l'aide aux personnes âgées ou handicapées et les versements déductibles sur un plan d'épargne retraite. Saturer ce plafond avec un dispositif médiocre interdit d'y loger un levier plus efficace la même année."
+            },
+            {
+              "lead": "Les déductions les plus rentables ne demandent aucun capital",
+              "body": "puisqu'un salarié bénéficie d'office de l'abattement de 10 % et peut y renoncer pour ses frais réels si le total les dépasse, l'option étant exclusive. Le barème kilométrique officiel plafonne la plupart des frais de trajet, seuls les péages, le stationnement et les intérêts d'emprunt du véhicule s'y ajoutent, et les justificatifs se conservent trois ans. La pension versée à un enfant majeur hors du foyer fiscal ou à un ascendant dans le besoin se déduit dans la limite de plafonds forfaitaires de quelques milliers d'euros, revalorisés chaque année. La somme devient imposable chez celui qui la reçoit, et la déduction est incompatible avec le rattachement de l'enfant au foyer."
+            },
+            {
+              "body": "Les services rendus au domicile ouvrent un crédit d'impôt de 50 % des dépenses, retenues dans une limite de l'ordre de 12 000 € et jusqu'à environ 15 000 € avec des personnes à charge, avec des sous-plafonds par activité pour le petit bricolage et le jardinage. L'avance immédiate permet de ne régler au prestataire que la part nette, ce qui supprime les mois de trésorerie avancée. Un don à un organisme d'intérêt général ouvre la réduction au taux le plus élevé du système: 66 % dans le cas général, 75 % pour les organismes d'aide aux personnes en difficulté mais seulement sur une première tranche de versements de l'ordre de 1 000 €. Le tout se loge dans la limite de 20 % du revenu imposable et échappe au plafond global. Les deux tiers remboursés par l'impôt laissent tout de même un tiers du don à la charge du donateur."
+            },
+            {
+              "lead": "Un avantage fiscal existe parce que le rendement de marché du produit est jugé insuffisant sans lui",
+              "body": "et les dispositifs de logement neuf à loyer plafonné, qui se succèdent et s'éteignent au fil des lois de finances, en donnent la version la plus visible. Ils échangent une réduction étalée contre un surprix du neuf souvent compris entre 15 et 30 % par rapport à l'ancien équivalent, des loyers encadrés, un engagement de location de plusieurs années et une revente qui coïncide avec celle des autres lots du programme. La commission d'intermédiation, fréquemment proche de 5 % du prix, est encaissée dès la signature. L'ordre de décision ne change pas d'un produit à l'autre: valider la qualité économique de l'opération hors fiscalité, puis choisir l'enveloppe ou le régime."
+            }
+          ]
+        },
+        {
+          "title": "Plus-values: une assiette par nature d'actif",
+          "items": [
+            {
+              "lead": "L'impôt frappe le gain, jamais le produit brut d'une cession",
+              "body": "et vendre 50 000 € de titres achetés 45 000 € met donc 5 000 € dans l'assiette. Hors enveloppe privilégiée, ce gain et les revenus de capitaux mobiliers subissent le prélèvement forfaitaire unique, porté à 31,4 % par la loi de financement de la sécurité sociale pour 2026: 12,8 % d'impôt sur le revenu et 18,6 % de prélèvements sociaux. Ces 18,6 % additionnent la contribution sociale généralisée, passée de 9,2 à 10,6 % sur les revenus du capital, la CRDS à 0,5 et le prélèvement de solidarité à 7,5. La hausse ne frappe pas tout. Sont à 18,6 %: dividendes, intérêts, plus-values de cession de valeurs mobilières, plan d'épargne en actions, plan d'épargne retraite en sortie en capital, location meublée non professionnelle, actifs numériques, produits des livrets bancaires fiscalisés. Restent à 17,2 %: assurance vie et contrats de capitalisation, revenus fonciers de location nue, plus-values immobilières, plan et compte d'épargne logement, plan d'épargne populaire. Les livrets réglementés, eux, demeurent exonérés d'impôt sur le revenu comme de prélèvements sociaux. L'option pour le barème progressif se prend globalement pour tous les revenus concernés de l'année: elle n'est avantageuse qu'à taux marginal nul ou à 11 %, et elle seule ouvre l'abattement de 40 % sur les dividendes."
+            },
+            {
+              "body": "Les moins-values de cession de valeurs mobilières s'imputent sur les plus-values de même nature réalisées la même année, le solde restant reportable dix ans. Avant la clôture de l'exercice, céder volontairement des lignes en perte neutralise des gains déjà encaissés, la position pouvant être reconstituée dans la foulée pour conserver l'allocation. Deux conditions rendent l'opération utile: déclarer la perte l'année où elle naît, faute de quoi le stock reportable n'existe pas, et vérifier que les frais et l'écart entre cours d'achat et de vente ne mangent pas l'économie. Le report est propre au compte imposable, il ne circule pas d'une enveloppe à l'autre."
+            },
+            {
+              "lead": "Un rachat sur un contrat d'assurance vie n'est taxé que sur sa quote-part de gain",
+              "body": "car le retrait est réputé contenir capital et intérêts dans la proportion où le contrat les contient, ce qui rend la charge très progressive dans le temps. Un contrat jeune sort donc peu de gain de chaque euro racheté, un contrat ancien à forte plus-value en sort beaucoup: l'assiette dépend de l'histoire du contrat et non de la ligne vendue, que le souscripteur ne choisit pas. S'y ajoute une horloge d'ancienneté qui ouvre, au-delà de huit ans, un abattement annuel sur les gains rachetés, tous contrats du foyer confondus. Ces deux mécanismes font du calendrier la seule variable vraiment pilotable: étaler une sortie sur plusieurs exercices consomme l'abattement chaque année, la concentrer sur un seul le gaspille."
+            },
+            {
+              "body": "Un dividende versé par une société non résidente subit d'abord une retenue dans son pays d'origine, puis l'imposition française sur le montant brut. La convention bilatérale accorde un crédit d'impôt le plus souvent plafonné à 15 %, mais ce crédit ne s'impute que sur la part impôt sur le revenu du prélèvement forfaitaire unique, soit 12,8 %: sur une ligne américaine, la ponction cumulée ressort autour de 33,6 % au lieu des 31,4 % appliqués à une ligne française. Le résiduel se réclame en théorie à l'administration étrangère, démarche rarement rentable pour un particulier. Le même frottement existe à l'intérieur d'un fonds, sans apparaître sur aucun relevé."
+            },
+            {
+              "body": "Sur les actifs numériques, le fait générateur est la conversion en monnaie ayant cours légal ou l'achat d'un bien, jamais la simple valorisation. Un échange entre deux actifs numériques ne déclenche rien: l'impôt est reporté et non effacé, et la plus-value se calcule sur l'ensemble du portefeuille au prorata du prix total d'acquisition, pas ligne par ligne. Le taux est le prélèvement forfaitaire unique de 31,4 %, avec la même option globale pour le barème. Distincte de tout gain, l'obligation de déclarer chaque compte ouvert chez un prestataire établi hors de France est sanctionnée par une amende forfaitaire par compte, due même en l'absence de plus-value."
+            },
+            {
+              "body": "Les biens meubles et objets de collection relèvent de deux régimes concurrents, et le calcul doit être fait deux fois. Le régime réel taxe la plus-value effective à 19 % d'impôt plus 17,2 % de prélèvements sociaux, soit 36,2 %, avec un abattement de 5 % par année de détention au-delà de la deuxième, donc une exonération complète après vingt-deux ans. La taxe forfaitaire prend 6,5 % du prix de vente pour les objets d'art, de collection et d'antiquité, y compris quand l'objet part à perte. En dessous de 5 000 € de prix de cession la question ne se pose pas. Au-dessus, l'absence de facture datée et chiffrée ferme l'accès au régime réel et à son abattement de durée."
+            },
+            {
+              "lead": "La cession de la résidence principale est exonérée de plus-value, celle d'un bien locatif ne l'est pas",
+              "body": "et cette dernière supporte l'impôt sur le revenu et les prélèvements sociaux, avec des abattements de durée qui conduisent à une exonération d'impôt après vingt-deux ans de détention et de prélèvements sociaux après trente ans. En location meublée au réel, les amortissements pratiqués pendant l'exploitation se réintègrent désormais dans le calcul de la plus-value de revente, ce qui déplace l'avantage du temps d'exploitation vers le moment de la sortie. Une stratégie de rotation calée sur l'extinction des amortissements courts se recalcule avec cette règle, frais de mutation compris."
+            }
+          ]
+        },
+        {
+          "title": "Patrimoine immobilier taxé et effets de seuil",
+          "items": [
+            {
+              "lead": "Seul le patrimoine immobilier net est taxé, au-delà de 1 300 000 €",
+              "body": "et l'assiette retient la valeur vénale au 1er janvier diminuée des dettes affectées, avec un abattement de 30 % sur la résidence principale détenue en direct. La structure du barème produit une marche: la première tranche taxable commence à 800 000 €, si bien que franchir le seuil d'assujettissement déclenche l'imposition d'une fraction déjà constituée, atténuée seulement par une décote sur les premières dizaines de milliers d'euros au-dessus du seuil. Les taux vont de 0,5 % à 1,5 % au sommet."
+            },
+            {
+              "body": "L'addition de l'impôt sur le revenu et de cet impôt est plafonnée à 75 % des revenus de l'année, ce qui protège le détenteur d'actifs peu productifs. L'assiette inclut les parts de fonds immobiliers non cotés à hauteur de leur quote-part immobilière, et loger la résidence principale dans une société civile fait perdre l'abattement de 30 %. Les biens affectés à une activité professionnelle en sont exonérés. La valorisation étant déclarative, elle se documente: un écart avec les références de marché du secteur se discute dans un sens comme dans l'autre."
+            },
+            {
+              "body": "Réduire cette assiette suppose toujours de se dessaisir de quelque chose: donner la pleine propriété, donner temporairement l'usufruit, donner à un organisme éligible, ou vendre. La donation temporaire d'usufruit sort le bien de l'assiette du donateur pendant la durée choisie, les droits étant calculés sur environ 23 % de la valeur en pleine propriété par période de dix ans, à condition que l'opération ait une substance réelle: l'usufruitier doit occuper le bien ou en percevoir les revenus, sans quoi l'abus de droit est caractérisé. Le don à certains organismes s'impute pour 75 % de son montant sur l'impôt dû, dans la limite de 50 000 €, ce qui suppose un don d'environ 66 700 € pour saturer l'avantage. Chaque levier se juge en comparant l'impôt évité sur la durée à la perte de revenus ou au dessaisissement consenti."
+            }
+          ]
+        },
+        {
+          "title": "Transmission: réserve, abattements, démembrement",
+          "items": [
+            {
+              "lead": "Sans écrit, la loi désigne les héritiers par ordre et degré de parenté",
+              "body": "et un partenaire de pacte civil de solidarité ne reçoit alors rien. Le testament corrige cette dévolution sous trois formes valables: entièrement manuscrit, daté et signé, authentique dressé par un notaire en présence de témoins, ou mystique remis cacheté. Un testament rédigé à deux mains par un couple est nul, une saisie informatique ou un enregistrement vidéo n'ont aucune valeur, et un nouvel écrit révoque le précédent sans limite de nombre de versions. Un testament introuvable au décès ne produit aucun effet, d'où l'intérêt d'un dépôt chez un notaire et d'une inscription au fichier central des dispositions de dernières volontés, dont le coût se compte en dizaines d'euros."
+            },
+            {
+              "body": "La liberté de tester est bornée par la réserve héréditaire: la moitié du patrimoine avec un enfant, deux tiers avec deux, trois quarts avec trois ou plus. Le solde, la quotité disponible, est seul librement attribuable, à un conjoint, à un tiers ou à un enfant plutôt qu'à un autre. Sans descendant, le conjoint survivant dispose d'une réserve du quart. Les donations antérieures sont rapportées à la masse au décès pour vérifier que la réserve a été respectée, ce qui ferme la voie du contournement par des donations du vivant."
+            },
+            {
+              "lead": "Les droits de succession se calculent héritier par héritier, jamais sur la masse globale",
+              "body": "et l'on retire d'abord un abattement propre au lien de parenté, 100 000 € pour un enfant ou un parent, de l'ordre de 15 900 € entre frère et sœur, 8 000 € pour un neveu, 1 600 € à défaut de lien, avant d'appliquer un barème progressif dont la sévérité dépend du même lien. En ligne directe, les taux montent de 5 % jusqu'à 45 % au-delà d'environ 1 800 000 €. Entre frères et sœurs, on démarre à 35 % et on passe à 45 % après environ 24 400 €. Le conjoint marié survivant est exonéré, le partenaire pacsé l'est aussi mais n'hérite de rien sans testament. Ces abattements ne sont plus revalorisés depuis le début des années 2010 alors que les patrimoines se sont appréciés."
+            },
+            {
+              "body": "L'abattement de donation se reconstitue tous les quinze ans et se compte par couple donateur-donataire: 100 000 € de chaque parent vers chaque enfant, de l'ordre de 31 900 € vers un petit-enfant, environ 80 700 € entre époux ou partenaires pacsés. Deux parents et deux enfants font ainsi circuler 400 000 € par cycle sans droits. Un don familial de sommes d'argent, de l'ordre de 31 900 € par bénéficiaire, s'y ajoute tous les quinze ans tant que le donateur a moins de quatre-vingts ans. Toute donation se déclare, même quand rien n'est dû: c'est la déclaration qui date le point de départ du délai et qui constitue la preuve."
+            },
+            {
+              "body": "Démembrer, c'est transmettre la nue-propriété en conservant l'usage et les revenus. Les droits ne portent alors que sur la valeur de la nue-propriété, fixée par un barème d'âge du donateur: entre 51 et 60 ans, usufruit et nue-propriété valent chacun la moitié du bien; entre 61 et 70 ans, l'usufruit tombe à 40 % et la nue-propriété monte à 60 %; entre 71 et 80 ans, à 30 % et 70 %. Au décès de l'usufruitier, la pleine propriété se reconstitue chez le nu-propriétaire sans nouvelle taxation, et l'appréciation intervenue entre-temps échappe à l'impôt. Un compte-titres donné produit un effacement voisin: le prix de revient du donataire devient la valeur du jour, la plus-value latente du donateur disparaît et le bénéficiaire peut céder aussitôt sans gain taxable, alors que céder puis donner le produit déclenche l'impôt. Un plan d'épargne en actions, lui, ne se donne pas."
+            },
+            {
+              "body": "Les capitaux d'une assurance vie ne suivent pas la dévolution successorale: leur attribution est fixée par la clause bénéficiaire du contrat, hors succession et hors réserve tant que les primes ne sont pas manifestement exagérées au regard du patrimoine. Pour les primes versées avant soixante-dix ans, chaque bénéficiaire dispose d'un abattement de 152 500 €, puis le prélèvement est de 20 % jusqu'à 700 000 € et de 31,25 % au-delà. Pour les primes versées après, l'abattement tombe à 30 500 € tous bénéficiaires confondus et ne porte que sur le capital versé, les gains restant exonérés. Une clause se relit périodiquement: un ex-conjoint encore désigné ou un enfant né après la souscription produit un partage que personne n'avait voulu."
+            }
+          ]
+        },
+        {
+          "title": "Le calendrier comme variable déterminante",
+          "items": [
+            {
+              "lead": "Un cadeau rattaché à une occasion identifiable n'est pas une donation",
+              "body": "et il échappe aux droits sans consommer aucun abattement, à condition de rester proportionné à la fortune et aux ressources de celui qui l'offre. Aucun texte ne fixe de seuil chiffré. L'appréciation revient au juge, au cas par cas, et les décisions publiées se situent le plus souvent à quelques pour cent du revenu annuel du donateur. Répété à chaque anniversaire, diplôme ou mariage, pour chaque descendant, ce canal transporte des montants significatifs, au prix d'une insécurité juridique réelle: un montant jugé disproportionné se requalifie en donation taxable, avec rappel des droits."
+            },
+            {
+              "body": "Aucun outil ne suffit seul, c'est leur superposition dans le temps qui transmet. Abattements de donation renouvelables, don familial d'argent, présents d'usage annuels, démembrement, abattement d'assurance vie par bénéficiaire et abattement successoral final sont indépendants et se cumulent. La variable qui commande le résultat est le nombre de cycles encore disponibles: commencer à quarante-cinq ans laisse deux renouvellements de quinze ans avant quatre-vingts ans, commencer à soixante-quinze n'en laisse aucun. Les clés d'âge du démembrement se dégradent en parallèle, et le seuil de soixante-dix ans referme le régime favorable de l'assurance vie."
+            },
+            {
+              "lead": "Les héritiers paient les droits en numéraire, dans les six mois du décès",
+              "body": "alors que l'actif transmis peut être un immeuble ou des parts non cotées. Le décalage produit des ventes forcées, au mauvais moment et souvent sous le prix de marché. Organiser la liquidité fait donc partie du montage, par une poche financière disponible ou par un capital d'assurance vie versé rapidement. Le risque inverse existe: se dessaisir trop tôt revient à financer la dépendance et la longévité avec un patrimoine qu'on n'a plus."
+            },
+            {
+              "body": "Chaque paramètre cité ici est une variable politique. Le délai de renouvellement des abattements de donation a été de six ans, puis de dix, avant d'être porté à quinze; les abattements de succession ne sont plus indexés; le périmètre de l'impôt sur la fortune immobilière et le taux du prélèvement forfaitaire unique reviennent dans presque chaque loi de finances. Un plan construit sur trente ans doit rester révisable, et tout montant appris dans un cours se revérifie à sa date d'application."
+            }
+          ]
+        }
+      ],
+      "takeaway": "L'impôt du foyer se pilote sur le taux marginal, la fiscalité d'un gain change de règle avec la nature de l'actif cédé, et la transmission dépend surtout du nombre de cycles de quinze ans encore disponibles. Les montants, eux, se revérifient à la date où la décision est prise."
+    },
+    {
+      "slug": "flux-reserve-et-discipline",
+      "emoji": "🔁",
+      "title": "Flux, réserve et discipline d'exécution",
+      "subtitle": "Le taux d'épargne, la réserve de précaution et les automatismes: les seules variables que l'on pilote réellement.",
+      "sections": [
+        {
+          "title": "Le taux d'épargne comme variable de commande",
+          "items": [
+            {
+              "lead": "Le taux d'épargne rapporte les versements effectivement investis au revenu net d'impôts",
+              "body": "et non au revenu brut. C'est le seul terme du calcul patrimonial que le foyer fixe lui-même, puisque ni le rendement des marchés ni la progression salariale ne se décrètent. Le taux d'épargne agrégé publié pour les ménages français, de l'ordre de 15 à 18 % du revenu disponible, ne sert pas de comparaison: il inclut le remboursement du capital immobilier et l'argent qui dort sur un compte."
+            },
+            {
+              "body": "Deux leviers seulement agissent sur ce taux. La hausse des revenus est lente et partiellement exogène, elle dépend d'un employeur, d'un marché du travail, d'une négociation. La baisse des dépenses est immédiate et entièrement endogène, ce qui en fait le levier de court terme. Un taux gonflé en comptant les virements d'un compte à l'autre ne mesure rien, et un taux poussé au point de rendre le train de vie insoutenable se solde par un abandon en quelques mois."
+            },
+            {
+              "lead": "Épargner met de l'argent de côté quand investir l'expose à un rendement",
+              "body": "et confondre les deux produit un patrimoine qui stagne malgré un effort réel. Un taux d'épargne de 25 % intégralement stationné sur un livret suit un taux administré structurellement proche de l'inflation, donc un pouvoir d'achat presque constant. La configuration française tient dans cet écart: capacité d'épargne élevée, part réellement investie faible."
+            },
+            {
+              "lead": "La durée jusqu'à l'indépendance financière dépend beaucoup plus du taux d'épargne que du rendement",
+              "body": "parce qu'il agit sur deux termes à la fois, l'accumulation annuelle qu'il augmente et le niveau de dépenses à couvrir à l'arrivée qu'il abaisse. Sous des hypothèses conventionnelles (rendement réel de l'ordre de 5 %, retrait annuel de 4 %), on compte environ 50 ans de carrière à 10 % d'épargne, 35 ans à 20 %, 27 ans à 30 %, 17 ans à 50 %. La fonction est convexe. Les premiers points gagnés retirent beaucoup d'années, les derniers de moins en moins. Comprimer le train de vie jusqu'aux trois quarts du revenu raccourcit encore le calendrier, transfère tout le coût sur le présent et rend le plan fragile au moindre dérapage des hypothèses de rendement, de fiscalité ou de dépenses de seconde partie de vie."
+            }
+          ]
+        },
+        {
+          "title": "Diagnostic des flux et méthodes de budget",
+          "items": [
+            {
+              "body": "Le diagnostic se fait sur douze mois glissants, jamais sur un mois supposé représentatif. Une fenêtre de un à trois mois écrase les charges annuelles et saisonnières (assurances, impôts locaux, entretien du véhicule, vacances) et biaise le résultat vers l'optimisme. Chaque charge annuelle se mensualise en la divisant par douze et se provisionne sur un support dédié, faute de quoi le budget paraît excédentaire onze mois sur douze puis déraille au douzième."
+            },
+            {
+              "body": "Le cadre européen des services de paiement oblige les établissements à exposer soldes et historiques à des prestataires agréés, sur consentement explicite du client. Son périmètre s'arrête aux comptes de paiement: les positions titres, l'assurance vie et l'épargne salariale restent hors champ et demandent une saisie déclarative. La catégorisation automatique procède par règles de libellé ou par modèle statistique, elle se trompe régulièrement, et elle doit rester corrigeable à la main sous peine de fausser toutes les analyses qui en dérivent."
+            },
+            {
+              "lead": "Le budget base zéro affecte chaque euro à une fonction",
+              "body": "jusqu'à ce que le solde à allouer tombe à zéro, la règle de bouclage étant revenus nets moins somme des affectations égale zéro. Le signe du solde dicte la lecture: nul, la période est cadrée; positif, l'excédent attend un fléchage; négatif, la consommation entame du capital ou de la dette. Un solde nul ne signifie pas un compte vide en fin de mois, c'est une affectation et non une dépense. Le coût de tenue est le point faible, puisqu'il faut pointer chaque transaction et reconstruire la maquette à chaque période."
+            },
+            {
+              "body": "La méthode des enveloppes retire d'abord les charges non pilotables à court terme (loyer, mensualités de crédit, impôts) puis dote chaque catégorie discrétionnaire d'un montant fini. Enveloppe épuisée signifie catégorie fermée, et tout transfert d'une enveloppe vers une autre devient un arbitrage explicite au détriment de quelque chose. Restent deux angles morts: elle ne touche pas aux charges fixes, où se trouve souvent le vrai gisement d'économies, et elle plafonne la consommation sans organiser aucun fléchage vers l'investissement."
+            },
+            {
+              "lead": "La répartition macro en trois blocs",
+              "body": "(environ 50 % de besoins contraints, 30 % d'envies, 20 % d'épargne investie, appliqués au net d'impôts) sacrifie la finesse pour la tenue dans le temps, avec des variantes plus orientées investissement, 50/20/30 ou 40/20/40. Le piège est de classer une envie en besoin: une montée en gamme du logement ou un abonnement reclassés en contraint gonflent artificiellement le bloc que l'on s'interdit de discuter. Une méthode granulaire abandonnée au bout de six semaines vaut moins qu'une règle grossière tenue dix ans, et le temps de pilotage réaliste après mise en place se compte en une heure par mois."
+            }
+          ]
+        },
+        {
+          "title": "La réserve de précaution",
+          "items": [
+            {
+              "lead": "La réserve de précaution précède toute allocation en actifs volatils",
+              "body": "parce qu'elle conditionne la survie du plan plutôt qu'elle n'en améliore le rendement. Sans elle, le premier arrêt de travail ou la première réparation impose de vendre des actifs risqués au moment le moins favorable, ou de basculer en découvert. Sa seconde fonction est cognitive: disposer d'une somme mobilisable réduit l'anxiété financière, donc la probabilité de liquider un portefeuille en pleine baisse. Loger cette réserve sur un compte distinct, si possible dans un autre établissement, ajoute une friction volontaire et un délai de virement sans rendre l'accès impossible, et répartit du même coup les avoirs entre deux garanties de dépôts."
+            },
+            {
+              "body": "La cible se compte en mois de dépenses courantes réelles, pas en mois de revenus: en cas de perte d'emploi, c'est le train de vie qui doit être financé, et un raisonnement en mois de salaire surdimensionne les gros revenus épargnants tout en sous-dimensionnant les foyers à charges fixes lourdes. Le nombre de mois se lit au croisement de deux axes, la stabilité des revenus et l'aversion au risque: environ 1 à 6 mois en situation très stable, 3 à 9 mois en situation intermédiaire, 6 à 12 mois quand les revenus sont irréguliers. La cible est un intervalle. Deux revenus décorrélés réduisent le besoin, deux revenus dans la même entreprise ou le même secteur ne le réduisent pas."
+            },
+            {
+              "body": "Le choix d'un support de réserve se règle par trois filtres éliminatoires: un retrait effectif sous 24 à 72 heures sans frais ni pénalité, un capital garanti en nominal et une rémunération non nulle. Le troisième écarte le compte courant, le deuxième écarte tout support susceptible de valoir 8 % de moins le jour où on l'appelle, le premier écarte les produits à préavis ou à fenêtre de sortie. Bloquer la réserve sur un compte à terme pour quelques dixièmes de point détruit précisément la propriété qui la rend utile, et ces quelques dixièmes ne sont même pas acquis selon la forme de la courbe des taux."
+            },
+            {
+              "body": "La cascade de remplissage est déterministe. Livret A jusqu'à 22 950 €, livret de développement durable et solidaire jusqu'à 12 000 €, soit 34 950 € par personne dont les intérêts échappent à l'impôt sur le revenu comme aux prélèvements sociaux. Au-delà, un support monétaire de la zone euro réplique le taux court sans risque, mais ses intérêts subissent le prélèvement forfaitaire unique de 31,4 %, si bien qu'un taux brut fiscalisé se multiplie par 0,686 avant toute comparaison avec un livret réglementé. Le fonds en euros d'un contrat d'assurance vie vient en dernier, avec un délai de rachat usuel de l'ordre de 72 heures (le maximum légal étant de deux mois) et des frais de gestion à retrancher du rendement affiché. Chaque échelon dégrade la fiscalité, la liquidité ou la simplicité de suivi."
+            },
+            {
+              "lead": "Une réserve surdimensionnée coûte bien plus que la seule érosion monétaire",
+              "body": "et le manque à gagner se compose année après année. Conserver trois à cinq ans de dépenses par prudence se paie en dizaines de milliers d'euros sur une vie active, sans que le solde ne baisse jamais en euros nominaux, ce qui rend la perte invisible sur un relevé."
+            },
+            {
+              "body": "L'écart entre le disponible et la cible se traduit en délai: temps de comblement égale déficit divisé par l'épargne mensuelle. Sous trois mois, on y consacre 100 % de l'épargne mensuelle. Entre trois et six mois, un partage de l'ordre de trois quarts vers la réserve et un quart vers l'investissement laisse démarrer les versements longs. Au-delà de six mois, une répartition d'environ moitié-moitié évite de repousser le démarrage de plusieurs années et de perdre autant d'années de capitalisation. Un excédent constaté se redéploie vers le long terme, après vérification des dépenses exceptionnelles connues sur les douze mois à venir."
+            },
+            {
+              "lead": "Un projet daté n'est pas une réserve",
+              "body": "et une poche séparée accueille l'apport immobilier, le changement de véhicule ou l'échéance fiscale connue. Sans cette séparation, le même euro est compté deux fois et la réserve se révèle déjà engagée le jour de l'imprévu. En dessous de trois à cinq ans, la poche projet reste sur support garanti. Après un prélèvement sur la réserve, sa reconstitution redevient la première destination de l'épargne mensuelle, avant tout nouveau versement programmé."
+            }
+          ]
+        },
+        {
+          "title": "Frais de compte, incidents et dépenses récurrentes",
+          "items": [
+            {
+              "body": "Les frais d'un compte se rangent en quatre familles: gestion (tenue de compte, services annexes, relevés papier), moyens de paiement (cotisation carte, paiements et retraits hors zone euro), opérations (virements en agence, virements internationaux), incidents. Chaque ligne prise isolément est négligeable, l'agrégat annuel pour un ménage est de l'ordre de 200 €, et comparer deux établissements sur la seule cotisation de carte laisse de côté la plus grande partie du montant. Les frais de change et de retrait à l'étranger n'apparaissent qu'en période de voyage, ce qui les rend faciles à oublier."
+            },
+            {
+              "body": "Chaque établissement doit adresser une fois par an un récapitulatif des sommes perçues sur le compte, ventilé par nature de frais, généralement en janvier. Ce document transforme une intuition en montant comparable, et un seuil pragmatique consiste à examiner une alternative au-delà de quelques dizaines d'euros par an, de l'ordre de 50 €. Sa portée est limitée au compte de paiement, alors que les frais des enveloppes d'investissement (droits d'entrée, gestion annuelle, courtage, frais internes des fonds) pèsent souvent bien plus lourd. Et un coût peut se justifier par une contrepartie qui n'est pas tarifaire, par exemple l'accès à un interlocuteur pour un dossier de financement en préparation."
+            },
+            {
+              "lead": "Les frais d'incident constituent le rendement négatif le plus élevé d'un patrimoine",
+              "body": "et leur suppression passe avant toute optimisation d'allocation. Quelques euros de commission sur un prélèvement de quelques dizaines d'euros représentent plusieurs dizaines de pour cent du montant concerné, quand le rendement annuel d'un support garanti se compte en points. Les commissions d'intervention sont plafonnées par la réglementation, de l'ordre de quelques euros par opération et de quelques dizaines d'euros par mois, avec un plafonnement renforcé pour la clientèle en situation de fragilité financière, encore faut-il en demander l'application. Supprimer une autorisation de découvert avant d'avoir constitué la réserve produit des rejets de prélèvement, plus coûteux que les agios évités."
+            },
+            {
+              "body": "L'abonnement convertit un arbitrage unique en dépense perpétuelle, la souscription étant instantanée et la résiliation active. Un foyer en cumule couramment une dizaine. C'est la seule catégorie où la baisse de dépense est à la fois immédiate et permanente, contrairement à l'alimentation ou aux loisirs. Le passage du mensuel à l'annuel offre en général 15 à 20 % de remise, soit un à deux mois offerts, mais supprime la flexibilité: l'échange n'est favorable que si l'usage est certain. Les hausses tarifaires en cours de contrat passent inaperçues sans relecture périodique des prélèvements."
+            },
+            {
+              "body": "Trois objets distincts se cachent derrière le mot carte. Le débit immédiat borne la dépense par le solde disponible. Le débit différé cumule les paiements et les prélève en bloc au début du mois suivant, ce qui constitue un crédit de trésorerie gratuit de quelques semaines mais déconnecte l'achat du solde et prépare un prélèvement mensuel parfois ingérable; les retraits d'espèces, eux, restent débités immédiatement. La carte de crédit au sens strict est adossée à un crédit renouvelable, dont le taux se situe couramment bien au-dessus de 10 %. La distinction se lit au recto, sur une mention normalisée, où le mot CREDIT désigne en Europe un débit différé et non un crédit renouvelable."
+            }
+          ]
+        },
+        {
+          "title": "Automatiser plutôt que décider",
+          "items": [
+            {
+              "body": "Un virement d'épargne programmé en début de mois, la consommation se faisant sur le reste, produit un taux d'épargne réel supérieur à l'attente d'un solde résiduel en fin de mois. Une cadence mensuelle suffit pour l'investissement: augmenter la fréquence n'apporte quasiment rien et multiplie les frais fixes par ordre, qui peuvent absorber une part sensible d'un petit versement. Le point de vigilance est la révision, car un montant automatisé jamais réévalué après une hausse de revenu fige le taux d'épargne au niveau d'un salaire ancien."
+            },
+            {
+              "lead": "L'investissement programmé neutralise la question du point d'entrée",
+              "body": "et déplace le pilotage vers les deux variables qui restent, le taux d'épargne et l'allocation. Une nuance mérite d'être posée: étaler l'investissement d'une somme déjà disponible réduit statistiquement l'espérance de gain, puisque les marchés montent plus souvent qu'ils ne baissent. C'est un choix de confort psychologique assumé, non une optimisation du résultat attendu."
+            },
+            {
+              "body": "La performance de long terme d'un indice large se concentre sur un très petit nombre de séances. Les mesures publiées sur les grands indices américains depuis les années 1990 situent la perte à environ la moitié de la performance cumulée pour qui manque la dizaine de meilleures séances de la période. La majorité de ces séances survient en marché baissier ou dans les semaines qui suivent un creux, si bien que sortir pour se protéger revient à rater le rebond. Deux réserves accompagnent le chiffre: éviter les pires séances serait tout aussi profitable, mais elles voisinent les meilleures et personne ne les identifie à l'avance; et la statistique porte sur des indices diversifiés, pas sur un titre isolé qui peut ne jamais remonter."
+            },
+            {
+              "lead": "Le rendement d'un support et le rendement réellement obtenu par son détenteur diffèrent",
+              "body": "souvent de l'ordre d'un point par an sur les fonds diversifiés, davantage sur les supports volatils, d'après les mesures publiées périodiquement par les agences de notation de fonds. L'écart vient des entrées et sorties mal synchronisées: on renforce après une hausse, on allège après une baisse. Seule une mesure pondérée par les montants et les dates de versement, donc un taux de rentabilité interne calculé sur ses propres flux, rend cet écart visible."
+            },
+            {
+              "body": "La régularité tient à la structure plus qu'à la volonté: réduire la friction d'exécution à quelques minutes, puis accrocher l'action à un repère déjà présent dans le mois, la date de paie par exemple. Un point mensuel suffit pour un portefeuille de long terme, complété par une revue de fond quelques fois par an sur l'allocation et les frais. Consulter ses positions tous les jours augmente l'anxiété et pousse à agir à contretemps, sans améliorer aucune décision."
+            }
+          ]
+        },
+        {
+          "title": "Capital humain et ordre des opérations",
+          "items": [
+            {
+              "lead": "La valeur actualisée des revenus futurs du travail dépasse le patrimoine financier pendant la première moitié de la vie active",
+              "body": "et en fait le premier poste du bilan. Les ordres de grandeur le montrent: sur un portefeuille de 20 000 €, deux points de performance supplémentaires valent 400 € par an, quand une progression de 5 % sur un salaire de 40 000 € vaut 2 000 € par an, récurrents et capitalisables. Les dépenses de santé, de compétences et de réseau qui entretiennent cette capacité de gain relèvent donc d'une décision d'allocation, à évaluer en part du revenu annuel (un ordre de 1 à 10 % selon la phase) et non en montant absolu."
+            },
+            {
+              "body": "Externaliser des tâches domestiques récurrentes convertit de l'argent en temps, et l'arbitrage se calcule sur le coût net après crédit d'impôt, jamais sur le tarif affiché. Le crédit d'impôt attaché aux services rendus au domicile ramène la dépense à la moitié du tarif dans la limite d'un plafond annuel, et il est restitué même en l'absence d'impôt dû, ce qui déplace le seuil à partir duquel une heure achetée vaut mieux qu'une heure passée. Payer hors cadre déclaratif annule l'avantage et expose au travail dissimulé."
+            },
+            {
+              "lead": "Un accompagnement payant se choisit d'abord sur son mode de rémunération",
+              "body": "parce que c'est lui qui détermine le conflit d'intérêts: honoraires facturés au client, commissions perçues sur les produits placés, ou rémunération sur encours de l'ordre de 0,5 à 1 % par an qui s'ajoute aux frais des supports. S'y ajoutent la vérification du statut et de l'enregistrement du professionnel, la méthode annoncée et un objectif mesurable assorti d'un horizon de sortie de l'accompagnement."
+            },
+            {
+              "body": "L'ordre des opérations est contraint: mesurer les flux, équilibrer revenus et dépenses, éteindre toute dette dont le coût dépasse le rendement attendu net d'un placement sans risque, constituer la réserve, investir le surplus. L'erreur la plus fréquente consiste à investir alors qu'un crédit à taux élevé court encore ou qu'aucune réserve n'existe, ce qui oblige à vendre au mauvais moment. L'inaction a elle aussi un coût mesurable, entre épargne laissée par défaut, frais jamais examinés et délégation sans contrôle. Et sans consolidation de l'ensemble des comptes, ni les frais ni la progression ne sont observables."
+            }
+          ]
+        }
+      ],
+      "takeaway": "Le rendement se subit, le taux d'épargne se décide. Une réserve dimensionnée en mois de dépenses réelles, des frais d'incident supprimés et des versements automatisés produisent un effet mesurable là où le choix du moment d'entrée n'en produit pas."
+    }
+  ]
+}

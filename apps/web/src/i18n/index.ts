@@ -4,10 +4,12 @@ import { PREF_LANG_KEY } from '../lib/prefs';
 
 // Locale files live in locales/<lng>/<namespace>.json and are auto-registered here
 // via a glob, so adding a namespace is just dropping a JSON file (no central edit).
-const modules = import.meta.glob('./locales/*/*.json', { eager: true }) as Record<
-  string,
-  { default: Record<string, unknown> }
->;
+// The `course` namespace is the exception: it holds the whole course text (~300 kB)
+// and would sit in the login-path bundle, so it registers itself from the lazily
+// loaded Learn chunk instead (see components/learn/CourseView.tsx).
+const modules = import.meta.glob(['./locales/*/*.json', '!./locales/*/course.json'], {
+  eager: true,
+}) as Record<string, { default: Record<string, unknown> }>;
 
 const resources: Record<string, Record<string, Record<string, unknown>>> = {};
 for (const path in modules) {

@@ -59,3 +59,20 @@ test('opens the mortgage simulator and switches to capacity mode', async ({ page
   await page.getByRole('button', { name: "Capacité d'emprunt", exact: true }).click();
   await expect(page.getByText('Mensualité maximale')).toBeVisible();
 });
+
+// The Learn area opens on its course contents; a chapter is a deep-linkable page
+// with prev/next navigation back to the contents.
+test('opens a course chapter and walks to the next one', async ({ page }) => {
+  await page.getByRole('link', { name: 'Apprendre', exact: true }).click();
+  await page.getByRole('tab', { name: 'Cours', exact: true }).click();
+  await expect(page).toHaveURL(/\/apprendre\/cours$/);
+
+  await page.getByRole('link', { name: /Chapitre 1/ }).click();
+  await expect(page).toHaveURL(/\/apprendre\/cours\/[a-z-]+$/);
+  await expect(page.getByText('À retenir')).toBeVisible();
+
+  await page.getByRole('link', { name: /Chapitre suivant/ }).click();
+  await expect(page.getByRole('link', { name: /Chapitre précédent/ })).toBeVisible();
+  await page.getByRole('link', { name: 'Sommaire du cours' }).click();
+  await expect(page).toHaveURL(/\/apprendre\/cours$/);
+});

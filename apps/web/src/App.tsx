@@ -116,6 +116,8 @@ export function App() {
                   <Route path="outils" element={<Navigate to={`/outils/${TOOLS[0]!.slug}`} replace />} />
                   <Route path="outils/:slug" element={<Outils />} />
                   <Route path="apprendre" element={<Apprendre />} />
+                  <Route path="apprendre/cours" element={<Apprendre />} />
+                  <Route path="apprendre/cours/:slug" element={<Apprendre />} />
                   <Route path="apprendre/glossaire" element={<Apprendre />} />
                   <Route path="apprendre/pyramide" element={<Apprendre />} />
                   <Route path="reglages" element={<Reglages />} />
