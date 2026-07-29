@@ -16,7 +16,9 @@
     "dismiss": "Masquer cette carte"
   },
   "toast": {
-    "title": "Succès débloqué",
+    "title_one": "Succès débloqué",
+    "title_other": "Succès débloqués",
+    "group": "{{count}} succès dans « {{tier}} »",
     "cta": "Voir ma progression",
     "close": "Fermer"
   },

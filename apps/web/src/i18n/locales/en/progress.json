@@ -16,7 +16,9 @@
     "dismiss": "Hide this card"
   },
   "toast": {
-    "title": "Achievement unlocked",
+    "title_one": "Achievement unlocked",
+    "title_other": "Achievements unlocked",
+    "group": "{{count}} achievements in \"{{tier}}\"",
     "cta": "See my progress",
     "close": "Close"
   },
