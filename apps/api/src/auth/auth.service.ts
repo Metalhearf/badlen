@@ -15,6 +15,7 @@ import { SecretCryptoService, type EncryptedSecret } from '../crypto/secret-cryp
 import type { AppConfig } from '../config/configuration';
 import type { RegisterDto, LoginDto } from './dto';
 import { buildOtpauthUrl, generateTotpSecret, otpauthQrDataUrl, verifyTotpCode } from './totp';
+import { msg } from '../common/errors';
 
 export interface TokenPair {
   accessToken: string;
@@ -53,7 +54,7 @@ export class AuthService {
     const existing = await this.prisma.user.findFirst({
       where: { OR: [{ email: dto.email }, { username: dto.username }] },
     });
-    if (existing) throw new ConflictException('Email or username already in use');
+    if (existing) throw new ConflictException(msg('auth.identityTaken'));
 
     // The very first real (non-demo) account owns the instance: it becomes admin.
     const realUsers = await this.prisma.user.count({ where: { isDemo: false } });
@@ -72,7 +73,7 @@ export class AuthService {
     // Verify against a dummy hash when the user is missing to reduce timing leaks.
     const hash = user?.passwordHash ?? DUMMY_HASH;
     const ok = await argon2.verify(hash, dto.password).catch(() => false);
-    if (!user || !ok) throw new UnauthorizedException('Invalid credentials');
+    if (!user || !ok) throw new UnauthorizedException(msg('auth.invalidCredentials'));
 
     // Second factor. When 2FA is on we never issue tokens on the password alone.
     // A missing and an invalid code return the same body so neither is distinguishable.
@@ -80,7 +81,9 @@ export class AuthService {
       const totpOk = dto.code ? this.checkUserTotp(user.totpSecret, dto.code) : false;
       // A recovery code is a one-time fallback when the authenticator is unavailable.
       const recoveryOk =
-        !totpOk && dto.recoveryCode ? await this.consumeRecoveryCode(user.id, dto.recoveryCode) : false;
+        !totpOk && dto.recoveryCode
+          ? await this.consumeRecoveryCode(user.id, dto.recoveryCode)
+          : false;
       if (!totpOk && !recoveryOk) {
         throw new UnauthorizedException({ totpRequired: true, message: 'Code requis' });
       }
@@ -112,7 +115,14 @@ export class AuthService {
     const rows = await this.prisma.refreshToken.findMany({
       where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
       orderBy: { createdAt: 'desc' },
-      select: { id: true, userAgent: true, ip: true, createdAt: true, expiresAt: true, tokenHash: true },
+      select: {
+        id: true,
+        userAgent: true,
+        ip: true,
+        createdAt: true,
+        expiresAt: true,
+        tokenHash: true,
+      },
     });
     return rows.map((r) => ({
       id: r.id,
@@ -148,7 +158,7 @@ export class AuthService {
       where: { tokenHash: hashToken(refreshToken) },
     });
     if (!record || record.revokedAt || record.expiresAt < new Date()) {
-      throw new UnauthorizedException('Invalid refresh token');
+      throw new UnauthorizedException(msg('auth.invalidRefreshToken'));
     }
     await this.prisma.refreshToken.update({
       where: { id: record.id },
@@ -186,10 +196,10 @@ export class AuthService {
    */
   async enableTotp(userId: string, code: string): Promise<{ recoveryCodes: string[] }> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
-    if (user.totpEnabled) throw new BadRequestException('2FA deja active');
-    if (!user.totpSecret) throw new BadRequestException('Aucune configuration 2FA en attente');
+    if (user.totpEnabled) throw new BadRequestException(msg('auth.totpAlreadyEnabled'));
+    if (!user.totpSecret) throw new BadRequestException(msg('auth.totpNoPendingSetup'));
     if (!this.checkUserTotp(user.totpSecret, code)) {
-      throw new BadRequestException('Code invalide');
+      throw new BadRequestException(msg('auth.invalidCode'));
     }
     const recoveryCodes = generateRecoveryCodes();
     await this.prisma.user.update({
@@ -202,9 +212,9 @@ export class AuthService {
   /** Verify the code, then clear the secret and turn 2FA off. */
   async disableTotp(userId: string, code: string): Promise<void> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
-    if (!user.totpEnabled) throw new BadRequestException("2FA n'est pas active");
+    if (!user.totpEnabled) throw new BadRequestException(msg('auth.totpNotEnabled'));
     if (!this.checkUserTotp(user.totpSecret, code)) {
-      throw new BadRequestException('Code invalide');
+      throw new BadRequestException(msg('auth.invalidCode'));
     }
     await this.prisma.user.update({
       where: { id: userId },
@@ -221,7 +231,7 @@ export class AuthService {
   /** Mint a fresh set of recovery codes for an enabled account, invalidating the old set. */
   async regenerateRecoveryCodes(userId: string): Promise<{ recoveryCodes: string[] }> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
-    if (!user.totpEnabled) throw new BadRequestException("2FA n'est pas active");
+    if (!user.totpEnabled) throw new BadRequestException(msg('auth.totpNotEnabled'));
     const recoveryCodes = generateRecoveryCodes();
     await this.prisma.user.update({
       where: { id: userId },
@@ -277,7 +287,7 @@ export class AuthService {
           ],
         },
       });
-      if (clash) throw new ConflictException('Email or username already in use');
+      if (clash) throw new ConflictException(msg('auth.identityTaken'));
     }
     const user = await this.prisma.user.update({
       where: { id: userId },
@@ -295,17 +305,21 @@ export class AuthService {
   /** Permanently delete the account and all its data after verifying the password. */
   async deleteAccount(userId: string, password: string): Promise<void> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
-    if (user.isDemo) throw new ForbiddenException('Le compte de démonstration ne peut pas être supprimé');
+    if (user.isDemo) throw new ForbiddenException(msg('auth.demoCannotBeDeleted'));
     const ok = await argon2.verify(user.passwordHash, password).catch(() => false);
-    if (!ok) throw new UnauthorizedException('Mot de passe incorrect');
+    if (!ok) throw new UnauthorizedException(msg('auth.wrongPassword'));
     // Every user-scoped relation cascades on delete.
     await this.prisma.user.delete({ where: { id: userId } });
   }
 
-  async changePassword(userId: string, currentPassword: string, newPassword: string): Promise<void> {
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<void> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     const ok = await argon2.verify(user.passwordHash, currentPassword).catch(() => false);
-    if (!ok) throw new UnauthorizedException('Mot de passe actuel incorrect');
+    if (!ok) throw new UnauthorizedException(msg('auth.wrongCurrentPassword'));
     const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
     await this.prisma.user.update({ where: { id: userId }, data: { passwordHash } });
     // Revoke every other session so a compromised password can't linger.
@@ -346,7 +360,7 @@ export class AuthService {
     const user = await this.prisma.user.findFirst({
       where: { resetTokenHash: hashToken(token), resetTokenExpiresAt: { gt: new Date() } },
     });
-    if (!user) throw new BadRequestException('Lien invalide ou expiré');
+    if (!user) throw new BadRequestException(msg('auth.resetLinkInvalid'));
     const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
     await this.prisma.user.update({
       where: { id: user.id },

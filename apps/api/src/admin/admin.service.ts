@@ -10,6 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService, REGISTRATION_KEY } from '../settings/settings.service';
 import type { AppConfig } from '../config/configuration';
+import { msg } from '../common/errors';
 
 @Injectable()
 export class AdminService implements OnApplicationBootstrap {
@@ -105,17 +106,15 @@ export class AdminService implements OnApplicationBootstrap {
   }
 
   async deleteUser(actingUserId: string, targetId: string): Promise<void> {
-    if (actingUserId === targetId)
-      throw new BadRequestException('Vous ne pouvez pas supprimer votre propre compte ici.');
+    if (actingUserId === targetId) throw new BadRequestException(msg('admin.cannotDeleteSelf'));
     const target = await this.prisma.user.findUnique({
       where: { id: targetId },
       select: { role: true },
     });
-    if (!target) throw new NotFoundException('Utilisateur introuvable');
+    if (!target) throw new NotFoundException(msg('user.notFound'));
     if (target.role === 'admin') {
       const admins = await this.prisma.user.count({ where: { role: 'admin' } });
-      if (admins <= 1)
-        throw new ForbiddenException('Impossible de supprimer le dernier administrateur.');
+      if (admins <= 1) throw new ForbiddenException(msg('admin.lastAdmin'));
     }
     await this.prisma.user.delete({ where: { id: targetId } });
   }

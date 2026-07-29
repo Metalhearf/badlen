@@ -2,6 +2,7 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { fetchJson } from './http';
 import type { AppConfig } from '../config/configuration';
+import { msgWith } from '../common/errors';
 
 interface FigiResult {
   ticker?: string;
@@ -64,7 +65,7 @@ export class OpenFigiService {
 
   async resolveIsin(isin: string): Promise<ResolvedIsin> {
     const clean = isin.trim().toUpperCase();
-    if (!ISIN_RE.test(clean)) throw new BadRequestException(`ISIN invalide: ${isin}`);
+    if (!ISIN_RE.test(clean)) throw new BadRequestException(msgWith('asset.invalidIsin', isin));
 
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (this.apiKey) headers['X-OPENFIGI-APIKEY'] = this.apiKey;
@@ -78,7 +79,7 @@ export class OpenFigiService {
       },
     );
     const data = body[0]?.data ?? [];
-    if (data.length === 0) throw new BadRequestException(`Aucun instrument trouvé pour ${clean}`);
+    if (data.length === 0) throw new BadRequestException(msgWith('asset.noInstrument', clean));
 
     const chosen =
       PREFERENCE.map((code) => data.find((d) => d.exchCode === code)).find(Boolean) ?? data[0]!;

@@ -3,6 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { API_KEY_SCOPES, isApiKeyScope, type ApiKeyScope } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateApiKeyDto } from './dto';
+import { msg, msgWith } from '../common/errors';
 
 /** Metadata returned to the UI. Never carries the raw key. */
 export interface ApiKeyInfo {
@@ -41,17 +42,17 @@ export class ApiKeysService {
 
   async create(userId: string, dto: CreateApiKeyDto): Promise<CreatedApiKey> {
     const scopes = [...new Set(dto.scopes)];
-    if (scopes.length === 0) throw new BadRequestException('Au moins un droit est requis.');
+    if (scopes.length === 0) throw new BadRequestException(msg('apiKey.scopeRequired'));
     for (const s of scopes) {
-      if (!isApiKeyScope(s)) throw new BadRequestException(`Droit inconnu: ${s}`);
+      if (!isApiKeyScope(s)) throw new BadRequestException(msgWith('apiKey.unknownScope', s));
     }
 
     let expiresAt: Date | null = null;
     if (dto.expiresAt) {
       const d = new Date(dto.expiresAt);
-      if (Number.isNaN(d.getTime())) throw new BadRequestException("Date d'expiration invalide.");
+      if (Number.isNaN(d.getTime())) throw new BadRequestException(msg('apiKey.invalidExpiry'));
       if (d.getTime() <= Date.now()) {
-        throw new BadRequestException("La date d'expiration doit être dans le futur.");
+        throw new BadRequestException(msg('apiKey.expiryInPast'));
       }
       expiresAt = d;
     }
@@ -79,7 +80,7 @@ export class ApiKeysService {
       where: { id, userId, revokedAt: null },
       data: { revokedAt: new Date() },
     });
-    if (res.count === 0) throw new NotFoundException('Clé introuvable.');
+    if (res.count === 0) throw new NotFoundException(msg('apiKey.notFound'));
   }
 
   /**

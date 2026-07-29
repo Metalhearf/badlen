@@ -1,6 +1,7 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import type { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
+import { msg } from '../common/errors';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -25,7 +26,7 @@ export class ReadOnlyGuard implements CanActivate {
       select: { isDemo: true },
     });
     if (user?.isDemo) {
-      throw new ForbiddenException('Compte de démonstration en lecture seule');
+      throw new ForbiddenException(msg('auth.demoReadOnly'));
     }
     return true;
   }

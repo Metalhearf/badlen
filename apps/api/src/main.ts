@@ -4,6 +4,7 @@ import { ValidationPipe, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
+import { localeContext } from './common/request-locale';
 import { AppModule } from './app.module';
 import type { AppConfig } from './config/configuration';
 
@@ -16,6 +17,9 @@ async function bootstrap(): Promise<void> {
   app.useBodyParser('urlencoded', { limit: '25mb', extended: true });
 
   app.use(cookieParser());
+  // Opens an async context holding the request's language, so an error thrown deep
+  // in a service can be phrased in the reader's language (see common/errors.ts).
+  app.use(localeContext());
   app.setGlobalPrefix('api');
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),

@@ -1,7 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
-import { EtfCompositionService, type EtfComposition } from '../integrations/etf-composition.service';
+import {
+  EtfCompositionService,
+  type EtfComposition,
+} from '../integrations/etf-composition.service';
+import { msg } from '../common/errors';
 
 // Composition is refreshed at most once a week (funds turn over slowly).
 const COMPOSITION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -39,7 +43,13 @@ export interface PositionsResponse {
 
 export interface PositionDetail {
   history: { date: string; value: number }[];
-  lots: { date: string; type: 'buy' | 'sell'; quantity: number; unitPrice: number; perfSince: number | null }[];
+  lots: {
+    date: string;
+    type: 'buy' | 'sell';
+    quantity: number;
+    unitPrice: number;
+    perfSince: number | null;
+  }[];
 }
 
 const SPARK_POINTS = 40;
@@ -59,7 +69,7 @@ export class PositionsService {
       where: { id: holdingId, account: { userId } },
       include: { asset: true },
     });
-    if (!holding) throw new NotFoundException('Position introuvable');
+    if (!holding) throw new NotFoundException(msg('holding.notFound'));
     const asset = holding.asset;
     if (!['etf', 'fund', 'stock'].includes(asset.kind) || !asset.ticker) return null;
 
@@ -141,7 +151,9 @@ export class PositionsService {
       const costBasisUnit = costBasis && qty.gt(0) ? costBasis.div(qty) : null;
       const gainAbs = costBasis ? value.minus(costBasis) : null;
       const gainPct =
-        costBasis && costBasis.gt(0) ? value.minus(costBasis).div(costBasis).mul(100).toNumber() : null;
+        costBasis && costBasis.gt(0)
+          ? value.minus(costBasis).div(costBasis).mul(100).toNumber()
+          : null;
 
       // Sparkline: value (current quantity * historical unit price) from the
       // acquisition date onward, oldest -> newest, downsampled to keep the row
@@ -149,10 +161,7 @@ export class PositionsService {
       const acq = acquiredAt.get(h.assetId);
       const since = acq ? prices.filter((r) => r.date >= acq) : prices;
       const window = since.length ? since : prices;
-      const spark = downsample(
-        window.map((r) => round2(qty.mul(r.price))).reverse(),
-        SPARK_POINTS,
-      );
+      const spark = downsample(window.map((r) => round2(qty.mul(r.price))).reverse(), SPARK_POINTS);
 
       computed.push({
         id: h.id,
@@ -269,7 +278,7 @@ export class PositionsService {
       where: { id: holdingId, account: { userId } },
       include: { asset: true },
     });
-    if (!holding) throw new NotFoundException('Position introuvable');
+    if (!holding) throw new NotFoundException(msg('holding.notFound'));
 
     const prices = await this.prisma.priceHistory.findMany({
       where: { assetId: holding.assetId, currency: 'EUR' },
@@ -305,8 +314,7 @@ export class PositionsService {
         type: t.side === 'sell' ? ('sell' as const) : ('buy' as const),
         quantity: Number(t.quantity.toString()),
         unitPrice: round2(unit),
-        perfSince:
-          latest && !unit.isZero() ? round2(latest.minus(unit).div(unit).mul(100)) : null,
+        perfSince: latest && !unit.isZero() ? round2(latest.minus(unit).div(unit).mul(100)) : null,
       };
     });
     return { history, lots };

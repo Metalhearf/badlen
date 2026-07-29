@@ -2,6 +2,7 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { ACCOUNT_TYPES, TRANSACTION_TYPES, type CanonicalTransaction } from '@badlen/shared';
+import { msg, msgWith } from '../common/errors';
 
 // Nature of an uploaded document, used by triage to route it.
 export const DOC_KINDS = ['releve', 'positions', 'trades', 'fiscal', 'autre'] as const;
@@ -101,10 +102,10 @@ function buildUserContent(input: ExtractInput): string | Anthropic.ContentBlockP
         instructionBlock,
       ];
     }
-    throw new BadRequestException('Type de fichier non supporté (PDF ou image attendus)');
+    throw new BadRequestException(msg('ai.unsupportedFileType'));
   }
   const text = (input.text ?? '').slice(0, 100_000);
-  if (!text.trim()) throw new BadRequestException('Aucun contenu à analyser');
+  if (!text.trim()) throw new BadRequestException(msg('ai.noContent'));
   return `${INSTRUCTION}\n\n${text}`;
 }
 
@@ -127,28 +128,28 @@ export class AiExtractService {
       });
     } catch (err) {
       if (err instanceof Anthropic.AuthenticationError) {
-        throw new BadRequestException('Clé Claude invalide. Vérifiez-la dans Réglages.');
+        throw new BadRequestException(msg('ai.invalidKey'));
       }
       if (err instanceof Anthropic.APIError) {
-        throw new BadRequestException(`Erreur API Claude: ${err.message}`);
+        throw new BadRequestException(msgWith('ai.apiError', err.message));
       }
       throw err;
     }
 
     const text = response.content.find((b) => b.type === 'text');
     if (!text || text.type !== 'text') {
-      throw new BadRequestException("L'IA n'a renvoyé aucune donnée exploitable");
+      throw new BadRequestException(msg('ai.noData'));
     }
 
     let parsed: unknown;
     try {
       parsed = JSON.parse(text.text);
     } catch {
-      throw new BadRequestException("Réponse de l'IA non parsable");
+      throw new BadRequestException(msg('ai.unparsable'));
     }
     const result = resultSchema.safeParse(parsed);
     if (!result.success) {
-      throw new BadRequestException("Réponse de l'IA hors schéma");
+      throw new BadRequestException(msg('ai.offSchema'));
     }
 
     return result.data.transactions.map((t) => ({
@@ -175,10 +176,10 @@ export class AiExtractService {
       });
     } catch (err) {
       if (err instanceof Anthropic.AuthenticationError) {
-        throw new BadRequestException('Clé Claude invalide. Vérifiez-la dans Réglages.');
+        throw new BadRequestException(msg('ai.invalidKey'));
       }
       if (err instanceof Anthropic.APIError) {
-        throw new BadRequestException(`Erreur API Claude: ${err.message}`);
+        throw new BadRequestException(msgWith('ai.apiError', err.message));
       }
       throw err;
     }

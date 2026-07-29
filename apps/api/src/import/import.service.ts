@@ -5,6 +5,7 @@ import { CredentialsService } from '../credentials/credentials.service';
 import { AiExtractService } from '../integrations/ai-extract.service';
 import { parseCsv, type CsvMapping } from './csv-parser';
 import type { StagedItemDto } from './dto';
+import { msg } from '../common/errors';
 
 export interface PreviewItem {
   date: string;
@@ -48,7 +49,7 @@ export class ImportService {
     await this.ownedAccount(userId, accountId);
     const apiKey = await this.credentials.get(userId, 'claude');
     if (!apiKey) {
-      throw new NotFoundException('Aucune clé Claude configurée (voir Réglages)');
+      throw new NotFoundException(msg('import.noClaudeKey'));
     }
     const transactions = await this.ai.extract(apiKey, {
       text: input.content,
@@ -70,7 +71,7 @@ export class ImportService {
   ) {
     const apiKey = await this.credentials.get(userId, 'claude');
     if (!apiKey) {
-      throw new NotFoundException('Aucune clé Claude configurée (voir Réglages)');
+      throw new NotFoundException(msg('import.noClaudeKey'));
     }
     const results = await Promise.all(
       files.map(async (f) => {
@@ -119,7 +120,7 @@ export class ImportService {
     await this.ownedAccount(userId, accountId);
     const parsed = canonicalTransactionSchema.array().safeParse(transactions);
     if (!parsed.success) {
-      throw new BadRequestException('Transactions au mauvais format (schéma canonique attendu)');
+      throw new BadRequestException(msg('import.badFormat'));
     }
     const items = await this.buildItems(accountId, parsed.data);
     const res = await this.commit(userId, accountId, items as StagedItemDto[]);
@@ -137,7 +138,7 @@ export class ImportService {
     const account = await this.ownedAccount(userId, accountId);
     const parsed = canonicalTransactionSchema.array().safeParse(transactions);
     if (!parsed.success) {
-      throw new BadRequestException('Transactions au mauvais format (schéma canonique attendu)');
+      throw new BadRequestException(msg('import.badFormat'));
     }
     const items = await this.buildItems(accountId, parsed.data);
 
@@ -201,7 +202,9 @@ export class ImportService {
       );
     }
     if (uncategorized) {
-      questions.push(`${uncategorized} transaction(s) sans catégorie. Lancer la catégorisation automatique ensuite ?`);
+      questions.push(
+        `${uncategorized} transaction(s) sans catégorie. Lancer la catégorisation automatique ensuite ?`,
+      );
     }
     if (last && from && new Date(from) <= last.date) {
       questions.push(
@@ -219,8 +222,15 @@ export class ImportService {
       duplicates,
       uncategorized,
       range: { from, to },
-      totals: { inflow: inflow.toFixed(2), outflow: outflow.toFixed(2), net: (inflow + outflow).toFixed(2) },
-      existing: { count: existingCount, lastDate: last ? last.date.toISOString().slice(0, 10) : null },
+      totals: {
+        inflow: inflow.toFixed(2),
+        outflow: outflow.toFixed(2),
+        net: (inflow + outflow).toFixed(2),
+      },
+      existing: {
+        count: existingCount,
+        lastDate: last ? last.date.toISOString().slice(0, 10) : null,
+      },
       fuzzy,
       questions,
       items,
@@ -260,7 +270,7 @@ export class ImportService {
 
   private async ownedAccount(userId: string, id: string) {
     const account = await this.prisma.account.findFirst({ where: { id, userId } });
-    if (!account) throw new NotFoundException('Compte introuvable');
+    if (!account) throw new NotFoundException(msg('account.notFound'));
     return account;
   }
 }

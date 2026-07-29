@@ -2,6 +2,7 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { fetchJson, firstOk } from './http';
 import type { ChainBalanceResult, TokenBalance } from './chain.types';
+import { msgWith } from '../common/errors';
 
 interface RpcResponse {
   result?: string;
@@ -38,7 +39,7 @@ export class EthService {
     opts: { moralisKey?: string } = {},
   ): Promise<ChainBalanceResult> {
     if (!ETH_ADDRESS.test(address)) {
-      throw new BadRequestException(`Adresse ETH invalide: ${address}`);
+      throw new BadRequestException(msgWith('chain.invalidEthAddress', address));
     }
     if (opts.moralisKey) {
       try {

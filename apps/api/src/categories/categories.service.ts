@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
+import { msg } from '../common/errors';
 
 const DEFAULT_CATEGORIES = [
   'Alimentation',
@@ -50,8 +51,8 @@ export class CategoriesService {
         where: { id: parentId, userId },
         select: { parentId: true },
       });
-      if (!parent) throw new BadRequestException('Catégorie parente invalide');
-      if (parent.parentId) throw new BadRequestException('Sous-catégorie sur 2 niveaux maximum');
+      if (!parent) throw new BadRequestException(msg('category.parentInvalid'));
+      if (parent.parentId) throw new BadRequestException(msg('category.depthLimit'));
     }
     return this.prisma.category.create({ data: { userId, name, parentId: parentId ?? null } });
   }
@@ -86,12 +87,12 @@ export class CategoriesService {
     priority = 0,
   ): Promise<CategoryRuleRow> {
     const trimmed = pattern.trim();
-    if (!trimmed) throw new BadRequestException('Motif vide');
+    if (!trimmed) throw new BadRequestException(msg('rule.emptyPattern'));
     const category = await this.prisma.category.findFirst({
       where: { id: categoryId, userId },
       select: { name: true, parent: { select: { name: true } } },
     });
-    if (!category) throw new BadRequestException('Catégorie invalide');
+    if (!category) throw new BadRequestException(msg('category.invalid'));
     const rule = await this.prisma.categoryRule.create({
       data: { userId, pattern: trimmed, categoryId, priority },
     });
@@ -111,7 +112,7 @@ export class CategoriesService {
       where: { id, userId },
       select: { id: true },
     });
-    if (!rule) throw new NotFoundException('Règle introuvable');
+    if (!rule) throw new NotFoundException(msg('rule.notFound'));
     await this.prisma.categoryRule.delete({ where: { id } });
   }
 

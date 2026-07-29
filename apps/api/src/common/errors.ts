@@ -1,0 +1,190 @@
+import type { Locale } from '@badlen/shared';
+import { currentLocale } from './request-locale';
+
+/**
+ * Every message the API can put in front of a user, in both languages.
+ *
+ * These strings are read by a person, in the interface, so they follow the
+ * reader's language like the rest of the interface does; only logs and code stay
+ * English. They are gathered here rather than inlined at the throw site so that a
+ * missing translation is a type error instead of a surprise in production.
+ */
+const FR = {
+  // Authentication and sessions
+  'auth.missingAccessToken': "Jeton d'accès manquant",
+  'auth.invalidAccessToken': "Jeton d'accès invalide",
+  'auth.missingRefreshToken': 'Jeton de rafraîchissement manquant',
+  'auth.invalidRefreshToken': 'Jeton de rafraîchissement invalide',
+  'auth.identityTaken': 'Email ou identifiant déjà utilisé',
+  'auth.invalidCredentials': 'Identifiants invalides',
+  'auth.wrongPassword': 'Mot de passe incorrect',
+  'auth.wrongCurrentPassword': 'Mot de passe actuel incorrect',
+  'auth.resetLinkInvalid': 'Lien invalide ou expiré',
+  'auth.registrationClosed': 'Les inscriptions sont désactivées',
+  'auth.noDemoAccount': 'Aucun compte de démonstration',
+  'auth.demoReadOnly': 'Compte de démonstration en lecture seule',
+  'auth.demoCannotBeDeleted': 'Le compte de démonstration ne peut pas être supprimé',
+  'auth.totpAlreadyEnabled': '2FA déjà active',
+  'auth.totpNoPendingSetup': 'Aucune configuration 2FA en attente',
+  'auth.totpNotEnabled': "2FA n'est pas active",
+  'auth.invalidCode': 'Code invalide',
+
+  // Administration
+  'admin.only': "Réservé à l'administrateur",
+  'admin.cannotDeleteSelf': 'Vous ne pouvez pas supprimer votre propre compte ici.',
+  'admin.lastAdmin': 'Impossible de supprimer le dernier administrateur.',
+  'user.notFound': 'Utilisateur introuvable',
+
+  // Accounts, holdings and positions
+  'account.notFound': 'Compte introuvable',
+  'account.cryptoNeedsAddress': 'Un compte crypto nécessite une chaîne et une adresse',
+  'account.notSyncableWallet': "Ce compte n'est pas un portefeuille crypto synchronisable",
+  'holding.notFound': 'Position introuvable',
+  'transaction.notFound': 'Transaction introuvable',
+
+  // Categories and rules
+  'category.invalid': 'Catégorie invalide',
+  'category.parentInvalid': 'Catégorie parente invalide',
+  'category.depthLimit': 'Sous-catégorie sur 2 niveaux maximum',
+  'rule.emptyPattern': 'Motif vide',
+  'rule.notFound': 'Règle introuvable',
+
+  // Import
+  'import.noClaudeKey': 'Aucune clé Claude configurée (voir Réglages)',
+  'import.badFormat': 'Transactions au mauvais format (schéma canonique attendu)',
+
+  // API keys
+  'apiKey.scopeRequired': 'Au moins un droit est requis.',
+  'apiKey.invalidExpiry': "Date d'expiration invalide.",
+  'apiKey.expiryInPast': "La date d'expiration doit être dans le futur.",
+  'apiKey.notFound': 'Clé introuvable.',
+  'apiKey.missing': 'Clé API manquante',
+  'apiKey.invalidOrRevoked': 'Clé API invalide ou révoquée',
+
+  // Provider credentials
+  'credential.emptyValue': 'Valeur vide',
+
+  // AI extraction
+  'ai.unsupportedFileType': 'Type de fichier non supporté (PDF ou image attendus)',
+  'ai.noContent': 'Aucun contenu à analyser',
+  'ai.invalidKey': 'Clé Claude invalide. Vérifiez-la dans Réglages.',
+  'ai.noData': "L'IA n'a renvoyé aucune donnée exploitable",
+  'ai.unparsable': "Réponse de l'IA non parsable",
+  'ai.offSchema': "Réponse de l'IA hors schéma",
+} as const;
+
+const EN: Record<keyof typeof FR, string> = {
+  'auth.missingAccessToken': 'Missing access token',
+  'auth.invalidAccessToken': 'Invalid access token',
+  'auth.missingRefreshToken': 'Missing refresh token',
+  'auth.invalidRefreshToken': 'Invalid refresh token',
+  'auth.identityTaken': 'Email or username already in use',
+  'auth.invalidCredentials': 'Invalid credentials',
+  'auth.wrongPassword': 'Wrong password',
+  'auth.wrongCurrentPassword': 'Wrong current password',
+  'auth.resetLinkInvalid': 'Invalid or expired link',
+  'auth.registrationClosed': 'Registration is closed',
+  'auth.noDemoAccount': 'No demonstration account',
+  'auth.demoReadOnly': 'The demonstration account is read-only',
+  'auth.demoCannotBeDeleted': 'The demonstration account cannot be deleted',
+  'auth.totpAlreadyEnabled': 'Two-factor authentication is already on',
+  'auth.totpNoPendingSetup': 'No two-factor setup pending',
+  'auth.totpNotEnabled': 'Two-factor authentication is not on',
+  'auth.invalidCode': 'Invalid code',
+
+  'admin.only': 'Administrators only',
+  'admin.cannotDeleteSelf': 'You cannot delete your own account here.',
+  'admin.lastAdmin': 'The last administrator cannot be deleted.',
+  'user.notFound': 'User not found',
+
+  'account.notFound': 'Account not found',
+  'account.cryptoNeedsAddress': 'A crypto account needs a chain and an address',
+  'account.notSyncableWallet': 'This account is not a syncable crypto wallet',
+  'holding.notFound': 'Position not found',
+  'transaction.notFound': 'Transaction not found',
+
+  'category.invalid': 'Invalid category',
+  'category.parentInvalid': 'Invalid parent category',
+  'category.depthLimit': 'Sub-categories go two levels deep at most',
+  'rule.emptyPattern': 'Empty pattern',
+  'rule.notFound': 'Rule not found',
+
+  'import.noClaudeKey': 'No Claude key configured (see Settings)',
+  'import.badFormat': 'Transactions in the wrong shape (the canonical schema is expected)',
+
+  'apiKey.scopeRequired': 'At least one scope is required.',
+  'apiKey.invalidExpiry': 'Invalid expiry date.',
+  'apiKey.expiryInPast': 'The expiry date must be in the future.',
+  'apiKey.notFound': 'Key not found.',
+  'apiKey.missing': 'Missing API key',
+  'apiKey.invalidOrRevoked': 'Invalid or revoked API key',
+
+  'credential.emptyValue': 'Empty value',
+
+  'ai.unsupportedFileType': 'Unsupported file type (a PDF or an image is expected)',
+  'ai.noContent': 'Nothing to analyse',
+  'ai.invalidKey': 'Invalid Claude key. Check it in Settings.',
+  'ai.noData': 'The model returned no usable data',
+  'ai.unparsable': 'The model response could not be parsed',
+  'ai.offSchema': 'The model response does not match the schema',
+};
+
+/** Messages that need a value from the failure itself. */
+const PARAMETERIZED = {
+  'apiKey.unknownScope': {
+    fr: (scope: string) => `Droit inconnu: ${scope}`,
+    en: (scope: string) => `Unknown scope: ${scope}`,
+  },
+  'apiKey.missingScope': {
+    fr: (scopes: string) => `Droit manquant: ${scopes}`,
+    en: (scopes: string) => `Missing scope: ${scopes}`,
+  },
+  'credential.unknownProvider': {
+    fr: (provider: string) => `Fournisseur inconnu: ${provider}`,
+    en: (provider: string) => `Unknown provider: ${provider}`,
+  },
+  'asset.unknownCryptoTicker': {
+    fr: (symbol: string) =>
+      `Ticker crypto « ${symbol} » introuvable (ex. BTC, ETH, SOL, ADA, XRP).`,
+    en: (symbol: string) => `Crypto ticker "${symbol}" not found (e.g. BTC, ETH, SOL, ADA, XRP).`,
+  },
+  'asset.invalidIsin': {
+    fr: (isin: string) => `ISIN invalide: ${isin}`,
+    en: (isin: string) => `Invalid ISIN: ${isin}`,
+  },
+  'asset.noInstrument': {
+    fr: (isin: string) => `Aucun instrument trouvé pour ${isin}`,
+    en: (isin: string) => `No instrument found for ${isin}`,
+  },
+  'chain.invalidBtcAddress': {
+    fr: (address: string) => `Adresse BTC invalide: ${address}`,
+    en: (address: string) => `Invalid BTC address: ${address}`,
+  },
+  'chain.invalidEthAddress': {
+    fr: (address: string) => `Adresse ETH invalide: ${address}`,
+    en: (address: string) => `Invalid ETH address: ${address}`,
+  },
+  'ai.apiError': {
+    fr: (detail: string) => `Erreur API Claude: ${detail}`,
+    en: (detail: string) => `Claude API error: ${detail}`,
+  },
+} as const;
+
+const TABLE: Record<Locale, Record<keyof typeof FR, string>> = { fr: FR, en: EN };
+
+export type MessageKey = keyof typeof FR;
+export type ParameterizedKey = keyof typeof PARAMETERIZED;
+
+/** A user-facing message in the language of the request being served. */
+export function msg(key: MessageKey, locale: Locale = currentLocale()): string {
+  return TABLE[locale][key];
+}
+
+/** The same, for the messages that quote a value from the failure. */
+export function msgWith(
+  key: ParameterizedKey,
+  value: string,
+  locale: Locale = currentLocale(),
+): string {
+  return PARAMETERIZED[key][locale](value);
+}

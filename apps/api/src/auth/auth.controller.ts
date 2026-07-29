@@ -27,6 +27,7 @@ import {
 import { Public, CurrentUser, type AuthUser } from './decorators';
 import type { AppConfig } from '../config/configuration';
 import { SettingsService, REGISTRATION_KEY } from '../settings/settings.service';
+import { msg } from '../common/errors';
 
 const ACCESS_COOKIE = 'access_token';
 const REFRESH_COOKIE = 'refresh_token';
@@ -48,7 +49,10 @@ export class AuthController {
   ) {}
 
   private registrationEnabled() {
-    return this.settings.getBool(REGISTRATION_KEY, this.config.get('REGISTRATION_ENABLED', { infer: true }));
+    return this.settings.getBool(
+      REGISTRATION_KEY,
+      this.config.get('REGISTRATION_ENABLED', { infer: true }),
+    );
   }
 
   // Public config the login screen reads (e.g. whether sign-up is open).
@@ -66,7 +70,7 @@ export class AuthController {
   @Post('demo')
   async demoLogin(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const user = await this.auth.findDemoUser();
-    if (!user) throw new UnauthorizedException('Aucun compte de démonstration');
+    if (!user) throw new UnauthorizedException(msg('auth.noDemoAccount'));
     const tokens = await this.auth.issueTokens(user.id, req.headers['user-agent'], clientIp(req));
     // Session cookie (not persistent): the demo should not linger across restarts.
     this.setCookies(res, tokens, false);
@@ -81,7 +85,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     if (!(await this.registrationEnabled())) {
-      throw new ForbiddenException('Les inscriptions sont désactivées');
+      throw new ForbiddenException(msg('auth.registrationClosed'));
     }
     const user = await this.auth.register(dto);
     const tokens = await this.auth.issueTokens(user.id, req.headers['user-agent'], clientIp(req));
@@ -106,7 +110,7 @@ export class AuthController {
   @Post('refresh')
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const token = (req.cookies as Record<string, string>)?.[REFRESH_COOKIE];
-    if (!token) throw new UnauthorizedException('Missing refresh token');
+    if (!token) throw new UnauthorizedException(msg('auth.missingRefreshToken'));
     const tokens = await this.auth.rotate(token);
     this.setCookies(res, tokens);
     return { ok: true };
@@ -198,7 +202,10 @@ export class AuthController {
   ) {
     await this.auth.changePassword(user.id, dto.currentPassword, dto.newPassword);
     // Old sessions were revoked; refresh the current one so the user stays logged in.
-    this.setCookies(res, await this.auth.issueTokens(user.id, req.headers['user-agent'], clientIp(req)));
+    this.setCookies(
+      res,
+      await this.auth.issueTokens(user.id, req.headers['user-agent'], clientIp(req)),
+    );
     return { ok: true };
   }
 

@@ -18,6 +18,7 @@ import type {
 } from './dto';
 import { utcToday, startOfUtcDay } from '../common/date-utc';
 import { toJson, readConnectorMeta, type CryptoMeta } from '../common/json';
+import { msg, msgWith } from '../common/errors';
 
 @Injectable()
 export class AccountsService {
@@ -38,7 +39,7 @@ export class AccountsService {
     // ticker holding priced via Yahoo). Only require both when either is provided.
     if (dto.type === 'crypto_wallet' && (dto.chain || dto.address)) {
       if (!dto.chain || !dto.address) {
-        throw new BadRequestException('Un compte crypto nécessite une chaîne et une adresse');
+        throw new BadRequestException(msg('account.cryptoNeedsAddress'));
       }
       connectorMeta = { chain: dto.chain, address: dto.address.trim() };
     }
@@ -97,7 +98,7 @@ export class AccountsService {
     const account = await this.ownedAccount(userId, id);
     const meta = readConnectorMeta(account);
     if (account.type !== 'crypto_wallet' || !meta?.address) {
-      throw new BadRequestException("Ce compte n'est pas un portefeuille crypto synchronisable");
+      throw new BadRequestException(msg('account.notSyncableWallet'));
     }
 
     let result: ChainBalanceResult;
@@ -165,7 +166,8 @@ export class AccountsService {
     const asset = await this.resolveEtfAsset(userId, dto.isin);
     // TER is a property of the fund. Use the user value when given, otherwise try
     // to fetch the ongoing charge from Yahoo (best-effort, keyless).
-    const ter = dto.ter ?? (asset.ticker ? await this.etfComposition.fetchExpenseRatio(asset.ticker) : null);
+    const ter =
+      dto.ter ?? (asset.ticker ? await this.etfComposition.fetchExpenseRatio(asset.ticker) : null);
     if (ter != null) {
       await this.prisma.asset.update({ where: { id: asset.id }, data: { ter } });
     }
@@ -189,7 +191,7 @@ export class AccountsService {
       where: { id: holdingId, account: { userId } },
       select: { assetId: true },
     });
-    if (!holding) throw new NotFoundException('Position introuvable');
+    if (!holding) throw new NotFoundException(msg('holding.notFound'));
     await this.prisma.asset.update({ where: { id: holding.assetId }, data: { ter } });
     return { ok: true };
   }
@@ -201,9 +203,7 @@ export class AccountsService {
     const symbol = dto.symbol.trim().toUpperCase();
     const quote = await this.etfPrice.getQuote(`${symbol}-EUR`);
     if (!quote) {
-      throw new BadRequestException(
-        `Ticker crypto « ${symbol} » introuvable (ex. BTC, ETH, SOL, ADA, XRP).`,
-      );
+      throw new BadRequestException(msgWith('asset.unknownCryptoTicker', symbol));
     }
     const asset = await this.upsertCryptoAsset(userId, symbol, symbol);
     const holding = await this.prisma.holding.create({
@@ -248,7 +248,8 @@ export class AccountsService {
         // (leaves any user-entered value untouched).
         if (h.asset.ter == null) {
           const ter = await this.etfComposition.fetchExpenseRatio(h.asset.ticker);
-          if (ter != null) await this.prisma.asset.update({ where: { id: h.asset.id }, data: { ter } });
+          if (ter != null)
+            await this.prisma.asset.update({ where: { id: h.asset.id }, data: { ter } });
         }
       }
       // Crypto added by ticker (no CoinGecko id) is priced via Yahoo `<TICKER>-EUR`.
@@ -303,7 +304,7 @@ export class AccountsService {
 
   private async ownedAccount(userId: string, id: string) {
     const account = await this.prisma.account.findFirst({ where: { id, userId } });
-    if (!account) throw new NotFoundException('Compte introuvable');
+    if (!account) throw new NotFoundException(msg('account.notFound'));
     return account;
   }
 

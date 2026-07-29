@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { matchCategory, normalizeLabel } from './auto-categorize';
+import { msg } from '../common/errors';
 
 export interface AutoCategorizeResult {
   scanned: number;
@@ -41,11 +42,11 @@ export class TransactionsService {
       where: { id, account: { userId } },
       select: { id: true },
     });
-    if (!tx) throw new NotFoundException('Transaction introuvable');
+    if (!tx) throw new NotFoundException(msg('transaction.notFound'));
 
     if (categoryId) {
       const cat = await this.prisma.category.findFirst({ where: { id: categoryId, userId } });
-      if (!cat) throw new BadRequestException('Catégorie invalide');
+      if (!cat) throw new BadRequestException(msg('category.invalid'));
     }
     return this.prisma.transaction.update({ where: { id }, data: { categoryId } });
   }
@@ -110,9 +111,7 @@ export class TransactionsService {
 
     // Generic ruleset: resolve names to (existing or created) top-level ids.
     if (idsByCategoryName.size > 0) {
-      const categoryIdByName = await this.resolveCategoryIds(userId, [
-        ...idsByCategoryName.keys(),
-      ]);
+      const categoryIdByName = await this.resolveCategoryIds(userId, [...idsByCategoryName.keys()]);
       for (const [name, ids] of idsByCategoryName) {
         const categoryId = categoryIdByName.get(name);
         if (!categoryId) continue;
@@ -147,10 +146,7 @@ export class TransactionsService {
   }
 
   /** Resolves (or creates) top-level categories by name, scoped to the user. */
-  private async resolveCategoryIds(
-    userId: string,
-    names: string[],
-  ): Promise<Map<string, string>> {
+  private async resolveCategoryIds(userId: string, names: string[]): Promise<Map<string, string>> {
     const existing = await this.prisma.category.findMany({
       where: { userId, name: { in: names }, parentId: null },
       select: { id: true, name: true },

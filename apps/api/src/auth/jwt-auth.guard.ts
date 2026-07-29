@@ -3,6 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
 import { IS_PUBLIC_KEY } from './decorators';
+import { msg } from '../common/errors';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -20,14 +21,14 @@ export class JwtAuthGuard implements CanActivate {
 
     const req = context.switchToHttp().getRequest<Request>();
     const token = this.extractToken(req);
-    if (!token) throw new UnauthorizedException('Missing access token');
+    if (!token) throw new UnauthorizedException(msg('auth.missingAccessToken'));
 
     try {
       const payload = await this.jwt.verifyAsync<{ sub: string }>(token);
       (req as Request & { user: { id: string } }).user = { id: payload.sub };
       return true;
     } catch {
-      throw new UnauthorizedException('Invalid access token');
+      throw new UnauthorizedException(msg('auth.invalidAccessToken'));
     }
   }
 

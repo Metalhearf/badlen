@@ -2,6 +2,7 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { fetchJson, firstOk } from './http';
 import type { ChainBalanceResult } from './chain.types';
+import { msgWith } from '../common/errors';
 
 interface EsploraAddress {
   chain_stats: { funded_txo_sum: number; spent_txo_sum: number; tx_count: number };
@@ -19,7 +20,7 @@ export class BtcService {
 
   async getBalance(address: string): Promise<ChainBalanceResult> {
     if (!BTC_ADDRESS.test(address)) {
-      throw new BadRequestException(`Adresse BTC invalide: ${address}`);
+      throw new BadRequestException(msgWith('chain.invalidBtcAddress', address));
     }
     const { data, host } = await firstOk(
       this.hosts.map((host) => async () => ({

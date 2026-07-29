@@ -1,3 +1,5 @@
+import { readLangPref } from './prefs';
+
 /** Thin fetch wrapper around the API. Cookies carry auth, so always send credentials. */
 
 export class ApiError extends Error {
@@ -15,7 +17,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     ...init,
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    headers: {
+      'Content-Type': 'application/json',
+      // The API phrases its error messages in this language. Accept-Language is a
+      // CORS-safelisted header, so sending it costs no preflight, and it beats the
+      // browser's own setting because it reflects the language actually on screen.
+      'Accept-Language': readLangPref(),
+      ...(init?.headers ?? {}),
+    },
   });
 
   if (!res.ok) {

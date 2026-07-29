@@ -10,6 +10,7 @@ import type { Request } from 'express';
 import type { ApiKeyScope } from '@badlen/shared';
 import { ApiKeysService } from './api-keys.service';
 import { SCOPES_KEY } from './scopes.decorator';
+import { msg, msgWith } from '../common/errors';
 
 /**
  * Authenticates the programmatic /v1 surface with a bearer API key (NOT a JWT
@@ -30,10 +31,10 @@ export class ApiKeyGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<Request>();
     const token = this.extractBearer(req);
-    if (!token) throw new UnauthorizedException('Clé API manquante');
+    if (!token) throw new UnauthorizedException(msg('apiKey.missing'));
 
     const key = await this.apiKeys.verify(token);
-    if (!key) throw new UnauthorizedException('Clé API invalide ou révoquée');
+    if (!key) throw new UnauthorizedException(msg('apiKey.invalidOrRevoked'));
 
     const required = this.reflector.getAllAndOverride<ApiKeyScope[]>(SCOPES_KEY, [
       context.getHandler(),
@@ -42,7 +43,7 @@ export class ApiKeyGuard implements CanActivate {
     if (required && required.length > 0) {
       const missing = required.filter((s) => !key.scopes.includes(s));
       if (missing.length > 0) {
-        throw new ForbiddenException(`Droit manquant: ${missing.join(', ')}`);
+        throw new ForbiddenException(msgWith('apiKey.missingScope', missing.join(', ')));
       }
     }
 
