@@ -5,8 +5,10 @@ test.describe('authentication', () => {
   test('signs in as the read-only demo account', async ({ page }) => {
     await loginDemo(page);
     await expect(page).toHaveURL('http://localhost:5173/');
-    // The demo marker is a chip beside the app name.
-    await expect(page.getByText('Démo', { exact: true }).first()).toBeVisible();
+    // The demo marker is a chip right of the user name, in the account footer.
+    await expect(
+      page.getByRole('button', { name: 'demo' }).first().getByText('Démo', { exact: true }),
+    ).toBeVisible();
   });
 
   test('rejects invalid credentials and stays on the sign-in page', async ({ page }) => {
