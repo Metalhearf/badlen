@@ -1,6 +1,6 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import { PREF_LANG_KEY } from '../lib/prefs';
+import { readLangPref } from '../lib/prefs';
 
 // Locale files live in locales/<lng>/<namespace>.json and are auto-registered here
 // via a glob, so adding a namespace is just dropping a JSON file (no central edit).
@@ -22,8 +22,7 @@ for (const path in modules) {
   (resources[lng] ??= {})[ns] = modules[path]!.default;
 }
 
-const stored = typeof localStorage !== 'undefined' ? localStorage.getItem(PREF_LANG_KEY) : null;
-const initialLng = stored === 'en' || stored === 'fr' ? stored : 'fr';
+const initialLng = typeof localStorage !== 'undefined' ? readLangPref() : 'fr';
 
 void i18n.use(initReactI18next).init({
   resources,
@@ -33,5 +32,14 @@ void i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
   returnNull: false,
 });
+
+// Keep <html lang> in step with the UI language: screen readers announce with it
+// and browsers decide from it whether to offer a translation. index.html can only
+// carry the default.
+const syncDocumentLang = (lng: string) => {
+  if (typeof document !== 'undefined') document.documentElement.lang = lng;
+};
+syncDocumentLang(i18n.language);
+i18n.on('languageChanged', syncDocumentLang);
 
 export default i18n;
