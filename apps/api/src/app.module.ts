@@ -1,8 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
-import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
+import { AppThrottlerGuard, THROTTLER_OPTIONS } from './common/throttling';
 import { validateEnv } from './config/configuration';
 import { PrismaModule } from './prisma/prisma.module';
 import { CryptoModule } from './crypto/crypto.module';
@@ -31,18 +32,14 @@ import { AdminModule } from './admin/admin.module';
 import { CourseModule } from './course/course.module';
 import { AchievementsModule } from './achievements/achievements.module';
 
-// Generous global rate limit for self-hosting: 300 requests per minute per IP.
-const THROTTLE_TTL_MS = 60000;
-const THROTTLE_LIMIT = 300;
-
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
     ScheduleModule.forRoot(),
-    // Global rate limit per IP. Intentionally generous for self-hosting;
-    // tighten if exposed publicly. A stricter per-route limit on login
-    // (@Throttle) could be added later.
-    ThrottlerModule.forRoot([{ ttl: THROTTLE_TTL_MS, limit: THROTTLE_LIMIT }]),
+    // Generous global rate limit per IP, kept as-is so ordinary reads never hit a
+    // wall. The routes that check a secret carry a far stricter limit of their own;
+    // both tiers, and why there is no per-account lockout, live in common/throttling.
+    ThrottlerModule.forRoot(THROTTLER_OPTIONS),
     PrismaModule,
     CryptoModule,
     AuthModule,
@@ -70,7 +67,7 @@ const THROTTLE_LIMIT = 300;
   controllers: [HealthController],
   providers: [
     // Rate limit runs first, then auth. Both compose as global guards.
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: AppThrottlerGuard },
     // Auth required by default; opt out per-route with @Public().
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     // Blocks mutations from the read-only demo account. Runs after auth.

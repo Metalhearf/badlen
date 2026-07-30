@@ -28,6 +28,7 @@ import { Public, CurrentUser, type AuthUser } from './decorators';
 import type { AppConfig } from '../config/configuration';
 import { SettingsService, REGISTRATION_KEY, DEMO_KEY } from '../settings/settings.service';
 import { msg } from '../common/errors';
+import { ThrottleAccountRequests, ThrottleCredentials } from '../common/throttling';
 
 const ACCESS_COOKIE = 'access_token';
 const REFRESH_COOKIE = 'refresh_token';
@@ -85,6 +86,7 @@ export class AuthController {
   }
 
   @Public()
+  @ThrottleAccountRequests()
   @Post('register')
   async register(
     @Body() dto: RegisterDto,
@@ -100,7 +102,10 @@ export class AuthController {
     return user;
   }
 
+  // One route checks all three secrets: the password, then the 2FA code or the
+  // one-time recovery code, so the strict limit covers the whole sign-in path.
   @Public()
+  @ThrottleCredentials()
   @Post('login')
   async login(
     @Body() dto: LoginDto,
@@ -125,6 +130,7 @@ export class AuthController {
 
   // Request a password reset link. Always returns ok (no account enumeration).
   @Public()
+  @ThrottleAccountRequests()
   @Post('forgot-password')
   async forgotPassword(@Body() dto: ForgotPasswordDto) {
     await this.auth.requestPasswordReset(dto.identifier);
@@ -133,6 +139,7 @@ export class AuthController {
 
   // Complete a password reset with a valid token.
   @Public()
+  @ThrottleAccountRequests()
   @Post('reset-password')
   async resetPassword(@Body() dto: ResetPasswordDto) {
     await this.auth.resetPassword(dto.token, dto.password);
@@ -165,12 +172,16 @@ export class AuthController {
     return this.auth.setupTotp(user.id);
   }
 
+  // Authenticated, but still a 6-digit code being checked: same strict limit, so a
+  // stolen session cannot sit there and enumerate codes.
+  @ThrottleCredentials()
   @Post('2fa/enable')
   async enableTotp(@CurrentUser() user: AuthUser, @Body() dto: TotpCodeDto) {
     // Returns the initial recovery codes in clear; they are shown to the user once.
     return this.auth.enableTotp(user.id, dto.code);
   }
 
+  @ThrottleCredentials()
   @Post('2fa/disable')
   async disableTotp(@CurrentUser() user: AuthUser, @Body() dto: TotpCodeDto) {
     await this.auth.disableTotp(user.id, dto.code);
@@ -188,6 +199,9 @@ export class AuthController {
     return this.auth.updateProfile(user.id, dto);
   }
 
+  // Both of these verify the current password before acting, so they check a secret
+  // too, and both are reachable with nothing but a stolen session cookie.
+  @ThrottleCredentials()
   @Delete('me')
   async deleteAccount(
     @CurrentUser() user: AuthUser,
@@ -200,6 +214,7 @@ export class AuthController {
     return { ok: true };
   }
 
+  @ThrottleCredentials()
   @Post('password')
   async changePassword(
     @CurrentUser() user: AuthUser,

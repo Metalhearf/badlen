@@ -170,6 +170,16 @@ const PARAMETERIZED = {
     fr: (detail: string) => `Erreur API Claude: ${detail}`,
     en: (detail: string) => `Claude API error: ${detail}`,
   },
+  // Rate limiting. The value is a rendered delay ("30 secondes", "2 minutes"), so the
+  // reader knows how long to wait instead of facing a bare 429 (see formatRetryDelay).
+  'throttle.tooManyAttempts': {
+    fr: (delay: string) => `Trop de tentatives. Réessayez dans ${delay}.`,
+    en: (delay: string) => `Too many attempts. Try again in ${delay}.`,
+  },
+  'throttle.tooManyRequests': {
+    fr: (delay: string) => `Trop de requêtes. Réessayez dans ${delay}.`,
+    en: (delay: string) => `Too many requests. Try again in ${delay}.`,
+  },
 } as const;
 
 const TABLE: Record<Locale, Record<keyof typeof FR, string>> = { fr: FR, en: EN };
@@ -189,4 +199,18 @@ export function msgWith(
   locale: Locale = currentLocale(),
 ): string {
   return PARAMETERIZED[key][locale](value);
+}
+
+/**
+ * A wait time a person can read: seconds under a minute, whole minutes above it,
+ * rounded up so the message never tells someone to come back too early. Used by the
+ * rate limiter, whose delays are the only ones the interface has to spell out.
+ */
+export function formatRetryDelay(seconds: number, locale: Locale = currentLocale()): string {
+  const s = Math.max(1, Math.ceil(seconds));
+  if (s < 60) {
+    return locale === 'fr' ? `${s} seconde${s > 1 ? 's' : ''}` : `${s} second${s > 1 ? 's' : ''}`;
+  }
+  const m = Math.ceil(s / 60);
+  return `${m} minute${m > 1 ? 's' : ''}`;
 }
