@@ -49,11 +49,15 @@ export default defineConfig({
       output: {
         // Split large, stable dependencies into their own cacheable chunks so
         // the initial bundle stays small and vendor code is not re-downloaded
-        // on every app deploy.
-        manualChunks: {
-          react: ['react', 'react-dom', 'react-router-dom'],
-          recharts: ['recharts'],
-          query: ['@tanstack/react-query'],
+        // on every app deploy. Vite 8 bundles with rolldown, which takes the
+        // groups below rather than a name-to-packages record; `manualChunks`
+        // still exists but is deprecated, and it only accepts a function.
+        codeSplitting: {
+          groups: [
+            { name: 'recharts', test: /node_modules[\\/]recharts[\\/]/ },
+            { name: 'query', test: /node_modules[\\/]@tanstack[\\/]react-query[\\/]/ },
+            { name: 'react', test: /node_modules[\\/]react(-dom|-router|-router-dom)?[\\/]/ },
+          ],
         },
       },
     },
