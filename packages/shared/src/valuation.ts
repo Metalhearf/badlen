@@ -80,7 +80,7 @@ export interface AllocationSplit {
    * drawn) but not dropped: each keeps its real negative amount and its negative
    * share of gross assets, so an overdraft stays on screen instead of vanishing.
    * Loans are absent by design: they never were part of the ring, and the card
-   * names their total once, under the legend.
+   * names the whole gap with net worth once, under the legend.
    */
   overdrawn: AllocationShare[];
 }

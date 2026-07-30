@@ -18,17 +18,22 @@ export function pctChange(base: Decimal.Value, current: Decimal.Value): number {
  * style, optional compact notation, 1 decimal in compact and 2 otherwise. The
  * locale drives the separators and where the euro sign sits, so an English reader
  * gets their own punctuation rather than French punctuation.
+ *
+ * `decimals` overrides that default, which prose needs: an amount named inside a
+ * sentence reads as whole euros, while the same amount in a table keeps its cents.
  */
 export function formatEur(
   value: Decimal.Value,
-  opts: { compact?: boolean; locale?: Locale } = {},
+  opts: { compact?: boolean; decimals?: number; locale?: Locale } = {},
 ): string {
   const n = new Decimal(value).toNumber();
+  const fractionDigits = opts.decimals ?? (opts.compact ? 1 : 2);
   return new Intl.NumberFormat(BCP47[opts.locale ?? DEFAULT_LOCALE], {
     style: 'currency',
     currency: 'EUR',
     notation: opts.compact ? 'compact' : 'standard',
-    maximumFractionDigits: opts.compact ? 1 : 2,
+    minimumFractionDigits: opts.decimals ?? undefined,
+    maximumFractionDigits: fractionDigits,
   }).format(n);
 }
 

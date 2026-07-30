@@ -26,4 +26,10 @@ describe('money', () => {
   it('formats EUR compactly', () => {
     expect(formatEur('1500000', { compact: true })).toContain('M');
   });
+
+  // Whole euros for an amount named inside a sentence, in either punctuation.
+  it('formats EUR without cents on request', () => {
+    expect(plain(formatEur('154699.66', { decimals: 0 }))).toBe('154 700 €');
+    expect(plain(formatEur('154699.66', { decimals: 0, locale: 'en' }))).toBe('€154,700');
+  });
 });

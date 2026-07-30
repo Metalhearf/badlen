@@ -28,7 +28,10 @@ interface DashboardData {
   window: TimeWindow;
   category: string;
   netWorth: { gross: string; liabilities: string; net: string };
-  allocation: { assetClass: AssetClass; valueEur: string; pct: number }[];
+  // The payload also carries `allocation`, the same split by asset class that the
+  // risk and dominant-class tiles read. The card is not fed from it: it needs three
+  // groupings, only one of which is by asset class, so it applies the shared rule
+  // (`splitAllocation`) to `accounts` instead. Same rule, same denominator.
   accounts: {
     id: string;
     name: string;
@@ -40,7 +43,16 @@ interface DashboardData {
     archived: boolean;
   }[];
   series: { date: string; net: string; gross: string }[];
-  change: { startValue: string; endValue: string; abs: string; pct: number } | null;
+  // One change per curve: the pill has to describe the curve on screen.
+  change: WindowChange | null;
+  changeGross: WindowChange | null;
+}
+
+interface WindowChange {
+  startValue: string;
+  endValue: string;
+  abs: string;
+  pct: number;
 }
 
 export function Dashboard() {
@@ -75,8 +87,9 @@ export function Dashboard() {
     );
   }
 
-  const changePct = data.change?.pct ?? 0;
-  const changeAbs = Number(data.change?.abs ?? 0);
+  const change = mode === 'gross' ? data.changeGross : data.change;
+  const changePct = change?.pct ?? 0;
+  const changeAbs = Number(change?.abs ?? 0);
   const chartData = data.series.map((s) => ({ date: s.date, value: Number(s[mode]) }));
 
   return (
@@ -126,7 +139,11 @@ export function Dashboard() {
         />
 
         {/* Allocation by asset / type / class (shared component) */}
-        <AllocationCard accounts={data.accounts} className="h-full lg:col-span-3" />
+        <AllocationCard
+          accounts={data.accounts}
+          netWorth={data.netWorth}
+          className="h-full lg:col-span-3"
+        />
       </div>
 
       {/* Investor profile + headline figures (one personalizable grid) */}

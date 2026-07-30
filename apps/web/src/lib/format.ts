@@ -23,7 +23,7 @@ export function activeLocale(): Locale {
 
 export function formatEur(
   value: Parameters<typeof formatEurShared>[0],
-  opts: { compact?: boolean } = {},
+  opts: { compact?: boolean; decimals?: number } = {},
 ): string {
   return formatEurShared(value, { ...opts, locale: activeLocale() });
 }

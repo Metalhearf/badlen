@@ -223,7 +223,9 @@
     "groupByClass": "Par classe d'actifs",
     "viewPie": "Camembert",
     "viewTreemap": "Blocs",
-    "total": "Total"
+    "assets": "Actifs",
+    "gapNote": "Actifs seuls. Les {{amount}} de dettes n'y sont pas déduits : c'est l'écart avec le patrimoine net.",
+    "overdrawnHint": "Solde négatif : compté dans les dettes, pas dans les actifs, donc absent du cercle."
   },
   "netWorth": {
     "net": "Patrimoine net",

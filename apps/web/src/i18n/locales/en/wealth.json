@@ -223,7 +223,9 @@
     "groupByClass": "By asset class",
     "viewPie": "Pie",
     "viewTreemap": "Blocks",
-    "total": "Total"
+    "assets": "Assets",
+    "gapNote": "Assets only. The {{amount}} of debts are not deducted here: that is the gap with net worth.",
+    "overdrawnHint": "Balance in the red: counted with debts, not with assets, so absent from the ring."
   },
   "netWorth": {
     "net": "Net worth",

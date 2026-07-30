@@ -1,11 +1,17 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip, Treemap } from 'recharts';
-import { ACCOUNT_CATEGORY, type AccountType, type AssetClass } from '@badlen/shared';
+import {
+  ACCOUNT_CATEGORY,
+  isLiabilityAccount,
+  splitAllocation,
+  type AccountType,
+  type AssetClass,
+} from '@badlen/shared';
 import { Card, Select } from './ui';
 import { IconPie, IconGrid } from './icons';
 import { formatEur, formatPercent } from '../lib/format';
-import { Money } from '../lib/privacy';
+import { Money, usePrivacyFormat } from '../lib/privacy';
 import {
   ASSET_CLASS_COLOR,
   assetClassLabel,
@@ -36,56 +42,84 @@ const GROUP_LABEL_KEY: Record<Grouping, string> = {
   classe: 'allocation.groupByClass',
 };
 
-function buildSegments(accounts: AllocAccount[], group: Grouping): Segment[] {
-  const live = accounts.filter((a) => Number(a.valueEur) > 0);
-  const total = live.reduce((s, a) => s + Number(a.valueEur), 0) || 1;
+/**
+ * Ring segments plus what the ring cannot draw, for one grouping.
+ *
+ * The rule (what an asset is, what the shares divide by, what happens to a
+ * balance in the red) comes from `splitAllocation` in the shared package: the
+ * same call the API makes to build the allocation it serves. This card used to
+ * carry its own second implementation, which dropped every non-positive account
+ * and divided by the remainder, so an overdrawn account vanished and the ring
+ * announced a total the API disagreed with by the amount of the overdraft.
+ */
+function buildSegments(
+  accounts: AllocAccount[],
+  group: Grouping,
+): { grossAssets: number; segments: Segment[]; overdrawn: Segment[] } {
+  const keyOf = (a: AllocAccount) => {
+    if (group === 'actif') return a.id;
+    return group === 'type' ? (ACCOUNT_CATEGORY[a.type as AccountType] ?? 'autre') : a.assetClass;
+  };
+  const split = splitAllocation(
+    accounts.map((a) => ({
+      key: keyOf(a),
+      valueEur: a.valueEur,
+      liability: isLiabilityAccount(a.type),
+    })),
+  );
 
-  if (group === 'actif') {
-    return live
-      .map((a, i) => ({
-        key: a.id,
-        label: a.name,
-        value: Number(a.valueEur),
-        pct: (Number(a.valueEur) / total) * 100,
-        color: PALETTE[i % PALETTE.length]!,
-      }))
-      .sort((x, y) => y.value - x.value);
-  }
+  const nameOf = new Map(accounts.map((a) => [a.id, a.name]));
+  const label = (key: string) => {
+    if (group === 'actif') return nameOf.get(key) ?? key;
+    return group === 'type' ? categoryLabel(key) : assetClassLabel(key);
+  };
+  const decorate = (
+    shares: { key: string; valueEur: string; pct: number }[],
+    color: (key: string, index: number) => string,
+  ): Segment[] =>
+    shares.map((s, i) => ({
+      key: s.key,
+      label: label(s.key),
+      value: Number(s.valueEur),
+      pct: s.pct,
+      color: color(s.key, i),
+    }));
 
-  const map = new Map<string, number>();
-  for (const a of live) {
-    const key =
-      group === 'type' ? (ACCOUNT_CATEGORY[a.type as AccountType] ?? 'autre') : a.assetClass;
-    map.set(key, (map.get(key) ?? 0) + Number(a.valueEur));
-  }
-  return [...map.entries()]
-    .map(([key, value]) => ({
-      key,
-      label: group === 'type' ? categoryLabel(key) : assetClassLabel(key),
-      value,
-      pct: (value / total) * 100,
-      color:
-        group === 'type'
-          ? (CATEGORY_COLOR[key] ?? 'var(--c-other)')
-          : ASSET_CLASS_COLOR[key as AssetClass],
-    }))
-    .sort((x, y) => y.value - x.value);
+  return {
+    grossAssets: Number(split.grossAssets),
+    segments: decorate(split.assets, (key, i) => {
+      if (group === 'actif') return PALETTE[i % PALETTE.length]!;
+      return group === 'type'
+        ? (CATEGORY_COLOR[key] ?? 'var(--c-other)')
+        : ASSET_CLASS_COLOR[key as AssetClass];
+    }),
+    overdrawn: decorate(split.overdrawn, () => 'var(--negative)'),
+  };
 }
 
 export function AllocationCard({
   accounts,
+  netWorth,
   className,
 }: {
   accounts: AllocAccount[];
+  /** Current valuation, for the one line naming the gap with net worth. */
+  netWorth?: { gross: string; liabilities: string; net: string };
   className?: string;
 }) {
   const { t } = useTranslation('wealth');
+  const pf = usePrivacyFormat();
   const [group, setGroup] = useState<Grouping>('classe');
   const [view, setView] = useState<'pie' | 'treemap'>('pie');
   const [active, setActive] = useState<string | null>(null);
 
-  const segments = useMemo(() => buildSegments(accounts, group), [accounts, group]);
+  const { grossAssets, segments, overdrawn } = useMemo(
+    () => buildSegments(accounts, group),
+    [accounts, group],
+  );
   const dim = (key: string) => (active && active !== key ? 0.3 : 1);
+  // The gap the ring does not show: everything net worth deducts from the assets.
+  const gap = netWorth ? Number(netWorth.gross) - Number(netWorth.net) : 0;
 
   return (
     <Card className={`animate-rise ${className ?? ''}`}>
@@ -122,16 +156,13 @@ export function AllocationCard({
       <div className="relative h-44">
         {view === 'pie' && (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+            {/* Not "total": this is the assets only, and the net worth shown next to
+                it is a different, smaller number. */}
             <span className="text-[0.6rem] font-medium uppercase tracking-wider text-ink-faint">
-              {t('allocation.total')}
+              {t('allocation.assets')}
             </span>
             <span className="tnum font-display text-base leading-none tracking-tight">
-              <Money>
-                {formatEur(
-                  segments.reduce((s, x) => s + x.value, 0),
-                  { compact: true },
-                )}
-              </Money>
+              <Money>{formatEur(grossAssets, { compact: true })}</Money>
             </span>
           </div>
         )}
@@ -202,7 +233,40 @@ export function AllocationCard({
             </span>
           </li>
         ))}
+
+        {/* An account in the red cannot be an arc, but it is not dropped either:
+            it keeps its real amount and its negative share of the assets, below
+            the ring's own rows. */}
+        {overdrawn.map((s) => (
+          <li
+            key={s.key}
+            title={t('allocation.overdrawnHint')}
+            className="flex items-center gap-2 rounded border-t border-line px-1 pb-0.5 pt-1.5 text-sm"
+          >
+            <span
+              className="h-2.5 w-2.5 shrink-0 rounded-full border"
+              style={{ borderColor: s.color }}
+            />
+            <span className="min-w-0 flex-1 truncate text-ink-soft" title={s.label}>
+              {s.label}
+            </span>
+            <span className="w-14 shrink-0 whitespace-nowrap text-right tnum text-negative">
+              {formatPercent(s.pct)}
+            </span>
+            <span className="w-16 shrink-0 whitespace-nowrap text-right tnum text-negative">
+              <Money>{formatEur(s.value, { compact: true })}</Money>
+            </span>
+          </li>
+        ))}
       </ul>
+
+      {/* Names the gap with the net worth shown beside this card, and its amount,
+          which is the question the ring raises and used to leave unanswered. */}
+      {gap > 0 && (
+        <p className="mt-3 text-xs leading-snug text-ink-faint">
+          {t('allocation.gapNote', { amount: pf.amount(formatEur(gap, { decimals: 0 })) })}
+        </p>
+      )}
     </Card>
   );
 }
