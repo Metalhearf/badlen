@@ -44,6 +44,9 @@ const PERF_NOTE: Record<Locale, string> = {
 interface SnapshotRow {
   date: Date;
   net: { toString(): string };
+  // Outstanding debts at that date, as a positive number. Absent on rows selected
+  // by performance(), which does not need it.
+  liabilities?: { toString(): string } | null;
   breakdown: unknown;
 }
 
@@ -71,18 +74,20 @@ export class AnalyticsService {
     const snapshots = (await this.prisma.netWorthSnapshot.findMany({
       where: { userId },
       orderBy: { date: 'asc' },
-      select: { date: true, net: true, breakdown: true },
+      select: { date: true, net: true, liabilities: true, breakdown: true },
     })) as SnapshotRow[];
 
     // Downsample daily snapshots to the last one of each calendar month.
     const monthly = lastPerMonth(snapshots);
 
-    // Which categories ever appear across the whole series.
+    // Which categories ever hold an asset across the whole series. A category that
+    // only ever sits in the red (an overdrawn current account) is not part of the
+    // asset mix and would advertise a band the chart cannot draw.
     const seen = new Set<AnalyticsCategory>();
     for (const s of monthly) {
       const byCat = readByCat(s.breakdown);
       for (const key of ANALYTICS_CATEGORIES) {
-        if (byCat[key] !== undefined) seen.add(key);
+        if ((byCat[key] ?? 0) > 0) seen.add(key);
       }
     }
     const categories = ANALYTICS_CATEGORIES.filter((k) => seen.has(k)).map((key) => ({
@@ -103,14 +108,24 @@ export class AnalyticsService {
         total: round2(total),
         titres: round2(titres),
         liquidites: round2(liquidites),
+        // The gap between the stacked assets and the net line, named so the reader
+        // is not left to guess why the two do not meet.
+        dettes: round2(Math.abs(Number(s.liabilities?.toString() ?? 0))),
       });
 
-      // Allocation percentages of the month total (sum of present categories).
-      const catTotal = ANALYTICS_CATEGORIES.reduce((acc, k) => acc + (byCat[k] ?? 0), 0);
+      // Allocation percentages over gross assets: the one denominator this app
+      // divides by, the same as the dashboard ring. Only positive category values
+      // are assets; a category in the red is a debt, so it is neither counted in
+      // the denominator nor given a band (which would be a negative share, and a
+      // 100 % stacked chart cannot draw one).
+      const grossAssets = ANALYTICS_CATEGORIES.reduce(
+        (acc, k) => acc + Math.max(0, byCat[k] ?? 0),
+        0,
+      );
       const byCatPct: DriftPoint['byCat'] = {};
       for (const key of categories) {
-        const value = byCat[key.key] ?? 0;
-        byCatPct[key.key] = catTotal > 0 ? round2((value / catTotal) * 100) : 0;
+        const value = Math.max(0, byCat[key.key] ?? 0);
+        byCatPct[key.key] = grossAssets > 0 ? round2((value / grossAssets) * 100) : 0;
       }
       drift.push({ date, byCat: byCatPct });
     }

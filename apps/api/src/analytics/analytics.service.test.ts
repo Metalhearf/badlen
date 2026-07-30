@@ -14,15 +14,20 @@ function makeService(snapshots: unknown[]) {
   return new AnalyticsService(prisma as never);
 }
 
-// Seven month-end snapshots crossing 10k then 50k, with a trough at 2025-05.
-function fixtures() {
-  const mk = (date: string, net: number, byCat: Record<string, number>) => ({
+// One snapshot row as Prisma returns it: Decimal columns plus the breakdown JSON.
+function mk(date: string, net: number, byCat: Record<string, number>, liabilities = 0) {
+  return {
     date: new Date(`${date}T00:00:00.000Z`),
     net: new Decimal(net),
+    liabilities: new Decimal(liabilities),
     breakdown: {
       byCat: Object.fromEntries(Object.entries(byCat).map(([k, v]) => [k, v.toFixed(2)])),
     },
-  });
+  };
+}
+
+// Seven month-end snapshots crossing 10k then 50k, with a trough at 2025-05.
+function fixtures() {
   return [
     mk('2025-01-31', 5000, { courant: 3000, livret: 2000 }),
     mk('2025-02-28', 12000, { courant: 4000, livret: 3000, investissement: 5000 }),
@@ -101,6 +106,70 @@ describe('AnalyticsService.build', () => {
     // First month has only cash, so the split is 60 / 40.
     expect(res.drift[0]!.byCat.courant).toBeCloseTo(60, 2);
     expect(res.drift[0]!.byCat.livret).toBeCloseTo(40, 2);
+  });
+
+  // The drift used to divide by the sum of the categories present, which is gross
+  // assets for a real user and net worth for the demonstration account (property
+  // carried net of its loan). One denominator now: gross assets.
+  it('divides the drift by gross assets, with the loan line out of the sum', async () => {
+    const svc = makeService([
+      mk(
+        '2026-07-31',
+        137176.13,
+        { immobilier: 240000, courant: 20500, passif: -123323.87 },
+        123323.87,
+      ),
+    ]);
+    const res = await svc.build('user-1');
+
+    const point = res.drift[0]!;
+    expect(point.byCat.immobilier).toBeCloseTo(92.13, 2); // 240000 / 260500
+    expect(point.byCat.courant).toBeCloseTo(7.87, 2); // 20500 / 260500
+    // Not 174.96 %, which is what dividing by the 137 176 net worth would give.
+    expect(Object.values(point.byCat).reduce((a, b) => a + (b ?? 0), 0)).toBeCloseTo(100, 2);
+    // The debt has no band: it is not one of the asset categories.
+    expect(res.categories.map((c) => c.key)).toEqual(['courant', 'immobilier']);
+  });
+
+  // Regression, defect C: a checking account at -1200 returned `courant -0.5 %` and
+  // `immobilier 100.5 %`, which a 100 % stacked chart cannot draw.
+  it('never returns a negative share when a category is in the red', async () => {
+    const svc = makeService([
+      mk(
+        '2026-07-31',
+        115476.13,
+        { immobilier: 240000, courant: -1200, passif: -123323.87 },
+        124523.87,
+      ),
+    ]);
+    const res = await svc.build('user-1');
+
+    const point = res.drift[0]!;
+    expect(point.byCat.immobilier).toBe(100);
+    for (const pct of Object.values(point.byCat)) {
+      expect(pct).toBeGreaterThanOrEqual(0);
+      expect(pct).toBeLessThanOrEqual(100);
+    }
+    // A category that only ever sits in the red is not part of the asset mix.
+    expect(res.categories.map((c) => c.key)).toEqual(['immobilier']);
+  });
+
+  it('names the outstanding debt on the series, so the gap to the net line is not a mystery', async () => {
+    const svc = makeService([
+      mk(
+        '2026-07-31',
+        137176.13,
+        { immobilier: 240000, courant: 20500, passif: -123323.87 },
+        123323.87,
+      ),
+    ]);
+    const res = await svc.build('user-1');
+
+    const point = res.series[0]!;
+    expect(point.titres).toBe(240000);
+    expect(point.liquidites).toBe(20500);
+    expect(point.dettes).toBe(123323.87);
+    expect(point.titres + point.liquidites - point.dettes).toBeCloseTo(point.total, 2);
   });
 
   it('computes drawdown from the running peak, deepest at the trough', async () => {

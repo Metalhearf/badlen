@@ -11,6 +11,7 @@ import {
   CHECKING_NOW,
   DAILY_DAYS,
   ETH_VALUE_NOW,
+  HOUSE_VALUE_NOW,
   LOAN_PRINCIPAL,
   MONTHS,
   SCPI_NOW,
@@ -91,6 +92,29 @@ describe('properties and their loans', () => {
   it('never shows negative equity', () => {
     for (const s of model.snapshots) expect(s.byCat.immobilier).toBeGreaterThanOrEqual(0);
   });
+
+  // The demonstration account used to carry property net of its loan, with no debt
+  // line at all. It was the only account shaped that way, and it is why the same
+  // holding read 77.8 % on the dashboard ring and 59.6 % on the drift chart.
+  it('carries property at its gross value with the loans on their own line', () => {
+    const last = model.snapshots[model.snapshots.length - 1]!;
+    expect(near(last.byCat.immobilier!, SCPI_NOW + HOUSE_VALUE_NOW + STUDIO_VALUE_NOW, 1)).toBe(
+      true,
+    );
+    expect(last.byCat.passif!).toBeLessThan(0);
+    expect(near(last.liabilities, -last.byCat.passif!, 1e-9)).toBe(true);
+
+    for (const s of model.snapshots) {
+      const label = s.date.toISOString();
+      // The three stored columns agree, on every point of the history.
+      expect(near(s.gross - s.liabilities, s.net, 0.01), label).toBe(true);
+      // And gross is exactly what the percentages divide by: the positive lines.
+      const assets = Object.values(s.byCat)
+        .filter((v) => v > 0)
+        .reduce((a, b) => a + b, 0);
+      expect(near(assets, s.gross, 0.01), label).toBe(true);
+    }
+  });
 });
 
 describe('history sampling', () => {
@@ -119,6 +143,21 @@ describe('history sampling', () => {
         model.snapshots[i - 1]!.date.getTime(),
       );
     }
+  });
+
+  // Once a month, today minus DAILY_DAYS lands on a first of month, and that day the
+  // month-start sat on the edge of the daily window: it counted as more than
+  // DAILY_DAYS old (by the hours elapsed since midnight) and was published twice.
+  // The seed then died on the price history's unique index. Anchors here on such a
+  // day, at a time of day that used to trigger it.
+  it('publishes each date once even when the daily window starts on a month', () => {
+    const boundary = buildDemoModel(new Date('2026-07-30T00:15:00Z'));
+    const keys = boundary.snapshots.map((s) => s.date.toISOString().slice(0, 10));
+    expect(keys).toContain('2026-04-01');
+    expect(new Set(keys).size).toBe(keys.length);
+    // Same guarantee on the dates the price history is written for.
+    const priced = boundary.priceDates.map((p) => p.date.toISOString());
+    expect(new Set(priced).size).toBe(priced.length);
   });
 
   it('ends on today, agreeing with the balances held today', () => {

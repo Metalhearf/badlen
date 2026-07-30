@@ -424,8 +424,8 @@ export class DemoSeedService implements OnApplicationBootstrap {
       data: m.snapshots.map((s) => ({
         userId,
         date: s.date,
-        gross: s.net.toFixed(2),
-        liabilities: '0.00',
+        gross: s.gross.toFixed(2),
+        liabilities: s.liabilities.toFixed(2),
         net: s.net.toFixed(2),
         breakdown: {
           byCat: Object.fromEntries(Object.entries(s.byCat).map(([k, v]) => [k, v.toFixed(2)])),

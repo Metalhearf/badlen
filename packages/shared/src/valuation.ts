@@ -18,15 +18,35 @@ export interface NetWorth {
   net: string; // gross - liabilities
 }
 
+/**
+ * The single rule that decides what counts as an asset, everywhere in the app.
+ *
+ * A position is an asset when it is not flagged as a debt AND holds a strictly
+ * positive value. An account in the red owes money whatever its type: an
+ * overdrawn current account is a debt, not an asset worth minus something.
+ *
+ * Counting it inside gross assets is what used to divorce three totals on the
+ * dashboard: with a checking account at -1200, `gross` read 238 800, the ring
+ * drew 240 000 and the allocation returned `real_estate 100.5 %` next to
+ * `cash -0.5 %`, a share no ring can draw. Net worth is unchanged by this rule
+ * (the euro is subtracted either way), only the split moves.
+ */
+export function isAssetPosition(position: {
+  valueEur: Decimal.Value;
+  liability?: boolean;
+}): boolean {
+  return !position.liability && new Decimal(position.valueEur).gt(0);
+}
+
 export function computeNetWorth(positions: ValuedPosition[]): NetWorth {
   let gross = new Decimal(0);
   let liabilities = new Decimal(0);
   for (const p of positions) {
     const v = new Decimal(p.valueEur);
-    if (p.liability) {
-      liabilities = liabilities.plus(v.abs());
-    } else {
+    if (isAssetPosition(p)) {
       gross = gross.plus(v);
+    } else {
+      liabilities = liabilities.plus(v.abs());
     }
   }
   return {
@@ -36,29 +56,89 @@ export function computeNetWorth(positions: ValuedPosition[]): NetWorth {
   };
 }
 
+/** One line to allocate: any grouping key (asset class, category, account id). */
+export interface AllocationItem {
+  key: string;
+  valueEur: Decimal.Value;
+  liability?: boolean;
+}
+
+export interface AllocationShare {
+  key: string;
+  valueEur: string;
+  /** Percentage of gross assets. Positive for assets, negative for a red balance. */
+  pct: number;
+}
+
+export interface AllocationSplit {
+  /** The one denominator: gross assets, i.e. the sum of the positive positions. */
+  grossAssets: string;
+  /** Drawable shares, descending by value. Sum to 100 % unless there is nothing. */
+  assets: AllocationShare[];
+  /**
+   * Non-loan positions in the red, kept out of the ring (a negative arc cannot be
+   * drawn) but not dropped: each keeps its real negative amount and its negative
+   * share of gross assets, so an overdraft stays on screen instead of vanishing.
+   * Loans are absent by design: they never were part of the ring, and the card
+   * names their total once, under the legend.
+   */
+  overdrawn: AllocationShare[];
+}
+
+/**
+ * Groups positions over one denominator: gross assets.
+ *
+ * The only allocation implementation in the codebase. The API calls it to build
+ * the allocation it serves (by asset class); the dashboard card calls it to draw
+ * the ring by account, by category or by asset class. Same denominator, same
+ * treatment of negatives, whichever projection is displayed.
+ */
+export function splitAllocation(items: AllocationItem[]): AllocationSplit {
+  const assets = new Map<string, Decimal>();
+  const red = new Map<string, Decimal>();
+  let grossAssets = new Decimal(0);
+
+  for (const item of items) {
+    const value = new Decimal(item.valueEur);
+    if (isAssetPosition(item)) {
+      assets.set(item.key, (assets.get(item.key) ?? new Decimal(0)).plus(value));
+      grossAssets = grossAssets.plus(value);
+    } else if (!item.liability && value.isNegative()) {
+      red.set(item.key, (red.get(item.key) ?? new Decimal(0)).plus(value));
+    }
+  }
+
+  const share = (key: string, value: Decimal): AllocationShare => ({
+    key,
+    valueEur: value.toString(),
+    pct: grossAssets.isZero() ? 0 : value.div(grossAssets).mul(100).toNumber(),
+  });
+
+  return {
+    grossAssets: grossAssets.toString(),
+    assets: [...assets]
+      .map(([key, value]) => share(key, value))
+      .sort((a, b) => new Decimal(b.valueEur).comparedTo(new Decimal(a.valueEur))),
+    overdrawn: [...red]
+      .map(([key, value]) => share(key, value))
+      .sort((a, b) => new Decimal(a.valueEur).comparedTo(new Decimal(b.valueEur))),
+  };
+}
+
 export interface AllocationSlice {
   assetClass: AssetClass;
   valueEur: string;
   pct: number;
 }
 
-/** Allocation by asset class over gross assets (liabilities excluded). */
+/** Allocation by asset class over gross assets (debts excluded, see splitAllocation). */
 export function computeAllocation(positions: ValuedPosition[]): AllocationSlice[] {
-  const totals = new Map<AssetClass, Decimal>();
-  let gross = new Decimal(0);
-  for (const p of positions) {
-    if (p.liability) continue;
-    const v = new Decimal(p.valueEur);
-    totals.set(p.assetClass, (totals.get(p.assetClass) ?? new Decimal(0)).plus(v));
-    gross = gross.plus(v);
-  }
-  const slices: AllocationSlice[] = [];
-  for (const [assetClass, value] of totals) {
-    slices.push({
-      assetClass,
-      valueEur: value.toString(),
-      pct: gross.isZero() ? 0 : value.div(gross).mul(100).toNumber(),
-    });
-  }
-  return slices.sort((a, b) => new Decimal(b.valueEur).comparedTo(new Decimal(a.valueEur)));
+  const split = splitAllocation(
+    positions.map((p) => ({ key: p.assetClass, valueEur: p.valueEur, liability: p.liability })),
+  );
+  return split.assets.map((s) => ({
+    assetClass: s.key as AssetClass,
+    valueEur: s.valueEur,
+    pct: s.pct,
+  }));
 }

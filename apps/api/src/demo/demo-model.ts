@@ -92,6 +92,10 @@ export interface SnapshotPoint {
   /** Months before the anchor date, fractional for daily points. */
   age: number;
   byCat: Record<string, number>;
+  /** Sum of the positive categories: what the allocation percentages divide by. */
+  gross: number;
+  /** Outstanding loans, as a positive number. */
+  liabilities: number;
   net: number;
 }
 
@@ -270,9 +274,17 @@ export function buildDemoModel(now: Date): DemoModel {
     return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
   };
   const points: { date: Date; age: number }[] = [];
+  // The daily loop below owns every date from `dailyFrom` onward, so a month-start
+  // at or after it is dropped here. Comparing the dates themselves, rather than
+  // counting elapsed days against DAILY_DAYS, is what keeps that exact: measured in
+  // days, a month-start sitting on the window's edge is 120 days and a few hours
+  // old, so it passed the day count and was published a second time by the daily
+  // loop. The duplicate broke the seed outright (unique index on the price history)
+  // on the one day a month when today minus 120 days lands on a first of month.
+  const dailyFrom = dayDate(DAILY_DAYS).getTime();
   for (let age = MONTHS - 1; age >= 0; age--) {
     const date = monthDate(age);
-    if ((now.getTime() - date.getTime()) / MS_PER_DAY <= DAILY_DAYS) continue;
+    if (date.getTime() >= dailyFrom) continue;
     points.push({ date, age });
   }
   for (let d = DAILY_DAYS; d >= 0; d--) points.push({ date: dayDate(d), age: d / DAYS_PER_MONTH });
@@ -319,21 +331,24 @@ export function buildDemoModel(now: Date): DemoModel {
   const scpiAt = rampTo(SCPI_NOW, SCPI_AGE);
 
   const snapshots: SnapshotPoint[] = points.map(({ date, age }) => {
-    // Property is carried as equity (value minus its loan) so the stacked history
-    // and the net line agree without double counting the debt.
+    // Property is carried at its gross value, with the outstanding loans on their
+    // own `passif` line: exactly the shape a real user's snapshot is written in.
+    // Carrying it net of its loan instead made the demonstration account the only
+    // one whose category percentages were shares of net worth rather than of gross
+    // assets, and that is how the allocation drift came to read 59.6 % of property
+    // where the dashboard ring read 77.8 % for the same holding.
+    const liabilities = house.remaining(age) + studio.remaining(age);
     const byCat: Record<string, number> = {
       courant: checkingAt(age),
       livret: savingsAt(age),
       investissement: investedAt(age),
       crypto: cryptoAt(age),
       crowdlending: crowdAt(age),
-      immobilier:
-        scpiAt(age) +
-        Math.max(0, house.value(age) - house.remaining(age)) +
-        Math.max(0, studio.value(age) - studio.remaining(age)),
+      immobilier: scpiAt(age) + house.value(age) + studio.value(age),
     };
-    const net = Object.values(byCat).reduce((s, v) => s + v, 0);
-    return { date, age, byCat, net };
+    const gross = Object.values(byCat).reduce((s, v) => s + v, 0);
+    if (liabilities > 0) byCat.passif = -liabilities;
+    return { date, age, byCat, gross, liabilities, net: gross - liabilities };
   });
 
   return {

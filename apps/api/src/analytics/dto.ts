@@ -49,9 +49,10 @@ export class AnalyticsQueryDto {
 
 export interface SeriesPoint {
   date: string; // YYYY-MM-DD (month end)
-  total: number;
+  total: number; // net worth: the stacked assets minus `dettes`
   titres: number;
   liquidites: number;
+  dettes: number; // outstanding debts, positive; 0 when there is none
 }
 
 export interface DriftPoint {
