@@ -18,11 +18,6 @@ import {
 
 export interface ToolDef {
   slug: string;
-  /**
-   * Plain French label kept so the sidebar (AppLayout) can render tool names
-   * without a hook. The Outils page translates `labelKey`/`titleKey`/`descKey`.
-   */
-  label: string;
   labelKey: string;
   titleKey: string;
   descKey: string;
@@ -35,7 +30,6 @@ export const TOOLS: ToolDef[] = [
   // the rule-of-thumb (rule of 72) last.
   {
     slug: 'simulateur-patrimoine',
-    label: 'Simulateur de patrimoine',
     labelKey: 'registry.sim.label',
     titleKey: 'registry.sim.title',
     descKey: 'registry.sim.desc',
@@ -44,7 +38,6 @@ export const TOOLS: ToolDef[] = [
   },
   {
     slug: 'interets-composes',
-    label: 'Intérêts composés',
     labelKey: 'registry.compound.label',
     titleKey: 'registry.compound.title',
     descKey: 'registry.compound.desc',
@@ -53,7 +46,6 @@ export const TOOLS: ToolDef[] = [
   },
   {
     slug: 'objectif-epargne',
-    label: "Objectif d'épargne",
     labelKey: 'registry.savings.label',
     titleKey: 'registry.savings.title',
     descKey: 'registry.savings.desc',
@@ -62,7 +54,6 @@ export const TOOLS: ToolDef[] = [
   },
   {
     slug: 'pret-immobilier',
-    label: 'Prêt immobilier',
     labelKey: 'registry.mortgage.label',
     titleKey: 'registry.mortgage.title',
     descKey: 'registry.mortgage.desc',
@@ -71,7 +62,6 @@ export const TOOLS: ToolDef[] = [
   },
   {
     slug: 'budget-mensuel',
-    label: 'Budget mensuel',
     labelKey: 'registry.budget.label',
     titleKey: 'registry.budget.title',
     descKey: 'registry.budget.desc',
@@ -80,7 +70,6 @@ export const TOOLS: ToolDef[] = [
   },
   {
     slug: 'erosion-monetaire',
-    label: 'Érosion monétaire',
     labelKey: 'registry.inflation.label',
     titleKey: 'registry.inflation.title',
     descKey: 'registry.inflation.desc',
@@ -89,7 +78,6 @@ export const TOOLS: ToolDef[] = [
   },
   {
     slug: 'regle-72',
-    label: 'Règle des 72',
     labelKey: 'registry.rule72.label',
     titleKey: 'registry.rule72.title',
     descKey: 'registry.rule72.desc',
