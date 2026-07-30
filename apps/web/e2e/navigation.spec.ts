@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { loginDemo } from './helpers';
+import { loginDemo, progressFr, TIER_KEYS } from './helpers';
 
 // Everything here only reads, so it runs on the seeded demo account: no secret
 // needed and the dataset is the same on any machine.
@@ -147,22 +147,51 @@ test('the add hub separates accounts from lines', async ({ page }) => {
 
 // Achievements: the four tiers are listed, and the sidebar block shows where the
 // reader stands. The demo account is read-only, so the API reports it complete.
+//
+// Each tier is identified by its name, not by a "Palier N" prefix: the numbering
+// came off the cards since the name, the mark and the fixed order already place a
+// tier. The names come from the locale file rather than being spelled out here.
 test('the progression page lists the four tiers', async ({ page }) => {
   await page.goto('/progression');
-  for (const n of [1, 2, 3, 4]) {
-    await expect(page.getByRole('heading', { name: new RegExp(`^Palier ${n} ·`) })).toBeVisible();
+  for (const key of TIER_KEYS) {
+    await expect(
+      page.getByRole('heading', { name: progressFr.tiers[key].name, exact: true }),
+    ).toBeVisible();
   }
-  await expect(page.getByText('Créer ton compte')).toBeVisible();
-  await expect(page.getByText('Récompense').first()).toBeVisible();
+
+  // Unfolding a tier reveals what it makes possible in the app. That row replaced
+  // the old "Récompense" promise, so it is what gets asserted. Which tier starts
+  // open depends on where the account stands, hence the aria-expanded check rather
+  // than a blind click that could fold it back.
+  const first = progressFr.tiers['1'];
+  const header = page
+    .getByRole('button')
+    .filter({ has: page.getByRole('heading', { name: first.name, exact: true }) });
+  if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
+  await expect(header).toHaveAttribute('aria-expanded', 'true');
+
+  await expect(page.getByText(progressFr.capability).first()).toBeVisible();
+  await expect(page.getByText(first.capability)).toBeVisible();
+  await expect(page.getByText(progressFr.items.account_created.label)).toBeVisible();
 });
 
 test('the sidebar shows the tier being worked on', async ({ page }) => {
-  // The block sits under the brand and is the only way in: no menu entry doubles
-  // for it.
+  // The chip sits under the brand and is the only way in: no menu entry doubles
+  // for it, in either shell. Counting is scoped to the desktop sidebar (the first
+  // aside; the second is the mobile drawer, which carries its own copy of the same
+  // chip) and matches on the destination, so it stays honest whatever the chip says.
   await expect(page.getByRole('link', { name: 'Progression', exact: true })).toHaveCount(0);
-  const block = page.getByRole('link', { name: /du palier \d/ });
-  await expect(block).toBeVisible();
-  await block.click();
+  const sidebar = page.locator('aside').first();
+  const chip = sidebar.locator('a[href="/progression"]');
+  await expect(chip).toHaveCount(1);
+
+  // It names the tier being worked on, or the last one once everything is earned.
+  // The fraction came off (the ring around the mark already draws it); the ring and
+  // the name stayed.
+  const names = TIER_KEYS.map((key) => progressFr.tiers[key].name);
+  await expect(chip).toHaveAccessibleName(new RegExp(names.join('|')));
+
+  await chip.click();
   await expect(page).toHaveURL(/\/progression$/);
 });
 
