@@ -56,17 +56,17 @@ const SECTIONS: NavSection[] = [
   {
     titleKey: 'nav.section.current',
     items: [
-      { to: '/', labelKey: 'nav.synthese', icon: IconDashboard, end: true },
-      { to: '/conseils', labelKey: 'nav.conseils', icon: IconTarget },
+      { to: '/', labelKey: 'nav.dashboard', icon: IconDashboard, end: true },
+      { to: '/conseils', labelKey: 'nav.advice', icon: IconTarget },
     ],
   },
   {
-    titleKey: 'nav.section.patrimoine',
+    titleKey: 'nav.section.wealth',
     collapsible: true,
     items: [
-      { to: '/patrimoine', labelKey: 'nav.patrimoine', icon: IconLayers },
-      { to: '/immobilier', labelKey: 'nav.immobilier', icon: IconHome },
-      { to: '/frais', labelKey: 'nav.frais', icon: IconPercent },
+      { to: '/patrimoine', labelKey: 'nav.wealth', icon: IconLayers },
+      { to: '/immobilier', labelKey: 'nav.realEstate', icon: IconHome },
+      { to: '/frais', labelKey: 'nav.fees', icon: IconPercent },
     ],
   },
   {
@@ -79,7 +79,7 @@ const SECTIONS: NavSection[] = [
     ],
   },
   {
-    titleKey: 'nav.section.analyse',
+    titleKey: 'nav.section.analysis',
     collapsible: true,
     items: [
       { to: '/evolution', labelKey: 'nav.evolution', icon: IconTrend },
@@ -93,8 +93,8 @@ const SECTIONS: NavSection[] = [
   {
     separator: true,
     items: [
-      { to: '/apprendre', labelKey: 'nav.apprendre', icon: IconBook },
-      { to: '/outils', labelKey: 'nav.simulateurs', icon: IconCalculator },
+      { to: '/apprendre', labelKey: 'nav.learn', icon: IconBook },
+      { to: '/outils', labelKey: 'nav.tools', icon: IconCalculator },
     ],
   },
 ];
@@ -218,7 +218,7 @@ function NavList({
 }
 
 /**
- * The account footer (avatar + username → Réglages / thème / déconnexion),
+ * The account footer (avatar + username → settings / theme / sign out),
  * shared by the desktop sidebar and the mobile drawer.
  */
 function UserMenu({

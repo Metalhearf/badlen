@@ -44,6 +44,7 @@ export interface AccountRow {
   builtYear: number | null;
 }
 
+// Stored `realEstateKind` values, not identifiers: they live in the database.
 const REAL_ESTATE_KINDS = [
   'residence_principale',
   'residence_secondaire',
@@ -53,7 +54,8 @@ const REAL_ESTATE_KINDS = [
   'autre',
 ];
 
-// Account types that hold lines, mapped to the /ajouter sub-page that adds one.
+// Account types that hold lines, mapped to the slug of the /ajouter sub-page that
+// adds one. The slugs are user-visible URL, so they stay French on purpose.
 const LINE_FORM: Record<string, string> = {
   pea: 'titres',
   av: 'titres',
@@ -1017,6 +1019,7 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
   );
 }
 
+// Stored `details.category` values, not identifiers: they live in the database.
 const OBJECT_CATEGORIES = ['metaux', 'montres', 'art', 'collection', 'vehicule', 'autre'];
 
 /** Add a physical/collectible asset (gold, watches, cards...) as a manual account.
@@ -1084,7 +1087,7 @@ export function AddObjectCard({
   return (
     <Card className="animate-rise">
       <h3 className="mb-4 font-display text-lg tracking-tight">
-        {t(`add.tiles.${presetCategory === 'metaux' ? 'metaux' : 'exotique'}.title`)}
+        {t(`add.tiles.${presetCategory === 'metaux' ? 'metals' : 'exotic'}.title`)}
       </h3>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-3">

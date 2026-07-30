@@ -68,7 +68,7 @@ export function NumberField({
   );
 }
 
-/** A 0-100 split slider with a label on each side (e.g. Bourse 50 % / Autre 50 %). */
+/** A 0-100 split slider with a label on each side (e.g. equities 50 % / other 50 %). */
 export function SplitSlider({
   label,
   leftLabel,

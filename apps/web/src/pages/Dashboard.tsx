@@ -13,7 +13,8 @@ import { NetWorthChartCard } from '../components/NetWorthChartCard';
 import { InsightsGrid } from '../components/InsightsGrid';
 import { OnboardingCard } from '../components/progress/OnboardingCard';
 
-// Order of the category filter dropdown.
+// Order of the category filter dropdown. Values are the API's account categories
+// (ACCOUNT_CATEGORY in @badlen/shared), so they keep its spelling.
 const CATEGORIES = [
   'all',
   'investissement',

@@ -33,7 +33,8 @@ export const ASSET_CLASS_COLOR: Record<AssetClass, string> = {
   other: 'var(--c-other)',
 };
 
-// Colour per account category (used by the "Par type d'actif" grouping).
+// Colour per account category. The keys are the category values the API returns
+// (ACCOUNT_CATEGORY in @badlen/shared), so they keep its spelling.
 export const CATEGORY_COLOR: Record<string, string> = {
   investissement: 'var(--c-equities)',
   courant: 'var(--c-cash)',

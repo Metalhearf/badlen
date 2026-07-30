@@ -11,10 +11,10 @@
     "title": "Risk profile",
     "caption": "Computed from your current allocation (equities and crypto weigh more in the score, cash and savings less).",
     "score": "Risk exposure",
-    "prudent": "Cautious",
-    "equilibre": "Balanced",
-    "dynamique": "Dynamic",
-    "offensif": "Aggressive"
+    "cautious": "Cautious",
+    "balanced": "Balanced",
+    "dynamic": "Dynamic",
+    "aggressive": "Aggressive"
   },
   "situation": {
     "title": "My situation",
@@ -40,7 +40,7 @@
     "firstName": "First name",
     "lastName": "Last name"
   },
-  "matelas": {
+  "emergencyFund": {
     "title": "Emergency fund",
     "covered": "{{months}} months of expenses covered",
     "coveredUnknown": "Enter your expenses (or add transactions) to estimate your coverage.",

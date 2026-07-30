@@ -79,7 +79,7 @@ function formatWeight(w: number): string {
 }
 
 // The positions body: summary tiles, the positions table and the expandable
-// detail. Rendered without a page header so it can live as a tab of Patrimoine.
+// detail. Rendered without a page header so it can live as a tab of Wealth.
 export function PositionsView() {
   const { t } = useTranslation('wealth');
   const { data, isLoading } = useQuery({

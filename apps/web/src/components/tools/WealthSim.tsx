@@ -8,68 +8,71 @@ import { NumberField, Pill, SplitSlider, ToolShell, TOOL_COLORS } from './toolki
 interface Point {
   year: number;
   initial: number;
-  versements: number;
-  interets: number;
+  contributions: number;
+  interest: number;
 }
 
 function fv(principal: number, annual: number, ratePct: number, years: number) {
   const r = ratePct / 100;
-  const fvP = principal * Math.pow(1 + r, years);
-  const fvA = r === 0 ? annual * years : annual * ((Math.pow(1 + r, years) - 1) / r);
-  return fvP + fvA;
+  const fvPrincipal = principal * Math.pow(1 + r, years);
+  const fvAnnuity = r === 0 ? annual * years : annual * ((Math.pow(1 + r, years) - 1) / r);
+  return fvPrincipal + fvAnnuity;
 }
 
-export function PatrimoineSim() {
+// The badlen:outils:* storage keys keep their original French spelling: they hold
+// figures users already entered, and renaming a key would silently reset them.
+export function WealthSim() {
   const { t } = useTranslation('tools');
   const [wealth, setWealth] = usePersistentState('badlen:outils:sim:wealth', 100000);
   const [wealthSplit, setWealthSplit] = usePersistentState('badlen:outils:sim:wealthSplit', 50);
   const [annual, setAnnual] = usePersistentState('badlen:outils:sim:annual', 6000);
   const [investSplit, setInvestSplit] = usePersistentState('badlen:outils:sim:investSplit', 50);
   const [years, setYears] = usePersistentState('badlen:outils:sim:years', 20);
-  const [retBourse, setRetBourse] = usePersistentState('badlen:outils:sim:retBourse', 8);
-  const [retAutre, setRetAutre] = usePersistentState('badlen:outils:sim:retAutre', 5);
-  const [taxBourse, setTaxBourse] = usePersistentState('badlen:outils:sim:taxBourse', 18.6);
-  const [taxAutre, setTaxAutre] = usePersistentState('badlen:outils:sim:taxAutre', 31.4);
+  const [equityReturn, setEquityReturn] = usePersistentState('badlen:outils:sim:retBourse', 8);
+  const [otherReturn, setOtherReturn] = usePersistentState('badlen:outils:sim:retAutre', 5);
+  const [equityTax, setEquityTax] = usePersistentState('badlen:outils:sim:taxBourse', 18.6);
+  const [otherTax, setOtherTax] = usePersistentState('badlen:outils:sim:taxAutre', 31.4);
   const [withdrawal, setWithdrawal] = usePersistentState('badlen:outils:sim:withdrawal', 4);
   const [inflation, setInflation] = usePersistentState('badlen:outils:sim:inflation', 3);
 
-  const { data, future, plusValue, netValue, monthly } = useMemo(() => {
-    const initB = (wealth * wealthSplit) / 100;
-    const initA = wealth - initB;
-    const annB = (annual * investSplit) / 100;
-    const annA = annual - annB;
+  const { data, future, gain, netValue, monthly } = useMemo(() => {
+    const initEq = (wealth * wealthSplit) / 100;
+    const initOther = wealth - initEq;
+    const annEq = (annual * investSplit) / 100;
+    const annOther = annual - annEq;
     // Returns are expressed net of inflation (real terms), so every figure below
     // is in today's euros, matching the convention used by common wealth simulators.
-    const realB = ((1 + retBourse / 100) / (1 + inflation / 100) - 1) * 100;
-    const realA = ((1 + retAutre / 100) / (1 + inflation / 100) - 1) * 100;
+    const realEq = ((1 + equityReturn / 100) / (1 + inflation / 100) - 1) * 100;
+    const realOther = ((1 + otherReturn / 100) / (1 + inflation / 100) - 1) * 100;
     const pts: Point[] = [];
     for (let k = 0; k <= years; k++) {
-      const fvB = fv(initB, annB, realB, k);
-      const fvA = fv(initA, annA, realA, k);
+      const fvEq = fv(initEq, annEq, realEq, k);
+      const fvOther = fv(initOther, annOther, realOther, k);
       const contribK = annual * k;
-      const gainB = fvB - (initB + annB * k);
-      const gainA = fvA - (initA + annA * k);
-      const taxK = (Math.max(0, gainB) * taxBourse) / 100 + (Math.max(0, gainA) * taxAutre) / 100;
-      const netK = fvB + fvA - taxK;
+      const gainEq = fvEq - (initEq + annEq * k);
+      const gainOther = fvOther - (initOther + annOther * k);
+      const taxK =
+        (Math.max(0, gainEq) * equityTax) / 100 + (Math.max(0, gainOther) * otherTax) / 100;
+      const netK = fvEq + fvOther - taxK;
       pts.push({
         year: k,
         initial: wealth,
-        versements: contribK,
-        interets: Math.max(0, netK - wealth - contribK),
+        contributions: contribK,
+        interest: Math.max(0, netK - wealth - contribK),
       });
     }
-    const fvB = fv(initB, annB, realB, years);
-    const fvA = fv(initA, annA, realA, years);
-    const futureV = fvB + fvA;
+    const fvEq = fv(initEq, annEq, realEq, years);
+    const fvOther = fv(initOther, annOther, realOther, years);
+    const futureV = fvEq + fvOther;
     const contrib = annual * years;
-    const gainB = fvB - (initB + annB * years);
-    const gainA = fvA - (initA + annA * years);
-    const tax = (Math.max(0, gainB) * taxBourse) / 100 + (Math.max(0, gainA) * taxAutre) / 100;
+    const gainEq = fvEq - (initEq + annEq * years);
+    const gainOther = fvOther - (initOther + annOther * years);
+    const tax = (Math.max(0, gainEq) * equityTax) / 100 + (Math.max(0, gainOther) * otherTax) / 100;
     const net = futureV - tax;
     return {
       data: pts,
       future: futureV,
-      plusValue: futureV - wealth - contrib,
+      gain: futureV - wealth - contrib,
       netValue: net,
       monthly: (net * (withdrawal / 100)) / 12,
     };
@@ -79,16 +82,16 @@ export function PatrimoineSim() {
     annual,
     investSplit,
     years,
-    retBourse,
-    retAutre,
-    taxBourse,
-    taxAutre,
+    equityReturn,
+    otherReturn,
+    equityTax,
+    otherTax,
     withdrawal,
     inflation,
   ]);
 
-  const versements = annual * years;
-  const interetsNets = netValue - wealth - versements;
+  const contributions = annual * years;
+  const netInterest = netValue - wealth - contributions;
 
   return (
     <ToolShell
@@ -133,9 +136,9 @@ export function PatrimoineSim() {
           />
           <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
             <NumberField
-              label={t('sim.field.retBourse')}
-              value={retBourse}
-              onChange={setRetBourse}
+              label={t('sim.field.equityReturn')}
+              value={equityReturn}
+              onChange={setEquityReturn}
               step={0.5}
               min={0}
               max={30}
@@ -143,9 +146,9 @@ export function PatrimoineSim() {
               decimals={2}
             />
             <NumberField
-              label={t('sim.field.retAutre')}
-              value={retAutre}
-              onChange={setRetAutre}
+              label={t('sim.field.otherReturn')}
+              value={otherReturn}
+              onChange={setOtherReturn}
               step={0.5}
               min={0}
               max={30}
@@ -153,9 +156,9 @@ export function PatrimoineSim() {
               decimals={2}
             />
             <NumberField
-              label={t('sim.field.taxBourse')}
-              value={taxBourse}
-              onChange={setTaxBourse}
+              label={t('sim.field.equityTax')}
+              value={equityTax}
+              onChange={setEquityTax}
               step={0.1}
               min={0}
               max={100}
@@ -163,9 +166,9 @@ export function PatrimoineSim() {
               decimals={1}
             />
             <NumberField
-              label={t('sim.field.taxAutre')}
-              value={taxAutre}
-              onChange={setTaxAutre}
+              label={t('sim.field.otherTax')}
+              value={otherTax}
+              onChange={setOtherTax}
               step={0.1}
               min={0}
               max={100}
@@ -218,12 +221,12 @@ export function PatrimoineSim() {
             <Pill
               color={TOOL_COLORS.contributions}
               label={t('common.contributions')}
-              value={formatEur(versements, { compact: true })}
+              value={formatEur(contributions, { compact: true })}
             />
             <Pill
               color={TOOL_COLORS.interest}
               label={t('sim.pill.netInterest')}
-              value={formatEur(interetsNets, { compact: true })}
+              value={formatEur(netInterest, { compact: true })}
             />
           </div>
           <div className="h-56">
@@ -263,7 +266,7 @@ export function PatrimoineSim() {
                 />
                 <Area
                   type="monotone"
-                  dataKey="versements"
+                  dataKey="contributions"
                   stackId="1"
                   stroke={TOOL_COLORS.contributions}
                   fill={TOOL_COLORS.contributions}
@@ -273,7 +276,7 @@ export function PatrimoineSim() {
                 />
                 <Area
                   type="monotone"
-                  dataKey="interets"
+                  dataKey="interest"
                   stackId="1"
                   stroke={TOOL_COLORS.interest}
                   fill={TOOL_COLORS.interest}
@@ -286,7 +289,7 @@ export function PatrimoineSim() {
           </div>
           <div className="mt-5 grid grid-cols-4 gap-2 border-t border-line pt-4 text-center max-sm:grid-cols-2">
             <Stat label={t('sim.stat.futureValue')} value={formatEur(future)} />
-            <Stat label={t('sim.stat.ofWhichGain')} value={formatEur(plusValue)} />
+            <Stat label={t('sim.stat.ofWhichGain')} value={formatEur(gain)} />
             <Stat label={t('sim.stat.netValue')} value={formatEur(netValue)} />
             <Stat label={t('sim.stat.monthlyIncome')} value={formatEur(monthly)} />
           </div>
@@ -320,7 +323,7 @@ function SimTooltip({
   const { t } = useTranslation('tools');
   if (!active || !payload?.length) return null;
   const p = payload[0]!.payload;
-  const total = p.initial + p.versements + p.interets;
+  const total = p.initial + p.contributions + p.interest;
   return (
     <div className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-xs shadow-[var(--shadow-card)]">
       <p className="font-medium text-ink">
@@ -330,8 +333,8 @@ function SimTooltip({
       <div className="my-1.5 h-px bg-line" />
       {(
         [
-          [t('sim.pill.netInterest'), p.interets, TOOL_COLORS.interest],
-          [t('common.contributions'), p.versements, TOOL_COLORS.contributions],
+          [t('sim.pill.netInterest'), p.interest, TOOL_COLORS.interest],
+          [t('common.contributions'), p.contributions, TOOL_COLORS.contributions],
           [t('sim.pill.initial'), p.initial, TOOL_COLORS.initial],
         ] as Array<[string, number, string]>
       ).map(([l, v, c]) => (

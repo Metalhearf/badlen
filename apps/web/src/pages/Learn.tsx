@@ -25,24 +25,26 @@ interface Term {
 // the substance of the section. Reading a chapter (/apprendre/cours/:slug) drops
 // the page title and the tab strip: the chapter carries its own compact bar, so
 // the reader is not three levels deep in chrome.
-export function Apprendre() {
+export function Learn() {
   const { t } = useTranslation('learn');
   const { pathname } = useLocation();
   const { slug } = useParams();
 
+  // The path segments stay French (they are bookmarked URLs); the view ids they
+  // map to are English. Do not "fix" one side to match the other.
   const view = pathname.endsWith('/concepts')
     ? 'concepts'
     : pathname.endsWith('/glossaire')
-      ? 'glossaire'
+      ? 'glossary'
       : pathname.endsWith('/pyramide')
-        ? 'pyramide'
-        : 'cours';
+        ? 'pyramid'
+        : 'course';
 
   // Two of the discovery achievements: the pyramid and the concept cards are only
   // ever seen from here, and the API cannot know a tab was opened.
   useEffect(() => {
     if (slug) return;
-    if (view === 'pyramide') signalAchievement('pyramid_visited');
+    if (view === 'pyramid') signalAchievement('pyramid_visited');
     if (view === 'concepts') signalAchievement('concept_read');
   }, [view, slug]);
 
@@ -57,17 +59,17 @@ export function Apprendre() {
 
       <TabsBar
         items={[
-          { key: 'cours', label: t('tabs.cours'), to: '/apprendre', end: true },
+          { key: 'course', label: t('tabs.course'), to: '/apprendre', end: true },
           { key: 'concepts', label: t('tabs.concepts'), to: '/apprendre/concepts' },
-          { key: 'glossaire', label: t('tabs.glossaire'), to: '/apprendre/glossaire' },
-          { key: 'pyramide', label: t('tabs.pyramide'), to: '/apprendre/pyramide' },
+          { key: 'glossary', label: t('tabs.glossary'), to: '/apprendre/glossaire' },
+          { key: 'pyramid', label: t('tabs.pyramid'), to: '/apprendre/pyramide' },
         ]}
       />
 
-      {view === 'cours' && <CourseIndex />}
+      {view === 'course' && <CourseIndex />}
       {view === 'concepts' && <ConceptsView />}
-      {view === 'glossaire' && <GlossaireView />}
-      {view === 'pyramide' && <PyramideView />}
+      {view === 'glossary' && <GlossaryView />}
+      {view === 'pyramid' && <PyramidView />}
     </div>
   );
 }
@@ -96,9 +98,9 @@ function ConceptsView() {
   );
 }
 
-function GlossaireView() {
+function GlossaryView() {
   const { t } = useTranslation('learn');
-  const list = t('glossaire.list', { returnObjects: true }) as Term[];
+  const list = t('glossary.list', { returnObjects: true }) as Term[];
   return (
     <div className="flex flex-col gap-4">
       <Card className="animate-rise">
@@ -114,16 +116,16 @@ function GlossaireView() {
           ))}
         </dl>
       </Card>
-      <p className="text-xs text-ink-faint">{t('glossaire.note')}</p>
+      <p className="text-xs text-ink-faint">{t('glossary.note')}</p>
     </div>
   );
 }
 
-function PyramideView() {
+function PyramidView() {
   const { t } = useTranslation('learn');
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-ink-soft">{t('pyramide.intro')}</p>
+      <p className="text-sm text-ink-soft">{t('pyramid.intro')}</p>
       <InvestmentPyramid />
     </div>
   );

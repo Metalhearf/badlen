@@ -4,12 +4,12 @@ import { Card } from '../ui';
 
 // Wealth pyramid: safest, most essential layers at the base; speculative ones at
 // the top. Each tier is selectable and drives the detail panel below.
-type LevelId = 'base' | 'precaution' | 'fonds' | 'stocks' | 'property' | 'exotic';
+type LevelId = 'base' | 'precaution' | 'funds' | 'stocks' | 'property' | 'exotic';
 
 const COLOR: Record<LevelId, string> = {
   base: 'var(--c-other)',
   precaution: 'var(--c-cash)',
-  fonds: 'var(--c-bonds)',
+  funds: 'var(--c-bonds)',
   stocks: 'var(--c-equities)',
   property: 'var(--c-real-estate)',
   exotic: 'var(--c-crypto)',
@@ -20,7 +20,7 @@ const COLOR: Record<LevelId, string> = {
 const RATING: Record<LevelId, { risk: number; liq: number | 'var'; hor: number | 'var' }> = {
   base: { risk: 1, liq: 1, hor: 4 },
   precaution: { risk: 0, liq: 4, hor: 0 },
-  fonds: { risk: 1, liq: 2, hor: 2 },
+  funds: { risk: 1, liq: 2, hor: 2 },
   stocks: { risk: 3, liq: 4, hor: 3 },
   property: { risk: 2, liq: 1, hor: 3 },
   exotic: { risk: 4, liq: 'var', hor: 'var' },
@@ -57,7 +57,7 @@ const rampColor = (ramp: string[], v: number | 'var') => (v === 'var' ? VAR_COLO
 const ROWS: { seg: LevelId[]; top: number; bottom: number }[] = [
   { seg: ['exotic'], top: 0, bottom: 0.264 },
   { seg: ['stocks', 'property'], top: 0.264, bottom: 0.448 },
-  { seg: ['fonds'], top: 0.448, bottom: 0.632 },
+  { seg: ['funds'], top: 0.448, bottom: 0.632 },
   { seg: ['precaution'], top: 0.632, bottom: 0.816 },
   { seg: ['base'], top: 0.816, bottom: 1 },
 ];

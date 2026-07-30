@@ -11,7 +11,7 @@
     "snapshotNote": "L'historique s'étoffe au fil des snapshots quotidiens.",
     "insightsTitle": "Chiffres clés"
   },
-  "patrimoine": {
+  "wealth": {
     "title": "Patrimoine",
     "subtitle": "Vos comptes et vos positions, en un seul endroit.",
     "tabAccounts": "Comptes",
@@ -255,11 +255,11 @@
     "backToAccounts": "← Mes comptes",
     "importNote": "L'import de relevés bancaires (CSV, PDF) se fera via l'intégration MCP, plus depuis le web.",
     "tiles": {
-      "courant": {
+      "checking": {
         "title": "Comptes courants",
         "subtitle": "Compte bancaire du quotidien."
       },
-      "epargne": {
+      "savings": {
         "title": "Comptes d'épargne",
         "subtitle": "Livret A, LDD, LEP, livrets boostés, comptes à terme."
       },
@@ -283,11 +283,11 @@
         "title": "Crowdlending",
         "subtitle": "Prêts participatifs et financement."
       },
-      "emprunt": {
+      "loan": {
         "title": "Emprunts",
         "subtitle": "Prêt amortissable, in fine ou à différé."
       },
-      "epargneSalariale": {
+      "employeeSavings": {
         "title": "Épargne salariale",
         "subtitle": "PEE, PEG, PER Entreprise, PERCO."
       },
@@ -295,7 +295,7 @@
         "title": "Startups & PME",
         "subtitle": "Titres non cotés, startups françaises et étrangères."
       },
-      "titres": {
+      "securities": {
         "title": "Actions & fonds",
         "subtitle": "Une ligne par ISIN dans un PEA, CTO ou assurance-vie."
       },
@@ -303,7 +303,7 @@
         "title": "Crypto",
         "subtitle": "Une ligne par ticker dans un portefeuille existant, prix automatique."
       },
-      "immobilier": {
+      "realEstate": {
         "title": "Immobilier",
         "subtitle": "Un bien avec sa fiche détaillée et son prêt."
       },
@@ -311,11 +311,11 @@
         "title": "SCPI",
         "subtitle": "Pierre-papier (parts de SCPI)."
       },
-      "metaux": {
+      "metals": {
         "title": "Métaux précieux",
         "subtitle": "Or, argent, palladium sous toutes leurs formes."
       },
-      "exotique": {
+      "exotic": {
         "title": "Actifs exotiques",
         "subtitle": "Montres, voitures, vélos et autres alternatifs."
       }

@@ -26,6 +26,8 @@ import {
   useMonthTick,
 } from '../components/analytics/chartKit';
 
+// Field names mirror the /analytics DTO (titres = invested, liquidites = cash,
+// dettes = debts), so the front speaks the same words as the API.
 interface SeriesPoint {
   date: string;
   total: number;

@@ -8,7 +8,7 @@ import { signalAchievement } from '../lib/achievements';
 // Single simulators hub: a rail lists every calculator (vertical on desktop,
 // a horizontal scroll on mobile) and the selected one renders beside it. The
 // URL (/outils/:slug) still drives the selection, so deep links keep working.
-export function Outils() {
+export function Tools() {
   const { t } = useTranslation('tools');
   const { slug } = useParams();
   const tool = TOOLS.find((x) => x.slug === slug);

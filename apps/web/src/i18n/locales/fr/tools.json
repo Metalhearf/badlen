@@ -70,10 +70,10 @@
       "wealth": "Patrimoine actuel",
       "annual": "Investissements annuels",
       "years": "Nombre d'années d'épargne",
-      "retBourse": "Rendement bourse",
-      "retAutre": "Rendement autre",
-      "taxBourse": "Imposition bourse",
-      "taxAutre": "Imposition autre",
+      "equityReturn": "Rendement bourse",
+      "otherReturn": "Rendement autre",
+      "equityTax": "Imposition bourse",
+      "otherTax": "Imposition autre",
       "withdrawal": "Taux de retrait",
       "inflation": "Taux d'inflation"
     },
@@ -163,19 +163,19 @@
   },
   "budget": {
     "tab": {
-      "revenus": "Revenus",
-      "investissements": "Investissements",
-      "depenses": "Dépenses"
+      "income": "Revenus",
+      "investments": "Investissements",
+      "expenses": "Dépenses"
     },
     "add": {
-      "revenu": "Ajouter une source de revenu",
-      "investissement": "Ajouter un investissement",
-      "depense": "Ajouter une dépense",
-      "categorie": "Ajouter une catégorie"
+      "income": "Ajouter une source de revenu",
+      "investment": "Ajouter un investissement",
+      "expense": "Ajouter une dépense",
+      "category": "Ajouter une catégorie"
     },
     "node": {
       "budget": "Budget",
-      "reste": "Reste disponible",
+      "remainder": "Reste disponible",
       "invest": "Investissements mensuels"
     },
     "summary": "Votre taux d'épargne est de <b>{{rate}} %</b> (taux d'épargne possible : <b>{{possible}} %</b>). Vous avez un revenu total de <b>{{income}}</b>, des dépenses de <b>{{expenses}}</b> et investissez <b>{{invest}}</b> tous les mois, il vous reste <b>{{left}}</b> disponible.",
@@ -191,15 +191,15 @@
     "newCategory": "Nouvelle catégorie",
     "seed": {
       "salary": "Salaire",
-      "actions": "Actions",
+      "stocks": "Actions",
       "assuranceVie": "Assurance vie",
-      "logement": "Logement",
-      "loyer": "Loyer",
+      "housing": "Logement",
+      "rent": "Loyer",
       "charges": "Charges",
-      "vieQuotidienne": "Vie quotidienne",
-      "courses": "Courses",
+      "dailyLife": "Vie quotidienne",
+      "groceries": "Courses",
       "restaurants": "Restaurants",
-      "abonnements": "Abonnements",
+      "subscriptions": "Abonnements",
       "internet": "Internet / Téléphone",
       "sport": "Sport"
     }

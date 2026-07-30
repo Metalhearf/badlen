@@ -106,7 +106,7 @@
       "note": "Estimation depuis ton patrimoine et tes 12 derniers mois (dépenses et épargne). Années calculées au taux choisi ci-dessous, apports constants."
     }
   },
-  "realisations": {
+  "insights": {
     "empty": "Pas encore assez de données. Ajoutez des comptes et des transactions.",
     "customize": "Personnaliser",
     "customizeHidden": "Personnaliser ({{count}} masquée)",

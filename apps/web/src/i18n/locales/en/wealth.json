@@ -11,7 +11,7 @@
     "snapshotNote": "The history builds up as daily snapshots accumulate.",
     "insightsTitle": "Key figures"
   },
-  "patrimoine": {
+  "wealth": {
     "title": "Wealth",
     "subtitle": "Your accounts and your positions, in one place.",
     "tabAccounts": "Accounts",
@@ -255,11 +255,11 @@
     "backToAccounts": "← My accounts",
     "importNote": "Importing bank statements (CSV, PDF) will happen through the MCP integration, no longer from the web.",
     "tiles": {
-      "courant": {
+      "checking": {
         "title": "Checking accounts",
         "subtitle": "Everyday bank account."
       },
-      "epargne": {
+      "savings": {
         "title": "Savings accounts",
         "subtitle": "Passbook, term deposits and boosted savings."
       },
@@ -283,11 +283,11 @@
         "title": "Crowdlending",
         "subtitle": "Peer lending and crowdfunding."
       },
-      "emprunt": {
+      "loan": {
         "title": "Loans",
         "subtitle": "Amortizing, bullet or deferred loans."
       },
-      "epargneSalariale": {
+      "employeeSavings": {
         "title": "Employee savings",
         "subtitle": "PEE, PEG, corporate PER, PERCO."
       },
@@ -295,7 +295,7 @@
         "title": "Startups & SMEs",
         "subtitle": "Unlisted shares, French and foreign startups."
       },
-      "titres": {
+      "securities": {
         "title": "Stocks & funds",
         "subtitle": "One line per ISIN inside a PEA, CTO or life insurance."
       },
@@ -303,7 +303,7 @@
         "title": "Crypto",
         "subtitle": "One line per ticker inside an existing wallet, priced automatically."
       },
-      "immobilier": {
+      "realEstate": {
         "title": "Real estate",
         "subtitle": "A property with its full sheet and loan."
       },
@@ -311,11 +311,11 @@
         "title": "REITs (SCPI)",
         "subtitle": "Paper real estate (REIT/SCPI shares)."
       },
-      "metaux": {
+      "metals": {
         "title": "Precious metals",
         "subtitle": "Gold, silver, palladium in any form."
       },
-      "exotique": {
+      "exotic": {
         "title": "Exotic assets",
         "subtitle": "Watches, cars, bikes and other alternatives."
       }

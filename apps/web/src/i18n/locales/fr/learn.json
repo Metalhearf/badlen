@@ -2,10 +2,10 @@
   "title": "Apprendre",
   "subtitle": "Un cours en chapitres, les bases pour investir, un glossaire, et la pyramide de l'épargne.",
   "tabs": {
-    "cours": "Cours",
+    "course": "Cours",
     "concepts": "Concepts",
-    "glossaire": "Glossaire",
-    "pyramide": "Pyramide"
+    "glossary": "Glossaire",
+    "pyramid": "Pyramide"
   },
   "bridge": {
     "label": "Essayer",
@@ -71,7 +71,7 @@
       }
     ]
   },
-  "glossaire": {
+  "glossary": {
     "note": "Le vocabulaire du cours, expliqué en une ligne. Les termes suivis d'un pointillé dans les chapitres ouvrent leur définition au survol.",
     "list": [
       {
@@ -381,7 +381,7 @@
       }
     ]
   },
-  "pyramide": {
+  "pyramid": {
     "intro": "Dans quel ordre construire son patrimoine: on sécurise la base (précaution, dettes) avant de viser le haut (actifs plus risqués). Cliquez un étage pour le détail."
   }
 }

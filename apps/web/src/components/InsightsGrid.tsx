@@ -26,7 +26,8 @@ interface InsightCard {
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 
-// A fitting emoji per spending category (default categories); falls back to 💸.
+// A fitting emoji per spending category, keyed by the category name the API
+// returns (stored data, not identifiers); falls back to 💸.
 const CATEGORY_EMOJI: Record<string, string> = {
   Logement: '🏠',
   Alimentation: '🛒',
@@ -139,41 +140,43 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
   });
 
   // Emergency fund
-  const barTitle = `${t('matelas.cash', { amount: formatEur(data.cash) })} · ${t('matelas.need', { amount: formatEur(d.monthlyNeed) })}`;
+  const barTitle = `${t('emergencyFund.cash', { amount: formatEur(data.cash) })} · ${t('emergencyFund.need', { amount: formatEur(d.monthlyNeed) })}`;
   const reasons = [t(`situation.pro.${sit.pro ?? 'autre'}`)];
-  if (sit.owner) reasons.push(t('matelas.whyOwner'));
+  if (sit.owner) reasons.push(t('emergencyFund.whyOwner'));
   if ((sit.dependents ?? 0) > 0)
-    reasons.push(t('matelas.whyDependents', { count: sit.dependents }));
-  if (d.age !== null && d.age >= 55) reasons.push(t('matelas.whyAge'));
-  const targetWhy = t('matelas.whyIntro') + reasons.join(', ');
+    reasons.push(t('emergencyFund.whyDependents', { count: sit.dependents }));
+  if (d.age !== null && d.age >= 55) reasons.push(t('emergencyFund.whyAge'));
+  const targetWhy = t('emergencyFund.whyIntro') + reasons.join(', ');
   items.push({
+    // Tile ids are persisted in badlen:insights:hidden, so this one keeps its
+    // original spelling: renaming it would unhide a tile the user hid.
     id: 'profile:matelas',
-    title: t('matelas.title'),
+    title: t('emergencyFund.title'),
     body:
       d.covered === null ? (
         <Link to="/reglages" className="text-sm text-brand hover:underline">
-          {t('matelas.coveredUnknown')}
+          {t('emergencyFund.coveredUnknown')}
         </Link>
       ) : (
         <>
           <p className="font-display text-xl tracking-tight">
-            {t('matelas.covered', { months: d.covered.toFixed(1) })}
+            {t('emergencyFund.covered', { months: d.covered.toFixed(1) })}
           </p>
           <Bar
             pct={(d.covered / d.targetMonths) * 100}
-            color={STATUS_COLOR[d.matelasStatus!]}
+            color={STATUS_COLOR[d.emergencyFundStatus!]}
             title={barTitle}
           />
           <p className="text-xs text-ink-faint">
-            <span className="font-medium" style={{ color: STATUS_COLOR[d.matelasStatus!] }}>
-              {t(`matelas.${d.matelasStatus}`)}
+            <span className="font-medium" style={{ color: STATUS_COLOR[d.emergencyFundStatus!] }}>
+              {t(`emergencyFund.${d.emergencyFundStatus}`)}
             </span>
             {' · '}
             <HintText text={targetWhy}>
-              {t('matelas.targetShort', { months: d.targetMonths })}
+              {t('emergencyFund.targetShort', { months: d.targetMonths })}
             </HintText>
             {d.covered >= d.targetMonths * 1.5 &&
-              ` · ${t('matelas.multiple', { x: (d.covered / d.targetMonths).toFixed(1) })}`}
+              ` · ${t('emergencyFund.multiple', { x: (d.covered / d.targetMonths).toFixed(1) })}`}
           </p>
         </>
       ),
@@ -275,7 +278,7 @@ export function InsightsGrid({ title }: { title?: string }) {
   if (allItems.length === 0) {
     return (
       <Card className="animate-rise">
-        <p className="py-6 text-sm text-ink-faint">{t('realisations.empty')}</p>
+        <p className="py-6 text-sm text-ink-faint">{t('insights.empty')}</p>
       </Card>
     );
   }
@@ -297,10 +300,10 @@ export function InsightsGrid({ title }: { title?: string }) {
         >
           <EyeIcon open={!manage} />
           {manage
-            ? t('realisations.done')
+            ? t('insights.done')
             : hiddenCount > 0
-              ? t('realisations.customizeHidden', { count: hiddenCount })
-              : t('realisations.customize')}
+              ? t('insights.customizeHidden', { count: hiddenCount })
+              : t('insights.customize')}
         </button>
       </div>
       {showHint && (
@@ -314,7 +317,7 @@ export function InsightsGrid({ title }: { title?: string }) {
       )}
       {shown.length === 0 ? (
         <Card className="animate-rise">
-          <p className="py-6 text-sm text-ink-faint">{t('realisations.allHidden')}</p>
+          <p className="py-6 text-sm text-ink-faint">{t('insights.allHidden')}</p>
         </Card>
       ) : (
         <div className="grid grid-cols-3 gap-5 max-lg:grid-cols-2 max-md:grid-cols-1">
@@ -331,8 +334,8 @@ export function InsightsGrid({ title }: { title?: string }) {
                 {manage && (
                   <button
                     onClick={() => toggle(c.id)}
-                    aria-label={isHidden ? t('realisations.show') : t('realisations.hide')}
-                    title={isHidden ? t('realisations.show') : t('realisations.hide')}
+                    aria-label={isHidden ? t('insights.show') : t('insights.hide')}
+                    title={isHidden ? t('insights.show') : t('insights.hide')}
                     className="absolute right-3 top-3 rounded p-1 text-ink-faint hover:bg-surface-2 hover:text-ink"
                   >
                     <EyeIcon open={!isHidden} />

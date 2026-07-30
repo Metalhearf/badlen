@@ -1,5 +1,5 @@
-/** Investor-profile types + derived computations, shared by the Reglages Profil
- * tab and the Synthese summary so the numbers stay identical. */
+/** Investor-profile types + derived computations, shared by the Settings Profile
+ * tab and the Dashboard summary so the numbers stay identical. */
 
 export interface Situation {
   birthDate?: string;
@@ -20,6 +20,7 @@ export interface ProfileData {
   situation: Situation | null;
 }
 
+// Stored `situation.pro` values, not identifiers: they live in the database.
 export const PRO_OPTIONS = [
   'cdi',
   'cdd',
@@ -42,10 +43,10 @@ const TARGET_BASE: Record<string, number> = {
 };
 
 export function riskBand(score: number): { key: string; color: string } {
-  if (score < 25) return { key: 'prudent', color: 'var(--c-cash)' };
-  if (score < 50) return { key: 'equilibre', color: 'var(--positive)' };
-  if (score < 75) return { key: 'dynamique', color: 'var(--c-bonds)' };
-  return { key: 'offensif', color: 'var(--negative)' };
+  if (score < 25) return { key: 'cautious', color: 'var(--c-cash)' };
+  if (score < 50) return { key: 'balanced', color: 'var(--positive)' };
+  if (score < 75) return { key: 'dynamic', color: 'var(--c-bonds)' };
+  return { key: 'aggressive', color: 'var(--negative)' };
 }
 
 export function ageFrom(birthDate?: string): number | null {
@@ -59,8 +60,8 @@ export function ageFrom(birthDate?: string): number | null {
   return a;
 }
 
-export type MatelasStatus = 'low' | 'ok' | 'good';
-export const STATUS_COLOR: Record<MatelasStatus, string> = {
+export type EmergencyFundStatus = 'low' | 'ok' | 'good';
+export const STATUS_COLOR: Record<EmergencyFundStatus, string> = {
   good: 'var(--positive)',
   ok: 'var(--c-cash)',
   low: 'var(--negative)',
@@ -71,7 +72,7 @@ export interface DerivedProfile {
   targetMonths: number;
   monthlyNeed: number;
   covered: number | null;
-  matelasStatus: MatelasStatus | null;
+  emergencyFundStatus: EmergencyFundStatus | null;
   debtRatio: number | null;
   complete: boolean;
 }
@@ -89,7 +90,7 @@ export function deriveProfile(data: ProfileData, sit: Situation): DerivedProfile
   const monthlyNeed = fixed > 0 ? fixed + data.loanMonthly : data.monthlyExpenses;
   const covered =
     fixed > 0 ? (monthlyNeed > 0 ? data.cash / monthlyNeed : null) : data.monthsCovered;
-  const matelasStatus: MatelasStatus | null =
+  const emergencyFundStatus: EmergencyFundStatus | null =
     covered === null
       ? null
       : covered >= targetMonths
@@ -103,5 +104,5 @@ export function deriveProfile(data: ProfileData, sit: Situation): DerivedProfile
 
   const complete = Boolean(sit.birthDate && sit.salary && sit.fixedExpenses);
 
-  return { age, targetMonths, monthlyNeed, covered, matelasStatus, debtRatio, complete };
+  return { age, targetMonths, monthlyNeed, covered, emergencyFundStatus, debtRatio, complete };
 }

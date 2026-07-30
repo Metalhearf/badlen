@@ -48,7 +48,7 @@ You host it yourself, so your financial data never leaves your server. The inter
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/budget.png" alt="Budget" /><br /><sub><b>Budget</b>: cashflow Sankey, savings rate, recurring expenses</sub></td>
-    <td width="50%"><img src="docs/screenshots/immobilier.png" alt="Real estate" /><br /><sub><b>Real estate</b>: property sheet, mortgage amortization, equity</sub></td>
+    <td width="50%"><img src="docs/screenshots/real-estate.png" alt="Real estate" /><br /><sub><b>Real estate</b>: property sheet, mortgage amortization, equity</sub></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/projections.png" alt="Projections" /><br /><sub><b>Projections</b>: FIRE progress, milestones, scenario cone</sub></td>

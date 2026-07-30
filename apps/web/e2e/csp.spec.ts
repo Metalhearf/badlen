@@ -27,7 +27,8 @@ const TOOLS = [
   'regle-72',
 ];
 const CHAPTERS = Object.values(courseFr.chapters).map((c) => c.slug);
-const TABS = ['profil', 'compte', 'cles', 'preferences', 'securite', 'apropos'];
+// ?tab= slugs, French on purpose: they are user-visible URL.
+const TAB_SLUGS = ['profil', 'compte', 'cles', 'preferences', 'securite', 'apropos'];
 
 const ROUTES = [
   '/',
@@ -53,7 +54,7 @@ const ROUTES = [
   '/apprendre/pyramide',
   ...CHAPTERS.map((s) => `/apprendre/cours/${s}`),
   '/progression',
-  ...TABS.map((t) => `/reglages?tab=${t}`),
+  ...TAB_SLUGS.map((t) => `/reglages?tab=${t}`),
   '/pas-une-route',
 ];
 

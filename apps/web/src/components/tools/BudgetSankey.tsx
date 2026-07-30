@@ -23,73 +23,75 @@ const uid = () => `n${counter++}`;
 
 // Default demo data, built from the active locale so the seed labels are localized.
 function buildSeeds(t: (k: string) => string) {
-  const revenus: Item[] = [{ id: uid(), name: t('budget.seed.salary'), amount: 2500 }];
+  const income: Item[] = [{ id: uid(), name: t('budget.seed.salary'), amount: 2500 }];
   const invest: Item[] = [
-    { id: uid(), name: t('budget.seed.actions'), amount: 200 },
+    { id: uid(), name: t('budget.seed.stocks'), amount: 200 },
     { id: uid(), name: t('budget.seed.assuranceVie'), amount: 200 },
   ];
-  const depenses: Group[] = [
+  const expenses: Group[] = [
     {
       id: uid(),
-      name: t('budget.seed.logement'),
+      name: t('budget.seed.housing'),
       items: [
-        { id: uid(), name: t('budget.seed.loyer'), amount: 500 },
+        { id: uid(), name: t('budget.seed.rent'), amount: 500 },
         { id: uid(), name: t('budget.seed.charges'), amount: 120 },
       ],
     },
     {
       id: uid(),
-      name: t('budget.seed.vieQuotidienne'),
+      name: t('budget.seed.dailyLife'),
       items: [
-        { id: uid(), name: t('budget.seed.courses'), amount: 300 },
+        { id: uid(), name: t('budget.seed.groceries'), amount: 300 },
         { id: uid(), name: t('budget.seed.restaurants'), amount: 100 },
       ],
     },
     {
       id: uid(),
-      name: t('budget.seed.abonnements'),
+      name: t('budget.seed.subscriptions'),
       items: [
         { id: uid(), name: t('budget.seed.internet'), amount: 50 },
         { id: uid(), name: t('budget.seed.sport'), amount: 20 },
       ],
     },
   ];
-  return { revenus, invest, depenses };
+  return { income, invest, expenses };
 }
 
-type Tab = 'revenus' | 'investissements' | 'depenses';
-const COL_REVENU = 'var(--c-cash)';
+type Tab = 'income' | 'investments' | 'expenses';
+const COL_INCOME = 'var(--c-cash)';
 const COL_BUDGET = 'var(--brand)';
 const COL_INVEST = 'var(--c-crypto)';
-const COL_RESTE = 'var(--brand)';
+const COL_REMAINDER = 'var(--brand)';
 
+// The badlen:outils:budget:* storage keys keep their original French spelling:
+// they hold a budget the user already entered, and renaming a key would lose it.
 export function BudgetSankey() {
   const { t } = useTranslation('tools');
-  const seedsRef = useRef<{ revenus: Item[]; invest: Item[]; depenses: Group[] } | null>(null);
+  const seedsRef = useRef<{ income: Item[]; invest: Item[]; expenses: Group[] } | null>(null);
   if (!seedsRef.current) seedsRef.current = buildSeeds(t);
   const seeds = seedsRef.current;
-  const [tab, setTab] = useState<Tab>('revenus');
-  const [revenus, setRevenus] = usePersistentState<Item[]>(
+  const [tab, setTab] = useState<Tab>('income');
+  const [income, setIncome] = usePersistentState<Item[]>(
     'badlen:outils:budget:revenus',
-    seeds.revenus,
+    seeds.income,
   );
   const [invest, setInvest] = usePersistentState<Item[]>(
     'badlen:outils:budget:invest',
     seeds.invest,
   );
-  const [depenses, setDepenses] = usePersistentState<Group[]>(
+  const [expenses, setExpenses] = usePersistentState<Group[]>(
     'badlen:outils:budget:depenses',
-    seeds.depenses,
+    seeds.expenses,
   );
   const chartRef = useRef<HTMLDivElement>(null);
 
-  const revenusTotal = revenus.reduce((s, r) => s + r.amount, 0);
+  const incomeTotal = income.reduce((s, r) => s + r.amount, 0);
   const investTotal = invest.reduce((s, r) => s + r.amount, 0);
-  const depensesTotal = depenses.reduce((s, g) => s + g.items.reduce((t, i) => t + i.amount, 0), 0);
-  const reste = revenusTotal - investTotal - depensesTotal;
-  const savingsRate = revenusTotal > 0 ? Math.round((investTotal / revenusTotal) * 100) : 0;
+  const expensesTotal = expenses.reduce((s, g) => s + g.items.reduce((t, i) => t + i.amount, 0), 0);
+  const remainder = incomeTotal - investTotal - expensesTotal;
+  const savingsRate = incomeTotal > 0 ? Math.round((investTotal / incomeTotal) * 100) : 0;
   const savingsPossible =
-    revenusTotal > 0 ? Math.round(((revenusTotal - depensesTotal) / revenusTotal) * 100) : 0;
+    incomeTotal > 0 ? Math.round(((incomeTotal - expensesTotal) / incomeTotal) * 100) : 0;
 
   const sankey = useMemo(() => {
     const nodes: Array<{ name: string; color: string }> = [];
@@ -99,20 +101,20 @@ export function BudgetSankey() {
     // Node insertion order drives the vertical stacking (we disable the Sankey
     // relaxation with iterations=0), so add each parent immediately followed by
     // its children to keep groups contiguous (leftover, expenses, investments).
-    const revIdx = revenus.map((r) => add(r.name, COL_REVENU));
+    const incomeIdx = income.map((r) => add(r.name, COL_INCOME));
     const budgetIdx = add(t('budget.node.budget'), COL_BUDGET);
-    revenus.forEach((r, i) => {
-      if (r.amount > 0) links.push({ source: revIdx[i]!, target: budgetIdx, value: r.amount });
+    income.forEach((r, i) => {
+      if (r.amount > 0) links.push({ source: incomeIdx[i]!, target: budgetIdx, value: r.amount });
     });
 
-    if (reste > 0)
+    if (remainder > 0)
       links.push({
         source: budgetIdx,
-        target: add(t('budget.node.reste'), COL_RESTE),
-        value: reste,
+        target: add(t('budget.node.remainder'), COL_REMAINDER),
+        value: remainder,
       });
 
-    depenses.forEach((g, gi) => {
+    expenses.forEach((g, gi) => {
       const total = g.items.reduce((t, i) => t + i.amount, 0);
       if (total <= 0) return;
       const color = PALETTE[(gi + 2) % PALETTE.length]!;
@@ -134,7 +136,7 @@ export function BudgetSankey() {
     }
 
     return { nodes, links };
-  }, [revenus, invest, depenses, investTotal, reste, t]);
+  }, [income, invest, expenses, investTotal, remainder, t]);
 
   const canRender = sankey.links.length > 0;
 
@@ -142,7 +144,7 @@ export function BudgetSankey() {
     <Card className="animate-rise">
       <div className="mb-5 flex justify-center">
         <div className="flex gap-1 rounded-full border border-line bg-surface p-1">
-          {(['revenus', 'investissements', 'depenses'] as Tab[]).map((tk) => (
+          {(['income', 'investments', 'expenses'] as Tab[]).map((tk) => (
             <Chip key={tk} active={tk === tab} onClick={() => setTab(tk)} className="capitalize">
               {t(`budget.tab.${tk}`)}
             </Chip>
@@ -151,17 +153,13 @@ export function BudgetSankey() {
       </div>
 
       <div className="mx-auto mb-5 max-w-xl">
-        {tab === 'revenus' && (
-          <FlatEditor items={revenus} setItems={setRevenus} addLabel={t('budget.add.revenu')} />
+        {tab === 'income' && (
+          <FlatEditor items={income} setItems={setIncome} addLabel={t('budget.add.income')} />
         )}
-        {tab === 'investissements' && (
-          <FlatEditor
-            items={invest}
-            setItems={setInvest}
-            addLabel={t('budget.add.investissement')}
-          />
+        {tab === 'investments' && (
+          <FlatEditor items={invest} setItems={setInvest} addLabel={t('budget.add.investment')} />
         )}
-        {tab === 'depenses' && <GroupEditor groups={depenses} setGroups={setDepenses} />}
+        {tab === 'expenses' && <GroupEditor groups={expenses} setGroups={setExpenses} />}
       </div>
 
       <p className="mx-auto max-w-2xl border-y border-line py-4 text-center text-sm leading-relaxed text-ink-soft">
@@ -171,10 +169,10 @@ export function BudgetSankey() {
           values={{
             rate: savingsRate,
             possible: savingsPossible,
-            income: formatEur(revenusTotal),
-            expenses: formatEur(depensesTotal),
+            income: formatEur(incomeTotal),
+            expenses: formatEur(expensesTotal),
             invest: formatEur(investTotal),
-            left: formatEur(Math.max(0, reste)),
+            left: formatEur(Math.max(0, remainder)),
           }}
           components={{ b: <b className="text-ink" /> }}
         />
@@ -324,7 +322,7 @@ function GroupEditor({ groups, setGroups }: { groups: Group[]; setGroups: (g: Gr
             />
           ))}
           <AddButton
-            label={t('budget.add.depense')}
+            label={t('budget.add.expense')}
             onClick={() =>
               patch(g.id, (x) => ({
                 ...x,
@@ -335,7 +333,7 @@ function GroupEditor({ groups, setGroups }: { groups: Group[]; setGroups: (g: Gr
         </Card>
       ))}
       <AddButton
-        label={t('budget.add.categorie')}
+        label={t('budget.add.category')}
         onClick={() =>
           setGroups([...groups, { id: uid(), name: t('budget.newCategory'), items: [] }])
         }

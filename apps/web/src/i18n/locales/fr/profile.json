@@ -11,10 +11,10 @@
     "title": "Profil de risque",
     "caption": "Calculé à partir de votre allocation actuelle (les actions et la crypto pèsent plus dans le score, les liquidités et livrets moins).",
     "score": "Exposition au risque",
-    "prudent": "Prudent",
-    "equilibre": "Équilibré",
-    "dynamique": "Dynamique",
-    "offensif": "Offensif"
+    "cautious": "Prudent",
+    "balanced": "Équilibré",
+    "dynamic": "Dynamique",
+    "aggressive": "Offensif"
   },
   "situation": {
     "title": "Ma situation",
@@ -40,7 +40,7 @@
     "firstName": "Prénom",
     "lastName": "Nom"
   },
-  "matelas": {
+  "emergencyFund": {
     "title": "Matelas de sécurité",
     "covered": "{{months}} mois de charges couverts",
     "coveredUnknown": "Renseignez vos charges (ou ajoutez des dépenses) pour estimer votre couverture.",

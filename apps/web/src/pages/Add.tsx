@@ -11,7 +11,7 @@ import {
   AddObjectCard,
   type AccountRow,
 } from '../components/AccountsManager';
-import { PropertyEditDialog } from './Immobilier';
+import { PropertyEditDialog } from './RealEstate';
 import { Card } from '../components/ui';
 import {
   IconLayers,
@@ -33,12 +33,16 @@ import {
 
 type IconType = ComponentType<{ width?: number; height?: number }>;
 
-// Every wealth category the hub can add. `to` is the destination (a sub-page under
-// /ajouter, or the real-estate deep link); `todo` marks categories not built yet.
+/**
+ * Every wealth category the hub can add. `id` is the English identity (locale key,
+ * form selection); `slug` is the French segment of the sub-page URL /ajouter/:kind,
+ * user-visible and bookmarked, so it stays French on purpose: do not "fix" a slug
+ * to match its id. `todo` marks categories not built yet (no sub-page, no slug).
+ */
 interface Category {
-  key: string;
+  id: string;
+  slug?: string;
   icon: IconType;
-  to?: string;
   todo?: boolean;
 }
 
@@ -57,50 +61,52 @@ const GROUPS: Group[] = [
   {
     key: 'accounts',
     items: [
-      { key: 'courant', icon: IconLayers, to: '/ajouter/courant' },
-      { key: 'epargne', icon: IconArchive, to: '/ajouter/epargne' },
-      { key: 'pea', icon: IconTrend, to: '/ajouter/pea' },
-      { key: 'av', icon: IconAward, to: '/ajouter/av' },
-      { key: 'cto', icon: IconLineChart, to: '/ajouter/cto' },
-      { key: 'cryptoWallet', icon: IconWallet, to: '/ajouter/crypto-wallet' },
-      { key: 'crowdlending', icon: IconBudget, to: '/ajouter/crowdlending' },
-      { key: 'emprunt', icon: IconTrendDown, to: '/ajouter/emprunt' },
-      { key: 'epargneSalariale', icon: IconFlag, todo: true },
-      { key: 'startups', icon: IconTarget, todo: true },
+      { id: 'checking', slug: 'courant', icon: IconLayers },
+      { id: 'savings', slug: 'epargne', icon: IconArchive },
+      { id: 'pea', slug: 'pea', icon: IconTrend },
+      { id: 'av', slug: 'av', icon: IconAward },
+      { id: 'cto', slug: 'cto', icon: IconLineChart },
+      { id: 'cryptoWallet', slug: 'crypto-wallet', icon: IconWallet },
+      { id: 'crowdlending', slug: 'crowdlending', icon: IconBudget },
+      { id: 'loan', slug: 'emprunt', icon: IconTrendDown },
+      { id: 'employeeSavings', icon: IconFlag, todo: true },
+      { id: 'startups', icon: IconTarget, todo: true },
     ],
   },
   {
     key: 'lines',
     items: [
-      { key: 'titres', icon: IconGrid, to: '/ajouter/titres' },
-      { key: 'crypto', icon: IconCoins, to: '/ajouter/crypto' },
+      { id: 'securities', slug: 'titres', icon: IconGrid },
+      { id: 'crypto', slug: 'crypto', icon: IconCoins },
     ],
   },
   {
     key: 'assets',
     items: [
-      { key: 'immobilier', icon: IconHome, to: '/ajouter/immobilier' },
-      { key: 'scpi', icon: IconPie, to: '/ajouter/scpi' },
-      { key: 'metaux', icon: IconAward, to: '/ajouter/metaux' },
-      { key: 'exotique', icon: IconTimer, to: '/ajouter/exotique' },
+      { id: 'realEstate', slug: 'immobilier', icon: IconHome },
+      { id: 'scpi', slug: 'scpi', icon: IconPie },
+      { id: 'metals', slug: 'metaux', icon: IconAward },
+      { id: 'exotic', slug: 'exotique', icon: IconTimer },
     ],
   },
 ];
 
+const TILES = GROUPS.flatMap((g) => g.items);
+
 // Manual-account categories preset the account type; the rest use a dedicated form.
 const MANUAL_TYPE: Record<string, string> = {
-  courant: 'checking',
-  epargne: 'savings',
+  checking: 'checking',
+  savings: 'savings',
   pea: 'pea',
   av: 'av',
   cto: 'cto',
   crowdlending: 'crowdlending',
-  emprunt: 'loan',
+  loan: 'loan',
 };
 
 /** "Complete my wealth": a hub of category tiles, each routing to the right form.
  * Kept out of the viewing dashboards so adding data is a focused flow of its own. */
-export function Ajouter() {
+export function Add() {
   const { kind } = useParams();
   const { t } = useTranslation('wealth');
   const navigate = useNavigate();
@@ -125,12 +131,13 @@ export function Ajouter() {
     }
   };
 
-  // Sub-page: render the form for the chosen category.
+  // Sub-page: the :kind param is a tile slug, so resolve it back to the tile id.
   if (kind) {
+    const tile = TILES.find((x) => x.slug === kind);
     let form: ReactElement | null = null;
-    if (MANUAL_TYPE[kind])
-      form = <AddManualCard onDone={invalidate} presetType={MANUAL_TYPE[kind]} />;
-    else if (kind === 'titres')
+    if (tile && MANUAL_TYPE[tile.id])
+      form = <AddManualCard onDone={invalidate} presetType={MANUAL_TYPE[tile.id]} />;
+    else if (tile?.id === 'securities')
       form = (
         <AddEtfCard
           accounts={accounts ?? []}
@@ -138,8 +145,8 @@ export function Ajouter() {
           presetAccountId={presetAccountId}
         />
       );
-    else if (kind === 'crypto-wallet') form = <AddCryptoWalletCard onDone={invalidate} />;
-    else if (kind === 'crypto')
+    else if (tile?.id === 'cryptoWallet') form = <AddCryptoWalletCard onDone={invalidate} />;
+    else if (tile?.id === 'crypto')
       form = (
         <AddCryptoCard
           accounts={accounts ?? []}
@@ -147,25 +154,25 @@ export function Ajouter() {
           presetAccountId={presetAccountId}
         />
       );
-    else if (kind === 'metaux' || kind === 'exotique')
+    else if (tile?.id === 'metals' || tile?.id === 'exotic')
       form = (
         <AddObjectCard
           onDone={invalidate}
-          presetCategory={kind === 'metaux' ? 'metaux' : 'montres'}
+          // 'metaux' / 'montres' are stored category values, not identifiers.
+          presetCategory={tile.id === 'metals' ? 'metaux' : 'montres'}
         />
       );
-    else if (kind === 'immobilier' || kind === 'scpi')
+    else if (tile?.id === 'realEstate' || tile?.id === 'scpi')
       form = (
         <PropertyEditDialog
           inline
           property={null}
-          presetKind={kind === 'scpi' ? 'scpi' : undefined}
+          presetKind={tile.id === 'scpi' ? 'scpi' : undefined}
           onSaved={invalidate}
           onClose={() => navigate('/ajouter')}
         />
       );
-    if (!form) return <Navigate to="/ajouter" replace />;
-    const tileKey = kind === 'crypto-wallet' ? 'cryptoWallet' : kind;
+    if (!form || !tile) return <Navigate to="/ajouter" replace />;
     return (
       <div className="flex w-full flex-col gap-5">
         <Link to="/ajouter" className="text-sm text-ink-faint hover:text-ink">
@@ -173,9 +180,9 @@ export function Ajouter() {
         </Link>
         <div>
           <h1 className="font-display text-2xl tracking-tight">
-            {t(`add.tiles.${tileKey}.title`)}
+            {t(`add.tiles.${tile.id}.title`)}
           </h1>
-          <p className="mt-1 text-sm text-ink-soft">{t(`add.tiles.${tileKey}.subtitle`)}</p>
+          <p className="mt-1 text-sm text-ink-soft">{t(`add.tiles.${tile.id}.subtitle`)}</p>
         </div>
         {form}
       </div>
@@ -199,7 +206,7 @@ export function Ajouter() {
             <p className="mt-0.5 text-xs text-ink-faint">{t(`add.groups.${group.key}.subtitle`)}</p>
           </div>
           <div className="grid grid-cols-3 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
-            {group.items.map(({ key, icon: Icon, to, todo }) => {
+            {group.items.map(({ id, slug, icon: Icon, todo }) => {
               const inner = (
                 <>
                   <span
@@ -211,26 +218,26 @@ export function Ajouter() {
                   </span>
                   <div className="min-w-0">
                     <h3 className="flex items-center gap-2 font-display text-base tracking-tight">
-                      {t(`add.tiles.${key}.title`)}
+                      {t(`add.tiles.${id}.title`)}
                       {todo && (
                         <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-ink-faint">
                           {t('add.todo')}
                         </span>
                       )}
                     </h3>
-                    <p className="mt-0.5 text-xs text-ink-soft">{t(`add.tiles.${key}.subtitle`)}</p>
+                    <p className="mt-0.5 text-xs text-ink-soft">{t(`add.tiles.${id}.subtitle`)}</p>
                   </div>
                 </>
               );
               const cls = 'flex items-start gap-3 rounded-card border border-line bg-surface p-4';
               return todo ? (
-                <div key={key} className={`${cls} opacity-60`} aria-disabled>
+                <div key={id} className={`${cls} opacity-60`} aria-disabled>
                   {inner}
                 </div>
               ) : (
                 <Link
-                  key={key}
-                  to={to!}
+                  key={id}
+                  to={`/ajouter/${slug!}`}
                   className={`${cls} transition-colors hover:border-line-strong hover:bg-surface-2`}
                 >
                   {inner}

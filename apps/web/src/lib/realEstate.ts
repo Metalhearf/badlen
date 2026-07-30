@@ -17,16 +17,16 @@ export interface Amenity {
 export interface RealEstateDetails {
   description?: string;
   propertyType?: PropertyType;
-  purchasePrice?: number; // prix d'achat hors frais
+  purchasePrice?: number; // purchase price, fees excluded
   dpe?: Dpe;
-  agencyFees?: number; // frais d'agence
-  notaryFees?: number; // frais de notaire
-  worksFees?: number; // frais de travaux
-  furnishingFees?: number; // frais d'ameublement
-  floor?: number; // etage de l'appartement
-  buildingFloors?: number; // nb d'etages du batiment
-  rooms?: number; // nb de pieces
-  bathrooms?: number; // nb de salles de bains
+  agencyFees?: number; // agency fees
+  notaryFees?: number; // notary fees
+  worksFees?: number; // renovation works
+  furnishingFees?: number; // furnishing
+  floor?: number; // which floor the flat is on
+  buildingFloors?: number; // floors in the building
+  rooms?: number; // number of rooms
+  bathrooms?: number; // number of bathrooms
   garages?: number;
   parkingSpots?: number; // places de parking
   gardenSqm?: number; // jardin m2

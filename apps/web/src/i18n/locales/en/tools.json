@@ -70,10 +70,10 @@
       "wealth": "Current wealth",
       "annual": "Annual investments",
       "years": "Number of saving years",
-      "retBourse": "Stocks return",
-      "retAutre": "Other return",
-      "taxBourse": "Stocks tax",
-      "taxAutre": "Other tax",
+      "equityReturn": "Stocks return",
+      "otherReturn": "Other return",
+      "equityTax": "Stocks tax",
+      "otherTax": "Other tax",
       "withdrawal": "Withdrawal rate",
       "inflation": "Inflation rate"
     },
@@ -163,19 +163,19 @@
   },
   "budget": {
     "tab": {
-      "revenus": "Income",
-      "investissements": "Investments",
-      "depenses": "Expenses"
+      "income": "Income",
+      "investments": "Investments",
+      "expenses": "Expenses"
     },
     "add": {
-      "revenu": "Add an income source",
-      "investissement": "Add an investment",
-      "depense": "Add an expense",
-      "categorie": "Add a category"
+      "income": "Add an income source",
+      "investment": "Add an investment",
+      "expense": "Add an expense",
+      "category": "Add a category"
     },
     "node": {
       "budget": "Budget",
-      "reste": "Remaining available",
+      "remainder": "Remaining available",
       "invest": "Monthly investments"
     },
     "summary": "Your savings rate is <b>{{rate}} %</b> (possible savings rate: <b>{{possible}} %</b>). You have a total income of <b>{{income}}</b>, expenses of <b>{{expenses}}</b> and you invest <b>{{invest}}</b> every month, leaving you <b>{{left}}</b> available.",
@@ -191,15 +191,15 @@
     "newCategory": "New category",
     "seed": {
       "salary": "Salary",
-      "actions": "Stocks",
+      "stocks": "Stocks",
       "assuranceVie": "Life insurance",
-      "logement": "Housing",
-      "loyer": "Rent",
+      "housing": "Housing",
+      "rent": "Rent",
       "charges": "Utilities",
-      "vieQuotidienne": "Daily life",
-      "courses": "Groceries",
+      "dailyLife": "Daily life",
+      "groceries": "Groceries",
       "restaurants": "Restaurants",
-      "abonnements": "Subscriptions",
+      "subscriptions": "Subscriptions",
       "internet": "Internet / Phone",
       "sport": "Sports"
     }

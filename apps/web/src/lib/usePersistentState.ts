@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 /**
  * useState whose value is mirrored to localStorage, so it survives unmounting
- * (e.g. switching between the Outils calculators) and page reloads. Not synced
+ * (e.g. switching between the Tools calculators) and page reloads. Not synced
  * to the backend, purely local convenience.
  */
 export function usePersistentState<T>(key: string, initial: T) {

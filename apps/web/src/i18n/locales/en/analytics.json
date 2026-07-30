@@ -106,7 +106,7 @@
       "note": "Estimated from your net worth and last 12 months (expenses and savings). Years computed at the rate below, constant contributions."
     }
   },
-  "realisations": {
+  "insights": {
     "empty": "Not enough data yet. Add accounts and transactions.",
     "customize": "Customize",
     "customizeHidden": "Customize ({{count}} hidden)",

@@ -23,16 +23,14 @@ const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default:
 const Transactions = lazy(() =>
   import('./pages/Transactions').then((m) => ({ default: m.Transactions })),
 );
-const Reglages = lazy(() => import('./pages/Reglages').then((m) => ({ default: m.Reglages })));
+const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
 const Categories = lazy(() =>
   import('./pages/Categories').then((m) => ({ default: m.Categories })),
 );
 const Budget = lazy(() => import('./pages/Budget').then((m) => ({ default: m.Budget })));
-const Patrimoine = lazy(() =>
-  import('./pages/Patrimoine').then((m) => ({ default: m.Patrimoine })),
-);
-const Ajouter = lazy(() => import('./pages/Ajouter').then((m) => ({ default: m.Ajouter })));
-const Outils = lazy(() => import('./pages/Outils').then((m) => ({ default: m.Outils })));
+const Wealth = lazy(() => import('./pages/Wealth').then((m) => ({ default: m.Wealth })));
+const Add = lazy(() => import('./pages/Add').then((m) => ({ default: m.Add })));
+const Tools = lazy(() => import('./pages/Tools').then((m) => ({ default: m.Tools })));
 const Evolution = lazy(() => import('./pages/Evolution').then((m) => ({ default: m.Evolution })));
 const Performance = lazy(() =>
   import('./pages/Performance').then((m) => ({ default: m.Performance })),
@@ -41,11 +39,11 @@ const Projections = lazy(() =>
   import('./pages/Projections').then((m) => ({ default: m.Projections })),
 );
 const Advice = lazy(() => import('./pages/Advice').then((m) => ({ default: m.Advice })));
-const Immobilier = lazy(() =>
-  import('./pages/Immobilier').then((m) => ({ default: m.Immobilier })),
+const RealEstate = lazy(() =>
+  import('./pages/RealEstate').then((m) => ({ default: m.RealEstate })),
 );
-const Frais = lazy(() => import('./pages/Frais').then((m) => ({ default: m.Frais })));
-const Apprendre = lazy(() => import('./pages/Apprendre').then((m) => ({ default: m.Apprendre })));
+const Fees = lazy(() => import('./pages/Fees').then((m) => ({ default: m.Fees })));
+const Learn = lazy(() => import('./pages/Learn').then((m) => ({ default: m.Learn })));
 const Progression = lazy(() =>
   import('./pages/Progression').then((m) => ({ default: m.Progression })),
 );
@@ -84,14 +82,18 @@ export function App() {
                 />
                 <Route element={<ProtectedRoute />}>
                   <Route element={<AppLayout />}>
+                    {/* The paths below stay French on purpose while the components
+                      they mount are named in English: these URLs are public, in
+                      users' bookmarks, and translated URLs are a feature. Do not
+                      "fix" a path to match its component name. */}
                     <Route index element={<Dashboard />} />
                     <Route path="conseils" element={<Advice />} />
-                    <Route path="immobilier" element={<Immobilier />} />
-                    <Route path="frais" element={<Frais />} />
-                    <Route path="patrimoine" element={<Patrimoine />} />
-                    <Route path="patrimoine/positions" element={<Patrimoine />} />
-                    <Route path="ajouter" element={<Ajouter />} />
-                    <Route path="ajouter/:kind" element={<Ajouter />} />
+                    <Route path="immobilier" element={<RealEstate />} />
+                    <Route path="frais" element={<Fees />} />
+                    <Route path="patrimoine" element={<Wealth />} />
+                    <Route path="patrimoine/positions" element={<Wealth />} />
+                    <Route path="ajouter" element={<Add />} />
+                    <Route path="ajouter/:kind" element={<Add />} />
                     <Route path="patrimoine/ajouter" element={<Navigate to="/ajouter" replace />} />
                     <Route path="comptes" element={<Navigate to="/patrimoine" replace />} />
                     <Route
@@ -108,15 +110,15 @@ export function App() {
                       path="outils"
                       element={<Navigate to={`/outils/${TOOLS[0]!.slug}`} replace />}
                     />
-                    <Route path="outils/:slug" element={<Outils />} />
-                    <Route path="apprendre" element={<Apprendre />} />
+                    <Route path="outils/:slug" element={<Tools />} />
+                    <Route path="apprendre" element={<Learn />} />
                     <Route path="apprendre/cours" element={<Navigate to="/apprendre" replace />} />
-                    <Route path="apprendre/cours/:slug" element={<Apprendre />} />
-                    <Route path="apprendre/concepts" element={<Apprendre />} />
-                    <Route path="apprendre/glossaire" element={<Apprendre />} />
-                    <Route path="apprendre/pyramide" element={<Apprendre />} />
+                    <Route path="apprendre/cours/:slug" element={<Learn />} />
+                    <Route path="apprendre/concepts" element={<Learn />} />
+                    <Route path="apprendre/glossaire" element={<Learn />} />
+                    <Route path="apprendre/pyramide" element={<Learn />} />
                     <Route path="progression" element={<Progression />} />
-                    <Route path="reglages" element={<Reglages />} />
+                    <Route path="reglages" element={<Settings />} />
                     {/* Unknown paths: 404 inside the shell (unauthed users are sent
                       to /connexion by ProtectedRoute before reaching here). */}
                     <Route path="*" element={<NotFound />} />

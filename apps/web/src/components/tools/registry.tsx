@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react';
 import { CompoundInterest } from './CompoundInterest';
-import { PatrimoineSim } from './PatrimoineSim';
+import { WealthSim } from './WealthSim';
 import { PropertyFinance } from './PropertyFinance';
 import { BudgetSankey } from './BudgetSankey';
 import { RuleOf72 } from './RuleOf72';
@@ -25,6 +25,8 @@ export interface ToolDef {
   render: () => ReactNode;
 }
 
+// Slugs are the user-visible /outils/:slug URL: they stay French on purpose,
+// bookmarked and linked from the course. Do not "fix" one to match its component.
 export const TOOLS: ToolDef[] = [
   // Ordered by everyday usefulness: the long-horizon and goal calculators first,
   // the rule-of-thumb (rule of 72) last.
@@ -34,7 +36,7 @@ export const TOOLS: ToolDef[] = [
     titleKey: 'registry.sim.title',
     descKey: 'registry.sim.desc',
     icon: IconBarChart,
-    render: () => <PatrimoineSim />,
+    render: () => <WealthSim />,
   },
   {
     slug: 'interets-composes',

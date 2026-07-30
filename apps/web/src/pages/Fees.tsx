@@ -33,7 +33,7 @@ interface FeesData {
 
 const num2 = (n: number) => formatNumber(n, { decimals: 2 });
 
-export function Frais() {
+export function Fees() {
   const { t } = useTranslation('fees');
   const { data } = useQuery({ queryKey: ['fees'], queryFn: () => api.get<FeesData>('/fees') });
 

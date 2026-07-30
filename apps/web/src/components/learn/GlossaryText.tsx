@@ -57,7 +57,7 @@ function buildMatcher(entries: GlossaryEntry[]): Matcher {
 
 export function useGlossaryMatcher(): Matcher {
   const { t, i18n } = useTranslation('learn');
-  const list = t('glossaire.list', { returnObjects: true });
+  const list = t('glossary.list', { returnObjects: true });
   // The list comes straight from the locale bundle, so it only changes with the
   // language: keying the memo on the language avoids rebuilding on every render.
   const entries = Array.isArray(list) ? (list as GlossaryEntry[]) : [];

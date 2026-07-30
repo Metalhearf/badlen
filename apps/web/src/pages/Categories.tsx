@@ -119,7 +119,7 @@ export function Categories() {
   });
 
   const total = useMemo(() => (summary ?? []).reduce((s, r) => s + Number(r.total), 0), [summary]);
-  // Fold everything past the top slices into a single "Autres" so the donut and
+  // Fold everything past the top slices into a single "other" row so the donut and
   // legend never reuse a colour (the palette is not cycled).
   const donutRows = useMemo(() => {
     const rows = [...(summary ?? [])].sort((a, b) => Number(b.total) - Number(a.total));
@@ -165,7 +165,7 @@ export function Categories() {
         </div>
       )}
 
-      {/* Dépenses (donut) */}
+      {/* Expenses (donut) */}
       {summaryLoading ? (
         <Card className="animate-rise">
           <p className="py-6 text-sm text-ink-faint">{t('categories.loading')}</p>
@@ -230,10 +230,10 @@ export function Categories() {
         </Card>
       )}
 
-      {/* Organisation des catégories */}
+      {/* Category organisation */}
       <CategoriesCard grouped={grouped} loading={catLoading} onToast={setToast} />
 
-      {/* Règles de catégorisation */}
+      {/* Categorisation rules */}
       <RulesCard
         rules={rules ?? []}
         loading={rulesLoading}

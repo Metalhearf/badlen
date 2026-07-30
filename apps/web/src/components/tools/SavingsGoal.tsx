@@ -34,7 +34,7 @@ export function SavingsGoal() {
       const m = Math.round(y * 12);
       const g = Math.pow(1 + rm, m);
       const capital = start * g + (rm === 0 ? pmt * m : pmt * ((g - 1) / rm));
-      pts.push({ year: y, capital, objectif: target });
+      pts.push({ year: y, capital, goal: target });
     }
     return {
       data: pts,

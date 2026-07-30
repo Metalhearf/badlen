@@ -2,10 +2,10 @@
   "title": "Learn",
   "subtitle": "A course in chapters, the basics to invest, a glossary, and the savings pyramid.",
   "tabs": {
-    "cours": "Course",
+    "course": "Course",
     "concepts": "Concepts",
-    "glossaire": "Glossary",
-    "pyramide": "Pyramid"
+    "glossary": "Glossary",
+    "pyramid": "Pyramid"
   },
   "bridge": {
     "label": "Try it",
@@ -71,7 +71,7 @@
       }
     ]
   },
-  "glossaire": {
+  "glossary": {
     "note": "The vocabulary used in the course, explained in one line. Terms dotted-underlined in a chapter open their definition on hover.",
     "list": [
       {
@@ -376,7 +376,7 @@
       }
     ]
   },
-  "pyramide": {
+  "pyramid": {
     "intro": "The order in which to build wealth: secure the base (emergency fund, debt) before aiming for the top (riskier assets). Click a tier for details."
   }
 }

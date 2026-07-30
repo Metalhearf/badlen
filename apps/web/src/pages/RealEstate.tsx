@@ -49,7 +49,8 @@ import type {
   RealEstateDetails,
 } from '../lib/realEstate';
 
-// Real-estate kinds for the edit dialog's type selector.
+// Real-estate kinds for the edit dialog's type selector. Stored `realEstateKind`
+// values, not identifiers: they live in the database.
 const REAL_ESTATE_KINDS = [
   'residence_principale',
   'residence_secondaire',
@@ -106,7 +107,7 @@ interface RealEstateResponse {
   totals: { propertyValue: number; debt: number; equity: number };
 }
 
-export function Immobilier() {
+export function RealEstate() {
   const { t } = useTranslation('realEstate');
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -311,7 +312,7 @@ function EditButton({ onClick, label }: { onClick: () => void; label: string }) 
 }
 
 // Collapsible property: the header (name, value, equity, financing bar) stays
-// visible so every bien is seen at a glance; the long amortization detail opens
+// visible so every property is seen at a glance; the long amortization detail opens
 // on click. The first property is expanded by default.
 function PropertyCard({
   property: p,

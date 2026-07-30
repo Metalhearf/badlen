@@ -52,9 +52,9 @@ function toSituation(f: Form): Situation {
   };
 }
 
-/** Reglages > Profil: only the personal situation questionnaire (stored server-side).
- * The derived risk / emergency-fund / debt views live on Synthese. */
-export function ProfilTab() {
+/** Settings > Profile: only the personal situation questionnaire (stored server-side).
+ * The derived risk / emergency-fund / debt views live on the Dashboard. */
+export function ProfileTab() {
   const { t } = useTranslation('profile');
   const qc = useQueryClient();
   const { user, refresh } = useAuth();
