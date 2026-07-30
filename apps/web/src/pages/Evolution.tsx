@@ -5,6 +5,7 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
+  ComposedChart,
   Line,
   ResponsiveContainer,
   Tooltip,
@@ -30,6 +31,7 @@ interface SeriesPoint {
   total: number;
   titres: number;
   liquidites: number;
+  dettes: number;
 }
 interface DriftPoint {
   date: string;
@@ -49,10 +51,14 @@ interface AnalyticsResponse {
 }
 
 export function Evolution() {
-  const { t } = useTranslation('analytics');
+  const { t, i18n } = useTranslation('analytics');
+  // The drift chart's category names are composed server side, so the request has
+  // to carry the language, as /analytics/performance already does. Without it the
+  // legend of an English page read "Comptes courants".
+  const lang = i18n.language?.startsWith('en') ? 'en' : 'fr';
   const { data, isLoading } = useQuery({
-    queryKey: ['analytics', 'evolution'],
-    queryFn: () => api.get<AnalyticsResponse>('/analytics'),
+    queryKey: ['analytics', 'evolution', lang],
+    queryFn: () => api.get<AnalyticsResponse>(`/analytics?lang=${lang}`),
   });
 
   const formatTick = useMonthTick();
@@ -115,7 +121,11 @@ function SummaryRow({ series, drawdownMax }: { series: SeriesPoint[]; drawdownMa
   );
 }
 
-/* 1. Portfolio evolution: stacked areas, securities + cash. */
+/* 1. Portfolio evolution: stacked assets, securities + cash, with the net-worth
+   line over them. ComposedChart, not AreaChart: recharts 2 only treats the
+   children of its declared graphical type as layers, so the Line inside an
+   AreaChart was silently dropped and the legend advertised a curve that had no
+   layer in the SVG at all. */
 function PortfolioCard({
   series,
   formatTick,
@@ -130,7 +140,7 @@ function PortfolioCard({
       <h3 className="mb-4 font-display text-lg tracking-tight">{t('evolution.portfolio.title')}</h3>
       <div className="h-72">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+          <ComposedChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
             <defs>
               {/* Securities take the equities series colour, not `--brand`: the
                   brand is an identity colour, and several skins set it to the very
@@ -189,7 +199,7 @@ function PortfolioCard({
               dot={false}
               isAnimationActive={false}
             />
-          </AreaChart>
+          </ComposedChart>
         </ResponsiveContainer>
       </div>
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
@@ -233,6 +243,16 @@ function PortfolioTooltip({
         money
         value={formatEur(p.liquidites)}
       />
+      {/* Only when there is one, and shown negative: the two bands minus this is
+          the net line, which is why the stack tops out above it. */}
+      {p.dettes > 0 && (
+        <Row
+          color="var(--negative)"
+          label={t('evolution.portfolio.debts')}
+          money
+          value={formatEur(-p.dettes)}
+        />
+      )}
     </TooltipShell>
   );
 }

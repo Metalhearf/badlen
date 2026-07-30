@@ -6,9 +6,10 @@
     "empty": "No history yet. Points appear as the monthly snapshots build up.",
     "portfolio": {
       "title": "Portfolio evolution",
-      "total": "Total value",
+      "total": "Net worth",
       "securities": "Securities",
-      "cash": "Cash"
+      "cash": "Cash",
+      "debts": "Loans and debts"
     },
     "drift": {
       "title": "Allocation drift"

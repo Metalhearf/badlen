@@ -6,9 +6,10 @@
     "empty": "Pas encore d'historique. Les points apparaissent au fil des snapshots mensuels.",
     "portfolio": {
       "title": "Évolution du portefeuille",
-      "total": "Valeur totale",
+      "total": "Patrimoine net",
       "securities": "Titres",
-      "cash": "Liquidités"
+      "cash": "Liquidités",
+      "debts": "Prêts et passifs"
     },
     "drift": {
       "title": "Dérive d'allocation"
