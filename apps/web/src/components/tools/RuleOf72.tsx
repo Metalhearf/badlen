@@ -3,7 +3,7 @@ import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 
 import { TOOLTIP_STYLE } from '../../lib/chart';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, ToolShell } from './toolkit';
-import { formatNumber } from '../../lib/format';
+import { chartNumber, formatNumber } from '../../lib/format';
 
 const RATES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20];
 const oneDp = (n: number) => formatNumber(n, { decimals: 1 });
@@ -87,8 +87,8 @@ export function RuleOf72() {
                 <Tooltip
                   cursor={{ fill: 'var(--surface-2)' }}
                   contentStyle={TOOLTIP_STYLE}
-                  formatter={(v: number) => [
-                    t('common.yearsLabel', { years: oneDp(v) }),
+                  formatter={(v) => [
+                    t('common.yearsLabel', { years: oneDp(chartNumber(v)) }),
                     t('rule72.tooltipLabel'),
                   ]}
                 />

@@ -21,6 +21,18 @@ export function activeLocale(): Locale {
   return readLangPref();
 }
 
+/**
+ * Narrow a value handed in by a recharts tooltip callback.
+ *
+ * recharts 3 widened those callbacks, because a tooltip can fire with no payload:
+ * a formatter receives `ValueType | undefined` and a label a `ReactNode`, where
+ * recharts 2 simply claimed `number`. Every chart in the app plots numbers on
+ * both, so the narrowing belongs here once instead of at each call site. Number()
+ * keeps the old behaviour exactly, since a real value passes through untouched and
+ * a missing one was already reaching the formatters as NaN.
+ */
+export const chartNumber = (v: unknown): number => Number(v);
+
 export function formatEur(
   value: Parameters<typeof formatEurShared>[0],
   opts: { compact?: boolean; decimals?: number } = {},

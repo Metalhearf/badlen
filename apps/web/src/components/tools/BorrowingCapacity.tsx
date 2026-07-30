@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { TOOLTIP_STYLE } from '../../lib/chart';
-import { formatEur } from '../../lib/format';
+import { chartNumber, formatEur } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
 
@@ -136,8 +136,8 @@ export function BorrowingCapacity() {
                 <Tooltip
                   cursor={{ fill: 'var(--surface-2)' }}
                   contentStyle={TOOLTIP_STYLE}
-                  formatter={(v: number) => [formatEur(v), t('capacity.tooltipLabel')]}
-                  labelFormatter={(v: number) => t('common.yearsLabel', { years: v })}
+                  formatter={(v) => [formatEur(chartNumber(v)), t('capacity.tooltipLabel')]}
+                  labelFormatter={(v) => t('common.yearsLabel', { years: chartNumber(v) })}
                 />
                 <Bar dataKey="amount" radius={[3, 3, 0, 0]} isAnimationActive={false}>
                   {data.map((d) => (

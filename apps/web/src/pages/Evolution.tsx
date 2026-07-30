@@ -122,10 +122,12 @@ function SummaryRow({ series, drawdownMax }: { series: SeriesPoint[]; drawdownMa
 }
 
 /* 1. Portfolio evolution: stacked assets, securities + cash, with the net-worth
-   line over them. ComposedChart, not AreaChart: recharts 2 only treats the
-   children of its declared graphical type as layers, so the Line inside an
-   AreaChart was silently dropped and the legend advertised a curve that had no
-   layer in the SVG at all. */
+   line over them. ComposedChart because that is what this is, a mix of areas and
+   a line. It started as a workaround: recharts 2 only treated the children of its
+   declared graphical type as layers, so a Line inside an AreaChart was silently
+   dropped and the legend advertised a curve with no layer in the SVG. recharts 3
+   removed that gate, so the workaround is no longer load-bearing; it stays because
+   ComposedChart is the honest declaration either way. */
 function PortfolioCard({
   series,
   formatTick,

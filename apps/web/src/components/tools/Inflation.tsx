@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Area, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { TOOLTIP_STYLE } from '../../lib/chart';
-import { formatEur } from '../../lib/format';
+import { chartNumber, formatEur } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
 
@@ -92,9 +92,11 @@ export function Inflation() {
           </div>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              {/* ComposedChart, not AreaChart: recharts 2 drops a Line placed inside
-                  an AreaChart, which is why the dashed nominal-value reference the
-                  pill above announces never appeared. */}
+              {/* ComposedChart because this mixes an area with a line. It began as a
+                  workaround for recharts 2, which dropped a Line placed inside an
+                  AreaChart and so never drew the dashed nominal-value reference the
+                  pill above announces. recharts 3 fixed that, so this is now simply
+                  the right component rather than a workaround. */}
               <ComposedChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
                 <defs>
                   <linearGradient id="inflation-fill" x1="0" y1="0" x2="0" y2="1">
@@ -122,11 +124,12 @@ export function Inflation() {
                 />
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
-                  labelFormatter={(y: number) =>
-                    y === 0 ? t('common.today') : t('common.inYears', { count: y })
-                  }
-                  formatter={(v: number, name) => [
-                    formatEur(v),
+                  labelFormatter={(l) => {
+                    const y = chartNumber(l);
+                    return y === 0 ? t('common.today') : t('common.inYears', { count: y });
+                  }}
+                  formatter={(v, name) => [
+                    formatEur(chartNumber(v)),
                     name === 'pouvoir' ? t('inflation.pill.power') : t('inflation.pill.nominal'),
                   ]}
                 />

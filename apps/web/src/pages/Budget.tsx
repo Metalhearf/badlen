@@ -16,7 +16,7 @@ import {
 import { api } from '../lib/api';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { Card, Chip, DateField, Select } from '../components/ui';
-import { formatEur, signClass } from '../lib/format';
+import { chartNumber, formatEur, signClass } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { PALETTE } from '../lib/assetClasses';
 import { dateLocale } from '../lib/prefs';
@@ -268,9 +268,9 @@ function TrendsCard({
                 />
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
-                  labelFormatter={tick}
-                  formatter={(v: number, n: string) => [
-                    pf.amount(formatEur(v)),
+                  labelFormatter={(l) => tick(String(l))}
+                  formatter={(v, n) => [
+                    pf.amount(formatEur(chartNumber(v))),
                     n === 'income' ? t('budget.trends.income') : t('budget.trends.expenses'),
                   ]}
                 />
@@ -328,8 +328,8 @@ function TrendsCard({
                 <YAxis width={40} {...axis} tickFormatter={(v: number) => `${v} %`} />
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
-                  labelFormatter={tick}
-                  formatter={(v: number) => [`${v} %`, t('budget.trends.savingsRate')]}
+                  labelFormatter={(l) => tick(String(l))}
+                  formatter={(v) => [`${chartNumber(v)} %`, t('budget.trends.savingsRate')]}
                 />
                 <Area
                   type="monotone"

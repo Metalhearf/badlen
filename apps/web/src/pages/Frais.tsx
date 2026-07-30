@@ -7,7 +7,7 @@ import { TOOLTIP_STYLE } from '../lib/chart';
 import { categoryLabel } from '../lib/assetClasses';
 import { Card, StatTile, Loading } from '../components/ui';
 import { InfoDot } from '../components/HoverCard';
-import { formatEur, formatNumber } from '../lib/format';
+import { chartNumber, formatEur, formatNumber } from '../lib/format';
 import { Money } from '../lib/privacy';
 
 interface FeesData {
@@ -127,7 +127,7 @@ export function Frais() {
                   />
                   <Tooltip
                     contentStyle={TOOLTIP_STYLE}
-                    formatter={(v: number) => formatEur(v)}
+                    formatter={(v) => formatEur(chartNumber(v))}
                     cursor={{ fill: 'var(--surface-2)' }}
                   />
                   <Bar dataKey="fees" radius={[4, 4, 0, 0]}>

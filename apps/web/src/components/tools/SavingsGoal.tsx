@@ -10,7 +10,7 @@ import {
   YAxis,
 } from 'recharts';
 import { TOOLTIP_STYLE } from '../../lib/chart';
-import { formatEur } from '../../lib/format';
+import { chartNumber, formatEur } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
 
@@ -148,10 +148,11 @@ export function SavingsGoal() {
                 />
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
-                  labelFormatter={(y: number) =>
-                    y === 0 ? t('common.today') : t('common.inYears', { count: y })
-                  }
-                  formatter={(v: number) => [formatEur(v), t('savings.tooltipCapital')]}
+                  labelFormatter={(l) => {
+                    const y = chartNumber(l);
+                    return y === 0 ? t('common.today') : t('common.inYears', { count: y });
+                  }}
+                  formatter={(v) => [formatEur(chartNumber(v)), t('savings.tooltipCapital')]}
                 />
                 <ReferenceLine y={target} stroke="var(--ink-faint)" strokeDasharray="4 4" />
                 <Area

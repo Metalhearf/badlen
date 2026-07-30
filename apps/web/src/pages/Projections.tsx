@@ -14,7 +14,7 @@ import {
 import { api } from '../lib/api';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { Card, StatTile } from '../components/ui';
-import { formatEur } from '../lib/format';
+import { chartNumber, formatEur } from '../lib/format';
 import { usePrivacyFormat } from '../lib/privacy';
 import { dateLocale } from '../lib/prefs';
 
@@ -223,8 +223,8 @@ export function Projections() {
                 />
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
-                  formatter={(v: number, name: string) => [pf.amount(formatEur(v)), name]}
-                  labelFormatter={(v: number) => String(v)}
+                  formatter={(v, name) => [pf.amount(formatEur(chartNumber(v))), name]}
+                  labelFormatter={(l) => String(chartNumber(l))}
                 />
                 {refLines.map((m) => (
                   <ReferenceLine

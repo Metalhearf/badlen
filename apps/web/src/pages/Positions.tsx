@@ -18,9 +18,9 @@ import {
 } from 'recharts';
 import { PALETTE } from '../lib/assetClasses';
 import { api } from '../lib/api';
-import { TOOLTIP_STYLE } from '../lib/chart';
+import { IN_FRONT, TOOLTIP_STYLE } from '../lib/chart';
 import { Card, Loading, StatTile } from '../components/ui';
-import { formatEur, formatNumber, formatPct, signClass } from '../lib/format';
+import { chartNumber, formatEur, formatNumber, formatPct, signClass } from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
 import { dateLocale, readDateFormat, formatDate } from '../lib/prefs';
 import { IconArrowUp, IconArrowDown, IconClose } from '../components/icons';
@@ -557,8 +557,8 @@ function PositionDetailPanel({
                     cursor={{ stroke: 'var(--line-strong)' }}
                     contentStyle={TOOLTIP_STYLE}
                     labelFormatter={(label) => formatDate(String(label))}
-                    formatter={(v: number) => [
-                      pf.amount(formatEur(v)),
+                    formatter={(v) => [
+                      pf.amount(formatEur(chartNumber(v))),
                       t('positions.tooltipValue'),
                     ]}
                   />
@@ -587,7 +587,7 @@ function PositionDetailPanel({
                         fill={l.type === 'sell' ? 'var(--negative)' : 'var(--brand)'}
                         stroke="var(--surface)"
                         strokeWidth={1.5}
-                        isFront
+                        {...IN_FRONT}
                       />
                     );
                   })}
@@ -748,7 +748,7 @@ function CompositionSection({ id }: { id: string }) {
                 </Pie>
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
-                  formatter={(v: number, n: string) => [`${oneDecimal(v)} %`, n]}
+                  formatter={(v, n) => [`${oneDecimal(chartNumber(v))} %`, n]}
                 />
               </PieChart>
             </ResponsiveContainer>

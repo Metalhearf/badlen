@@ -18,6 +18,7 @@ import {
   YAxis,
 } from 'recharts';
 import { api } from '../lib/api';
+import { IN_FRONT } from '../lib/chart';
 import { Card, Chip, Loading, StatTile } from '../components/ui';
 import { InfoDot } from '../components/HoverCard';
 import { formatEur, formatPct, signClass } from '../lib/format';
@@ -394,7 +395,7 @@ function DrawdownCard({
                 fill="var(--negative)"
                 stroke="var(--surface)"
                 strokeWidth={2}
-                isFront
+                {...IN_FRONT}
                 label={{
                   value: `${oneDecimal(trough.dd)} %`,
                   position: 'bottom',

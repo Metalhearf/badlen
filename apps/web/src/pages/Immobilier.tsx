@@ -28,7 +28,7 @@ import {
   CardSkeleton,
 } from '../components/ui';
 import { TOOLTIP_STYLE } from '../lib/chart';
-import { formatEur, formatNumber } from '../lib/format';
+import { chartNumber, formatEur, formatNumber } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/prefs';
 import {
@@ -1206,9 +1206,9 @@ function LoanBlock({ loan }: { loan: LoanAmortization }) {
               />
               <Tooltip
                 contentStyle={TOOLTIP_STYLE}
-                labelFormatter={(v: string) => year(v)}
-                formatter={(v: number, n: string) => [
-                  pf.amount(formatEur(v)),
+                labelFormatter={(l) => year(String(l))}
+                formatter={(v, n) => [
+                  pf.amount(formatEur(chartNumber(v))),
                   n === 'capital' ? t('loan.capital') : t('loan.interest'),
                 ]}
               />
@@ -1261,8 +1261,8 @@ function LoanBlock({ loan }: { loan: LoanAmortization }) {
               />
               <Tooltip
                 contentStyle={TOOLTIP_STYLE}
-                labelFormatter={(v: string) => formatDate(v)}
-                formatter={(v: number) => [pf.amount(formatEur(v)), t('totals.debt')]}
+                labelFormatter={(l) => formatDate(String(l))}
+                formatter={(v) => [pf.amount(formatEur(chartNumber(v))), t('totals.debt')]}
               />
               <ReferenceLine
                 x={loan.schedule.find((p) => year(p.date) === todayYear)?.date}

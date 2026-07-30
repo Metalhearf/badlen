@@ -5,7 +5,7 @@ import type { TimeWindow } from '@badlen/shared';
 import { Card, Select } from './ui';
 import { IconCaretUp } from './icons';
 import { TOOLTIP_STYLE } from '../lib/chart';
-import { formatEur, formatPercent, signClass } from '../lib/format';
+import { chartNumber, formatEur, formatPercent, signClass } from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
 import { dateLocale, readDateFormat, formatDate } from '../lib/prefs';
 
@@ -119,7 +119,7 @@ export function NetWorthChartCard({
               cursor={{ stroke: 'var(--line-strong)' }}
               contentStyle={TOOLTIP_STYLE}
               labelFormatter={(label) => formatDate(String(label))}
-              formatter={(v: number) => [pf.amount(formatEur(v)), t('netWorth.tooltipLabel')]}
+              formatter={(v) => [pf.amount(formatEur(chartNumber(v))), t('netWorth.tooltipLabel')]}
             />
             <Area
               type="monotone"
