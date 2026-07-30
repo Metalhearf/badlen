@@ -1,6 +1,12 @@
-import { IsBoolean } from 'class-validator';
+import { IsBoolean, IsOptional } from 'class-validator';
 
-export class RegistrationSettingDto {
+/** Partial update: the panel sends only the toggle that moved. */
+export class AdminSettingsDto {
+  @IsOptional()
   @IsBoolean()
-  registrationEnabled!: boolean;
+  registrationEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  demoEnabled?: boolean;
 }

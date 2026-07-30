@@ -26,7 +26,7 @@ import {
 } from './dto';
 import { Public, CurrentUser, type AuthUser } from './decorators';
 import type { AppConfig } from '../config/configuration';
-import { SettingsService, REGISTRATION_KEY } from '../settings/settings.service';
+import { SettingsService, REGISTRATION_KEY, DEMO_KEY } from '../settings/settings.service';
 import { msg } from '../common/errors';
 
 const ACCESS_COOKIE = 'access_token';
@@ -55,13 +55,19 @@ export class AuthController {
     );
   }
 
+  private demoEnabled() {
+    return this.settings.getBool(DEMO_KEY, this.config.get('DEMO_SEED_ENABLED', { infer: true }));
+  }
+
   // Public config the login screen reads (e.g. whether sign-up is open).
   @Public()
   @Get('config')
   async authConfig() {
     return {
       registrationEnabled: await this.registrationEnabled(),
-      demoAvailable: (await this.auth.findDemoUser()) !== null,
+      // Only offered when demo mode is on AND the account is actually seeded:
+      // turning the mode off leaves the user row behind on purpose.
+      demoAvailable: (await this.demoEnabled()) && (await this.auth.findDemoUser()) !== null,
     };
   }
 
@@ -69,6 +75,7 @@ export class AuthController {
   @Public()
   @Post('demo')
   async demoLogin(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    if (!(await this.demoEnabled())) throw new ForbiddenException(msg('auth.demoDisabled'));
     const user = await this.auth.findDemoUser();
     if (!user) throw new UnauthorizedException(msg('auth.noDemoAccount'));
     const tokens = await this.auth.issueTokens(user.id, req.headers['user-agent'], clientIp(req));

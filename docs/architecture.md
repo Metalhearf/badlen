@@ -92,11 +92,14 @@ quantities from `Trade` where available. Backfill never overwrites real snapshot
 A user carries a `role`. `AdminGuard` gates `/api/admin` on `role === 'admin'`, and on boot the admin
 module promotes the oldest non-demo account if no admin exists, so an existing single-user install
 does not lock its owner out. The admin surface lists users with their activity (accounts,
-transactions, live sessions, API keys, 2FA state) and toggles registration through `AppSetting`,
-which takes precedence over `REGISTRATION_ENABLED`.
+transactions, live sessions, API keys, 2FA state) and toggles registration and demo mode through
+`AppSetting`, which takes precedence over `REGISTRATION_ENABLED` and `DEMO_SEED_ENABLED`.
 
-The demonstration account is a normal user flagged `isDemo`, seeded on boot when
-`DEMO_SEED_ENABLED` is set (a no-op once it exists) with a synthetic multi-asset portfolio.
+The demonstration account is a normal user flagged `isDemo`, seeded on boot when demo mode is on (a
+no-op once it exists) with a synthetic multi-asset portfolio. Turning demo mode off from the admin
+panel refuses the demo sign-in and stops the nightly re-anchor, but deletes nothing, so turning it
+back on only re-anchors the existing data to today; turning it on with no account seeds one, which
+takes a while.
 `ReadOnlyGuard` rejects every mutating request from it, so a public demo can be handed a one-click
 sign-in without exposing anything to change. The screenshots in the README come from that account.
 

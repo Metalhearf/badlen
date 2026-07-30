@@ -38,13 +38,22 @@ export function AdminTab() {
   });
   const { data: settings } = useQuery({
     queryKey: ['admin-settings'],
-    queryFn: () => api.get<{ registrationEnabled: boolean }>('/admin/settings'),
+    queryFn: () =>
+      api.get<{ registrationEnabled: boolean; demoEnabled: boolean }>('/admin/settings'),
   });
 
   const toggleReg = useMutation({
     mutationFn: (registrationEnabled: boolean) =>
       api.put('/admin/settings', { registrationEnabled }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-settings'] }),
+  });
+
+  // Turning demo mode on seeds sixteen years of sample data when the account is
+  // missing, which takes a while, hence the explicit pending wording below.
+  const toggleDemo = useMutation({
+    mutationFn: (demoEnabled: boolean) => api.put('/admin/settings', { demoEnabled }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-settings'] }),
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common.failure')),
   });
 
   const del = useMutation({
@@ -58,6 +67,12 @@ export function AdminTab() {
   });
 
   const regOn = settings?.registrationEnabled ?? false;
+  // Seeding can take a while, so the box shows the choice being applied instead of
+  // snapping back to the server value for the whole request.
+  const demoOn = toggleDemo.isPending
+    ? (toggleDemo.variables ?? false)
+    : (settings?.demoEnabled ?? false);
+  const demoSeeding = toggleDemo.isPending && toggleDemo.variables === true;
 
   return (
     <div className="flex flex-col gap-4">
@@ -78,6 +93,38 @@ export function AdminTab() {
             />
             <span className={regOn ? 'font-medium text-brand' : 'text-ink-soft'}>
               {regOn ? t('admin.registrationOn') : t('admin.registrationOff')}
+            </span>
+          </label>
+        </div>
+      </Card>
+
+      {/* Demo mode */}
+      <Card className="animate-rise">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          {/* The longer description shrinks rather than pushing the toggle to its own line. */}
+          <div className="min-w-0 flex-1">
+            <h3 className="font-display text-lg tracking-tight">{t('admin.demoTitle')}</h3>
+            <p className="mt-1 text-sm text-ink-soft">{t('admin.demoDescription')}</p>
+            {demoSeeding && (
+              <p className="mt-2 text-sm text-brand" role="status">
+                {t('admin.demoSeeding')}
+              </p>
+            )}
+            {toggleDemo.isError && error && <p className="mt-2 text-sm text-negative">{error}</p>}
+          </div>
+          <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={demoOn}
+              disabled={toggleDemo.isPending}
+              onChange={(e) => {
+                setError(null);
+                toggleDemo.mutate(e.target.checked);
+              }}
+              className="h-4 w-4 accent-[var(--brand)]"
+            />
+            <span className={demoOn ? 'font-medium text-brand' : 'text-ink-soft'}>
+              {demoOn ? t('admin.demoOn') : t('admin.demoOff')}
             </span>
           </label>
         </div>

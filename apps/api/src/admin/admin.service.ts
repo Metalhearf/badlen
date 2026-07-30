@@ -9,6 +9,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService, REGISTRATION_KEY } from '../settings/settings.service';
+import { DemoSeedService } from '../demo/demo-seed.service';
 import type { AppConfig } from '../config/configuration';
 import { msg } from '../common/errors';
 
@@ -20,6 +21,7 @@ export class AdminService implements OnApplicationBootstrap {
     private readonly prisma: PrismaService,
     private readonly settings: SettingsService,
     private readonly config: ConfigService<AppConfig, true>,
+    private readonly demo: DemoSeedService,
   ) {}
 
   /** Ensure at least one admin exists: on existing single-user installs, promote
@@ -125,11 +127,22 @@ export class AdminService implements OnApplicationBootstrap {
         REGISTRATION_KEY,
         this.config.get('REGISTRATION_ENABLED', { infer: true }),
       ),
+      demoEnabled: await this.demo.isEnabled(),
     };
   }
 
-  async setRegistration(enabled: boolean) {
-    await this.settings.setBool(REGISTRATION_KEY, enabled);
-    return { registrationEnabled: enabled };
+  /**
+   * Applies whichever toggles the admin sent, then answers with the full state.
+   * Turning demo mode on seeds the account when it is missing, so this call can
+   * take a while; the client shows a pending state meanwhile.
+   */
+  async setSettings(patch: { registrationEnabled?: boolean; demoEnabled?: boolean }) {
+    if (patch.registrationEnabled !== undefined) {
+      await this.settings.setBool(REGISTRATION_KEY, patch.registrationEnabled);
+    }
+    if (patch.demoEnabled !== undefined) {
+      await this.demo.setEnabled(patch.demoEnabled);
+    }
+    return this.getSettings();
   }
 }

@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Param, Put, UseGuards } from '@nestjs/co
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { AdminService } from './admin.service';
 import { AdminGuard } from './admin.guard';
-import { RegistrationSettingDto } from './dto';
+import { AdminSettingsDto } from './dto';
 
 /** Admin-only surface (role === 'admin'), on top of the global JWT auth. */
 @UseGuards(AdminGuard)
@@ -27,7 +27,7 @@ export class AdminController {
   }
 
   @Put('settings')
-  setSettings(@Body() dto: RegistrationSettingDto) {
-    return this.admin.setRegistration(dto.registrationEnabled);
+  setSettings(@Body() dto: AdminSettingsDto) {
+    return this.admin.setSettings(dto);
   }
 }

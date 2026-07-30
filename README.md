@@ -200,8 +200,9 @@ machine instead.
 
 The first screen is the login page. Create your account there: the very first account created
 becomes the administrator. Once it exists, close sign-ups from **Settings → Administration**, or set
-`REGISTRATION_ENABLED=false` in `.env` and restart. `DEMO_SEED_ENABLED=true` seeds a read-only
-demonstration account with sample data, which is what the screenshots above show.
+`REGISTRATION_ENABLED=false` in `.env` and restart. The same screen switches on the read-only
+demonstration account with sample data, which is what the screenshots above show; `DEMO_SEED_ENABLED=true`
+turns it on from the start instead.
 
 **Behind a reverse proxy.** Point your proxy at the published `WEB_PORT` and let it terminate HTTPS.
 Two variables must then follow: `PUBLIC_URL` is the public address you serve the app on, and

@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
+import { SettingsService, DEMO_KEY } from '../settings/settings.service';
 import type { AppConfig } from '../config/configuration';
 import {
   buildDemoModel,
@@ -46,6 +47,11 @@ const TX_MONTHS = 18;
  * visitor always lands on a portfolio whose "last three months" really are the
  * last three months. Without that a public demo drifts: six months after the
  * deploy every recent window would be empty.
+ *
+ * Demo mode is a runtime setting an admin can flip, with `DEMO_SEED_ENABLED` as
+ * the fallback for a fresh install. Turning it off is deliberately
+ * non-destructive: the login is refused and the nightly re-anchor stops, but the
+ * user and its sample data stay, so turning it back on is instant.
  */
 @Injectable()
 export class DemoSeedService implements OnApplicationBootstrap {
@@ -54,14 +60,33 @@ export class DemoSeedService implements OnApplicationBootstrap {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService<AppConfig, true>,
+    private readonly settings: SettingsService,
   ) {}
 
-  private get enabled(): boolean {
-    return this.config.get('DEMO_SEED_ENABLED', { infer: true });
+  /** The persisted admin setting, falling back to the env var when unset. */
+  isEnabled(): Promise<boolean> {
+    return this.settings.getBool(DEMO_KEY, this.config.get('DEMO_SEED_ENABLED', { infer: true }));
+  }
+
+  /**
+   * Persists the admin's choice. Enabling seeds the account when it is missing
+   * (slow, minutes of generated history) or re-anchors it to today when it is
+   * already there (fast). Disabling only writes the setting.
+   */
+  async setEnabled(enabled: boolean): Promise<void> {
+    await this.settings.setBool(DEMO_KEY, enabled);
+    if (!enabled) return;
+    const existing = await this.prisma.user.findFirst({ where: { isDemo: true } });
+    if (!existing) {
+      await this.createUser();
+      this.logger.log('Demo account seeded on admin request (login: demo / demo)');
+    } else {
+      await this.refreshIfStale(existing.id);
+    }
   }
 
   async onApplicationBootstrap(): Promise<void> {
-    if (!this.enabled) return;
+    if (!(await this.isEnabled())) return;
     const existing = await this.prisma.user.findFirst({ where: { isDemo: true } });
     try {
       if (!existing) {
@@ -85,7 +110,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
    */
   @Cron(CronExpression.EVERY_DAY_AT_4AM)
   async refreshDaily(): Promise<void> {
-    if (!this.enabled) return;
+    if (!(await this.isEnabled())) return;
     const demo = await this.prisma.user.findFirst({ where: { isDemo: true } });
     if (!demo) return;
     try {

@@ -43,6 +43,7 @@ const envSchema = z.object({
   // Optional free OpenFIGI key; raises ISIN->ticker mapping rate limits.
   OPENFIGI_API_KEY: z.string().optional(),
   // Seed a read-only demonstration account with sample data on boot (public demos).
+  // Fallback only: the admin-tunable AppSetting wins once it exists.
   DEMO_SEED_ENABLED: envBool(false),
   // Dev only: wipe and re-seed the demo account on boot so seed changes take effect.
   DEMO_RESEED: envBool(false),
