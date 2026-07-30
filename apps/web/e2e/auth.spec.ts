@@ -4,7 +4,7 @@ import { DEV_USER, hasDevCredentials, login, loginDemo } from './helpers';
 test.describe('authentication', () => {
   test('signs in as the read-only demo account', async ({ page }) => {
     await loginDemo(page);
-    await expect(page).toHaveURL('http://localhost:5173/');
+    await expect(page).toHaveURL('/');
     // The demo marker is a chip right-aligned in the account footer, left of the caret.
     await expect(
       page.getByRole('button', { name: 'demo' }).first().getByText('Démo', { exact: true }),
@@ -27,7 +27,7 @@ test.describe('authentication', () => {
   test('logs in with valid credentials and lands on the overview', async ({ page }) => {
     test.skip(!hasDevCredentials, 'set E2E_PASSWORD to test password sign-in');
     await login(page);
-    await expect(page).toHaveURL('http://localhost:5173/');
+    await expect(page).toHaveURL('/');
     // The net-worth headline card is the anchor of the Synthèse page.
     await expect(page.getByText('Patrimoine net').first()).toBeVisible();
   });

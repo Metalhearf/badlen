@@ -84,6 +84,12 @@ Two specs write, so they skip themselves unless you point them at a real account
 `E2E_USER` and `E2E_PASSWORD`. They use the system Chromium (`/usr/bin/chromium`), so there is no
 browser download.
 
+The suite follows `WEB_PORT` like the dev server does, so a second instance is testable without
+stopping the first: `WEB_PORT=5180 API_TARGET=http://localhost:3010 pnpm --filter @badlen/web test:e2e`
+drives that instance and nothing else. Nothing in the specs names a port; assertions on the app
+origin are relative and Playwright resolves them against the configured base URL. Set
+`E2E_BASE_URL` instead when the stack is not on localhost.
+
 ## How it ships
 
 One image, built from `Dockerfile.api`, serves both halves of the app: the API, and the compiled SPA
