@@ -32,6 +32,7 @@
   "menu.admin": "Administration",
   "menu.hideAmounts": "Masquer les montants",
   "menu.showAmounts": "Afficher les montants",
+  "privacy.maskedAmount": "Montant masqué",
   "nav.add": "Ajouter",
   "notFound.code": "404",
   "notFound.title": "Page introuvable",

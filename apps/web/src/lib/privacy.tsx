@@ -1,4 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { usePersistentState } from './usePersistentState';
 
 interface PrivacyCtx {
@@ -52,9 +53,10 @@ export function MoneyText({ children }: { children: string }) {
  * magnitude) rather than a blur, which is too easy to read through. */
 export function Money({ children }: { children: ReactNode }) {
   const { hidden } = usePrivacy();
+  const { t } = useTranslation();
   if (!hidden) return <>{children}</>;
   return (
-    <span className="select-none tracking-[0.15em]" aria-label="montant masque">
+    <span className="select-none tracking-[0.15em]" aria-label={t('privacy.maskedAmount')}>
       ••••&nbsp;€
     </span>
   );
