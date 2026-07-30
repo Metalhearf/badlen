@@ -11,6 +11,8 @@ export default tseslint.config(
       '**/coverage/**',
       '**/*.config.*',
       '**/vite.config.ts',
+      // Prisma writes its client here; it is generated, not authored.
+      'apps/api/src/generated/**',
     ],
   },
   js.configs.recommended,

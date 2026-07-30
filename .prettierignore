@@ -4,3 +4,4 @@ build
 coverage
 pnpm-lock.yaml
 apps/web/dev-dist
+apps/api/src/generated

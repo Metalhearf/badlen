@@ -22,11 +22,10 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # The Prisma client needs no step of its own: the API's postinstall generates it
+      # during Install, the same way a fresh clone gets one.
       - name: Build shared package
         run: pnpm --filter @badlen/shared build
-
-      - name: Generate Prisma client
-        run: pnpm --filter @badlen/api exec prisma generate
 
       - name: Format
         run: pnpm format:check

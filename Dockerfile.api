@@ -40,14 +40,14 @@ COPY apps/api apps/api
 #     package, and this project would rather carry the megabytes than that maintenance.
 #   - `--no-optional` drops the optional dependencies nothing here loads: `typescript`,
 #     `pg-cloudflare` and `@types/react-dom`, 23 MB of them.
-#   - the client is generated a second time, from inside /app: Prisma 7 writes the
-#     generated client into `@prisma/client` itself, and `pnpm deploy` reinstalls that
-#     package from the store, which throws the first generate away.
+#   - one generate is enough, and it has to come before the compile: the generator writes
+#     TypeScript into apps/api/src/generated/prisma, so `nest build` compiles it along
+#     with the rest into dist and `pnpm deploy` carries the compiled client. Nothing
+#     inside node_modules is generated any more, so nothing reinstalled from the store
+#     can throw the generated client away.
 RUN pnpm --filter @badlen/api exec prisma generate \
   && pnpm --filter @badlen/api build \
-  && pnpm --filter @badlen/api deploy --prod --no-optional --legacy /app \
-  && cd /app \
-  && node_modules/.bin/prisma generate
+  && pnpm --filter @badlen/api deploy --prod --no-optional --legacy /app
 
 FROM deps AS webbuild
 COPY apps/web apps/web

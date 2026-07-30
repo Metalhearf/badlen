@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../generated/prisma/client';
 
 // Small typed helpers to pin down the unsafe boundary around Prisma JSON.
 

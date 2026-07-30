@@ -2,8 +2,22 @@
 // Everything is scoped by `userId` so the mono-user app can become multi-user without a rewrite.
 // Money is stored as Decimal, never float. Base valuation currency is EUR.
 
+// `prisma-client` is the generator that writes where it is told instead of into
+// node_modules/@prisma/client, which is what lets this app leave the retired
+// `moduleResolution: Node` behind. Three deliberate consequences:
+//   - the output sits under src/, because what comes out is TypeScript: the API's own
+//     build compiles it into dist alongside the rest, and every resolution mode finds
+//     it since the import is a plain relative path. It is generated, not committed,
+//     and the API's postinstall regenerates it.
+//   - `moduleFormat` is pinned rather than detected. Detection reads tsconfig's
+//     `module`, sees NodeNext and emits ESM (`import.meta.url`), which this CommonJS
+//     server then compiles into a file Node refuses to load. The generated files carry
+//     `@ts-nocheck`, so no typecheck catches it: only running the server does.
+//   - a schema edit means a `prisma generate`, as it already meant a migration.
 generator client {
-  provider = "prisma-client-js"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
 }
 
 datasource db {

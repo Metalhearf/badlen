@@ -67,8 +67,10 @@ A few ordering notes that mirror CI:
 
 - Build `packages/shared` first (`pnpm --filter @badlen/shared build`), because the API and the web
   app depend on its compiled output.
-- Run `pnpm --filter @badlen/api exec prisma generate` after installing (and after changing the
-  schema), otherwise the Prisma client types are missing and the API build fails.
+- The Prisma client is generated, not committed: it lands in `apps/api/src/generated/prisma` and the
+  API's `postinstall` writes it, so `pnpm install` is enough on a fresh clone. After editing
+  `schema.prisma`, run `pnpm --filter @badlen/api prisma:generate` yourself, or the client still
+  describes the previous schema.
 
 Formatting is handled by Prettier: `pnpm format` to write, `pnpm format:check` to verify. The whole
 tree is formatted, and CI checks it, so run it before you push.
