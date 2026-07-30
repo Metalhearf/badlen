@@ -6,6 +6,15 @@ import { TRANSACTION_TYPES } from './domain.js';
  * Canonical import schema: the versioned internal contract every raw bank/broker file
  * (CSV, PDF, Excel) is normalised into, whether by a deterministic parser or the AI adapter.
  * Documented here so others can target it directly or contribute mapping profiles.
+ *
+ * This is the only module of the package that pulls in zod, and it belongs to the
+ * server: importing it from the web app would carry zod into the browser bundle, where
+ * it probes for `Function('')` to decide whether to compile its validators, which the
+ * app's `script-src 'self'` refuses. Zod falls back on its own, so nothing breaks, but
+ * the browser logs a policy violation on every page load. `sideEffects: false` in the
+ * package manifest is what lets the bundler drop this module while the web app has no
+ * use for it; if one ever does, call `z.config({ jitless: true })` before the first
+ * schema is built.
  */
 
 /** A single normalised transaction line. */

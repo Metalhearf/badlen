@@ -6,7 +6,7 @@ import type { Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import express from 'express';
 import compression from 'compression';
-import { securityHeaders } from './security-headers';
+import { SECURITY_HEADERS, securityHeaders } from './security-headers';
 import { spaHandler } from '../static/spa';
 
 /**
@@ -55,6 +55,18 @@ function expectTheThree(res: Response): void {
   expect(res.headers.get('referrer-policy')).toBe('no-referrer');
 }
 
+/** The policy as a directive map, so a test can read one directive without a regex. */
+function policy(res: Response): Record<string, string[]> {
+  const header = res.headers.get('content-security-policy');
+  expect(header).not.toBeNull();
+  return Object.fromEntries(
+    header!.split(';').map((part) => {
+      const [name, ...values] = part.trim().split(/\s+/);
+      return [name!, values];
+    }),
+  );
+}
+
 describe('the security headers', () => {
   it('are on an API response', async () => {
     const res = await fetch(`${base}/api/health`);
@@ -84,5 +96,72 @@ describe('the security headers', () => {
   it('leave HSTS alone, which would lock a self-hoster out over plain HTTP', async () => {
     const res = await fetch(`${base}/api/health`);
     expect(res.headers.get('strict-transport-security')).toBeNull();
+  });
+});
+
+/**
+ * The policy is proven in a browser, not here: only Chromium can tell us the app runs
+ * clean under it. What these assertions defend is the shape of the string, so the two
+ * concessions the app actually needs cannot be dropped by a later tidy-up, and the
+ * directive worth having cannot be loosened by accident.
+ */
+describe('the content security policy', () => {
+  it('is sent on the app shell and on the API alike', async () => {
+    for (const path of ['/patrimoine', '/api/health']) {
+      const res = await fetch(`${base}${path}`);
+      expect(res.headers.get('content-security-policy')).toBe(
+        SECURITY_HEADERS['Content-Security-Policy'],
+      );
+    }
+  });
+
+  it('keeps scripts to this origin, with nothing inline and no eval', async () => {
+    const directives = policy(await fetch(`${base}/patrimoine`));
+    expect(directives['script-src']).toEqual(["'self'"]);
+  });
+
+  it('allows inline styles, which 52 style attributes depend on', async () => {
+    const directives = policy(await fetch(`${base}/patrimoine`));
+    expect(directives['style-src']).toEqual(["'self'", "'unsafe-inline'"]);
+  });
+
+  it('allows data: images, for the 2FA QR code and the chart export', async () => {
+    const directives = policy(await fetch(`${base}/patrimoine`));
+    expect(directives['img-src']).toEqual(["'self'", 'data:']);
+  });
+
+  it('allows data: fonts, which Vite inlines when a subset is under 4 KB', async () => {
+    const directives = policy(await fetch(`${base}/patrimoine`));
+    expect(directives['font-src']).toEqual(["'self'", 'data:']);
+  });
+
+  it('lets the PWA load its service worker and its manifest', async () => {
+    const directives = policy(await fetch(`${base}/patrimoine`));
+    expect(directives['worker-src']).toEqual(["'self'"]);
+    expect(directives['manifest-src']).toEqual(["'self'"]);
+  });
+
+  it('refuses framing, and pins down the rest of the fallbacks', async () => {
+    const directives = policy(await fetch(`${base}/patrimoine`));
+    expect(directives['frame-ancestors']).toEqual(["'none'"]);
+    expect(directives['object-src']).toEqual(["'none'"]);
+    expect(directives['default-src']).toEqual(["'self'"]);
+    expect(directives['connect-src']).toEqual(["'self'"]);
+    expect(directives['base-uri']).toEqual(["'self'"]);
+    expect(directives['form-action']).toEqual(["'self'"]);
+  });
+
+  it('carries no upgrade-insecure-requests, which would fight a plain-HTTP install', async () => {
+    const directives = policy(await fetch(`${base}/patrimoine`));
+    expect(directives['upgrade-insecure-requests']).toBeUndefined();
+  });
+
+  it('is also sent on the service worker itself, whose own policy this becomes', async () => {
+    writeFileSync(join(root, 'sw.js'), '// service worker');
+    const res = await fetch(`${base}/sw.js`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-security-policy')).toBe(
+      SECURITY_HEADERS['Content-Security-Policy'],
+    );
   });
 });
