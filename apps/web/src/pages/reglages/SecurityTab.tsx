@@ -197,9 +197,15 @@ function TwoFactorCard() {
   const [setup, setSetup] = useState<TotpSetup | null>(null);
   const [code, setCode] = useState('');
   const [disabling, setDisabling] = useState(false);
+  // `error` covers the card-level failures (setup, regeneration). The code
+  // checks get their own messages, rendered against the input they are about.
   const [error, setError] = useState<string | null>(null);
+  const [codeError, setCodeError] = useState<string | null>(null);
   // Freshly minted recovery codes, shown exactly once until dismissed.
   const [freshCodes, setFreshCodes] = useState<string[] | null>(null);
+  // Which step just succeeded, so the outcome is stated rather than inferred
+  // from the screen swapping underneath the user.
+  const [confirmed, setConfirmed] = useState<'enabled' | 'disabled' | null>(null);
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ['totp-status'] });
   const onlyDigits = (v: string) => v.replace(/\D/g, '').slice(0, 6);
@@ -208,6 +214,8 @@ function TwoFactorCard() {
     mutationFn: () => api.post<TotpSetup>('/auth/2fa/setup'),
     onSuccess: (s) => {
       setError(null);
+      setCodeError(null);
+      setConfirmed(null);
       setCode('');
       setSetup(s);
     },
@@ -220,10 +228,14 @@ function TwoFactorCard() {
       setSetup(null);
       setCode('');
       setError(null);
+      setCodeError(null);
+      setConfirmed('enabled');
       setFreshCodes(r.recoveryCodes);
       void invalidate();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('twoFactor.invalidCode')),
+    // The typed code stays put: a rejected code is almost always a stale one, so
+    // the user only has to overwrite it, not restart the setup.
+    onError: (e) => setCodeError(e instanceof ApiError ? e.message : t('twoFactor.invalidCode')),
   });
 
   const disable = useMutation({
@@ -232,16 +244,19 @@ function TwoFactorCard() {
       setDisabling(false);
       setCode('');
       setError(null);
+      setCodeError(null);
+      setConfirmed('disabled');
       setFreshCodes(null);
       void invalidate();
     },
-    onError: (e) => setError(e instanceof ApiError ? e.message : t('twoFactor.invalidCode')),
+    onError: (e) => setCodeError(e instanceof ApiError ? e.message : t('twoFactor.invalidCode')),
   });
 
   const regenerate = useMutation({
     mutationFn: () => api.post<RecoveryCodesResponse>('/auth/2fa/recovery-codes'),
     onSuccess: (r) => {
       setError(null);
+      setConfirmed(null);
       setFreshCodes(r.recoveryCodes);
       void invalidate();
     },
@@ -253,6 +268,13 @@ function TwoFactorCard() {
     setDisabling(false);
     setCode('');
     setError(null);
+    setCodeError(null);
+  }
+
+  // Retyping clears the rejection so the message never outlives the code it judged.
+  function onCodeChange(v: string) {
+    setCode(onlyDigits(v));
+    if (codeError) setCodeError(null);
   }
 
   const enabled = status?.enabled ?? false;
@@ -300,16 +322,18 @@ function TwoFactorCard() {
             <code className="mt-2 block break-all rounded-[var(--radius-sm)] bg-surface-2 px-3 py-2 font-mono text-sm">
               {setup.secret}
             </code>
-            <div className="mt-4 flex items-end gap-3">
-              <div className="flex-1">
+            <div className="mt-4 flex flex-wrap items-end gap-3">
+              <div className="min-w-[10rem] flex-1">
                 <TextField
                   id="totp-enable-code"
                   label={t('twoFactor.codeLabel')}
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   value={code}
-                  onChange={(e) => setCode(onlyDigits(e.target.value))}
+                  onChange={(e) => onCodeChange(e.target.value)}
                   placeholder="000000"
+                  aria-invalid={codeError ? true : undefined}
+                  aria-describedby={codeError ? 'totp-enable-code-error' : undefined}
                 />
               </div>
               <Button
@@ -322,39 +346,83 @@ function TwoFactorCard() {
                 {t('twoFactor.cancel')}
               </Button>
             </div>
+            {codeError && <CodeError id="totp-enable-code-error" message={codeError} />}
           </div>
         </div>
       )}
 
       {/* Disable step: confirm with a code. */}
       {enabled && disabling && (
-        <div className="mt-5 flex items-end gap-3 border-t border-line pt-5">
-          <div className="flex-1 sm:max-w-xs">
-            <TextField
-              id="totp-disable-code"
-              label={t('twoFactor.disableCodeLabel')}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              value={code}
-              onChange={(e) => setCode(onlyDigits(e.target.value))}
-              placeholder="000000"
-            />
+        <div className="mt-5 border-t border-line pt-5">
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="min-w-[10rem] flex-1 sm:max-w-xs">
+              <TextField
+                id="totp-disable-code"
+                label={t('twoFactor.disableCodeLabel')}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                value={code}
+                onChange={(e) => onCodeChange(e.target.value)}
+                placeholder="000000"
+                aria-invalid={codeError ? true : undefined}
+                aria-describedby={codeError ? 'totp-disable-code-error' : undefined}
+              />
+            </div>
+            <Button
+              variant="outline"
+              onClick={() => disable.mutate()}
+              disabled={code.length !== 6 || disable.isPending}
+            >
+              {disable.isPending ? '…' : t('twoFactor.confirmDisable')}
+            </Button>
+            <Button variant="ghost" onClick={cancel}>
+              {t('twoFactor.cancel')}
+            </Button>
           </div>
-          <Button
-            variant="outline"
-            onClick={() => disable.mutate()}
-            disabled={code.length !== 6 || disable.isPending}
-          >
-            {disable.isPending ? '…' : t('twoFactor.confirmDisable')}
-          </Button>
-          <Button variant="ghost" onClick={cancel}>
-            {t('twoFactor.cancel')}
-          </Button>
+          {codeError && <CodeError id="totp-disable-code-error" message={codeError} />}
+        </div>
+      )}
+
+      {/* The step that just completed, said out loud. Without this the screen
+          simply swaps and the user is left to infer that the code was accepted. */}
+      {confirmed && (
+        <div
+          role="status"
+          className="mt-5 flex items-start gap-3 rounded-[var(--radius-sm)] border border-brand bg-brand-soft px-4 py-3"
+        >
+          <span aria-hidden className="text-lg leading-6">
+            ✅
+          </span>
+          <div>
+            <p className="text-sm font-medium text-brand">
+              {confirmed === 'enabled'
+                ? t('twoFactor.enableConfirmed')
+                : t('twoFactor.disableConfirmed')}
+            </p>
+            <p className="mt-0.5 text-xs text-ink-soft">
+              {confirmed === 'enabled'
+                ? t('twoFactor.enableConfirmedNext')
+                : t('twoFactor.disableConfirmedNext')}
+            </p>
+          </div>
+          {confirmed === 'disabled' && (
+            <Button variant="ghost" className="ml-auto shrink-0" onClick={() => setConfirmed(null)}>
+              {t('twoFactor.dismissConfirmation')}
+            </Button>
+          )}
         </div>
       )}
 
       {/* Freshly minted recovery codes: shown exactly once. */}
-      {freshCodes && <RecoveryCodesBox codes={freshCodes} onDismiss={() => setFreshCodes(null)} />}
+      {freshCodes && (
+        <RecoveryCodesBox
+          codes={freshCodes}
+          onDismiss={() => {
+            setFreshCodes(null);
+            setConfirmed(null);
+          }}
+        />
+      )}
 
       {/* Recovery codes management, visible once 2FA is on. */}
       {enabled && !disabling && !freshCodes && (
@@ -380,9 +448,26 @@ function TwoFactorCard() {
   );
 }
 
+/**
+ * A rejected code belongs under the field it was typed in, not at the foot of the
+ * card. `role="alert"` announces it, and the id is what the input points at.
+ */
+function CodeError({ id, message }: { id: string; message: string }) {
+  const { t } = useTranslation('settings');
+  return (
+    <p id={id} role="alert" className="mt-2 text-sm text-negative">
+      {message}
+      <span className="mt-0.5 block text-xs text-ink-soft">{t('twoFactor.codeRetryHint')}</span>
+    </p>
+  );
+}
+
 function RecoveryCodesBox({ codes, onDismiss }: { codes: string[]; onDismiss: () => void }) {
   const { t } = useTranslation('settings');
   const [copied, setCopied] = useState(false);
+  // Closing this box destroys the only copy of these codes, so the acknowledgement
+  // has to be an act rather than a stray click on the nearest control.
+  const [acknowledged, setAcknowledged] = useState(false);
   const text = codes.join('\n');
 
   async function copy() {
@@ -408,11 +493,29 @@ function RecoveryCodesBox({ codes, onDismiss }: { codes: string[]; onDismiss: ()
         ))}
       </ul>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <Button onClick={copy}>{copied ? t('recoveryBox.copied') : t('recoveryBox.copy')}</Button>
+        <Button variant="outline" onClick={copy}>
+          {copied ? t('recoveryBox.copied') : t('recoveryBox.copy')}
+        </Button>
         <Button variant="outline" onClick={download}>
           {t('recoveryBox.download')}
         </Button>
-        <Button variant="ghost" onClick={onDismiss}>
+      </div>
+      <div className="mt-4 border-t border-brand/30 pt-4">
+        <label className="flex cursor-pointer items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={acknowledged}
+            onChange={(e) => setAcknowledged(e.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--brand)]"
+          />
+          <span>{t('recoveryBox.ackCheckbox')}</span>
+        </label>
+        <p className="mt-1 pl-6 text-xs text-ink-soft">{t('recoveryBox.ackWhy')}</p>
+        <Button
+          className="mt-3 w-full px-6 py-3 sm:w-auto"
+          disabled={!acknowledged}
+          onClick={onDismiss}
+        >
           {t('recoveryBox.saved')}
         </Button>
       </div>
