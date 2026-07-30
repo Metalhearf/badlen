@@ -8,3 +8,22 @@ allowBuilds:
   argon2: true
   esbuild: true
   prisma: true
+# Transitive advisories the direct parents cannot fix: eslint, @nestjs/cli and
+# vite-plugin-pwa are all at their latest release, and @modelcontextprotocol/sdk
+# already accepts the patched hono.
+overrides:
+  # brace-expansion GHSA-mh99-v99m-4gvg (DoS), fixed in 5.0.8 and backported to
+  # 1.1.17 and 2.1.3. One entry per major line on purpose: brace-expansion 3
+  # moved the CommonJS entry point from a bare function to `{ expand }`, so
+  # forcing 5.x on the minimatch 3 and 5 that fork-ts-checker-webpack-plugin and
+  # filelist pin would break them with "expand is not a function". The backports
+  # carry the same EXPANSION_MAX / EXPANSION_MAX_LENGTH bounds as 5.0.8. The
+  # advisory only declares `<= 5.0.7` vulnerable with no backport range, so
+  # `pnpm audit` still lists those two paths even though the fix is installed.
+  'brace-expansion@1': '^1.1.17'
+  'brace-expansion@2': '^2.1.3'
+  'brace-expansion@5': '^5.0.8'
+  # @hono/node-server GHSA-frvp-7c67-39w9 (serve-static path traversal on
+  # Windows). The MCP SDK asks for `^1.19.9 || ^2.0.5` and pnpm picked the
+  # vulnerable branch; this pins the patched one it already allows.
+  '@hono/node-server': '^2.0.5'
