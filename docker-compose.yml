@@ -41,11 +41,10 @@ services:
       dockerfile: Dockerfile.api
       target: runtime
     restart: unless-stopped
-    # WEB_PORT is the port you reach the app on, unchanged from when nginx published
-    # it. BIND_ADDRESS is which host interfaces it is published on: all of them by
-    # default, since a self-hosted instance is usually reached from another device on
-    # the LAN. Behind a tunnel (cloudflared, tailscale funnel) or an already-running
-    # reverse proxy on the same host, set BIND_ADDRESS=127.0.0.1 in .env.
+    # WEB_PORT is the port you reach the app on. BIND_ADDRESS is which host interfaces
+    # it is published on: all of them by default, since a self-hosted instance is
+    # usually reached from another device on the LAN. When a reverse proxy on the same
+    # host is the only thing that should reach it, set BIND_ADDRESS=127.0.0.1 in .env.
     ports:
       - '${BIND_ADDRESS:-0.0.0.0}:${WEB_PORT:-8080}:3001'
     depends_on:

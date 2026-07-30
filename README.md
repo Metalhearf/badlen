@@ -175,30 +175,37 @@ Requires Docker and Docker Compose.
 ```bash
 git clone https://github.com/Metalhearf/badlen.git
 cd badlen
-cp .env.example .env   # set POSTGRES_PASSWORD, JWT/refresh/crypto secrets
+cp .env.example .env
+$EDITOR .env            # fill in the three secrets below
 docker compose up -d --build
 ```
 
-Three containers: PostgreSQL, a one-shot `migrate` job that applies the pending migrations on every
-`up`, and the application, which serves the interface and its API from the same origin.
+Three values in `.env` have to be set before the first start, and the stack refuses to come up
+without them:
 
-Open `http://localhost:8080`. `WEB_PORT` changes that port, and `BIND_ADDRESS` which interfaces it
-is published on: all of them by default, so another device on your network reaches the instance
-straight away. Set `BIND_ADDRESS=127.0.0.1` to keep it on the machine, which is what you want behind
-a tunnel (cloudflared, Tailscale) or a reverse proxy running on the same host.
+| Variable                | What to put in it                                                   |
+| ----------------------- | ------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD`     | any password you choose; it is only used between the two containers |
+| `JWT_ACCESS_SECRET`     | `openssl rand -hex 32` (at least 16 characters)                     |
+| `SECRET_ENCRYPTION_KEY` | `openssl rand -base64 32`, which must decode to exactly 32 bytes    |
 
-Put your own reverse proxy in front for HTTPS, point it at `WEB_PORT`, then set `PUBLIC_URL` to the
-address you serve and `COOKIE_SECURE=true`. Registration can be closed once your account exists,
-either with `REGISTRATION_ENABLED=false` or from the admin tab. `DEMO_SEED_ENABLED=true` seeds a
-read-only demonstration account with sample data, which is what the screenshots above show.
+The first `up` builds the image, starts PostgreSQL, runs a one-shot `migrate` job that applies the
+pending migrations, then starts the application, which serves the interface and its API from the
+same origin. Give it a minute the first time.
 
-> **Upgrading from a release before this one.** The stack no longer has a separate `web` container:
-> the application serves its own static files, the way Vaultwarden or Jellyfin do. `docker compose up
--d --build` is all it takes, but the old container is not part of the project anymore and Compose
-> will not remove it for you, so run `docker compose down --remove-orphans` first (or
-> `docker compose rm -s -f web`). Nothing in `.env` changes: `WEB_PORT` still selects the port, and
-> `PUBLIC_URL` still describes the address you serve. A reverse proxy that pointed at the `web`
-> service should now point at `api`, on container port 3001.
+Then open **`http://localhost:8080`**. Change `WEB_PORT` if that port is taken, and keep `PUBLIC_URL`
+pointing at the same address. The port is published on every network interface by default, so another
+device on your LAN reaches the instance straight away; set `BIND_ADDRESS=127.0.0.1` to keep it on the
+machine instead.
+
+The first screen is the login page. Create your account there: the very first account created
+becomes the administrator. Once it exists, close sign-ups from **Settings → Administration**, or set
+`REGISTRATION_ENABLED=false` in `.env` and restart. `DEMO_SEED_ENABLED=true` seeds a read-only
+demonstration account with sample data, which is what the screenshots above show.
+
+**Behind a reverse proxy.** Point your proxy at the published `WEB_PORT` and let it terminate HTTPS.
+Two variables must then follow: `PUBLIC_URL` is the public address you serve the app on, and
+`COOKIE_SECURE=true` marks the session cookie as HTTPS-only. Restart the stack after changing them.
 
 ### Development
 
