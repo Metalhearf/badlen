@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { AssetClass } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';

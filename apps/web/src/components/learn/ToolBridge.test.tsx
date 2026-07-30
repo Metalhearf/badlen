@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import i18n from '../../i18n';
 import { conceptBridge, courseBridge, type Bridge } from './bridges';
 import { ToolBridge } from './ToolBridge';

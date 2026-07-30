@@ -56,7 +56,7 @@ export default defineConfig({
           groups: [
             { name: 'recharts', test: /node_modules[\\/]recharts[\\/]/ },
             { name: 'query', test: /node_modules[\\/]@tanstack[\\/]react-query[\\/]/ },
-            { name: 'react', test: /node_modules[\\/]react(-dom|-router|-router-dom)?[\\/]/ },
+            { name: 'react', test: /node_modules[\\/]react(-dom|-router)?[\\/]/ },
           ],
         },
       },

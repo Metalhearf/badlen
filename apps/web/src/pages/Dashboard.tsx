@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { TIME_WINDOWS, type AssetClass, type TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { signalAchievement } from '../lib/achievements';
 import { Card, TabsBar } from '../components/ui';

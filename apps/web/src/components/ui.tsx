@@ -7,7 +7,7 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
 } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink } from 'react-router';
 import { Money } from '../lib/privacy';
 import { isoToFr, frToIso } from '../lib/date';
 import { IconCaretUp, IconEye, IconEyeOff } from './icons';

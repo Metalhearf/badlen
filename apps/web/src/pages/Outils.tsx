@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { NavLink, Navigate, useParams } from 'react-router-dom';
+import { NavLink, Navigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { TOOLS } from '../components/tools/registry';

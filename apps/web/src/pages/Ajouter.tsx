@@ -1,7 +1,7 @@
 import type { ComponentType, ReactElement } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useParams, useNavigate, useSearchParams } from 'react-router';
 import { api } from '../lib/api';
 import {
   AddManualCard,

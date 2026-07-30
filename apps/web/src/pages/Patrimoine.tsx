@@ -1,4 +1,4 @@
-import { useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { TabsBar } from '../components/ui';
 import { AccountsManager } from '../components/AccountsManager';
