@@ -208,6 +208,37 @@ turns it on from the start instead.
 Two variables must then follow: `PUBLIC_URL` is the public address you serve the app on, and
 `COOKIE_SECURE=true` marks the session cookie as HTTPS-only. Restart the stack after changing them.
 
+### Moving the database to a new PostgreSQL major
+
+An ordinary update is `git pull && docker compose up -d --build`: the application applies its
+own new migrations before it serves. When the `postgres` image changes major version, that is
+not enough. PostgreSQL refuses to start on a data directory written by an earlier major, so the
+data has to be dumped and reloaded. Since 18 the image also owns `/var/lib/postgresql` instead
+of `data` inside it, and it refuses to start on a volume laid out the old way rather than
+ignoring it, so a stack that has not been moved across fails visibly and changes nothing.
+
+From a stack still running on the old major:
+
+```bash
+export PGPASSWORD=$(grep -m1 '^POSTGRES_PASSWORD=' .env | cut -d= -f2-)
+docker compose stop app
+docker run --rm --network badlen_default -e PGPASSWORD postgres:18-alpine \
+  pg_dump -h badlen-db -U badlen -d badlen > badlen-dump.sql
+grep -c 'PostgreSQL database dump complete' badlen-dump.sql   # must print 1
+docker compose down
+docker volume rm badlen_pgdata
+docker compose up -d db
+docker run --rm -i --network badlen_default -e PGPASSWORD postgres:18-alpine \
+  psql -h badlen-db -U badlen -d badlen -v ON_ERROR_STOP=1 < badlen-dump.sql
+docker compose up -d app
+```
+
+`badlen` is the `POSTGRES_USER` from `.env`, and the app is stopped first so nothing writes
+during the dump. Both client containers run the new major on purpose: `pg_dump` should be at
+least as new as the server the file is reloaded into, and the file it writes uses psql
+meta-commands an older `psql` does not know. Once the volume is gone `badlen-dump.sql` is the
+only copy of the old database, so keep it until you have logged in and seen your figures.
+
 ### Development
 
 ```bash

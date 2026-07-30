@@ -8,15 +8,19 @@ name: badlen
 
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     container_name: badlen-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-badlen}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
       POSTGRES_DB: ${POSTGRES_DB:-badlen}
+    # The mount is the whole data home, not `data` inside it: since 18 the official
+    # image puts the cluster in a per-major subdirectory (18/docker) of this path.
+    # An existing volume written by an earlier major is refused rather than ignored,
+    # so moving one across takes the dump and restore the README spells out.
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-badlen}']
       interval: 10s

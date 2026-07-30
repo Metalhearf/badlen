@@ -12,7 +12,7 @@ name: badlen
 
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     container_name: badlen-db-dev
     restart: unless-stopped
     environment:
@@ -21,8 +21,10 @@ services:
       POSTGRES_DB: badlen
     ports:
       - '5432:5432'
+    # Same mount point as the production stack, and for the same reason: since 18 the
+    # official image owns /var/lib/postgresql and writes the cluster into 18/ under it.
     volumes:
-      - pgdata-dev:/var/lib/postgresql/data
+      - pgdata-dev:/var/lib/postgresql
 
 volumes:
   pgdata-dev:
