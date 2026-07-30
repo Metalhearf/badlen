@@ -1,9 +1,15 @@
-# Self-hosted stack: Postgres, a one-shot migration job, and one application container
-# serving both the app and its API. Put your own Traefik (or any reverse proxy) in front
-# for HTTPS, pointing it at the published WEB_PORT. Copy .env.example to .env first.
+# Self-hosted stack: PostgreSQL, and one application container serving both the
+# interface and its API. The app is reached on the published WEB_PORT. Copy
+# .env.example to .env first.
+#
+# The project name is pinned here rather than taken from the directory this file sits
+# in, so the container and volume names are the same on every machine.
+name: badlen
+
 services:
-  postgres:
+  db:
     image: postgres:16-alpine
+    container_name: badlen-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-badlen}
@@ -17,29 +23,16 @@ services:
       timeout: 5s
       retries: 5
 
-  # One-shot job: applies pending migrations, then exits. It carries the Prisma CLI
-  # so the api image does not have to, and `api` waits for it to exit successfully,
-  # which is what guarantees the schema is current before any request is served.
-  # Re-running the stack replays it; `migrate deploy` is idempotent.
-  migrate:
-    build:
-      context: .
-      dockerfile: Dockerfile.api
-      target: migrate
-    restart: 'no'
-    depends_on:
-      postgres:
-        condition: service_healthy
-    environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-badlen}:${POSTGRES_PASSWORD:-badlen}@postgres:5432/${POSTGRES_DB:-badlen}?schema=public
-
   # The application: the API plus the compiled SPA it serves from /app/public. One
   # container, one origin, so the session cookie needs no CORS or proxy arrangement.
-  api:
+  # It applies the pending migrations itself before it starts serving; the image's
+  # CMD is what enforces that order.
+  app:
     build:
       context: .
       dockerfile: Dockerfile.api
       target: runtime
+    container_name: badlen-app
     restart: unless-stopped
     # WEB_PORT is the port you reach the app on. BIND_ADDRESS is which host interfaces
     # it is published on: all of them by default, since a self-hosted instance is
@@ -48,14 +41,12 @@ services:
     ports:
       - '${BIND_ADDRESS:-0.0.0.0}:${WEB_PORT:-8080}:3001'
     depends_on:
-      postgres:
+      db:
         condition: service_healthy
-      migrate:
-        condition: service_completed_successfully
     environment:
       NODE_ENV: production
       PORT: 3001
-      DATABASE_URL: postgresql://${POSTGRES_USER:-badlen}:${POSTGRES_PASSWORD:-badlen}@postgres:5432/${POSTGRES_DB:-badlen}?schema=public
+      DATABASE_URL: postgresql://${POSTGRES_USER:-badlen}:${POSTGRES_PASSWORD:-badlen}@db:5432/${POSTGRES_DB:-badlen}?schema=public
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set in .env}
       SECRET_ENCRYPTION_KEY: ${SECRET_ENCRYPTION_KEY:?set in .env}
       ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL:-15m}
@@ -77,13 +68,6 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
-    # Example labels if you attach this to an existing Traefik network:
-    # labels:
-    #   - traefik.enable=true
-    #   - traefik.http.routers.badlen.rule=Host(`patrimoine.example.com`)
-    #   - traefik.http.routers.badlen.entrypoints=websecure
-    #   - traefik.http.routers.badlen.tls.certresolver=letsencrypt
-    #   - traefik.http.services.badlen.loadbalancer.server.port=3001
 
 volumes:
   pgdata:

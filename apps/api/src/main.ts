@@ -19,8 +19,8 @@ async function bootstrap(): Promise<void> {
   app.useBodyParser('urlencoded', { limit: '25mb', extended: true });
 
   // Compress everything: the SPA chunks served below, and the API's own JSON, which
-  // gets large on the course, analytics and export routes. The nginx tier this
-  // replaced compressed neither.
+  // gets large on the course, analytics and export routes. Nothing else in the stack
+  // would do it, since this process is what faces the client.
   app.use(compression());
 
   // Serve the compiled SPA when it is bundled next to the API (the container), so

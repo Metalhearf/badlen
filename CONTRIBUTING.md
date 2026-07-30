@@ -93,14 +93,16 @@ origin are relative and Playwright resolves them against the configured base URL
 ## How it ships
 
 One image, built from `Dockerfile.api`, serves both halves of the app: the API, and the compiled SPA
-copied to `/app/public` and served by `apps/api/src/static/spa.ts`. `docker-compose.yml` runs three
-services, `postgres`, the one-shot `migrate` job and `api`, and publishes `api` on `WEB_PORT`.
+copied to `/app/public` and served by `apps/api/src/static/spa.ts`. `docker-compose.yml` runs two
+services, `db` and `app`, and publishes `app` on `WEB_PORT`. Both carry an explicit
+`container_name`, and the file pins the compose project name, so an installer gets `badlen-db` and
+`badlen-app` whatever the directory is called.
 
-There used to be a second nginx container in front. It did an SPA fallback, one no-cache header and a
-reverse proxy to the API that existed only because the two tiers were split, and it compressed
-nothing. Folding it in cost about eighty lines and removed a container, an image and an origin
-boundary. `spa.ts` documents the two invariants it has to hold (`/api` is never answered with the app
-shell, the service worker is never cached) and `spa.test.ts` checks them over real HTTP.
+Serving the interface from the API, rather than from a web server of its own, is what keeps the app
+to one container, one image and one origin: no proxy hop, and a session cookie that needs no CORS
+arrangement. It costs about eighty lines in `spa.ts`, which documents the two invariants they have to
+hold (`/api` is never answered with the app shell, the service worker is never cached);
+`spa.test.ts` checks them over real HTTP.
 
 Development is unaffected: no `public/` directory sits next to the API's `dist/`, so `resolveWebRoot`
 finds nothing and static serving stays off. Vite owns `:5173` and proxies `/api` to `:3001`, which is
@@ -115,7 +117,7 @@ wire, and `/api/transactions` on the demo account from 44 kB to 3 kB. It compres
 which costs CPU: measured on the 545 kB main chunk, gzip on the fly serves about 170 requests per
 second against about 800 uncompressed. That is far above what a self-hosted instance asks of it,
 especially with `/assets/` marked immutable so a returning visitor refetches nothing, but it is the
-reason to reach for build-time Brotli rather than nginx if this ever becomes the bottleneck.
+reason to reach for build-time Brotli if this ever becomes the bottleneck.
 
 ## Database migrations
 
@@ -131,17 +133,31 @@ Commit the generated migration folder under `apps/api/prisma/migrations`. The da
 `schema.prisma`, and the running API connects through the driver adapter in
 `src/prisma/prisma.service.ts` instead.
 
-In production the stack applies migrations from a one-shot `migrate` service (`docker-compose.yml`),
-built from the `migrate` stage of `Dockerfile.api`. The API service declares
-`condition: service_completed_successfully` on it, so the schema is always current before any request
-is served. That is why the CLI is a devDependency: only the migration image needs it, and since
-Prisma 7 it drags Prisma Studio and every other database driver along with it, roughly 250 MB that
-has no business in the application image.
+In production the application applies its own migrations: the runtime image's `CMD` runs
+`prisma migrate deploy` and starts the server only if it exits zero (`Dockerfile.api`). A migration
+that fails therefore takes the container down rather than answering requests against a schema it does
+not match; Docker restarts it, it fails the same way, and the published port never serves. Replaying
+an up-to-date database is a no-op costing about three seconds, so an ordinary `up` pays little for it.
 
-Keeping it out takes one flag. `@prisma/client` declares `prisma` as an optional peer dependency, and
-pnpm resolves it as soon as any manifest in the workspace asks for it, which puts it back in the
-production graph (`pnpm --filter @badlen/api why prisma --prod`). `pnpm deploy --prod --no-optional`
-is what drops it, and `Dockerfile.api` uses it.
+That makes the Prisma CLI a runtime dependency, so `prisma` is a `dependency` of `apps/api` and no
+longer a devDependency. Since Prisma 7 the CLI is heavy: Prisma Studio, `@prisma/dev` and a driver
+for every database Prisma supports. It ships whole, and that takes the runtime image from 324 MB to
+534 MB. `--no-optional` on the `pnpm deploy` trims the edges, dropping the optional dependencies
+nothing here loads, but the CLI itself stays intact.
+
+Pruning it further was considered and deliberately not done. Every way of doing it comes down to
+deleting parts of a third-party package from the inside, which means owning the question of what
+Prisma 7 loads at start and re-answering it at every upgrade. This project would rather carry the
+megabytes.
+
+The 210 MB is also less than it looks. Applying migrations from a separate service meant building a
+second image for them, which carried the same CLI plus 460 MB of content the runtime image did not
+share, so the stack left about 768 MB on disk against 534 MB now.
+
+The image ships `prisma.config.ts` too, since that is where the CLI reads the datasource URL. Which
+is why that file imports nothing but `prisma/config` and `node:fs`: everything it touches has to
+resolve from the pruned production closure. It loads `.env` through Node's own `process.loadEnvFile`
+when the file exists, so it does not need `dotenv` either.
 
 ## Adding a translation
 

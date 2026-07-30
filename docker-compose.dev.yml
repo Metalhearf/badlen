@@ -1,7 +1,19 @@
-# Dev convenience: just Postgres. Run the apps with `pnpm dev` on the host.
+# Dev convenience: just PostgreSQL. Run the apps with `pnpm dev` on the host.
+#
+# Same pinned project name as the production stack, so both write their volumes under
+# the `badlen` prefix wherever the files are run from. The volume key is `pgdata-dev`
+# and the container is `badlen-db-dev`, so this database is never the production one.
+#
+# Being one project with the production stack has a consequence worth knowing: both
+# files declare a service called `db`, so bringing one up replaces the other's
+# container. The volumes are distinct and keep their data either way, but do not expect
+# to run both at once.
+name: badlen
+
 services:
-  postgres:
+  db:
     image: postgres:16-alpine
+    container_name: badlen-db-dev
     restart: unless-stopped
     environment:
       POSTGRES_USER: badlen

@@ -189,9 +189,9 @@ without them:
 | `JWT_ACCESS_SECRET`     | `openssl rand -hex 32` (at least 16 characters)                     |
 | `SECRET_ENCRYPTION_KEY` | `openssl rand -base64 32`, which must decode to exactly 32 bytes    |
 
-The first `up` builds the image, starts PostgreSQL, runs a one-shot `migrate` job that applies the
-pending migrations, then starts the application, which serves the interface and its API from the
-same origin. Give it a minute the first time.
+The first `up` builds the image and starts the two containers the stack is made of, `badlen-db` and
+`badlen-app`. The application applies the pending migrations itself before it accepts a single
+request, then serves the interface and its API from the same origin. Give it a minute the first time.
 
 Then open **`http://localhost:8080`**. Change `WEB_PORT` if that port is taken, and keep `PUBLIC_URL`
 pointing at the same address. The port is published on every network interface by default, so another

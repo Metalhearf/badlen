@@ -1,14 +1,16 @@
 # Multi-stage build for Badlen: one image serving both the API and the compiled SPA.
 # The runtime is a pruned, production-only closure produced by `pnpm deploy` (the
 # API's prod dependencies + @badlen/shared), so it carries no dev tooling, plus the
-# web app's static output. The stack used to run a second nginx container for those
-# static files; the API serves them itself now (see apps/api/src/static/spa.ts).
+# web app's static output. The API serves those static files itself, off
+# /app/public (see apps/api/src/static/spa.ts), which is what makes the whole app
+# one image, one process and one origin: no second web server in front, no proxy
+# hop between the interface and its API, no CORS to arrange for the session cookie.
 #
-# The compile work is split into three branches forking off a shared `deps` stage: the
-# migration closure, the API, and the web app. Each copies in only the sources it
-# actually needs, so editing one part of the repo leaves the other two branches
-# cached. This is a cache layout and nothing else: the images it produces are the same
-# size, with the same contents, as the ones the single build stage produced.
+# The compile work is split into two branches forking off a shared `deps` stage: the
+# API and the web app. Each copies in only the sources it actually needs, so editing
+# one part of the repo leaves the other branch cached. This is a cache layout and
+# nothing else: the images it produces are the same size, with the same contents, as
+# the ones the single build stage produced.
 FROM node:22-alpine AS deps
 RUN corepack enable && apk add --no-cache openssl
 WORKDIR /repo
@@ -19,57 +21,37 @@ COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY packages/shared/package.json packages/shared/
 RUN pnpm install --frozen-lockfile
-# All three branches compile against @badlen/shared, so it is built once, here, in the
+# Both branches compile against @badlen/shared, so it is built once, here, in the
 # stage they fork from. Nothing but the base tsconfig and the shared sources enters
 # this stage: an edit under apps/api or apps/web must not be able to invalidate it.
 COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
 RUN pnpm --filter @badlen/shared build
-# Three things about the deploy steps in the branches below:
-#   - `--no-optional` is what keeps the Prisma CLI out of the runtime image. Since
-#     Prisma 7, `@prisma/client` declares `prisma` as an optional peer dependency,
-#     and pnpm resolves it because apps/api carries the CLI as a devDependency. A
-#     resolved peer of a production dependency belongs to the production graph, so
-#     without the flag `pnpm deploy --prod` pulls the CLI in along with Prisma
-#     Studio and the other database drivers, roughly 250 MB of them. Check with
-#     `pnpm --filter @badlen/api why prisma --prod`.
-#   - the client is generated a second time, from inside /app with the CLI that
-#     stayed in /repo: Prisma 7 writes the generated client into `@prisma/client`
-#     itself, and `pnpm deploy` reinstalls that package from the store.
-#   - /migrate is the same closure minus `--prod`, so it keeps the CLI. It is what
-#     the migration image below ships.
-
-# The migration closure needs the Prisma schema and nothing else: no API source, no
-# compile. Adding a migration rebuilds this branch; editing the API leaves it cached.
-FROM deps AS migratebuild
-COPY apps/api/prisma apps/api/prisma
-COPY apps/api/prisma.config.ts apps/api/
-RUN pnpm --filter @badlen/api deploy --no-optional --legacy /migrate
 
 FROM deps AS apibuild
 COPY apps/api apps/api
+# Three things about the steps below:
+#   - the runtime closure carries the Prisma CLI whole, because the container applies
+#     its own migrations before it serves (see the runtime stage's CMD). Since Prisma 7
+#     that CLI brings Prisma Studio, `@prisma/dev` and a driver for every database
+#     Prisma supports, which is what takes the image from 324 MB to 534 MB.
+#     That is the price of not running a second container just to migrate, and it is
+#     paid deliberately: pruning the CLI means deleting parts of somebody else's
+#     package, and this project would rather carry the megabytes than that maintenance.
+#   - `--no-optional` drops the optional dependencies nothing here loads: `typescript`,
+#     `pg-cloudflare` and `@types/react-dom`, 23 MB of them.
+#   - the client is generated a second time, from inside /app: Prisma 7 writes the
+#     generated client into `@prisma/client` itself, and `pnpm deploy` reinstalls that
+#     package from the store, which throws the first generate away.
 RUN pnpm --filter @badlen/api exec prisma generate \
   && pnpm --filter @badlen/api build \
   && pnpm --filter @badlen/api deploy --prod --no-optional --legacy /app \
-  && cd /app && /repo/apps/api/node_modules/.bin/prisma generate
+  && cd /app \
+  && node_modules/.bin/prisma generate
 
 FROM deps AS webbuild
 COPY apps/web apps/web
 RUN pnpm --filter @badlen/web build
-
-# One-shot migration runner, and the only image that carries the Prisma CLI. The
-# application container no longer applies migrations at start: docker-compose.yml
-# runs this to completion first (`service_completed_successfully`), so the schema
-# is current before the API serves any traffic. Building it from the same
-# `pnpm deploy` as the runtime image keeps the CLI at the version the lockfile
-# pins, so it can never drift from the client the API was built against.
-FROM node:22-alpine AS migrate
-RUN apk add --no-cache openssl
-ENV NODE_ENV=production
-WORKDIR /migrate
-COPY --from=migratebuild /migrate /migrate
-USER node
-CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
 
 FROM node:22-alpine AS runtime
 RUN apk add --no-cache openssl
@@ -83,4 +65,9 @@ COPY --from=webbuild /repo/apps/web/dist /app/public
 # Run as the unprivileged user shipped with the base image.
 USER node
 EXPOSE 3001
-CMD ["node", "dist/main.js"]
+# Migrate, then serve, and only in that order: `&&` starts the server on an exit code
+# of zero and on nothing else, so a migration that fails takes the container down
+# with it instead of answering requests against a schema it does not match. Docker
+# restarts it, it fails the same way, and the port never serves. Replaying the
+# migrations on an up-to-date database is a no-op costing about three seconds.
+CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && exec node dist/main.js"]

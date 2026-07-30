@@ -1,9 +1,16 @@
 // Prisma 7 moved the datasource URL out of schema.prisma: the CLI (generate,
 // migrate, studio) reads it from here. The runtime connection is separate and
 // goes through the driver adapter in src/prisma/prisma.service.ts.
-// Prisma 7 no longer auto-loads .env, hence the explicit dotenv import.
-import 'dotenv/config';
+import { existsSync } from 'node:fs';
 import { defineConfig } from 'prisma/config';
+
+// Prisma 7 no longer auto-loads .env. Node's own loader does the job, so this
+// file needs no dependency beyond the CLI it configures: the runtime image
+// ships it to apply migrations at start, and every import it makes has to be
+// resolvable from the pruned production closure.
+if (existsSync('.env')) {
+  process.loadEnvFile();
+}
 
 export default defineConfig({
   schema: 'prisma/schema.prisma',

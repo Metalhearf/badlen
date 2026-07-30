@@ -5,9 +5,8 @@ import type { RequestHandler } from 'express';
 
 /**
  * Serves the compiled SPA (`apps/web/dist`) from the API process, so the whole app
- * is one container and one origin. This replaces the nginx tier the stack used to
- * ship: its config only did an SPA fallback, a no-cache header on the service
- * worker and a reverse proxy that existed solely because the tiers were split.
+ * is one container and one origin. All a web server in front would add is the SPA
+ * fallback and the no-cache header below, and a proxy hop to reach the API.
  *
  * Two properties matter and are covered by spa.test.ts:
  *
