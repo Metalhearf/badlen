@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "node node_modules/@typescript/native/bin/tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -b --noEmit",
+    "typecheck": "node node_modules/@typescript/native/bin/tsc -b --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint src",
