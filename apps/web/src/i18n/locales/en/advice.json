@@ -48,7 +48,12 @@
         "name": "Emergency fund",
         "tag": "The cushion",
         "desc": "Three to six months of expenses, available instantly and risk free, to absorb surprises without breaking your investments.",
-        "examples": ["Instant-access savings", "Regulated savings books", "Term deposit"],
+        "examples": [
+          "Instant-access savings",
+          "Regulated savings books",
+          "LEP (income-tested)",
+          "Term deposit"
+        ],
         "risk": "None",
         "liquidity": "Instant",
         "horizon": "Short",
