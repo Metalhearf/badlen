@@ -223,9 +223,17 @@ export class SnapshotsService {
     for (const t of dates) {
       if (existingTimes.has(t)) continue;
       let net = new Decimal(0);
+      // Assets and debts are tracked apart, so a reconstructed point stores the same
+      // three honest columns as a live one. They used to be written gross = net,
+      // which made the header's gross curve read the net worth over the whole
+      // reconstructed history of anyone holding a loan.
+      let assets = new Decimal(0);
+      let debts = new Decimal(0);
       const byCat: Record<string, Decimal> = {};
       const add = (cat: string, v: Decimal) => {
         net = net.plus(v);
+        if (v.isNegative()) debts = debts.plus(v.abs());
+        else assets = assets.plus(v);
         byCat[cat] = (byCat[cat] ?? new Decimal(0)).plus(v);
       };
       for (const h of holdings) {
@@ -246,8 +254,8 @@ export class SnapshotsService {
       rows.push({
         userId,
         date: new Date(t),
-        gross: net.toFixed(2),
-        liabilities: '0',
+        gross: assets.toFixed(2),
+        liabilities: debts.toFixed(2),
         net: net.toFixed(2),
         breakdown: toJson({ reconstructed: true, byCat: byCatStr }),
       });

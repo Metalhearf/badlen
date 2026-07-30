@@ -25,18 +25,30 @@ export class DashboardService {
       orderBy: { date: 'asc' },
       select: { date: true, net: true, gross: true, breakdown: true },
     });
-    // Series value = total net, or the selected category (from the stored per-category breakdown).
+    // Series value = the whole net worth and the whole gross (two distinct stored
+    // columns: the header's net/gross toggle switches between these two curves),
+    // or the selected category, which carries no debt of its own and is therefore
+    // the same number on both sides.
     const series = snapshots.map((s) => {
       const byCat = (s.breakdown as { byCat?: Record<string, string> } | null)?.byCat;
-      const value = category ? (byCat?.[category] ?? '0') : s.net.toString();
-      return { date: s.date.toISOString().slice(0, 10), net: value, gross: value };
+      const date = s.date.toISOString().slice(0, 10);
+      if (category) {
+        const value = byCat?.[category] ?? '0';
+        return { date, net: value, gross: value };
+      }
+      return { date, net: s.net.toString(), gross: s.gross.toString() };
     });
 
-    const change = computeWindowChange(
-      series.map((s) => ({ date: s.date, value: s.net })),
-      window,
-      new Date(),
-    );
+    // One change per curve, so the pill matches the curve the header is showing.
+    const now = new Date();
+    const changeOver = (pick: (p: (typeof series)[number]) => string) =>
+      computeWindowChange(
+        series.map((s) => ({ date: s.date, value: pick(s) })),
+        window,
+        now,
+      );
+    const change = changeOver((s) => s.net);
+    const changeGross = changeOver((s) => s.gross);
 
     const start = windowStart(new Date(), window);
     const startStr = start ? start.toISOString().slice(0, 10) : null;
@@ -63,6 +75,7 @@ export class DashboardService {
       accounts,
       series: visibleSeries,
       change,
+      changeGross,
     };
   }
 }
