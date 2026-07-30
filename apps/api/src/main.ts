@@ -6,6 +6,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import compression from 'compression';
 import { localeContext } from './common/request-locale';
+import { securityHeaders } from './common/security-headers';
 import { AppModule } from './app.module';
 import { resolveWebRoot, spaHandler } from './static/spa';
 import type { AppConfig } from './config/configuration';
@@ -17,6 +18,10 @@ async function bootstrap(): Promise<void> {
   // Raise body limit for CSV/AI imports and data export/import.
   app.useBodyParser('json', { limit: '25mb' });
   app.useBodyParser('urlencoded', { limit: '25mb', extended: true });
+
+  // First in the chain, so every response carries them: the app shell, its assets,
+  // the API's JSON and the errors thrown before any route runs.
+  app.use(securityHeaders());
 
   // Compress everything: the SPA chunks served below, and the API's own JSON, which
   // gets large on the course, analytics and export routes. Nothing else in the stack
