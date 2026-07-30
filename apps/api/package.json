@@ -34,7 +34,7 @@
     "cookie-parser": "^1.4.7",
     "decimal.js": "^10.4.3",
     "express": "^5.2.1",
-    "otplib": "^12.0.1",
+    "otplib": "^13.4.1",
     "prisma": "^7.9.1",
     "qrcode": "^1.5.4",
     "reflect-metadata": "^0.2.2",
