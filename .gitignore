@@ -37,3 +37,6 @@ the project notes
 apps/web/test-results/
 apps/web/playwright-report/
 apps/web/.playwright/
+
+# Agent notes: kept local, deliberately not published.
+the project notes
