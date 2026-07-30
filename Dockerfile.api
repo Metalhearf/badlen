@@ -3,7 +3,13 @@
 # API's prod dependencies + @badlen/shared), so it carries no dev tooling, plus the
 # web app's static output. The stack used to run a second nginx container for those
 # static files; the API serves them itself now (see apps/api/src/static/spa.ts).
-FROM node:22-alpine AS build
+#
+# The compile work is split into three branches forking off a shared `deps` stage: the
+# migration closure, the API, and the web app. Each copies in only the sources it
+# actually needs, so editing one part of the repo leaves the other two branches
+# cached. This is a cache layout and nothing else: the images it produces are the same
+# size, with the same contents, as the ones the single build stage produced.
+FROM node:22-alpine AS deps
 RUN corepack enable && apk add --no-cache openssl
 WORKDIR /repo
 # Install deps first, keyed only on the manifests + lockfile, so source edits
@@ -13,8 +19,13 @@ COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY packages/shared/package.json packages/shared/
 RUN pnpm install --frozen-lockfile
-COPY . .
-# Three things about the deploy steps below:
+# All three branches compile against @badlen/shared, so it is built once, here, in the
+# stage they fork from. Nothing but the base tsconfig and the shared sources enters
+# this stage: an edit under apps/api or apps/web must not be able to invalidate it.
+COPY tsconfig.base.json ./
+COPY packages/shared packages/shared
+RUN pnpm --filter @badlen/shared build
+# Three things about the deploy steps in the branches below:
 #   - `--no-optional` is what keeps the Prisma CLI out of the runtime image. Since
 #     Prisma 7, `@prisma/client` declares `prisma` as an optional peer dependency,
 #     and pnpm resolves it because apps/api carries the CLI as a devDependency. A
@@ -27,13 +38,24 @@ COPY . .
 #     itself, and `pnpm deploy` reinstalls that package from the store.
 #   - /migrate is the same closure minus `--prod`, so it keeps the CLI. It is what
 #     the migration image below ships.
-RUN pnpm --filter @badlen/shared build \
-  && pnpm --filter @badlen/api exec prisma generate \
+
+# The migration closure needs the Prisma schema and nothing else: no API source, no
+# compile. Adding a migration rebuilds this branch; editing the API leaves it cached.
+FROM deps AS migratebuild
+COPY apps/api/prisma apps/api/prisma
+COPY apps/api/prisma.config.ts apps/api/
+RUN pnpm --filter @badlen/api deploy --no-optional --legacy /migrate
+
+FROM deps AS apibuild
+COPY apps/api apps/api
+RUN pnpm --filter @badlen/api exec prisma generate \
   && pnpm --filter @badlen/api build \
-  && pnpm --filter @badlen/web build \
   && pnpm --filter @badlen/api deploy --prod --no-optional --legacy /app \
-  && cd /app && /repo/apps/api/node_modules/.bin/prisma generate \
-  && cd /repo && pnpm --filter @badlen/api deploy --no-optional --legacy /migrate
+  && cd /app && /repo/apps/api/node_modules/.bin/prisma generate
+
+FROM deps AS webbuild
+COPY apps/web apps/web
+RUN pnpm --filter @badlen/web build
 
 # One-shot migration runner, and the only image that carries the Prisma CLI. The
 # application container no longer applies migrations at start: docker-compose.yml
@@ -45,7 +67,7 @@ FROM node:22-alpine AS migrate
 RUN apk add --no-cache openssl
 ENV NODE_ENV=production
 WORKDIR /migrate
-COPY --from=build /migrate /migrate
+COPY --from=migratebuild /migrate /migrate
 USER node
 CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
 
@@ -53,11 +75,11 @@ FROM node:22-alpine AS runtime
 RUN apk add --no-cache openssl
 ENV NODE_ENV=production
 WORKDIR /app
-COPY --from=build /app /app
+COPY --from=apibuild /app /app
 # The compiled SPA, served by the API from /app/public. `resolveWebRoot` looks for it
 # one directory up from the compiled entry point (/app/dist/main.js), so the layout
 # here is what switches static serving on; nothing else needs configuring.
-COPY --from=build /repo/apps/web/dist /app/public
+COPY --from=webbuild /repo/apps/web/dist /app/public
 # Run as the unprivileged user shipped with the base image.
 USER node
 EXPOSE 3001
