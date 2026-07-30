@@ -109,7 +109,7 @@ export function PositionsView() {
     const rows = data?.positions ?? [];
     const dir = sort.dir === 'asc' ? 1 : -1;
     return [...rows].sort((a, b) => {
-      let cmp = 0;
+      let cmp: number;
       if (sort.key === 'name') cmp = a.name.localeCompare(b.name);
       else if (sort.key === 'kind') cmp = a.kind.localeCompare(b.kind);
       else {

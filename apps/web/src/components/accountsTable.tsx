@@ -38,7 +38,7 @@ export function useAccountSort(initial: SortState = { key: 'valueEur', dir: 'des
     <T extends SortableAccount>(list: T[]): T[] => {
       const dir = sort.dir === 'asc' ? 1 : -1;
       return [...list].sort((a, b) => {
-        let cmp = 0;
+        let cmp: number;
         if (sort.key === 'name') cmp = a.name.localeCompare(b.name);
         else if (sort.key === 'category')
           cmp = accountCategory(a.type).label.localeCompare(accountCategory(b.type).label);

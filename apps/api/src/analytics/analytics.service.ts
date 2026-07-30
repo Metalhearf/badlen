@@ -545,9 +545,10 @@ function solveIrr(cashflows: number[]): number | null {
     const fMid = npv(mid);
     if (!Number.isFinite(fMid)) return null;
     if (Math.abs(fMid) < 1e-7) return mid;
+    // Only the low end of the bracket carries its NPV forward: the sign test above
+    // reads fLo alone, so tracking fHi past this point would be dead bookkeeping.
     if (fLo * fMid < 0) {
       hi = mid;
-      fHi = fMid;
     } else {
       lo = mid;
       fLo = fMid;
