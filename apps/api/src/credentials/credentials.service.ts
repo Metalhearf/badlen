@@ -6,7 +6,10 @@ import { msg, msgWith } from '../common/errors';
 
 // Providers whose secrets the app knows how to use.
 /** @contract The providers this service accepts; the union type below is derived from it. */
-export const CREDENTIAL_PROVIDERS = ['moralis', 'claude', 'coingecko', 'openfigi'] as const;
+// `claude` was here for the statement extraction, which had no caller and went with the
+// import surface. A provider nobody reads is an invitation to paste a key for nothing, so
+// it left too; it comes back with the extraction if imports ever ship.
+export const CREDENTIAL_PROVIDERS = ['moralis', 'coingecko', 'openfigi'] as const;
 type CredentialProvider = (typeof CREDENTIAL_PROVIDERS)[number];
 
 export interface CredentialInfo {

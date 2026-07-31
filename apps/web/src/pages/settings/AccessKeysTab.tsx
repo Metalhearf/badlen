@@ -15,7 +15,7 @@ interface CredentialInfo {
   updatedAt: string;
 }
 
-const PROVIDER_KEYS = ['claude', 'moralis', 'coingecko', 'openfigi'] as const;
+const PROVIDER_KEYS = ['moralis', 'coingecko', 'openfigi'] as const;
 
 export function CredentialsTab() {
   const { data: creds } = useQuery({

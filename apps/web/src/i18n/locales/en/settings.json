@@ -52,8 +52,6 @@
   "preferences.dateFormat.iso": "YYYY-MM-DD",
   "preferences.defaultPeriod.label": "Default period",
   "preferences.defaultPeriod.help": "Window shown when opening the dashboard and wealth pages.",
-  "providers.claude.name": "Claude API key",
-  "providers.claude.help": "Used to extract transactions from a statement. Your key, your quota.",
   "providers.moralis.name": "Moralis API key",
   "providers.moralis.help": "Enables detection of ERC-20 tokens on your Ethereum addresses.",
   "providers.coingecko.name": "CoinGecko key (optional)",

@@ -52,8 +52,6 @@
   "preferences.dateFormat.iso": "AAAA-MM-JJ",
   "preferences.defaultPeriod.label": "Période par défaut",
   "preferences.defaultPeriod.help": "Fenêtre affichée à l'ouverture du tableau de bord et du patrimoine.",
-  "providers.claude.name": "Clé API Claude",
-  "providers.claude.help": "Sert à extraire les transactions d'un relevé. Ta clé, ton quota.",
   "providers.moralis.name": "Clé API Moralis",
   "providers.moralis.help": "Active la détection des tokens ERC-20 sur vos adresses Ethereum.",
   "providers.coingecko.name": "Clé CoinGecko (optionnel)",
