@@ -15,6 +15,25 @@ export interface PreviewItem {
   tax?: string;
   dedupHash: string;
   isDuplicate: boolean;
+  /**
+   * The reader deleted this exact line after an earlier import, so the commit refuses to
+   * write it again. Distinct from `isDuplicate`, which says the line is already there.
+   */
+  isDeleted: boolean;
+}
+
+/**
+ * How a batch splits: what would be written, what is already there, and what was deleted
+ * on purpose. The three add up to the batch, and the dry run and the real import both
+ * count through here, which is what makes them agree on the same batch: `fresh` is
+ * exactly what `commit` writes.
+ */
+function split(items: PreviewItem[]): { fresh: number; duplicates: number; deleted: number } {
+  const duplicates = items.filter((i) => i.isDuplicate).length;
+  // Counted among the lines that are not duplicates already, so nothing is counted twice
+  // when a fingerprint is both buried and present (which only a restore can produce).
+  const deleted = items.filter((i) => !i.isDuplicate && i.isDeleted).length;
+  return { fresh: items.length - duplicates - deleted, duplicates, deleted };
 }
 
 @Injectable()
@@ -39,17 +58,14 @@ export class ImportService {
 
     // Gravestones. A line the reader deleted after a first import must not come back
     // with the second import of the same statement, and since the deletion is a real
-    // delete, this table is the only thing that remembers it. This is the one path that
-    // consults it: no read path has anything to filter, the rows are gone.
-    //
-    // The dry run (`reconcile`) does not consult it and will still count such a line as
-    // new; only the commit refuses it.
-    const buried = await this.prisma.deletedTransaction.findMany({
-      where: { accountId, dedupHash: { in: data.map((d) => d.dedupHash) } },
-      select: { dedupHash: true },
-    });
-    const buriedHashes = new Set(buried.map((b) => b.dedupHash));
-    const kept = data.filter((d) => !buriedHashes.has(d.dedupHash));
+    // delete, this table is the only thing that remembers it. Import is the one surface
+    // that consults it, here and in the dry run below: no read path has anything to
+    // filter, the rows are gone.
+    const buried = await this.buriedHashes(
+      accountId,
+      data.map((d) => d.dedupHash),
+    );
+    const kept = data.filter((d) => !buried.has(d.dedupHash));
 
     const before = await this.prisma.transaction.count({ where: { accountId } });
     // ON CONFLICT DO NOTHING on the (accountId, dedupHash) unique index handles both
@@ -73,7 +89,10 @@ export class ImportService {
     }
     const items = await this.buildItems(accountId, parsed.data);
     const res = await this.commit(userId, accountId, items as StagedItemDto[]);
-    return { ...res, duplicates: items.filter((i) => i.isDuplicate).length };
+    // The same two counts `reconcile` announces, from the same function, so a caller that
+    // reviewed a batch before writing it reads the same numbers afterwards.
+    const { duplicates, deleted } = split(items);
+    return { ...res, duplicates, deleted };
   }
 
   /**
@@ -134,21 +153,28 @@ export class ImportService {
     }
     const fuzzy: { date: string; amount: string; label: string; existingLabels: string[] }[] = [];
     for (const it of items) {
-      if (it.isDuplicate) continue;
+      // Nothing to warn about on a line that will not be written either way.
+      if (it.isDuplicate || it.isDeleted) continue;
       const matches = byDateAmount.get(`${it.date}|${Number(it.amount)}`);
       if (matches?.length) {
         fuzzy.push({ date: it.date, amount: it.amount, label: it.label, existingLabels: matches });
       }
     }
 
-    const duplicates = items.filter((i) => i.isDuplicate).length;
-    const fresh = items.length - duplicates;
+    // `fresh` is what the commit would write, counted by the function the commit itself
+    // counts through: the dry run announces the outcome rather than a guess at it.
+    const { fresh, duplicates, deleted } = split(items);
     const uncategorized = items.filter((i) => !i.category).length;
 
     const questions: string[] = [];
     if (duplicates) {
       questions.push(
         `${duplicates} transaction(s) sont déjà présentes (doublons exacts) et seront ignorées à l'import. Confirmer ?`,
+      );
+    }
+    if (deleted) {
+      questions.push(
+        `${deleted} transaction(s) correspondent à des écritures que vous avez supprimées après un import précédent : elles ne seront pas réécrites.`,
       );
     }
     if (fuzzy.length) {
@@ -175,6 +201,7 @@ export class ImportService {
       total: items.length,
       new: fresh,
       duplicates,
+      deleted,
       uncategorized,
       range: { from, to },
       totals: {
@@ -192,16 +219,22 @@ export class ImportService {
     };
   }
 
-  /** Attach dedup hashes and flag duplicates (intra-batch and against the DB). */
+  /**
+   * Attach dedup hashes, flag duplicates (intra-batch and against the DB) and flag the
+   * lines the reader deleted after an earlier import, which the commit refuses to write.
+   */
   private async buildItems(
     accountId: string,
     transactions: CanonicalTransaction[],
   ): Promise<PreviewItem[]> {
     const hashes = transactions.map((t) => dedupKey(t));
-    const existing = await this.prisma.transaction.findMany({
-      where: { accountId, dedupHash: { in: hashes } },
-      select: { dedupHash: true },
-    });
+    const [existing, buried] = await Promise.all([
+      this.prisma.transaction.findMany({
+        where: { accountId, dedupHash: { in: hashes } },
+        select: { dedupHash: true },
+      }),
+      this.buriedHashes(accountId, hashes),
+    ]);
     const existingSet = new Set(existing.map((e) => e.dedupHash));
 
     const seen = new Set<string>();
@@ -219,8 +252,22 @@ export class ImportService {
         tax: t.tax,
         dedupHash,
         isDuplicate,
+        isDeleted: buried.has(dedupHash),
       };
     });
+  }
+
+  /**
+   * Which of these fingerprints have a gravestone on this account. The one lookup into
+   * DeletedTransaction, shared by the commit and the dry run so neither can drift from
+   * the other on what a batch will do.
+   */
+  private async buriedHashes(accountId: string, hashes: string[]): Promise<Set<string>> {
+    const rows = await this.prisma.deletedTransaction.findMany({
+      where: { accountId, dedupHash: { in: hashes } },
+      select: { dedupHash: true },
+    });
+    return new Set(rows.map((r) => r.dedupHash));
   }
 
   private async ownedAccount(userId: string, id: string) {

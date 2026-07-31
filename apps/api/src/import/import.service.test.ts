@@ -62,9 +62,9 @@ function makeService(opts: { account?: { id: string; name: string } | null; rows
         return Promise.resolve({ count: 0 });
       }),
     },
-    // Gravestones of deleted lines. Empty here: what the commit does with a non-empty
-    // one is exercised in transactions/manual-entry.test.ts, where the deletion that
-    // writes it and the import that reads it share one store.
+    // Gravestones of deleted lines, read by both the commit and the dry run. Empty here:
+    // what a non-empty one does to each is exercised in transactions/manual-entry.test.ts,
+    // where the deletion that writes it and the imports that read it share one store.
     deletedTransaction: { findMany: vi.fn(() => Promise.resolve([])) },
   };
   const credentials = {};
@@ -82,7 +82,7 @@ describe("ImportService : le parcours d'ingestion", () => {
       tx('2026-07-01', '-42.50', 'Boulangerie'),
       tx('2026-07-02', '2500.00', 'Salaire'),
     ]);
-    expect(res).toEqual({ received: 2, imported: 2, skipped: 0, duplicates: 0 });
+    expect(res).toEqual({ received: 2, imported: 2, skipped: 0, duplicates: 0, deleted: 0 });
     expect(rows).toHaveLength(2);
     // The stored amount is the string it arrived as: a Decimal column, never a float.
     expect(rows.map((r) => r.amount)).toEqual(['-42.50', '2500.00']);
@@ -97,7 +97,7 @@ describe("ImportService : le parcours d'ingestion", () => {
       ...lot,
       tx('2026-07-03', '-10.00', 'Cafe'),
     ]);
-    expect(second).toEqual({ received: 2, imported: 1, skipped: 1, duplicates: 1 });
+    expect(second).toEqual({ received: 2, imported: 1, skipped: 1, duplicates: 1, deleted: 0 });
   });
 
   it("ignore un doublon interne au lot, pas seulement face a l'existant", async () => {

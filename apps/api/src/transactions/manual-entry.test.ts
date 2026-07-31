@@ -413,8 +413,60 @@ describe('TransactionsService.remove : la suppression et sa pierre tombale', () 
 
     expect(txs.map((r) => r.label)).toEqual(['Salaire']);
     expect(again.imported).toBe(0);
-    // The refused line lands in `skipped`, alongside the ordinary duplicate.
-    expect(again).toMatchObject({ received: 2, imported: 0, skipped: 2 });
+    // The refused line lands in `skipped`, alongside the ordinary duplicate, and is
+    // named apart from it: one was already there, the other was deleted on purpose.
+    expect(again).toMatchObject({
+      received: 2,
+      imported: 0,
+      skipped: 2,
+      duplicates: 1,
+      deleted: 1,
+    });
+  });
+
+  it("l'essai a blanc annonce exactement ce que l'import ecrira", async () => {
+    const { transactions, imports, txs } = makeStore();
+    const releve = [
+      line('2026-07-01', '-42.50', 'Boulangerie'),
+      line('2026-07-02', '2500.00', 'Salaire'),
+      line('2026-07-03', '-7.90', 'Cafe'),
+    ];
+    await imports.importCanonical('u1', 'acc-1', releve);
+    await transactions.remove('u1', txs.find((r) => r.label === 'Boulangerie')!.id);
+
+    // A batch holding all three: one deleted on purpose, two already there, none new.
+    const dryRun = await imports.reconcile('u1', 'acc-1', releve);
+    expect(dryRun).toMatchObject({ total: 3, new: 0, duplicates: 2, deleted: 1 });
+    // The deleted line is not counted as new, and the report says why in so many words.
+    expect(dryRun.questions.some((q) => q.includes('supprimées'))).toBe(true);
+    // Nothing was written by the dry run.
+    expect(txs).toHaveLength(2);
+
+    const real = await imports.importCanonical('u1', 'acc-1', releve);
+
+    // The point of the pair: what the review announced is what the write did.
+    expect(real.imported).toBe(dryRun.new);
+    expect(real.duplicates).toBe(dryRun.duplicates);
+    expect(real.deleted).toBe(dryRun.deleted);
+    expect(txs).toHaveLength(2);
+  });
+
+  it("l'essai a blanc et l'import s'accordent aussi quand le lot est neuf", async () => {
+    const { imports, txs } = makeStore();
+    const releve = [
+      line('2026-07-01', '-42.50', 'Boulangerie'),
+      line('2026-07-02', '2500.00', 'Salaire'),
+    ];
+
+    // The control: with no gravestone in the way the two still report the same split, so
+    // the agreement above is not the deleted count happening to cancel a wrong `new`.
+    const dryRun = await imports.reconcile('u1', 'acc-1', releve);
+    expect(dryRun).toMatchObject({ total: 2, new: 2, duplicates: 0, deleted: 0 });
+
+    const real = await imports.importCanonical('u1', 'acc-1', releve);
+    expect(real.imported).toBe(dryRun.new);
+    expect(real.deleted).toBe(dryRun.deleted);
+    expect(txs).toHaveLength(2);
   });
 
   it('supprime une ligne saisie a la main, tombee comme les autres', async () => {
