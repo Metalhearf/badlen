@@ -208,9 +208,10 @@ describe('SnapshotsService: reconstruction historique', () => {
     expect(prisma.netWorthSnapshot.createMany).not.toHaveBeenCalled();
   });
 
-  // A net worth at or below zero produces no point at all, so the history of
-  // someone underwater starts the day they surface. Pinned.
-  it('n ecrit aucun point tant que le net est negatif', async () => {
+  // Someone underwater has a history like anyone else. The guard used to read
+  // `net.lte(0)`, which threw those dates away and started their curve the day
+  // they surfaced, while the live daily point recorded their net as it was.
+  it('ecrit les points d un patrimoine net negatif', async () => {
     const { svc, prisma } = makeService({
       ...fixtures(),
       // The mortgage without the house it paid for: 1 500 of ETF against
@@ -225,8 +226,55 @@ describe('SnapshotsService: reconstruction historique', () => {
       ],
     });
     const res = await svc.backfillForUser('u1');
+    expect(res.points).toBe(2);
+    // 10 x 150 d actifs contre 180 000 dus : les trois colonnes restent honnetes.
+    expect(rowsOf(prisma)[0]).toMatchObject({
+      gross: '1500.00',
+      liabilities: '180000.00',
+      net: '-178500.00',
+    });
+  });
+
+  // What the guard is actually there for: a date the price history reaches but
+  // where nothing is held and no balance is known carries no information.
+  it('saute une date ou il n y a rien a enregistrer', async () => {
+    const { svc, prisma } = makeService({
+      ...fixtures(),
+      holdings: [{ assetId: 'a-etf', quantity: new Decimal('0'), account: { type: 'pea' } }],
+      balances: [],
+    });
+    const res = await svc.backfillForUser('u1');
     expect(res.points).toBe(0);
     expect(prisma.netWorthSnapshot.createMany).not.toHaveBeenCalled();
+  });
+
+  // A net of exactly zero off real assets and real debts is a real point, not an
+  // empty one, and the columns say so.
+  it('ecrit un point dont le net tombe pile a zero', async () => {
+    const { svc, prisma } = makeService({
+      ...fixtures(),
+      holdings: [],
+      balances: [
+        {
+          accountId: 'acc-house',
+          date: day('2026-07-01'),
+          balance: new Decimal('180000'),
+          account: { type: 'real_estate' },
+        },
+        {
+          accountId: 'acc-loan',
+          date: day('2026-07-01'),
+          balance: new Decimal('180000'),
+          account: { type: 'loan' },
+        },
+      ],
+    });
+    await svc.backfillForUser('u1');
+    expect(rowsOf(prisma)[0]).toMatchObject({
+      gross: '180000.00',
+      liabilities: '180000.00',
+      net: '0.00',
+    });
   });
 
   it('compte le solde d un pret comme une dette, quel que soit son signe', async () => {

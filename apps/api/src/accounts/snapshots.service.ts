@@ -249,7 +249,12 @@ export class SnapshotsService {
         const bal = lastAtOrBefore(s.pts, t);
         if (bal) add(s.cat, bal);
       }
-      if (net.lte(0)) continue;
+      // Nothing to record: no holding priced yet at that date and no balance. This
+      // used to read `net.lte(0)`, which also threw away every date where the net
+      // was genuinely negative — the reconstructed history of anyone carrying more
+      // debt than assets began the day they surfaced, while the live daily point
+      // above has no such threshold and records their net as it is.
+      if (assets.isZero() && debts.isZero()) continue;
       const byCatStr = Object.fromEntries(Object.entries(byCat).map(([k, v]) => [k, v.toFixed(2)]));
       rows.push({
         userId,
