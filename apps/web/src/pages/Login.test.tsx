@@ -95,6 +95,14 @@ describe('the two-factor code field on the sign-in page', () => {
     expect(recovery.getAttribute('autocomplete')).toBe('one-time-code');
   });
 
+  it('wears the shared code dressing rather than a look of its own', async () => {
+    // One input, fixed pitch and wide tracking (.field-code), the same class the
+    // two settings fields carry: the same code should not look like two things.
+    const input = await reachCodeStep();
+    expect(input.className).toContain('field-code');
+    expect(input.tagName).toBe('INPUT');
+  });
+
   it('lets the normaliser own the length rather than the browser', async () => {
     const input = await reachCodeStep();
     // No `maxlength`: it would apply to the raw text, ahead of the strip.

@@ -89,6 +89,14 @@ describe('SecurityTab two-factor flow', () => {
 
   afterEach(cleanup);
 
+  it('wears the same code dressing as the sign-in page', async () => {
+    post.mockImplementation(() => Promise.resolve(SETUP));
+    const input = await reachCodeEntry();
+    expect(input.className).toContain('field-code');
+    // A field the browser would remember is a field offering spent codes.
+    expect(input.hasAttribute('name')).toBe(false);
+  });
+
   it('states in words that the code was accepted and 2FA is on', async () => {
     post.mockImplementation((path: string) => {
       if (path === '/auth/2fa/setup') return Promise.resolve(SETUP);

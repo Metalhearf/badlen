@@ -203,6 +203,62 @@ export function TextField({
   );
 }
 
+/** A two-factor code is always this long, wherever it is asked for. */
+const CODE_LENGTH = 6;
+
+/**
+ * The six-digit two-factor code: signing in, and turning the second factor on or
+ * off in the settings. One field, so the same thing looks the same everywhere.
+ *
+ * It owns the normalising, which is the point of having it: the strip has to run
+ * before the slice, and a `maxLength` alongside it would apply to the raw pasted
+ * text and eat a character out of "123 456" before the strip ever sees it. That
+ * is one rule to get right here rather than at three call sites.
+ *
+ * No `name` either: Firefox keys its form history on it and would offer a
+ * dropdown of codes that are spent by definition.
+ */
+export function CodeField({
+  id,
+  label,
+  value,
+  onChange,
+  autoFocus,
+  required,
+  placeholder,
+  invalid,
+  describedBy,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  /** Receives the normalised code: digits only, never longer than six. */
+  onChange: (code: string) => void;
+  autoFocus?: boolean;
+  required?: boolean;
+  placeholder?: string;
+  invalid?: boolean;
+  describedBy?: string;
+}) {
+  return (
+    <TextField
+      id={id}
+      label={label}
+      className="field-code"
+      inputMode="numeric"
+      autoComplete="one-time-code"
+      pattern={`\\d{${CODE_LENGTH}}`}
+      required={required}
+      autoFocus={autoFocus}
+      placeholder={placeholder}
+      aria-invalid={invalid ? true : undefined}
+      aria-describedby={describedBy}
+      value={value}
+      onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, CODE_LENGTH))}
+    />
+  );
+}
+
 /**
  * Date input shown in EU/FR order (DD/MM/YYYY) regardless of browser locale.
  * `value` is ISO (YYYY-MM-DD); `onChange` receives ISO ('' when incomplete).

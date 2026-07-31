@@ -6,7 +6,7 @@ import { api, ApiError } from '../../lib/api';
 import { formatDate } from '../../lib/prefs';
 import { copyText } from '../../lib/clipboard';
 import { downloadBlob } from '../../lib/download';
-import { Button, Card, TextField } from '../../components/ui';
+import { Button, Card, CodeField } from '../../components/ui';
 import { IconTrash } from '../../components/icons';
 
 interface TotpStatus {
@@ -208,7 +208,6 @@ function TwoFactorCard() {
   const [confirmed, setConfirmed] = useState<'enabled' | 'disabled' | null>(null);
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ['totp-status'] });
-  const onlyDigits = (v: string) => v.replace(/\D/g, '').slice(0, 6);
 
   const startSetup = useMutation({
     mutationFn: () => api.post<TotpSetup>('/auth/2fa/setup'),
@@ -272,8 +271,9 @@ function TwoFactorCard() {
   }
 
   // Retyping clears the rejection so the message never outlives the code it judged.
+  // The value arrives normalised: CodeField strips before it slices.
   function onCodeChange(v: string) {
-    setCode(onlyDigits(v));
+    setCode(v);
     if (codeError) setCodeError(null);
   }
 
@@ -324,16 +324,14 @@ function TwoFactorCard() {
             </code>
             <div className="mt-4 flex flex-wrap items-end gap-3">
               <div className="min-w-[10rem] flex-1">
-                <TextField
+                <CodeField
                   id="totp-enable-code"
                   label={t('twoFactor.codeLabel')}
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
                   value={code}
-                  onChange={(e) => onCodeChange(e.target.value)}
+                  onChange={onCodeChange}
                   placeholder="000000"
-                  aria-invalid={codeError ? true : undefined}
-                  aria-describedby={codeError ? 'totp-enable-code-error' : undefined}
+                  invalid={Boolean(codeError)}
+                  describedBy={codeError ? 'totp-enable-code-error' : undefined}
                 />
               </div>
               <Button
@@ -356,16 +354,14 @@ function TwoFactorCard() {
         <div className="mt-5 border-t border-line pt-5">
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-[10rem] flex-1 sm:max-w-xs">
-              <TextField
+              <CodeField
                 id="totp-disable-code"
                 label={t('twoFactor.disableCodeLabel')}
-                inputMode="numeric"
-                autoComplete="one-time-code"
                 value={code}
-                onChange={(e) => onCodeChange(e.target.value)}
+                onChange={onCodeChange}
                 placeholder="000000"
-                aria-invalid={codeError ? true : undefined}
-                aria-describedby={codeError ? 'totp-disable-code-error' : undefined}
+                invalid={Boolean(codeError)}
+                describedBy={codeError ? 'totp-disable-code-error' : undefined}
               />
             </div>
             <Button

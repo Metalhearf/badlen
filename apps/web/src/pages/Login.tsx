@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthProvider';
 import { ApiError, api } from '../lib/api';
-import { Button, TextField, Spinner } from '../components/ui';
+import { Button, CodeField, TextField, Spinner } from '../components/ui';
 import { PREF_LANG_KEY } from '../lib/prefs';
 import i18n from '../i18n';
 
@@ -168,31 +168,24 @@ export function Login() {
 
           <form onSubmit={onSubmit} className="flex flex-col gap-4">
             {pending && !useRecovery && (
-              <TextField
+              <CodeField
                 id="code"
-                // No `name`, here or on the recovery field below: Firefox keys its
-                // form history on it and offers a dropdown of codes that are spent
-                // by definition. Both fields are controlled and the form is
-                // submitted by hand, so the attribute carried no behaviour.
-                // `autoComplete="one-time-code"` stays: it is the standard token,
-                // and it is what lets a phone offer the code.
                 label={t('field.code')}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pattern="\d{6}"
-                // No `maxLength`: the browser applies it to the raw pasted text,
-                // before any listener runs, so "123 456" (how an authenticator app
-                // displays the code) arrived truncated to "123 45" and the strip
-                // below then left five digits. The normaliser owns the length.
                 required
                 autoFocus
                 value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                onChange={setCode}
               />
             )}
             {pending && useRecovery && (
               <TextField
                 id="recovery-code"
+                // No `name`, and none on the code field above: Firefox keys its form
+                // history on it and offers a dropdown of codes that are spent by
+                // definition. Both fields are controlled and the form is submitted by
+                // a handler that reads state, so the attribute carried no behaviour.
+                // `autoComplete="one-time-code"` stays: it is the standard token, and
+                // it is what lets a phone offer the code.
                 label={t('field.recoveryCode')}
                 autoComplete="one-time-code"
                 spellCheck={false}

@@ -728,6 +728,29 @@ body {
   font-feature-settings: 'tnum';
 }
 
+/* ------------------------------------------------------------------ *
+ * The six-digit two-factor code field (components/ui CodeField).
+ *
+ * One input, deliberately, not six boxes. Pasting a code, moving across it
+ * with the arrows and backspace, and carrying one label for one value all
+ * come free with an input, and a segmented field has to rebuild every one of
+ * them by hand. The fixed pitch and the wide tracking are what buy back the
+ * countability the boxes were wanted for.
+ * ------------------------------------------------------------------ */
+.field-code {
+  /* Wide enough to count the digits at a glance, plus the horizontal padding
+     TextField gives every field (px-3.5), which the centring below needs. */
+  --code-tracking: 0.4em;
+  --code-pad-x: 0.875rem;
+  font-family: var(--font-mono);
+  text-align: center;
+  letter-spacing: var(--code-tracking);
+  /* The tracking also trails the last digit, which pulls a centred run half a
+     space off centre. `text-indent` is not honoured on an <input> in Firefox,
+     so the leading edge is padded by the same amount instead. */
+  padding-inline: calc(var(--code-pad-x) + var(--code-tracking)) var(--code-pad-x);
+}
+
 /* Thin, theme-coloured scrollbars everywhere (native ones ignore the palette). */
 * {
   scrollbar-width: thin;
