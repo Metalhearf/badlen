@@ -41,3 +41,241 @@ jobs:
 
       - name: Build
         run: pnpm -r build
+
+  # The two jobs below are what nobody could see from `check`: whether the app still
+  # works when it runs. A UI change once removed three user-visible strings, passed
+  # every step above and landed, and only broke when the end-to-end suite was next
+  # run by hand. They are separate jobs on purpose, so a lint error still fails in a
+  # couple of minutes instead of waiting behind an image build.
+  e2e:
+    name: End-to-end
+    runs-on: ubuntu-latest
+    services:
+      # The same major the self-hosted stack ships (see docker-compose.yml), so the
+      # suite runs against the database the app is actually deployed on.
+      db:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: badlen
+          POSTGRES_PASSWORD: badlen
+          POSTGRES_DB: badlen
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U badlen"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Throwaway values for a database that lives as long as the job and holds
+      # nothing. They are here rather than in secrets because the app refuses to
+      # start without them and there is nothing to protect: none of them opens
+      # anything outside this run.
+      DATABASE_URL: postgresql://badlen:badlen@localhost:5432/badlen?schema=public
+      JWT_ACCESS_SECRET: not-a-real-secret
+      SECRET_ENCRYPTION_KEY: not-a-real-secret
+      COOKIE_SECURE: 'false'
+      # The dev pair the suite expects: playwright.config.ts reads WEB_PORT, and
+      # vite.config.ts proxies /api to API_TARGET, so the browser sees one origin.
+      PORT: '3001'
+      WEB_PORT: '5173'
+      API_TARGET: http://localhost:3001
+      WEB_ORIGIN: http://localhost:5173
+      # Every read-only test signs into the seeded demo account, so the dataset is
+      # the same here as on any machine.
+      DEMO_SEED_ENABLED: 'true'
+      # Two tests skip unless these name an account that can write: the account
+      # create/delete path, and password sign-in itself. The seed step below signs
+      # that account up and funds it, so both of them really run.
+      E2E_USER: e2e
+      E2E_PASSWORD: e2e-password-not-a-secret
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared package
+        run: pnpm --filter @badlen/shared build
+
+      - name: Install the browser the suite drives
+        # playwright.config.ts launches CHROMIUM_PATH (defaulting to a system
+        # Chromium, which the runner has no package for), so the runner gets
+        # Playwright's own build and the system libraries it needs.
+        run: |
+          pnpm --filter @badlen/web exec playwright install --with-deps chromium
+          chromium=$(pnpm --filter @badlen/web exec node -e \
+            "process.stdout.write(require('@playwright/test').chromium.executablePath())")
+          echo "CHROMIUM_PATH=$chromium" >> "$GITHUB_ENV"
+
+      - name: Build the API
+        run: pnpm --filter @badlen/api build
+
+      - name: Apply the migrations
+        run: pnpm --filter @badlen/api prisma:deploy
+
+      - name: Start the API
+        run: node apps/api/dist/main.js > api.log 2>&1 &
+
+      - name: Wait for the API to report a live database
+        # Polled, never slept, and on db rather than on the port: the process opens it
+        # only once its bootstrap work is done, seeding the demo account included, and
+        # the very first test signs into that account. A fixed sleep would be either a
+        # flake or a wasted minute, since how long the seed takes is not a constant.
+        # Waiting on nothing at all is what makes a suite fail inside loginDemo on a
+        # login timeout, which reads exactly like a regression and is not one.
+        run: |
+          for i in $(seq 1 120); do
+            if curl -fs http://localhost:3001/api/health 2>/dev/null | grep -q '"db":"up"'; then
+              echo "the API reported db: up after ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo 'the API never reported db: up'
+          cat api.log
+          exit 1
+
+      - name: Seed the account the two credentialed tests need
+        # Through the API's own routes, so it exercises sign-up and account creation
+        # rather than writing rows the app never validated.
+        run: node apps/web/e2e/seed-user.mjs
+        env:
+          E2E_API_URL: http://localhost:3001
+
+      - name: End-to-end suite
+        # Playwright starts the Vite dev server itself (webServer in its config) and
+        # proxies /api to the API above.
+        #
+        # One worker, and not for tidiness: a runner has two cores, and four browsers
+        # loading the app at once while Vite compiles it on demand starves them all.
+        # Measured on two cores, four workers failed two runs out of six, always in
+        # the first tests, on a sign-in page that never finished rendering: exactly
+        # the login timeout that reads like a regression and is not one. One worker
+        # passed four runs out of four, cold cache included, with the slowest test at
+        # 8s against a 30s budget, and cost nothing: the suite is 2 minutes either
+        # way, since fullyParallel is off and there are only five files to spread.
+        #
+        # Three tests still skip here, and are not being counted as passing: the
+        # content-security-policy ones need the app served with the policy, which the
+        # dev server does not send. The image job below runs them against the
+        # container that does.
+        run: pnpm --filter @badlen/web test:e2e --workers=1
+
+      - name: The API's log, when something failed
+        if: failure()
+        run: cat api.log
+
+  image:
+    name: Production image
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: badlen
+          POSTGRES_PASSWORD: badlen
+          POSTGRES_DB: badlen
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U badlen"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Throwaway, exactly as in the job above.
+      DATABASE_URL: postgresql://badlen:badlen@localhost:5432/badlen?schema=public
+      JWT_ACCESS_SECRET: not-a-real-secret
+      SECRET_ENCRYPTION_KEY: not-a-real-secret
+      APP_URL: http://localhost:3001
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the image
+        run: docker build --file Dockerfile.api --target runtime --tag badlen:ci .
+
+      # --network host: the container reaches the database the runner published on
+      # localhost, and the checks below reach the app the same way. The image applies
+      # its own migrations before it serves, so nothing prepares the schema for it.
+      # WEB_ORIGIN is what docker-compose.yml fills from PUBLIC_URL.
+      - name: Start it against the database service
+        run: |
+          docker run --detach --name badlen-ci --network host \
+            --env PORT=3001 \
+            --env DATABASE_URL="$DATABASE_URL" \
+            --env JWT_ACCESS_SECRET="$JWT_ACCESS_SECRET" \
+            --env SECRET_ENCRYPTION_KEY="$SECRET_ENCRYPTION_KEY" \
+            --env WEB_ORIGIN="$APP_URL" \
+            --env COOKIE_SECURE=false \
+            --env DEMO_SEED_ENABLED=true \
+            badlen:ci
+
+      - name: Wait for it to serve a live database
+        run: |
+          for i in $(seq 1 120); do
+            if curl -fs "$APP_URL/api/health" 2>/dev/null | grep -q '"db":"up"'; then
+              echo "the container reported db: up after ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo 'the container never reported db: up'
+          exit 1
+
+      - name: Check what it serves
+        # The app shell on the root, and on a deep link too. That second one is not
+        # redundant: it has no file behind it, so it is the static handler's fallback
+        # that answers, and that fallback has already 404'd every client route once,
+        # on a checkout living under a dot-directory.
+        run: |
+          curl -fsS "$APP_URL/" | grep -q 'id="root"'
+          curl -fsS "$APP_URL/patrimoine/positions" | grep -q 'id="root"'
+          # The API's own 404 still belongs to the API, not to the app shell.
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$APP_URL/api/pas-une-route")" = 404
+
+      # Node comes in only now: the image either boots or it does not, and finding
+      # that out should not wait behind an install.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the browser the suite drives
+        run: |
+          pnpm --filter @badlen/web exec playwright install --with-deps chromium
+          chromium=$(pnpm --filter @badlen/web exec node -e \
+            "process.stdout.write(require('@playwright/test').chromium.executablePath())")
+          echo "CHROMIUM_PATH=$chromium" >> "$GITHUB_ENV"
+
+      - name: The security policy, walked in a browser
+        # The three tests the dev server cannot run, against the one thing that
+        # serves the policy: this image. A blocked script is invisible to the app and
+        # leaves a blank page in production, so this is the only cover it has.
+        # Playwright reuses what is already serving that origin, so no dev server
+        # starts here: the browser really drives the container.
+        run: pnpm --filter @badlen/web test:e2e csp.spec.ts
+        env:
+          E2E_BASE_URL: ${{ env.APP_URL }}
+
+      - name: The container's log, when something failed
+        if: failure()
+        run: docker logs badlen-ci
+
+      # Nothing to clean on a hosted runner, which is thrown away; this is for a
+      # self-hosted one, and it names exactly what the job created.
+      - name: Stop the container
+        if: always()
+        run: docker rm --force badlen-ci
