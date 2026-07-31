@@ -2,9 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** Sections ticked off, by chapter slug. */
-export type ReadState = Record<string, number[]>;
+type ReadState = Record<string, number[]>;
 /** Option picked per question, by chapter slug then section index. */
-export type QuizState = Record<string, Record<string, (number | null)[]>>;
+type QuizState = Record<string, Record<string, (number | null)[]>>;
 
 export interface CourseProgressPayload {
   read: ReadState;

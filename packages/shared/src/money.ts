@@ -6,11 +6,33 @@ import { BCP47, DEFAULT_LOCALE, type Locale } from './locale.js';
  * EUR for aggregation. Only the helpers below are consumed in production.
  */
 
-/** Percentage change from `base` to `current`, returned as a number (e.g. 12.5 for +12.5%). */
+/**
+ * Percentage change from `base` to `current`, returned as a number (e.g. 12.5 for +12.5%).
+ *
+ * The ratio is taken over `|base|` so the sign always belongs to the move, never
+ * to the baseline: a net worth climbing from -1000 to -500 reads +50%, matching
+ * the euros gained shown beside it. Dividing by a signed base flipped that pair
+ * apart, and a debt being repaid displayed as a loss.
+ */
 export function pctChange(base: Decimal.Value, current: Decimal.Value): number {
   const b = new Decimal(base);
   if (b.isZero()) return 0;
-  return new Decimal(current).minus(b).div(b).mul(100).toNumber();
+  return new Decimal(current).minus(b).div(b.abs()).mul(100).toNumber();
+}
+
+/**
+ * A value that rounds away to nothing at the precision being displayed must not
+ * keep its sign. `round2(-0.004)` is JS negative zero, which Intl writes as
+ * `-0,00 €` — and because `-0 >= 0` is true, the dashboard's variation card put a
+ * plus in front of that minus and rendered `+-0,00 €`. Collapsing to positive zero
+ * makes a sub-cent move read exactly like the flat period it is.
+ *
+ * The precision is passed in because it differs per call: cents in a table, one
+ * decimal in compact notation, whole euros in prose.
+ */
+function withoutPhantomSign(value: Decimal.Value, digits: number): number {
+  const d = new Decimal(value);
+  return d.toDecimalPlaces(digits).isZero() ? 0 : d.toNumber();
 }
 
 /**
@@ -26,8 +48,8 @@ export function formatEur(
   value: Decimal.Value,
   opts: { compact?: boolean; decimals?: number; locale?: Locale } = {},
 ): string {
-  const n = new Decimal(value).toNumber();
   const fractionDigits = opts.decimals ?? (opts.compact ? 1 : 2);
+  const n = withoutPhantomSign(value, fractionDigits);
   return new Intl.NumberFormat(BCP47[opts.locale ?? DEFAULT_LOCALE], {
     style: 'currency',
     currency: 'EUR',
@@ -42,8 +64,8 @@ export function formatNumber(
   value: Decimal.Value,
   opts: { decimals?: number; maxDecimals?: number; locale?: Locale } = {},
 ): string {
-  const n = new Decimal(value).toNumber();
   const { decimals, maxDecimals } = opts;
+  const n = withoutPhantomSign(value, maxDecimals ?? decimals ?? 0);
   return new Intl.NumberFormat(BCP47[opts.locale ?? DEFAULT_LOCALE], {
     minimumFractionDigits: decimals ?? 0,
     maximumFractionDigits: maxDecimals ?? decimals ?? 0,

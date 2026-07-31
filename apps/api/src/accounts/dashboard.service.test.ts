@@ -69,8 +69,10 @@ describe('DashboardService.build', () => {
 
     expect(res.series.map((s) => s.net)).toEqual(['234000.00', '238800.00', '240000.00']);
     expect(res.series.map((s) => s.gross)).toEqual(['234000.00', '238800.00', '240000.00']);
-    // A category holds no debt of its own, so its headline has no gap.
-    expect(res.netWorth).toEqual({ gross: '240000.00', liabilities: '0', net: '240000.00' });
+    // An asset category carries no debt, so its headline has no gap. The columns
+    // are now read off the accounts' signs instead of assumed, which lands on the
+    // same three numbers here.
+    expect(res.netWorth).toEqual({ gross: '240000.00', liabilities: '0.00', net: '240000.00' });
     expect(res.accounts.map((a) => a.id)).toEqual(['a1']);
   });
 
@@ -78,5 +80,56 @@ describe('DashboardService.build', () => {
     const res = await makeService([]).build('user-1', '1y', null);
     expect(res.change).toBeNull();
     expect(res.changeGross).toBeNull();
+  });
+
+  // The debt category is the one where "a category holds no debt of its own" stops
+  // being true. Its total used to land in the gross field, so the gross column read
+  // negative while liabilities read zero. The dashboard's own selector does not
+  // offer this category, but the API takes any string, so the columns have to hold
+  // up on their own.
+  it('puts the debt category in the liabilities column, not in a negative gross', async () => {
+    const res = await makeService(history()).build('user-1', 'all', 'passif');
+    expect(res.netWorth).toEqual({
+      gross: '0.00',
+      liabilities: '123323.87',
+      net: '-123323.87',
+    });
+    expect(res.accounts.map((a) => a.id)).toEqual(['a3']);
+  });
+
+  // The reachable half of the same defect: an overdrawn current account is a debt
+  // sitting inside an asset category the selector does offer. The category used to
+  // report the signed sum as its gross, which disagreed with the whole-portfolio
+  // gross computed from the very same two accounts.
+  it('counts an overdraft as a liability of its category, matching the whole portfolio', async () => {
+    const valuation = {
+      computeForUser: vi.fn().mockResolvedValue({
+        netWorth: { gross: '20500.00', liabilities: '500.00', net: '20000.00' },
+        allocation: [],
+        accounts: [
+          { id: 'c1', type: 'checking', assetClass: 'cash', valueEur: '20500.00' },
+          { id: 'c2', type: 'checking', assetClass: 'cash', valueEur: '-500.00' },
+        ],
+      }),
+    };
+    const prisma = { netWorthSnapshot: { findMany: vi.fn().mockResolvedValue([]) } };
+    const svc = new DashboardService(valuation as never, prisma as never);
+
+    const res = await svc.build('user-1', 'all', 'courant');
+    expect(res.netWorth).toEqual({
+      gross: '20500.00',
+      liabilities: '500.00',
+      net: '20000.00',
+    });
+    // The same three numbers the whole-portfolio valuation reports for these two.
+    const whole = await svc.build('user-1', 'all', null);
+    expect(res.netWorth).toEqual(whole.netWorth);
+  });
+
+  it('reads zero for a category absent from a stored point', async () => {
+    const res = await makeService(history()).build('user-1', 'all', 'crypto');
+    expect(res.series.map((s) => s.net)).toEqual(['0', '0', '0']);
+    expect(res.netWorth).toEqual({ gross: '0.00', liabilities: '0.00', net: '0.00' });
+    expect(res.change).toMatchObject({ startValue: '0', endValue: '0', abs: '0', pct: 0 });
   });
 });

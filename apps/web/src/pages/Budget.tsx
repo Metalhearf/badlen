@@ -120,7 +120,7 @@ export function Budget() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="font-display text-3xl tracking-tight">{t('budget.title')}</h2>
+        <h1 className="font-display text-3xl tracking-tight">{t('budget.title')}</h1>
         <p className="mt-1 text-sm text-ink-soft">{t('budget.subtitle')}</p>
       </div>
 
@@ -250,7 +250,7 @@ function TrendsCard({
   };
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">{t('budget.trends.title')}</h3>
+      <h2 className="mb-4 font-display text-lg tracking-tight">{t('budget.trends.title')}</h2>
       <div className="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
         <div>
           <p className="mb-2 text-xs uppercase tracking-wider text-ink-faint">
@@ -374,7 +374,7 @@ function SankeyCard({ sankey }: { sankey: BudgetData['sankey'] }) {
   const data = useMemo(() => ({ nodes: colourNodes(sankey.nodes), links: sankey.links }), [sankey]);
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">{t('budget.cashflow')}</h3>
+      <h2 className="mb-4 font-display text-lg tracking-tight">{t('budget.cashflow')}</h2>
       <div className="h-96 bg-surface">
         {sankey.links.length > 0 ? (
           <ResponsiveContainer width="100%" height="100%">
@@ -411,9 +411,9 @@ function DistributionCard({
   const { t } = useTranslation('pages');
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">
+      <h2 className="mb-4 font-display text-lg tracking-tight">
         {t('budget.expensesDistribution')}
-      </h3>
+      </h2>
       {items.length === 0 ? (
         <p className="py-4 text-sm text-ink-faint">{t('budget.noExpenses')}</p>
       ) : (
@@ -450,7 +450,7 @@ function RecurringCard({ items }: { items: BudgetData['recurring'] }) {
   const { t } = useTranslation('pages');
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">{t('budget.recurring.title')}</h3>
+      <h2 className="mb-4 font-display text-lg tracking-tight">{t('budget.recurring.title')}</h2>
       {items.length === 0 ? (
         <p className="py-4 text-sm text-ink-faint">{t('budget.recurring.empty')}</p>
       ) : (

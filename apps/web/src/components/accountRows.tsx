@@ -88,7 +88,10 @@ export function AccountTableRow({
               {Number(a.gainAbs) >= 0 ? '+' : ''}
               <Money>{formatEur(a.gainAbs)}</Money>
             </div>
-            <div className="text-xs opacity-80">{formatPct(a.gainPct)}</div>
+            {/* No opacity here: every skin tunes its sign colours to 4.5:1 exactly,
+                so fading one to 80% drops it under the threshold. Size carries the
+                hierarchy instead. */}
+            <div className="text-xs">{formatPct(a.gainPct)}</div>
             {a.openedAt && (
               <div className="text-[10px] text-ink-faint">
                 {t('accountsCol.since', { year: new Date(a.openedAt).getUTCFullYear() })}

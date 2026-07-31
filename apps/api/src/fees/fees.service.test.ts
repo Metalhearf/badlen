@@ -14,6 +14,8 @@ function makeService(positions: unknown[], txs: unknown[]) {
   return new FeesService(prisma, positionsService);
 }
 
+const acc = (id: string) => ({ id, name: 'PEA', type: 'pea' });
+
 const pos = (over: Record<string, unknown>) => ({
   id: 'h',
   accountId: 'a',
@@ -80,5 +82,133 @@ describe('FeesService', () => {
     expect(r.avgTer).toBeNull();
     expect(r.projected.ter).toBe(0.2);
     expect(r.projected.amount).toBe(400); // 10000 * 0.2% * 20
+  });
+});
+
+describe('FeesService: cas limites', () => {
+  it('renvoie un journal vide sans position ni transaction', async () => {
+    const r = await makeService([], []).build('u');
+    expect(r).toMatchObject({
+      totalPaid: 0,
+      holdingsFees: 0,
+      transactionFees: 0,
+      investedValue: 0,
+      pctOfInvested: 0,
+      avgTer: null,
+      byAccount: [],
+      byYear: [],
+      funds: [],
+    });
+    // No invested value to project on: the default rate applies to nothing.
+    expect(r.projected).toEqual({ years: 20, ter: 0.2, amount: 0 });
+  });
+
+  it('ignore une transaction dont les frais et la taxe s annulent', async () => {
+    // A fee charged and refunded on the same line: no euro paid, so no year and
+    // no account line either.
+    const svc = makeService(
+      [],
+      [{ fee: '5', tax: '-5', date: new Date('2024-03-01'), account: acc('a1') }],
+    );
+    const r = await svc.build('u');
+    expect(r.transactionFees).toBe(0);
+    expect(r.byYear).toEqual([]);
+    expect(r.byAccount).toEqual([]);
+  });
+
+  it('soustrait un remboursement de frais du total', async () => {
+    const svc = makeService(
+      [],
+      [
+        { fee: '30', tax: null, date: new Date('2024-03-01'), account: acc('a1') },
+        { fee: '-10', tax: null, date: new Date('2024-04-01'), account: acc('a1') },
+      ],
+    );
+    const r = await svc.build('u');
+    expect(r.transactionFees).toBe(20);
+    expect(r.byYear).toEqual([{ year: 2024, fees: 20 }]);
+  });
+
+  // The year is read in UTC, so a transaction stamped just after midnight in
+  // Paris on 1 January still belongs to the year before.
+  it('classe une transaction par son annee UTC', async () => {
+    const svc = makeService(
+      [],
+      [
+        {
+          fee: '7',
+          tax: null,
+          date: new Date('2025-01-01T00:30:00+02:00'),
+          account: acc('a1'),
+        },
+      ],
+    );
+    const r = await svc.build('u');
+    expect(r.byYear).toEqual([{ year: 2024, fees: 7 }]);
+  });
+
+  // Each total is rounded once, at the end: three half-cents are 1.5 cents in
+  // the sum, which is what gets rounded, not three rounded zeros.
+  it('arrondit au centime une seule fois, sur la somme', async () => {
+    const svc = makeService(
+      [
+        pos({ id: 'h1', accountId: 'a1', feesTotal: 0.005 }),
+        pos({ id: 'h2', accountId: 'a1', feesTotal: 0.005 }),
+        pos({ id: 'h3', accountId: 'a1', feesTotal: 0.005 }),
+      ],
+      [],
+    );
+    const r = await svc.build('u');
+    expect(r.holdingsFees).toBe(0.02);
+    expect(r.byAccount[0]!.fees).toBe(0.02);
+  });
+
+  it('additionne des centimes sans derive flottante', async () => {
+    // 0.1 + 0.2 is 0.30000000000000004 in floats.
+    const r = await makeService(
+      [pos({ id: 'h1', feesTotal: 0.1 }), pos({ id: 'h2', feesTotal: 0.2 })],
+      [],
+    ).build('u');
+    expect(r.holdingsFees).toBe(0.3);
+    expect(r.totalPaid).toBe(0.3);
+  });
+
+  it('ne cree pas de ligne de compte pour des frais nuls', async () => {
+    const r = await makeService(
+      [pos({ feesTotal: 0 }), pos({ id: 'h2', feesTotal: null })],
+      [],
+    ).build('u');
+    expect(r.byAccount).toEqual([]);
+  });
+
+  // A TER entered as zero is a declared rate, not a missing one: the projection
+  // must not silently replace it with the assumed 0.2 %.
+  it('respecte un TER declare a zero au lieu du taux par defaut', async () => {
+    const r = await makeService([pos({ value: 10000, ter: 0 })], []).build('u');
+    expect(r.avgTer).toBe(0);
+    expect(r.projected).toEqual({ years: 20, ter: 0, amount: 0 });
+  });
+
+  // Fees paid on a line that is not an investment (crypto here) still count as
+  // paid, but there is no invested value to compare them to.
+  it('compte les frais d une ligne non investie sans la mettre au denominateur', async () => {
+    const r = await makeService([pos({ kind: 'crypto', value: 5000, feesTotal: 40 })], []).build(
+      'u',
+    );
+    expect(r.totalPaid).toBe(40);
+    expect(r.investedValue).toBe(0);
+    expect(r.pctOfInvested).toBe(0);
+    expect(r.funds).toEqual([]);
+  });
+
+  it('rapporte les frais a la valeur investie en pourcentage', async () => {
+    const r = await makeService([pos({ value: 10000, feesTotal: 250 })], []).build('u');
+    expect(r.pctOfInvested).toBe(2.5);
+  });
+
+  it('ne calcule pas de TER moyen sur des lignes sans valeur', async () => {
+    const r = await makeService([pos({ value: 0, ter: 0.3 })], []).build('u');
+    expect(r.avgTer).toBeNull();
+    expect(r.funds[0]!.annualCost).toBe(0);
   });
 });

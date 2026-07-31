@@ -73,9 +73,11 @@ describe('Progression', () => {
     expect(screen.getByText('1/3')).toBeTruthy();
   });
 
+  // Level 2 because the page title is the h1 and a tier is a section under it.
+  // The subject here is the wording, not the level; the level only locates them.
   it('titles each tier by name alone, with no tier number', () => {
     mount();
-    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'Découverte',
       'Prise en main',
       'Maîtrise',
@@ -139,7 +141,7 @@ describe('Progression', () => {
   it('carries the same wording in English', async () => {
     await act(() => i18n.changeLanguage('en'));
     mount();
-    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'Discovery',
       'Getting started',
       'Command',

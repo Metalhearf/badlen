@@ -59,11 +59,26 @@ export class DashboardService {
       ? valuation.accounts.filter((a) => ACCOUNT_CATEGORY[a.type] === category)
       : valuation.accounts;
 
-    // Current headline value: total, or the sum of the category's accounts.
+    // Current headline value: total, or the category's accounts split by sign into
+    // the same three honest columns a whole-portfolio valuation carries. This used
+    // to assume a category holds no debt and write `gross = net` with liabilities
+    // at zero, which read a negative gross for the one category that is nothing but
+    // debt. Splitting costs nothing for the asset categories — every balance is
+    // positive there, so the numbers are unchanged.
     const netWorth = category
       ? (() => {
-          const sum = accounts.reduce((s, a) => s.plus(a.valueEur), new Decimal(0)).toFixed(2);
-          return { gross: sum, liabilities: '0', net: sum };
+          let assets = new Decimal(0);
+          let debts = new Decimal(0);
+          for (const a of accounts) {
+            const v = new Decimal(a.valueEur);
+            if (v.isNegative()) debts = debts.plus(v.abs());
+            else assets = assets.plus(v);
+          }
+          return {
+            gross: assets.toFixed(2),
+            liabilities: debts.toFixed(2),
+            net: assets.minus(debts).toFixed(2),
+          };
         })()
       : valuation.netWorth;
 

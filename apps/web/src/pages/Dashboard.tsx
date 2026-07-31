@@ -74,7 +74,7 @@ export function Dashboard() {
   if (data.accounts.length === 0 && category === 'all') {
     return (
       <div className="flex flex-col gap-6">
-        <h2 className="font-display text-3xl tracking-tight">{t('dashboard.title')}</h2>
+        <h1 className="font-display text-3xl tracking-tight">{t('dashboard.title')}</h1>
         <OnboardingCard />
         <Card className="animate-rise">
           <div className="flex flex-col items-start gap-3 py-8">
@@ -95,6 +95,12 @@ export function Dashboard() {
 
   return (
     <div className="flex flex-col gap-6">
+      {/* The page's heading, announced but not drawn. Unlike every other page this one
+          shows no title of its own — the design leads with the net-worth figure — so
+          the only h1 lived in the empty-state branch above and the populated dashboard
+          had no heading at all. The key is the one that branch already displays, so
+          nothing new is worded and nothing on screen moves. */}
+      <h1 className="sr-only">{t('dashboard.title')}</h1>
       {/* First-run guide, gone on its own once the first tier is complete */}
       <OnboardingCard />
 

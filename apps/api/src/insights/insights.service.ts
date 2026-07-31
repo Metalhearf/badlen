@@ -9,7 +9,7 @@ import type { Locale } from '../common/locale';
 // Approximate French net monthly SMIC (2026), used only as a relatable reference.
 const SMIC_NET_MONTHLY = 1426;
 
-export type Tone = 'positive' | 'negative' | 'neutral' | 'brand';
+type Tone = 'positive' | 'negative' | 'neutral' | 'brand';
 
 // Card titles and detail sentences, per locale. Kept here (server side) rather
 // than as i18n keys so the /v1 public API and the privacy euro-masking both keep

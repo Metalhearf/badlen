@@ -97,7 +97,7 @@ export function AccountsManager() {
       <Card className="animate-rise overflow-hidden !p-0">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <div>
-            <h3 className="font-display text-lg tracking-tight">{t('manager.title')}</h3>
+            <h2 className="font-display text-lg tracking-tight">{t('manager.title')}</h2>
             <p className="text-xs text-ink-faint">{t('manager.subtitle')}</p>
           </div>
           <div className="flex items-center gap-4">
@@ -258,7 +258,7 @@ function ConfirmDialog({
         className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="font-display text-lg tracking-tight">{title}</h3>
+        <h2 className="font-display text-lg tracking-tight">{title}</h2>
         <p className="mt-2 text-sm text-ink-soft">{body}</p>
         <div className="mt-5 flex justify-end gap-3">
           <Button variant="outline" onClick={onCancel} disabled={pending}>

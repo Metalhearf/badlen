@@ -42,7 +42,7 @@ export function Fees() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="font-display text-3xl tracking-tight">{t('title')}</h2>
+        <h1 className="font-display text-3xl tracking-tight">{t('title')}</h1>
         <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
       </div>
 
@@ -75,7 +75,7 @@ export function Fees() {
 
       <div className="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
         <Card className="animate-rise">
-          <h3 className="mb-4 font-display text-lg tracking-tight">{t('byAccount.title')}</h3>
+          <h2 className="mb-4 font-display text-lg tracking-tight">{t('byAccount.title')}</h2>
           {data.byAccount.length === 0 ? (
             <p className="py-4 text-sm text-ink-faint">{t('byAccount.empty')}</p>
           ) : (
@@ -106,7 +106,7 @@ export function Fees() {
         </Card>
 
         <Card className="animate-rise">
-          <h3 className="mb-4 font-display text-lg tracking-tight">{t('byYear.title')}</h3>
+          <h2 className="mb-4 font-display text-lg tracking-tight">{t('byYear.title')}</h2>
           {data.byYear.length === 0 ? (
             <p className="py-4 text-sm text-ink-faint">{t('byYear.empty')}</p>
           ) : (
@@ -144,7 +144,7 @@ export function Fees() {
 
       <Card className="animate-rise">
         <div className="mb-1 flex items-baseline justify-between">
-          <h3 className="font-display text-lg tracking-tight">{t('funds.title')}</h3>
+          <h2 className="font-display text-lg tracking-tight">{t('funds.title')}</h2>
           <span className="text-xs uppercase tracking-wider text-ink-faint">
             {t('funds.subtitle')}
           </span>

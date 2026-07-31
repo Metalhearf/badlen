@@ -71,7 +71,7 @@ export function AccountEditDialog({
         className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="mb-4 font-display text-lg tracking-tight">{t('editDialog.title')}</h3>
+        <h2 className="mb-4 font-display text-lg tracking-tight">{t('editDialog.title')}</h2>
         <div className="flex flex-col gap-3">
           <TextField
             id="edit-name"

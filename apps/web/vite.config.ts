@@ -54,9 +54,24 @@ export default defineConfig({
         // still exists but is deprecated, and it only accepts a function.
         codeSplitting: {
           groups: [
-            { name: 'recharts', test: /node_modules[\\/]recharts[\\/]/ },
-            { name: 'query', test: /node_modules[\\/]@tanstack[\\/]react-query[\\/]/ },
+            // ORDER MATTERS, and it is the whole point of this list. A package
+            // reached by two groups goes to the group that comes first, and every
+            // chunk that then needs it inherits a static import on the whole
+            // chunk it landed in. With `recharts` first, three packages shared
+            // with the always-loaded shell — `clsx`, `use-sync-external-store`
+            // (react-query's shim, which recharts reaches through react-redux)
+            // and `react-dom` (the app loads `react-dom/client`, recharts loads
+            // `react-dom`) — were filed inside the recharts chunk, so the entry
+            // and the react chunk imported those 450 kB of charts statically and
+            // the browser preloaded them before the sign-in screen could paint.
+            // Charts are lazy per route; keep `recharts` last so it stays lazy.
+            {
+              name: 'shared-vendor',
+              test: /node_modules[\\/](clsx|use-sync-external-store)[\\/]/,
+            },
             { name: 'react', test: /node_modules[\\/]react(-dom|-router)?[\\/]/ },
+            { name: 'query', test: /node_modules[\\/]@tanstack[\\/]react-query[\\/]/ },
+            { name: 'recharts', test: /node_modules[\\/]recharts[\\/]/ },
           ],
         },
       },

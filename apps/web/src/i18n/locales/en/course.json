@@ -7,6 +7,7 @@
   "prev": "Previous chapter",
   "next": "Next chapter",
   "takeawayLabel": "Key point",
+  "sidePanelLabel": "Chapter exercises",
   "missing": "That chapter does not exist.",
   "progressLabel": "Your progress",
   "progressDetail": "{{done}} of {{total}} sections marked as read.",

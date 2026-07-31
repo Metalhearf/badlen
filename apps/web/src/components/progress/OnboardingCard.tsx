@@ -37,7 +37,7 @@ export function OnboardingCard() {
           </span>
         </TierRing>
         <div className="min-w-0 flex-1">
-          <h3 className="font-display text-lg tracking-tight">{t('onboarding.title')}</h3>
+          <h2 className="font-display text-lg tracking-tight">{t('onboarding.title')}</h2>
           <p className="text-sm text-ink-soft">{t('onboarding.body')}</p>
         </div>
         <button

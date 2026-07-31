@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { NavLink, Navigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { TOOLS } from '../components/tools/registry';
+import { CardSkeleton } from '../components/ui';
 import { signalAchievement } from '../lib/achievements';
 
 // Single simulators hub: a rail lists every calculator (vertical on desktop,
@@ -24,7 +25,7 @@ export function Tools() {
         <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">
           {t('hub.title')}
         </p>
-        <h2 className="mt-1 font-display text-3xl tracking-tight">{t(tool.titleKey)}</h2>
+        <h1 className="mt-1 font-display text-3xl tracking-tight">{t(tool.titleKey)}</h1>
         <p className="mt-1 text-sm text-ink-soft">{t(tool.descKey)}</p>
       </div>
 
@@ -56,7 +57,12 @@ export function Tools() {
           })}
         </nav>
 
-        <div className="min-w-0">{tool.render()}</div>
+        {/* The simulators are loaded on demand, so the panel — and only the
+          panel — waits here: the rail above stays on screen and switching tool
+          never blanks the page. */}
+        <div className="min-w-0">
+          <Suspense fallback={<CardSkeleton lines={6} />}>{tool.render()}</Suspense>
+        </div>
       </div>
     </div>
   );

@@ -395,11 +395,13 @@ export class AnalyticsService {
     } catch {
       return null;
     }
-    if (!history || history.length === 0) return null;
+    if (!history || history.points.length === 0) return null;
 
-    // Last daily close of each calendar month, keyed YYYY-MM.
+    // Last daily close of each calendar month, keyed YYYY-MM. The benchmark is read
+    // as month-over-month ratios, so its quote currency cancels out and never needs
+    // converting — CW8.PA is quoted in euros anyway.
     const closeByMonth = new Map<string, number>();
-    for (const p of history) closeByMonth.set(p.date.slice(0, 7), p.close);
+    for (const p of history.points) closeByMonth.set(p.date.slice(0, 7), p.close);
 
     // Portfolio investment era (from the first purchase month to the latest month).
     const era = months.slice(firstContribIdx);

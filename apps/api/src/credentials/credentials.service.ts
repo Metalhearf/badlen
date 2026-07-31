@@ -5,8 +5,9 @@ import { toJson } from '../common/json';
 import { msg, msgWith } from '../common/errors';
 
 // Providers whose secrets the app knows how to use.
+/** @contract The providers this service accepts; the union type below is derived from it. */
 export const CREDENTIAL_PROVIDERS = ['moralis', 'claude', 'coingecko', 'openfigi'] as const;
-export type CredentialProvider = (typeof CREDENTIAL_PROVIDERS)[number];
+type CredentialProvider = (typeof CREDENTIAL_PROVIDERS)[number];
 
 export interface CredentialInfo {
   provider: string;

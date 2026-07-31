@@ -150,6 +150,147 @@ describe('ValuationService.computeForUser', () => {
   });
 });
 
+describe('ValuationService: cas limites et devises', () => {
+  const account = (over: Record<string, unknown>) => ({
+    id: 'acc',
+    name: 'Compte',
+    type: 'cto',
+    institution: null,
+    costBasis: null,
+    archivedAt: null,
+    createdAt: new Date('2020-01-01'),
+    holdings: [],
+    manualBalances: [],
+    ...over,
+  });
+  const holding = (over: Record<string, unknown> = {}) => ({
+    assetId: 'asset-etf',
+    quantity: new Decimal('10'),
+    costBasis: null,
+    asset: { kind: 'etf' },
+    ...over,
+  });
+
+  // No FX conversion anywhere in the app: only EUR prices are read, so a line
+  // quoted in another currency is valued at zero rather than converted. The
+  // question of supporting other currencies is in the project notes.
+  it('ne lit que des prix en euros', async () => {
+    const { svc, prisma } = makeService({
+      accounts: [account({ holdings: [holding()] })],
+      prices: [],
+    });
+    const res = await svc.computeForUser('u1');
+    expect(prisma.priceHistory.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ currency: 'EUR' }) }),
+    );
+    // A holding without a EUR price weighs nothing, it does not throw.
+    expect(res.accounts[0]!.valueEur).toBe('0.00');
+    expect(res.netWorth.net).toBe('0.00');
+  });
+
+  it('laisse un compte a zero hors de l allocation', async () => {
+    const { svc } = makeService({
+      accounts: [
+        account({ id: 'vide', manualBalances: [{ balance: new Decimal('0') }] }),
+        account({
+          id: 'plein',
+          type: 'savings',
+          manualBalances: [{ balance: new Decimal('100') }],
+        }),
+      ],
+      prices: [],
+    });
+    const res = await svc.computeForUser('u1');
+    expect(res.accounts.find((a) => a.id === 'vide')!.valueEur).toBe('0.00');
+    expect(res.allocation.map((a) => a.assetClass)).toEqual(['cash']);
+    expect(res.netWorth).toEqual({ gross: '100.00', liabilities: '0.00', net: '100.00' });
+  });
+
+  // An overdraft is not a loan: nothing flags it, and it must still be counted
+  // as a debt rather than as a negative asset.
+  it('compte un decouvert comme une dette et non comme un actif negatif', async () => {
+    const { svc } = makeService({
+      accounts: [
+        account({
+          id: 'maison',
+          type: 'real_estate',
+          manualBalances: [{ balance: new Decimal('240000') }],
+        }),
+        account({
+          id: 'courant',
+          type: 'checking',
+          manualBalances: [{ balance: new Decimal('-1200') }],
+        }),
+      ],
+      prices: [],
+    });
+    const res = await svc.computeForUser('u1');
+    expect(res.accounts.find((a) => a.id === 'courant')!.valueEur).toBe('-1200.00');
+    expect(res.netWorth).toEqual({
+      gross: '240000.00',
+      liabilities: '1200.00',
+      net: '238800.00',
+    });
+    expect(res.allocation.map((a) => a.assetClass)).toEqual(['real_estate']);
+  });
+
+  it('additionne lignes et solde manuel sur un meme compte', async () => {
+    const { svc } = makeService({
+      accounts: [
+        account({ holdings: [holding()], manualBalances: [{ balance: new Decimal('250.50') }] }),
+      ],
+      prices: [{ assetId: 'asset-etf', price: new Decimal('150'), date: new Date('2026-07-20') }],
+    });
+    const res = await svc.computeForUser('u1');
+    // 10 x 150 + 250,50 de liquidites.
+    expect(res.accounts[0]!.valueEur).toBe('1750.50');
+  });
+
+  it('arrondit la valeur d un compte au centime', async () => {
+    const { svc } = makeService({
+      accounts: [account({ holdings: [holding({ quantity: new Decimal('3') })] })],
+      prices: [
+        { assetId: 'asset-etf', price: new Decimal('33.333333'), date: new Date('2026-07-20') },
+      ],
+    });
+    const res = await svc.computeForUser('u1');
+    expect(res.accounts[0]!.valueEur).toBe('100.00');
+  });
+
+  it('ne calcule pas de pourcentage de plus-value sur un cout de revient nul', async () => {
+    const { svc } = makeService({
+      accounts: [
+        account({
+          holdings: [holding({ costBasis: new Decimal('0') })],
+          manualBalances: [],
+        }),
+      ],
+      prices: [{ assetId: 'asset-etf', price: new Decimal('150'), date: new Date('2026-07-20') }],
+    });
+    const res = await svc.computeForUser('u1');
+    // The gain in euros is known, the ratio would divide by zero.
+    expect(res.accounts[0]!.gainAbs).toBe('1500.00');
+    expect(res.accounts[0]!.gainPct).toBeNull();
+  });
+
+  it('somme les couts de revient de plusieurs lignes', async () => {
+    const { svc } = makeService({
+      accounts: [
+        account({
+          holdings: [
+            holding({ costBasis: new Decimal('1000.005') }),
+            holding({ costBasis: new Decimal('1000.005') }),
+          ],
+        }),
+      ],
+      prices: [{ assetId: 'asset-etf', price: new Decimal('150'), date: new Date('2026-07-20') }],
+    });
+    const res = await svc.computeForUser('u1');
+    // 3000 - 2000,01 : the cent survives the addition of two half-cents.
+    expect(res.accounts[0]!.gainAbs).toBe('999.99');
+  });
+});
+
 describe('ValuationService: immobilier et prets', () => {
   // A house (asset) and a mortgage (liability), both valued by a manual balance.
   function fixtures() {

@@ -72,7 +72,7 @@ export function Evolution() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="font-display text-3xl tracking-tight">{t('evolution.title')}</h2>
+        <h1 className="font-display text-3xl tracking-tight">{t('evolution.title')}</h1>
         <p className="mt-1 text-sm text-ink-soft">{t('evolution.subtitle')}</p>
       </div>
 
@@ -141,7 +141,7 @@ function PortfolioCard({
   const pf = usePrivacyFormat();
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">{t('evolution.portfolio.title')}</h3>
+      <h2 className="mb-4 font-display text-lg tracking-tight">{t('evolution.portfolio.title')}</h2>
       <div className="h-72">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
@@ -284,7 +284,7 @@ function DriftCard({
 
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">{t('evolution.drift.title')}</h3>
+      <h2 className="mb-4 font-display text-lg tracking-tight">{t('evolution.drift.title')}</h2>
       <div className="h-72">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>

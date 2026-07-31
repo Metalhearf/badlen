@@ -14,7 +14,7 @@ export interface CompositionResponse extends EtfComposition {
   fetchedAt: string;
 }
 
-export interface PositionRow {
+interface PositionRow {
   id: string; // holding id
   name: string;
   ticker: string | null;

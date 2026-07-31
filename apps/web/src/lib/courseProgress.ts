@@ -139,7 +139,7 @@ function canonical(p: Progress): string {
  * per page load. This is also the migration path: a reader who progressed before
  * the server took over sees their ticks pushed on the first run.
  */
-export function syncCourseProgress({ canWrite }: { canWrite: boolean }): Promise<void> {
+function syncCourseProgress({ canWrite }: { canWrite: boolean }): Promise<void> {
   hydrating ??= (async () => {
     try {
       const remote = await api.get<Progress>('/course/progress');

@@ -80,7 +80,7 @@ export function AdminTab() {
       <Card className="animate-rise">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h3 className="font-display text-lg tracking-tight">{t('admin.registrationTitle')}</h3>
+            <h2 className="font-display text-lg tracking-tight">{t('admin.registrationTitle')}</h2>
             <p className="mt-1 text-sm text-ink-soft">{t('admin.registrationDescription')}</p>
           </div>
           <label className="flex cursor-pointer items-center gap-2 text-sm">
@@ -103,7 +103,7 @@ export function AdminTab() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           {/* The longer description shrinks rather than pushing the toggle to its own line. */}
           <div className="min-w-0 flex-1">
-            <h3 className="font-display text-lg tracking-tight">{t('admin.demoTitle')}</h3>
+            <h2 className="font-display text-lg tracking-tight">{t('admin.demoTitle')}</h2>
             <p className="mt-1 text-sm text-ink-soft">{t('admin.demoDescription')}</p>
             {demoSeeding && (
               <p className="mt-2 text-sm text-brand" role="status">
@@ -133,7 +133,7 @@ export function AdminTab() {
       {/* Users */}
       <Card className="animate-rise overflow-hidden !p-0">
         <div className="border-b border-line px-5 py-4">
-          <h3 className="font-display text-lg tracking-tight">{t('admin.usersTitle')}</h3>
+          <h2 className="font-display text-lg tracking-tight">{t('admin.usersTitle')}</h2>
           <p className="mt-1 text-sm text-ink-soft">
             {t('admin.usersDescription', { count: users?.length ?? 0 })}
           </p>
@@ -250,9 +250,9 @@ export function AdminTab() {
             className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="font-display text-lg tracking-tight text-negative">
+            <h2 className="font-display text-lg tracking-tight text-negative">
               {t('admin.deleteTitle')}
-            </h3>
+            </h2>
             <p className="mt-2 text-sm text-ink-soft">
               {t('admin.deleteBody', { username: toDelete.username })}
             </p>

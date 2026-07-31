@@ -53,7 +53,7 @@ export function Learn() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="font-display text-3xl tracking-tight">{t('title')}</h2>
+        <h1 className="font-display text-3xl tracking-tight">{t('title')}</h1>
         <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
       </div>
 
@@ -84,7 +84,7 @@ function ConceptsView() {
           <Card key={c.title} className="animate-rise flex flex-col gap-2">
             <div className="flex items-center gap-2.5">
               <span className="text-xl leading-none">{c.emoji}</span>
-              <h3 className="font-display text-base tracking-tight">{c.title}</h3>
+              <h2 className="font-display text-base tracking-tight">{c.title}</h2>
             </div>
             <p className="text-sm text-ink-soft">{c.body}</p>
             {/* Pinned to the bottom of the card so the bridged cards of a row

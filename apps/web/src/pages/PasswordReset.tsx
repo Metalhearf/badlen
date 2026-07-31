@@ -5,9 +5,12 @@ import { ApiError, api } from '../lib/api';
 import { Button, TextField, Spinner } from '../components/ui';
 
 /** Shared centered shell for the secondary auth screens (no brand split panel). */
+// The shell both password routes share, so its `main` landmark covers the two of
+// them. Like the sign-in screen, these pages sit outside AppLayout and therefore
+// had no main landmark and no region containing their nodes.
 function AuthCard({ children }: { children: ReactNode }) {
   return (
-    <div className="grid min-h-screen place-items-center px-6 py-12">
+    <main className="grid min-h-screen place-items-center px-6 py-12">
       <div className="w-full max-w-sm animate-rise">
         <div className="mb-8 flex items-baseline gap-2">
           <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
@@ -15,7 +18,7 @@ function AuthCard({ children }: { children: ReactNode }) {
         </div>
         {children}
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -43,7 +46,7 @@ export function ForgotPassword() {
 
   return (
     <AuthCard>
-      <h2 className="font-display text-2xl tracking-tight">{t('forgot.title')}</h2>
+      <h1 className="font-display text-2xl tracking-tight">{t('forgot.title')}</h1>
       {done ? (
         <>
           <p className="mb-8 mt-2 text-sm text-ink-soft">{t('forgot.done')}</p>
@@ -111,7 +114,7 @@ export function ResetPassword() {
 
   return (
     <AuthCard>
-      <h2 className="font-display text-2xl tracking-tight">{t('reset.title')}</h2>
+      <h1 className="font-display text-2xl tracking-tight">{t('reset.title')}</h1>
       {!token ? (
         <>
           <p className="mb-8 mt-2 text-sm text-negative">{t('reset.missingToken')}</p>

@@ -326,11 +326,14 @@ describe('AnalyticsService.performance', () => {
     const { snapshots, trades } = perfFixtures();
     // Index closes for the three portfolio months: +21% over the period.
     const etfPrice = {
-      getHistory: vi.fn().mockResolvedValue([
-        { date: '2025-01-31', close: 100 },
-        { date: '2025-02-28', close: 110 },
-        { date: '2025-03-31', close: 121 },
-      ]),
+      getHistory: vi.fn().mockResolvedValue({
+        currency: 'EUR',
+        points: [
+          { date: '2025-01-31', close: 100 },
+          { date: '2025-02-28', close: 110 },
+          { date: '2025-03-31', close: 121 },
+        ],
+      }),
     };
     const svc = makePerfService(
       snapshots,

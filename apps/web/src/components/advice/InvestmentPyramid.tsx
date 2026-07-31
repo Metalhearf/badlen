@@ -213,7 +213,7 @@ export function InvestmentPyramid() {
               {t(`pyramid.levels.${sel}.tag`)}
             </span>
           </div>
-          <h3 className="font-display text-xl tracking-tight">{t(`pyramid.levels.${sel}.name`)}</h3>
+          <h2 className="font-display text-xl tracking-tight">{t(`pyramid.levels.${sel}.name`)}</h2>
           <p className="text-sm text-ink-soft">{t(`pyramid.levels.${sel}.desc`)}</p>
 
           <div className="flex flex-wrap gap-2">

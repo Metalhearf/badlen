@@ -114,6 +114,140 @@ describe('splitAllocation', () => {
   });
 });
 
+// Edge cases of the two aggregates every euro on screen goes through. They pin
+// the current answers, including the ones nobody wrote a rule for: a zero
+// balance, an empty account list, a portfolio that is only debt, and the cent
+// that a float would lose.
+describe('computeNetWorth: cas limites', () => {
+  it('returns three zeros on an empty portfolio rather than throwing', () => {
+    expect(computeNetWorth([])).toEqual({ gross: '0', liabilities: '0', net: '0' });
+  });
+
+  it('leaves a zero balance out of gross without turning it into a debt', () => {
+    const nw = computeNetWorth([
+      { assetClass: 'cash', valueEur: '0' },
+      { assetClass: 'cash', valueEur: '1000' },
+    ]);
+    expect(nw).toEqual({ gross: '1000', liabilities: '0', net: '1000' });
+  });
+
+  it('reports a negative net worth when there is only debt', () => {
+    const nw = computeNetWorth([{ assetClass: 'other', valueEur: '1000', liability: true }]);
+    expect(nw).toEqual({ gross: '0', liabilities: '1000', net: '-1000' });
+  });
+
+  // A loan is stored as a positive outstanding amount, but an importer may hand
+  // it over already signed. Both spellings must weigh the same.
+  it('reads a debt the same whichever sign it arrives with', () => {
+    const positive = computeNetWorth([{ assetClass: 'other', valueEur: '1000', liability: true }]);
+    const negative = computeNetWorth([{ assetClass: 'other', valueEur: '-1000', liability: true }]);
+    expect(negative).toEqual(positive);
+  });
+
+  // 0.1 + 0.2 is 0.30000000000000004 in floats, and the sum of a hundred cents
+  // drifts off the euro. Decimal is what keeps the total exact.
+  it('adds cents exactly, where a float would drift', () => {
+    expect(
+      computeNetWorth([
+        { assetClass: 'cash', valueEur: '0.1' },
+        { assetClass: 'cash', valueEur: '0.2' },
+      ]).net,
+    ).toBe('0.3');
+    const hundredCents = Array.from({ length: 100 }, () => ({
+      assetClass: 'cash' as const,
+      valueEur: '0.01',
+    }));
+    expect(computeNetWorth(hundredCents).net).toBe('1');
+  });
+
+  it('subtracts a debt from an asset to the cent', () => {
+    const nw = computeNetWorth([
+      { assetClass: 'real_estate', valueEur: '240000.01' },
+      { assetClass: 'other', valueEur: '123323.87', liability: true },
+    ]);
+    expect(nw.net).toBe('116676.14');
+  });
+});
+
+describe('splitAllocation: cas limites', () => {
+  it('returns an empty split with a zero denominator on no items', () => {
+    expect(splitAllocation([])).toEqual({ grossAssets: '0', assets: [], overdrawn: [] });
+  });
+
+  // Neither an asset (not strictly positive) nor overdrawn (not negative): a
+  // closed account at zero must not draw a 0 % slice nor a red line.
+  it('drops a zero balance from both sides of the split', () => {
+    const split = splitAllocation([
+      { key: 'clos', valueEur: '0' },
+      { key: 'livret', valueEur: '100' },
+    ]);
+    expect(split.assets).toEqual([{ key: 'livret', valueEur: '100', pct: 100 }]);
+    expect(split.overdrawn).toEqual([]);
+  });
+
+  // Loans are excluded whichever sign they carry: the ring never drew them.
+  it('drops a loan from both sides even when stored as a positive amount', () => {
+    const split = splitAllocation([
+      { key: 'pret', valueEur: '500', liability: true },
+      { key: 'livret', valueEur: '100' },
+    ]);
+    expect(split.grossAssets).toBe('100');
+    expect(split.assets).toEqual([{ key: 'livret', valueEur: '100', pct: 100 }]);
+    expect(split.overdrawn).toEqual([]);
+  });
+
+  it('sums repeated red lines of the same key into one negative share', () => {
+    const split = splitAllocation([
+      { key: 'immobilier', valueEur: '10000' },
+      { key: 'courant', valueEur: '-300' },
+      { key: 'courant', valueEur: '-200' },
+    ]);
+    expect(split.overdrawn).toEqual([{ key: 'courant', valueEur: '-500', pct: -5 }]);
+  });
+
+  it('sorts the reds by how deep they are, worst first', () => {
+    const split = splitAllocation([
+      { key: 'immobilier', valueEur: '10000' },
+      { key: 'courant', valueEur: '-100' },
+      { key: 'joint', valueEur: '-900' },
+    ]);
+    expect(split.overdrawn.map((s) => s.key)).toEqual(['joint', 'courant']);
+  });
+
+  // Three equal thirds: no percentage is exact, but they still add up to the
+  // whole ring rather than to 99.99.
+  it('splits three equal thirds back into a full 100 %', () => {
+    const split = splitAllocation([
+      { key: 'a', valueEur: '10000' },
+      { key: 'b', valueEur: '10000' },
+      { key: 'c', valueEur: '10000' },
+    ]);
+    for (const s of split.assets) expect(s.pct).toBeCloseTo(100 / 3, 10);
+    expect(split.assets.reduce((sum, s) => sum + s.pct, 0)).toBeCloseTo(100, 10);
+  });
+
+  // The cent is the unit of the app: a share of 0.01 out of 10 000 is a real
+  // 0.0001 %, not a rounded-away zero.
+  it('keeps a one-cent line visible in the split', () => {
+    const split = splitAllocation([
+      { key: 'gros', valueEur: '10000' },
+      { key: 'centime', valueEur: '0.01' },
+    ]);
+    expect(split.grossAssets).toBe('10000.01');
+    expect(split.assets[1]).toMatchObject({ key: 'centime', valueEur: '0.01' });
+    expect(split.assets[1]!.pct).toBeCloseTo(0.0001, 8);
+  });
+
+  // Numbers are an accepted input type, and 0.1 + 0.2 must still be 0.3.
+  it('accepts numbers as well as strings without float drift', () => {
+    const split = splitAllocation([
+      { key: 'a', valueEur: 0.1 },
+      { key: 'a', valueEur: 0.2 },
+    ]);
+    expect(split.assets).toEqual([{ key: 'a', valueEur: '0.3', pct: 100 }]);
+  });
+});
+
 describe('dedupKey', () => {
   it('normalises label whitespace/case and amount trailing zeros', () => {
     expect(dedupKey({ date: '2026-07-01', amount: '-12.50', label: '  Café   DU coin ' })).toBe(

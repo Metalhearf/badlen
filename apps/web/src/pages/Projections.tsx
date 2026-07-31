@@ -141,14 +141,14 @@ export function Projections() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="font-display text-3xl tracking-tight">{t('projections.title')}</h2>
+        <h1 className="font-display text-3xl tracking-tight">{t('projections.title')}</h1>
         <p className="mt-1 text-sm text-ink-soft">{t('projections.subtitle')}</p>
       </div>
 
       {fireNumber > 0 && (
         <Card className="animate-rise">
           <div className="mb-4 flex items-baseline justify-between">
-            <h3 className="font-display text-lg tracking-tight">{t('projections.fire.title')}</h3>
+            <h2 className="font-display text-lg tracking-tight">{t('projections.fire.title')}</h2>
             <span className="text-xs uppercase tracking-wider text-ink-faint">
               {t('projections.fire.subtitle')}
             </span>
@@ -195,9 +195,9 @@ export function Projections() {
 
       {projection.length > 1 && (
         <Card className="animate-rise">
-          <h3 className="mb-4 font-display text-lg tracking-tight">
+          <h2 className="mb-4 font-display text-lg tracking-tight">
             {t('projections.curveTitle')}
-          </h3>
+          </h2>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={projection} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
@@ -293,7 +293,7 @@ export function Projections() {
 
       <Card className="animate-rise">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="font-display text-lg tracking-tight">{t('projections.milestones')}</h3>
+          <h2 className="font-display text-lg tracking-tight">{t('projections.milestones')}</h2>
           <label className="flex items-center gap-2 text-sm text-ink-soft">
             {t('projections.growth')}
             <input
@@ -314,7 +314,14 @@ export function Projections() {
         ) : milestones.length === 0 ? (
           <p className="py-8 text-ink-soft">{t('projections.empty')}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div
+            className="overflow-x-auto"
+            // The milestone strip scrolls sideways and holds nothing focusable, so
+            // without this a keyboard has no way to reach the milestones past the
+            // fold. Every other scrolling area of the app contains links or inputs,
+            // which is why this is the only one that needs it.
+            tabIndex={0}
+          >
             <div className="flex min-w-max items-center px-10 py-9">
               {milestones.map((m, i) => {
                 const isNext = i === nextIdx;

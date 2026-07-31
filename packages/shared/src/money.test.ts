@@ -33,3 +33,90 @@ describe('money', () => {
     expect(plain(formatEur('154699.66', { decimals: 0, locale: 'en' }))).toBe('€154,700');
   });
 });
+
+// What the helpers answer at the edges of the domain: a base of zero, a base in
+// the red, a half-cent, and an amount past the precision of a JS number.
+describe('money: cas limites', () => {
+  it('reads a change from a base in the red as the sign of the move, not of the base', () => {
+    // A loan shrinking from 100 owed to 50 owed is progress, and reads as one:
+    // the ratio is taken over |base|, so it agrees with the euros gained shown
+    // next to it. A debt growing deeper still reads negative.
+    expect(pctChange('-100', '-50')).toBe(50);
+    expect(pctChange('-100', '-200')).toBe(-100);
+  });
+
+  it('reads a base in the red crossing back into the black as a gain', () => {
+    // -100 to +50 is a 150 move off a 100 baseline.
+    expect(pctChange('-100', '50')).toBe(150);
+  });
+
+  it('returns a full loss when the value falls to zero', () => {
+    expect(pctChange('100', '0')).toBe(-100);
+  });
+
+  it('guards a zero base whichever way it is spelt', () => {
+    expect(pctChange('0', '10')).toBe(0);
+    expect(pctChange('0.00', '10')).toBe(0);
+    expect(pctChange(0, 10)).toBe(0);
+    expect(pctChange('0', '0')).toBe(0);
+  });
+
+  it('computes a change on cents without float drift', () => {
+    // (0.3 - 0.1) / 0.1 is 199.999... in floats.
+    expect(pctChange('0.1', '0.3')).toBe(200);
+  });
+
+  it('rounds a half-cent up to the next cent', () => {
+    expect(plain(formatEur('1.005'))).toBe('1,01 €');
+    expect(plain(formatEur('2.675'))).toBe('2,68 €');
+    expect(plain(formatEur('1234.565'))).toBe('1 234,57 €');
+  });
+
+  it('drops the sign of an amount that rounds away to zero', () => {
+    expect(plain(formatEur('0'))).toBe('0,00 €');
+    // Below half a cent there is nothing left to carry a sign, and the minus was
+    // doing real damage: see the render test below.
+    expect(plain(formatEur('-0.004'))).toBe('0,00 €');
+    expect(plain(formatEur(-0))).toBe('0,00 €');
+    // The precision decides what counts as zero: one decimal in compact, whole
+    // euros in prose.
+    expect(plain(formatEur('-0.04', { compact: true }))).toBe('0 €');
+    expect(plain(formatEur('-0.4', { decimals: 0 }))).toBe('0 €');
+    // Half a cent is still a cent, and keeps its sign.
+    expect(plain(formatEur('-0.005'))).toBe('-0,01 €');
+  });
+
+  it('drops the sign on a plain number and a percentage that round away to zero', () => {
+    expect(plain(formatNumber('-0.004', { decimals: 2 }))).toBe('0,00');
+    expect(plain(formatPct('-0.004'))).toBe('0,0 %');
+    expect(plain(formatPct(-0, { sign: true }))).toBe('0,0 %');
+  });
+
+  // The bug the rule above exists for. `round2` in the API is `Math.round(n * 100)
+  // / 100`, which hands back JS negative zero for a sub-cent loss. `-0 >= 0` is
+  // true, so NetWorthChartCard added a plus to a text that already began with a
+  // minus: the card read `+-0,00 €`.
+  it('lets the dashboard variation card read a sub-cent loss as a flat period', () => {
+    const changeAbs = Math.round(-0.004 * 100) / 100;
+    expect(Object.is(changeAbs, -0)).toBe(true);
+    expect(changeAbs >= 0).toBe(true);
+    const rendered = (changeAbs >= 0 ? '+' : '') + formatEur(changeAbs);
+    expect(plain(rendered)).toBe('+0,00 €');
+  });
+
+  it('formats a debt with its minus sign in both locales', () => {
+    expect(plain(formatEur('-1234.5'))).toBe('-1 234,50 €');
+    expect(plain(formatEur('-1234.5', { locale: 'en' }))).toBe('-€1,234.50');
+  });
+
+  // Formatting goes through a JS number, so an amount above 2^53 cents is
+  // displayed rounded. Far past any real balance, pinned so the day it matters
+  // the boundary is documented rather than discovered.
+  it('loses precision past what a JS number can hold', () => {
+    expect(plain(formatEur('12345678901234567.89'))).toBe('12 345 678 901 234 568,00 €');
+  });
+
+  it('formats a percentage of zero without a plus sign', () => {
+    expect(plain(formatPct(0, { sign: true }))).toBe('0,0 %');
+  });
+});

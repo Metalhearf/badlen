@@ -67,14 +67,14 @@ export function Transactions() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="font-display text-3xl tracking-tight">{t('transactions.title')}</h2>
+        <h1 className="font-display text-3xl tracking-tight">{t('transactions.title')}</h1>
         <p className="mt-1 text-sm text-ink-soft">{t('transactions.subtitle')}</p>
       </div>
 
       {txs && txs.length > 0 ? (
         <Card className="animate-rise overflow-hidden !p-0">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-            <h3 className="font-display text-lg tracking-tight">{t('transactions.operations')}</h3>
+            <h2 className="font-display text-lg tracking-tight">{t('transactions.operations')}</h2>
             <div className="flex items-center gap-3">
               {autoResult && <span className="text-xs text-positive">{autoResult}</span>}
               {autoCategorize.isError && (
@@ -121,6 +121,13 @@ export function Transactions() {
                     </td>
                     <td className="py-2.5">
                       <select
+                        // The table has no header row, so this control reaches a
+                        // screen reader as an unnamed combo box repeated once per
+                        // operation: axe reports it critical. Named after the
+                        // operation it categorises, which is also what tells the
+                        // 189 of them apart when read one after another. Nothing
+                        // here is displayed.
+                        aria-label={t('transactions.categoryOf', { label: tx.label })}
                         value={tx.categoryId ?? ''}
                         onChange={(e) =>
                           setCategory.mutate({ id: tx.id, categoryId: e.target.value || null })

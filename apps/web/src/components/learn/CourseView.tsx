@@ -172,9 +172,9 @@ export function CourseIndex() {
                 </div>
                 <div className="flex items-center gap-2.5">
                   <span className="text-xl leading-none">{c.emoji}</span>
-                  <h3 className="font-display text-base tracking-tight group-hover:text-brand">
+                  <h2 className="font-display text-base tracking-tight group-hover:text-brand">
                     {c.title}
-                  </h3>
+                  </h2>
                 </div>
                 <p className="flex-1 text-sm text-ink-soft">{c.subtitle}</p>
                 <ProgressBar pct={chapterPct} className="mt-1" />
@@ -286,7 +286,14 @@ function SectionAside({
   }, [solved, onSolved]);
 
   return (
-    <aside className="flex flex-col gap-4 xl:border-l xl:border-line xl:pl-6 max-xl:border-t max-xl:border-line max-xl:pt-5">
+    /* Named so it is distinguishable from the layout's sidebar: a chapter page carries
+       two `aside` landmarks, and axe's landmark-unique asks same-role landmarks for
+       different accessible names. Naming one of the two settles it, and this is the
+       specific one. The label is never displayed. */
+    <aside
+      aria-label={t('sidePanelLabel')}
+      className="flex flex-col gap-4 xl:border-l xl:border-line xl:pl-6 max-xl:border-t max-xl:border-line max-xl:pt-5"
+    >
       {quiz?.length ? (
         <div className="flex flex-col gap-4">
           <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
@@ -414,10 +421,10 @@ export function CourseChapterView() {
       </div>
 
       <header className="flex flex-col gap-1.5">
-        <h2 className="flex items-center gap-3 font-display text-3xl tracking-tight">
+        <h1 className="flex items-center gap-3 font-display text-3xl tracking-tight">
           <span className="text-3xl leading-none">{chapter.emoji}</span>
           {chapter.title}
-        </h2>
+        </h1>
         <p className="text-sm text-ink-soft">{chapter.subtitle}</p>
       </header>
 
@@ -437,7 +444,7 @@ export function CourseChapterView() {
                   does not need rather than leaving a gutter. */}
               <div className="grid gap-7 xl:grid-cols-[minmax(0,1fr)_minmax(300px,26rem)]">
                 <div className="flex flex-col gap-4">
-                  <h3 className="font-display text-xl tracking-tight text-brand">{s.title}</h3>
+                  <h2 className="font-display text-xl tracking-tight text-brand">{s.title}</h2>
                   <ol className="flex flex-col gap-5">
                     {s.items.map((it, ii) => {
                       n += 1;

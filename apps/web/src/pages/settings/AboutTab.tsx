@@ -5,7 +5,7 @@ export function AboutCard() {
   const { t } = useTranslation('settings');
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">{t('about.title')}</h3>
+      <h2 className="mb-4 font-display text-lg tracking-tight">{t('about.title')}</h2>
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
         <dt className="text-ink-faint">{t('about.application')}</dt>
         <dd className="font-medium">{t('about.applicationValue')}</dd>
@@ -27,16 +27,16 @@ export function AboutCard() {
       </dl>
 
       <div className="mt-5 border-t border-line pt-4">
-        <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-faint">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-faint">
           {t('about.nameTitle')}
-        </h4>
+        </h3>
         <p className="mt-2 text-xs leading-relaxed text-ink-soft">{t('about.nameStory')}</p>
       </div>
 
       <div className="mt-5 border-t border-line pt-4">
-        <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-faint">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-faint">
           {t('about.disclaimerTitle')}
-        </h4>
+        </h3>
         <p className="mt-2 text-xs leading-relaxed text-ink-soft">{t('about.disclaimer')}</p>
       </div>
     </Card>

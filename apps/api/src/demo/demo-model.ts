@@ -27,6 +27,7 @@ export const PEA_AGE = 120;
 export const AV_AGE = 84;
 export const CTO_AGE = 96;
 export const CRYPTO_AGE = 108;
+/** @contract A parameter of the demo model, stated for the reader as much as for the code. */
 export const CROWD_AGE = 48;
 export const STUDIO_AGE = 60;
 
@@ -64,10 +65,14 @@ export const SCPI_COST = 950;
 // opening deposit larger than the savings of the time would make invested capital
 // appear from nowhere on that month. The monthly instalments come out of income,
 // not out of the savings stock, so they need no such counterpart.
+/** @contract A parameter of the demo model, stated for the reader as much as for the code. */
 export const PEA_LUMP = 5_000;
 export const PEA_MONTHLY = 250;
+/** @contract A deliberate second name for PEA_AGE: the instalment count and the account's age
+ * in months are the same number for a different reason, and the name says which. */
 export const PEA_MONTHLY_COUNT = PEA_AGE; // a standing order since the PEA opened
 export const AV_DEPOSIT = 5_800;
+/** @contract A parameter of the demo model, stated for the reader as much as for the code. */
 export const CTO_DEPOSIT = 5_800;
 
 // Crypto is expressed as a value today, because that is how someone thinks about
@@ -78,7 +83,7 @@ export const ETH_VALUE_NOW = 400;
 const MS_PER_DAY = 86_400_000;
 const DAYS_PER_MONTH = 365.25 / 12;
 
-export interface Lot {
+interface Lot {
   asset: 'etf' | 'fund' | 'stock' | 'btc' | 'eth';
   /** Months before the anchor date. */
   age: number;
@@ -87,7 +92,7 @@ export interface Lot {
   amount: number;
 }
 
-export interface SnapshotPoint {
+interface SnapshotPoint {
   date: Date;
   /** Months before the anchor date, fractional for daily points. */
   age: number;

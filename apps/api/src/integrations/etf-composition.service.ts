@@ -2,11 +2,11 @@ import { Injectable, Logger } from '@nestjs/common';
 import YahooFinance from 'yahoo-finance2';
 import { round2 } from '../common/num';
 
-export interface SectorWeight {
+interface SectorWeight {
   key: string; // Yahoo sector key, e.g. "technology"
   pct: number; // percentage 0..100
 }
-export interface TopHolding {
+interface TopHolding {
   name: string;
   pct: number; // percentage 0..100
 }

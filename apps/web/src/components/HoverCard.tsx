@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
  * The trigger must stay focusable for the card to be reachable without a mouse;
  * `InfoDot` and `HintText` below do that for the two common shapes.
  */
-export function HoverCard({
+function HoverCard({
   title,
   body,
   align = 'left',

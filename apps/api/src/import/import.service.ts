@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { canonicalTransactionSchema, dedupKey, type CanonicalTransaction } from '@badlen/shared';
+import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
 import { CredentialsService } from '../credentials/credentials.service';
 import { AiExtractService } from '../integrations/ai-extract.service';
@@ -146,12 +147,18 @@ export class ImportService {
     const from = dates[0] ?? null;
     const to = dates[dates.length - 1] ?? null;
 
-    let inflow = 0;
-    let outflow = 0;
+    // Decimal, not floats. `canonicalTransactionSchema` accepts any number of
+    // decimals, and past two the exact sum often lands on a half-cent — where
+    // `toFixed(2)` on a float arbitrates by the float's bits instead of rounding up.
+    // A random sweep over three-decimal batches had 4 of 39 reporting one of these
+    // totals a cent out, in the very function whose job is to let a caller check a
+    // batch before writing it.
+    let inflow = new Decimal(0);
+    let outflow = new Decimal(0);
     for (const i of items) {
-      const a = Number(i.amount);
-      if (a >= 0) inflow += a;
-      else outflow += a;
+      const a = new Decimal(i.amount);
+      if (a.gte(0)) inflow = inflow.plus(a);
+      else outflow = outflow.plus(a);
     }
 
     const existingCount = await this.prisma.transaction.count({ where: { accountId } });
@@ -225,7 +232,7 @@ export class ImportService {
       totals: {
         inflow: inflow.toFixed(2),
         outflow: outflow.toFixed(2),
-        net: (inflow + outflow).toFixed(2),
+        net: inflow.plus(outflow).toFixed(2),
       },
       existing: {
         count: existingCount,

@@ -105,7 +105,10 @@ export function Login() {
   }
 
   return (
-    <div className="grid min-h-screen grid-cols-2 max-md:grid-cols-1">
+    // `main` rather than a div: the sign-in screen sits outside AppLayout, so it
+    // had no main landmark at all and every node on it fell outside any region.
+    // The whole screen is the page's content here, there is no shell around it.
+    <main className="grid min-h-screen grid-cols-2 max-md:grid-cols-1">
       {/* Editorial brand panel */}
       <div className="bg-grain relative hidden flex-col justify-between border-r border-line bg-surface p-12 md:flex">
         <div className="flex items-baseline gap-2">
@@ -327,6 +330,6 @@ export function Login() {
           )}
         </div>
       </div>
-    </div>
+    </main>
   );
 }

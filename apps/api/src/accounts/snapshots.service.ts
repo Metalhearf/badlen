@@ -98,20 +98,23 @@ export class SnapshotsService {
           const binance = BINANCE_EUR[asset.coingeckoId];
           let hist = binance ? await this.price.getBinanceDailyEur(binance) : [];
           if (hist.length === 0) hist = await this.price.getMarketChartEur(asset.coingeckoId, 365);
-          await this.storePrices(asset.id, hist);
+          // Both sources are EUR pairs by construction, hence the name of each.
+          await this.storePrices(asset.id, hist, 'EUR');
         } else if (['etf', 'stock', 'fund'].includes(asset.kind) && asset.ticker) {
           // 'max' reaches back to the fund's inception.
           const hist = await this.etfPrice.getHistory(asset.ticker, 'max');
           await this.storePrices(
             asset.id,
-            hist.map((h) => ({ date: h.date, price: h.close })),
+            hist.points.map((h) => ({ date: h.date, price: h.close })),
+            hist.currency,
           );
         } else if (asset.kind === 'crypto' && asset.ticker) {
           // Crypto added by ticker (no CoinGecko id): Yahoo `<TICKER>-EUR` history.
           const hist = await this.etfPrice.getHistory(`${asset.ticker}-EUR`, 'max');
           await this.storePrices(
             asset.id,
-            hist.map((h) => ({ date: h.date, price: h.close })),
+            hist.points.map((h) => ({ date: h.date, price: h.close })),
+            hist.currency,
           );
         }
       } catch (err) {
@@ -121,14 +124,25 @@ export class SnapshotsService {
     return this.reconstruct(userId);
   }
 
-  private async storePrices(assetId: string, points: Array<{ date: string; price: number }>) {
+  /**
+   * The currency is passed in rather than assumed. It used to be hard-coded to EUR,
+   * which mislabelled the history of anything not quoted in euros — and the
+   * valuation, which reads EUR rows, then took dollars or pence for euros. The
+   * daily-quote path stores the real currency, so the two disagreed about the very
+   * same asset, and the nightly backfill won.
+   */
+  private async storePrices(
+    assetId: string,
+    points: Array<{ date: string; price: number }>,
+    currency: string,
+  ) {
     if (points.length === 0) return;
     await this.prisma.priceHistory.createMany({
       data: points.map((p) => ({
         assetId,
         date: new Date(`${p.date}T00:00:00.000Z`),
         price: p.price,
-        currency: 'EUR',
+        currency,
       })),
       skipDuplicates: true, // keep any existing (e.g. today's synced) price
     });
@@ -249,7 +263,12 @@ export class SnapshotsService {
         const bal = lastAtOrBefore(s.pts, t);
         if (bal) add(s.cat, bal);
       }
-      if (net.lte(0)) continue;
+      // Nothing to record: no holding priced yet at that date and no balance. This
+      // used to read `net.lte(0)`, which also threw away every date where the net
+      // was genuinely negative — the reconstructed history of anyone carrying more
+      // debt than assets began the day they surfaced, while the live daily point
+      // above has no such threshold and records their net as it is.
+      if (assets.isZero() && debts.isZero()) continue;
       const byCatStr = Object.fromEntries(Object.entries(byCat).map(([k, v]) => [k, v.toFixed(2)]));
       rows.push({
         userId,

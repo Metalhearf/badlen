@@ -107,5 +107,3 @@ export const ACHIEVEMENTS: AchievementDef[] = [
 export const SIGNAL_KEYS: ReadonlySet<string> = new Set(
   ACHIEVEMENTS.filter((a) => !a.done && !a.progress).map((a) => a.key),
 );
-
-export const ALL_KEYS: ReadonlySet<string> = new Set(ACHIEVEMENTS.map((a) => a.key));

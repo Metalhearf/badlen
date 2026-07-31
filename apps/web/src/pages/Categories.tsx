@@ -148,7 +148,7 @@ export function Categories() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="font-display text-3xl tracking-tight">{t('categories.title')}</h2>
+        <h1 className="font-display text-3xl tracking-tight">{t('categories.title')}</h1>
         <p className="mt-1 text-sm text-ink-soft">{t('categories.subtitle')}</p>
       </div>
 
@@ -177,7 +177,7 @@ export function Categories() {
       ) : (
         <Card className="animate-rise">
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
-            <h3 className="font-display text-lg tracking-tight">{t('categories.expenses')}</h3>
+            <h2 className="font-display text-lg tracking-tight">{t('categories.expenses')}</h2>
             <span className="tnum text-sm font-medium">
               <Money>{formatEur(total)}</Money>
             </span>
@@ -273,9 +273,9 @@ function CategoriesCard({
   return (
     <Card className="animate-rise">
       <div className="mb-4">
-        <h3 className="font-display text-lg tracking-tight">
+        <h2 className="font-display text-lg tracking-tight">
           {t('categories.organisation.title')}
-        </h3>
+        </h2>
         <p className="text-xs text-ink-faint">{t('categories.organisation.desc')}</p>
       </div>
       {loading ? (
@@ -401,7 +401,7 @@ function RulesCard({
     <Card className="animate-rise">
       <div className="mb-4 flex items-baseline justify-between gap-4">
         <div>
-          <h3 className="font-display text-lg tracking-tight">{t('categories.rules.title')}</h3>
+          <h2 className="font-display text-lg tracking-tight">{t('categories.rules.title')}</h2>
           <p className="text-xs text-ink-faint">{t('categories.rules.desc')}</p>
         </div>
         <Button

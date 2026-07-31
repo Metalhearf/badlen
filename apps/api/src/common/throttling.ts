@@ -30,6 +30,7 @@ import { formatRetryDelay, msgWith } from './errors';
  */
 
 /** Generous global budget: ordinary reads must never hit a wall. */
+/** @contract The window every throttler in the app shares; the guards below read it. */
 export const GLOBAL_TTL_MS = 60_000;
 export const GLOBAL_LIMIT = 300;
 
