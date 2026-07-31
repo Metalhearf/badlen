@@ -1,6 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { loginDemo } from './helpers';
-import courseFr from '../src/i18n/locales/fr/course.json' with { type: 'json' };
+import { loginDemo, APP_ROUTES, PUBLIC_ROUTES } from './helpers';
 
 /**
  * The content security policy, walked in a real browser.
@@ -17,47 +16,6 @@ import courseFr from '../src/i18n/locales/fr/course.json' with { type: 'json' };
  *
  *   E2E_BASE_URL=http://localhost:3001 pnpm --filter @badlen/web test:e2e csp.spec.ts
  */
-const TOOLS = [
-  'simulateur-patrimoine',
-  'interets-composes',
-  'objectif-epargne',
-  'pret-immobilier',
-  'budget-mensuel',
-  'erosion-monetaire',
-  'regle-72',
-];
-const CHAPTERS = Object.values(courseFr.chapters).map((c) => c.slug);
-// ?tab= slugs, French on purpose: they are user-visible URL.
-const TAB_SLUGS = ['profil', 'compte', 'cles', 'preferences', 'securite', 'apropos'];
-
-const ROUTES = [
-  '/',
-  '/conseils',
-  '/immobilier',
-  '/frais',
-  '/patrimoine',
-  '/patrimoine/positions',
-  '/ajouter',
-  '/ajouter/courant',
-  '/ajouter/titres',
-  '/ajouter/crypto',
-  '/transactions',
-  '/categories',
-  '/budget',
-  '/evolution',
-  '/performance',
-  '/projections',
-  ...TOOLS.map((s) => `/outils/${s}`),
-  '/apprendre',
-  '/apprendre/concepts',
-  '/apprendre/glossaire',
-  '/apprendre/pyramide',
-  ...CHAPTERS.map((s) => `/apprendre/cours/${s}`),
-  '/progression',
-  ...TAB_SLUGS.map((t) => `/reglages?tab=${t}`),
-  '/pas-une-route',
-];
-
 let served = false;
 
 test.beforeAll(async ({ request }) => {
@@ -95,12 +53,10 @@ test.describe('content security policy', () => {
     test.skip(!served, 'no policy on this origin: run against the API serving the built app');
     const violations = await collectViolations(page);
 
-    await visit(page, '/connexion');
-    await visit(page, '/mot-de-passe-oublie');
-    await visit(page, '/reinitialiser?token=deadbeef');
+    for (const route of PUBLIC_ROUTES) await visit(page, route);
 
     await loginDemo(page);
-    for (const route of ROUTES) await visit(page, route);
+    for (const route of APP_ROUTES) await visit(page, route);
 
     // The charts are the heaviest thing on the page and the likeliest to need something
     // the policy refuses, so one of them has to be really drawn, not merely mounted.

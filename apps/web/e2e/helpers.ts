@@ -50,3 +50,68 @@ export const progressFr = JSON.parse(
 
 /** The four tiers, in the fixed order the page lists them. */
 export const TIER_KEYS = ['1', '2', '3', '4'] as const;
+
+/**
+ * Every page of the app, as one list.
+ *
+ * Two suites walk all of them and would otherwise each keep their own copy: the
+ * content-security-policy walk and the accessibility audit. A route added to one
+ * copy and not the other is a page nobody checks, so the inventory lives here.
+ */
+export const TOOL_SLUGS = [
+  'simulateur-patrimoine',
+  'interets-composes',
+  'objectif-epargne',
+  'pret-immobilier',
+  'budget-mensuel',
+  'erosion-monetaire',
+  'regle-72',
+];
+
+/** The course chapters, read from the content the app renders rather than listed. */
+export const COURSE_CHAPTERS = (
+  JSON.parse(
+    readFileSync(new URL('../src/i18n/locales/fr/course.json', import.meta.url), 'utf8'),
+  ) as { chapters: Record<string, { slug: string }> }
+).chapters;
+
+export const CHAPTER_SLUGS = Object.values(COURSE_CHAPTERS).map((c) => c.slug);
+
+/** ?tab= slugs of the settings page, French on purpose: they are user-visible URL. */
+export const SETTINGS_TABS = ['profil', 'compte', 'cles', 'preferences', 'securite', 'apropos'];
+
+/** Reachable without a session. The reset route needs a token to render its form. */
+export const PUBLIC_ROUTES = [
+  '/connexion',
+  '/mot-de-passe-oublie',
+  '/reinitialiser?token=deadbeef',
+];
+
+/** Everything behind the sign-in, ending on the route that renders the 404 page. */
+export const APP_ROUTES = [
+  '/',
+  '/conseils',
+  '/immobilier',
+  '/frais',
+  '/patrimoine',
+  '/patrimoine/positions',
+  '/ajouter',
+  '/ajouter/courant',
+  '/ajouter/titres',
+  '/ajouter/crypto',
+  '/transactions',
+  '/categories',
+  '/budget',
+  '/evolution',
+  '/performance',
+  '/projections',
+  ...TOOL_SLUGS.map((s) => `/outils/${s}`),
+  '/apprendre',
+  '/apprendre/concepts',
+  '/apprendre/glossaire',
+  '/apprendre/pyramide',
+  ...CHAPTER_SLUGS.map((s) => `/apprendre/cours/${s}`),
+  '/progression',
+  ...SETTINGS_TABS.map((t) => `/reglages?tab=${t}`),
+  '/pas-une-route',
+];

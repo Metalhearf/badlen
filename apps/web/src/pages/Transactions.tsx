@@ -121,6 +121,13 @@ export function Transactions() {
                     </td>
                     <td className="py-2.5">
                       <select
+                        // The table has no header row, so this control reaches a
+                        // screen reader as an unnamed combo box repeated once per
+                        // operation: axe reports it critical. Named after the
+                        // operation it categorises, which is also what tells the
+                        // 189 of them apart when read one after another. Nothing
+                        // here is displayed.
+                        aria-label={t('transactions.categoryOf', { label: tx.label })}
                         value={tx.categoryId ?? ''}
                         onChange={(e) =>
                           setCategory.mutate({ id: tx.id, categoryId: e.target.value || null })

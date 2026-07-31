@@ -314,7 +314,14 @@ export function Projections() {
         ) : milestones.length === 0 ? (
           <p className="py-8 text-ink-soft">{t('projections.empty')}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div
+            className="overflow-x-auto"
+            // The milestone strip scrolls sideways and holds nothing focusable, so
+            // without this a keyboard has no way to reach the milestones past the
+            // fold. Every other scrolling area of the app contains links or inputs,
+            // which is why this is the only one that needs it.
+            tabIndex={0}
+          >
             <div className="flex min-w-max items-center px-10 py-9">
               {milestones.map((m, i) => {
                 const isNext = i === nextIdx;

@@ -9,6 +9,7 @@
   "transactions.autoCategorize": "Categorize automatically",
   "transactions.autoCategorizeTitle": "Classifies uncategorized operations by merchant and keywords",
   "transactions.uncategorized": "Uncategorized",
+  "transactions.categoryOf": "Category of {{label}}",
   "transactions.autoResult.categorized": "{{n}} operations categorized",
   "transactions.autoResult.none": "No new operation to categorize",
   "categories.title": "Categories",
