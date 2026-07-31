@@ -28,6 +28,8 @@
     "salary": "Salaire net mensuel",
     "fixedExpenses": "Dépenses mensuelles incompressibles",
     "fixedExpensesHint": "Hors remboursements de crédits.",
+    "targetMonths": "Matelas de sécurité visé (mois)",
+    "targetMonthsHint": "Laisser vide pour l'objectif calculé depuis votre situation.",
     "taxRate": "Taux de prélèvement à la source (%)",
     "pro.cdi": "CDI",
     "pro.cdd": "CDD",
@@ -54,6 +56,7 @@
     "reached": "cible atteinte",
     "multiple": "{{x}}× la cible",
     "whyIntro": "Cible selon votre situation : ",
+    "whyCustom": "Cible que vous avez fixée, modifiable dans votre profil.",
     "whyOwner": "propriétaire",
     "whyDependents": "{{count}} à charge",
     "whyAge": "55 ans et plus"

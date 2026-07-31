@@ -27,6 +27,12 @@ export interface Situation {
   salary?: number;
   fixedExpenses?: number;
   taxRate?: number;
+  /**
+   * Months of expenses the user chose to hold, replacing the target the web app
+   * derives. Stored, never read here: the personalization stays client-side, as the
+   * comment on buildResponse below says.
+   */
+  targetMonthsOverride?: number;
 }
 
 export interface ProfileResponse {

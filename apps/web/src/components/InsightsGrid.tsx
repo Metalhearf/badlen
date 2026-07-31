@@ -141,12 +141,18 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
 
   // Emergency fund
   const barTitle = `${t('emergencyFund.cash', { amount: formatEur(data.cash) })} · ${t('emergencyFund.need', { amount: formatEur(d.monthlyNeed) })}`;
+  // Why this many months. Listing profession, ownership, dependents and age only
+  // explains the figure while the figure is derived from them: once the reader has set
+  // it themselves those factors no longer produce it, so the tile says whose number it
+  // is and where to change it instead of reciting reasons that became false.
   const reasons = [t(`situation.pro.${sit.pro ?? 'autre'}`)];
   if (sit.owner) reasons.push(t('emergencyFund.whyOwner'));
   if ((sit.dependents ?? 0) > 0)
     reasons.push(t('emergencyFund.whyDependents', { count: sit.dependents }));
   if (d.age !== null && d.age >= 55) reasons.push(t('emergencyFund.whyAge'));
-  const targetWhy = t('emergencyFund.whyIntro') + reasons.join(', ');
+  const targetWhy = d.targetIsCustom
+    ? t('emergencyFund.whyCustom')
+    : t('emergencyFund.whyIntro') + reasons.join(', ');
   items.push({
     // Tile ids are persisted in badlen:insights:hidden, so this one keeps its
     // original spelling: renaming it would unhide a tile the user hid.

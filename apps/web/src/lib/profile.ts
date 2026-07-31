@@ -9,6 +9,13 @@ export interface Situation {
   salary?: number;
   fixedExpenses?: number;
   taxRate?: number;
+  /**
+   * Months of expenses to hold, when the reader would rather say than be told. Unset
+   * means the figure is derived below from profession, ownership, dependents and age.
+   * Bounded 1 to 24 by the DTO: zero would read as "no emergency fund is fine", and
+   * two years of expenses is past any advice this app gives.
+   */
+  targetMonthsOverride?: number;
 }
 
 export interface ProfileData {
@@ -70,6 +77,8 @@ export const STATUS_COLOR: Record<EmergencyFundStatus, string> = {
 export interface DerivedProfile {
   age: number | null;
   targetMonths: number;
+  /** True when `targetMonths` is the reader's own figure rather than the derived one. */
+  targetIsCustom: boolean;
   monthlyNeed: number;
   covered: number | null;
   emergencyFundStatus: EmergencyFundStatus | null;
@@ -84,7 +93,14 @@ export function deriveProfile(data: ProfileData, sit: Situation): DerivedProfile
   if (sit.owner) target += 1;
   target += Math.min(sit.dependents ?? 0, 3) * 0.5;
   if (age !== null && age >= 55) target += 1;
-  const targetMonths = Math.round(target);
+  // A stated figure replaces the derived one outright rather than nudging it: the
+  // point of saying "six months" is to get six months. Everything downstream — the
+  // status bands, the covered ratio, the advice — reads `targetMonths` and so follows
+  // without knowing which of the two it is. `targetIsCustom` exists only so the tile
+  // can stop explaining the number by factors that no longer produce it.
+  const override = sit.targetMonthsOverride;
+  const targetIsCustom = typeof override === 'number' && override > 0;
+  const targetMonths = targetIsCustom ? Math.round(override) : Math.round(target);
 
   const fixed = sit.fixedExpenses ?? 0;
   const monthlyNeed = fixed > 0 ? fixed + data.loanMonthly : data.monthlyExpenses;
@@ -104,5 +120,14 @@ export function deriveProfile(data: ProfileData, sit: Situation): DerivedProfile
 
   const complete = Boolean(sit.birthDate && sit.salary && sit.fixedExpenses);
 
-  return { age, targetMonths, monthlyNeed, covered, emergencyFundStatus, debtRatio, complete };
+  return {
+    age,
+    targetMonths,
+    targetIsCustom,
+    monthlyNeed,
+    covered,
+    emergencyFundStatus,
+    debtRatio,
+    complete,
+  };
 }

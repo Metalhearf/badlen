@@ -14,6 +14,7 @@ interface Form {
   salary: string;
   fixedExpenses: string;
   taxRate: string;
+  targetMonths: string;
 }
 const EMPTY_FORM: Form = {
   birthDate: '',
@@ -22,6 +23,7 @@ const EMPTY_FORM: Form = {
   salary: '',
   fixedExpenses: '',
   taxRate: '',
+  targetMonths: '',
 };
 const num = (s: string): number | undefined => {
   const t = s.trim();
@@ -39,6 +41,7 @@ function toForm(s: Situation | null): Form {
     salary: str(s.salary),
     fixedExpenses: str(s.fixedExpenses),
     taxRate: str(s.taxRate),
+    targetMonths: str(s.targetMonthsOverride),
   };
 }
 function toSituation(f: Form): Situation {
@@ -49,6 +52,9 @@ function toSituation(f: Form): Situation {
     salary: num(f.salary),
     fixedExpenses: num(f.fixedExpenses),
     taxRate: num(f.taxRate),
+    // Empty means "derive it", which is `undefined` rather than 0: the DTO floors
+    // this at 1, and 0 would assert that no emergency fund is fine.
+    targetMonthsOverride: num(f.targetMonths),
   };
 }
 
@@ -155,6 +161,15 @@ export function ProfileTab() {
           onChange={(e) => set({ fixedExpenses: e.target.value })}
           onBlur={() => commit(form)}
           placeholder={t('situation.fixedExpensesHint')}
+        />
+        <TextField
+          id="p-target-months"
+          type="number"
+          label={t('situation.targetMonths')}
+          value={form.targetMonths}
+          onChange={(e) => set({ targetMonths: e.target.value })}
+          onBlur={() => commit(form)}
+          placeholder={t('situation.targetMonthsHint')}
         />
         <TextField
           id="p-tax"
