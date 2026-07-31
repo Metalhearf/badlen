@@ -65,6 +65,8 @@ export interface DataExport {
       categoryName: string | null;
       source: string | null;
     }>;
+    /** Deletions. Removing a line is a decision the user made, and nothing recomputes it. */
+    deletedTransactions: Array<{ dedupHash: string; deletedAt: string }>;
     /** Dated buy/sell lots. The user's own history, not derivable from anything else. */
     trades: Array<{
       asset: ExportedAsset | null;
@@ -132,6 +134,7 @@ export class DataIoService {
         holdings: { include: { asset: true } },
         manualBalances: { orderBy: { date: 'asc' } },
         transactions: { orderBy: { date: 'asc' } },
+        deletedTransactions: { orderBy: { deletedAt: 'asc' } },
         trades: { include: { asset: true }, orderBy: { date: 'asc' } },
       },
       orderBy: { createdAt: 'asc' },
@@ -186,6 +189,10 @@ export class DataIoService {
           type: t.type,
           categoryName: t.categoryId ? (catName.get(t.categoryId) ?? null) : null,
           source: t.source,
+        })),
+        deletedTransactions: a.deletedTransactions.map((d) => ({
+          dedupHash: d.dedupHash,
+          deletedAt: d.deletedAt.toISOString(),
         })),
         trades: a.trades.map((t) => ({
           asset: t.asset ? assetKey(t.asset) : null,

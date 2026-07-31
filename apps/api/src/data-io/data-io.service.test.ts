@@ -78,6 +78,19 @@ const ACCOUNTS = [
         source: null,
       },
     ],
+    // A line the user deleted: the row is gone, this gravestone is all that is left of it.
+    deletedTransactions: [
+      {
+        id: 'd1',
+        dedupHash: '2024-02-01|-19.9|abonnement',
+        deletedAt: new Date('2024-04-05T10:00:00.000Z'),
+      },
+      {
+        id: 'd2',
+        dedupHash: 'manual:5f0c4f6e-2b4a-4a1b-9f0e-0f1c2d3e4a5b',
+        deletedAt: new Date('2024-04-06T10:00:00.000Z'),
+      },
+    ],
     trades: [
       {
         id: 'tr1',
@@ -127,6 +140,7 @@ const ACCOUNTS = [
       },
     ],
     transactions: [],
+    deletedTransactions: [],
     trades: [
       // Asset-less lot (a fully sold line keeps only its ISIN), plus a crypto lot whose
       // asset is reachable through a trade and nothing else.
@@ -171,6 +185,7 @@ const ACCOUNTS = [
     holdings: [],
     manualBalances: [],
     transactions: [],
+    deletedTransactions: [],
     trades: [],
   },
   // Never reachable: a different user's account.
@@ -199,6 +214,7 @@ const ACCOUNTS = [
     holdings: [{ id: 'h9', asset: ASSET_ORPHAN, quantity: new Dec('3'), costBasis: null }],
     manualBalances: [],
     transactions: [],
+    deletedTransactions: [],
     trades: [],
   },
 ];
@@ -396,6 +412,23 @@ describe('DataIoService.export', () => {
     // Never through Number(): the string keeps every decimal the column holds.
     for (const v of [trades[0].quantity, trades[0].unitPrice, trades[0].amount]) {
       expect(typeof v).toBe('string');
+    }
+  });
+
+  it('carries the deletions in personal: nothing recomputes a removal', async () => {
+    const { service } = makeService();
+    for (const scope of ['personal', 'full'] as const) {
+      const out = await service.export(MINE, scope);
+      const pea = out.accounts.find((a) => a.name === 'PEA')!;
+      expect(pea.deletedTransactions).toEqual([
+        { dedupHash: '2024-02-01|-19.9|abonnement', deletedAt: '2024-04-05T10:00:00.000Z' },
+        {
+          dedupHash: 'manual:5f0c4f6e-2b4a-4a1b-9f0e-0f1c2d3e4a5b',
+          deletedAt: '2024-04-06T10:00:00.000Z',
+        },
+      ]);
+      // An account nobody deleted anything on carries the key, empty.
+      expect(out.accounts.find((a) => a.name === 'Maison')!.deletedTransactions).toEqual([]);
     }
   });
 
