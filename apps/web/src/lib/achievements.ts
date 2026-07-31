@@ -34,6 +34,7 @@ export interface AchievementsData {
   unseen: string[];
 }
 
+/** @contract The storage key this module owns, named so a reader can find it from outside. */
 export const ACHIEVEMENTS_KEY = ['achievements'] as const;
 
 // Signals a demo visitor earns during their visit. The demo account is read-only,

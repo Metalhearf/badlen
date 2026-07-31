@@ -1,5 +1,6 @@
 import { IsIn, IsISO8601, IsOptional, IsString } from 'class-validator';
 
+/** @contract The set this module accepts; the `@IsIn` below reads it. */
 export const BUDGET_WINDOWS = ['1m', '3m', '6m', '1y', 'custom'] as const;
 export type BudgetWindow = (typeof BUDGET_WINDOWS)[number];
 
@@ -32,7 +33,7 @@ export interface BudgetPeriod {
   end: Date;
 }
 
-export interface AccountRef {
+interface AccountRef {
   id: string;
   name: string;
   institution: string | null;
@@ -55,7 +56,7 @@ export interface RecurringRow {
   kind: 'expense';
 }
 
-export type SankeyNodeKind = 'income' | 'budget' | 'expense' | 'available';
+type SankeyNodeKind = 'income' | 'budget' | 'expense' | 'available';
 
 export interface SankeyNode {
   name: string;

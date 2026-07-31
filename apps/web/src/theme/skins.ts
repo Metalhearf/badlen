@@ -1,6 +1,6 @@
 // Palette skins. Adding a new one = add an entry here + a matching
 // `[data-skin='<id>']` token block in index.css. Nothing else to touch.
-export interface ModeSwatch {
+interface ModeSwatch {
   bg: string;
   surface: string;
   brand: string;

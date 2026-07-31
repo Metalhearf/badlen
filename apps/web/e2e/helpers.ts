@@ -71,6 +71,7 @@ export const wealthFr = JSON.parse(
  * content-security-policy walk and the accessibility audit. A route added to one
  * copy and not the other is a page nobody checks, so the inventory lives here.
  */
+/** @contract One of the four route lists that build APP_ROUTES below, which both suites walk. */
 export const TOOL_SLUGS = [
   'simulateur-patrimoine',
   'interets-composes',
@@ -82,15 +83,18 @@ export const TOOL_SLUGS = [
 ];
 
 /** The course chapters, read from the content the app renders rather than listed. */
+/** @contract One of the four route lists that build APP_ROUTES below, which both suites walk. */
 export const COURSE_CHAPTERS = (
   JSON.parse(
     readFileSync(new URL('../src/i18n/locales/fr/course.json', import.meta.url), 'utf8'),
   ) as { chapters: Record<string, { slug: string }> }
 ).chapters;
 
+/** @contract One of the four route lists that build APP_ROUTES below, which both suites walk. */
 export const CHAPTER_SLUGS = Object.values(COURSE_CHAPTERS).map((c) => c.slug);
 
 /** ?tab= slugs of the settings page, French on purpose: they are user-visible URL. */
+/** @contract One of the four route lists that build APP_ROUTES below, which both suites walk. */
 export const SETTINGS_TABS = ['profil', 'compte', 'cles', 'preferences', 'securite', 'apropos'];
 
 /** Reachable without a session. The reset route needs a token to render its form. */

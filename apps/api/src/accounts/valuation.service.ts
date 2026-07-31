@@ -13,7 +13,7 @@ import {
 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 
-export interface AccountValuation {
+interface AccountValuation {
   id: string;
   name: string;
   type: string;

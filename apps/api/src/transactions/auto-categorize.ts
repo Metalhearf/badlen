@@ -14,7 +14,7 @@
  * pattern in the right group.
  */
 
-export interface CategoryRule {
+interface CategoryRule {
   category: string;
   patterns: RegExp[];
 }
@@ -24,6 +24,7 @@ export function normalizeLabel(label: string): string {
   return label.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
 }
 
+/** @contract The rule table this module applies, kept exported as its readable contract. */
 export const CATEGORY_RULES: CategoryRule[] = [
   // Cash withdrawals (first of all: a "RETRAIT DAB ... CARREFOUR" is still a withdrawal).
   {

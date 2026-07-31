@@ -8,7 +8,7 @@ import { HintText } from '../HoverCard';
  * one up. Entries and their match forms come from the `learn` glossary, which is
  * also what the Glossary tab renders.
  */
-export interface GlossaryEntry {
+interface GlossaryEntry {
   term: string;
   def: string;
   /** Exact forms to look for in running text. Falls back to the term itself. */

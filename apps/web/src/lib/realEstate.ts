@@ -74,7 +74,7 @@ export function parseDecimal(s: string): number | undefined {
 
 // GET /real-estate, as the page, its cards and the edit dialog read it. The API
 // computes the amortization; nothing here recomputes a schedule.
-export interface AmortizationPoint {
+interface AmortizationPoint {
   date: string;
   balance: number;
   principalCum: number;

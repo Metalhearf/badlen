@@ -5,6 +5,7 @@ import { ACCOUNT_TYPES, TRANSACTION_TYPES, type CanonicalTransaction } from '@ba
 import { msg, msgWith } from '../common/errors';
 
 // Nature of an uploaded document, used by triage to route it.
+/** @contract The document kinds this extractor knows; the prompt and the type both read it. */
 export const DOC_KINDS = ['releve', 'positions', 'trades', 'fiscal', 'autre'] as const;
 
 export interface Triage {

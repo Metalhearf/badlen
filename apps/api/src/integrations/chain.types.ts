@@ -1,6 +1,6 @@
 /** Normalised on-chain balance shapes returned by the chain adapters. */
 
-export type Chain = 'BTC' | 'ETH';
+type Chain = 'BTC' | 'ETH';
 
 export interface TokenBalance {
   symbol: string;

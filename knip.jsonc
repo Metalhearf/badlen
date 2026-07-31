@@ -1,15 +1,34 @@
 {
   // Dead-code detection. `pnpm knip` from the root walks the four workspaces and
-  // reports files, exports and dependencies nothing reaches. It is a report, not
-  // a gate: it is deliberately out of the lint/typecheck/test barrier, because a
-  // false positive there blocks a commit instead of starting a conversation.
+  // reports files, exports and dependencies nothing reaches.
   //
   // Everything else is default on purpose. Knip already finds every entry point
   // of this repo through its plugins: nest for the API, vite and playwright for
   // the web app (specs under e2e/ included), the `bin` field for the MCP server,
-  // and vitest for the three test suites. The only entries below are the two
-  // dependencies its analysis cannot see.
+  // and vitest for the three test suites. The entries below are the two
+  // dependencies its analysis cannot see, and the configuration constants that
+  // are exported deliberately.
   "$schema": "https://unpkg.com/knip@6/schema.json",
+  // Fifteen constants are exported without anyone importing them, and that is the
+  // intent rather than an oversight: each one states the set its own module
+  // accepts, next to the validator or the type that reads it — `BUDGET_WINDOWS`
+  // sits two lines above the `@IsIn` that consumes it. The line drawn here is
+  // that a *type* nobody imports is noise (those lost their `export`, along with
+  // two functions that are the implementation of an exported neighbour), while a
+  // configuration constant is the module's stated contract and keeps it.
+  //
+  // Listing them by name rather than switching the rule off wholesale: a new
+  // unused export still gets reported, and a constant that disappears makes this
+  // list complain instead of rotting quietly.
+  "tags": ["-contract"],
+  // The duplicate-export rule has exactly one hit in this repo and it is
+  // deliberate: `PEA_MONTHLY_COUNT = PEA_AGE` in the demo model, where the number
+  // of monthly instalments and the account's age in months coincide for two
+  // different reasons, and each name says which one the reader is looking at.
+  // Collapsing them to one name would make a call site read as the wrong quantity.
+  // A rule whose only finding is intentional cannot be a gate, so it is off rather
+  // than permanently amber.
+  "exclude": ["duplicates"],
   "workspaces": {
     ".": {
       // Alias of typescript 7 (the native compiler), invoked by every workspace

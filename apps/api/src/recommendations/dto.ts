@@ -2,8 +2,7 @@
 export type RecoSeverity = 'good' | 'info' | 'warning';
 
 // The dimension a recommendation looks at.
-export type RecoCategory =
-  'diversification' | 'liquidity' | 'regularity' | 'crypto' | 'tax' | 'fees';
+type RecoCategory = 'diversification' | 'liquidity' | 'regularity' | 'crypto' | 'tax' | 'fees';
 
 export interface Recommendation {
   id: string;

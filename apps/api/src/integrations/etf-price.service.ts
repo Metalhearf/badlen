@@ -17,7 +17,7 @@ export interface EtfQuote {
   currency: string;
 }
 
-export interface HistoryPoint {
+interface HistoryPoint {
   date: string; // YYYY-MM-DD
   close: number;
 }

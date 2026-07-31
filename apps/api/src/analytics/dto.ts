@@ -102,7 +102,7 @@ export class PerformanceQueryDto {
   lang?: string;
 }
 
-export interface PerformanceSummary {
+interface PerformanceSummary {
   totalValue: number; // latest net worth
   investedValue: number; // latest titres (invested value)
   contributionsNet: number; // cumulative net investment contributions

@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '../prisma/prisma.service';
 import { ACHIEVEMENTS, SIGNAL_KEYS, TIERS, type Facts, type Tier } from './registry';
 
-export interface AchievementState {
+interface AchievementState {
   key: string;
   tier: Tier;
   done: boolean;
@@ -12,7 +12,7 @@ export interface AchievementState {
   target?: number;
 }
 
-export interface TierState {
+interface TierState {
   tier: Tier;
   done: number;
   total: number;

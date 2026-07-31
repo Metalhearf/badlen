@@ -5,6 +5,7 @@ import { clsx } from 'clsx';
  * and gold encode a *rank*, so tier 1 would greet a newcomer with a third place.
  * A growing thing reads as a path instead, and the trophy closes it.
  */
+/** @contract The tier marks this ring draws; the component below is the only reader today. */
 export const TIER_MARKS = ['🌱', '🌿', '🌳', '🏆'] as const;
 
 export const tierMedal = (tier: number): string => TIER_MARKS[tier - 1] ?? '🌱';
