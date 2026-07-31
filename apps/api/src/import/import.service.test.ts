@@ -162,6 +162,38 @@ describe('ImportService.reconcile : la revue avant ecriture', () => {
     expect(res.fuzzy[0]!.existingLabels).toEqual(['Boulangerie']);
   });
 
+  /**
+   * The totals used to be summed as floats — `Number(amount)`, `+=`, `.toFixed(2)`
+   * — while `canonicalTransactionSchema` accepts any number of decimals. Past two,
+   * the exact sum often lands on a half-cent, and there `toFixed(2)` on a float
+   * arbitrates by the float's bits rather than rounding up. A random sweep over
+   * three-decimal batches had 4 of 39 reporting a total a cent out; this is one of
+   * them, and it fails on the float version.
+   */
+  it('somme les totaux au centime exact, meme au-dela de deux decimales', async () => {
+    const { svc } = makeService();
+    const res = await svc.reconcile('u1', 'acc-1', [
+      tx('2026-07-01', '127.498', 'A'),
+      tx('2026-07-02', '161.115', 'B'),
+      tx('2026-07-03', '124.639', 'C'),
+      tx('2026-07-04', '-117.117', 'D'),
+    ]);
+    // Exact: 413.252 in, -117.117 out, 296.135 net -> half-cent, rounds up.
+    expect(res.totals).toEqual({ inflow: '413.25', outflow: '-117.12', net: '296.14' });
+  });
+
+  it('somme un demi-centime vers le haut plutot que selon les bits du flottant', async () => {
+    const { svc } = makeService();
+    const res = await svc.reconcile('u1', 'acc-1', [
+      tx('2026-07-01', '177.525', 'A'),
+      tx('2026-07-02', '-44.123', 'B'),
+      tx('2026-07-03', '-155.858', 'C'),
+      tx('2026-07-04', '-17.154', 'D'),
+    ]);
+    // -217.135 out -> -217.14, which the float sum reported as -217.13.
+    expect(res.totals.outflow).toBe('-217.14');
+  });
+
   it('rend des totaux vides sur un lot vide, sans borner une plage', async () => {
     const { svc } = makeService();
     const res = await svc.reconcile('u1', 'acc-1', []);
