@@ -10,7 +10,7 @@ import {
 import { NavLink } from 'react-router';
 import { Money } from '../lib/privacy';
 import { isoToFr, frToIso } from '../lib/date';
-import { IconCaretUp, IconEye, IconEyeOff } from './icons';
+import { IconCaretUp, IconCheck, IconEye, IconEyeOff } from './icons';
 import { InfoDot } from './HoverCard';
 import { useTranslation } from 'react-i18next';
 
@@ -102,8 +102,17 @@ export function TextField({
   label,
   id,
   className,
+  trailing,
   ...props
-}: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+}: InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  /**
+   * Decoration pinned inside the trailing edge of the field, alongside the
+   * reveal toggle and the stepper below. It never takes the pointer, so it can
+   * sit over text without becoming a target.
+   */
+  trailing?: ReactNode;
+}) {
   const ref = useRef<HTMLInputElement>(null);
   const { t } = useTranslation('common');
   const isNumber = props.type === 'number';
@@ -173,6 +182,11 @@ export function TextField({
             {reveal ? <IconEyeOff width={16} height={16} /> : <IconEye width={16} height={16} />}
           </button>
         )}
+        {trailing && (
+          <span className="pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 items-center">
+            {trailing}
+          </span>
+        )}
         {isNumber && (
           <div className="absolute right-1.5 top-1/2 flex -translate-y-1/2 flex-col">
             <button
@@ -217,6 +231,12 @@ const CODE_LENGTH = 6;
  *
  * No `name` either: Firefox keys its form history on it and would offer a
  * dropdown of codes that are spent by definition.
+ *
+ * The sixth digit landing settles the border and the digits toward --positive and
+ * fades in a check at the trailing edge. That moment is the only success the field
+ * itself can know: the server's verdict is followed by a navigation, so a cue shown
+ * there would not be seen. The check is there because a cue carried by hue alone is
+ * no cue at all for a reader who cannot tell the hue apart.
  */
 export function CodeField({
   id,
@@ -240,11 +260,20 @@ export function CodeField({
   invalid?: boolean;
   describedBy?: string;
 }) {
+  const complete = value.length === CODE_LENGTH;
   return (
     <TextField
       id={id}
       label={label}
-      className="field-code"
+      className={clsx('field-code', complete && 'is-complete')}
+      trailing={
+        <IconCheck
+          aria-hidden
+          width={16}
+          height={16}
+          className={clsx('field-code-check', complete && 'is-complete')}
+        />
+      }
       inputMode="numeric"
       autoComplete="one-time-code"
       pattern={`\\d{${CODE_LENGTH}}`}

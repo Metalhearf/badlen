@@ -749,6 +749,41 @@ body {
      space off centre. `text-indent` is not honoured on an <input> in Firefox,
      so the leading edge is padded by the same amount instead. */
   padding-inline: calc(var(--code-pad-x) + var(--code-tracking)) var(--code-pad-x);
+  transition:
+    border-color 240ms ease-out,
+    color 240ms ease-out;
+}
+
+/* The sixth digit landing: the border and the digits settle toward --positive.
+   That moment is the only success the field itself can know - the server's
+   verdict is followed by a navigation, so a cue shown there would not be seen.
+   A settle, not an event: no bounce, no flash, no scaling, nothing competing
+   with the button the reader is on their way to. Removing a digit takes the
+   same path back. */
+.field-code.is-complete {
+  border-color: var(--positive);
+  color: var(--positive);
+}
+
+/* Colour is never the cue on its own: it is unreadable as a signal for anyone
+   who cannot tell this hue from the resting one, so the completion also carries
+   a shape. Fades with the settle, and out again when a digit goes. */
+.field-code-check {
+  color: var(--positive);
+  opacity: 0;
+  transition: opacity 240ms ease-out;
+}
+.field-code-check.is-complete {
+  opacity: 1;
+}
+
+/* Under the preference the end state is simply there. No settle, no fade: the
+   cue still arrives, the movement does not. */
+@media (prefers-reduced-motion: reduce) {
+  .field-code,
+  .field-code-check {
+    transition: none;
+  }
 }
 
 /* Thin, theme-coloured scrollbars everywhere (native ones ignore the palette). */
