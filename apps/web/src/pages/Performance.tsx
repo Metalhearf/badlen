@@ -678,7 +678,10 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
                   <div>
                     <Money>{formatEur(a.gainEur)}</Money>
                   </div>
-                  <div className="text-xs opacity-80">{perfPctSigned(a.perfPct)}</div>
+                  {/* No opacity: the sign colours are tuned to 4.5:1 exactly in
+                      every skin, so an 80% fade drops them under it. These two
+                      cells were 42 of the contrast nodes on this page. */}
+                  <div className="text-xs">{perfPctSigned(a.perfPct)}</div>
                 </td>
                 <td
                   className={clsx('py-3 pr-5 text-right tnum leading-tight', signClass(a.apports))}
@@ -686,7 +689,7 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
                   <div>
                     <Money>{formatEur(a.apports)}</Money>
                   </div>
-                  <div className="text-xs opacity-80">
+                  <div className="text-xs">
                     {perfPctSigned(a.start > 0 ? (a.apports / a.start) * 100 : null)}
                   </div>
                 </td>
