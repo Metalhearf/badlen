@@ -4,7 +4,7 @@ import { clsx } from 'clsx';
 import { Card } from '../../components/ui';
 import { formatEur } from '../../lib/format';
 import { Money } from '../../lib/privacy';
-import { DPE_COLOR, type PropertyRow, type RealEstateDetails } from '../../lib/realEstate';
+import { DPE_COLOR, DPE_INK, type PropertyRow, type RealEstateDetails } from '../../lib/realEstate';
 import { LoanBlock } from './LoanBlock';
 
 // Collapsible property: the header (name, value, equity, financing bar) stays
@@ -160,8 +160,11 @@ function DetailsSummary({ details }: { details: Record<string, unknown> | null }
     chips.push(
       <span
         key="dpe"
-        className="rounded-full px-2 py-0.5 text-[11px] font-semibold text-paper"
-        style={{ background: DPE_COLOR[d.dpe] }}
+        className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
+        // Both colours fixed, neither from the palette: the grade scale is the label's
+        // convention, and `--paper` on it was the app's worst contrast at 1.97:1. See
+        // DPE_COLOR.
+        style={{ background: DPE_COLOR[d.dpe], color: DPE_INK }}
       >
         {t('sheet.dpe')} {d.dpe}
       </span>,

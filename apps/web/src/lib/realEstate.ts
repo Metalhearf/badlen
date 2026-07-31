@@ -124,13 +124,31 @@ export interface RealEstateResponse {
   totals: { propertyValue: number; debt: number; equity: number };
 }
 
-// DPE grade colors (A green -> G red), reusing palette tokens.
+/**
+ * DPE grade colours, A green to G red — the scale of the French energy label.
+ *
+ * Fixed values rather than palette tokens, and that is the point: the grade scale is a
+ * convention a reader recognises from the label on the listing, not a decoration. A
+ * chosen palette should no more restyle it than it should restyle a traffic light. It
+ * also fixes a contrast failure the tokens caused: seven grades reusing four
+ * theme-relative accents meant near-white text on yellow at 1.97:1, the worst contrast
+ * left in the app, and no static text colour could fix it because the accents' lightness
+ * flips from one palette to the next.
+ *
+ * These hex values approximate the label; they are **not** verified against the arrêté
+ * that defines it. What is verified is the property that matters — black text clears
+ * 4.5:1 on all seven, worst case 5.21 — and `DPE_COLOR.test.ts` pins that, so the exact
+ * values can be corrected without touching anything else.
+ */
 export const DPE_COLOR: Record<Dpe, string> = {
-  A: 'var(--positive)',
-  B: 'var(--positive)',
-  C: 'var(--c-bonds)',
-  D: 'var(--c-bonds)',
-  E: 'var(--c-crypto)',
-  F: 'var(--c-crypto)',
-  G: 'var(--negative)',
+  A: '#319834',
+  B: '#33cc31',
+  C: '#cbfc34',
+  D: '#fbfe06',
+  E: '#fbcc05',
+  F: '#fc9935',
+  G: '#fc0d1b',
 };
+
+/** The one text colour legible on every grade above. See DPE_COLOR. */
+export const DPE_INK = '#000000';
