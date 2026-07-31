@@ -37,10 +37,24 @@ export class ImportService {
       dedupHash: t.dedupHash ?? dedupKey({ date: t.date, amount: t.amount, label: t.label }),
     }));
 
+    // Gravestones. A line the reader deleted after a first import must not come back
+    // with the second import of the same statement, and since the deletion is a real
+    // delete, this table is the only thing that remembers it. This is the one path that
+    // consults it: no read path has anything to filter, the rows are gone.
+    //
+    // The dry run (`reconcile`) does not consult it and will still count such a line as
+    // new; only the commit refuses it.
+    const buried = await this.prisma.deletedTransaction.findMany({
+      where: { accountId, dedupHash: { in: data.map((d) => d.dedupHash) } },
+      select: { dedupHash: true },
+    });
+    const buriedHashes = new Set(buried.map((b) => b.dedupHash));
+    const kept = data.filter((d) => !buriedHashes.has(d.dedupHash));
+
     const before = await this.prisma.transaction.count({ where: { accountId } });
     // ON CONFLICT DO NOTHING on the (accountId, dedupHash) unique index handles both
     // already-imported rows and duplicates within this batch.
-    await this.prisma.transaction.createMany({ data, skipDuplicates: true });
+    await this.prisma.transaction.createMany({ data: kept, skipDuplicates: true });
     const after = await this.prisma.transaction.count({ where: { accountId } });
 
     const imported = after - before;

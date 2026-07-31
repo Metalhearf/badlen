@@ -62,6 +62,10 @@ function makeService(opts: { account?: { id: string; name: string } | null; rows
         return Promise.resolve({ count: 0 });
       }),
     },
+    // Gravestones of deleted lines. Empty here: what the commit does with a non-empty
+    // one is exercised in transactions/manual-entry.test.ts, where the deletion that
+    // writes it and the import that reads it share one store.
+    deletedTransaction: { findMany: vi.fn(() => Promise.resolve([])) },
   };
   const credentials = {};
   const ai = {};

@@ -46,6 +46,11 @@ export type CanonicalTransaction = z.infer<typeof canonicalTransactionSchema>;
 /**
  * Deterministic fingerprint used to detect duplicates across imports.
  * Same date + amount + normalised label => same hash.
+ *
+ * Only rows that come from an import get their `dedupHash` from here. A row entered by
+ * hand gets a value unique by construction instead, so that two identical operations can
+ * both be saved; see `manualDedupKey` in the API's transactions service for why, and for
+ * what it costs.
  */
 export function dedupKey(tx: Pick<CanonicalTransaction, 'date' | 'amount' | 'label'>): string {
   const normLabel = tx.label.trim().toLowerCase().replace(/\s+/g, ' ');

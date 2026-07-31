@@ -1,13 +1,8 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { IsBoolean, IsOptional, IsString } from 'class-validator';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { IsBoolean, IsOptional } from 'class-validator';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { TransactionsService } from './transactions.service';
-
-class SetCategoryDto {
-  @IsOptional()
-  @IsString()
-  categoryId?: string | null;
-}
+import { CreateTransactionDto, PatchTransactionDto } from './dto';
 
 class AutoCategorizeDto {
   @IsOptional()
@@ -24,13 +19,25 @@ export class TransactionsController {
     return this.transactions.list(user.id, accountId);
   }
 
+  @Post()
+  create(@CurrentUser() user: AuthUser, @Body() dto: CreateTransactionDto) {
+    return this.transactions.create(user.id, dto);
+  }
+
   @Post('auto-categorize')
   autoCategorize(@CurrentUser() user: AuthUser, @Body() dto: AutoCategorizeDto) {
     return this.transactions.autoCategorize(user.id, { overwrite: dto.overwrite ?? false });
   }
 
+  // Edits every field, the category included: the route the page has always used to
+  // categorize one line is the same one the edit form posts its whole payload to.
   @Patch(':id')
-  setCategory(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: SetCategoryDto) {
-    return this.transactions.setCategory(user.id, id, dto.categoryId ?? null);
+  patch(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: PatchTransactionDto) {
+    return this.transactions.update(user.id, id, dto);
+  }
+
+  @Delete(':id')
+  remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.transactions.remove(user.id, id);
   }
 }

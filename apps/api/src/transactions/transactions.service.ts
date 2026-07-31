@@ -1,7 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { matchCategory, normalizeLabel } from './auto-categorize';
 import { msg } from '../common/errors';
+import type { CreateTransactionDto, PatchTransactionDto } from './dto';
 
 export interface AutoCategorizeResult {
   scanned: number;
@@ -9,46 +12,233 @@ export interface AutoCategorizeResult {
   byCategory: Record<string, number>;
 }
 
+/**
+ * The `dedupHash` of a transaction entered by hand. It takes no argument, and that is the
+ * whole design: this is NOT a content hash. It reads nothing off the row, it draws a
+ * fresh random value, and two calls never agree.
+ *
+ * Why: `dedupKey` in @badlen/shared hashes date, amount and label, and the unique index
+ * `(accountId, dedupHash)` on Transaction turns that into a refusal. Two coffees at 5
+ * euros on the same day with the same label are a legitimate pair of operations to enter,
+ * and a content hash makes the second one impossible to save. A value unique by
+ * construction lets the pair through.
+ *
+ * The price, accepted knowingly: a hand-entered row is never deduplicated. Nothing can
+ * match it, so importing the bank statement that carries the same real-world movement
+ * will not recognise it and will create a second row for it. That is what allowing the
+ * two coffees costs, and it was chosen over refusing them.
+ *
+ * Never read the result as a fingerprint: it says nothing about the row it names, and two
+ * rows describing the same movement never share it. The `manual:` prefix is there so a
+ * reader looking at the column can tell the two kinds of value apart on sight.
+ */
+function manualDedupKey(): string {
+  return `manual:${randomUUID()}`;
+}
+
+/** One operation as the list, the creation and the edit all return it. */
+export interface TransactionRow {
+  id: string;
+  date: string;
+  amount: string;
+  currency: string;
+  label: string;
+  type: string | null;
+  fee: string | null;
+  tax: string | null;
+  accountId: string;
+  accountName: string;
+  categoryId: string | null;
+  categoryName: string | null;
+}
+
+/** The joins `toRow` reads. Every method that returns a row asks for exactly these. */
+const ROW_INCLUDE = {
+  category: { select: { id: true, name: true } },
+  account: { select: { id: true, name: true } },
+} as const;
+
+/**
+ * A persisted operation as `toRow` reads it. Structural rather than derived from the
+ * Prisma types, so the amounts are only required to know how to print themselves: a
+ * Decimal does, and so does the string a test hands over, and neither is ever coerced
+ * through Number on the way out.
+ */
+interface PersistedRow {
+  id: string;
+  date: Date;
+  amount: { toString(): string };
+  currency: string;
+  label: string;
+  type: string | null;
+  fee: { toString(): string } | null;
+  tax: { toString(): string } | null;
+  categoryId: string | null;
+  category: { id: string; name: string } | null;
+  account: { id: string; name: string };
+}
+
+function toRow(t: PersistedRow): TransactionRow {
+  return {
+    id: t.id,
+    date: t.date.toISOString().slice(0, 10),
+    amount: t.amount.toString(),
+    currency: t.currency,
+    label: t.label,
+    type: t.type,
+    fee: t.fee?.toString() ?? null,
+    tax: t.tax?.toString() ?? null,
+    accountId: t.account.id,
+    accountName: t.account.name,
+    categoryId: t.categoryId,
+    categoryName: t.category?.name ?? null,
+  };
+}
+
 @Injectable()
 export class TransactionsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(userId: string, accountId?: string, limit = 200) {
+  async list(userId: string, accountId?: string, limit = 200): Promise<TransactionRow[]> {
     const txs = await this.prisma.transaction.findMany({
       where: { account: { userId }, ...(accountId ? { accountId } : {}) },
-      orderBy: { date: 'desc' },
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
       take: Math.min(limit, 1000),
-      include: {
-        category: { select: { id: true, name: true } },
-        account: { select: { name: true } },
-      },
+      include: ROW_INCLUDE,
     });
-    return txs.map((t) => ({
-      id: t.id,
-      date: t.date.toISOString().slice(0, 10),
-      amount: t.amount.toString(),
-      currency: t.currency,
-      label: t.label,
-      fee: t.fee?.toString() ?? null,
-      tax: t.tax?.toString() ?? null,
-      accountName: t.account.name,
-      categoryId: t.categoryId,
-      categoryName: t.category?.name ?? null,
-    }));
+    return txs.map((t) => toRow(t));
   }
 
-  async setCategory(userId: string, id: string, categoryId: string | null) {
+  /**
+   * An operation entered by hand, on one of the caller's own accounts.
+   *
+   * Two columns are set here and nowhere else:
+   *
+   * - `source` is 'manual', which is what the row will say forever: an edit never
+   *   rewrites provenance.
+   * - `dedupHash` comes from `manualDedupKey`, which hashes nothing. The unique index
+   *   `(accountId, dedupHash)` would otherwise refuse a second identical line, and two
+   *   coffees at 5 euros on the same day with the same label are a legitimate pair to
+   *   enter. The accepted price is in that function's own comment: a hand-entered row is
+   *   never deduplicated, so importing the statement that carries the same movement
+   *   creates a second row for it.
+   */
+  async create(userId: string, input: CreateTransactionDto): Promise<TransactionRow> {
+    const account = await this.prisma.account.findFirst({
+      where: { id: input.accountId, userId },
+      select: { id: true, currency: true },
+    });
+    if (!account) throw new NotFoundException(msg('account.notFound'));
+    await this.assertOwnedCategory(userId, input.categoryId ?? null);
+
+    const created = await this.prisma.transaction.create({
+      data: {
+        accountId: account.id,
+        date: new Date(input.date),
+        // Decimal columns take the decimal string as it was typed; no Number() on the way.
+        amount: input.amount,
+        currency: input.currency ?? account.currency,
+        label: input.label,
+        type: input.type ?? null,
+        fee: input.fee ?? null,
+        tax: input.tax ?? null,
+        categoryId: input.categoryId ?? null,
+        source: 'manual',
+        dedupHash: manualDedupKey(),
+      },
+      include: ROW_INCLUDE,
+    });
+    return toRow(created);
+  }
+
+  /**
+   * Edit any field of any operation, imported or not. An absent key leaves its column
+   * alone; an explicit null clears it.
+   *
+   * Two columns are missing from what this can reach, and this is where that rule lives.
+   *
+   * `dedupHash` is never recomputed. It was built from date, amount and label, so an
+   * edit to any of the three would move it, and the next import of the same bank
+   * statement would then fail to recognise the row it had created and would write it
+   * again as a duplicate. Freezing it costs the field its meaning: past the first edit
+   * the fingerprint no longer describes the row, it only identifies it, whatever its
+   * name says. That trade was made deliberately, in favour of the re-import.
+   *
+   * `source` is never rewritten either. It records where the row came from, and an
+   * imported line that a reader later corrected still came from that import.
+   */
+  async update(userId: string, id: string, patch: PatchTransactionDto): Promise<TransactionRow> {
     const tx = await this.prisma.transaction.findFirst({
       where: { id, account: { userId } },
       select: { id: true },
     });
     if (!tx) throw new NotFoundException(msg('transaction.notFound'));
-
-    if (categoryId) {
-      const cat = await this.prisma.category.findFirst({ where: { id: categoryId, userId } });
-      if (!cat) throw new BadRequestException(msg('category.invalid'));
+    if (patch.categoryId !== undefined) {
+      await this.assertOwnedCategory(userId, patch.categoryId);
     }
-    return this.prisma.transaction.update({ where: { id }, data: { categoryId } });
+
+    const data: Prisma.TransactionUpdateInput = {};
+    if (patch.date !== undefined) data.date = new Date(patch.date);
+    if (patch.amount !== undefined) data.amount = patch.amount;
+    if (patch.label !== undefined) data.label = patch.label;
+    if (patch.type !== undefined) data.type = patch.type;
+    if (patch.fee !== undefined) data.fee = patch.fee;
+    if (patch.tax !== undefined) data.tax = patch.tax;
+    if (patch.categoryId !== undefined) {
+      data.category = patch.categoryId
+        ? { connect: { id: patch.categoryId } }
+        : { disconnect: true };
+    }
+
+    const updated = await this.prisma.transaction.update({
+      where: { id },
+      data,
+      include: ROW_INCLUDE,
+    });
+    return toRow(updated);
+  }
+
+  /**
+   * Delete an operation, imported or not, for real, and leave a gravestone.
+   *
+   * The row goes; a DeletedTransaction carrying its account, its fingerprint and the
+   * date takes its place. The import path is the only reader of that table, which is the
+   * point: without it, the next import of the same statement would write the deleted
+   * line straight back.
+   *
+   * Uniform, one code path, manual rows included. A manual fingerprint is unique by
+   * construction so its gravestone can never match an import, which is harmless and
+   * simpler than a special case here.
+   *
+   * A flag on Transaction was the other design and was rejected on a count: 30 call
+   * sites across 12 services read transactions, each one would have needed to exclude
+   * the flagged rows, and missing a single one leaves a deleted operation counting in a
+   * money total with nothing to signal it.
+   */
+  async remove(userId: string, id: string): Promise<{ ok: true }> {
+    const tx = await this.prisma.transaction.findFirst({
+      where: { id, account: { userId } },
+      select: { id: true, accountId: true, dedupHash: true },
+    });
+    if (!tx) throw new NotFoundException(msg('transaction.notFound'));
+
+    // One database transaction, so a deletion can never land without its gravestone.
+    await this.prisma.$transaction([
+      this.prisma.transaction.delete({ where: { id: tx.id } }),
+      this.prisma.deletedTransaction.upsert({
+        where: { accountId_dedupHash: { accountId: tx.accountId, dedupHash: tx.dedupHash } },
+        create: { accountId: tx.accountId, dedupHash: tx.dedupHash },
+        update: { deletedAt: new Date() },
+      }),
+    ]);
+    return { ok: true };
+  }
+
+  /** Rejects a category id belonging to somebody else, or to nobody. Null is fine. */
+  private async assertOwnedCategory(userId: string, categoryId: string | null): Promise<void> {
+    if (!categoryId) return;
+    const cat = await this.prisma.category.findFirst({ where: { id: categoryId, userId } });
+    if (!cat) throw new BadRequestException(msg('category.invalid'));
   }
 
   /**
