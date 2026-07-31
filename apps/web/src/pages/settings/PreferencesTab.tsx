@@ -4,14 +4,8 @@ import { clsx } from 'clsx';
 import { TIME_WINDOWS, type TimeWindow } from '@badlen/shared';
 import { useTheme, type ThemeMode } from '../../theme/ThemeProvider';
 import { SKINS } from '../../theme/skins';
-import { usePersistentState } from '../../lib/usePersistentState';
-import {
-  PREF_WINDOW_KEY,
-  PREF_DATE_KEY,
-  PREF_LANG_KEY,
-  formatDate,
-  type DateFormat,
-} from '../../lib/prefs';
+import { usePreference } from '../../lib/preferences';
+import { formatDate, type DateFormat } from '../../lib/prefs';
 import { Card, Chip, Select } from '../../components/ui';
 import { signalAchievement } from '../../lib/achievements';
 import i18n from '../../i18n';
@@ -39,9 +33,12 @@ function prefetchOtherCourse(): void {
 export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWindow, string> }) {
   const { t } = useTranslation('settings');
   const { theme, mode, setMode, skin, setSkin } = useTheme();
-  const [win, setWin] = usePersistentState<TimeWindow>(PREF_WINDOW_KEY, '1y');
-  const [dateFmt, setDateFmt] = usePersistentState<DateFormat>(PREF_DATE_KEY, 'locale');
-  const [lang, setLang] = usePersistentState<string>(PREF_LANG_KEY, 'fr');
+  // The three of them follow the account now. The PREF_* keys stay the cache keys, so a
+  // reader upgrading keeps what they had, and the non-React readers in lib/prefs.ts —
+  // formatDate, the i18n bootstrap — still find what they expect where they expect it.
+  const [win, setWin] = usePreference('window', '1y');
+  const [dateFmt, setDateFmt] = usePreference('dateFormat', 'locale');
+  const [lang, setLang] = usePreference('lang', 'fr');
   // Which palette the row is naming underneath itself. Null means "the selected one",
   // so the line always says something and never leaves the reader guessing which
   // swatch is which. Set on hover and on focus, so the keyboard reads the same.

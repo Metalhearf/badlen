@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { usePersistentState } from './usePersistentState';
+import { usePreference } from './preferences';
 
 interface PrivacyCtx {
   hidden: boolean;
@@ -11,9 +11,11 @@ const Ctx = createContext<PrivacyCtx>({ hidden: false, toggle: () => {} });
 /** Privacy mode: when on, euro amounts are masked (percentages stay visible).
  * Persisted locally so it survives reloads. */
 export function PrivacyProvider({ children }: { children: ReactNode }) {
-  const [hidden, setHidden] = usePersistentState<boolean>('badlen:pref:hideAmounts', false);
+  // Follows the account, and seeded from the local cache so the amounts are never drawn
+  // before being hidden — a flash here would defeat the whole point of the mode.
+  const [hidden, setHidden] = usePreference('amountsHidden', false);
   return (
-    <Ctx.Provider value={{ hidden, toggle: () => setHidden((h) => !h) }}>{children}</Ctx.Provider>
+    <Ctx.Provider value={{ hidden, toggle: () => setHidden(!hidden) }}>{children}</Ctx.Provider>
   );
 }
 

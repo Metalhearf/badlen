@@ -6,7 +6,11 @@ import {
   MaxLength,
   Matches,
   IsBoolean,
+  IsIn,
+  IsArray,
+  ArrayMaxSize,
 } from 'class-validator';
+import { TIME_WINDOWS } from '@badlen/shared';
 
 export class RegisterDto {
   @IsEmail()
@@ -111,4 +115,32 @@ export class ResetPasswordDto {
   @MinLength(10, { message: 'password must be at least 10 characters' })
   @MaxLength(200)
   password!: string;
+}
+
+/**
+ * Display preferences, one PATCH per change. Bounded rather than trusted: the column is
+ * JSON, so without these the endpoint would accept any shape a caller invented and every
+ * reader downstream would have to defend itself.
+ *
+ * `skin` is only pattern-checked, not matched against a list: the palette catalogue lives
+ * in the web app and the server has no business knowing it. ThemeProvider already falls
+ * back to the default for an id it does not recognise, which is the right place for that
+ * decision.
+ */
+export class UpdatePreferencesDto {
+  @IsOptional() @IsString() @MaxLength(32) @Matches(/^[a-z0-9-]+$/) skin?: string;
+  @IsOptional() @IsIn(['light', 'dark', 'system']) themeMode?: string;
+  @IsOptional() @IsIn(['fr', 'en']) lang?: string;
+  @IsOptional() @IsIn(TIME_WINDOWS as readonly string[]) window?: string;
+  @IsOptional() @IsIn(['locale', 'dmy', 'iso']) dateFormat?: string;
+  // One entry per tile the reader hid; the grid has a dozen, so the cap is slack but
+  // finite rather than an open door onto the column.
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(64)
+  @IsString({ each: true })
+  @MaxLength(64, { each: true })
+  hiddenTiles?: string[];
+  @IsOptional() @IsBoolean() sidebarCollapsed?: boolean;
+  @IsOptional() @IsBoolean() amountsHidden?: boolean;
 }

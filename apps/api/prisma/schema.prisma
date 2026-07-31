@@ -38,6 +38,13 @@ model User {
   // Investor-profile questionnaire (birth date, employment, homeowner, dependents,
   // salary, fixed expenses, tax rate). JSON so it stays flexible; personal, not financial.
   investorProfile Json?
+  // Display preferences that follow the account rather than the browser: palette, theme
+  // mode, language, default window, date format, hidden dashboard tiles, sidebar state
+  // and privacy mode. JSON for the same reason as above, and every key optional — an
+  // absent key means the reader never chose, so the local default stands. The values a
+  // reader types into the Tools calculators stay in their browser: scratch input, not a
+  // preference.
+  preferences     Json?
   // TOTP two-factor auth. `totpSecret` holds the AES-256-GCM encrypted secret
   // (JSON: ciphertext/iv/authTag), null when 2FA has never been set up.
   totpSecret   String?

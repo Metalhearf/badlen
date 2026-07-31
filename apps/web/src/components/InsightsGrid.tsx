@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import type { AssetClass } from '@badlen/shared';
 import { api } from '../lib/api';
-import { usePersistentState } from '../lib/usePersistentState';
+import { usePreference } from '../lib/preferences';
 import { HintText } from './HoverCard';
 import { Card } from './ui';
 import { formatEur, formatPercent } from '../lib/format';
@@ -234,7 +234,7 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
 export function InsightsGrid({ title }: { title?: string }) {
   const { t, i18n } = useTranslation('analytics');
   const { t: tp } = useTranslation('profile');
-  const [hidden, setHidden] = usePersistentState<string[]>('badlen:insights:hidden', []);
+  const [hidden, setHidden] = usePreference('hiddenTiles', [] as string[]);
   const [manage, setManage] = useState(false);
   // Insight titles/details are localized server side; pass the UI language and
   // refetch when it changes.

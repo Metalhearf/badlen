@@ -18,6 +18,7 @@ import {
   RegisterDto,
   LoginDto,
   UpdateProfileDto,
+  UpdatePreferencesDto,
   ChangePasswordDto,
   TotpCodeDto,
   DeleteAccountDto,
@@ -197,6 +198,13 @@ export class AuthController {
   @Patch('me')
   updateProfile(@CurrentUser() user: AuthUser, @Body() dto: UpdateProfileDto) {
     return this.auth.updateProfile(user.id, dto);
+  }
+
+  // One key at a time, merged server side: the web app patches whatever the reader just
+  // changed, and returns the whole user so the client never guesses what was stored.
+  @Patch('me/preferences')
+  updatePreferences(@CurrentUser() user: AuthUser, @Body() dto: UpdatePreferencesDto) {
+    return this.auth.updatePreferences(user.id, dto);
   }
 
   // Both of these verify the current password before acting, so they check a secret

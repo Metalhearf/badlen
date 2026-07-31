@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../lib/api';
+import { adoptServerPreferences, clearPreferences, type Preferences } from '../lib/preferences';
 
 interface User {
   id: string;
@@ -9,6 +10,10 @@ interface User {
   lastName: string | null;
   role: string; // 'user' | 'admin'
   isDemo: boolean;
+  // Display preferences that follow the account. They ride on the user rather than having
+  // their own fetch, because the palette has to be known on every page and this payload
+  // is the one every page already waits for.
+  preferences?: Preferences;
 }
 
 interface LoginResult {
@@ -36,6 +41,14 @@ const Ctx = createContext<AuthCtx | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // Every path that sets a user — the initial /auth/me, a sign-in, a registration, the
+  // demo account — lands here, and so does signing out. One effect rather than a call
+  // beside each setUser, which would be four places to forget.
+  useEffect(() => {
+    if (user) adoptServerPreferences(user.preferences);
+    else clearPreferences();
+  }, [user]);
 
   useEffect(() => {
     let cancelled = false;

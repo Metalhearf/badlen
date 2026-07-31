@@ -23,6 +23,23 @@ export interface TokenPair {
   refreshExpiresAt: Date;
 }
 
+/**
+ * Display preferences that follow the account. Every key optional: an absent one means
+ * the reader never chose, so whatever the browser has stands. They ride on PublicUser
+ * rather than living behind their own fetch, because the palette has to be known on every
+ * page and this is the one payload every page already has.
+ */
+export interface UserPreferences {
+  skin?: string;
+  themeMode?: string;
+  lang?: string;
+  window?: string;
+  dateFormat?: string;
+  hiddenTiles?: string[];
+  sidebarCollapsed?: boolean;
+  amountsHidden?: boolean;
+}
+
 export interface PublicUser {
   id: string;
   email: string;
@@ -31,6 +48,7 @@ export interface PublicUser {
   lastName: string | null;
   role: string;
   isDemo: boolean;
+  preferences: UserPreferences;
 }
 
 export interface TotpSetup {
@@ -387,6 +405,7 @@ export class AuthService {
     lastName: string | null;
     role: string;
     isDemo: boolean;
+    preferences?: unknown;
   }): PublicUser {
     return {
       id: user.id,
@@ -396,7 +415,25 @@ export class AuthService {
       lastName: user.lastName,
       role: user.role,
       isDemo: user.isDemo,
+      // The column is JSON, so anything could be in it; an object or nothing.
+      preferences: (user.preferences as UserPreferences | null) ?? {},
     };
+  }
+
+  /**
+   * Merge preferences into whatever is stored, rather than replacing: the client sends
+   * the one key that changed, and a second tab that changed another key must not have its
+   * choice dropped on the next write.
+   */
+  async updatePreferences(userId: string, patch: UserPreferences): Promise<PublicUser> {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const current = (user.preferences as UserPreferences | null) ?? {};
+    const merged = { ...current, ...patch };
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { preferences: merged as object },
+    });
+    return this.toPublic(updated);
   }
 }
 

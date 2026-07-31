@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { SKINS, DEFAULT_SKIN, type SkinId } from './skins';
+import { usePreference } from '../lib/preferences';
 
 type Theme = 'light' | 'dark';
 export type ThemeMode = 'light' | 'dark' | 'system';
@@ -35,9 +36,25 @@ function systemTheme(): Theme {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [mode, setMode] = useState<ThemeMode>(initialMode);
+  // Both follow the account now, seeded from the local cache so the first paint is already
+  // in the right palette. The initial* functions stay as the fallback: they are what a
+  // browser that has never held either value falls back to, legacy-key migration included.
+  const [storedMode, setStoredMode] = usePreference('themeMode', initialMode());
+  const [storedSkin, setStoredSkin] = usePreference('skin', initialSkin());
   const [system, setSystem] = useState<Theme>(systemTheme);
-  const [skin, setSkin] = useState<SkinId>(initialSkin);
+
+  // Both arrive as plain strings, from a JSON column the server only pattern-checks, so
+  // they are validated here — which is also where an id from a build that shipped a
+  // palette this one does not have gets turned back into the default.
+  const mode: ThemeMode =
+    storedMode === 'light' || storedMode === 'dark' || storedMode === 'system'
+      ? storedMode
+      : 'system';
+  const skin: SkinId = SKINS.some((s) => s.id === storedSkin)
+    ? (storedSkin as SkinId)
+    : DEFAULT_SKIN;
+  const setMode = (m: ThemeMode) => setStoredMode(m);
+  const setSkin = (s: SkinId) => setStoredSkin(s);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -49,12 +66,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // Every skin ships both appearances, so the effective theme just follows the mode.
   const theme: Theme = mode === 'system' ? system : mode;
 
+  // Only the attributes here: caching the two values is the preferences store's job now,
+  // and writing them twice would have this effect fight it.
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     document.documentElement.setAttribute('data-skin', skin);
-    localStorage.setItem(MODE_KEY, mode);
-    localStorage.setItem(SKIN_KEY, skin);
-  }, [theme, mode, skin]);
+  }, [theme, skin]);
 
   return (
     <Ctx.Provider

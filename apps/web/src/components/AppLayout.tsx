@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useTheme } from '../theme/ThemeProvider';
 import { usePrivacy } from '../lib/privacy';
 import { usePersistentState } from '../lib/usePersistentState';
+import { usePreference } from '../lib/preferences';
 import { Skeleton, CardSkeleton } from './ui';
 import { RouteErrorBoundary } from './ErrorBoundary';
 import {
@@ -398,13 +399,11 @@ function UserMenu({
 export function AppLayout() {
   const location = useLocation();
   const { t } = useTranslation();
-  const [collapsed, setCollapsed] = useState(
-    () => localStorage.getItem('badlen-sidebar') === 'collapsed',
-  );
+  // Follows the account, seeded from the same `badlen-sidebar` key it always used so the
+  // sidebar opens in the state it was left in, on the very first paint.
+  const [collapsed, setCollapsed] = usePreference('sidebarCollapsed', false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  useEffect(() => {
-    localStorage.setItem('badlen-sidebar', collapsed ? 'collapsed' : 'expanded');
-  }, [collapsed]);
+
   // Close the mobile drawer whenever the route changes.
   useEffect(() => {
     setDrawerOpen(false);

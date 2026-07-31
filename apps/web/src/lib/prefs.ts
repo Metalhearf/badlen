@@ -19,8 +19,16 @@ function read(key: string): string | null {
   }
 }
 
+/**
+ * Same tolerance as `readLangPref` below, and for the same reason it needed one: the
+ * settings form used to write through `usePersistentState`, which JSON-encodes, so storage
+ * held `"3m"` with the quotes and this matched no window at all — the preference never
+ * took effect on the dashboard. The preferences store writes it bare now; this keeps
+ * reading a value an older build left behind.
+ */
 export function readDefaultWindow(): TimeWindow {
-  const v = read(PREF_WINDOW_KEY);
+  const raw = read(PREF_WINDOW_KEY);
+  const v = raw?.startsWith('"') ? raw.slice(1, -1) : raw;
   return v && (TIME_WINDOWS as readonly string[]).includes(v) ? (v as TimeWindow) : '1y';
 }
 
@@ -46,8 +54,10 @@ export function dateLocale(): string {
 
 export type DateFormat = 'locale' | 'dmy' | 'iso';
 
+/** Same inherited quoting problem as `readDefaultWindow`, same tolerance. */
 export function readDateFormat(): DateFormat {
-  const v = read(PREF_DATE_KEY);
+  const raw = read(PREF_DATE_KEY);
+  const v = raw?.startsWith('"') ? raw.slice(1, -1) : raw;
   return v === 'dmy' || v === 'iso' || v === 'locale' ? v : 'locale';
 }
 
