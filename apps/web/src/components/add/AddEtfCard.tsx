@@ -68,7 +68,7 @@ export function AddEtfCard({
 
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">{t('addEtf.title')}</h3>
+      <h2 className="mb-4 font-display text-lg tracking-tight">{t('addEtf.title')}</h2>
       {targets.length === 0 ? (
         <NoTargetNotice
           message={t('addEtf.noTarget')}

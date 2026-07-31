@@ -71,9 +71,9 @@ export function AddObjectCard({
 
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">
+      <h2 className="mb-4 font-display text-lg tracking-tight">
         {t(`add.tiles.${presetCategory === 'metaux' ? 'metals' : 'exotic'}.title`)}
-      </h3>
+      </h2>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-3">
           <TextField

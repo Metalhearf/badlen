@@ -53,7 +53,7 @@ export function AddCryptoCard({
 
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">{t('addCrypto.title')}</h3>
+      <h2 className="mb-4 font-display text-lg tracking-tight">{t('addCrypto.title')}</h2>
       {targets.length === 0 ? (
         <NoTargetNotice
           message={t('addCrypto.noTarget')}
