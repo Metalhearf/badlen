@@ -6,7 +6,12 @@ on:
     # Release tags run everything, including the two jobs below that a normal push
     # skips. Nothing has to be remembered on the day a version is cut.
     tags: ['v*']
+  # `labeled` is not one of GitHub's default pull-request event types, and without it
+  # adding the `e2e` label to an already-open pull request fires no run at all: the
+  # label would only ever take effect if it happened to be there when one of the three
+  # defaults occurred.
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   # Run the heavy jobs on demand, from the Actions tab, against any branch.
   workflow_dispatch:
 
