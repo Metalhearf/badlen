@@ -170,7 +170,12 @@ export function Login() {
             {pending && !useRecovery && (
               <TextField
                 id="code"
-                name="code"
+                // No `name`, here or on the recovery field below: Firefox keys its
+                // form history on it and offers a dropdown of codes that are spent
+                // by definition. Both fields are controlled and the form is
+                // submitted by hand, so the attribute carried no behaviour.
+                // `autoComplete="one-time-code"` stays: it is the standard token,
+                // and it is what lets a phone offer the code.
                 label={t('field.code')}
                 inputMode="numeric"
                 autoComplete="one-time-code"
@@ -188,7 +193,6 @@ export function Login() {
             {pending && useRecovery && (
               <TextField
                 id="recovery-code"
-                name="recoveryCode"
                 label={t('field.recoveryCode')}
                 autoComplete="one-time-code"
                 spellCheck={false}

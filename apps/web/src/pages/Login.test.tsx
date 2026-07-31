@@ -80,6 +80,21 @@ describe('the two-factor code field on the sign-in page', () => {
     expect(input.value).toBe('123456');
   });
 
+  it('is not remembered by the browser, and still offers the code from a phone', async () => {
+    // Firefox's form history is keyed on `name`, and a one-time code is spent the
+    // moment it is used: remembering it can only produce a dropdown of dead values.
+    const input = await reachCodeStep();
+    expect(input.hasAttribute('name')).toBe(false);
+    expect(input.getAttribute('autocomplete')).toBe('one-time-code');
+
+    await act(async () => {
+      screen.getByText(i18n.t('auth:link.useRecovery')).click();
+    });
+    const recovery = await screen.findByLabelText(i18n.t('auth:field.recoveryCode'));
+    expect(recovery.hasAttribute('name')).toBe(false);
+    expect(recovery.getAttribute('autocomplete')).toBe('one-time-code');
+  });
+
   it('lets the normaliser own the length rather than the browser', async () => {
     const input = await reachCodeStep();
     // No `maxlength`: it would apply to the raw text, ahead of the strip.
