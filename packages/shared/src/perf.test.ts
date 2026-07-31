@@ -50,20 +50,64 @@ describe('windowStart: cas limites', () => {
     );
   });
 
-  // Stepping a month back off a 31st lands in the following month, because a
-  // 31 February does not exist: 31 March - 1 month reads 3 March, not 28
-  // February. The baseline is "the last point at or before the start", so a
-  // window that is three days short only shifts which snapshot is the baseline.
-  // Pinned rather than fixed.
-  it('overshoots by a few days when the month it lands in is shorter', () => {
+  // Stepping a month back off a 31st used to land in the following month, because
+  // a 31 February does not exist: 31 March - 1 month read 3 March. The day is now
+  // clamped to the length of the month it lands in.
+  it('clamps to the last day of the month it lands in', () => {
     expect(windowStart(new Date('2026-03-31T12:00:00Z'), '1m')).toEqual(
-      new Date('2026-03-03T12:00:00Z'),
+      new Date('2026-02-28T12:00:00Z'),
     );
     expect(windowStart(new Date('2026-05-31T12:00:00Z'), '3m')).toEqual(
-      new Date('2026-03-03T12:00:00Z'),
+      new Date('2026-02-28T12:00:00Z'),
     );
     expect(windowStart(new Date('2028-02-29T12:00:00Z'), '1y')).toEqual(
-      new Date('2027-03-01T12:00:00Z'),
+      new Date('2027-02-28T12:00:00Z'),
+    );
+    // A leap February is reachable, and keeps its 29th.
+    expect(windowStart(new Date('2028-03-31T12:00:00Z'), '1m')).toEqual(
+      new Date('2028-02-29T12:00:00Z'),
+    );
+  });
+
+  // The full set of days the overflow used to touch, walked one year at a time:
+  // every 31st for '1m', plus the last three days of March, and their '3m'
+  // counterparts in May and December. 12 days a year, 13 in a leap year.
+  it('lands on the same day of the month for every day of a year', () => {
+    for (const [w, months] of [
+      ['1m', 1],
+      ['3m', 3],
+      ['1y', 12],
+    ] as const) {
+      for (let i = 0; i < 366; i++) {
+        const now = new Date(Date.UTC(2026, 0, 1 + i, 12));
+        if (now.getUTCFullYear() !== 2026) break;
+        const start = windowStart(now, w)!;
+        const monthsBack =
+          (now.getUTCFullYear() - start.getUTCFullYear()) * 12 +
+          now.getUTCMonth() -
+          start.getUTCMonth();
+        expect(monthsBack, `${w} from ${now.toISOString()}`).toBe(months);
+        // Same day of the month, unless that day does not exist back there.
+        const lastDay = new Date(
+          Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0),
+        ).getUTCDate();
+        expect(start.getUTCDate(), `${w} from ${now.toISOString()}`).toBe(
+          Math.min(now.getUTCDate(), lastDay),
+        );
+      }
+    }
+  });
+
+  it('leaves the day-based and year-to-date windows alone', () => {
+    // Clamping is a calendar-month concern; these three never overflow.
+    expect(windowStart(new Date('2026-03-31T12:00:00Z'), '24h')).toEqual(
+      new Date('2026-03-30T12:00:00Z'),
+    );
+    expect(windowStart(new Date('2026-03-01T12:00:00Z'), '7d')).toEqual(
+      new Date('2026-02-22T12:00:00Z'),
+    );
+    expect(windowStart(new Date('2026-03-31T12:00:00Z'), 'ytd')).toEqual(
+      new Date('2026-01-01T00:00:00Z'),
     );
   });
 });

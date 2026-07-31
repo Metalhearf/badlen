@@ -43,6 +43,34 @@ export function windowLabelLong(w: TimeWindow, locale: Locale = DEFAULT_LOCALE):
 }
 
 /**
+ * `months` before `now`, with the day of the month clamped to the length of the
+ * target month: a month before 31 March is 28 February, not 3 March.
+ *
+ * `setUTCMonth(m - 1)` on a 31st asks for a "31 February", which JavaScript rolls
+ * forward into the next month. That pushed the start of the window 1 to 3 days
+ * late on 12 days of the year — every 31st, the last three days of March for `1m`
+ * and of May for `3m` — so a window labelled one month covered 28 days. Clamping
+ * is the convention a reader expects (date-fns `subMonths`, Temporal `constrain`).
+ */
+function monthsBefore(now: Date, months: number): Date {
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth() - months;
+  // Day 0 of the following month is the last day of the target month.
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return new Date(
+    Date.UTC(
+      year,
+      month,
+      Math.min(now.getUTCDate(), lastDay),
+      now.getUTCHours(),
+      now.getUTCMinutes(),
+      now.getUTCSeconds(),
+      now.getUTCMilliseconds(),
+    ),
+  );
+}
+
+/**
  * Start instant of a window relative to `now`. `all` returns null (no lower bound).
  * `now` is injected so the function is deterministic and testable.
  */
@@ -56,16 +84,14 @@ export function windowStart(now: Date, w: TimeWindow): Date | null {
       d.setUTCDate(d.getUTCDate() - 7);
       return d;
     case '1m':
-      d.setUTCMonth(d.getUTCMonth() - 1);
-      return d;
+      return monthsBefore(now, 1);
     case '3m':
-      d.setUTCMonth(d.getUTCMonth() - 3);
-      return d;
+      return monthsBefore(now, 3);
     case 'ytd':
       return new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
     case '1y':
-      d.setUTCFullYear(d.getUTCFullYear() - 1);
-      return d;
+      // 29 February has no counterpart a year back; clamping lands on the 28th.
+      return monthsBefore(now, 12);
     case 'all':
       return null;
   }
