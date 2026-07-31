@@ -1,0 +1,168 @@
+import { test, expect, type Locator, type Page } from '@playwright/test';
+import { hasDevCredentials, login, wealthFr } from './helpers';
+
+/**
+ * Money journeys: an amount is entered through the real forms, then every total
+ * that claims to sum it is read back off the screen.
+ *
+ * Each test reads its totals *before* it writes anything and asserts a delta, so
+ * it does not care what the account already holds and stays true whatever else
+ * the dev database contains. Each one also deletes what it created and checks the
+ * totals back to their starting value, which is what lets it run again on the
+ * same database.
+ *
+ * They write, so they need real credentials: the demo account is read-only
+ * server-side and would answer 403.
+ */
+
+/**
+ * A euro amount as the app renders it ("1 234,56 €"), read back as a number.
+ * French groups thousands with a narrow no-break space and separates decimals
+ * with a comma, so only the digits, the sign and that comma carry meaning.
+ */
+function parseEur(text: string): number {
+  return Number(text.replace(/[^\d,-]/g, '').replace(',', '.'));
+}
+
+/**
+ * The Synthèse headline, the big figure under the gross/net picker.
+ *
+ * The picker is a button carrying the mode's own label, so the headline is the
+ * first paragraph after the row that holds it: no class of its own is involved,
+ * and the same locator serves both modes by asking for the label of the one
+ * currently selected.
+ */
+function headline(page: Page, mode: 'net' | 'gross'): Locator {
+  return page
+    .getByRole('button', { name: wealthFr.netWorth[mode], exact: true })
+    .locator('xpath=../../following-sibling::p[1]');
+}
+
+/** Switch the headline between net worth and gross wealth. */
+async function switchMode(page: Page, from: 'net' | 'gross', to: 'net' | 'gross'): Promise<void> {
+  await page.getByRole('button', { name: wealthFr.netWorth[from], exact: true }).click();
+  await page.getByRole('listbox').getByRole('button', { name: wealthFr.netWorth[to] }).click();
+  await expect(headline(page, to)).toBeVisible();
+}
+
+/** The running total in the header of the accounts card on Patrimoine. */
+function accountsTotal(page: Page): Locator {
+  return page
+    .getByRole('heading', { name: wealthFr.manager.title })
+    .locator('xpath=../following-sibling::div/span');
+}
+
+/**
+ * Assert a rendered amount to the centime, retrying while it settles: coming back
+ * to a page shows the cached figure first and repaints when the refetch lands, so
+ * a single read would be asserting the value from before the write.
+ */
+async function expectEur(where: Locator, expected: number): Promise<void> {
+  await expect
+    .poll(async () => parseEur((await where.textContent()) ?? ''), { timeout: 10_000 })
+    .toBeCloseTo(expected, 2);
+}
+
+/** Open Synthèse and assert both headline figures. Leaves the picker on net. */
+async function expectHeadlines(page: Page, net: number, gross: number): Promise<void> {
+  await page.getByRole('link', { name: 'Synthèse' }).click();
+  await expectEur(headline(page, 'net'), net);
+  await switchMode(page, 'net', 'gross');
+  await expectEur(headline(page, 'gross'), gross);
+  await switchMode(page, 'gross', 'net');
+}
+
+/** The starting figures, read once before the test writes anything. */
+async function readHeadlines(page: Page): Promise<{ net: number; gross: number }> {
+  await page.getByRole('link', { name: 'Synthèse' }).click();
+  await expect(headline(page, 'net')).toBeVisible();
+  const net = parseEur((await headline(page, 'net').textContent()) ?? '');
+  await switchMode(page, 'net', 'gross');
+  const gross = parseEur((await headline(page, 'gross').textContent()) ?? '');
+  await switchMode(page, 'gross', 'net');
+  return { net, gross };
+}
+
+/** Walk the add hub the way a user does and fill the manual-account form. */
+async function addManualAccount(
+  page: Page,
+  tile: string,
+  name: string,
+  balance: string,
+): Promise<void> {
+  await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
+  await page.getByRole('link', { name: wealthFr.manager.addToggleShow }).click();
+  await page.getByRole('link', { name: wealthFr.add.tiles[tile].title }).click();
+  await page.locator('#m-name').fill(name);
+  await page.locator('#m-bal').fill(balance);
+  await page.getByRole('button', { name: wealthFr.addManual.submit, exact: true }).click();
+}
+
+/** Remove the account the test created, through the row action and its dialog. */
+async function deleteAccount(page: Page, name: string): Promise<void> {
+  await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
+  const row = page.getByRole('row').filter({ hasText: name });
+  await row.getByRole('button', { name: wealthFr.deleteDialog.confirm }).click();
+  await expect(page.getByRole('heading', { name: wealthFr.deleteDialog.title })).toBeVisible();
+  await page.locator('button', { hasText: wealthFr.deleteDialog.confirm }).click();
+  await expect(page.getByText(name)).toHaveCount(0);
+}
+
+/** The Valeur column of the accounts table, fourth of name/category/institution/value. */
+function rowValue(row: Locator): Locator {
+  return row.getByRole('cell').nth(3);
+}
+
+test.describe('les totaux suivent ce qui est saisi', () => {
+  test.skip(!hasDevCredentials, 'set E2E_PASSWORD to run the write paths');
+
+  test('un compte courant crédité augmente le total du patrimoine et la synthèse', async ({
+    page,
+  }) => {
+    await login(page);
+    const before = await readHeadlines(page);
+    // Cents on purpose: the amount has to survive the trip through the API's
+    // decimal columns and come back centime for centime, not rounded to the euro.
+    const AMOUNT = 1234.56;
+    const name = `E2E solde ${Date.now()}`;
+
+    await addManualAccount(page, 'checking', name, String(AMOUNT));
+
+    // The account carries exactly what was typed, and the card total sums it in.
+    await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
+    const row = page.getByRole('row').filter({ hasText: name });
+    await expect(row).toBeVisible();
+    await expectEur(rowValue(row), AMOUNT);
+    await expectEur(accountsTotal(page), before.net + AMOUNT);
+    // Cash is an asset, so both headline figures move by the same amount.
+    await expectHeadlines(page, before.net + AMOUNT, before.gross + AMOUNT);
+
+    // Deleting it puts every total back where it started.
+    await deleteAccount(page, name);
+    await expectEur(accountsTotal(page), before.net);
+    await expectHeadlines(page, before.net, before.gross);
+  });
+
+  test('un emprunt saisi retranche du patrimoine net sans toucher au brut', async ({ page }) => {
+    await login(page);
+    const before = await readHeadlines(page);
+    // A loan is entered as a positive outstanding balance and has to read as a
+    // debt: net worth falls by it while gross wealth, which counts assets only,
+    // does not move at all.
+    const DEBT = 987.65;
+    const name = `E2E emprunt ${Date.now()}`;
+
+    await addManualAccount(page, 'loan', name, String(DEBT));
+
+    await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
+    const row = page.getByRole('row').filter({ hasText: name });
+    await expect(row).toBeVisible();
+    await expectEur(rowValue(row), -DEBT);
+    await expectEur(accountsTotal(page), before.net - DEBT);
+    await expectHeadlines(page, before.net - DEBT, before.gross);
+
+    await deleteAccount(page, name);
+    await expectEur(accountsTotal(page), before.net);
+    await expectHeadlines(page, before.net, before.gross);
+  });
+});

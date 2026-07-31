@@ -51,6 +51,19 @@ export const progressFr = JSON.parse(
 /** The four tiers, in the fixed order the page lists them. */
 export const TIER_KEYS = ['1', '2', '3', '4'] as const;
 
+/** The wealth strings, read from the locale for the same reason as `progressFr`:
+ * the money journeys anchor on the gross/net picker and on the accounts card by
+ * their visible label, and a reworded label should move the anchor with it. */
+export const wealthFr = JSON.parse(
+  readFileSync(new URL('../src/i18n/locales/fr/wealth.json', import.meta.url), 'utf8'),
+) as {
+  netWorth: { net: string; gross: string };
+  manager: { title: string };
+  addManual: { submit: string };
+  deleteDialog: { title: string; confirm: string };
+  add: { tiles: Record<string, { title: string }> };
+};
+
 /**
  * Every page of the app, as one list.
  *
