@@ -1,11 +1,4 @@
-import type { ComponentType, ReactNode } from 'react';
-import { CompoundInterest } from './CompoundInterest';
-import { WealthSim } from './WealthSim';
-import { PropertyFinance } from './PropertyFinance';
-import { BudgetSankey } from './BudgetSankey';
-import { RuleOf72 } from './RuleOf72';
-import { Inflation } from './Inflation';
-import { SavingsGoal } from './SavingsGoal';
+import { lazy, type ComponentType, type ReactNode } from 'react';
 import {
   IconPercent,
   IconBarChart,
@@ -16,12 +9,34 @@ import {
   IconTrophy,
 } from '../icons';
 
+// The simulators are loaded on demand, not with the registry. This list is
+// imported for its metadata alone by `App` (the /outils redirect needs the first
+// slug) and by the Learn bridges (slug, label and icon of a linked tool), both of
+// which are in the eagerly loaded graph. A static import here therefore put every
+// calculator — and with them recharts — in the first payload of every page,
+// including the sign-in screen. `lazy` keeps the metadata eager and defers the
+// component to the moment `Tools` actually renders it.
+const CompoundInterest = lazy(() =>
+  import('./CompoundInterest').then((m) => ({ default: m.CompoundInterest })),
+);
+const WealthSim = lazy(() => import('./WealthSim').then((m) => ({ default: m.WealthSim })));
+const PropertyFinance = lazy(() =>
+  import('./PropertyFinance').then((m) => ({ default: m.PropertyFinance })),
+);
+const BudgetSankey = lazy(() =>
+  import('./BudgetSankey').then((m) => ({ default: m.BudgetSankey })),
+);
+const RuleOf72 = lazy(() => import('./RuleOf72').then((m) => ({ default: m.RuleOf72 })));
+const Inflation = lazy(() => import('./Inflation').then((m) => ({ default: m.Inflation })));
+const SavingsGoal = lazy(() => import('./SavingsGoal').then((m) => ({ default: m.SavingsGoal })));
+
 export interface ToolDef {
   slug: string;
   labelKey: string;
   titleKey: string;
   descKey: string;
   icon: ComponentType<{ width?: number; height?: number; className?: string }>;
+  /** Suspends on first call: render it inside a `Suspense` boundary. */
   render: () => ReactNode;
 }
 
