@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import i18n from '../../i18n';
@@ -44,6 +44,10 @@ describe('ToolBridge', () => {
 
     cleanup();
     await act(() => i18n.changeLanguage('en'));
+    // The `learn` namespace is fetched per language now, so switching starts a load
+    // instead of finding the text already registered. Wait for it rather than
+    // asserting inside the window where i18next is still falling back.
+    await vi.waitFor(() => expect(i18n.hasResourceBundle('en', 'learn')).toBe(true));
     renderBridge(conceptBridge(10));
     expect(screen.getByText('Try it')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Open the Wealth simulator tool' })).toBeTruthy();
