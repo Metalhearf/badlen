@@ -42,11 +42,9 @@ import {
   Landmark,
   Eye,
   EyeOff,
-  Pyramid,
   BookOpen,
   Wallet,
   Coins,
-  Lock,
   Circle,
   ArrowUpRight,
   type LucideProps,
@@ -80,7 +78,6 @@ export const IconCaretUp = make(ChevronUp);
 export const IconRefresh = make(RefreshCw);
 export const IconEye = make(Eye);
 export const IconEyeOff = make(EyeOff);
-export const IconPyramid = make(Pyramid);
 export const IconBook = make(BookOpen);
 export const IconArchive = make(Archive);
 export const IconArchiveRestore = make(ArchiveRestore);
@@ -110,6 +107,5 @@ export const IconAlert = make(AlertTriangle);
 export const IconCheck = make(CircleCheck);
 export const IconWallet = make(Wallet);
 export const IconCoins = make(Coins);
-export const IconLock = make(Lock);
 export const IconCircle = make(Circle);
 export const IconArrowUpRight = make(ArrowUpRight);
