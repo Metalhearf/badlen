@@ -175,7 +175,10 @@ export function Login() {
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 pattern="\d{6}"
-                maxLength={6}
+                // No `maxLength`: the browser applies it to the raw pasted text,
+                // before any listener runs, so "123 456" (how an authenticator app
+                // displays the code) arrived truncated to "123 45" and the strip
+                // below then left five digits. The normaliser owns the length.
                 required
                 autoFocus
                 value={code}

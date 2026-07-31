@@ -1,0 +1,91 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import i18n from '../i18n';
+import { installLocalStorage } from '../test/localStorage';
+
+installLocalStorage();
+
+const login = vi.fn();
+const get = vi.fn();
+
+vi.mock('../auth/AuthProvider', () => ({
+  useAuth: () => ({ login, register: vi.fn(), demoLogin: vi.fn() }),
+}));
+
+vi.mock('../lib/api', () => ({
+  api: { get: (path: string) => get(path) },
+  ApiError: class ApiError extends Error {},
+}));
+
+// Imported after the mocks so the component picks them up.
+const { Login } = await import('./Login');
+
+/** Write into an input the way the browser does, so React's onChange runs. */
+function typeInto(input: HTMLElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+  setter?.call(input, value);
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+/**
+ * A paste, performed the way the browser performs it.
+ *
+ * `maxlength` is an editing constraint: the browser truncates the text it is about
+ * to insert before any listener runs, so React only ever sees the shortened value.
+ * jsdom does not model that step (assigning `.value` bypasses every editing
+ * constraint), so it is applied here, reading the limit off the field itself.
+ *
+ * That is what makes this a regression pin rather than a tautology: with no
+ * `maxlength` on the field, nothing is truncated and the normaliser owns the
+ * length; put one back and this helper starts throwing a character away again,
+ * exactly as Firefox and Chrome would.
+ */
+function pasteInto(input: HTMLInputElement, text: string) {
+  const limit = input.maxLength;
+  typeInto(input, limit >= 0 ? text.slice(0, limit) : text);
+}
+
+/** Sign in far enough to be asked for the two-factor code. */
+async function reachCodeStep(): Promise<HTMLInputElement> {
+  login.mockResolvedValue({ totpRequired: true });
+  render(
+    <MemoryRouter>
+      <Login />
+    </MemoryRouter>,
+  );
+  typeInto(await screen.findByLabelText(i18n.t('auth:field.identifier')), 'ada');
+  typeInto(screen.getByLabelText(i18n.t('auth:field.password')), 'un-mot-de-passe');
+  await act(async () => {
+    document.querySelector('form')!.requestSubmit();
+  });
+  return (await screen.findByLabelText(i18n.t('auth:field.code'))) as HTMLInputElement;
+}
+
+describe('the two-factor code field on the sign-in page', () => {
+  beforeEach(async () => {
+    login.mockReset();
+    get.mockReset();
+    get.mockResolvedValue({ registrationEnabled: true, demoAvailable: false });
+    await act(() => i18n.changeLanguage('fr'));
+  });
+
+  afterEach(cleanup);
+
+  it('keeps all six digits when the code is pasted in two groups of three', async () => {
+    // Authenticator apps show the code as "123 456", so pasting it with the space
+    // is the ordinary gesture, not an edge case.
+    const input = await reachCodeStep();
+    pasteInto(input, '123 456');
+    expect(input.value).toBe('123456');
+  });
+
+  it('lets the normaliser own the length rather than the browser', async () => {
+    const input = await reachCodeStep();
+    // No `maxlength`: it would apply to the raw text, ahead of the strip.
+    expect(input.hasAttribute('maxlength')).toBe(false);
+    // The normaliser still refuses a seventh digit and every non-digit.
+    pasteInto(input, '12a34b56c78');
+    expect(input.value).toBe('123456');
+  });
+});
