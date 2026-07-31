@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '../lib/api';
+import { api, ApiError } from '../lib/api';
 import { Button, Card } from '../components/ui';
+import { IconEdit, IconPlus, IconTrash } from '../components/icons';
+import { TransactionDialog, type TxRow } from '../components/TransactionDialog';
 import { formatEur, signClass } from '../lib/format';
 import { Money } from '../lib/privacy';
 
@@ -10,15 +12,10 @@ interface Category {
   id: string;
   name: string;
 }
-interface TxRow {
+interface AccountChoice {
   id: string;
-  date: string;
-  amount: string;
-  label: string;
-  accountName: string;
-  categoryId: string | null;
-  fee?: string | null;
-  tax?: string | null;
+  name: string;
+  archived: boolean;
 }
 interface AutoCategorizeResult {
   scanned: number;
@@ -26,8 +23,9 @@ interface AutoCategorizeResult {
   byCategory: Record<string, number>;
 }
 
-/** Transactions is a pure list/categorize view. Adding operations (CSV/PDF/AI) lives
- * on the Import page, reachable from the "Complete my wealth" hub and the link here. */
+/** Transactions is where operations are read, categorized, entered, edited and deleted.
+ * Batch ingestion (CSV/PDF/AI) lives on the Import page, reachable from the "Complete my
+ * wealth" hub; this page owns the one-line gestures. */
 export function Transactions() {
   const { t } = useTranslation('pages');
   const qc = useQueryClient();
@@ -40,13 +38,47 @@ export function Transactions() {
     queryKey: ['transactions'],
     queryFn: () => api.get<TxRow[]>('/transactions'),
   });
+  const { data: accounts } = useQuery({
+    queryKey: ['accounts'],
+    queryFn: () => api.get<AccountChoice[]>('/accounts'),
+  });
+
+  /**
+   * Everything an operation moves: the list itself, the category totals, and the money
+   * pages that sum transactions (budget, dashboard, insights). Entering, editing and
+   * deleting all change an amount, so all three go through here.
+   */
+  const invalidate = () => {
+    for (const key of [
+      ['transactions'],
+      ['categories'],
+      ['categories', 'summary'],
+      ['budget'],
+      ['dashboard'],
+    ]) {
+      void qc.invalidateQueries({ queryKey: key });
+    }
+  };
+
   const setCategory = useMutation({
     mutationFn: ({ id, categoryId }: { id: string; categoryId: string | null }) =>
       api.patch(`/transactions/${id}`, { categoryId }),
+    onSuccess: invalidate,
+  });
+
+  // Null means "no dialog"; a row means edit, and `NEW` means enter a fresh one.
+  const NEW = 'new' as const;
+  const [dialog, setDialog] = useState<TxRow | typeof NEW | null>(null);
+  const [toDelete, setToDelete] = useState<TxRow | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const remove = useMutation({
+    mutationFn: (id: string) => api.del(`/transactions/${id}`),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['transactions'] });
-      void qc.invalidateQueries({ queryKey: ['categories', 'summary'] });
+      setToDelete(null);
+      invalidate();
     },
+    onError: (e) =>
+      setDeleteError(e instanceof ApiError ? e.message : t('transactions.form.error')),
   });
 
   const [autoResult, setAutoResult] = useState<string | null>(null);
@@ -58,17 +90,21 @@ export function Transactions() {
           ? t('transactions.autoResult.categorized', { n: res.categorized })
           : t('transactions.autoResult.none'),
       );
-      void qc.invalidateQueries({ queryKey: ['transactions'] });
-      void qc.invalidateQueries({ queryKey: ['categories'] });
-      void qc.invalidateQueries({ queryKey: ['categories', 'summary'] });
+      invalidate();
     },
   });
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="font-display text-3xl tracking-tight">{t('transactions.title')}</h1>
-        <p className="mt-1 text-sm text-ink-soft">{t('transactions.subtitle')}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl tracking-tight">{t('transactions.title')}</h1>
+          <p className="mt-1 text-sm text-ink-soft">{t('transactions.subtitle')}</p>
+        </div>
+        <Button onClick={() => setDialog(NEW)}>
+          <IconPlus width={16} height={16} />
+          {t('transactions.new')}
+        </Button>
       </div>
 
       {txs && txs.length > 0 ? (
@@ -97,7 +133,7 @@ export function Transactions() {
             </div>
           </div>
           <div className="max-h-[32rem] overflow-auto">
-            <table className="w-full min-w-[34rem] text-sm">
+            <table className="w-full min-w-[40rem] text-sm">
               <tbody>
                 {txs.map((tx) => (
                   <tr key={tx.id} className="border-b border-line last:border-0 hover:bg-surface-2">
@@ -142,8 +178,34 @@ export function Transactions() {
                         ))}
                       </select>
                     </td>
-                    <td className={`py-2.5 pr-5 text-right tnum ${signClass(Number(tx.amount))}`}>
+                    <td className={`py-2.5 text-right tnum ${signClass(Number(tx.amount))}`}>
                       <Money>{formatEur(tx.amount)}</Money>
+                    </td>
+                    <td className="py-2.5 pr-5 pl-3 text-right">
+                      {/* Named after the operation, for the same reason as the combo box
+                        above: two identical "Edit" buttons per row, repeated 189 times,
+                        name nothing a screen reader can tell apart. */}
+                      <div className="flex justify-end gap-0.5">
+                        <button
+                          aria-label={t('transactions.editOf', { label: tx.label })}
+                          title={t('transactions.edit')}
+                          onClick={() => setDialog(tx)}
+                          className="rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
+                        >
+                          <IconEdit width={16} height={16} />
+                        </button>
+                        <button
+                          aria-label={t('transactions.deleteOf', { label: tx.label })}
+                          title={t('transactions.delete')}
+                          onClick={() => {
+                            setDeleteError(null);
+                            setToDelete(tx);
+                          }}
+                          className="rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-negative"
+                        >
+                          <IconTrash width={16} height={16} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -158,6 +220,81 @@ export function Transactions() {
           </div>
         </Card>
       )}
+
+      {dialog && (
+        <TransactionDialog
+          tx={dialog === NEW ? null : dialog}
+          accounts={accounts ?? []}
+          categories={categories ?? []}
+          onClose={() => setDialog(null)}
+          onSaved={invalidate}
+        />
+      )}
+
+      {toDelete && (
+        <DeleteDialog
+          label={toDelete.label}
+          error={deleteError}
+          pending={remove.isPending}
+          onCancel={() => setToDelete(null)}
+          onConfirm={() => remove.mutate(toDelete.id)}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * Confirmation before a deletion that cannot be undone: the row is really removed, not
+ * flagged, and only a gravestone carrying its fingerprint stays behind so the next import
+ * of the same statement does not write it again.
+ */
+function DeleteDialog({
+  label,
+  error,
+  pending,
+  onCancel,
+  onConfirm,
+}: {
+  label: string;
+  error: string | null;
+  pending: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const { t } = useTranslation('pages');
+  const titleId = 'tx-delete-title';
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onCancel}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 id={titleId} className="font-display text-lg tracking-tight">
+          {t('transactions.deleteDialog.title')}
+        </h2>
+        <p className="mt-2 text-sm text-ink-soft">
+          <b className="text-ink">{label}</b> {t('transactions.deleteDialog.bodySuffix')}
+        </p>
+        {error && <p className="mt-3 text-sm text-negative">{error}</p>}
+        <div className="mt-5 flex justify-end gap-3">
+          <Button variant="outline" onClick={onCancel} disabled={pending}>
+            {t('transactions.form.cancel')}
+          </Button>
+          <button
+            onClick={onConfirm}
+            disabled={pending}
+            className="inline-flex items-center justify-center rounded-[var(--radius-sm)] bg-negative px-4 py-2.5 text-sm font-medium text-paper hover:brightness-110 disabled:opacity-50"
+          >
+            {pending
+              ? t('transactions.deleteDialog.deleting')
+              : t('transactions.deleteDialog.confirm')}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

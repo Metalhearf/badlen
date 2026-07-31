@@ -64,6 +64,13 @@ export const wealthFr = JSON.parse(
   add: { tiles: Record<string, { title: string }> };
 };
 
+/** The transactions-page strings, read from the locale for the same reason as `wealthFr`:
+ * the three one-line gestures anchor on button names and dialog titles, and a reworded
+ * label should move the anchor with it rather than break the spec. */
+export const pagesFr = JSON.parse(
+  readFileSync(new URL('../src/i18n/locales/fr/pages.json', import.meta.url), 'utf8'),
+) as Record<string, string>;
+
 /**
  * Every page of the app, as one list.
  *
