@@ -59,7 +59,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else {
           console.error(err);
         }
-        if (!cancelled) setUser(null);
+        // Nothing to clear here. The state starts at null, so the only thing this
+        // branch could ever do is undo a sign-in that happened while the silent
+        // refresh above was in flight: the sign-in page renders immediately, so a
+        // click on "Découvrir la démo" or on Se connecter lands well before a slow
+        // refresh answers, and clearing the user then sends the reader straight back
+        // to the sign-in page with no error to explain it.
       } finally {
         if (!cancelled) setLoading(false);
       }
