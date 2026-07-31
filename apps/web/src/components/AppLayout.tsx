@@ -117,7 +117,11 @@ function DemoBadge() {
       className="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.65rem] font-semibold tracking-wide uppercase"
       style={{
         background: 'color-mix(in srgb, var(--c-cash) 15%, transparent)',
-        color: 'var(--c-cash)',
+        // Ink rather than the accent itself. `--c-*` are the chart colours, mid
+        // luminance and never tuned to carry text: the accent on a 15% wash of itself
+        // clears 4.5:1 in 7 of 23 palettes, ink in 22. The wash stays, so the badge
+        // still reads as blue; only the letters stop being the accent.
+        color: 'var(--ink)',
       }}
     >
       <IconInfo width={10} height={10} style={{ flexShrink: 0 }} />
