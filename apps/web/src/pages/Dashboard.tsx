@@ -74,7 +74,7 @@ export function Dashboard() {
   if (data.accounts.length === 0 && category === 'all') {
     return (
       <div className="flex flex-col gap-6">
-        <h2 className="font-display text-3xl tracking-tight">{t('dashboard.title')}</h2>
+        <h1 className="font-display text-3xl tracking-tight">{t('dashboard.title')}</h1>
         <OnboardingCard />
         <Card className="animate-rise">
           <div className="flex flex-col items-start gap-3 py-8">

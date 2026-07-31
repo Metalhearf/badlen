@@ -124,7 +124,7 @@ export function AllocationCard({
   return (
     <Card className={`animate-rise ${className ?? ''}`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-display text-lg tracking-tight">{t('allocation.title')}</h3>
+        <h2 className="font-display text-lg tracking-tight">{t('allocation.title')}</h2>
         <div className="flex items-center gap-2">
           <Select
             value={group}

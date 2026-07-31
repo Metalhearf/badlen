@@ -100,7 +100,7 @@ export function SecurityTab() {
       <Card className="animate-rise !p-0 overflow-hidden">
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
           <div>
-            <h3 className="font-display text-lg tracking-tight">{t('sessions.title')}</h3>
+            <h2 className="font-display text-lg tracking-tight">{t('sessions.title')}</h2>
             <p className="mt-1 text-sm text-ink-soft">{t('sessions.description')}</p>
           </div>
           {others > 0 && (
@@ -284,7 +284,7 @@ function TwoFactorCard() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="font-display text-lg tracking-tight">{t('twoFactor.title')}</h3>
+            <h2 className="font-display text-lg tracking-tight">{t('twoFactor.title')}</h2>
             {enabled ? (
               <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">
                 {t('twoFactor.enabled')}

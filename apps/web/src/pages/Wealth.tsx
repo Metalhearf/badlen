@@ -15,7 +15,7 @@ export function Wealth() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="font-display text-3xl tracking-tight">{t('wealth.title')}</h2>
+        <h1 className="font-display text-3xl tracking-tight">{t('wealth.title')}</h1>
         <p className="mt-1 text-sm text-ink-soft">{t('wealth.subtitle')}</p>
       </div>
 

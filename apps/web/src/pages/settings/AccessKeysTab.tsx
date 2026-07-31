@@ -109,7 +109,7 @@ function ApiKeysCard() {
     <Card className="animate-rise">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="font-display text-lg tracking-tight">{t('apiKeys.title')}</h3>
+          <h2 className="font-display text-lg tracking-tight">{t('apiKeys.title')}</h2>
           <p className="mt-1 text-sm text-ink-soft">{t('apiKeys.description')}</p>
         </div>
         {!creating && !fresh && (
@@ -279,9 +279,9 @@ function CredentialCard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="font-display text-lg tracking-tight">
+            <h2 className="font-display text-lg tracking-tight">
               {t(`providers.${providerKey}.name`)}
-            </h3>
+            </h2>
             {current ? (
               <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">
                 {t('credential.configured', { hint: current.hint })}

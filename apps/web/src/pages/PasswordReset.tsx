@@ -43,7 +43,7 @@ export function ForgotPassword() {
 
   return (
     <AuthCard>
-      <h2 className="font-display text-2xl tracking-tight">{t('forgot.title')}</h2>
+      <h1 className="font-display text-2xl tracking-tight">{t('forgot.title')}</h1>
       {done ? (
         <>
           <p className="mb-8 mt-2 text-sm text-ink-soft">{t('forgot.done')}</p>
@@ -111,7 +111,7 @@ export function ResetPassword() {
 
   return (
     <AuthCard>
-      <h2 className="font-display text-2xl tracking-tight">{t('reset.title')}</h2>
+      <h1 className="font-display text-2xl tracking-tight">{t('reset.title')}</h1>
       {!token ? (
         <>
           <p className="mb-8 mt-2 text-sm text-negative">{t('reset.missingToken')}</p>

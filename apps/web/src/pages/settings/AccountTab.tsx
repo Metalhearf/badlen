@@ -34,7 +34,7 @@ export function ProfileCard() {
 
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">{t('profile.title')}</h3>
+      <h2 className="mb-4 font-display text-lg tracking-tight">{t('profile.title')}</h2>
       <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
         <TextField
           id="p-username"
@@ -91,7 +91,7 @@ export function PasswordCard() {
 
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">{t('password.title')}</h3>
+      <h2 className="mb-4 font-display text-lg tracking-tight">{t('password.title')}</h2>
       <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
         <TextField
           id="pw-cur"
@@ -181,7 +181,7 @@ export function DataCard() {
 
   return (
     <Card className="animate-rise">
-      <h3 className="font-display text-lg tracking-tight">{t('data.title')}</h3>
+      <h2 className="font-display text-lg tracking-tight">{t('data.title')}</h2>
       <p className="mt-1 text-sm text-ink-soft">{t('data.description')}</p>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Button onClick={exportData}>{t('data.export')}</Button>
@@ -231,7 +231,7 @@ export function ProgressResetCard() {
 
   return (
     <Card className="animate-rise">
-      <h3 className="font-display text-lg tracking-tight">{t('progressReset.title')}</h3>
+      <h2 className="font-display text-lg tracking-tight">{t('progressReset.title')}</h2>
       <p className="mt-1 text-sm text-ink-soft">{t('progressReset.description')}</p>
       {isDemo ? (
         <p className="mt-4 text-sm text-ink-faint">{t('danger.demoBlocked')}</p>
@@ -308,7 +308,7 @@ export function DangerZoneCard() {
 
   return (
     <Card className="animate-rise border-negative/40">
-      <h3 className="font-display text-lg tracking-tight text-negative">{t('danger.title')}</h3>
+      <h2 className="font-display text-lg tracking-tight text-negative">{t('danger.title')}</h2>
       <p className="mt-1 text-sm text-ink-soft">{t('danger.description')}</p>
       {isDemo ? (
         <p className="mt-4 text-sm text-ink-faint">{t('danger.demoBlocked')}</p>
@@ -329,9 +329,9 @@ export function DangerZoneCard() {
             className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="font-display text-lg tracking-tight text-negative">
+            <h2 className="font-display text-lg tracking-tight text-negative">
               {t('danger.confirmTitle')}
-            </h3>
+            </h2>
             <p className="mt-2 text-sm text-ink-soft">{t('danger.confirmBody')}</p>
 
             {/* Step 1: offer a full backup first. */}

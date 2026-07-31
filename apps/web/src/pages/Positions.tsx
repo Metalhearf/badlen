@@ -147,9 +147,9 @@ export function PositionsView() {
           <Card className="animate-rise">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h3 className="font-display text-lg tracking-tight">
+                <h2 className="font-display text-lg tracking-tight">
                   {t('positions.diversTitle')}
-                </h3>
+                </h2>
                 <p className="mt-1 text-sm text-ink-soft">{t('positions.diversNote')}</p>
               </div>
               <div className="text-right">
@@ -171,7 +171,7 @@ export function PositionsView() {
       <Card className="animate-rise overflow-hidden !p-0">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <div>
-            <h3 className="font-display text-lg tracking-tight">{t('positions.tableTitle')}</h3>
+            <h2 className="font-display text-lg tracking-tight">{t('positions.tableTitle')}</h2>
             <p className="text-xs text-ink-faint">{t('positions.tableSubtitle')}</p>
           </div>
           <span className="tnum text-sm font-medium">
@@ -331,10 +331,10 @@ export function PositionsView() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="mb-5 flex items-start justify-between gap-3">
-                <h3 className="font-display text-lg tracking-tight">
+                <h2 className="font-display text-lg tracking-tight">
                   {sel.name}
                   {sel.ticker && <span className="ml-2 text-sm text-ink-faint">{sel.ticker}</span>}
-                </h3>
+                </h2>
                 <button
                   type="button"
                   onClick={() => setExpanded(null)}
@@ -388,7 +388,7 @@ function FiscalCard({ positions }: { positions: PositionRow[] }) {
   return (
     <Card className="animate-rise">
       <div className="mb-4 flex items-baseline justify-between">
-        <h3 className="font-display text-lg tracking-tight">{t('positions.fiscalTitle')}</h3>
+        <h2 className="font-display text-lg tracking-tight">{t('positions.fiscalTitle')}</h2>
         <span className="text-xs uppercase tracking-wider text-ink-faint">
           {t('positions.fiscalSubtitle')}
         </span>

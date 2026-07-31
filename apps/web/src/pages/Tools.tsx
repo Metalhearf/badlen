@@ -25,7 +25,7 @@ export function Tools() {
         <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">
           {t('hub.title')}
         </p>
-        <h2 className="mt-1 font-display text-3xl tracking-tight">{t(tool.titleKey)}</h2>
+        <h1 className="mt-1 font-display text-3xl tracking-tight">{t(tool.titleKey)}</h1>
         <p className="mt-1 text-sm text-ink-soft">{t(tool.descKey)}</p>
       </div>
 

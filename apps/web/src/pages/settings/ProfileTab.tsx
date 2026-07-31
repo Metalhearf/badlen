@@ -98,7 +98,7 @@ export function ProfileTab() {
 
   return (
     <Card>
-      <h3 className="font-display text-lg tracking-tight">{t('situation.title')}</h3>
+      <h2 className="font-display text-lg tracking-tight">{t('situation.title')}</h2>
       <p className="mt-1 text-xs text-ink-faint">{t('situation.serverHint')}</p>
       <div className="mt-4 grid grid-cols-2 gap-4 max-md:grid-cols-1">
         <TextField

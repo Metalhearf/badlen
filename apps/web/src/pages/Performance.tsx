@@ -62,7 +62,7 @@ export function Performance() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="font-display text-3xl tracking-tight">{t('performance.title')}</h2>
+        <h1 className="font-display text-3xl tracking-tight">{t('performance.title')}</h1>
         <p className="mt-1 text-sm text-ink-soft">{t('performance.subtitle')}</p>
       </div>
 
@@ -112,7 +112,7 @@ function CascadeCard({ annual }: { annual: PerformanceAnnual[] }) {
   return (
     <Card className="animate-rise">
       <div className="mb-4 flex items-baseline justify-between">
-        <h3 className="font-display text-lg tracking-tight">{t('cascade.title')}</h3>
+        <h2 className="font-display text-lg tracking-tight">{t('cascade.title')}</h2>
         <span className="text-xs uppercase tracking-wider text-ink-faint">{y.year}</span>
       </div>
       <p className={clsx('font-display text-3xl tracking-tight tnum', signClass(variation))}>
@@ -150,7 +150,7 @@ function PerformanceInvestmentsCard({ perf }: { perf: PerformanceData | undefine
   return (
     <Card className="animate-rise">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-display text-lg tracking-tight">{t('perf.title')}</h3>
+        <h2 className="font-display text-lg tracking-tight">{t('perf.title')}</h2>
         <span className="text-xs uppercase tracking-wider text-ink-faint">
           {t('perf.subtitle')}
         </span>
@@ -223,7 +223,7 @@ function BenchmarkCard({
   return (
     <Card className="animate-rise">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-display text-lg tracking-tight">{t('evolution.benchmark.title')}</h3>
+        <h2 className="font-display text-lg tracking-tight">{t('evolution.benchmark.title')}</h2>
         <div className="flex items-center gap-4 text-sm">
           <span className="text-ink-soft">
             {t('evolution.benchmark.you')}{' '}
@@ -336,7 +336,7 @@ function DrawdownCard({
   return (
     <Card className="animate-rise">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-display text-lg tracking-tight">{t('evolution.drawdown.title')}</h3>
+        <h2 className="font-display text-lg tracking-tight">{t('evolution.drawdown.title')}</h2>
         <div className="flex items-center gap-4 text-sm">
           <span className="text-ink-soft">
             {t('evolution.drawdown.current')}{' '}
@@ -446,7 +446,7 @@ function ContributionsVsGainsCard({ annual }: { annual: PerformanceAnnual[] }) {
   }));
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">{t('evolution.contrib.title')}</h3>
+      <h2 className="mb-4 font-display text-lg tracking-tight">{t('evolution.contrib.title')}</h2>
       <div className="h-72">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
@@ -554,7 +554,7 @@ function MonthlyHeatmapCard({
   return (
     <Card className="animate-rise">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-display text-lg tracking-tight">{t('evolution.monthly.title')}</h3>
+        <h2 className="font-display text-lg tracking-tight">{t('evolution.monthly.title')}</h2>
         <div className="flex gap-1 rounded-full border border-line bg-surface p-1">
           <Chip active={mode === 'net'} onClick={() => setMode('net')}>
             {t('evolution.monthly.modeNet')}
@@ -630,7 +630,7 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
   return (
     <Card className="animate-rise overflow-hidden !p-0">
       <div className="border-b border-line px-5 py-4">
-        <h3 className="font-display text-lg tracking-tight">{t('evolution.annual.title')}</h3>
+        <h2 className="font-display text-lg tracking-tight">{t('evolution.annual.title')}</h2>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[42rem] text-sm">

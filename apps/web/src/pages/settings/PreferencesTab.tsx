@@ -33,7 +33,7 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
 
   return (
     <Card className="animate-rise">
-      <h3 className="mb-4 font-display text-lg tracking-tight">{t('preferences.title')}</h3>
+      <h2 className="mb-4 font-display text-lg tracking-tight">{t('preferences.title')}</h2>
       <div className="flex flex-col gap-6">
         <div>
           <p className="text-sm font-medium">{t('preferences.skin.label')}</p>

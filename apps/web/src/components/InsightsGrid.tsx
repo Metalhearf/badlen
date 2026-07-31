@@ -293,7 +293,7 @@ export function InsightsGrid({ title }: { title?: string }) {
   return (
     <div className="flex flex-col gap-3">
       <div className={clsx('flex items-center', title ? 'justify-between' : 'justify-end')}>
-        {title && <h3 className="font-display text-lg tracking-tight">{title}</h3>}
+        {title && <h2 className="font-display text-lg tracking-tight">{title}</h2>}
         <button
           onClick={() => setManage((m) => !m)}
           className="flex items-center gap-1.5 text-xs text-ink-faint hover:text-ink"
