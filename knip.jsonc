@@ -1,0 +1,28 @@
+{
+  // Dead-code detection. `pnpm knip` from the root walks the four workspaces and
+  // reports files, exports and dependencies nothing reaches. It is a report, not
+  // a gate: it is deliberately out of the lint/typecheck/test barrier, because a
+  // false positive there blocks a commit instead of starting a conversation.
+  //
+  // Everything else is default on purpose. Knip already finds every entry point
+  // of this repo through its plugins: nest for the API, vite and playwright for
+  // the web app (specs under e2e/ included), the `bin` field for the MCP server,
+  // and vitest for the three test suites. The only entries below are the two
+  // dependencies its analysis cannot see.
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      // Alias of typescript 7 (the native compiler), invoked by every workspace
+      // as `node node_modules/@typescript/native/bin/tsc` — a path, never an
+      // import, so no static analysis can find it. Hoisting it to the root is
+      // what makes that path resolve.
+      "ignoreDependencies": ["@typescript/native"],
+    },
+    "apps/api": {
+      // Imported only by src/generated/prisma/**, which `prisma generate`
+      // writes at install time and git ignores. Knip honours .gitignore, so it
+      // reads the imports of a client that is not there.
+      "ignoreDependencies": ["@prisma/client"],
+    },
+  },
+}
