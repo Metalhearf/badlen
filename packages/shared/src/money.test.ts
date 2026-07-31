@@ -33,3 +33,59 @@ describe('money', () => {
     expect(plain(formatEur('154699.66', { decimals: 0, locale: 'en' }))).toBe('€154,700');
   });
 });
+
+// What the helpers answer at the edges of the domain: a base of zero, a base in
+// the red, a half-cent, and an amount past the precision of a JS number.
+describe('money: cas limites', () => {
+  it('reads a change from a base in the red as the sign of the base, not of the move', () => {
+    // A loan shrinking from 1000 owed to 500 owed is progress, yet the ratio is
+    // computed on a negative base and comes back negative. Pinned as-is; the
+    // convention is a product call.
+    expect(pctChange('-100', '-50')).toBe(-50);
+    expect(pctChange('-100', '-200')).toBe(100);
+  });
+
+  it('returns a full loss when the value falls to zero', () => {
+    expect(pctChange('100', '0')).toBe(-100);
+  });
+
+  it('guards a zero base whichever way it is spelt', () => {
+    expect(pctChange('0', '10')).toBe(0);
+    expect(pctChange('0.00', '10')).toBe(0);
+    expect(pctChange(0, 10)).toBe(0);
+    expect(pctChange('0', '0')).toBe(0);
+  });
+
+  it('computes a change on cents without float drift', () => {
+    // (0.3 - 0.1) / 0.1 is 199.999... in floats.
+    expect(pctChange('0.1', '0.3')).toBe(200);
+  });
+
+  it('rounds a half-cent up to the next cent', () => {
+    expect(plain(formatEur('1.005'))).toBe('1,01 €');
+    expect(plain(formatEur('2.675'))).toBe('2,68 €');
+    expect(plain(formatEur('1234.565'))).toBe('1 234,57 €');
+  });
+
+  it('shows a zero as zero, and keeps the minus of an amount that rounds to zero', () => {
+    expect(plain(formatEur('0'))).toBe('0,00 €');
+    // A negative sign in front of a zero amount. Pinned.
+    expect(plain(formatEur('-0.004'))).toBe('-0,00 €');
+  });
+
+  it('formats a debt with its minus sign in both locales', () => {
+    expect(plain(formatEur('-1234.5'))).toBe('-1 234,50 €');
+    expect(plain(formatEur('-1234.5', { locale: 'en' }))).toBe('-€1,234.50');
+  });
+
+  // Formatting goes through a JS number, so an amount above 2^53 cents is
+  // displayed rounded. Far past any real balance, pinned so the day it matters
+  // the boundary is documented rather than discovered.
+  it('loses precision past what a JS number can hold', () => {
+    expect(plain(formatEur('12345678901234567.89'))).toBe('12 345 678 901 234 568,00 €');
+  });
+
+  it('formats a percentage of zero without a plus sign', () => {
+    expect(plain(formatPct(0, { sign: true }))).toBe('0,0 %');
+  });
+});

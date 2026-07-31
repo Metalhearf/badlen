@@ -1,0 +1,247 @@
+import { describe, it, expect, vi } from 'vitest';
+import { Decimal } from 'decimal.js';
+import { SnapshotsService } from './snapshots.service';
+
+/**
+ * The three stored columns of a daily point (gross / liabilities / net) are what
+ * the header's two curves are drawn from, so they are pinned on both writers:
+ * the live snapshot, which copies the valuation, and the reconstruction, which
+ * recomputes them from price history and past balances.
+ *
+ * Faux dependencies: only the reads and writes the service actually performs.
+ * The two price services are never reached (no asset carries a ticker here).
+ */
+function makeService(opts: {
+  valuation?: unknown;
+  holdings?: unknown[];
+  balances?: unknown[];
+  prices?: unknown[];
+  trades?: unknown[];
+  existing?: unknown[];
+}) {
+  const prisma = {
+    netWorthSnapshot: {
+      upsert: vi.fn().mockResolvedValue({}),
+      deleteMany: vi.fn().mockResolvedValue({}),
+      findMany: vi.fn().mockResolvedValue(opts.existing ?? []),
+      createMany: vi.fn().mockResolvedValue({}),
+    },
+    asset: { findMany: vi.fn().mockResolvedValue([]) },
+    holding: { findMany: vi.fn().mockResolvedValue(opts.holdings ?? []) },
+    manualBalance: { findMany: vi.fn().mockResolvedValue(opts.balances ?? []) },
+    priceHistory: { findMany: vi.fn().mockResolvedValue(opts.prices ?? []) },
+    trade: { findMany: vi.fn().mockResolvedValue(opts.trades ?? []) },
+  };
+  const valuation = { computeForUser: vi.fn().mockResolvedValue(opts.valuation) };
+  const price = { getBinanceDailyEur: vi.fn(), getMarketChartEur: vi.fn() };
+  const etfPrice = { getHistory: vi.fn() };
+  const svc = new SnapshotsService(
+    prisma as never,
+    valuation as never,
+    price as never,
+    etfPrice as never,
+  );
+  return { svc, prisma };
+}
+
+/** A 300 000 home, a 180 000 mortgage and a 20 000 passbook: gross != net. */
+const mortgageValuation = {
+  netWorth: { gross: '320000.00', liabilities: '180000.00', net: '140000.00' },
+  allocation: [{ assetClass: 'real_estate', valueEur: '300000.00', pct: 93.75 }],
+  accounts: [
+    { id: 'a1', type: 'real_estate', valueEur: '300000.00' },
+    { id: 'a2', type: 'savings', valueEur: '20000.00' },
+    { id: 'a3', type: 'loan', valueEur: '-180000.00' },
+  ],
+};
+
+const day = (d: string) => new Date(`${d}T00:00:00.000Z`);
+
+describe('SnapshotsService.runForUser', () => {
+  it('ecrit les trois colonnes de la valorisation du jour', async () => {
+    const { svc, prisma } = makeService({ valuation: mortgageValuation });
+    await svc.runForUser('u1');
+    const args = prisma.netWorthSnapshot.upsert.mock.calls[0]![0];
+    expect(args.create).toMatchObject({
+      userId: 'u1',
+      gross: '320000.00',
+      liabilities: '180000.00',
+      net: '140000.00',
+    });
+    // Same three columns on the update branch: a day re-run must not leave a
+    // stale column behind.
+    expect(args.update).toMatchObject({
+      gross: '320000.00',
+      liabilities: '180000.00',
+      net: '140000.00',
+    });
+  });
+
+  it('regroupe les comptes par categorie, pret compris, au centime', async () => {
+    const { svc, prisma } = makeService({ valuation: mortgageValuation });
+    await svc.runForUser('u1');
+    const { breakdown } = prisma.netWorthSnapshot.upsert.mock.calls[0]![0].create;
+    expect(breakdown.byCat).toEqual({
+      immobilier: '300000.00',
+      livret: '20000.00',
+      passif: '-180000.00',
+    });
+  });
+
+  it('enregistre des zeros pour un patrimoine vide', async () => {
+    const { svc, prisma } = makeService({
+      valuation: {
+        netWorth: { gross: '0.00', liabilities: '0.00', net: '0.00' },
+        allocation: [],
+        accounts: [],
+      },
+    });
+    await svc.runForUser('u1');
+    const { create } = prisma.netWorthSnapshot.upsert.mock.calls[0]![0];
+    expect(create).toMatchObject({ gross: '0.00', liabilities: '0.00', net: '0.00' });
+    expect(create.breakdown.byCat).toEqual({});
+  });
+
+  it('ecrit un point par utilisateur et par jour', async () => {
+    const { svc, prisma } = makeService({ valuation: mortgageValuation });
+    await svc.runForUser('u1');
+    const { where } = prisma.netWorthSnapshot.upsert.mock.calls[0]![0];
+    expect(where.userId_date.userId).toBe('u1');
+    // UTC midnight, so a point is never written twice for one calendar day.
+    expect(where.userId_date.date.toISOString()).toMatch(/T00:00:00\.000Z$/);
+  });
+});
+
+describe('SnapshotsService: reconstruction historique', () => {
+  // A house and its mortgage held since July 1st, plus 10 ETF units, priced on
+  // two days. Two reconstructed points come out of it.
+  const fixtures = () => ({
+    valuation: mortgageValuation,
+    holdings: [{ assetId: 'a-etf', quantity: new Decimal('10'), account: { type: 'pea' } }],
+    balances: [
+      {
+        accountId: 'acc-house',
+        date: day('2026-07-01'),
+        balance: new Decimal('300000'),
+        account: { type: 'real_estate' },
+      },
+      {
+        accountId: 'acc-loan',
+        date: day('2026-07-01'),
+        balance: new Decimal('180000'),
+        account: { type: 'loan' },
+      },
+    ],
+    prices: [
+      { assetId: 'a-etf', date: day('2026-07-19'), price: new Decimal('150') },
+      { assetId: 'a-etf', date: day('2026-07-20'), price: new Decimal('160') },
+    ],
+  });
+
+  const rowsOf = (prisma: ReturnType<typeof makeService>['prisma']) =>
+    prisma.netWorthSnapshot.createMany.mock.calls[0]![0].data;
+
+  it('separe le brut du passif au lieu d ecrire brut = net', async () => {
+    const { svc, prisma } = makeService(fixtures());
+    const res = await svc.backfillForUser('u1');
+    expect(res.points).toBe(2);
+    const [first] = rowsOf(prisma);
+    // 10 x 150 + 300 000 d actifs, 180 000 de dette.
+    expect(first).toMatchObject({
+      gross: '301500.00',
+      liabilities: '180000.00',
+      net: '121500.00',
+    });
+    // The regression this column split fixed: gross used to be written as net.
+    expect(first.gross).not.toBe(first.net);
+  });
+
+  it('verifie que net = brut - passif sur chaque point reconstruit', async () => {
+    const { svc, prisma } = makeService(fixtures());
+    await svc.backfillForUser('u1');
+    for (const row of rowsOf(prisma)) {
+      expect(new Decimal(row.gross).minus(row.liabilities).toFixed(2)).toBe(row.net);
+    }
+  });
+
+  it('value chaque date au dernier prix connu a cette date', async () => {
+    const { svc, prisma } = makeService(fixtures());
+    await svc.backfillForUser('u1');
+    const rows = rowsOf(prisma);
+    expect(rows.map((r: { net: string }) => r.net)).toEqual(['121500.00', '121600.00']);
+  });
+
+  it('respecte la quantite reellement detenue a la date, quand des lots existent', async () => {
+    const { svc, prisma } = makeService({
+      ...fixtures(),
+      trades: [
+        { assetId: 'a-etf', date: day('2026-07-20'), side: 'buy', quantity: new Decimal('10') },
+      ],
+    });
+    await svc.backfillForUser('u1');
+    const rows = rowsOf(prisma);
+    // Bought on the 20th: nothing held on the 19th, 10 units on the 20th.
+    expect(rows[0]).toMatchObject({ gross: '300000.00', net: '120000.00' });
+    expect(rows[1]).toMatchObject({ gross: '301600.00', net: '121600.00' });
+  });
+
+  it('n ecrase pas un point deja enregistre', async () => {
+    const { svc, prisma } = makeService({ ...fixtures(), existing: [{ date: day('2026-07-19') }] });
+    const res = await svc.backfillForUser('u1');
+    expect(res.points).toBe(1);
+    expect(rowsOf(prisma)[0].date).toEqual(day('2026-07-20'));
+  });
+
+  it('efface d abord ses propres points avant de les recalculer', async () => {
+    const { svc, prisma } = makeService(fixtures());
+    await svc.backfillForUser('u1');
+    expect(prisma.netWorthSnapshot.deleteMany).toHaveBeenCalledWith({
+      where: { userId: 'u1', breakdown: { path: ['reconstructed'], equals: true } },
+    });
+    expect(rowsOf(prisma)[0].breakdown.reconstructed).toBe(true);
+  });
+
+  it('ne reconstruit rien sans historique de prix', async () => {
+    const { svc, prisma } = makeService({ ...fixtures(), prices: [] });
+    const res = await svc.backfillForUser('u1');
+    expect(res.points).toBe(0);
+    expect(prisma.netWorthSnapshot.createMany).not.toHaveBeenCalled();
+  });
+
+  // A net worth at or below zero produces no point at all, so the history of
+  // someone underwater starts the day they surface. Pinned.
+  it('n ecrit aucun point tant que le net est negatif', async () => {
+    const { svc, prisma } = makeService({
+      ...fixtures(),
+      // The mortgage without the house it paid for: 1 500 of ETF against
+      // 180 000 owed.
+      balances: [
+        {
+          accountId: 'acc-loan',
+          date: day('2026-07-01'),
+          balance: new Decimal('180000'),
+          account: { type: 'loan' },
+        },
+      ],
+    });
+    const res = await svc.backfillForUser('u1');
+    expect(res.points).toBe(0);
+    expect(prisma.netWorthSnapshot.createMany).not.toHaveBeenCalled();
+  });
+
+  it('compte le solde d un pret comme une dette, quel que soit son signe', async () => {
+    const f = fixtures();
+    const { svc, prisma } = makeService({
+      ...f,
+      balances: f.balances.map((b) =>
+        b.account.type === 'loan' ? { ...b, balance: new Decimal('-180000') } : b,
+      ),
+    });
+    await svc.backfillForUser('u1');
+    expect(rowsOf(prisma)[0]).toMatchObject({
+      gross: '301500.00',
+      liabilities: '180000.00',
+      net: '121500.00',
+    });
+  });
+});

@@ -79,4 +79,24 @@ describe('DashboardService.build', () => {
     expect(res.change).toBeNull();
     expect(res.changeGross).toBeNull();
   });
+
+  // The debt category is the one where "a category holds no debt of its own"
+  // stops being true: its total is negative and lands in the gross field, while
+  // liabilities reads zero. Pinned as it stands.
+  it('sums the debt category as a negative headline with no liabilities column', async () => {
+    const res = await makeService(history()).build('user-1', 'all', 'passif');
+    expect(res.netWorth).toEqual({
+      gross: '-123323.87',
+      liabilities: '0',
+      net: '-123323.87',
+    });
+    expect(res.accounts.map((a) => a.id)).toEqual(['a3']);
+  });
+
+  it('reads zero for a category absent from a stored point', async () => {
+    const res = await makeService(history()).build('user-1', 'all', 'crypto');
+    expect(res.series.map((s) => s.net)).toEqual(['0', '0', '0']);
+    expect(res.netWorth).toEqual({ gross: '0.00', liabilities: '0', net: '0.00' });
+    expect(res.change).toMatchObject({ startValue: '0', endValue: '0', abs: '0', pct: 0 });
+  });
 });
