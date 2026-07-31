@@ -37,12 +37,17 @@ describe('money', () => {
 // What the helpers answer at the edges of the domain: a base of zero, a base in
 // the red, a half-cent, and an amount past the precision of a JS number.
 describe('money: cas limites', () => {
-  it('reads a change from a base in the red as the sign of the base, not of the move', () => {
-    // A loan shrinking from 1000 owed to 500 owed is progress, yet the ratio is
-    // computed on a negative base and comes back negative. Pinned as-is; the
-    // convention is a product call.
-    expect(pctChange('-100', '-50')).toBe(-50);
-    expect(pctChange('-100', '-200')).toBe(100);
+  it('reads a change from a base in the red as the sign of the move, not of the base', () => {
+    // A loan shrinking from 100 owed to 50 owed is progress, and reads as one:
+    // the ratio is taken over |base|, so it agrees with the euros gained shown
+    // next to it. A debt growing deeper still reads negative.
+    expect(pctChange('-100', '-50')).toBe(50);
+    expect(pctChange('-100', '-200')).toBe(-100);
+  });
+
+  it('reads a base in the red crossing back into the black as a gain', () => {
+    // -100 to +50 is a 150 move off a 100 baseline.
+    expect(pctChange('-100', '50')).toBe(150);
   });
 
   it('returns a full loss when the value falls to zero', () => {

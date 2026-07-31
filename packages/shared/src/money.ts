@@ -6,11 +6,18 @@ import { BCP47, DEFAULT_LOCALE, type Locale } from './locale.js';
  * EUR for aggregation. Only the helpers below are consumed in production.
  */
 
-/** Percentage change from `base` to `current`, returned as a number (e.g. 12.5 for +12.5%). */
+/**
+ * Percentage change from `base` to `current`, returned as a number (e.g. 12.5 for +12.5%).
+ *
+ * The ratio is taken over `|base|` so the sign always belongs to the move, never
+ * to the baseline: a net worth climbing from -1000 to -500 reads +50%, matching
+ * the euros gained shown beside it. Dividing by a signed base flipped that pair
+ * apart, and a debt being repaid displayed as a loss.
+ */
 export function pctChange(base: Decimal.Value, current: Decimal.Value): number {
   const b = new Decimal(base);
   if (b.isZero()) return 0;
-  return new Decimal(current).minus(b).div(b).mul(100).toNumber();
+  return new Decimal(current).minus(b).div(b.abs()).mul(100).toNumber();
 }
 
 /**

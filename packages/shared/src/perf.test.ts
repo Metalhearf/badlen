@@ -113,9 +113,9 @@ describe('computeWindowChange: cas limites', () => {
     expect(change.pct).toBe(0);
   });
 
-  // Net worth in the red: the euros gained are right, the ratio carries the sign
-  // of the negative baseline. Same convention as pctChange.
-  it('reports the euros gained from a net worth in the red, with a ratio on a negative base', () => {
+  // Net worth in the red: the euros gained and the ratio now agree in sign, which
+  // is what the dashboard shows side by side. Same convention as pctChange.
+  it('reports a net worth in the red climbing as a gain in both euros and percent', () => {
     const change = computeWindowChange(
       [
         { date: '2026-01-01', value: '-1000' },
@@ -125,7 +125,7 @@ describe('computeWindowChange: cas limites', () => {
       NOW,
     )!;
     expect(change.abs).toBe('500');
-    expect(change.pct).toBe(-50);
+    expect(change.pct).toBe(50);
   });
 
   it('adds up to the cent over a series of cent-sized moves', () => {
