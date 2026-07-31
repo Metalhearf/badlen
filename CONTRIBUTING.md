@@ -82,6 +82,17 @@ data. They drive a local dev server against the seeded demonstration account:
 pnpm --filter @badlen/web test:e2e
 ```
 
+CI does not run them on every push either, nor the production-image job beside them. Together the
+two were 11 of the 13 runner minutes a push cost, for an answer that rarely changes between two
+commits of the same afternoon. They run when it matters instead:
+
+- on a `v*` tag, so cutting a release exercises the whole thing;
+- from the Actions tab (`workflow_dispatch`), against any branch;
+- on a pull request labelled `e2e`, which is the one to reach for when a change touches the
+  interface and you want the proof before it lands.
+
+Run them locally for anything in between — that is what the command above is for.
+
 Two specs write, so they skip themselves unless you point them at a real account with
 `E2E_USER` and `E2E_PASSWORD`. They use the system Chromium (`/usr/bin/chromium`), so there is no
 browser download.
