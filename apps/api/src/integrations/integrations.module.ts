@@ -5,7 +5,6 @@ import { PriceService } from './price.service';
 import { OpenFigiService } from './openfigi.service';
 import { EtfPriceService } from './etf-price.service';
 import { EtfCompositionService } from './etf-composition.service';
-import { AiExtractService } from './ai-extract.service';
 
 @Module({
   providers: [
@@ -15,7 +14,6 @@ import { AiExtractService } from './ai-extract.service';
     OpenFigiService,
     EtfPriceService,
     EtfCompositionService,
-    AiExtractService,
   ],
   exports: [
     BtcService,
@@ -24,7 +22,6 @@ import { AiExtractService } from './ai-extract.service';
     OpenFigiService,
     EtfPriceService,
     EtfCompositionService,
-    AiExtractService,
   ],
 })
 export class IntegrationsModule {}

@@ -2,9 +2,6 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { canonicalTransactionSchema, dedupKey, type CanonicalTransaction } from '@badlen/shared';
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
-import { CredentialsService } from '../credentials/credentials.service';
-import { AiExtractService } from '../integrations/ai-extract.service';
-import { parseCsv, type CsvMapping } from './csv-parser';
 import type { StagedItemDto } from './dto';
 import { msg } from '../common/errors';
 
@@ -22,70 +19,7 @@ export interface PreviewItem {
 
 @Injectable()
 export class ImportService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly credentials: CredentialsService,
-    private readonly ai: AiExtractService,
-  ) {}
-
-  async preview(userId: string, accountId: string, csv: string, mapping?: CsvMapping) {
-    await this.ownedAccount(userId, accountId);
-    const parsed = parseCsv(csv, mapping);
-    const items = await this.buildItems(accountId, parsed.transactions);
-    return {
-      detected: parsed.detected,
-      skipped: parsed.skipped,
-      total: items.length,
-      duplicates: items.filter((i) => i.isDuplicate).length,
-      items,
-    };
-  }
-
-  /** Extract transactions from a raw statement with the user's Claude key, then dedup as usual. */
-  async aiPreview(
-    userId: string,
-    accountId: string,
-    input: { content?: string; fileBase64?: string; mediaType?: string },
-  ) {
-    await this.ownedAccount(userId, accountId);
-    const apiKey = await this.credentials.get(userId, 'claude');
-    if (!apiKey) {
-      throw new NotFoundException(msg('import.noClaudeKey'));
-    }
-    const transactions = await this.ai.extract(apiKey, {
-      text: input.content,
-      fileBase64: input.fileBase64,
-      mediaType: input.mediaType,
-    });
-    const items = await this.buildItems(accountId, transactions);
-    return {
-      total: items.length,
-      duplicates: items.filter((i) => i.isDuplicate).length,
-      items,
-    };
-  }
-
-  /** Classify each uploaded file (institution, account type, nature, period) to route it. */
-  async triage(
-    userId: string,
-    files: { name: string; content?: string; fileBase64?: string; mediaType?: string }[],
-  ) {
-    const apiKey = await this.credentials.get(userId, 'claude');
-    if (!apiKey) {
-      throw new NotFoundException(msg('import.noClaudeKey'));
-    }
-    const results = await Promise.all(
-      files.map(async (f) => {
-        const triage = await this.ai.classify(apiKey, {
-          text: f.content,
-          fileBase64: f.fileBase64,
-          mediaType: f.mediaType,
-        });
-        return { name: f.name, ...triage };
-      }),
-    );
-    return { files: results };
-  }
+  constructor(private readonly prisma: PrismaService) {}
 
   async commit(userId: string, accountId: string, items: StagedItemDto[]) {
     await this.ownedAccount(userId, accountId);

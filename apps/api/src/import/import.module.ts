@@ -1,12 +1,12 @@
 import { Module } from '@nestjs/common';
-import { CredentialsModule } from '../credentials/credentials.module';
-import { IntegrationsModule } from '../integrations/integrations.module';
 import { ImportService } from './import.service';
-import { ImportController } from './import.controller';
 
+/**
+ * No controller of its own. The four routes this module used to expose — CSV preview,
+ * AI extraction, triage and commit — had no caller anywhere, so they went; the surface
+ * that ingests is the public API, which reaches ImportService directly.
+ */
 @Module({
-  imports: [CredentialsModule, IntegrationsModule],
-  controllers: [ImportController],
   providers: [ImportService],
   exports: [ImportService],
 })

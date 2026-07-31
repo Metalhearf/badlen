@@ -16,7 +16,6 @@
     "postinstall": "if [ -f prisma/schema.prisma ]; then prisma generate; fi"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.115.0",
     "@badlen/shared": "workspace:*",
     "@nestjs/common": "^11.0.0",
     "@nestjs/config": "^4.0.0",
