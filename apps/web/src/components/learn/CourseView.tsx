@@ -286,7 +286,14 @@ function SectionAside({
   }, [solved, onSolved]);
 
   return (
-    <aside className="flex flex-col gap-4 xl:border-l xl:border-line xl:pl-6 max-xl:border-t max-xl:border-line max-xl:pt-5">
+    /* Named so it is distinguishable from the layout's sidebar: a chapter page carries
+       two `aside` landmarks, and axe's landmark-unique asks same-role landmarks for
+       different accessible names. Naming one of the two settles it, and this is the
+       specific one. The label is never displayed. */
+    <aside
+      aria-label={t('sidePanelLabel')}
+      className="flex flex-col gap-4 xl:border-l xl:border-line xl:pl-6 max-xl:border-t max-xl:border-line max-xl:pt-5"
+    >
       {quiz?.length ? (
         <div className="flex flex-col gap-4">
           <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">

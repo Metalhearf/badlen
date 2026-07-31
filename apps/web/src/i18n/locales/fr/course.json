@@ -7,6 +7,7 @@
   "prev": "Chapitre précédent",
   "next": "Chapitre suivant",
   "takeawayLabel": "À retenir",
+  "sidePanelLabel": "Exercices du chapitre",
   "missing": "Ce chapitre n'existe pas.",
   "progressLabel": "Votre progression",
   "progressDetail": "{{done}} sections sur {{total}} marquées comme lues.",
