@@ -19,6 +19,23 @@ import i18n from '../../i18n';
 // A day past the 12th so the day/month order is unambiguous in the option previews.
 const DATE_SAMPLE = new Date(Date.UTC(2026, 0, 31));
 
+/**
+ * Start fetching the course text for the language the reader is not on.
+ *
+ * The import is dynamic so this page never links to the Learn chunk, and it is fired
+ * from hover or focus rather than on idle: that is the moment the intent to switch is
+ * known. It returns immediately unless the current language's course is already in
+ * the store, which only happens once Learn has been opened — so a reader who never
+ * opens the course pays nothing, and one who has finds the chapter translated instead
+ * of watching i18next fall back on the way back to it.
+ */
+function prefetchOtherCourse(): void {
+  void import('../../i18n/courseBundles').then(({ courseLoaded, registerCourse }) => {
+    if (!courseLoaded(i18n.language)) return;
+    void registerCourse(i18n.language === 'en' ? 'fr' : 'en');
+  });
+}
+
 export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWindow, string> }) {
   const { t } = useTranslation('settings');
   const { theme, mode, setMode, skin, setSkin } = useTheme();
@@ -91,18 +108,26 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
           </div>
         </Pref>
         <Pref label={t('preferences.language.label')} help={t('preferences.language.help')}>
-          <Select
-            value={lang}
-            onChange={(v) => {
-              setLang(v);
-              void i18n.changeLanguage(v);
-            }}
-            align="right"
-            options={[
-              { value: 'fr', label: 'Français' },
-              { value: 'en', label: 'English' },
-            ]}
-          />
+          {/* Reaching for the selector is the one moment the intent to switch is known,
+              so the other language's course text is fetched here rather than on idle.
+              Guarded on the course already being loaded, which only happens once Learn
+              has been opened: a reader who never opens it downloads nothing extra, and
+              one who has finds the chapter already translated instead of watching
+              i18next fall back. Hover and focus both, so the keyboard path is covered. */}
+          <div onMouseEnter={prefetchOtherCourse} onFocus={prefetchOtherCourse}>
+            <Select
+              value={lang}
+              onChange={(v) => {
+                setLang(v);
+                void i18n.changeLanguage(v);
+              }}
+              align="right"
+              options={[
+                { value: 'fr', label: 'Français' },
+                { value: 'en', label: 'English' },
+              ]}
+            />
+          </div>
         </Pref>
         <Pref label={t('preferences.dateFormat.label')} help={t('preferences.dateFormat.help')}>
           <Select

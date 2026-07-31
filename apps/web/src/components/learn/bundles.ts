@@ -1,4 +1,5 @@
 import i18n from '../../i18n';
+import { courseLoaded, registerCourse } from '../../i18n/courseBundles';
 
 /**
  * The Learn area carries the course text and the glossary, several hundred
@@ -17,32 +18,22 @@ import i18n from '../../i18n';
  * `import './bundles'` at each call site now waits for this module, and those call
  * sites are themselves inside a `lazy()` route, so Suspense already covers it.
  */
-const modules = import.meta.glob<{ default: Record<string, unknown> }>([
-  '../../i18n/locales/*/course.json',
-  '../../i18n/locales/*/learn.json',
-]);
-
-async function register(lng: string): Promise<void> {
-  if (i18n.hasResourceBundle(lng, 'course')) return;
-  const load = (ns: string) => modules[`../../i18n/locales/${lng}/${ns}.json`];
-  const [course, learn] = await Promise.all([load('course')?.(), load('learn')?.()]);
-  // A language with no course file leaves the namespaces empty rather than
-  // throwing: i18next then falls back the way it does for any missing key.
-  if (course) i18n.addResourceBundle(lng, 'course', course.default);
-  if (learn) i18n.addResourceBundle(lng, 'learn', learn.default);
-}
-
-await register(i18n.language);
+await registerCourse(i18n.language);
 
 /**
  * Switching language inside the Learn area needs the other language fetched, and
  * needs the tree to re-render once it lands. react-i18next binds to
  * `languageChanged` and not to store additions, so adding the bundle after that
  * event has already fired would leave the chapter showing raw keys. Re-selecting
- * the same language once the text is in emits the event again; `register` returns
- * immediately the second time, which is what stops this recurring.
+ * the same language once the text is in emits the event again; `registerCourse`
+ * returns immediately the second time, which is what stops this recurring.
+ *
+ * This module is evaluated once per session, so its top-level await above covers
+ * only the language in use when Learn was first opened. Every later change is this
+ * listener's business — and the Settings selector prefetches ahead of it, so the
+ * text is usually already there by the time the event fires.
  */
 i18n.on('languageChanged', (lng: string) => {
-  if (i18n.hasResourceBundle(lng, 'course')) return;
-  void register(lng).then(() => i18n.changeLanguage(lng));
+  if (courseLoaded(lng)) return;
+  void registerCourse(lng).then(() => i18n.changeLanguage(lng));
 });
