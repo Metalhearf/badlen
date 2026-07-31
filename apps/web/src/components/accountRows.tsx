@@ -1,0 +1,229 @@
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import type { ReactNode } from 'react';
+import type { AccountRow } from '../lib/accounts';
+import { formatEur, formatPct, signClass } from '../lib/format';
+import { Money } from '../lib/privacy';
+import { accountTypeLabel, CATEGORY_COLOR } from '../lib/assetClasses';
+import { AccountColorDot, ArchivedBadge, accountCategory } from './accountsTable';
+import {
+  IconRefresh,
+  IconArchive,
+  IconArchiveRestore,
+  IconTrash,
+  IconEdit,
+  IconPlus,
+  IconCaretUp,
+} from './icons';
+
+/** Accounts of one category, as the grouped view lists them. */
+export interface AccountGroup {
+  key: string;
+  label: string;
+  total: number;
+  accounts: AccountRow[];
+}
+
+// Account types that hold lines, mapped to the slug of the /ajouter sub-page that
+// adds one. The slugs are user-visible URL, so they stay French on purpose.
+const LINE_FORM: Record<string, string> = {
+  pea: 'titres',
+  av: 'titres',
+  cto: 'titres',
+  crypto_wallet: 'crypto',
+};
+
+/** One account: its identity, value, gain and the actions it accepts. `inGroup`
+ * indents it under a category header and moves the category to that header. */
+export function AccountTableRow({
+  account: a,
+  inGroup = false,
+  onSync,
+  syncing,
+  onEdit,
+  onArchive,
+  archiving,
+  onDelete,
+}: {
+  account: AccountRow;
+  inGroup?: boolean;
+  onSync: () => void;
+  syncing: boolean;
+  onEdit: () => void;
+  onArchive: () => void;
+  archiving: boolean;
+  onDelete: () => void;
+}) {
+  const { t } = useTranslation('wealth');
+  const typeLabel = accountTypeLabel(a.type);
+  const showType = typeLabel.toLowerCase() !== a.name.toLowerCase();
+  return (
+    <tr
+      className={`border-b border-line last:border-0 hover:bg-surface-2 ${a.archived ? 'opacity-55' : ''}`}
+    >
+      <td className={inGroup ? 'py-3 pl-12' : 'py-3 pl-5'}>
+        {/* Nested rows get a faint guide line to tie them to their category header. */}
+        {inGroup && (
+          <span className="mr-3 inline-block h-3.5 w-px translate-y-0.5 bg-line align-middle" />
+        )}
+        <AccountColorDot assetClass={a.assetClass} />
+        <span className="font-medium">{a.name}</span>
+        {!inGroup && showType && <span className="ml-2 text-xs text-ink-faint">{typeLabel}</span>}
+        {a.archived && <ArchivedBadge />}
+      </td>
+      {/* Grouped: the group header owns the category, so show the finer account type here. */}
+      <td className="py-3 text-ink-soft">{inGroup ? typeLabel : accountCategory(a.type).label}</td>
+      <td className="py-3 text-ink-faint">{a.institution ?? '—'}</td>
+      <td
+        className={`py-3 text-right tnum font-medium ${Number(a.valueEur) < 0 ? 'text-negative' : ''}`}
+      >
+        <Money>{formatEur(a.valueEur)}</Money>
+      </td>
+      <td
+        className={`py-3 text-right tnum ${a.gainPct !== null ? signClass(a.gainPct) : 'text-ink-faint'}`}
+      >
+        {a.gainAbs !== null && a.gainPct !== null ? (
+          <div className="leading-tight">
+            <div>
+              {Number(a.gainAbs) >= 0 ? '+' : ''}
+              <Money>{formatEur(a.gainAbs)}</Money>
+            </div>
+            <div className="text-xs opacity-80">{formatPct(a.gainPct)}</div>
+            {a.openedAt && (
+              <div className="text-[10px] text-ink-faint">
+                {t('accountsCol.since', { year: new Date(a.openedAt).getUTCFullYear() })}
+              </div>
+            )}
+          </div>
+        ) : (
+          '—'
+        )}
+      </td>
+      <td className="py-3 pr-5 pl-4 text-right">
+        <div className="flex justify-end gap-0.5">
+          {/* Containers get a direct route to their own "add a line" form. */}
+          {LINE_FORM[a.type] && !a.archived && (
+            <Link
+              to={`/ajouter/${LINE_FORM[a.type]}?account=${a.id}`}
+              aria-label={t('manager.actionAddLine')}
+              title={t('manager.actionAddLine')}
+              className="rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
+            >
+              <IconPlus width={16} height={16} />
+            </Link>
+          )}
+          {a.type === 'crypto_wallet' && (
+            <IconBtn label={t('manager.actionSync')} onClick={onSync} disabled={syncing}>
+              <IconRefresh width={16} height={16} />
+            </IconBtn>
+          )}
+          <IconBtn label={t('manager.actionEdit')} onClick={onEdit}>
+            <IconEdit width={16} height={16} />
+          </IconBtn>
+          <IconBtn
+            label={a.archived ? t('manager.actionUnarchive') : t('manager.actionArchive')}
+            onClick={onArchive}
+            disabled={archiving}
+          >
+            {a.archived ? (
+              <IconArchiveRestore width={16} height={16} />
+            ) : (
+              <IconArchive width={16} height={16} />
+            )}
+          </IconBtn>
+          <IconBtn label={t('manager.actionDelete')} danger onClick={onDelete}>
+            <IconTrash width={16} height={16} />
+          </IconBtn>
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+/** Category header row of the grouped view: the category's share of assets, its
+ * total, and the click target that folds its accounts away. */
+export function AccountGroupRow({
+  group: g,
+  assetTotal,
+  open,
+  onToggle,
+}: {
+  group: AccountGroup;
+  assetTotal: number;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const share = assetTotal > 0 && g.total > 0 ? (g.total / assetTotal) * 100 : null;
+  const color = CATEGORY_COLOR[g.key] ?? 'var(--c-other)';
+  return (
+    <tr className="cursor-pointer border-b border-line hover:bg-surface-2" onClick={onToggle}>
+      <td colSpan={2} className="py-2.5 pl-5">
+        <div className="flex items-center gap-3">
+          <CategoryRing pct={share} color={color} />
+          <span className="font-medium">{g.label}</span>
+          <IconCaretUp
+            width={13}
+            height={13}
+            className={`text-ink-faint transition-transform ${open ? '' : 'rotate-180'}`}
+          />
+          {!open && <span className="text-xs text-ink-faint">{g.accounts.length}</span>}
+        </div>
+      </td>
+      <td />
+      <td className="py-2.5 text-right tnum font-medium">
+        <Money>{formatEur(g.total)}</Money>
+      </td>
+      <td />
+      <td className="pr-5" />
+    </tr>
+  );
+}
+
+/**
+ * Small hollow donut for a category group header: the ring fills to the
+ * category's share of assets, with the percentage in the centre. Pure CSS
+ * (conic-gradient), no chart lib. `pct` null (e.g. a debt) shows a plain dot.
+ */
+function CategoryRing({ pct, color }: { pct: number | null; color: string }) {
+  if (pct === null) {
+    return <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: color }} />;
+  }
+  return (
+    <span
+      className="grid h-9 w-9 shrink-0 place-items-center rounded-full"
+      style={{ background: `conic-gradient(${color} ${pct}%, var(--surface-2) ${pct}%)` }}
+    >
+      <span className="grid h-[26px] w-[26px] place-items-center rounded-full bg-surface text-[10px] font-semibold tabular-nums text-ink">
+        {Math.round(pct)}
+      </span>
+    </span>
+  );
+}
+
+function IconBtn({
+  label,
+  onClick,
+  disabled,
+  danger,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  danger?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className={`rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 disabled:opacity-40 ${
+        danger ? 'hover:text-negative' : 'hover:text-ink'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}

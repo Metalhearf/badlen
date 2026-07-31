@@ -3,15 +3,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useParams, useNavigate, useSearchParams } from 'react-router';
 import { api } from '../lib/api';
-import {
-  AddManualCard,
-  AddCryptoCard,
-  AddCryptoWalletCard,
-  AddEtfCard,
-  AddObjectCard,
-  type AccountRow,
-} from '../components/AccountsManager';
-import { PropertyEditDialog } from './RealEstate';
+import type { AccountRow } from '../lib/accounts';
+import { AddManualCard } from '../components/add/AddManualCard';
+import { AddCryptoCard } from '../components/add/AddCryptoCard';
+import { AddCryptoWalletCard } from '../components/add/AddCryptoWalletCard';
+import { AddEtfCard } from '../components/add/AddEtfCard';
+import { AddObjectCard } from '../components/add/AddObjectCard';
+import { PropertyEditDialog } from './realEstate/PropertyEditDialog';
 import { Card } from '../components/ui';
 import {
   IconLayers,

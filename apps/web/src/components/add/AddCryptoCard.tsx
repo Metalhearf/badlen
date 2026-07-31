@@ -1,0 +1,109 @@
+import { useState, type FormEvent } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { api, ApiError } from '../../lib/api';
+import type { AccountRow } from '../../lib/accounts';
+import { Button, Card, TextField } from '../ui';
+import { NoTargetNotice, TargetAccountField } from './targetAccount';
+
+/** Add a coin line (ticker + quantity) inside an existing crypto container.
+ * The wallet is the account; the coins are its lines, like funds in a PEA. */
+export function AddCryptoCard({
+  accounts,
+  onDone,
+  presetAccountId,
+}: {
+  accounts: AccountRow[];
+  onDone: () => void;
+  presetAccountId?: string;
+}) {
+  const { t } = useTranslation('wealth');
+  const [error, setError] = useState<string | null>(null);
+  const [added, setAdded] = useState<string | null>(null);
+  const [accountId, setAccountId] = useState(presetAccountId ?? '');
+  const targets = accounts.filter((a) => a.type === 'crypto_wallet' && !a.archived);
+  const acctId = accountId || targets[0]?.id || '';
+
+  const mut = useMutation({
+    mutationFn: (body: { symbol: string; quantity: number; costBasis?: number }) =>
+      api.post(`/accounts/${acctId}/crypto-holding`, {
+        symbol: body.symbol,
+        quantity: body.quantity,
+        costBasis: body.costBasis,
+      }),
+    onSuccess: (_res, body) => {
+      setError(null);
+      setAdded(body.symbol.toUpperCase());
+      onDone();
+    },
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
+  });
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const costRaw = Number(f.get('cost'));
+    mut.mutate({
+      symbol: String(f.get('symbol')).trim(),
+      quantity: Number(f.get('quantity')),
+      costBasis: Number.isNaN(costRaw) || costRaw === 0 ? undefined : costRaw,
+    });
+    e.currentTarget.reset();
+  }
+
+  return (
+    <Card className="animate-rise">
+      <h3 className="mb-4 font-display text-lg tracking-tight">{t('addCrypto.title')}</h3>
+      {targets.length === 0 ? (
+        <NoTargetNotice
+          message={t('addCrypto.noTarget')}
+          links={[{ to: '/ajouter/crypto-wallet', label: t('add.tiles.cryptoWallet.title') }]}
+        />
+      ) : (
+        <form onSubmit={submit} className="flex flex-col gap-3">
+          <TargetAccountField
+            id="c-account"
+            accounts={targets}
+            value={acctId}
+            onChange={setAccountId}
+          />
+          <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
+            <TextField
+              id="c-symbol"
+              name="symbol"
+              label={t('addCrypto.symbol')}
+              placeholder="BTC, ETH, SOL, ADA…"
+              required
+              spellCheck={false}
+            />
+            <TextField
+              id="c-qty"
+              name="quantity"
+              type="number"
+              step="any"
+              label={t('addCrypto.quantity')}
+              placeholder="0"
+              required
+            />
+            <TextField
+              id="c-cost"
+              name="cost"
+              type="number"
+              step="0.01"
+              label={t('addCrypto.costBasis')}
+              placeholder="0.00"
+            />
+          </div>
+          {error && <p className="text-sm text-negative">{error}</p>}
+          {added && !error && (
+            <p className="text-sm text-brand">{t('addLine.added', { name: added })}</p>
+          )}
+          <p className="text-xs text-ink-faint">{t('addCrypto.tickerHint')}</p>
+          <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">
+            {mut.isPending ? t('addCrypto.submitting') : t('addCrypto.submit')}
+          </Button>
+        </form>
+      )}
+    </Card>
+  );
+}
