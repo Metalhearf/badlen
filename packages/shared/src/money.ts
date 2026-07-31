@@ -21,6 +21,21 @@ export function pctChange(base: Decimal.Value, current: Decimal.Value): number {
 }
 
 /**
+ * A value that rounds away to nothing at the precision being displayed must not
+ * keep its sign. `round2(-0.004)` is JS negative zero, which Intl writes as
+ * `-0,00 €` — and because `-0 >= 0` is true, the dashboard's variation card put a
+ * plus in front of that minus and rendered `+-0,00 €`. Collapsing to positive zero
+ * makes a sub-cent move read exactly like the flat period it is.
+ *
+ * The precision is passed in because it differs per call: cents in a table, one
+ * decimal in compact notation, whole euros in prose.
+ */
+function withoutPhantomSign(value: Decimal.Value, digits: number): number {
+  const d = new Decimal(value);
+  return d.toDecimalPlaces(digits).isZero() ? 0 : d.toNumber();
+}
+
+/**
  * Shared EUR formatting, single source for the web and the API. EUR currency
  * style, optional compact notation, 1 decimal in compact and 2 otherwise. The
  * locale drives the separators and where the euro sign sits, so an English reader
@@ -33,8 +48,8 @@ export function formatEur(
   value: Decimal.Value,
   opts: { compact?: boolean; decimals?: number; locale?: Locale } = {},
 ): string {
-  const n = new Decimal(value).toNumber();
   const fractionDigits = opts.decimals ?? (opts.compact ? 1 : 2);
+  const n = withoutPhantomSign(value, fractionDigits);
   return new Intl.NumberFormat(BCP47[opts.locale ?? DEFAULT_LOCALE], {
     style: 'currency',
     currency: 'EUR',
@@ -49,8 +64,8 @@ export function formatNumber(
   value: Decimal.Value,
   opts: { decimals?: number; maxDecimals?: number; locale?: Locale } = {},
 ): string {
-  const n = new Decimal(value).toNumber();
   const { decimals, maxDecimals } = opts;
+  const n = withoutPhantomSign(value, maxDecimals ?? decimals ?? 0);
   return new Intl.NumberFormat(BCP47[opts.locale ?? DEFAULT_LOCALE], {
     minimumFractionDigits: decimals ?? 0,
     maximumFractionDigits: maxDecimals ?? decimals ?? 0,
