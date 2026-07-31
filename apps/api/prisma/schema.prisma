@@ -172,6 +172,7 @@ model Account {
   holdings       Holding[]
   manualBalances ManualBalance[]
   transactions   Transaction[]
+  deletedTransactions DeletedTransaction[]
   trades         Trade[]
 
   @@index([userId])
@@ -264,6 +265,39 @@ model ManualBalance {
   @@index([accountId])
 }
 
+// The gravestone of a deleted transaction, and the only trace it leaves: deleting an
+// operation really deletes its row, so nothing else remembers the user said no to it.
+//
+// Written on every deletion, read by the import path and by nothing else. The point is
+// that a bank statement imported twice must not resurrect a line the user removed after
+// the first import, and the fingerprint is what lets the second import recognise it.
+//
+// A soft delete on Transaction was the other option and was rejected on a count: 30 call
+// sites across 12 services read transactions, every one of them would have needed a
+// "not deleted" filter, and forgetting a single one leaves a deleted operation counting
+// in a money total with nothing to signal it. A tombstone keeps the change in one place.
+// So do NOT add a filter to those read paths; the rows are gone, there is nothing to
+// filter.
+//
+// Manual rows are tombstoned like any other, uniformly. Their fingerprint is unique by
+// construction (see manualDedupKey), so their tombstone can never match an import,
+// which is harmless and simpler than a special case at the deletion site.
+model DeletedTransaction {
+  id        String   @id @default(cuid())
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  // Copy of the deleted row's Transaction.dedupHash. Not a foreign key: the row it
+  // named is gone, which is the whole reason this table exists.
+  dedupHash String
+  deletedAt DateTime @default(now())
+
+  // One gravestone per fingerprint and per account: deleting the same fingerprint twice
+  // (which the unique index on Transaction makes possible only in sequence) refreshes
+  // the date instead of stacking rows.
+  @@unique([accountId, dedupHash])
+  @@index([accountId])
+}
+
 model Transaction {
   id         String    @id @default(cuid())
   accountId  String
@@ -277,7 +311,16 @@ model Transaction {
   tax        Decimal?  @db.Decimal(38, 2) // tax withheld (CSG/CRDS, impots, etc.), positive amount
   categoryId String?
   category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  source     String? // parser / mapping profile id
+  // Where the row came from: a parser / mapping profile id, 'import', or 'manual' for a
+  // row entered by hand. Provenance, so an edit never rewrites it: a corrected line
+  // still came from the import it came from.
+  source     String?
+  // Set once, at birth, and never recomputed. On an imported row it is the content
+  // fingerprint (see dedupKey); on a hand-entered one it is a unique value that hashes
+  // nothing (see manualDedupKey). Either way, editing the row leaves it alone, so past
+  // the first edit this column no longer describes the row: it only identifies it,
+  // whatever its name suggests. The rule and its price are stated at
+  // TransactionsService.update.
   dedupHash  String
   createdAt  DateTime  @default(now())
 
