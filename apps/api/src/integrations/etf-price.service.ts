@@ -23,6 +23,17 @@ export interface HistoryPoint {
 }
 
 /**
+ * Closes always travel with the currency they are quoted in. They used to be
+ * returned bare, and the caller storing them assumed EUR: a US listing's dollars
+ * and an LSE listing's pence were written to price history labelled EUR, and the
+ * valuation — which selects EUR rows — took them for euros.
+ */
+export interface EtfHistory {
+  currency: string;
+  points: HistoryPoint[];
+}
+
+/**
  * ETF / stock prices from Yahoo Finance's public chart endpoint (keyless).
  * Unofficial endpoint: fine for personal self-hosted use, documented in the README.
  */
@@ -41,14 +52,19 @@ export class EtfPriceService {
     return { price: meta.regularMarketPrice, currency: meta.currency ?? 'EUR' };
   }
 
-  /** Daily closes over a range (e.g. "1y", "2y", "max") for backfilling price history. */
-  async getHistory(yahooSymbol: string, range = '1y'): Promise<HistoryPoint[]> {
+  /**
+   * Daily closes over a range (e.g. "1y", "2y", "max") for backfilling price history,
+   * with the currency the symbol is quoted in — the same `meta.currency` getQuote
+   * reads, which this used to drop on the floor.
+   */
+  async getHistory(yahooSymbol: string, range = '1y'): Promise<EtfHistory> {
     const data = await fetchJson<YahooChart>(
       `${this.base}/${encodeURIComponent(yahooSymbol)}?interval=1d&range=${range}`,
       { headers: this.headers },
     ).catch(() => null);
     const res = data?.chart.result?.[0];
-    if (!res?.timestamp) return [];
+    const currency = res?.meta.currency ?? 'EUR';
+    if (!res?.timestamp) return { currency, points: [] };
     const closes = res.indicators.quote[0]?.close ?? [];
     const points: HistoryPoint[] = [];
     for (let i = 0; i < res.timestamp.length; i++) {
@@ -56,6 +72,6 @@ export class EtfPriceService {
       if (close === null || close === undefined) continue;
       points.push({ date: new Date(res.timestamp[i]! * 1000).toISOString().slice(0, 10), close });
     }
-    return points;
+    return { currency, points };
   }
 }

@@ -8,8 +8,9 @@ import { SnapshotsService } from './snapshots.service';
  * the live snapshot, which copies the valuation, and the reconstruction, which
  * recomputes them from price history and past balances.
  *
- * Faux dependencies: only the reads and writes the service actually performs.
- * The two price services are never reached (no asset carries a ticker here).
+ * Faux dependencies: only the reads and writes the service actually performs. The
+ * price services stay unreached unless `assets` names one carrying a ticker, which
+ * is what the backfill walks.
  */
 function makeService(opts: {
   valuation?: unknown;
@@ -18,6 +19,8 @@ function makeService(opts: {
   prices?: unknown[];
   trades?: unknown[];
   existing?: unknown[];
+  assets?: unknown[];
+  history?: unknown;
 }) {
   const prisma = {
     netWorthSnapshot: {
@@ -26,22 +29,25 @@ function makeService(opts: {
       findMany: vi.fn().mockResolvedValue(opts.existing ?? []),
       createMany: vi.fn().mockResolvedValue({}),
     },
-    asset: { findMany: vi.fn().mockResolvedValue([]) },
+    asset: { findMany: vi.fn().mockResolvedValue(opts.assets ?? []) },
     holding: { findMany: vi.fn().mockResolvedValue(opts.holdings ?? []) },
     manualBalance: { findMany: vi.fn().mockResolvedValue(opts.balances ?? []) },
-    priceHistory: { findMany: vi.fn().mockResolvedValue(opts.prices ?? []) },
+    priceHistory: {
+      findMany: vi.fn().mockResolvedValue(opts.prices ?? []),
+      createMany: vi.fn().mockResolvedValue({}),
+    },
     trade: { findMany: vi.fn().mockResolvedValue(opts.trades ?? []) },
   };
   const valuation = { computeForUser: vi.fn().mockResolvedValue(opts.valuation) };
   const price = { getBinanceDailyEur: vi.fn(), getMarketChartEur: vi.fn() };
-  const etfPrice = { getHistory: vi.fn() };
+  const etfPrice = { getHistory: vi.fn().mockResolvedValue(opts.history) };
   const svc = new SnapshotsService(
     prisma as never,
     valuation as never,
     price as never,
     etfPrice as never,
   );
-  return { svc, prisma };
+  return { svc, prisma, etfPrice };
 }
 
 /** A 300 000 home, a 180 000 mortgage and a 20 000 passbook: gross != net. */
@@ -291,5 +297,58 @@ describe('SnapshotsService: reconstruction historique', () => {
       liabilities: '180000.00',
       net: '121500.00',
     });
+  });
+});
+
+/**
+ * The currency a backfilled close is stored under. It used to be hard-coded to EUR
+ * whatever Yahoo said, so a US listing's dollars and an LSE listing's pence were
+ * written as euros — and ValuationService, which selects EUR rows, took them at
+ * face value. The daily-quote path in AccountsService always stored the real
+ * currency, so the two writers disagreed about the same asset and the nightly
+ * backfill won.
+ */
+describe('SnapshotsService: devise des cours reconstruits', () => {
+  const etfAsset = [{ id: 'a-etf', kind: 'etf', ticker: 'CW8.PA', coingeckoId: null }];
+  const twoCloses = [
+    { date: '2026-07-19', close: 150 },
+    { date: '2026-07-20', close: 160 },
+  ];
+  const storedCurrencies = (prisma: ReturnType<typeof makeService>['prisma']) => [
+    ...new Set(
+      prisma.priceHistory.createMany.mock.calls.flatMap((c) => c[0].data).map((r) => r.currency),
+    ),
+  ];
+
+  it('ecrit un cours en euros sous EUR, comme avant', async () => {
+    const { svc, prisma } = makeService({
+      valuation: mortgageValuation,
+      assets: etfAsset,
+      history: { currency: 'EUR', points: twoCloses },
+    });
+    await svc.backfillForUser('u1');
+    expect(storedCurrencies(prisma)).toEqual(['EUR']);
+  });
+
+  it('ecrit un cours en dollars sous USD, et non sous EUR', async () => {
+    const { svc, prisma } = makeService({
+      valuation: mortgageValuation,
+      assets: [{ id: 'a-etf', kind: 'stock', ticker: 'AAPL', coingeckoId: null }],
+      history: { currency: 'USD', points: twoCloses },
+    });
+    await svc.backfillForUser('u1');
+    expect(storedCurrencies(prisma)).toEqual(['USD']);
+  });
+
+  // A London listing quoted in pence is the loudest case: taken for euros, the
+  // number is out by a factor of about a hundred.
+  it('ecrit un cours en pence sous GBp', async () => {
+    const { svc, prisma } = makeService({
+      valuation: mortgageValuation,
+      assets: [{ id: 'a-etf', kind: 'etf', ticker: 'VUSA.L', coingeckoId: null }],
+      history: { currency: 'GBp', points: twoCloses },
+    });
+    await svc.backfillForUser('u1');
+    expect(storedCurrencies(prisma)).toEqual(['GBp']);
   });
 });
