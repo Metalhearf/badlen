@@ -1,0 +1,147 @@
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import i18n from '../i18n';
+import { installLocalStorage } from '../test/localStorage';
+
+installLocalStorage();
+
+const post = vi.fn();
+
+class FakeApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly body: Record<string, unknown> = {},
+  ) {
+    super(message);
+  }
+}
+
+vi.mock('../lib/api', () => ({
+  api: { get: vi.fn(), post: (path: string) => post(path), patch: vi.fn(), del: vi.fn() },
+  ApiError: FakeApiError,
+}));
+
+const { PriceRefreshButton } = await import('./PriceRefreshButton');
+
+function wrap() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <PriceRefreshButton holdingId="hold-1" />
+    </QueryClientProvider>,
+  );
+}
+
+const button = () => screen.getByRole('button');
+
+/**
+ * The button on the row, and the wait that follows it.
+ *
+ * What is asserted here is the reader's side of the decision: the wait is shown rather
+ * than a click being swallowed, it counts down, and it ends. The server side of the same
+ * wait is in `quote-refresh.service.test.ts`; this is the half a person sees.
+ */
+describe('PriceRefreshButton', () => {
+  beforeAll(async () => {
+    await i18n.changeLanguage('fr');
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    post.mockReset();
+    cleanup();
+  });
+
+  it('rafraichit la ligne sans doubler ce que la ligne dit deja', async () => {
+    post.mockResolvedValue({
+      price: 512.4,
+      priceDate: '2026-08-01',
+      quoteCurrency: null,
+      cooldownSeconds: 120,
+    });
+    wrap();
+
+    await act(async () => {
+      fireEvent.click(button());
+    });
+
+    expect(post).toHaveBeenCalledWith('/positions/hold-1/refresh');
+    // Aucune phrase: la cellule d a cote va montrer le nouveau chiffre et perdre sa
+    // marque d age, ce qui est deja toute la reponse.
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('montre le temps restant au lieu d avaler le clic suivant', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    post.mockResolvedValue({
+      price: 512.4,
+      priceDate: '2026-08-01',
+      quoteCurrency: null,
+      cooldownSeconds: 120,
+    });
+    wrap();
+
+    await act(async () => {
+      fireEvent.click(button());
+    });
+
+    // Le bouton est desactive, et il porte le nombre de secondes qui restent.
+    expect((button() as HTMLButtonElement).disabled).toBe(true);
+    expect(button().getAttribute('aria-label')).toContain('120 secondes');
+    expect(button().textContent).toContain('120');
+
+    await act(async () => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(button().getAttribute('aria-label')).toContain('60 secondes');
+    // Un clic pendant l attente ne part pas: rien de plus n a ete demande a la source.
+    fireEvent.click(button());
+    expect(post).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect((button() as HTMLButtonElement).disabled).toBe(false);
+    expect(button().getAttribute('aria-label')).toBe('Rafraîchir ce cours');
+  });
+
+  it('rend la phrase du serveur et reprend le decompte la ou il en etait', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    post.mockRejectedValue(
+      new FakeApiError(429, "Ce cours vient d'être rafraîchi. Réessayez dans 2 minutes.", {
+        retryAfterSeconds: 47,
+      }),
+    );
+    wrap();
+
+    await act(async () => {
+      fireEvent.click(button());
+    });
+
+    // Le navigateur avait oublie l attente (page rechargee); le serveur, non.
+    expect(screen.getByRole('status').textContent).toContain('Réessayez dans 2 minutes');
+    // Et les secondes que porte le refus relancent le decompte, plutot que de laisser
+    // le lecteur recliquer pour savoir ou il en est.
+    expect((button() as HTMLButtonElement).disabled).toBe(true);
+    expect(button().getAttribute('aria-label')).toContain('47 secondes');
+  });
+
+  it('ne pretend pas que la ligne a ete revalorisee quand le cours vient en devise', async () => {
+    post.mockResolvedValue({
+      price: 480,
+      priceDate: '2026-07-20',
+      quoteCurrency: 'USD',
+      cooldownSeconds: 120,
+    });
+    wrap();
+
+    await act(async () => {
+      fireEvent.click(button());
+    });
+
+    const status = screen.getByRole('status').textContent!;
+    expect(status).toContain('USD');
+    expect(status).toContain('aucun total ne le lit');
+  });
+});

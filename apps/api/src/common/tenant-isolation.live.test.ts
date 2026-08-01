@@ -8,6 +8,7 @@ import { AccountsController } from '../accounts/accounts.controller';
 import { AccountsService } from '../accounts/accounts.service';
 import { PositionsController } from '../positions/positions.controller';
 import { PositionsService } from '../positions/positions.service';
+import { QuoteRefreshService } from '../positions/quote-refresh.service';
 import { TransactionsController } from '../transactions/transactions.controller';
 import { TransactionsService } from '../transactions/transactions.service';
 import { CategoriesController } from '../categories/categories.controller';
@@ -260,7 +261,12 @@ async function world() {
       accountsService,
       unreachable,
     ),
-    positions: new PositionsController(new PositionsService(db, unreachable)),
+    positions: new PositionsController(
+      new PositionsService(db, unreachable),
+      // The price sources stay `unreachable`: the ownership check has to refuse a
+      // foreign line before any of them is called.
+      new QuoteRefreshService(db, unreachable, unreachable),
+    ),
     transactions: new TransactionsController(new TransactionsService(db)),
     categories: new CategoriesController(new CategoriesService(db)),
     apiKeys: new ApiKeysController(new ApiKeysService(db)),
@@ -448,6 +454,11 @@ const CASES: {
   {
     route: 'GET /positions/:id/composition',
     act: (w) => w.positions.composition(w.bob, w.ids.holdAlice),
+    intact: async () => undefined,
+  },
+  {
+    route: 'POST /positions/:id/refresh',
+    act: (w) => w.positions.refresh(w.bob, w.ids.holdAlice),
     intact: async () => undefined,
   },
   {

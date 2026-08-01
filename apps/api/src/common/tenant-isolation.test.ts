@@ -6,6 +6,7 @@ import { AccountsController } from '../accounts/accounts.controller';
 import { AccountsService } from '../accounts/accounts.service';
 import { PositionsController } from '../positions/positions.controller';
 import { PositionsService } from '../positions/positions.service';
+import { QuoteRefreshService } from '../positions/quote-refresh.service';
 import { TransactionsController } from '../transactions/transactions.controller';
 import { TransactionsService } from '../transactions/transactions.service';
 import { CategoriesController } from '../categories/categories.controller';
@@ -62,6 +63,7 @@ const ROUTES_WITH_AN_IDENTIFIER = [
   'DELETE /credentials/:provider',
   'GET /positions/:id',
   'GET /positions/:id/composition',
+  'POST /positions/:id/refresh',
   'PATCH /transactions/:id',
   'DELETE /transactions/:id',
 ] as const;
@@ -435,7 +437,13 @@ describe('Cloisonnement: /accounts', () => {
 
 describe('Cloisonnement: /positions', () => {
   function controller(db: FakePrisma) {
-    return new PositionsController(new PositionsService(db.client(), unreachable));
+    return new PositionsController(
+      new PositionsService(db.client(), unreachable),
+      // The two price sources are `unreachable` on purpose: the ownership check has to
+      // refuse before any of them is called, so a foreign line must not even cost a
+      // request to Yahoo.
+      new QuoteRefreshService(db.client(), unreachable, unreachable),
+    );
   }
 
   it('GET /positions/:id refuse la position d un autre', async () => {
@@ -448,6 +456,15 @@ describe('Cloisonnement: /positions', () => {
     await expect(controller(world()).composition(bob, 'hold-alice')).rejects.toBeInstanceOf(
       NotFoundException,
     );
+  });
+
+  it('POST /positions/:id/refresh refuse la ligne d un autre avant tout appel reseau', async () => {
+    const db = world();
+    await expect(controller(db).refresh(bob, 'hold-alice')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    // And nothing was written against that asset either.
+    expect(db.rows('priceHistory').map((p) => p.id)).toEqual(['px-alice', 'px-bob']);
   });
 
   it('GET /positions ne liste que les lignes du lecteur', async () => {

@@ -26,6 +26,7 @@ import { dateLocale, readDateFormat, formatDate } from '../lib/prefs';
 import { IconArrowUp, IconArrowDown, IconClose } from '../components/icons';
 import { HoldingRepairForm, type EditableHolding } from '../components/HoldingRepairForm';
 import { PriceAgeMark, PriceFreshnessNote, type Pricing } from '../components/PriceFreshness';
+import { PriceRefreshButton } from '../components/PriceRefreshButton';
 
 interface PositionRow {
   id: string;
@@ -303,6 +304,9 @@ export function PositionsView() {
                         <span className="inline-flex items-center justify-end gap-1.5">
                           <Money>{formatEur(p.price)}</Money>
                           <PriceAgeMark date={p.priceDate} kind={p.kind} />
+                          {/* Next to the warning that the price is old, because that is
+                              where the reader is looking when they want a new one. */}
+                          <PriceRefreshButton holdingId={p.id} />
                         </span>
                       ) : p.worthlessAt ? (
                         // Not a missing price: a declared one. The value cell next to
@@ -324,8 +328,11 @@ export function PositionsView() {
                           {t('freshness.quotedIn', { currency: p.quoteCurrency })}
                         </span>
                       ) : (
-                        <span className="text-negative" title={t('freshness.noPrice')}>
-                          {t('freshness.noPrice')}
+                        <span className="inline-flex items-center justify-end gap-1.5">
+                          <span className="text-negative" title={t('freshness.noPrice')}>
+                            {t('freshness.noPrice')}
+                          </span>
+                          <PriceRefreshButton holdingId={p.id} />
                         </span>
                       )}
                     </td>

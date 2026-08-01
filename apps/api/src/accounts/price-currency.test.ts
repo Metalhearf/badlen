@@ -370,6 +370,11 @@ const PRICE_FILES: FileDecision[] = [
     why: 'the per-line table and its sparkline, each row carrying the currency it is quoted in',
   },
   {
+    file: 'positions/quote-refresh.service.ts',
+    decisions: ['writes-source-currency', 'reads-valuation-currency'],
+    why: 'the hand-made refresh of one line: files the quote in the currency it came in, then reads back the euro row the row will show, so a dollar close is stored and not passed off as a new value',
+  },
+  {
     file: 'api-keys/public-api.controller.ts',
     decisions: ['reads-valuation-currency'],
     why: 'the price series a program reads over /v1, in the one currency the rest of /v1 reports',

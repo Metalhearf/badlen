@@ -310,6 +310,12 @@ const PARAMETERIZED = {
     en: (source: string) =>
       `${source} is unreachable right now. No value was made up: try again later.`,
   },
+  // A hand-made refresh asked for again before its wait was up. The remaining delay is
+  // the whole message: a click that changed nothing has to say when one will.
+  'price.refreshTooSoon': {
+    fr: (delay: string) => `Ce cours vient d'être rafraîchi. Réessayez dans ${delay}.`,
+    en: (delay: string) => `This price was just refreshed. Try again in ${delay}.`,
+  },
   'chain.invalidBtcAddress': {
     fr: (address: string) => `Adresse BTC invalide: ${address}`,
     en: (address: string) => `Invalid BTC address: ${address}`,
