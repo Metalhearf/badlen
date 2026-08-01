@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
+import type { SeriesGap } from '../accounts/snapshot-pricing';
 
 // Known net-worth categories, in display order. Keys match breakdown.byCat and
 // packages/shared CATEGORY_LABEL; labels are resolved from CATEGORY_LABEL.
@@ -84,6 +85,10 @@ export interface AnalyticsResponse {
   drift: DriftPoint[];
   drawdown: Drawdown;
   milestones: Milestone[];
+  // Month-end points drawn here that were taken while a line had no price. Every
+  // chart of the page rests on the same sampled points, so one gap describes them
+  // all. Null when none of them is known to be incomplete.
+  seriesGap: SeriesGap | null;
 }
 
 /** Query params for GET /analytics/performance. rate is the risk-free rate in %. */
@@ -151,4 +156,8 @@ export interface PerformanceResponse {
   drawdownPerf: Drawdown; // drawdown on the TWR performance index (excluding contributions)
   benchmark: Benchmark | null; // portfolio vs world-index comparison, null if the fetch fails
   note: string; // known approximation caveat
+  // Month-end points whose valuation was missing a price. Every figure on the page
+  // is chained from those points: an understated month reads as a loss and the next
+  // month as the matching gain, which inflates the volatility and the drawdown.
+  seriesGap: SeriesGap | null;
 }

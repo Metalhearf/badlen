@@ -12,7 +12,12 @@ import { AllocationCard } from '../components/AllocationCard';
 import { NetWorthChartCard } from '../components/NetWorthChartCard';
 import { InsightsGrid } from '../components/InsightsGrid';
 import { OnboardingCard } from '../components/progress/OnboardingCard';
-import { PriceFreshnessNote, type Pricing } from '../components/PriceFreshness';
+import {
+  PriceFreshnessNote,
+  SeriesGapNote,
+  type Pricing,
+  type SeriesGap,
+} from '../components/PriceFreshness';
 
 // Order of the category filter dropdown. Values are the API's account categories
 // (ACCOUNT_CATEGORY in @badlen/shared), so they keep its spelling.
@@ -48,6 +53,9 @@ interface DashboardData {
     archived: boolean;
   }[];
   series: { date: string; net: string; gross: string }[];
+  // What the drawn curve rests on: points taken while a source was down are
+  // understated for good. Null when every drawn point was complete.
+  seriesGap: SeriesGap | null;
   // One change per curve: the pill has to describe the curve on screen.
   change: WindowChange | null;
   changeGross: WindowChange | null;
@@ -148,6 +156,7 @@ export function Dashboard() {
                 <p className="mt-2 text-xs text-ink-faint">{t('dashboard.snapshotNote')}</p>
               )}
               <PriceFreshnessNote pricing={data.pricing} />
+              <SeriesGapNote gap={data.seriesGap} />
             </>
           }
         />

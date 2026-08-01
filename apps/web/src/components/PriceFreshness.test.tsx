@@ -7,6 +7,7 @@ import {
   PriceFreshnessNote,
   priceAgeDays,
   PRICE_STALE_AFTER_DAYS,
+  SeriesGapNote,
 } from './PriceFreshness';
 
 // A fixed "today" so an age is asserted rather than observed.
@@ -260,5 +261,56 @@ describe('PriceFreshnessNote en anglais', () => {
     const note = screen.getByRole('status');
     expect(note.textContent).toContain('2 lines have no known price');
     expect(note.textContent).toContain('152 days ago');
+  });
+});
+
+describe('SeriesGapNote', () => {
+  beforeAll(async () => {
+    await i18n.changeLanguage('fr');
+  });
+  afterEach(cleanup);
+
+  it('reste muet quand aucun point dessine n est incomplet', () => {
+    render(<SeriesGapNote gap={null} />);
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('dit combien de points ont ete releves sans cours, et sur quelle plage', () => {
+    render(
+      <SeriesGapNote
+        gap={{ incompletePoints: 3, firstDate: '2026-03-02', lastDate: '2026-03-06' }}
+      />,
+    );
+    const note = screen.getByRole('status');
+    expect(note.textContent).toContain('3 points de cette courbe');
+    expect(note.textContent).toContain('02 mars 2026');
+    expect(note.textContent).toContain('06 mars 2026');
+    // The point of the sentence: the reader must not read the trough as a loss.
+    expect(note.textContent).toContain("peut n'avoir jamais eu lieu");
+  });
+
+  it('accorde la phrase au singulier et ne nomme alors qu une date', () => {
+    render(
+      <SeriesGapNote
+        gap={{ incompletePoints: 1, firstDate: '2026-03-02', lastDate: '2026-03-02' }}
+      />,
+    );
+    const note = screen.getByRole('status');
+    expect(note.textContent).toContain('1 point de cette courbe a été relevé le 02 mars 2026');
+    // The plural form names a stretch; the singular one must not read "from X to X".
+    expect(note.textContent).not.toContain('au 02 mars 2026');
+  });
+
+  it('parle la langue du lecteur', async () => {
+    await i18n.changeLanguage('en');
+    render(
+      <SeriesGapNote
+        gap={{ incompletePoints: 2, firstDate: '2026-03-02', lastDate: '2026-03-03' }}
+      />,
+    );
+    expect(screen.getByRole('status').textContent).toContain(
+      '2 points on this curve were recorded while at least one line had no price',
+    );
+    await i18n.changeLanguage('fr');
   });
 });

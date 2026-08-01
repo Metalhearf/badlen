@@ -28,6 +28,8 @@ type Carries =
   | 'sentence'
   /** No figure here rests on a fetched price. */
   | 'no-price'
+  /** Built from stored points: a `seriesGap` block names the ones taken incomplete. */
+  | 'series-gap'
   /** Rests on prices, does not say so yet, with the reason it is not done here. */
   | 'gap';
 
@@ -75,19 +77,22 @@ const V1_READ_ROUTES: RouteDecision[] = [
   },
   {
     route: 'GET /v1/performance',
-    carries: 'gap',
-    why: 'built from recorded snapshots; each snapshot stores its pricing in breakdown but nothing reads it back yet',
+    handler: 'performance',
+    carries: 'series-gap',
+    why: 'every return is chained from the month-end points, so the ones taken while a price was missing are named',
   },
   {
     route: 'GET /v1/evolution',
-    carries: 'gap',
-    why: 'same series as performance: a point taken during an outage is understated for good and unmarked',
+    handler: 'evolution',
+    carries: 'series-gap',
+    why: 'same sampled points as performance: a point taken during an outage is understated for good',
   },
 ];
 
 const user = { id: 'u1', email: 'a@b.c', username: 'u' } as never;
 
 const PRICING = { pricedHoldings: 3, unpricedHoldings: 2, asOf: '2026-03-02' };
+const SERIES_GAP = { incompletePoints: 2, firstDate: '2026-03-01', lastDate: '2026-03-02' };
 
 function makeController() {
   const valuation = {
@@ -107,12 +112,16 @@ function makeController() {
         pricing: PRICING,
       }),
   };
+  const analytics = {
+    build: () => Promise.resolve({ series: [], seriesGap: SERIES_GAP }),
+    performance: () => Promise.resolve({ summary: {}, seriesGap: SERIES_GAP }),
+  };
   return new PublicApiController(
     valuation as never,
     {} as never,
     {} as never,
     positions as never,
-    {} as never,
+    analytics as never,
     {} as never,
     {} as never,
     {} as never,
@@ -136,6 +145,14 @@ describe('the /v1 surface says what its figures rest on', () => {
       const ctrl = makeController();
       const payload = (await ctrl[decision.handler!](user)) as { pricing?: unknown };
       expect(payload.pricing, decision.route).toEqual(PRICING);
+    });
+  }
+
+  for (const decision of V1_READ_ROUTES.filter((r) => r.carries === 'series-gap')) {
+    it(`${decision.route} answers the seriesGap block`, async () => {
+      const ctrl = makeController();
+      const payload = (await ctrl[decision.handler!](user)) as { seriesGap?: unknown };
+      expect(payload.seriesGap, decision.route).toEqual(SERIES_GAP);
     });
   }
 

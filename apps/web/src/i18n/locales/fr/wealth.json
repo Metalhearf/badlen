@@ -371,7 +371,9 @@
     "incomplete_one": "Valeur incomplète : {{count}} ligne sans cours connu.",
     "incomplete_other": "Valeur incomplète : {{count}} lignes sans cours connu.",
     "noPrice": "Cours indisponible",
-    "asOf": "Cours du {{date}}"
+    "asOf": "Cours du {{date}}",
+    "gap_one": "{{count}} point de cette courbe a été relevé le {{from}} alors qu'une ligne au moins était sans cours : il est sous-évalué, et le creux qu'il montre peut n'avoir jamais eu lieu.",
+    "gap_other": "{{count}} points de cette courbe ont été relevés alors qu'une ligne au moins était sans cours, du {{from}} au {{to}} : ils sont sous-évalués, et le creux qu'ils montrent peut n'avoir jamais eu lieu."
   },
   "balances": {
     "title": "Historique des soldes",

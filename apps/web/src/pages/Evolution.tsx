@@ -18,6 +18,7 @@ import { formatEur, formatPct, signClass } from '../lib/format';
 import { usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/prefs';
 import { CATEGORY_COLOR } from '../lib/assetClasses';
+import { SeriesGapNote, type SeriesGap } from '../components/PriceFreshness';
 import {
   LegendItem,
   Row,
@@ -50,6 +51,9 @@ interface AnalyticsResponse {
   drift: DriftPoint[];
   drawdown: { current: number; max: number; series: DrawdownPoint[] };
   milestones: unknown[];
+  // Month-end points taken while a line had no price. Every chart here rests on
+  // the same sampled points, so the caveat is stated once, under the main curve.
+  seriesGap: SeriesGap | null;
 }
 
 export function Evolution() {
@@ -83,7 +87,7 @@ export function Evolution() {
       ) : (
         <>
           <SummaryRow series={data.series} drawdownMax={data.drawdown.max} />
-          <PortfolioCard series={data.series} formatTick={formatTick} />
+          <PortfolioCard series={data.series} gap={data.seriesGap} formatTick={formatTick} />
           <DriftCard drift={data.drift} categories={data.categories} formatTick={formatTick} />
         </>
       )}
@@ -132,9 +136,11 @@ function SummaryRow({ series, drawdownMax }: { series: SeriesPoint[]; drawdownMa
    ComposedChart is the honest declaration either way. */
 function PortfolioCard({
   series,
+  gap,
   formatTick,
 }: {
   series: SeriesPoint[];
+  gap: SeriesGap | null;
   formatTick: (v: string) => string;
 }) {
   const { t } = useTranslation('analytics');
@@ -206,6 +212,7 @@ function PortfolioCard({
           </ComposedChart>
         </ResponsiveContainer>
       </div>
+      <SeriesGapNote gap={gap} />
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
         <LegendItem color="var(--ink-faint)" label={t('evolution.portfolio.total')} />
         <LegendItem color="var(--c-equities)" label={t('evolution.portfolio.securities')} />

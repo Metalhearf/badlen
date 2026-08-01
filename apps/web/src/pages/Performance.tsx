@@ -33,6 +33,7 @@ import {
   type PerformanceData,
   type PerformanceMonthly,
 } from '../lib/performance';
+import { SeriesGapNote } from '../components/PriceFreshness';
 import {
   BENCHMARK_PROXY,
   LegendItem,
@@ -205,6 +206,10 @@ function PerformanceInvestmentsCard({ perf }: { perf: PerformanceData | undefine
             />
           </div>
           {perf.note && <p className="mt-4 text-xs text-ink-faint">{perf.note}</p>}
+          {/* The returns, the volatility and the Sharpe on this card are all
+              chained from the month-end points, so the caveat belongs beside them
+              and not under one chart further down. */}
+          <SeriesGapNote gap={perf.seriesGap} />
         </>
       )}
     </Card>

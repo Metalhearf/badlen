@@ -8,6 +8,7 @@ import {
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
 import { freshnessOf, ValuationService } from './valuation.service';
+import { seriesGapOf } from './snapshot-pricing';
 
 /** Builds the dashboard payload: valuation plus the net-worth series for the selected window/category. */
 @Injectable()
@@ -54,6 +55,17 @@ export class DashboardService {
     const startStr = start ? start.toISOString().slice(0, 10) : null;
     const visibleSeries = startStr ? series.filter((s) => s.date >= startStr) : series;
 
+    // What the drawn curve rests on, read back from the freshness each point
+    // recorded on the day it was taken. Scoped to the visible window, like the
+    // headline freshness just below: a dip left by a source that was down two
+    // years ago says nothing about the month on screen.
+    const visibleDates = new Set(visibleSeries.map((s) => s.date));
+    const seriesGap = seriesGapOf(
+      snapshots
+        .map((s) => ({ date: s.date.toISOString().slice(0, 10), breakdown: s.breakdown }))
+        .filter((s) => visibleDates.has(s.date)),
+    );
+
     // Accounts in the selected category (grouped by account type).
     const accounts = category
       ? valuation.accounts.filter((a) => ACCOUNT_CATEGORY[a.type] === category)
@@ -92,6 +104,9 @@ export class DashboardService {
       allocation: valuation.allocation,
       accounts,
       series: visibleSeries,
+      // What the curve rests on, as opposed to `pricing`, which describes the
+      // headline figure of today. Null when no drawn point is known incomplete.
+      seriesGap,
       change,
       changeGross,
     };

@@ -112,6 +112,39 @@ export function PriceFreshnessMark({ pricing }: { pricing: Pricing | undefined }
   return <PriceAgeMark date={pricing.asOf} />;
 }
 
+/** What a drawn history rests on, as the API reads it back from each stored point. */
+export interface SeriesGap {
+  /** Drawn points taken from a valuation that was missing at least one price. */
+  incompletePoints: number;
+  /** First and last such point (YYYY-MM-DD), equal when there is only one. */
+  firstDate: string;
+  lastDate: string;
+}
+
+/**
+ * The sentence under a curve whose points were not all taken on a complete
+ * valuation. A point taken while a source was down weighs the lines it could not
+ * price at zero, and no later refresh goes back to fix a past day: the hole stays
+ * in the history and reads exactly like a real drop.
+ *
+ * Deliberately in the quiet ink, unlike the note under a live total: this one is
+ * about days that have already passed, so it can never be acted upon and never
+ * goes away, and a permanent alarm is one the reader learns to stop seeing.
+ */
+export function SeriesGapNote({ gap, className }: { gap?: SeriesGap | null; className?: string }) {
+  const { t } = useTranslation('wealth');
+  if (!gap || gap.incompletePoints < 1) return null;
+  return (
+    <p role="status" className={clsx('mt-2 text-xs text-ink-soft', className)}>
+      {t('freshness.gap', {
+        count: gap.incompletePoints,
+        from: formatDate(gap.firstDate),
+        to: formatDate(gap.lastDate),
+      })}
+    </p>
+  );
+}
+
 /**
  * The sentence under a total that says what the total does not say by itself:
  * how many lines it could not value, and how old the oldest price behind it is.

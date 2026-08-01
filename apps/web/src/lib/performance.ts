@@ -1,4 +1,5 @@
 import { formatNumber, formatPct, formatPercent } from './format';
+import type { SeriesGap } from '../components/PriceFreshness';
 /**
  * Types and helpers for GET /analytics/performance.
  * These metrics describe the invested portfolio (stocks and funds), not the
@@ -60,6 +61,9 @@ export interface PerformanceData {
   drawdownPerf: PerformanceDrawdown;
   benchmark: PerformanceBenchmark | null;
   note: string;
+  // Month-end points whose valuation was missing a price: every return on this
+  // page is chained from them. Null when all of them were complete.
+  seriesGap: SeriesGap | null;
 }
 
 /** Percentage with one decimal, or a dash if null. */

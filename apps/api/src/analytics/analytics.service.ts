@@ -3,6 +3,7 @@ import { ACCOUNT_CATEGORY, categoryLabel } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { EtfPriceService } from '../integrations/etf-price.service';
 import { ymd } from '../common/date-utc';
+import { seriesGapOf, type SeriesGap } from '../accounts/snapshot-pricing';
 import { round2 } from '../common/num';
 import type { Locale } from '../common/locale';
 import {
@@ -133,7 +134,15 @@ export class AnalyticsService {
     const drawdown = computeDrawdown(series);
     const milestones = computeMilestones(snapshots, effectiveRate);
 
-    return { rate: effectiveRate, categories, series, drift, drawdown, milestones };
+    return {
+      rate: effectiveRate,
+      categories,
+      series,
+      drift,
+      drawdown,
+      milestones,
+      seriesGap: gapOfMonths(monthly),
+    };
   }
 
   // Portfolio performance metrics: money-weighted (TRI/IRR) and time-weighted
@@ -374,6 +383,10 @@ export class AnalyticsService {
       drawdownPerf,
       benchmark,
       note: PERF_NOTE[locale],
+      // Only the month-end points are chained into returns, so a source that was
+      // down mid-month costs nothing here while one down on the last day of the
+      // month costs two months of return.
+      seriesGap: gapOfMonths(monthlySnaps),
     };
   }
 
@@ -447,6 +460,15 @@ function lastPerMonth(rows: SnapshotRow[]): SnapshotRow[] {
     byMonth.set(row.date.toISOString().slice(0, 7), row);
   }
   return [...byMonth.values()].sort((a, b) => a.date.getTime() - b.date.getTime());
+}
+
+/**
+ * The freshness the sampled month-end points recorded on the day they were taken.
+ * Only the sampled rows count: they are the ones every chart of the page draws
+ * and every return is chained from.
+ */
+function gapOfMonths(rows: SnapshotRow[]): SeriesGap | null {
+  return seriesGapOf(rows.map((r) => ({ date: ymd(r.date), breakdown: r.breakdown })));
 }
 
 // breakdown.byCat maps category key -> value string. Missing keys are absent.
