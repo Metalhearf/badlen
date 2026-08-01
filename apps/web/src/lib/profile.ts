@@ -86,6 +86,36 @@ export interface DerivedProfile {
   complete: boolean;
 }
 
+/** Just enough of `t` to build the sentence below, so this file stays out of i18n. */
+type Translate = (key: string, params?: Record<string, unknown>) => string;
+
+/**
+ * Why the target came out at this many months, in one sentence.
+ *
+ * Listing profession, ownership, dependents and age only explains the figure while
+ * the figure is derived from them: once the reader has set it themselves those
+ * factors no longer produce it, so it says whose number it is and where to change
+ * it instead of reciting reasons that became false.
+ *
+ * It lives here rather than in the tile that first needed it because the Profile
+ * tab names the same figure under the field that overrides it, and two copies of
+ * this list would drift apart the first time the formula above gained a factor.
+ * Keys come from the `profile` namespace.
+ */
+export function targetWhy(
+  t: Translate,
+  sit: Situation,
+  d: Pick<DerivedProfile, 'age' | 'targetIsCustom'>,
+): string {
+  if (d.targetIsCustom) return t('emergencyFund.whyCustom');
+  const reasons = [t(`situation.pro.${sit.pro ?? 'autre'}`)];
+  if (sit.owner) reasons.push(t('emergencyFund.whyOwner'));
+  if ((sit.dependents ?? 0) > 0)
+    reasons.push(t('emergencyFund.whyDependents', { count: sit.dependents }));
+  if (d.age !== null && d.age >= 55) reasons.push(t('emergencyFund.whyAge'));
+  return t('emergencyFund.whyIntro') + reasons.join(', ');
+}
+
 export function deriveProfile(data: ProfileData, sit: Situation): DerivedProfile {
   const age = ageFrom(sit.birthDate);
 

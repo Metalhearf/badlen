@@ -4,10 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../../lib/api';
 import { useAuth } from '../../auth/AuthProvider';
 import { Card, TextField, DateField, Select, CardSkeleton } from '../../components/ui';
+import { InfoDot } from '../../components/HoverCard';
 import {
   PRO_OPTIONS,
   ageFrom,
   deriveProfile,
+  targetWhy,
   type ProfileData,
   type Situation,
 } from '../../lib/profile';
@@ -116,11 +118,13 @@ export function ProfileTab() {
   // derives it from owning a residence principale, so it is read off the loaded copy.
   // `targetMonthsOverride` is cleared on purpose, since what this line names is the
   // derived figure, including while the reader has replaced it with one of their own.
-  const derivedTargetMonths = deriveProfile(data, {
+  const derivedSituation: Situation = {
     ...toSituation(form),
     owner: data.situation?.owner,
     targetMonthsOverride: undefined,
-  }).targetMonths;
+  };
+  const derived = deriveProfile(data, derivedSituation);
+  const derivedTargetMonths = derived.targetMonths;
   const targetIsStated = form.targetMonths.trim() !== '';
 
   return (
@@ -201,9 +205,25 @@ export function ProfileTab() {
             aria-describedby="p-target-months-derived"
           />
           <p id="p-target-months-derived" className="mt-1.5 text-xs text-ink-faint">
-            {t(targetIsStated ? 'situation.targetMonthsStated' : 'situation.targetMonthsDerived', {
-              months: derivedTargetMonths,
-            })}
+            {t(`situation.targetMonths${targetIsStated ? 'Stated' : 'Derived'}Pre`)}
+            {/* The one part of this sentence that came out of the reader's own answers,
+                so it does not read as the generic help text around it: a step up in
+                weight and the body ink instead of the faint ink. Not an accent colour:
+                `--brand` here would read as a link and `--negative` as a warning, and
+                this is neither. Deliberately not a `<strong>`: the emphasis is that the
+                figure is computed, which is a visual cue and not one a screen reader
+                should announce as importance. The sentence around it stays faint in both
+                wordings, so "empty, therefore computed" still reads differently from
+                "decided by me" and the field never looks filled when it is not. */}
+            <span className="font-medium text-ink">
+              {t('situation.targetMonthsValue', { months: derivedTargetMonths })}
+            </span>
+            {t(`situation.targetMonths${targetIsStated ? 'Stated' : 'Derived'}Post`)}{' '}
+            {/* What moved it there, in the words the Synthèse tile already uses. An
+                InfoDot rather than a second line: this is a form, and the mark sits
+                inside the paragraph the field points at with `aria-describedby`, so its
+                text is read out with the field as well as reachable on its own by tab. */}
+            <InfoDot text={targetWhy(t, derivedSituation, derived)} />
           </p>
         </div>
         <TextField

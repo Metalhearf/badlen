@@ -11,7 +11,7 @@ import { Card } from './ui';
 import { formatEur, formatPercent } from '../lib/format';
 import { Money, MoneyText } from '../lib/privacy';
 import { ASSET_CLASS_COLOR, assetClassLabel } from '../lib/assetClasses';
-import { deriveProfile, riskBand, STATUS_COLOR, type ProfileData } from '../lib/profile';
+import { deriveProfile, riskBand, STATUS_COLOR, targetWhy, type ProfileData } from '../lib/profile';
 
 type Tone = 'positive' | 'negative' | 'neutral' | 'brand';
 
@@ -141,18 +141,9 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
 
   // Emergency fund
   const barTitle = `${t('emergencyFund.cash', { amount: formatEur(data.cash) })} · ${t('emergencyFund.need', { amount: formatEur(d.monthlyNeed) })}`;
-  // Why this many months. Listing profession, ownership, dependents and age only
-  // explains the figure while the figure is derived from them: once the reader has set
-  // it themselves those factors no longer produce it, so the tile says whose number it
-  // is and where to change it instead of reciting reasons that became false.
-  const reasons = [t(`situation.pro.${sit.pro ?? 'autre'}`)];
-  if (sit.owner) reasons.push(t('emergencyFund.whyOwner'));
-  if ((sit.dependents ?? 0) > 0)
-    reasons.push(t('emergencyFund.whyDependents', { count: sit.dependents }));
-  if (d.age !== null && d.age >= 55) reasons.push(t('emergencyFund.whyAge'));
-  const targetWhy = d.targetIsCustom
-    ? t('emergencyFund.whyCustom')
-    : t('emergencyFund.whyIntro') + reasons.join(', ');
+  // Why this many months. Built by lib/profile so the Profile tab, which names the
+  // same figure under the field that overrides it, says it the same way.
+  const why = targetWhy(t, sit, d);
   items.push({
     // Tile ids are persisted in badlen:insights:hidden, so this one keeps its
     // original spelling: renaming it would unhide a tile the user hid.
@@ -178,7 +169,7 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
               {t(`emergencyFund.${d.emergencyFundStatus}`)}
             </span>
             {' · '}
-            <HintText text={targetWhy}>
+            <HintText text={why}>
               {t('emergencyFund.targetShort', { months: d.targetMonths })}
             </HintText>
             {d.covered >= d.targetMonths * 1.5 &&

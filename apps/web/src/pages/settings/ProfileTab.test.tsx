@@ -67,9 +67,22 @@ function mount(profile: typeof PROFILE = PROFILE) {
 const field = () => screen.getByLabelText('Matelas de sécurité visé (mois)');
 
 /** The line the field points at with aria-describedby. */
-function hint(): string {
+function hintLine(): HTMLElement {
   const id = field().getAttribute('aria-describedby')!;
-  return document.getElementById(id)?.textContent ?? '';
+  return document.getElementById(id)!;
+}
+// Trimmed: the line ends with the information mark, which contributes a space and
+// an icon rather than words.
+function hint(): string {
+  return (hintLine().textContent ?? '').trim();
+}
+/** The part of that line carrying the figure's own emphasis. */
+function emphasis(): HTMLElement | null {
+  return hintLine().querySelector('span.font-medium');
+}
+/** The mark that explains what moved the figure, named for a screen reader. */
+function whyMark(): string {
+  return within(hintLine()).getByRole('img').getAttribute('aria-label') ?? '';
 }
 
 /** Pick an employment status. That control is a listbox: open it, then choose. */
@@ -149,9 +162,55 @@ describe('ProfileTab : la cible de matelas calculee', () => {
     mount();
     const input = await screen.findByLabelText('Emergency fund target (months)');
     const id = input.getAttribute('aria-describedby')!;
-    expect(document.getElementById(id)?.textContent).toBe(
+    expect((document.getElementById(id)?.textContent ?? '').trim()).toBe(
       'Empty: the target derived from your situation, 4 months today.',
     );
     await i18n.changeLanguage('fr');
+  });
+
+  /**
+   * The figure came out of the reader's own answers and the sentence around it did not,
+   * so only the figure is emphasised. The line itself stays the faint help ink in both
+   * wordings: lifting the whole sentence would make the field look filled.
+   */
+  it('met en valeur le nombre, et lui seul', async () => {
+    mount();
+    await screen.findByLabelText('Matelas de sécurité visé (mois)');
+
+    expect(hintLine().className).toContain('text-ink-faint');
+    expect(emphasis()?.textContent).toBe('4 mois');
+    expect(emphasis()?.className).toContain('text-ink');
+    // Not an accent colour: those read as a link or as a warning, and this is neither.
+    expect(emphasis()?.className).not.toContain('text-brand');
+    expect(emphasis()?.className).not.toContain('text-negative');
+
+    // Same treatment once the reader states their own figure, on the derived one that
+    // the line still names.
+    fireEvent.change(field(), { target: { value: '9' } });
+    expect(emphasis()?.textContent).toBe('4 mois');
+    expect(hintLine().className).toContain('text-ink-faint');
+  });
+
+  /**
+   * The maintainer had to ask whether dependents were computed anywhere. The reasons are
+   * the ones the Synthèse tile lists, built by lib/profile so there is one copy.
+   */
+  it('dit ce qui alimente le nombre, et le suit', async () => {
+    mount();
+    await screen.findByLabelText('Matelas de sécurité visé (mois)');
+    expect(whyMark()).toBe('Cible selon votre situation : CDI');
+
+    fireEvent.change(screen.getByLabelText('Personnes à charge'), { target: { value: '2' } });
+    expect(whyMark()).toBe('Cible selon votre situation : CDI, 2 à charge');
+    expect(emphasis()?.textContent).toBe('5 mois');
+
+    pickPro('Indépendant');
+    expect(whyMark()).toBe('Cible selon votre situation : Indépendant, 2 à charge');
+    expect(emphasis()?.textContent).toBe('9 mois');
+
+    // Stating a figure of one's own does not turn the derived figure into a custom one:
+    // the line names what the situation produces, so the reasons stay the reasons.
+    fireEvent.change(field(), { target: { value: '3' } });
+    expect(whyMark()).toBe('Cible selon votre situation : Indépendant, 2 à charge');
   });
 });
