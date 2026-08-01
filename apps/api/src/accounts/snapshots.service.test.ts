@@ -47,7 +47,7 @@ function makeService(opts: {
     price as never,
     etfPrice as never,
   );
-  return { svc, prisma, etfPrice };
+  return { svc, prisma, etfPrice, price };
 }
 
 /** A 300 000 home, a 180 000 mortgage and a 20 000 passbook: gross != net. */
@@ -443,5 +443,98 @@ describe('SnapshotsService: devise des cours reconstruits', () => {
     });
     await svc.backfillForUser('u1');
     expect(storedCurrencies(prisma)).toEqual(['GBp']);
+  });
+});
+
+/**
+ * Binance is the fourth network dependency, and the deepest one: its EUR pairs go
+ * back years where CoinGecko's free tier stops at 365 days. Two things have to hold
+ * for that depth to be worth the dependency. The backfill must keep what Binance
+ * gives instead of levelling every coin down to the shortest source. And a Binance
+ * that did not answer must be named, because a source that is down produces a curve
+ * that starts later, which is exactly what nobody can tell from a true one.
+ */
+describe('la profondeur de Binance, et la panne qui la raccourcit', () => {
+  const btc = [{ id: 'a-btc', kind: 'crypto', ticker: 'BTC', coingeckoId: 'bitcoin' }];
+  const storedDates = (prisma: ReturnType<typeof makeService>['prisma']) =>
+    prisma.priceHistory.createMany.mock.calls.flatMap((c) =>
+      (c[0].data as Array<{ date: Date }>).map((r) => r.date.toISOString().slice(0, 10)),
+    );
+
+  it('garde toute la profondeur rendue par Binance, sans repasser par CoinGecko', async () => {
+    const { svc, prisma, price } = makeService({ valuation: mortgageValuation, assets: btc });
+    price.getBinanceDailyEur.mockResolvedValue({
+      points: [
+        { date: '2019-01-01', price: 3000 },
+        { date: '2026-07-20', price: 60000 },
+      ],
+      outage: null,
+    });
+
+    const res = await svc.backfillForUser('u1');
+
+    expect(price.getBinanceDailyEur).toHaveBeenCalledWith('BTCEUR');
+    // The 365-day source is not consulted at all: aligning on it is the mistake.
+    expect(price.getMarketChartEur).not.toHaveBeenCalled();
+    expect(storedDates(prisma)).toEqual(['2019-01-01', '2026-07-20']);
+    expect(res.unavailable).toEqual([]);
+  });
+
+  it('nomme Binance quand il est tombe, tout en retombant sur les 365 jours', async () => {
+    const { svc, price } = makeService({ valuation: mortgageValuation, assets: btc });
+    price.getBinanceDailyEur.mockResolvedValue({
+      points: [],
+      outage: { source: 'Binance', reason: 'timeout' },
+    });
+    price.getMarketChartEur.mockResolvedValue([{ date: '2026-07-20', price: 60000 }]);
+
+    const res = await svc.backfillForUser('u1');
+
+    expect(price.getMarketChartEur).toHaveBeenCalledWith('bitcoin', 365);
+    expect(res.unavailable).toEqual([{ source: 'Binance', reason: 'timeout' }]);
+  });
+
+  // A pair Binance simply has no history for is an answer, not an outage, and the
+  // report must not claim a source was down when it was not.
+  it('ne declare aucune panne quand Binance repond et n a rien pour la paire', async () => {
+    const { svc, price } = makeService({ valuation: mortgageValuation, assets: btc });
+    price.getBinanceDailyEur.mockResolvedValue({ points: [], outage: null });
+    price.getMarketChartEur.mockResolvedValue([{ date: '2026-07-20', price: 60000 }]);
+
+    const res = await svc.backfillForUser('u1');
+
+    expect(price.getMarketChartEur).toHaveBeenCalledWith('bitcoin', 365);
+    expect(res.unavailable).toEqual([]);
+  });
+});
+
+/**
+ * The depth is only worth fetching if the reconstruction keeps it. Two coins, one
+ * with six years of history and one with a year, and the question is which of the two
+ * decides where the curve starts. The union, not the intersection: aligning on the
+ * shortest source would throw away everything the deep one was fetched for.
+ */
+describe('la reconstruction part du plus ancien cours, pas du plus recent depart', () => {
+  it('couvre la reunion des series et non leur intersection', async () => {
+    const { svc, prisma } = makeService({
+      valuation: mortgageValuation,
+      holdings: [
+        { assetId: 'a-btc', quantity: new Decimal('1'), account: { type: 'crypto' } },
+        { assetId: 'a-doge', quantity: new Decimal('100'), account: { type: 'crypto' } },
+      ],
+      balances: [],
+      prices: [
+        // Six years deep, the way a Binance pair comes back.
+        { assetId: 'a-btc', date: day('2020-01-03'), price: new Decimal('6000') },
+        { assetId: 'a-btc', date: day('2026-07-20'), price: new Decimal('60000') },
+        // One year deep, the way CoinGecko's free tier comes back.
+        { assetId: 'a-doge', date: day('2026-07-20'), price: new Decimal('0.2') },
+      ],
+    });
+    await svc.backfillForUser('u1');
+    const rows = prisma.netWorthSnapshot.createMany.mock.calls[0]![0].data;
+    expect(rows.map((r: { date: Date }) => r.date)).toEqual([day('2020-01-03'), day('2026-07-20')]);
+    // The 2020 point holds the deep coin alone; the shallow one joins when it starts.
+    expect(rows.map((r: { net: string }) => r.net)).toEqual(['6000.00', '60020.00']);
   });
 });

@@ -12,10 +12,11 @@ import { AccountsService } from '../accounts/accounts.service';
 /**
  * Ce qui se passe quand les trois sources externes tombent.
  *
- * Badlen reads prices from Yahoo Finance, CoinGecko and OpenFIGI. A self-hosted
- * instance on a domestic line loses all three regularly, so each of them is
- * exercised here in the three ways a source actually fails: it refuses the
- * connection, it accepts it and then says nothing, or it answers 200 with
+ * Badlen reads prices from Yahoo Finance, CoinGecko and OpenFIGI, and its crypto
+ * history from Binance, which is a fourth network dependency and held to the same
+ * rules here. A self-hosted instance on a domestic line loses all four regularly, so
+ * each of them is exercised here in the three ways a source actually fails: it
+ * refuses the connection, it accepts it and then says nothing, or it answers 200 with
  * something that is not what was asked for (a rate-limit page, a null, a zero, a
  * number written as a string).
  *
@@ -201,11 +202,15 @@ describe('Binance, source longue haleine, ne s attarde jamais', () => {
       vi.stubGlobal('fetch', slowPages);
       const run = coinGecko().getBinanceDailyEur('BTCEUR');
       await vi.advanceTimersByTimeAsync(20 * 60_000);
-      await run;
+      const got = await run;
       // Forty pages at eight seconds each would be five minutes and twenty
       // seconds on one coin, and the nightly backfill walks every coin in turn.
       expect(slowPages.mock.calls.length).toBeGreaterThan(1);
       expect(slowPages.mock.calls.length).toBeLessThan(40);
+      // Cut short, so it says so: the days it did get are worth keeping, and the
+      // depth they stop at is not the depth Binance has.
+      expect(got.outage?.source).toBe('Binance');
+      expect(got.points.length).toBeGreaterThan(0);
     } finally {
       vi.useRealTimers();
     }
@@ -218,9 +223,42 @@ describe('Binance, source longue haleine, ne s attarde jamais', () => {
       [Date.UTC(2019, 0, 3), '1', '1', '1', 'nope'],
     ];
     vi.stubGlobal('fetch', answers(good));
-    expect(await coinGecko().getBinanceDailyEur('BTCEUR')).toEqual([
-      { date: '2019-01-01', price: 100 },
-    ]);
+    expect(await coinGecko().getBinanceDailyEur('BTCEUR')).toEqual({
+      points: [{ date: '2019-01-01', price: 100 }],
+      outage: null,
+    });
+  });
+
+  /**
+   * The distinction section 7 exists for, applied to the fourth source: a pair
+   * Binance has nothing for and a Binance that is down both come back as a short
+   * list, and only one of the two is an answer.
+   */
+  it('separe « Binance n a rien pour cette paire » de « Binance est tombe »', async () => {
+    vi.stubGlobal('fetch', answers([]));
+    expect(await coinGecko().getBinanceDailyEur('XYZEUR')).toEqual({ points: [], outage: null });
+
+    vi.stubGlobal('fetch', refuses());
+    const down = await coinGecko().getBinanceDailyEur('BTCEUR');
+    expect(down.points).toEqual([]);
+    expect(down.outage?.source).toBe('Binance');
+    expect(down.outage?.reason).toBe('network');
+  });
+
+  it('rend les pages obtenues avant la coupure, et nomme la coupure', async () => {
+    const first = page(1000);
+    let call = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => {
+        call++;
+        return call === 1 ? Promise.resolve(answered(first)) : Promise.reject(new Error('reset'));
+      }),
+    );
+    const got = await coinGecko().getBinanceDailyEur('BTCEUR');
+    expect(got.points).toHaveLength(1000);
+    expect(got.points[0]!.date).toBe('2019-01-01');
+    expect(got.outage?.source).toBe('Binance');
   });
 });
 

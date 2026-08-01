@@ -127,7 +127,10 @@ stays readable whichever theme you run.
   accounts, stocks and funds by ISIN, crypto, real estate, SCPI, crowdlending, loans, metals,
   collectibles), each routing to the right form.
 - **Crypto, two ways**: on-chain BTC and ETH balances (mempool.space, blockstream, public RPC), or any
-  coin by ticker priced via Yahoo (`SOL`, `ADA`, `XRP` and more) with real historical curves.
+  coin by ticker priced via Yahoo (`SOL`, `ADA`, `XRP` and more) with real historical curves. The
+  history behind those curves comes from Binance for the EUR pairs it lists, because CoinGecko's free
+  tier stops at 365 days while Binance serves each pair from the day it opened: 2020-01-03 for BTC and
+  ETH, later for pairs that opened later.
 - **ETF & fund prices by ISIN**: OpenFIGI resolution then keyless Yahoo quotes, with cost basis, dated
   buy and sell lots, and latent gain.
 - **Real estate & loans**: a detailed property sheet (surface, EPC, rooms, fees, amenities) plus full
@@ -304,10 +307,25 @@ run separately, against a local instance: `pnpm --filter @badlen/web test:e2e`.
 ## Data & privacy
 
 Self-hosted by design: your data lives in your PostgreSQL, nothing is sent to a third party except
-the price and on-chain lookups you trigger (Yahoo, CoinGecko, mempool.space, OpenFIGI) and, if you
-configure a key for it, the statement extraction you ask Claude to perform. Everything is scoped per
-user, exportable and importable as JSON ([docs/backup.md](docs/backup.md)). A privacy toggle masks
-all amounts on screen.
+the price and on-chain lookups you trigger and, if you configure a key for it, the statement
+extraction you ask Claude to perform. Everything is scoped per user, exportable and importable as
+JSON ([docs/backup.md](docs/backup.md)). A privacy toggle masks all amounts on screen.
+
+The outside world it reaches, and what each one is for:
+
+| Source                                     | What it answers                                                     | Key      |
+| ------------------------------------------ | ------------------------------------------------------------------- | -------- |
+| **Yahoo Finance**                          | quotes and history for shares, ETFs and funds, plus ongoing charges | none     |
+| **CoinGecko**                              | today's crypto prices, and up to 365 days of history                | optional |
+| **Binance**                                | daily crypto history in EUR, back to the day the pair opened        | none     |
+| **OpenFIGI**                               | ISIN to ticker, so an ISIN can be quoted at all                     | optional |
+| **mempool.space, blockstream, public RPC** | on-chain BTC and ETH balances                                       | none     |
+
+Binance is there for one reason: depth. CoinGecko's free tier answers 365 days, which restarts every
+curve a year ago, and Binance serves the whole EUR pair from the day it opened. It is used for the
+history only, never for today's price, and never as the only source: a Binance that does not answer
+falls back to CoinGecko's year, and the backfill's answer names it as unavailable rather than handing
+back a shorter curve without a word.
 
 > Some free price sources are unofficial endpoints; fine for personal self-hosting, review their
 > terms before any other use.

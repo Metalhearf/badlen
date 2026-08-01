@@ -4,6 +4,7 @@ import { Prisma } from '../generated/prisma/client';
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
 import { PriceService } from '../integrations/price.service';
+import { SourceUnavailableError } from '../integrations/http';
 import { EtfPriceService } from '../integrations/etf-price.service';
 import { ACCOUNT_CATEGORY, isLiabilityAccount } from '@badlen/shared';
 import { ValuationService } from './valuation.service';
@@ -11,13 +12,26 @@ import { utcToday } from '../common/date-utc';
 import { toJson } from '../common/json';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
 
-// CoinGecko id -> Binance EUR symbol, for long price history (back to ~2019).
+// CoinGecko id -> Binance EUR symbol, for long price history. Each pair reaches back
+// to the day it opened: 2020-01-03 for BTC and ETH, 2020-11-06 for LTC, 2021-05-28 for
+// SOL, against the 365 days CoinGecko's free tier serves.
 const BINANCE_EUR: Record<string, string> = {
   bitcoin: 'BTCEUR',
   ethereum: 'ETHEUR',
   litecoin: 'LTCEUR',
   solana: 'SOLEUR',
 };
+
+/**
+ * What a backfill did, and what it could not do. `unavailable` is empty on a run
+ * where every source answered; one entry per source that did not, named and with the
+ * reason, because a curve that starts later than it should is not something the
+ * shape of the answer would otherwise reveal.
+ */
+export interface BackfillReport {
+  points: number;
+  unavailable: Array<{ source: string; reason: string }>;
+}
 
 /** Records a daily net-worth point per user, powering the evolution charts. */
 @Injectable()
@@ -91,17 +105,28 @@ export class SnapshotsService {
    * Backfills daily price history for held crypto/ETF assets, then values *current* holdings
    * at each past date (an approximation: it assumes today's quantities were held throughout).
    * Real snapshots already recorded are never overwritten.
+   *
+   * A source that was down is named in the answer rather than swallowed. The whole
+   * point of this job is depth, and a source that did not answer produces a curve that
+   * starts later, which is indistinguishable from a reader who simply owns nothing
+   * older. Every outage met on the way is reported alongside the count, so a short
+   * history has a reason attached to it instead of looking like a fact.
    */
-  async backfillForUser(userId: string): Promise<{ points: number }> {
+  async backfillForUser(userId: string): Promise<BackfillReport> {
     const assets = await this.prisma.asset.findMany({
       where: { userId, holdings: { some: {} } },
     });
+    const unavailable = new Map<string, string>();
     for (const asset of assets) {
       try {
         if (asset.kind === 'crypto' && asset.coingeckoId) {
-          // Prefer Binance long history (EUR pairs, back to ~2019); fall back to CoinGecko 365d.
+          // Prefer Binance long history (EUR pairs, years deep); fall back to CoinGecko 365d.
           const binance = BINANCE_EUR[asset.coingeckoId];
-          let hist = binance ? await this.price.getBinanceDailyEur(binance) : [];
+          const long = binance
+            ? await this.price.getBinanceDailyEur(binance)
+            : { points: [], outage: null };
+          if (long.outage) unavailable.set(long.outage.source, long.outage.reason);
+          let hist = long.points;
           if (hist.length === 0) hist = await this.price.getMarketChartEur(asset.coingeckoId, 365);
           // Both sources are EUR pairs by construction, hence the name of each.
           await this.storePrices(asset.id, hist, VALUATION_CURRENCY);
@@ -113,10 +138,15 @@ export class SnapshotsService {
           await this.storeEtfHistory(asset.id, `${asset.ticker}-EUR`);
         }
       } catch (err) {
+        if (err instanceof SourceUnavailableError) unavailable.set(err.source, err.reason);
         this.logger.warn(`Backfill prices failed for asset ${asset.id}: ${(err as Error).message}`);
       }
     }
-    return this.reconstruct(userId);
+    const { points } = await this.reconstruct(userId);
+    return {
+      points,
+      unavailable: [...unavailable].map(([source, reason]) => ({ source, reason })),
+    };
   }
 
   /**

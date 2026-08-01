@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { fetchJson, quotedPrice, SOURCE_TIMEOUT_MS } from './http';
+import { fetchJson, quotedPrice, SourceUnavailableError, SOURCE_TIMEOUT_MS } from './http';
 import type { AppConfig } from '../config/configuration';
 
 /** The name this source answers under, in logs and in what the reader is told. */
@@ -15,6 +15,16 @@ const BINANCE = 'Binance';
  */
 const BINANCE_BUDGET_MS = 45_000;
 const BINANCE_MAX_PAGES = 40;
+
+/**
+ * What a Binance walk brings back: the days it got, and the outage that stopped it
+ * when one did. `outage: null` with an empty list means the pair has no history,
+ * which is an answer; a list plus an outage means the depth is short for a reason.
+ */
+export interface BinanceHistory {
+  points: Array<{ date: string; price: number }>;
+  outage: SourceUnavailableError | null;
+}
 
 /** Crypto prices in EUR from CoinGecko. Uses the free Demo key if configured. */
 @Injectable()
@@ -88,16 +98,26 @@ export class PriceService {
 
   /**
    * Long daily EUR history from Binance klines (paginated), reaching back further than the
-   * CoinGecko free tier. Binance EUR pairs (e.g. BTCEUR, ETHEUR) start around 2019.
+   * CoinGecko free tier. Measured against the live endpoint on 2026-08-01: BTCEUR and
+   * ETHEUR both start 2020-01-03, LTCEUR 2020-11-06, SOLEUR 2021-05-28, which is the
+   * day each pair opened rather than a limit of the endpoint.
    *
    * Best-effort by design: a page that fails or a budget that runs out stops the
    * walk and keeps what came back, because the caller falls back to CoinGecko
    * when nothing did. What it never does is run for minutes on a dead socket.
+   *
+   * The outage travels back with the points rather than replacing them, and that is
+   * the whole reason this method does not simply throw. A walk cut short by a dead
+   * socket and a walk that reached the beginning of the pair look identical from the
+   * length of the list, and the difference is the difference between a curve that is
+   * short because the coin is young and a curve that is short because a source was
+   * down. The caller keeps what came back, falls back if nothing did, and says which
+   * of the two happened.
    */
   async getBinanceDailyEur(
     symbol: string,
     sinceMs = Date.UTC(2017, 0, 1),
-  ): Promise<Array<{ date: string; price: number }>> {
+  ): Promise<BinanceHistory> {
     const out: Array<{ date: string; price: number }> = [];
     const deadline = Date.now() + BINANCE_BUDGET_MS;
     let start = sinceMs;
@@ -106,17 +126,30 @@ export class PriceService {
         this.logger.warn(
           `Binance history for ${symbol} stopped after ${i} page(s): ${BINANCE_BUDGET_MS} ms budget spent`,
         );
-        break;
+        // A budget that ran out is not the source failing, it is us stopping it, and
+        // it is still a history that came back short for a reason worth naming.
+        return {
+          points: out,
+          outage: new SourceUnavailableError(
+            BINANCE,
+            'timeout',
+            `${BINANCE_BUDGET_MS} ms budget spent after ${i} page(s) of ${symbol}`,
+          ),
+        };
       }
       const url = `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=1d&startTime=${start}&limit=1000`;
-      const data = await fetchJson<Array<[number, string, string, string, string]>>(url, {
-        source: BINANCE,
-        timeoutMs: Math.min(SOURCE_TIMEOUT_MS, Math.max(1, deadline - Date.now())),
-      }).catch((err: unknown) => {
+      let data: Array<[number, string, string, string, string]>;
+      try {
+        data = await fetchJson<Array<[number, string, string, string, string]>>(url, {
+          source: BINANCE,
+          timeoutMs: Math.min(SOURCE_TIMEOUT_MS, Math.max(1, deadline - Date.now())),
+        });
+      } catch (err) {
         this.logger.warn(`Binance history for ${symbol} stopped at page ${i + 1}: ${String(err)}`);
-        return null;
-      });
-      if (!data || data.length === 0) break;
+        if (err instanceof SourceUnavailableError) return { points: out, outage: err };
+        throw err;
+      }
+      if (data.length === 0) break;
       for (const k of data) {
         const price = quotedPrice(parseFloat(k[4]));
         if (price === null) continue;
@@ -125,6 +158,6 @@ export class PriceService {
       if (data.length < 1000) break;
       start = data[data.length - 1]![0] + 86_400_000;
     }
-    return out;
+    return { points: out, outage: null };
   }
 }
