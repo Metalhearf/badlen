@@ -1,5 +1,6 @@
 import { formatNumber, formatPct, formatPercent } from './format';
 import type { SeriesGap } from '../components/PriceFreshness';
+import type { SeriesAssumption } from '../components/SeriesAssumptionNote';
 import type { LotCoverage } from '../components/LotCoverageNote';
 /**
  * Types and helpers for GET /analytics/performance.
@@ -70,6 +71,7 @@ export interface PerformanceData {
   // Month-end points whose valuation was missing a price: every return on this
   // page is chained from them. Null when all of them were complete.
   seriesGap: SeriesGap | null;
+  seriesAssumption: SeriesAssumption | null;
 }
 
 /** Percentage with one decimal, or a dash if null. */

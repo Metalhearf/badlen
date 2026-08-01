@@ -2,7 +2,12 @@ import { describe, it, expect, vi } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Decimal } from 'decimal.js';
-import { readSnapshotPricing, seriesGapOf } from './snapshot-pricing';
+import {
+  readSnapshotPricing,
+  readSnapshotQuantities,
+  seriesAssumptionOf,
+  seriesGapOf,
+} from './snapshot-pricing';
 import { DashboardService } from './dashboard.service';
 import { AnalyticsService } from '../analytics/analytics.service';
 
@@ -75,6 +80,22 @@ describe('readSnapshotPricing', () => {
     expect(complete).toEqual({ unpricedHoldings: 0, asOf: '2026-02-27', recorded: true });
   });
 });
+
+/** A stored row as the reconstruction writes it: a past price, and a quantity that
+ *  comes from dated lots (`dated`) or from what is held today (`assumed`). */
+function rebuilt(date: string, net: number, assumed: number, dated = 0) {
+  return {
+    date: day(date),
+    net: new Decimal(net),
+    gross: new Decimal(net),
+    liabilities: new Decimal(0),
+    breakdown: {
+      reconstructed: true,
+      byCat: { investissement: net.toFixed(2) },
+      quantities: { assumed, dated },
+    },
+  };
+}
 
 describe('seriesGapOf', () => {
   it('says nothing when every drawn point was complete', () => {
@@ -209,6 +230,150 @@ describe('the analytics pages say which of their month ends were understated', (
   });
 });
 
+describe('readSnapshotQuantities', () => {
+  it('reads what a reconstructed point recorded', () => {
+    expect(readSnapshotQuantities(rebuilt('2019-06-28', 4000, 2, 1).breakdown)).toEqual({
+      reconstructed: true,
+      assumedLines: 2,
+      datedLines: 1,
+      recorded: true,
+    });
+  });
+
+  it('says nothing of a live point, whose quantities are the ones held today', () => {
+    const q = readSnapshotQuantities(point('2026-03-02', 100, 0).breakdown);
+    expect(q.reconstructed).toBe(false);
+    expect(q.assumedLines).toBe(0);
+  });
+
+  it('keeps a reconstruction from real lots apart from one on today s quantity', () => {
+    expect(readSnapshotQuantities(rebuilt('2019-06-28', 4000, 0, 3).breakdown).assumedLines).toBe(
+      0,
+    );
+  });
+
+  it('tolerates every older and broken shape', () => {
+    for (const breakdown of [
+      null,
+      undefined,
+      {},
+      { reconstructed: true, byCat: {} },
+      { reconstructed: true, quantities: 'none' },
+      { reconstructed: true, quantities: { assumed: 'two' } },
+      { reconstructed: true, quantities: { assumed: Number.NaN } },
+      [{ quantities: { assumed: 2 } }],
+    ]) {
+      expect(
+        readSnapshotQuantities(breakdown).recorded,
+        JSON.stringify(breakdown) ?? 'undefined',
+      ).toBe(false);
+    }
+  });
+});
+
+describe('seriesAssumptionOf', () => {
+  it('says nothing about a history that was really held', () => {
+    expect(seriesAssumptionOf([])).toBeNull();
+    // Live points, and a reconstruction whose quantities came from dated lots.
+    expect(
+      seriesAssumptionOf([
+        { date: '2019-06-28', breakdown: rebuilt('2019-06-28', 4000, 0, 2).breakdown },
+        { date: '2026-03-01', breakdown: point('2026-03-01', 10, 0).breakdown },
+      ]),
+    ).toBeNull();
+  });
+
+  it('counts the rebuilt points and names the stretch they span', () => {
+    expect(
+      seriesAssumptionOf([
+        { date: '2019-06-28', breakdown: rebuilt('2019-06-28', 4000, 1).breakdown },
+        { date: '2019-07-31', breakdown: rebuilt('2019-07-31', 4200, 1).breakdown },
+        { date: '2026-03-01', breakdown: point('2026-03-01', 9000, 0).breakdown },
+      ]),
+    ).toEqual({ assumedPoints: 2, firstDate: '2019-06-28', lastDate: '2019-07-31' });
+  });
+
+  it('counts a reconstructed point that recorded nothing, unlike the freshness', () => {
+    // The two unknowns are not the same. An unrecorded live point is one of
+    // thousands, most of them fine; an unrecorded reconstructed point can only come
+    // from the one path that has always used today s quantity for want of a lot. And
+    // the nightly run rewrites every reconstructed point, so the unknown clears.
+    const old = { date: '2020-01-01', breakdown: { reconstructed: true, byCat: {} } };
+    expect(seriesAssumptionOf([old])).toEqual({
+      assumedPoints: 1,
+      firstDate: '2020-01-01',
+      lastDate: '2020-01-01',
+    });
+    expect(seriesGapOf([old])).toBeNull();
+  });
+
+  it('leaves a live point that recorded nothing alone', () => {
+    expect(seriesAssumptionOf([{ date: '2024-01-01', breakdown: { byCat: {} } }])).toBeNull();
+  });
+});
+
+describe('the dashboard curve says which of its points were never held', () => {
+  it('names them, and the change pill they feed is measured on them', async () => {
+    // The cost, on the case every hand-typed install is in: 10 units bought last
+    // month, price history back a year, no dated lot. The reconstruction values
+    // today s 10 units at the price of each past day, so the curve starts a year
+    // ago at 500 and the pill reads +100 % on a portfolio that was empty.
+    vi.setSystemTime(day('2026-03-05'));
+    const svc = makeDashboard([
+      rebuilt('2025-03-10', 500, 1),
+      rebuilt('2026-02-10', 900, 1),
+      point('2026-03-04', 1000, 0),
+    ]);
+    const res = await svc.build('u1', '1y', null);
+    expect(res.change?.pct).toBe(100);
+    expect(res.seriesAssumption).toEqual({
+      assumedPoints: 2,
+      firstDate: '2025-03-10',
+      lastDate: '2026-02-10',
+    });
+    // And the freshness has nothing to say about it: every price was there.
+    expect(res.seriesGap).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it('is silent when the window on screen holds no rebuilt point', async () => {
+    vi.setSystemTime(day('2026-03-05'));
+    const svc = makeDashboard([
+      rebuilt('2025-03-10', 500, 1),
+      point('2026-03-01', 990, 0),
+      point('2026-03-04', 1000, 0),
+    ]);
+    expect((await svc.build('u1', '1m', null)).seriesAssumption).toBeNull();
+    expect((await svc.build('u1', 'all', null)).seriesAssumption).not.toBeNull();
+    vi.useRealTimers();
+  });
+});
+
+describe('the analytics pages say which of their month ends were never held', () => {
+  const svcOf = (snapshots: unknown[]) =>
+    new AnalyticsService({
+      netWorthSnapshot: { findMany: vi.fn().mockResolvedValue(snapshots) },
+      trade: { findMany: vi.fn().mockResolvedValue([]) },
+      transaction: { findMany: vi.fn().mockResolvedValue([]) },
+      holding: { findMany: vi.fn().mockResolvedValue([]) },
+    } as never);
+
+  it('reports the sampled month ends rebuilt at today s quantity', async () => {
+    const svc = svcOf([rebuilt('2025-01-31', 500, 1), point('2026-02-28', 1000, 0)]);
+    const expected = { assumedPoints: 1, firstDate: '2025-01-31', lastDate: '2025-01-31' };
+    // The evolution charts, and the euro net-worth heatmap of the performance page:
+    // the only figure there that is not already withheld when the lots are missing.
+    expect((await svc.build('u1')).seriesAssumption).toEqual(expected);
+    expect((await svc.performance('u1')).seriesAssumption).toEqual(expected);
+  });
+
+  it('says nothing when every sampled month end was really held', async () => {
+    const svc = svcOf([point('2026-01-31', 900, 0), point('2026-02-28', 1000, 0)]);
+    expect((await svc.build('u1')).seriesAssumption).toBeNull();
+    expect((await svc.performance('u1')).seriesAssumption).toBeNull();
+  });
+});
+
 /**
  * Every read of the stored history, and what it does with the freshness each point
  * recorded. Compared to the sources, so a page added tomorrow cannot draw the
@@ -224,9 +389,26 @@ type Handling =
   /** Draws an understated figure and does not say so, with the reason it is left. */
   | 'debt';
 
+/**
+ * The second axis, on the other thing a stored point rests on: the quantities. A
+ * reconstructed point values a line with no dated lot at the quantity held today,
+ * so the oldest stretch of every curve can describe a portfolio not yet owned. A
+ * reader of the history has to answer both questions, hence two columns and not one.
+ */
+type Assumption =
+  /** Answers a `seriesAssumption` block naming the drawn points that were rebuilt. */
+  | 'series-assumption'
+  /** Shows no figure drawn from the history. */
+  | 'no-figure'
+  /** Moves the stored breakdown whole, so the record survives the trip. */
+  | 'carried'
+  /** Draws an assumed figure and does not say so, with the reason it is left. */
+  | 'debt';
+
 interface ReaderDecision {
   file: string;
   handling: Handling;
+  assumption: Assumption;
   why: string;
 }
 
@@ -234,36 +416,43 @@ const SNAPSHOT_READERS: ReaderDecision[] = [
   {
     file: 'accounts/dashboard.service.ts',
     handling: 'series-gap',
+    assumption: 'series-assumption',
     why: 'the net-worth curve and its change pill are drawn from these points, over the visible window',
   },
   {
     file: 'analytics/analytics.service.ts',
     handling: 'series-gap',
+    assumption: 'series-assumption',
     why: 'both the evolution charts and every chained return rest on the sampled month ends',
   },
   {
     file: 'accounts/snapshots.service.ts',
     handling: 'no-figure',
+    assumption: 'no-figure',
     why: 'reads the dates already recorded to avoid overwriting them; shows no figure to anyone',
   },
   {
     file: 'achievements/achievements.service.ts',
     handling: 'no-figure',
+    assumption: 'no-figure',
     why: 'aggregates a count and a maximum to unlock a badge, and a badge is never a total to report',
   },
   {
     file: 'data-io/data-io.service.ts',
     handling: 'carried',
+    assumption: 'carried',
     why: 'export and restore copy the whole breakdown, so a restored point still says what it rested on',
   },
   {
     file: 'demo/demo-seed.service.ts',
     handling: 'no-figure',
+    assumption: 'no-figure',
     why: 'writes the frozen sample history; demo users are excluded from live valuation anyway',
   },
   {
     file: 'insights/insights.service.ts',
     handling: 'debt',
+    assumption: 'debt',
     why: 'the year-change card would need every breakdown loaded for one sentence; measured cost first, question 66',
   },
 ];
@@ -300,5 +489,11 @@ describe('every reader of the stored history has a stated answer on its freshnes
 
   it('gives a reason with every decision', () => {
     for (const r of SNAPSHOT_READERS) expect(r.why.length, r.file).toBeGreaterThan(20);
+  });
+
+  it('answers on the quantities too, not only on the prices', () => {
+    // A reader can be honest about the prices a point rested on and silent about
+    // the quantities: that is exactly what the two curve readers were until now.
+    for (const r of SNAPSHOT_READERS) expect(r.assumption, r.file).toBeTruthy();
   });
 });

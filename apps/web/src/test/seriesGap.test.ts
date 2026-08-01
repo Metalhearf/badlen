@@ -72,3 +72,33 @@ describe('the pages that receive a lot coverage show it', () => {
     }
   });
 });
+
+/**
+ * Same rule for the block that says a stretch of the drawn history was never really
+ * held: rebuilt at the price of the day and, for want of a dated lot, at the quantity
+ * held today. It is the reservation that qualifies the left end of every curve and
+ * the change pill measured from it, so a page that takes the field and shows nothing
+ * leaves the reader with a wealth history they never had.
+ */
+const assumptionSurfaces = () =>
+  sourcesNaming('seriesAssumption').filter((f) => f.endsWith('.tsx'));
+
+describe('the curves that receive a series assumption show it', () => {
+  it('finds the surfaces it claims to watch', () => {
+    // The dashboard curve, the evolution curve, and the euro heatmap of performance.
+    expect(assumptionSurfaces().length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('renders the note wherever the field is read', () => {
+    const owner = 'components/SeriesAssumptionNote.tsx';
+    for (const file of assumptionSurfaces()) {
+      if (file === owner) continue;
+      const source = readFileSync(join(__dirname, '..', file), 'utf8');
+      // The tag itself, not merely the field handed one level down: the looser rule
+      // used for `seriesGap` above is satisfied by a page that passes the block to
+      // its own sub-component and drops it there, which is the very failure this
+      // file exists for. All three surfaces render the note themselves today.
+      expect(source.includes('<SeriesAssumptionNote'), file).toBe(true);
+    }
+  });
+});

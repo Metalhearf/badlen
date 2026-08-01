@@ -34,6 +34,7 @@ import {
   type PerformanceMonthly,
 } from '../lib/performance';
 import { SeriesGapNote } from '../components/PriceFreshness';
+import { SeriesAssumptionNote, type SeriesAssumption } from '../components/SeriesAssumptionNote';
 import { LotCoverageNote } from '../components/LotCoverageNote';
 import {
   BENCHMARK_PROXY,
@@ -77,7 +78,11 @@ export function Performance() {
           {perf.benchmark && <BenchmarkCard benchmark={perf.benchmark} formatTick={formatTick} />}
           <DrawdownCard drawdown={perf.drawdownPerf} formatTick={formatTick} />
           <ContributionsVsGainsCard annual={perf.annual} />
-          <MonthlyHeatmapCard monthly={perf.monthly} monthlyNet={perf.monthlyNet} />
+          <MonthlyHeatmapCard
+            monthly={perf.monthly}
+            monthlyNet={perf.monthlyNet}
+            assumption={perf.seriesAssumption}
+          />
           <AnnualTableCard annual={perf.annual} note={perf.note} />
         </>
       )}
@@ -540,9 +545,13 @@ function tintEuro(v: number | null, maxAbs: number): CSSProperties {
 function MonthlyHeatmapCard({
   monthly,
   monthlyNet,
+  assumption,
 }: {
   monthly: PerformanceMonthly[];
   monthlyNet: PerformanceMonthly[];
+  // Only the euro mode below is concerned: the percentage mode shows the chained
+  // returns, which are withheld altogether unless every invested line carries lots.
+  assumption: SeriesAssumption | null;
 }) {
   const { t } = useTranslation('analytics');
   const pf = usePrivacyFormat();
@@ -635,6 +644,10 @@ function MonthlyHeatmapCard({
           {mode === 'net' ? t('evolution.monthly.noteNet') : t('evolution.monthly.note')}
         </span>
       </div>
+      {/* The euro mode is the one drawn over the whole stored history, rebuilt part
+          included; the percentage mode shows the chained returns, which are already
+          withheld when the dated lots do not cover the invested lines. */}
+      {mode === 'net' && <SeriesAssumptionNote assumption={assumption} />}
     </Card>
   );
 }

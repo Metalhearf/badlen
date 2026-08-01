@@ -77,3 +77,90 @@ export function seriesGapOf(points: { date: string; breakdown: unknown }[]): Ser
   if (firstDate === null || lastDate === null) return null;
   return { incompletePoints, firstDate, lastDate };
 }
+
+/**
+ * Reading back the other thing a stored point rested on: the quantities.
+ *
+ * A live daily point values the lines as they are held today, which is what today
+ * is. A reconstructed point values them at a past price, and the quantity it uses
+ * comes from the dated lots when there are any and from *today's quantity* when
+ * there are none. Nothing in the product writes a lot, so for a reader who typed
+ * their lines by hand the whole reconstructed history says they have always owned
+ * what they own now: a line bought last month gives a curve reaching back to the
+ * fund's inception, and the change pill reads the price appreciation of shares
+ * that were never held as growth of their wealth.
+ */
+
+/** What one stored point says about the quantities its figures rested on. */
+export interface StoredQuantities {
+  /** True for a point rebuilt from price history rather than valued live. */
+  reconstructed: boolean;
+  /** Lines it valued at today's quantity for want of any dated lot. */
+  assumedLines: number;
+  /** Lines whose quantity that day came from dated lots. */
+  datedLines: number;
+  /** False when the point carries no such record (written before this was stored). */
+  recorded: boolean;
+}
+
+/** Reads `breakdown.quantities` off one stored point, tolerating every older shape. */
+export function readSnapshotQuantities(breakdown: unknown): StoredQuantities {
+  const absent = { reconstructed: false, assumedLines: 0, datedLines: 0, recorded: false };
+  if (!breakdown || typeof breakdown !== 'object' || Array.isArray(breakdown)) return absent;
+  const reconstructed = (breakdown as { reconstructed?: unknown }).reconstructed === true;
+  const quantities = (breakdown as { quantities?: unknown }).quantities;
+  if (!quantities || typeof quantities !== 'object' || Array.isArray(quantities)) {
+    return { ...absent, reconstructed };
+  }
+  const q = quantities as { assumed?: unknown; dated?: unknown };
+  if (typeof q.assumed !== 'number' || !Number.isFinite(q.assumed)) {
+    return { ...absent, reconstructed };
+  }
+  return {
+    reconstructed,
+    assumedLines: Math.max(0, Math.trunc(q.assumed)),
+    datedLines: typeof q.dated === 'number' && Number.isFinite(q.dated) ? Math.trunc(q.dated) : 0,
+    recorded: true,
+  };
+}
+
+/** What a whole drawn series does not say: how much of it was never really held. */
+export interface SeriesAssumption {
+  /** Points whose figure rested on at least one assumed quantity. */
+  assumedPoints: number;
+  /** First and last such point (YYYY-MM-DD), equal when there is only one. */
+  firstDate: string;
+  lastDate: string;
+}
+
+/**
+ * Rolls the assumption behind the points a chart actually draws into one sentence.
+ * `null` when nothing drawn was assumed, so an exact history carries no caveat:
+ * a reader whose accounts are all dated manual balances has one, and so does a
+ * reader whose lines all carry lots.
+ *
+ * A reconstructed point carrying no record at all counts as assumed, the opposite
+ * of the choice made above for the freshness. The reason is that the two unknowns
+ * are not the same: an unrecorded *live* point is one of thousands taken over
+ * years, most of them fine, whereas an unrecorded *reconstructed* point can only
+ * have come from the one code path that has always assumed today's quantity when
+ * lots were missing. And it costs nothing lasting: the nightly run deletes and
+ * rewrites every reconstructed point, so the unknown clears itself within a day.
+ */
+export function seriesAssumptionOf(
+  points: { date: string; breakdown: unknown }[],
+): SeriesAssumption | null {
+  let assumedPoints = 0;
+  let firstDate: string | null = null;
+  let lastDate: string | null = null;
+  for (const point of points) {
+    const q = readSnapshotQuantities(point.breakdown);
+    if (!q.reconstructed) continue;
+    if (q.recorded && q.assumedLines === 0) continue;
+    assumedPoints++;
+    if (firstDate === null || point.date < firstDate) firstDate = point.date;
+    if (lastDate === null || point.date > lastDate) lastDate = point.date;
+  }
+  if (firstDate === null || lastDate === null) return null;
+  return { assumedPoints, firstDate, lastDate };
+}

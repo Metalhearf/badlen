@@ -87,6 +87,16 @@ backfill step reconstructs history: it fetches historical prices (CoinGecko for 
 ETFs) and rebuilds past snapshots by valuing positions at historical prices, using the real dated
 quantities from `Trade` where available. Backfill never overwrites real snapshots.
 
+Where dated lots are _not_ available, and nothing in the product writes one, the rebuilt point values
+the line at the quantity held **today**: the reconstructed stretch then says the reader has always
+owned what they own now, and a line bought last month yields a net-worth curve reaching back to the
+fund's inception. Every rebuilt point therefore records how many of its lines it had to assume
+(`breakdown.quantities`), the same way a live point records the price freshness it rested on
+(`breakdown.pricing`). `snapshot-pricing.ts` reads both back: `seriesGapOf` names the drawn points
+taken while a price was missing, `seriesAssumptionOf` the drawn points that were never really held,
+and every reader of the history states its answer on both axes (guarded in `snapshot-history.test.ts`).
+A history made of dated manual balances is exact and carries no caveat.
+
 ## Administration, demo and read-only paths
 
 A user carries a `role`. `AdminGuard` gates `/api/admin` on `role === 'admin'`, and on boot the admin

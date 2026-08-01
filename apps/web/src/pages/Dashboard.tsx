@@ -18,6 +18,7 @@ import {
   type Pricing,
   type SeriesGap,
 } from '../components/PriceFreshness';
+import { SeriesAssumptionNote, type SeriesAssumption } from '../components/SeriesAssumptionNote';
 
 // Order of the category filter dropdown. Values are the API's account categories
 // (ACCOUNT_CATEGORY in @badlen/shared), so they keep its spelling.
@@ -56,6 +57,10 @@ interface DashboardData {
   // What the drawn curve rests on: points taken while a source was down are
   // understated for good. Null when every drawn point was complete.
   seriesGap: SeriesGap | null;
+  // What the drawn curve was never really made of: its rebuilt stretch values a
+  // line with no dated lot at the quantity held today, so the pill below can read
+  // years of price rise on shares bought last month as growth of the wealth.
+  seriesAssumption: SeriesAssumption | null;
   // One change per curve: the pill has to describe the curve on screen.
   change: WindowChange | null;
   changeGross: WindowChange | null;
@@ -157,6 +162,7 @@ export function Dashboard() {
               )}
               <PriceFreshnessNote pricing={data.pricing} />
               <SeriesGapNote gap={data.seriesGap} />
+              <SeriesAssumptionNote assumption={data.seriesAssumption} />
             </>
           }
         />

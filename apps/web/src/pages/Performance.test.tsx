@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
@@ -41,6 +41,7 @@ const COVERED = {
   benchmark: null,
   note: 'Estimation simplifiée.',
   seriesGap: null,
+  seriesAssumption: null,
 };
 
 const UNCOVERED = {
@@ -120,6 +121,37 @@ describe('Performance', () => {
       .map((n) => n.textContent ?? '')
       .join(' ');
     expect(note).toContain('2 de vos 2 lignes investies ne portent aucun lot daté');
+  });
+
+  it('dit sous le calendrier en euros que le passe a ete reconstitue', async () => {
+    // The euro heatmap is the one figure of this page drawn over the whole stored
+    // history, rebuilt part included: the return figures above are already withheld
+    // when the lots are missing, this one is not. It is also the default mode.
+    get.mockResolvedValue({
+      ...UNCOVERED,
+      monthlyNet: [{ year: 2019, values: Array<number | null>(12).fill(120), annual: 1440 }],
+      seriesAssumption: { assumedPoints: 12, firstDate: '2019-01-31', lastDate: '2019-12-31' },
+    });
+    renderPage();
+    await screen.findByText('Performance des investissements');
+    const notes = screen
+      .getAllByRole('status')
+      .map((n) => n.textContent ?? '')
+      .join(' ');
+    expect(notes).toContain('12 points de cette courbe');
+    expect(notes).toContain('quantités détenues aujourd');
+
+    // And nothing under the percentage mode, whose values are the chained returns:
+    // those are withheld altogether when the lots do not cover the invested lines,
+    // so a caveat there would qualify a figure that is not shown.
+    const heatmap = screen.getByText('Performances mensuelles').closest('div')!.parentElement!;
+    fireEvent.click(within(heatmap).getByText('Investi'));
+    expect(
+      screen
+        .getAllByRole('status')
+        .map((n) => n.textContent ?? '')
+        .join(' '),
+    ).not.toContain('points de cette courbe');
   });
 
   it('dit la meme chose en anglais', async () => {

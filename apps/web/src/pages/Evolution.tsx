@@ -19,6 +19,7 @@ import { usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/prefs';
 import { CATEGORY_COLOR } from '../lib/assetClasses';
 import { SeriesGapNote, type SeriesGap } from '../components/PriceFreshness';
+import { SeriesAssumptionNote, type SeriesAssumption } from '../components/SeriesAssumptionNote';
 import {
   LegendItem,
   Row,
@@ -54,6 +55,9 @@ interface AnalyticsResponse {
   // Month-end points taken while a line had no price. Every chart here rests on
   // the same sampled points, so the caveat is stated once, under the main curve.
   seriesGap: SeriesGap | null;
+  // Sampled month ends rebuilt at today's quantity for want of a dated lot: the
+  // oldest part of the curve may describe a portfolio not yet owned.
+  seriesAssumption: SeriesAssumption | null;
 }
 
 export function Evolution() {
@@ -87,7 +91,12 @@ export function Evolution() {
       ) : (
         <>
           <SummaryRow series={data.series} drawdownMax={data.drawdown.max} />
-          <PortfolioCard series={data.series} gap={data.seriesGap} formatTick={formatTick} />
+          <PortfolioCard
+            series={data.series}
+            gap={data.seriesGap}
+            assumption={data.seriesAssumption}
+            formatTick={formatTick}
+          />
           <DriftCard drift={data.drift} categories={data.categories} formatTick={formatTick} />
         </>
       )}
@@ -137,10 +146,12 @@ function SummaryRow({ series, drawdownMax }: { series: SeriesPoint[]; drawdownMa
 function PortfolioCard({
   series,
   gap,
+  assumption,
   formatTick,
 }: {
   series: SeriesPoint[];
   gap: SeriesGap | null;
+  assumption: SeriesAssumption | null;
   formatTick: (v: string) => string;
 }) {
   const { t } = useTranslation('analytics');
@@ -213,6 +224,7 @@ function PortfolioCard({
         </ResponsiveContainer>
       </div>
       <SeriesGapNote gap={gap} />
+      <SeriesAssumptionNote assumption={assumption} />
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
         <LegendItem color="var(--ink-faint)" label={t('evolution.portfolio.total')} />
         <LegendItem color="var(--c-equities)" label={t('evolution.portfolio.securities')} />

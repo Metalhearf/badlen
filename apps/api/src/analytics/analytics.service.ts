@@ -3,7 +3,12 @@ import { ACCOUNT_CATEGORY, categoryLabel } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { EtfPriceService } from '../integrations/etf-price.service';
 import { ymd } from '../common/date-utc';
-import { seriesGapOf, type SeriesGap } from '../accounts/snapshot-pricing';
+import {
+  seriesGapOf,
+  seriesAssumptionOf,
+  type SeriesGap,
+  type SeriesAssumption,
+} from '../accounts/snapshot-pricing';
 import { round2 } from '../common/num';
 import type { Locale } from '../common/locale';
 import {
@@ -143,6 +148,10 @@ export class AnalyticsService {
       drawdown,
       milestones,
       seriesGap: gapOfMonths(monthly),
+      // And which of them were never really held: every chart of this page is drawn
+      // over the full reconstructed history, whose oldest points value a line with
+      // no dated lot at the quantity held today.
+      seriesAssumption: assumptionOfMonths(monthly),
     };
   }
 
@@ -415,6 +424,10 @@ export class AnalyticsService {
       // down mid-month costs nothing here while one down on the last day of the
       // month costs two months of return.
       seriesGap: gapOfMonths(monthlySnaps),
+      // The return math above is already silent unless every invested line carries
+      // dated lots, so it never rests on an assumed quantity. The euro net-worth
+      // heatmap is not: it is drawn over the whole history, reconstruction included.
+      seriesAssumption: assumptionOfMonths(monthlySnaps),
     };
   }
 
@@ -497,6 +510,15 @@ function lastPerMonth(rows: SnapshotRow[]): SnapshotRow[] {
  */
 function gapOfMonths(rows: SnapshotRow[]): SeriesGap | null {
   return seriesGapOf(rows.map((r) => ({ date: ymd(r.date), breakdown: r.breakdown })));
+}
+
+/**
+ * The quantities the same sampled points rested on. A month end taken from the
+ * reconstruction, on a line with no dated lot, is the value of today's quantity at
+ * that month's price: a portfolio the reader may not have owned yet.
+ */
+function assumptionOfMonths(rows: SnapshotRow[]): SeriesAssumption | null {
+  return seriesAssumptionOf(rows.map((r) => ({ date: ymd(r.date), breakdown: r.breakdown })));
 }
 
 // breakdown.byCat maps category key -> value string. Missing keys are absent.

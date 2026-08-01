@@ -8,7 +8,7 @@ import {
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
 import { freshnessOf, ValuationService } from './valuation.service';
-import { seriesGapOf } from './snapshot-pricing';
+import { seriesGapOf, seriesAssumptionOf } from './snapshot-pricing';
 
 /** Builds the dashboard payload: valuation plus the net-worth series for the selected window/category. */
 @Injectable()
@@ -60,11 +60,15 @@ export class DashboardService {
     // headline freshness just below: a dip left by a source that was down two
     // years ago says nothing about the month on screen.
     const visibleDates = new Set(visibleSeries.map((s) => s.date));
-    const seriesGap = seriesGapOf(
-      snapshots
-        .map((s) => ({ date: s.date.toISOString().slice(0, 10), breakdown: s.breakdown }))
-        .filter((s) => visibleDates.has(s.date)),
-    );
+    const visiblePoints = snapshots
+      .map((s) => ({ date: s.date.toISOString().slice(0, 10), breakdown: s.breakdown }))
+      .filter((s) => visibleDates.has(s.date));
+    const seriesGap = seriesGapOf(visiblePoints);
+    // The other thing the drawn curve does not say by itself: how much of it was
+    // never held. A reconstructed point values a line with no dated lot at today's
+    // quantity, so the left end of the curve, and the change pill measured from it,
+    // can describe a portfolio the reader did not own yet.
+    const seriesAssumption = seriesAssumptionOf(visiblePoints);
 
     // Accounts in the selected category (grouped by account type).
     const accounts = category
@@ -107,6 +111,8 @@ export class DashboardService {
       // What the curve rests on, as opposed to `pricing`, which describes the
       // headline figure of today. Null when no drawn point is known incomplete.
       seriesGap,
+      // Null when every drawn point rested on a quantity that was really held.
+      seriesAssumption,
       change,
       changeGross,
     };

@@ -28,7 +28,10 @@ type Carries =
   | 'sentence'
   /** No figure here rests on a fetched price. */
   | 'no-price'
-  /** Built from stored points: a `seriesGap` block names the ones taken incomplete. */
+  /**
+   * Built from stored points: a `seriesGap` block names the ones taken while a price
+   * was missing, and a `seriesAssumption` block the ones rebuilt at today's quantity.
+   */
   | 'series-gap'
   /** Rests on prices, does not say so yet, with the reason it is not done here. */
   | 'gap';
@@ -93,6 +96,7 @@ const user = { id: 'u1', email: 'a@b.c', username: 'u' } as never;
 
 const PRICING = { pricedHoldings: 3, unpricedHoldings: 2, asOf: '2026-03-02' };
 const SERIES_GAP = { incompletePoints: 2, firstDate: '2026-03-01', lastDate: '2026-03-02' };
+const ASSUMPTION = { assumedPoints: 4, firstDate: '2019-01-31', lastDate: '2019-04-30' };
 
 function makeController() {
   const valuation = {
@@ -113,8 +117,10 @@ function makeController() {
       }),
   };
   const analytics = {
-    build: () => Promise.resolve({ series: [], seriesGap: SERIES_GAP }),
-    performance: () => Promise.resolve({ summary: {}, seriesGap: SERIES_GAP }),
+    build: () =>
+      Promise.resolve({ series: [], seriesGap: SERIES_GAP, seriesAssumption: ASSUMPTION }),
+    performance: () =>
+      Promise.resolve({ summary: {}, seriesGap: SERIES_GAP, seriesAssumption: ASSUMPTION }),
   };
   return new PublicApiController(
     valuation as never,
@@ -153,6 +159,15 @@ describe('the /v1 surface says what its figures rest on', () => {
       const ctrl = makeController();
       const payload = (await ctrl[decision.handler!](user)) as { seriesGap?: unknown };
       expect(payload.seriesGap, decision.route).toEqual(SERIES_GAP);
+    });
+
+    it(`${decision.route} answers the seriesAssumption block`, async () => {
+      // The other half of what a stored history does not say by itself: how much of
+      // it was rebuilt at the quantity held today for want of a dated lot. A caller
+      // that restates a 2019 net worth as a fact has no other way of knowing.
+      const ctrl = makeController();
+      const payload = (await ctrl[decision.handler!](user)) as { seriesAssumption?: unknown };
+      expect(payload.seriesAssumption, decision.route).toEqual(ASSUMPTION);
     });
   }
 

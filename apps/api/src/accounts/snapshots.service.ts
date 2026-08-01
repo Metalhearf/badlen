@@ -267,6 +267,15 @@ export class SnapshotsService {
     const rows: Prisma.NetWorthSnapshotCreateManyInput[] = [];
     for (const t of dates) {
       if (existingTimes.has(t)) continue;
+      // What the quantities behind this point are. A line with dated lots is held
+      // in the quantity the lots say it was held in that day; a line without any
+      // is valued at today's quantity, which is an assumption and usually a false
+      // one — nothing in the product writes a lot, so a reader who typed their
+      // lines by hand gets a history where they always owned what they own now.
+      // Counted here because only the writer knows: the figure it produces cannot
+      // be told from a genuine one afterwards.
+      let assumedQuantities = 0;
+      let datedQuantities = 0;
       let net = new Decimal(0);
       // Assets and debts are tracked apart, so a reconstructed point stores the same
       // three honest columns as a live one. They used to be written gross = net,
@@ -285,10 +294,13 @@ export class SnapshotsService {
         const s = priceSeries.get(h.assetId);
         const price = s ? priceAt(h.assetId, s.pts, t) : null;
         if (!s || !price) continue;
-        const qty = tradeSeries.has(h.assetId)
-          ? qtyAt(h.assetId, t)
-          : new Decimal(h.quantity.toString());
-        if (qty.gt(0)) add(s.cat, qty.mul(price));
+        const dated = tradeSeries.has(h.assetId);
+        const qty = dated ? qtyAt(h.assetId, t) : new Decimal(h.quantity.toString());
+        if (qty.gt(0)) {
+          add(s.cat, qty.mul(price));
+          if (dated) datedQuantities++;
+          else assumedQuantities++;
+        }
       }
       for (const [accountId, s] of balSeries) {
         const bal = balanceAt(accountId, s.pts, t);
@@ -307,7 +319,11 @@ export class SnapshotsService {
         gross: assets.toFixed(2),
         liabilities: debts.toFixed(2),
         net: net.toFixed(2),
-        breakdown: toJson({ reconstructed: true, byCat: byCatStr }),
+        breakdown: toJson({
+          reconstructed: true,
+          byCat: byCatStr,
+          quantities: { assumed: assumedQuantities, dated: datedQuantities },
+        }),
       });
     }
     if (rows.length > 0) {

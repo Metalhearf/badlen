@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
-import type { SeriesGap } from '../accounts/snapshot-pricing';
+import type { SeriesGap, SeriesAssumption } from '../accounts/snapshot-pricing';
 
 // Known net-worth categories, in display order. Keys match breakdown.byCat and
 // packages/shared CATEGORY_LABEL; labels are resolved from CATEGORY_LABEL.
@@ -89,6 +89,9 @@ export interface AnalyticsResponse {
   // chart of the page rests on the same sampled points, so one gap describes them
   // all. Null when none of them is known to be incomplete.
   seriesGap: SeriesGap | null;
+  // Drawn month ends rebuilt from price history on a line with no dated lot, hence
+  // valued at the quantity held today. Null when the drawn history was really held.
+  seriesAssumption: SeriesAssumption | null;
 }
 
 /** Query params for GET /analytics/performance. rate is the risk-free rate in %. */
@@ -182,4 +185,8 @@ export interface PerformanceResponse {
   // is chained from those points: an understated month reads as a loss and the next
   // month as the matching gain, which inflates the volatility and the drawdown.
   seriesGap: SeriesGap | null;
+  // Drawn month ends valued at today's quantity for want of a dated lot. The return
+  // figures are already withheld in that case (see lotCoverage); the euro net-worth
+  // heatmap is not, and it is drawn over the whole reconstructed history.
+  seriesAssumption: SeriesAssumption | null;
 }

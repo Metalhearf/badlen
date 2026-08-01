@@ -255,6 +255,42 @@ describe('SnapshotsService: reconstruction historique', () => {
     expect(rowsOf(prisma)[0].date).toEqual(day('2026-07-20'));
   });
 
+  it('ecrit combien de lignes du point reposent sur la quantite d aujourd hui', async () => {
+    // The reader of the history cannot tell afterwards: a rebuilt point looks exactly
+    // like a live one. Only the writer knows which lines it had to assume, so it
+    // records the count with the figure.
+    const { svc, prisma } = makeService(fixtures());
+    await svc.backfillForUser('u1');
+    for (const row of rowsOf(prisma)) {
+      // One held line, no dated lot: the whole securities part is an assumption.
+      expect(row.breakdown.quantities).toEqual({ assumed: 1, dated: 0 });
+    }
+  });
+
+  it('ne compte pas une quantite venue des lots comme supposee', async () => {
+    const { svc, prisma } = makeService({
+      ...fixtures(),
+      trades: [
+        { assetId: 'a-etf', date: day('2026-07-20'), side: 'buy', quantity: new Decimal('10') },
+      ],
+    });
+    await svc.backfillForUser('u1');
+    const rows = rowsOf(prisma);
+    // The 19th holds nothing yet: the line is not valued, so it is neither counted.
+    expect(rows[0].breakdown.quantities).toEqual({ assumed: 0, dated: 0 });
+    expect(rows[1].breakdown.quantities).toEqual({ assumed: 0, dated: 1 });
+  });
+
+  it('ne compte pas un solde date comme suppose', async () => {
+    // A history made of dated manual balances is exact: the reader stated a figure
+    // for a date, and the reconstruction uses that date. Nothing to warn about.
+    const { svc, prisma } = makeService({ ...fixtures(), holdings: [] });
+    await svc.backfillForUser('u1');
+    for (const row of rowsOf(prisma)) {
+      expect(row.breakdown.quantities).toEqual({ assumed: 0, dated: 0 });
+    }
+  });
+
   it('efface d abord ses propres points avant de les recalculer', async () => {
     const { svc, prisma } = makeService(fixtures());
     await svc.backfillForUser('u1');
