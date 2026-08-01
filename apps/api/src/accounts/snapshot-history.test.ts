@@ -230,6 +230,73 @@ describe('the analytics pages say which of their month ends were understated', (
   });
 });
 
+/**
+ * The count says how many points of a curve are understated; it cannot say which. A
+ * sentence has no way to point at a day, so the drawing has to, and the drawing needs
+ * the answer on every point it receives.
+ */
+describe('each drawn point says whether its own figure was complete', () => {
+  it('marks the point of the outage and only that one, on the dashboard curve', async () => {
+    vi.setSystemTime(day('2026-03-05'));
+    const svc = makeDashboard([
+      point('2026-03-01', 100, 0),
+      point('2026-03-02', 60, 2),
+      point('2026-03-03', 100, 0),
+    ]);
+    const res = await svc.build('u1', 'all', null);
+    expect(res.series.map((s) => [s.date, s.incomplete])).toEqual([
+      ['2026-03-01', false],
+      ['2026-03-02', true],
+      ['2026-03-03', false],
+    ]);
+    vi.useRealTimers();
+  });
+
+  it('marks it on a filtered category too, whose curve is the one on screen', async () => {
+    vi.setSystemTime(day('2026-03-05'));
+    const svc = makeDashboard([point('2026-03-01', 100, 0), point('2026-03-02', 60, 2)]);
+    const res = await svc.build('u1', 'all', 'investissement');
+    expect(res.series.map((s) => s.incomplete)).toEqual([false, true]);
+    vi.useRealTimers();
+  });
+
+  it('leaves a point that recorded nothing unmarked, like the count does', async () => {
+    // Unknown is not incomplete. Marking every point of every install that predates
+    // the record would make the mark mean nothing at all.
+    vi.setSystemTime(day('2026-03-05'));
+    const svc = makeDashboard([
+      point('2026-03-01', 100, null),
+      { ...rebuilt('2026-03-02', 90, 1) },
+    ]);
+    const res = await svc.build('u1', 'all', null);
+    expect(res.series.map((s) => s.incomplete)).toEqual([false, false]);
+    vi.useRealTimers();
+  });
+
+  it('marks the sampled month ends of the evolution page', async () => {
+    const svc = new AnalyticsService({
+      netWorthSnapshot: {
+        findMany: vi
+          .fn()
+          .mockResolvedValue([
+            point('2026-01-31', 1000, 0),
+            point('2026-02-28', 400, 2),
+            point('2026-03-31', 1100, 0),
+          ]),
+      },
+      trade: { findMany: vi.fn().mockResolvedValue([]) },
+      transaction: { findMany: vi.fn().mockResolvedValue([]) },
+      holding: { findMany: vi.fn().mockResolvedValue([]) },
+    } as never);
+    const res = await svc.build('u1');
+    expect(res.series.map((s) => [s.date, s.incomplete])).toEqual([
+      ['2026-01-31', false],
+      ['2026-02-28', true],
+      ['2026-03-31', false],
+    ]);
+  });
+});
+
 describe('readSnapshotQuantities', () => {
   it('reads what a reconstructed point recorded', () => {
     expect(readSnapshotQuantities(rebuilt('2019-06-28', 4000, 2, 1).breakdown)).toEqual({

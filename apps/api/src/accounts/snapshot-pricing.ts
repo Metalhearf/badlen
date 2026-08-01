@@ -42,6 +42,21 @@ export function readSnapshotPricing(breakdown: unknown): StoredPricing {
 }
 
 /**
+ * Whether one stored point is known to have been taken on an incomplete valuation.
+ *
+ * The same test `seriesGapOf` counts with, given a name because a curve needs it per
+ * point and not only as a total: the sentence under a chart can say how many points
+ * are understated, but only the drawing can say which. A point that recorded nothing
+ * is false here for the same reason it is not counted below: unknown is not the same
+ * as incomplete, and marking every point of every install that predates the record
+ * would make the mark mean nothing.
+ */
+export function isIncomplete(breakdown: unknown): boolean {
+  const pricing = readSnapshotPricing(breakdown);
+  return pricing.recorded && pricing.unpricedHoldings > 0;
+}
+
+/**
  * What a whole drawn series does not say by itself: how many of its points were
  * taken while at least one line had no price, and over which stretch of dates.
  */
@@ -68,8 +83,7 @@ export function seriesGapOf(points: { date: string; breakdown: unknown }[]): Ser
   let firstDate: string | null = null;
   let lastDate: string | null = null;
   for (const point of points) {
-    const pricing = readSnapshotPricing(point.breakdown);
-    if (!pricing.recorded || pricing.unpricedHoldings === 0) continue;
+    if (!isIncomplete(point.breakdown)) continue;
     incompletePoints++;
     if (firstDate === null || point.date < firstDate) firstDate = point.date;
     if (lastDate === null || point.date > lastDate) lastDate = point.date;

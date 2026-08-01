@@ -15,19 +15,55 @@ const { Evolution } = await import('./Evolution');
 const i18n = (await import('../i18n')).default;
 
 /**
+ * jsdom lays nothing out, so recharts' responsive container measures a box of zero
+ * and draws no SVG at all. Both halves are needed: the observer it constructs on
+ * mount, and the size it reads from the element before observing. Without them the
+ * assertions below on the drawing would pass on an empty document.
+ */
+class ResizeObserverStub {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+globalThis.ResizeObserver ??= ResizeObserverStub as never;
+Element.prototype.getBoundingClientRect = () =>
+  ({ width: 640, height: 288, top: 0, left: 0, right: 640, bottom: 288, x: 0, y: 0 }) as DOMRect;
+
+/**
  * The page draws eight years of net worth from stored points, and a point taken
  * while a source was down weighs its unpriced lines at zero: the curve dips, and
  * nothing on screen said the dip may never have happened. The API reads the
  * freshness each point recorded back out; this proves the page shows it.
  */
-function payload(seriesGap: unknown, seriesAssumption: unknown = null) {
+function payload(seriesGap: unknown, seriesAssumption: unknown = null, incompleteFeb = false) {
   return {
     rate: 5,
     categories: [{ key: 'investissement', label: 'Actions & Fonds' }],
     series: [
-      { date: '2026-01-31', total: 1000, titres: 1000, liquidites: 0, dettes: 0 },
-      { date: '2026-02-28', total: 400, titres: 400, liquidites: 0, dettes: 0 },
-      { date: '2026-03-31', total: 1100, titres: 1100, liquidites: 0, dettes: 0 },
+      {
+        date: '2026-01-31',
+        total: 1000,
+        titres: 1000,
+        liquidites: 0,
+        dettes: 0,
+        incomplete: false,
+      },
+      {
+        date: '2026-02-28',
+        total: 400,
+        titres: 400,
+        liquidites: 0,
+        dettes: 0,
+        incomplete: incompleteFeb,
+      },
+      {
+        date: '2026-03-31',
+        total: 1100,
+        titres: 1100,
+        liquidites: 0,
+        dettes: 0,
+        incomplete: false,
+      },
     ],
     drift: [],
     drawdown: { current: 0, max: -60, series: [] },
@@ -44,6 +80,12 @@ function renderPage() {
       <Evolution />
     </QueryClientProvider>,
   );
+}
+
+/** Same thing, with the payload set first: the charts are read out of the DOM. */
+function renderWith(body: unknown) {
+  get.mockResolvedValue(body);
+  return renderPage();
 }
 
 beforeAll(async () => {
@@ -118,5 +160,66 @@ describe('Evolution', () => {
     await screen.findByText('Portfolio evolution');
     expect(screen.getByRole('status').textContent).toContain('the quantity held today');
     await i18n.changeLanguage('fr');
+  });
+
+  /**
+   * The sentence under the curve says how many points were understated. It cannot say
+   * which, and the drawing has to: until now a point taken during an outage was drawn
+   * exactly like the others, so the dip it leaves read as a fall that happened.
+   */
+  describe('le point releve pendant une panne est dessine a part', () => {
+    const outage = () =>
+      payload({ incompletePoints: 1, firstDate: '2026-02-28', lastDate: '2026-02-28' }, null, true);
+
+    const svgOf = (container: HTMLElement) => container.querySelector('svg.recharts-surface')!;
+
+    it('trace les segments qui le touchent en pointilles et le point en cercle creux', async () => {
+      const { container } = renderWith(outage());
+      await screen.findByText('Évolution du portefeuille');
+      const svg = svgOf(container);
+      // The dash and the ring, both read off the drawing itself: a mark that only
+      // exists in a prop is a mark nobody sees.
+      const dashed = [...svg.querySelectorAll('path.recharts-curve')].filter(
+        (p) => p.getAttribute('stroke-dasharray') === '2 4',
+      );
+      expect(dashed.length).toBeGreaterThan(0);
+      const hollow = [...svg.querySelectorAll('circle')].filter(
+        (c) => c.getAttribute('fill') === 'var(--surface)',
+      );
+      expect(hollow).toHaveLength(1);
+      // And it is a shape, not a colour: the ring and the plain line are drawn in the
+      // very same ink, so a reader who cannot separate two hues still sees the mark.
+      expect(hollow[0]!.getAttribute('stroke')).toBe('var(--ink)');
+
+      // The plain line gives the marked stretch up rather than drawing it underneath:
+      // its path breaks in two, which is what leaves the dash something to say.
+      const plain = [...svg.querySelectorAll('path.recharts-line-curve')].find(
+        (p) => p.getAttribute('stroke-dasharray') === '4 3',
+      )!;
+      expect((plain.getAttribute('d') ?? '').match(/M/g)).toHaveLength(2);
+    });
+
+    it('ne marque rien quand tous les points etaient complets', async () => {
+      const { container } = renderWith(payload(null));
+      await screen.findByText('Évolution du portefeuille');
+      const svg = svgOf(container);
+      expect(
+        [...svg.querySelectorAll('circle')].filter((c) => c.getAttribute('r') === '4'),
+      ).toEqual([]);
+      expect(screen.queryByText(/point creux/i)).toBeNull();
+    });
+
+    it('dit dans la legende ce que le repere veut dire, en francais et en anglais', async () => {
+      renderWith(outage());
+      await screen.findByText('Évolution du portefeuille');
+      expect(screen.getByText(/Trait discontinu et point creux/)).toBeTruthy();
+      cleanup();
+
+      await i18n.changeLanguage('en');
+      renderWith(outage());
+      await screen.findByText('Portfolio evolution');
+      expect(screen.getByText(/Dashed line and hollow point/)).toBeTruthy();
+      await i18n.changeLanguage('fr');
+    });
   });
 });

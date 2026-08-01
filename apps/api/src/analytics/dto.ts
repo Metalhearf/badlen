@@ -54,6 +54,13 @@ export interface SeriesPoint {
   titres: number;
   liquidites: number;
   dettes: number; // outstanding debts, positive; 0 when there is none
+  /**
+   * True when this point was taken while at least one line had no price, as the
+   * point itself recorded that day. `seriesGap` says how many such points a curve
+   * carries; this says which ones, because a sentence under a chart cannot point at
+   * a day and the drawing has to.
+   */
+  incomplete: boolean;
 }
 
 export interface DriftPoint {

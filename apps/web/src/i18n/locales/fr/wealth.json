@@ -400,6 +400,8 @@
     "quotedIn": "Coté en {{currency}}, non converti",
     "worthless": "Sans valeur, déclaré",
     "worthlessOn": "Déclaré sans valeur le {{date}} : la ligne vaut zéro et la perte reste comptée.",
+    "outageLegend": "Trait discontinu et point creux : relevé pendant une panne de source",
+    "outagePoint": "Relevé alors qu'une ligne au moins était sans cours : ce chiffre est sous-évalué.",
     "gap_one": "{{count}} point de cette courbe a été relevé le {{from}} alors qu'une ligne au moins était sans cours : il est sous-évalué, et le creux qu'il montre peut n'avoir jamais eu lieu.",
     "gap_other": "{{count}} points de cette courbe ont été relevés alors qu'une ligne au moins était sans cours, du {{from}} au {{to}} : ils sont sous-évalués, et le creux qu'ils montrent peut n'avoir jamais eu lieu.",
     "assumed_one": "{{count}} point de cette courbe, celui du {{from}}, a été reconstitué au cours de l'époque mais avec la quantité détenue aujourd'hui, faute de lot daté : il décrit un portefeuille que vous ne déteniez peut-être pas encore.",

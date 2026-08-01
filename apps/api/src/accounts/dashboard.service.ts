@@ -8,7 +8,7 @@ import {
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
 import { freshnessOf, ValuationService } from './valuation.service';
-import { seriesGapOf, seriesAssumptionOf } from './snapshot-pricing';
+import { isIncomplete, seriesGapOf, seriesAssumptionOf } from './snapshot-pricing';
 
 /** Builds the dashboard payload: valuation plus the net-worth series for the selected window/category. */
 @Injectable()
@@ -33,11 +33,15 @@ export class DashboardService {
     const series = snapshots.map((s) => {
       const byCat = (s.breakdown as { byCat?: Record<string, string> } | null)?.byCat;
       const date = s.date.toISOString().slice(0, 10);
+      // Whether the sources answered for every line the day this point was taken.
+      // The curve draws such a point differently, because a figure understated by a
+      // source that was down is otherwise indistinguishable from a real fall.
+      const incomplete = isIncomplete(s.breakdown);
       if (category) {
         const value = byCat?.[category] ?? '0';
-        return { date, net: value, gross: value };
+        return { date, net: value, gross: value, incomplete };
       }
-      return { date, net: s.net.toString(), gross: s.gross.toString() };
+      return { date, net: s.net.toString(), gross: s.gross.toString(), incomplete };
     });
 
     // One change per curve, so the pill matches the curve the header is showing.

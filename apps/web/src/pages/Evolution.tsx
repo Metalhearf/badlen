@@ -21,6 +21,13 @@ import { CATEGORY_COLOR } from '../lib/assetClasses';
 import { SeriesGapNote, type SeriesGap } from '../components/PriceFreshness';
 import { SeriesAssumptionNote, type SeriesAssumption } from '../components/SeriesAssumptionNote';
 import {
+  OutageDot,
+  OutageLegendItem,
+  hasOutagePoint,
+  outageDash,
+  outageSplit,
+} from '../components/OutageMark';
+import {
   LegendItem,
   Row,
   TooltipShell,
@@ -36,6 +43,9 @@ interface SeriesPoint {
   titres: number;
   liquidites: number;
   dettes: number;
+  // Taken while at least one line had no price: the figure is understated for good.
+  // `seriesGap` says how many; this says which, which is what a drawing needs.
+  incomplete: boolean;
 }
 interface DriftPoint {
   date: string;
@@ -156,12 +166,17 @@ function PortfolioCard({
 }) {
   const { t } = useTranslation('analytics');
   const pf = usePrivacyFormat();
+  // The net line is drawn twice, from the same numbers: the stretches whose two ends
+  // were both complete, and the stretches that touch a point taken during an outage.
+  // Splitting it is what lets the second one carry a dash and a hollow point.
+  const rows = useMemo(() => outageSplit(series, (p) => p.total), [series]);
+  const marked = hasOutagePoint(series);
   return (
     <Card className="animate-rise">
       <h2 className="mb-4 font-display text-lg tracking-tight">{t('evolution.portfolio.title')}</h2>
       <div className="h-72">
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+          <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
             <defs>
               {/* Securities take the equities series colour, not `--brand`: the
                   brand is an identity colour, and several skins set it to the very
@@ -211,13 +226,30 @@ function PortfolioCard({
               fill="url(#ev-titres)"
               isAnimationActive={false}
             />
+            {/* The net line, in two layers over the same points. `solidValue` drops
+                the marked points and `outageValue` keeps them with their neighbours,
+                so with `connectNulls` off each segment is drawn once, by the layer
+                that owns it: solid between two complete points, dashed as soon as one
+                end was taken while a source was down. */}
             <Line
               type="monotone"
-              dataKey="total"
+              dataKey="solidValue"
               stroke="var(--ink-faint)"
               strokeWidth={1.5}
               strokeDasharray="4 3"
               dot={false}
+              connectNulls={false}
+              isAnimationActive={false}
+            />
+            <Line
+              type="monotone"
+              dataKey="outageValue"
+              stroke="var(--ink)"
+              strokeWidth={2}
+              strokeDasharray={outageDash}
+              dot={<OutageDot stroke="var(--ink)" />}
+              activeDot={false}
+              connectNulls={false}
               isAnimationActive={false}
             />
           </ComposedChart>
@@ -229,6 +261,9 @@ function PortfolioCard({
         <LegendItem color="var(--ink-faint)" label={t('evolution.portfolio.total')} />
         <LegendItem color="var(--c-equities)" label={t('evolution.portfolio.securities')} />
         <LegendItem color="var(--c-cash)" label={t('evolution.portfolio.cash')} />
+        {/* Only when the curve carries one. A legend for a mark nobody can see is the
+            permanent caveat this codebase keeps refusing to write. */}
+        {marked && <OutageLegendItem color="var(--ink)" />}
       </ul>
     </Card>
   );
@@ -244,6 +279,7 @@ function PortfolioTooltip({
   label?: string;
 }) {
   const { t } = useTranslation('analytics');
+  const { t: tWealth } = useTranslation('wealth');
   if (!active || !payload?.length) return null;
   const p = payload[0]!.payload;
   return (
@@ -275,6 +311,11 @@ function PortfolioTooltip({
           money
           value={formatEur(-p.dettes)}
         />
+      )}
+      {/* The third voice of the mark, after the dash and the ring: the reader who
+          stops on the point is told in words why it is drawn apart. */}
+      {p.incomplete && (
+        <p className="mt-1 max-w-56 text-ink-soft">{tWealth('freshness.outagePoint')}</p>
       )}
     </TooltipShell>
   );

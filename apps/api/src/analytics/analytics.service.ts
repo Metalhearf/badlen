@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { EtfPriceService } from '../integrations/etf-price.service';
 import { ymd } from '../common/date-utc';
 import {
+  isIncomplete,
   seriesGapOf,
   seriesAssumptionOf,
   type SeriesGap,
@@ -118,6 +119,10 @@ export class AnalyticsService {
         // The gap between the stacked assets and the net line, named so the reader
         // is not left to guess why the two do not meet.
         dettes: round2(Math.abs(Number(s.liabilities?.toString() ?? 0))),
+        // Whether the source of that day answered for every line. A point that was
+        // taken while one did not is understated for good, and the curve has to draw
+        // it differently or it reads as a fall that never happened.
+        incomplete: isIncomplete(s.breakdown),
       });
 
       // Allocation percentages over gross assets: the one denominator this app

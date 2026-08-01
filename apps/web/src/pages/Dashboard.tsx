@@ -54,7 +54,11 @@ interface DashboardData {
     gainPct: number | null;
     archived: boolean;
   }[];
-  series: { date: string; net: string; gross: string }[];
+  // `incomplete` is what that point recorded about the day it was taken: false when
+  // every line had a price, true when at least one did not and the figure is
+  // understated for good. `seriesGap` counts them; this names which ones, which is
+  // what the drawing needs to set them apart.
+  series: { date: string; net: string; gross: string; incomplete: boolean }[];
   // What the drawn curve rests on: points taken while a source was down are
   // understated for good. Null when every drawn point was complete.
   seriesGap: SeriesGap | null;
@@ -109,7 +113,11 @@ export function Dashboard() {
   const change = mode === 'gross' ? data.changeGross : data.change;
   const changePct = change?.pct ?? 0;
   const changeAbs = Number(change?.abs ?? 0);
-  const chartData = data.series.map((s) => ({ date: s.date, value: Number(s[mode]) }));
+  const chartData = data.series.map((s) => ({
+    date: s.date,
+    value: Number(s[mode]),
+    incomplete: s.incomplete,
+  }));
 
   return (
     <div className="flex flex-col gap-6">

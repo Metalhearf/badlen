@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { TimeWindow } from '@badlen/shared';
 import { Card, Select } from './ui';
+import { OutageDot, OutageLegendItem, hasOutagePoint, outageDash, outageSplit } from './OutageMark';
 import { IconCaretUp } from './icons';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { chartNumber, formatEur, formatPercent, signClass } from '../lib/format';
@@ -34,7 +35,12 @@ export function NetWorthChartCard({
   changeAbs: number;
   changePct: number;
   window: TimeWindow;
-  chartData: { date: string; value: number }[];
+  /**
+   * `incomplete` says the point was taken while at least one line had no price, so its
+   * figure is understated for good. The curve draws such a point apart instead of
+   * letting the dip it leaves read as a fall that happened.
+   */
+  chartData: { date: string; value: number; incomplete: boolean }[];
   gradientId: string;
   chartHeightClass: string;
   showDots?: boolean;
@@ -45,6 +51,10 @@ export function NetWorthChartCard({
   const { t } = useTranslation('wealth');
   const pf = usePrivacyFormat();
   const dateFmt = readDateFormat();
+  // The dashed overlay is a second key on the same rows: `outageValue` carries a
+  // figure only around the points that were taken on an incomplete valuation.
+  const rows = useMemo(() => outageSplit(chartData, (p) => p.value), [chartData]);
+  const marked = hasOutagePoint(chartData);
   // Compact ticks: day + month for the local format, otherwise the preferred format.
   const formatTick = (v: string) =>
     dateFmt === 'locale'
@@ -93,7 +103,7 @@ export function NetWorthChartCard({
 
       <div className={`mt-4 ${chartHeightClass}`}>
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+          <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
             <defs>
               <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.22} />
@@ -127,11 +137,33 @@ export function NetWorthChartCard({
               stroke="var(--brand)"
               strokeWidth={2}
               fill={`url(#${gradientId})`}
-              dot={showDots && chartData.length < 3 ? { r: 3, fill: 'var(--brand)' } : false}
+              dot={showDots && rows.length < 3 ? { r: 3, fill: 'var(--brand)' } : false}
+            />
+            {/* Laid over the filled band rather than cutting it: an area cannot be
+                split the way a line can, so the stretches that touch a point taken
+                during an outage are redrawn dashed on top, with a hollow ring on the
+                point itself. Shape and stroke, never a hue. */}
+            <Line
+              type="monotone"
+              dataKey="outageValue"
+              stroke="var(--ink)"
+              strokeWidth={2}
+              strokeDasharray={outageDash}
+              dot={<OutageDot stroke="var(--ink)" />}
+              activeDot={false}
+              connectNulls={false}
+              isAnimationActive={false}
             />
           </AreaChart>
         </ResponsiveContainer>
       </div>
+      {/* Only when the curve carries a mark, and right under it, because that is what
+          it explains. A legend for something nobody can see is noise. */}
+      {marked && (
+        <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-ink-soft">
+          <OutageLegendItem color="var(--ink)" />
+        </ul>
+      )}
     </Card>
   );
 }
