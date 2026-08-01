@@ -70,6 +70,46 @@ describe('PositionsService.computeForUser', () => {
     expect(btc.gainPct).toBeNull();
   });
 
+  it('echantillonne la courbe a 40 points sur une longue histoire', async () => {
+    // 200 daily prices, and the row still carries 40 points: the first and the last are
+    // kept, and every point is the quantity times the price of the day it was picked.
+    // The rows are picked before being valued rather than after, so this pins the two
+    // orders together: 40 numbers, the same 40 numbers.
+    const prices = [];
+    for (let d = 0; d < 200; d++) {
+      prices.push({
+        assetId: 'a-etf',
+        price: new Decimal(100 + d),
+        date: new Date(2026, 0, 1 + d),
+      });
+    }
+    const { svc } = makeService({
+      holdings: [
+        {
+          id: 'h-etf',
+          assetId: 'a-etf',
+          quantity: new Decimal('2'),
+          costBasis: null,
+          asset: { name: 'ETF', ticker: 'E', isin: null, kind: 'etf' },
+          account: { name: 'PEA', type: 'pea' },
+        },
+      ],
+      // The service reads them newest first.
+      prices: [...prices].reverse(),
+    });
+    const res = await svc.computeForUser('u1');
+    const spark = res.positions[0]!.spark;
+    expect(spark).toHaveLength(40);
+    // Oldest first: 2 x 100. Newest last: 2 x 299.
+    expect(spark[0]).toBe(200);
+    expect(spark.at(-1)).toBe(598);
+    // Evenly spaced over the 200 days, so every point is a day's price doubled.
+    for (const [i, value] of spark.entries()) {
+      const picked = Math.round((i * 199) / 39);
+      expect(value).toBe(2 * (100 + picked));
+    }
+  });
+
   it('somme la plus-value latente (realise = 0) dans le resume', async () => {
     const { svc } = makeService(fixtures());
     const res = await svc.computeForUser('u1');

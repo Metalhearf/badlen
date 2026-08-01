@@ -1,16 +1,19 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Decimal } from 'decimal.js';
 import { ValuationService } from './valuation.service';
+import { fakePriceHistory } from '../common/fake-prices';
 
 /**
- * Minimal fake PrismaService: we only implement the two reads the service
- * touches (account.findMany, priceHistory.findMany). Amounts are Decimal like
- * what Prisma returns, so .toString() works.
+ * Minimal fake PrismaService: we only implement the reads the service touches
+ * (account.findMany, and the two price statements answered by fakePriceHistory, which
+ * aggregates and filters for real). Amounts are Decimal like what Prisma returns, so
+ * .toString() works.
  */
 function makeService(fixtures: { accounts: unknown[]; prices: unknown[] }) {
+  const prices = fakePriceHistory(fixtures.prices);
   const prisma = {
     account: { findMany: vi.fn().mockResolvedValue(fixtures.accounts) },
-    priceHistory: { findMany: vi.fn().mockResolvedValue(fixtures.prices) },
+    priceHistory: { groupBy: vi.fn(prices.groupBy), findMany: vi.fn(prices.findMany) },
   };
   return { svc: new ValuationService(prisma as never), prisma };
 }
@@ -107,15 +110,16 @@ describe('ValuationService.computeForUser', () => {
     expect(crowd.costBasis).toBe('3000.00');
   });
 
-  it('retient la premiere ligne de prix (la plus recente) par actif', async () => {
+  it('retient le prix le plus recent par actif', async () => {
     const { svc, prisma } = makeService(fixtures());
     const res = await svc.computeForUser('u1');
-    // If the second line (140) won, we would get 1400.
+    // If the older line (140) won, we would get 1400.
     const pea = res.accounts.find((a) => a.id === 'acc-pea')!;
     expect(pea.valueEur).toBe('1500.00');
-    // We read prices sorted by date desc.
-    expect(prisma.priceHistory.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ orderBy: { date: 'desc' } }),
+    // The newest date per asset is asked of the database, not filtered out of the
+    // whole series after reading it.
+    expect(prisma.priceHistory.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({ by: ['assetId'], _max: { date: true } }),
     );
   });
 
@@ -180,7 +184,7 @@ describe('ValuationService: cas limites et devises', () => {
       prices: [],
     });
     const res = await svc.computeForUser('u1');
-    expect(prisma.priceHistory.findMany).toHaveBeenCalledWith(
+    expect(prisma.priceHistory.groupBy).toHaveBeenCalledWith(
       expect.objectContaining({ where: expect.objectContaining({ currency: 'EUR' }) }),
     );
     // A holding without a EUR price weighs nothing, it does not throw.

@@ -4,6 +4,7 @@ import { ValuationService } from './valuation.service';
 import { DashboardService } from './dashboard.service';
 import { PositionsService } from '../positions/positions.service';
 import { FeesService } from '../fees/fees.service';
+import { fakePriceHistory } from '../common/fake-prices';
 
 /**
  * The second half of "what happens when the three external sources fall over":
@@ -23,7 +24,7 @@ import { FeesService } from '../fees/fees.service';
 function valuationService(accounts: unknown[], prices: unknown[]) {
   const prisma = {
     account: { findMany: vi.fn().mockResolvedValue(accounts) },
-    priceHistory: { findMany: vi.fn().mockResolvedValue(prices) },
+    priceHistory: fakePriceHistory(prices),
   };
   return new ValuationService(prisma as never);
 }

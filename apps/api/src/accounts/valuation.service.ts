@@ -208,11 +208,38 @@ export class ValuationService {
     };
   }
 
-  /** Latest known EUR price per asset for the user, with the day it is from. */
+  /**
+   * Latest known EUR price per asset for the user, with the day it is from.
+   *
+   * Two statements rather than one, on purpose: the newest date per asset, then only
+   * those rows. Reading the whole series ordered by date and keeping the first row per
+   * asset gave the same answer, but it carried every price ever stored across the wire
+   * and rebuilt each one as a Decimal, on a portfolio with eight years of daily history
+   * 59 224 rows read to produce 24, on every dashboard, on every recorded snapshot, and
+   * one row more per asset per day, forever. The two statements read the indexes and
+   * return as many rows as there are assets.
+   *
+   * The alternative was a `latestPrice` column kept on Asset, which would make it one
+   * statement and no aggregation; it was not taken because it puts the freshness of the
+   * figure in the hands of every write path that stores a price (daily sync, nightly
+   * backfill, import, restore), and a cache that misses a write is exactly the stale
+   * price that point 2 of this night's work exists to prevent.
+   */
   private async latestPriceMap(userId: string): Promise<Map<string, KnownPrice>> {
-    const rows = await this.prisma.priceHistory.findMany({
+    const newest = await this.prisma.priceHistory.groupBy({
+      by: ['assetId'],
       where: { asset: { userId }, currency: 'EUR' },
-      orderBy: { date: 'desc' },
+      _max: { date: true },
+    });
+    const pairs = newest.flatMap((n) =>
+      n._max.date ? [{ assetId: n.assetId, date: n._max.date, currency: 'EUR' }] : [],
+    );
+    if (pairs.length === 0) return new Map();
+    const rows = await this.prisma.priceHistory.findMany({
+      // The ownership filter stays on this statement too: `pairs` is already scoped to
+      // the reader's assets, and a guard that is only implied by an earlier query is a
+      // guard the next person to edit this can drop without noticing.
+      where: { asset: { userId }, OR: pairs },
       select: { assetId: true, price: true, date: true },
     });
     const map = new Map<string, KnownPrice>();

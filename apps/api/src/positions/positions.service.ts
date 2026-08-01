@@ -61,6 +61,16 @@ export interface PositionDetail {
 
 const SPARK_POINTS = 40;
 
+/**
+ * A stored price row as the client hands it over. The amount keeps whatever Decimal it
+ * arrived in and is converted where it is used, so grouping a long history costs nothing
+ * per row.
+ */
+interface PriceRow {
+  price: { toString(): string };
+  date: Date;
+}
+
 /** Per-security positions: holdings valued at the latest EUR price, with per-line gain. */
 @Injectable()
 export class PositionsService {
@@ -114,15 +124,20 @@ export class PositionsService {
     });
 
     // EUR price rows, newest first. Reused for both the latest price and the sparkline.
+    // This page is the one place that genuinely needs the whole series: a sparkline
+    // since acquisition cannot be drawn from the latest price alone.
     const priceRows = await this.prisma.priceHistory.findMany({
       where: { asset: { userId }, currency: 'EUR' },
       orderBy: { date: 'desc' },
       select: { assetId: true, price: true, date: true },
     });
-    const byAsset = new Map<string, { price: Decimal; date: Date }[]>();
+    // Grouped as they came, without turning each row into a Decimal: of the years of
+    // daily prices read here, one row per line is valued and forty are drawn, so the
+    // conversion happens where a number is actually needed and not 59 224 times.
+    const byAsset = new Map<string, PriceRow[]>();
     for (const r of priceRows) {
       const arr = byAsset.get(r.assetId) ?? [];
-      arr.push({ price: new Decimal(r.price.toString()), date: r.date });
+      arr.push(r);
       byAsset.set(r.assetId, arr);
     }
 
@@ -150,7 +165,7 @@ export class PositionsService {
     for (const h of holdings) {
       const prices = byAsset.get(h.assetId) ?? [];
       const latest = prices[0]; // latest (rows are date desc)
-      const price = latest?.price ?? new Decimal(0);
+      const price = latest ? new Decimal(latest.price.toString()) : new Decimal(0);
       const qty = new Decimal(h.quantity.toString());
       const value = qty.mul(price);
       totalValue = totalValue.plus(value);
@@ -168,10 +183,17 @@ export class PositionsService {
       // Sparkline: value (current quantity * historical unit price) from the
       // acquisition date onward, oldest -> newest, downsampled to keep the row
       // light. Falls back to the full history when the buy date is unknown.
+      //
+      // The rows are picked before being valued, not after. `downsample` selects
+      // positions in the array and the valuation is per row, so the two orders give
+      // the very same forty numbers; doing it this way multiplies forty prices per
+      // line instead of every price the line ever had.
       const acq = acquiredAt.get(h.assetId);
       const since = acq ? prices.filter((r) => r.date >= acq) : prices;
       const window = since.length ? since : prices;
-      const spark = downsample(window.map((r) => round2(qty.mul(r.price))).reverse(), SPARK_POINTS);
+      const spark = downsample([...window].reverse(), SPARK_POINTS).map((r) =>
+        round2(qty.mul(new Decimal(r.price.toString()))),
+      );
 
       computed.push({
         id: h.id,
@@ -348,14 +370,14 @@ function round2(d: Decimal): number {
 }
 
 /**
- * Pick at most `n` evenly spaced points from an array, always keeping the first
+ * Pick at most `n` evenly spaced items from an array, always keeping the first
  * and last. Used to keep the sparkline light when the acquisition window spans
  * years of daily prices.
  */
-function downsample(values: number[], n: number): number[] {
+function downsample<T>(values: T[], n: number): T[] {
   if (values.length <= n) return values;
   const step = (values.length - 1) / (n - 1);
-  const out: number[] = [];
+  const out: T[] = [];
   for (let i = 0; i < n; i++) out.push(values[Math.round(i * step)]!);
   return out;
 }

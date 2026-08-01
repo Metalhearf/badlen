@@ -191,6 +191,63 @@ describe('SnapshotsService: reconstruction historique', () => {
     expect(rows[1]).toMatchObject({ gross: '301600.00', net: '121600.00' });
   });
 
+  // The reconstruction reads each series once, moving forward as the dates advance,
+  // instead of rescanning it from its first point for every date. Three situations
+  // could tell the two apart, and none of them may: a series consulted twice for the
+  // same date (the same asset held in two accounts), a date that falls before a
+  // series begins, and a date already recorded, which is skipped without the series
+  // being asked about it.
+  it('value pareil quelle que soit la façon de parcourir les séries', async () => {
+    const { svc, prisma } = makeService({
+      valuation: mortgageValuation,
+      holdings: [
+        { assetId: 'a-etf', quantity: new Decimal('10'), account: { type: 'pea' } },
+        // The very same asset, held a second time on another account.
+        { assetId: 'a-etf', quantity: new Decimal('3'), account: { type: 'cto' } },
+        // Priced only from the 21st: worth nothing on the earlier dates, not skipped.
+        { assetId: 'a-late', quantity: new Decimal('2'), account: { type: 'cto' } },
+      ],
+      balances: [],
+      prices: [
+        { assetId: 'a-etf', date: day('2026-07-19'), price: new Decimal('150') },
+        { assetId: 'a-etf', date: day('2026-07-20'), price: new Decimal('160') },
+        { assetId: 'a-etf', date: day('2026-07-21'), price: new Decimal('170') },
+        { assetId: 'a-late', date: day('2026-07-21'), price: new Decimal('50') },
+      ],
+      // The 20th is already recorded, so that date is skipped mid-walk.
+      existing: [{ date: day('2026-07-20') }],
+    });
+    await svc.backfillForUser('u1');
+    const rows = rowsOf(prisma);
+    // 19th: 13 x 150 = 1950. 21st: 13 x 170 + 2 x 50 = 2310.
+    expect(rows.map((r: { date: Date; net: string }) => [r.date, r.net])).toEqual([
+      [day('2026-07-19'), '1950.00'],
+      [day('2026-07-21'), '2310.00'],
+    ]);
+  });
+
+  it('additionne les lots au fil des dates, ventes comprises', async () => {
+    const { svc, prisma } = makeService({
+      valuation: mortgageValuation,
+      holdings: [{ assetId: 'a-etf', quantity: new Decimal('10'), account: { type: 'pea' } }],
+      balances: [],
+      prices: [
+        { assetId: 'a-etf', date: day('2026-07-19'), price: new Decimal('100') },
+        { assetId: 'a-etf', date: day('2026-07-20'), price: new Decimal('100') },
+        { assetId: 'a-etf', date: day('2026-07-21'), price: new Decimal('100') },
+      ],
+      trades: [
+        { assetId: 'a-etf', date: day('2026-07-19'), side: 'buy', quantity: new Decimal('10') },
+        { assetId: 'a-etf', date: day('2026-07-20'), side: 'buy', quantity: new Decimal('5') },
+        { assetId: 'a-etf', date: day('2026-07-21'), side: 'sell', quantity: new Decimal('12') },
+      ],
+    });
+    await svc.backfillForUser('u1');
+    const rows = rowsOf(prisma);
+    // 10, then 15, then 3 units at 100 each.
+    expect(rows.map((r: { net: string }) => r.net)).toEqual(['1000.00', '1500.00', '300.00']);
+  });
+
   it('n ecrase pas un point deja enregistre', async () => {
     const { svc, prisma } = makeService({ ...fixtures(), existing: [{ date: day('2026-07-19') }] });
     const res = await svc.backfillForUser('u1');

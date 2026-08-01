@@ -224,16 +224,35 @@ export class SnapshotsService {
       arr.push([tr.date.getTime(), tr.side === 'sell' ? q.neg() : q]);
       tradeSeries.set(tr.assetId, arr);
     }
-    const qtyAt = (assetId: string, t: number): Decimal => {
-      let sum = new Decimal(0);
-      for (const [tt, q] of tradeSeries.get(assetId) ?? []) {
-        if (tt <= t) sum = sum.plus(q);
-        else break;
-      }
-      return sum;
-    };
-
     const dates = [...new Set(prices.map((p) => p.date.getTime()))].sort((a, b) => a - b);
+
+    // Each series is read once, left to right, as the dates advance (see `walker` and
+    // `accumulator` at the bottom of this file). Every series used to be rescanned from
+    // its first point for every date, which is quadratic in the length of the price
+    // history: on eight years of daily prices for 24 lines that was 102 million
+    // comparisons for 2 921 points, and a reader holding a fund since 2005 would have
+    // waited half a minute on a request the web app makes.
+    const priceWalker = new Map<string, (t: number) => Decimal | null>();
+    const balanceWalker = new Map<string, (t: number) => Decimal | null>();
+    const qtyWalker = new Map<string, (t: number) => Decimal>();
+    /** Last known price of an asset at or before `t`, null before its first point. */
+    const priceAt = (assetId: string, pts: Array<[number, Decimal]>, t: number) => {
+      let w = priceWalker.get(assetId);
+      if (!w) priceWalker.set(assetId, (w = walker(pts)));
+      return w(t);
+    };
+    /** Last stated balance of an account at or before `t`, null before its first point. */
+    const balanceAt = (accountId: string, pts: Array<[number, Decimal]>, t: number) => {
+      let w = balanceWalker.get(accountId);
+      if (!w) balanceWalker.set(accountId, (w = walker(pts)));
+      return w(t);
+    };
+    /** Quantity held at `t`: the signed lots up to that date, added as the dates pass. */
+    const qtyAt = (assetId: string, t: number): Decimal => {
+      let w = qtyWalker.get(assetId);
+      if (!w) qtyWalker.set(assetId, (w = accumulator(tradeSeries.get(assetId) ?? [])));
+      return w(t);
+    };
 
     // Don't overwrite real snapshots; refresh previously-reconstructed ones.
     await this.prisma.netWorthSnapshot.deleteMany({
@@ -264,15 +283,15 @@ export class SnapshotsService {
       };
       for (const h of holdings) {
         const s = priceSeries.get(h.assetId);
-        const price = lastAtOrBefore(s?.pts, t);
+        const price = s ? priceAt(h.assetId, s.pts, t) : null;
         if (!s || !price) continue;
         const qty = tradeSeries.has(h.assetId)
           ? qtyAt(h.assetId, t)
           : new Decimal(h.quantity.toString());
         if (qty.gt(0)) add(s.cat, qty.mul(price));
       }
-      for (const [, s] of balSeries) {
-        const bal = lastAtOrBefore(s.pts, t);
+      for (const [accountId, s] of balSeries) {
+        const bal = balanceAt(accountId, s.pts, t);
         if (bal) add(s.cat, bal);
       }
       // Nothing to record: no holding priced yet at that date and no balance. This
@@ -298,13 +317,27 @@ export class SnapshotsService {
   }
 }
 
-/** Last value in an ascending [time, value] series at or before `t`. */
-function lastAtOrBefore(series: Array<[number, Decimal]> | undefined, t: number): Decimal | null {
-  if (!series) return null;
-  let result: Decimal | null = null;
-  for (const [time, value] of series) {
-    if (time <= t) result = value;
-    else break;
-  }
-  return result;
+/**
+ * Reads one ascending [time, value] series as the dates advance, and answers the last
+ * value at or before each. The position in the series only ever moves forward, so the
+ * whole walk over D dates costs one pass over the series instead of one scan per date.
+ * It must be called with non-decreasing `t`, which is what the reconstruction does.
+ */
+function walker(series: Array<[number, Decimal]>): (t: number) => Decimal | null {
+  let i = 0;
+  let current: Decimal | null = null;
+  return (t: number) => {
+    while (i < series.length && series[i]![0] <= t) current = series[i++]![1];
+    return current;
+  };
+}
+
+/** The same walk, summing the values it passes: the quantity held at each date. */
+function accumulator(series: Array<[number, Decimal]>): (t: number) => Decimal {
+  let i = 0;
+  let sum = new Decimal(0);
+  return (t: number) => {
+    while (i < series.length && series[i]![0] <= t) sum = sum.plus(series[i++]![1]);
+    return sum;
+  };
 }
