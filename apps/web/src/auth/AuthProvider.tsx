@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../lib/api';
 import { adoptServerPreferences, clearPreferences, type Preferences } from '../lib/preferences';
 
@@ -45,9 +45,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Every path that sets a user — the initial /auth/me, a sign-in, a registration, the
   // demo account — lands here, and so does signing out. One effect rather than a call
   // beside each setUser, which would be four places to forget.
+  //
+  // `null` means two different things here and only one of them is a sign-out: the state
+  // also starts null while /auth/me is still in flight. Clearing then would empty the store
+  // the local cache had just seeded synchronously, and the answer that follows cannot put it
+  // back — the adopt wins only on keys the server actually holds, and an account whose
+  // `preferences` column the migration left null holds none. So the clear waits for someone
+  // to have genuinely been signed in during this page's life: leaving is what forgets the
+  // preferences. `loading` alone would not do, since it settles false on a signed-out load
+  // too, and clearing there erases the palette and language of a reader looking at the
+  // sign-in page — the same erasure, one step later.
+  const wasSignedIn = useRef(false);
   useEffect(() => {
-    if (user) adoptServerPreferences(user.preferences);
-    else clearPreferences();
+    if (user) {
+      wasSignedIn.current = true;
+      adoptServerPreferences(user.preferences);
+    } else if (wasSignedIn.current) {
+      wasSignedIn.current = false;
+      clearPreferences();
+    }
   }, [user]);
 
   useEffect(() => {
