@@ -17,18 +17,27 @@ restores an instance without you signing up again.
 **Settings -> Account -> Your data -> Export my data.** The file lands in your downloads as
 `badlen-export-<date>_<time>.json`.
 
-That button takes a **personal** export: everything that is lost forever if the database is gone,
-which is your accounts, holdings, balances, operations, lots, deletions, categories, categorization
-rules, questionnaire, display preferences and course progress. It leaves out the three tables a
-running instance rebuilds on its own: the daily net worth points, the price history, and the
-achievement unlock dates.
+That button takes a **full** export, and so does the route when nothing says otherwise. It holds
+everything that is lost forever if the database is gone, which is your accounts, holdings, balances,
+operations, lots, deletions, categories, categorization rules, questionnaire, display preferences and
+course progress, **and** the three tables a running instance is said to rebuild on its own: the daily
+net worth points, the price history, and the achievement unlock dates.
 
-A **full** export adds those three. It is what the account-deletion dialog offers before it deletes
-anything, and it is one query parameter away everywhere else:
+Those three are in because they only half rebuild. A net worth point dated two years ago rests on the
+balances and the prices of two years ago; an unlock date does not re-derive from a criterion that
+merely happens to still be true today; and a refetched price series depends on a provider still
+serving it. The cost is a much larger file once you have years of prices behind you, and that is the
+price of the word backup.
+
+The restricted scope still exists, and now has to be asked for by name. It leaves out those same
+three tables, and nothing else:
 
 ```
-GET /api/data/export?scope=full
+GET /api/data/export?scope=personal
 ```
+
+Anything else in that parameter, including nothing at all, is a full export: of the two ways to
+misread a scope, the one that carries too much loses nothing.
 
 The file states its own scope in `"scope"`, and its format in `"schemaVersion"`. Version 3 is what
 this build writes; it reads 1, 2 and 3, and refuses anything else rather than half-reading it.

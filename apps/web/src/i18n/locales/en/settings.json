@@ -29,7 +29,7 @@
   "password.changed": "Password changed.",
   "password.mismatch": "The passwords do not match.",
   "data.title": "Your data",
-  "data.description": "Back up or transfer your accounts, positions, balances and transactions (excluding price histories fetched automatically). The JSON file is editable and can be re-imported.",
+  "data.description": "Back up or transfer everything this account holds: accounts, positions, balances, transactions, plus your daily snapshots, your price history and your achievement dates. The JSON file is editable and can be re-imported; the longer your history, the larger it is.",
   "data.export": "Export my data",
   "data.importing": "Importing…",
   "data.import": "Import a file",

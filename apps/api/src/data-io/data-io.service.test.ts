@@ -568,20 +568,22 @@ describe('DataIoController.export', () => {
 
   const user = { id: MINE } as AuthUser;
 
-  it('honours scope=full', async () => {
+  it('honours scope=personal, which has to be asked for by name', async () => {
     const { controller } = makeController();
-    const out = (await controller.export(user, 'full')) as DataExport;
-    expect(out.scope).toBe('full');
-    expect(out.prices).toBeDefined();
+    const out = (await controller.export(user, 'personal')) as DataExport;
+    expect(out.scope).toBe('personal');
+    for (const key of DERIVED_KEYS) expect(key in out).toBe(false);
   });
 
-  it.each([undefined, '', 'personal', 'FULL', 'everything', 'full ', '1'])(
-    'falls back to personal for scope=%p',
+  // A scope nobody typed is a scope nobody chose, and of the two ways to be wrong,
+  // carrying the derived tables is the one that loses nothing.
+  it.each([undefined, '', 'full', 'FULL', 'PERSONAL', 'everything', 'personal ', '1'])(
+    'falls back to full for scope=%p',
     async (scope) => {
       const { controller } = makeController();
       const out = (await controller.export(user, scope)) as DataExport;
-      expect(out.scope).toBe('personal');
-      for (const key of DERIVED_KEYS) expect(key in out).toBe(false);
+      expect(out.scope).toBe('full');
+      for (const key of DERIVED_KEYS) expect(key in out).toBe(true);
     },
   );
 

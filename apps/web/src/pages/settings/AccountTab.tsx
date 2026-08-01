@@ -173,7 +173,14 @@ export function DataCard() {
   async function exportData() {
     setError(null);
     try {
-      const data = await api.get<unknown>('/data/export?scope=personal');
+      // The full scope, and one button. A reader who clicks this is taking their
+      // backup, and a backup that quietly leaves out the daily snapshots, the price
+      // history and the achievement dates is not one: those three recompute, but not
+      // identically. A point dated two years ago rests on balances and prices of two
+      // years ago, and an unlock date does not re-derive from a criterion that merely
+      // happens to still be true. The price of that is a much larger file for someone
+      // with years of prices, and it is the price of the word "backup".
+      const data = await api.get<unknown>('/data/export?scope=full');
       // Full timestamp (YYYY-MM-DD_HH-MM-SS) so we do not overwrite an export from the same day.
       const filename = `badlen-export-${new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-')}.json`;
       downloadBlob(filename, JSON.stringify(data, null, 2), 'application/json');

@@ -7,20 +7,31 @@ import { installLocalStorage } from '../../test/localStorage';
 installLocalStorage();
 
 const patch = vi.fn();
+const get = vi.fn();
 const refresh = vi.fn();
+const downloaded = vi.fn();
 
 // Only the transport is replaced: `ApiError` stays the real class, so a refusal
 // raised here is shaped exactly like one the card would meet.
 vi.mock('../../lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../lib/api')>()),
-  api: { patch: (path: string, body: unknown) => patch(path, body) },
+  api: {
+    patch: (path: string, body: unknown) => patch(path, body),
+    get: (path: string) => get(path),
+  },
+}));
+
+// The download itself is the browser's business; what this file is about is the
+// request that produced it.
+vi.mock('../../lib/download', () => ({
+  downloadBlob: (filename: string, content: string) => downloaded(filename, content),
 }));
 
 vi.mock('../../auth/AuthProvider', () => ({
   useAuth: () => ({ user: { username: 'ada', email: 'ada@exemple.fr' }, refresh }),
 }));
 
-const { ProfileCard } = await import('./AccountTab');
+const { ProfileCard, DataCard } = await import('./AccountTab');
 const { ApiError } = await import('../../lib/api');
 
 /** Write into an input the way the browser does, so React's onChange runs. */
@@ -55,7 +66,9 @@ beforeAll(async () => {
 afterEach(() => {
   cleanup();
   patch.mockReset();
+  get.mockReset();
   refresh.mockReset();
+  downloaded.mockReset();
 });
 
 /**
@@ -80,5 +93,29 @@ describe('the profile card speaks its outcome', () => {
     const status = await screen.findByRole('status');
     expect(status.textContent).toBe(i18n.t('settings:profile.saved'));
     expect(screen.queryByRole('alert')).toBe(null);
+  });
+});
+
+/**
+ * One button, and it takes everything. The card used to ask for `personal`, so a
+ * reader who thought they were taking their backup left without their daily
+ * snapshots, their price history and their achievement dates, and nothing on the
+ * screen said so. The scope is not a detail of the URL here: it is the difference
+ * between a backup and a partial one.
+ */
+describe('the export button takes the whole backup', () => {
+  it('asks for the full scope', async () => {
+    get.mockResolvedValue({ scope: 'full' });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <DataCard />
+      </QueryClientProvider>,
+    );
+    await act(async () => {
+      screen.getByRole('button', { name: i18n.t('settings:data.export') }).click();
+    });
+
+    expect(get).toHaveBeenCalledWith('/data/export?scope=full');
+    expect(downloaded).toHaveBeenCalledTimes(1);
   });
 });

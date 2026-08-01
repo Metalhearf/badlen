@@ -29,7 +29,7 @@
   "password.changed": "Mot de passe changé.",
   "password.mismatch": "Les mots de passe ne correspondent pas.",
   "data.title": "Vos données",
-  "data.description": "Sauvegardez ou transférez vos comptes, positions, soldes et transactions (hors historiques de prix récupérés automatiquement). Le fichier JSON est éditable et réimportable.",
+  "data.description": "Sauvegardez ou transférez tout ce que ce compte contient : comptes, positions, soldes, transactions, ainsi que vos instantanés quotidiens, votre historique de cours et vos dates de succès. Le fichier JSON est éditable et réimportable ; il est d’autant plus gros que votre historique est long.",
   "data.export": "Exporter mes données",
   "data.importing": "Import…",
   "data.import": "Importer un fichier",
