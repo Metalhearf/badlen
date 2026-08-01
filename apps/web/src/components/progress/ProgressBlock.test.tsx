@@ -32,25 +32,29 @@ describe('ProgressBlock', () => {
 
   afterEach(cleanup);
 
-  // The chip sits on every page of the app. Its ring already draws how far along
-  // the tier is, so the second line, "2/7 du palier 1", only repeated it.
-  it('shows the ring and the tier name, and nothing else', () => {
+  // The chip sits on every page of the app: the ring and its mark, the word that
+  // says what the chip is about, the share done as a figure, and the tier name.
+  // The old second line, "2/7 du palier 1", is not among them and does not come
+  // back: it drew the ring again in words and named the tier twice.
+  it('shows the ring, the label, the share done and the tier name', () => {
     const { container } = mount();
-    expect(container.textContent).toBe('🌱Découverte');
+    expect(container.textContent).toBe('🌱Progression29 %Découverte');
+    expect(container.textContent).not.toMatch(/\d+\s*\/\s*\d+/);
   });
 
   it('follows the tier in progress, still without a fraction', () => {
     payload = achievementsFixture(TIER_1_KEYS);
     const { container } = mount();
-    expect(container.textContent).toBe('🌿Prise en main');
+    expect(container.textContent).toBe('🌿Progression0 %Prise en main');
+    expect(container.textContent).not.toMatch(/\d+\s*\/\s*\d+/);
   });
 
-  // Everything earned: the chip stays on the last tier, and there is no "4/4" left
-  // to contradict the full ring.
+  // Everything earned: the chip stays on the last tier, and the figure agrees with
+  // the full ring rather than contradicting it.
   it('holds on the last tier once everything is earned', () => {
     payload = achievementsFixture(ALL_KEYS);
     const { container } = mount();
-    expect(container.textContent).toBe('🏆Expert');
+    expect(container.textContent).toBe('🏆Progression100 %Expert');
     expect(container.querySelector('circle[stroke="var(--brand)"]')).toBeTruthy();
   });
 
@@ -60,10 +64,12 @@ describe('ProgressBlock', () => {
     expect(screen.getByRole('link').getAttribute('title')).toBe('Progression');
   });
 
+  // The label and the percentage follow the reader too, down to the space before
+  // the sign that French keeps and English does not.
   it('names the tier in the reader language', async () => {
     await act(() => i18n.changeLanguage('en'));
     const { container } = mount();
-    expect(container.textContent).toBe('🌱Discovery');
+    expect(container.textContent).toBe('🌱Progress29%Discovery');
     await act(() => i18n.changeLanguage('fr'));
   });
 });

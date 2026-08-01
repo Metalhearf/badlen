@@ -6,10 +6,18 @@ import { useAchievements } from '../../lib/achievements';
 
 /**
  * Progress chip, right under the brand so it is the first thing seen: the mark of
- * the tier currently being worked on, how far along it is as an arc, and its name.
- * Nothing else. It used to carry a second line reading "4/7 of tier 1", which said
- * again what the arc already draws, less legibly, and on every page of the app.
- * Collapses to the ring alone in the narrow sidebar.
+ * the tier currently being worked on, how far along it is as an arc, its name, and
+ * the share done as a figure.
+ *
+ * It once carried a second line reading "4/7 of tier 1". That went, and stays gone:
+ * it drew the arc a second time in words and named the tier twice, on every page of
+ * the app. What replaced it says something the arc cannot. The word above the name
+ * says what the chip is about, which a tier name on its own never did, and the
+ * percentage is exact where an arc is only an impression. Two short lines, both
+ * shorter than the ring is tall, so the chip does not grow.
+ *
+ * Collapses to the ring alone in the narrow sidebar; the mobile drawer renders the
+ * expanded shape.
  */
 export function ProgressBlock({
   collapsed = false,
@@ -46,8 +54,19 @@ export function ProgressBlock({
         </span>
       </TierRing>
       {!collapsed && (
-        <span className="min-w-0 flex-1 truncate text-xs font-medium text-ink">
-          {t(`tiers.${tier.tier}.name`)}
+        <span className="flex min-w-0 flex-1 flex-col">
+          {/* The figure rides with the label rather than with the name: both are
+              about the progression, and it leaves the name a line of its own, which
+              is what keeps the longest of them off the ellipsis. Rounded, because
+              the chip is a glance and the page it links to carries the exact count;
+              `tnum` so it does not jitter as the share moves. */}
+          <span className="flex items-baseline gap-1.5 text-[0.65rem] font-semibold uppercase leading-tight tracking-wider text-ink-faint">
+            <span className="min-w-0 flex-1 truncate">{t('title')}</span>
+            <span className="shrink-0 tnum">{t('percent', { pct: Math.round(pct) })}</span>
+          </span>
+          <span className="min-w-0 truncate text-xs font-medium text-ink">
+            {t(`tiers.${tier.tier}.name`)}
+          </span>
         </span>
       )}
     </Link>
