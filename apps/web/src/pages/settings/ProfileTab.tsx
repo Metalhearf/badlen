@@ -4,7 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../../lib/api';
 import { useAuth } from '../../auth/AuthProvider';
 import { Card, TextField, DateField, Select, CardSkeleton } from '../../components/ui';
-import { PRO_OPTIONS, ageFrom, type ProfileData, type Situation } from '../../lib/profile';
+import {
+  PRO_OPTIONS,
+  ageFrom,
+  deriveProfile,
+  type ProfileData,
+  type Situation,
+} from '../../lib/profile';
 
 // The questionnaire form keeps strings for the inputs; parsed to a Situation on save.
 interface Form {
@@ -102,6 +108,21 @@ export function ProfileTab() {
 
   const age = ageFrom(form.birthDate);
 
+  // The target this field falls back to when it is left empty. Computed here, from the
+  // situation the form already holds, rather than asked of the server: `deriveProfile` is
+  // the same function the dashboard tile calls, so the figure named under the field and
+  // the figure acted upon cannot disagree, and it follows the inputs live as profession,
+  // dependents or the birth date move it. `owner` is not one of those inputs: the server
+  // derives it from owning a residence principale, so it is read off the loaded copy.
+  // `targetMonthsOverride` is cleared on purpose, since what this line names is the
+  // derived figure, including while the reader has replaced it with one of their own.
+  const derivedTargetMonths = deriveProfile(data, {
+    ...toSituation(form),
+    owner: data.situation?.owner,
+    targetMonthsOverride: undefined,
+  }).targetMonths;
+  const targetIsStated = form.targetMonths.trim() !== '';
+
   return (
     <Card>
       <h2 className="font-display text-lg tracking-tight">{t('situation.title')}</h2>
@@ -162,15 +183,29 @@ export function ProfileTab() {
           onBlur={() => commit(form)}
           placeholder={t('situation.fixedExpensesHint')}
         />
-        <TextField
-          id="p-target-months"
-          type="number"
-          label={t('situation.targetMonths')}
-          value={form.targetMonths}
-          onChange={(e) => set({ targetMonths: e.target.value })}
-          onBlur={() => commit(form)}
-          placeholder={t('situation.targetMonthsHint')}
-        />
+        {/* The one field whose whole point is to be left empty, and the only one that
+            never said what leaving it empty gets you. The figure now sits under it, in
+            prose rather than as a placeholder: a placeholder holding a number would read
+            as an entered value and make the field look filled, and it would also vanish
+            the moment the reader types, which is exactly when knowing what is being
+            replaced matters. Two wordings, so "empty, therefore computed" stays visibly
+            different from "decided by me". */}
+        <div>
+          <TextField
+            id="p-target-months"
+            type="number"
+            label={t('situation.targetMonths')}
+            value={form.targetMonths}
+            onChange={(e) => set({ targetMonths: e.target.value })}
+            onBlur={() => commit(form)}
+            aria-describedby="p-target-months-derived"
+          />
+          <p id="p-target-months-derived" className="mt-1.5 text-xs text-ink-faint">
+            {t(targetIsStated ? 'situation.targetMonthsStated' : 'situation.targetMonthsDerived', {
+              months: derivedTargetMonths,
+            })}
+          </p>
+        </div>
         <TextField
           id="p-tax"
           type="number"
