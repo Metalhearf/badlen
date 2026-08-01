@@ -62,8 +62,8 @@ const UNCOVERED = {
 
 /**
  * The whole text of one tile of the investments card, found by its label. Scoped to
- * that card because the page repeats both labels (a chart mode is also called
- * "Investi") and amounts further down.
+ * that card because the page repeats amounts further down. The heatmap chips no longer
+ * collide with these labels: each one now names its scope and its unit.
  */
 function tile(label: string): string {
   // The heading sits in the header row of the card; the tiles are its sibling.
@@ -144,8 +144,7 @@ describe('Performance', () => {
     // And nothing under the percentage mode, whose values are the chained returns:
     // those are withheld altogether when the lots do not cover the invested lines,
     // so a caveat there would qualify a figure that is not shown.
-    const heatmap = screen.getByText('Performances mensuelles').closest('div')!.parentElement!;
-    fireEvent.click(within(heatmap).getByText('Investi'));
+    fireEvent.click(screen.getByRole('button', { name: 'Portefeuille investi (%)' }));
     expect(
       screen
         .getAllByRole('status')
@@ -165,5 +164,33 @@ describe('Performance', () => {
       .join(' ');
     expect(note).toContain('2 of your 2 invested lines carry no dated buy or sell lot');
     await i18n.changeLanguage('fr');
+  });
+
+  /**
+   * The two chips of the monthly calendar swap the scope, the unit and the method at
+   * once. Read as one selector over one dataset, the reader asks why one grid starts in
+   * 2010 and the other does not, which is what the person who wrote the page did. The
+   * scope belongs on the chip, not only in the note read afterwards.
+   */
+  it('nomme sur chaque chip le perimetre et l unite du calendrier', async () => {
+    get.mockResolvedValue({
+      ...COVERED,
+      monthlyNet: [{ year: 2019, values: Array<number | null>(12).fill(120), annual: 1440 }],
+    });
+    renderPage();
+    await screen.findByText('Performances mensuelles');
+
+    const scope = screen.getByRole('group', { name: 'Périmètre du calendrier' });
+    expect(within(scope).getByRole('button', { name: 'Tout le patrimoine (€)' })).toBeTruthy();
+    expect(within(scope).getByRole('button', { name: 'Portefeuille investi (%)' })).toBeTruthy();
+    // Neither chip is a bare noun any more, so neither can read as a unit switch over
+    // the same data.
+    expect(within(scope).queryByRole('button', { name: 'Patrimoine' })).toBeNull();
+    expect(within(scope).queryByRole('button', { name: 'Investi' })).toBeNull();
+
+    // The note the chips point at stays, and the invested one now says where its grid
+    // starts, which is the question the labels alone could not answer.
+    fireEvent.click(within(scope).getByRole('button', { name: 'Portefeuille investi (%)' }));
+    expect(screen.getByText(/La grille commence au premier mois investi/)).toBeTruthy();
   });
 });

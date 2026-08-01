@@ -36,7 +36,7 @@
     "monthly": {
       "title": "Performances mensuelles",
       "year": "Année",
-      "note": "Rendement mensuel en % (hors apports, base TWR).",
+      "note": "Rendement mensuel en % (hors apports, base TWR). La grille commence au premier mois investi.",
       "months": [
         "JANV",
         "FÉVR",
@@ -53,8 +53,9 @@
       ],
       "scaleNeg": "Perte",
       "scalePos": "Gain",
-      "modeInvested": "Investi",
-      "modeNet": "Patrimoine",
+      "modeLabel": "Périmètre du calendrier",
+      "modeInvested": "Portefeuille investi (%)",
+      "modeNet": "Tout le patrimoine (€)",
       "noteNet": "Variation mensuelle du patrimoine net en euros (apports et épargne inclus)."
     },
     "annual": {

@@ -580,7 +580,18 @@ function MonthlyHeatmapCard({
     <Card className="animate-rise">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-lg tracking-tight">{t('evolution.monthly.title')}</h2>
-        <div className="flex gap-1 rounded-full border border-line bg-surface p-1">
+        {/* The two chips were "Patrimoine" and "Investi": two nouns side by side in one
+            selector, which reads as the same data in two units. They are not. They swap
+            the scope (the whole net worth against the invested portfolio alone), the
+            unit, and the method, which is why the same reader who wrote this page asked
+            why one grid goes back to 2010 and the other does not. Each chip now names
+            its scope and carries its unit, and the group says what is being chosen, so
+            the answer is on the control rather than only in the note underneath. */}
+        <div
+          className="flex gap-1 rounded-full border border-line bg-surface p-1"
+          role="group"
+          aria-label={t('evolution.monthly.modeLabel')}
+        >
           <Chip active={mode === 'net'} onClick={() => setMode('net')}>
             {t('evolution.monthly.modeNet')}
           </Chip>

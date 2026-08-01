@@ -36,7 +36,7 @@
     "monthly": {
       "title": "Monthly performance",
       "year": "Year",
-      "note": "Monthly return in % (excluding contributions, TWR basis).",
+      "note": "Monthly return in % (excluding contributions, TWR basis). The grid starts at the first invested month.",
       "months": [
         "JAN",
         "FEB",
@@ -53,8 +53,9 @@
       ],
       "scaleNeg": "Loss",
       "scalePos": "Gain",
-      "modeInvested": "Invested",
-      "modeNet": "Net worth",
+      "modeLabel": "Calendar scope",
+      "modeInvested": "Invested portfolio (%)",
+      "modeNet": "Whole net worth (€)",
       "noteNet": "Month-over-month change of net worth in euros (contributions and savings included)."
     },
     "annual": {
