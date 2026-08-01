@@ -36,7 +36,7 @@
   "data.exportFailed": "Échec de l’export",
   "data.importFailed": "Échec de l’import",
   "data.invalidJson": "Fichier JSON invalide",
-  "data.imported": "Restauré: {{accounts}} comptes, {{categories}} catégories, {{holdings}} lignes, {{balances}} soldes, {{transactions}} transactions, {{trades}} ordres, {{tombstones}} suppressions, {{snapshots}} instantanés, {{prices}} cours, {{achievements}} succès, {{profile}} profil, {{preferences}} préférences.",
+  "data.imported": "Restauré: {{accounts}} comptes, {{categories}} catégories, {{categoryRules}} règles, {{holdings}} lignes, {{balances}} soldes, {{transactions}} transactions, {{trades}} ordres, {{tombstones}} suppressions, {{snapshots}} instantanés, {{prices}} cours, {{achievements}} succès, {{profile}} profil, {{preferences}} préférences, {{courseProgress}} avancement du cours.",
   "preferences.title": "Préférences",
   "preferences.appearance.label": "Apparence",
   "preferences.appearance.help": "Thème clair, sombre, ou suivant votre système.",

@@ -244,6 +244,16 @@ Four lines account for most first starts:
 Putting the old password back is the way out of that last one. Starting from an empty database
 instead is `docker compose down -v`, which deletes everything it holds.
 
+### Backing up
+
+Two copies, and they answer different questions. A JSON export, from Settings -> Account, holds one
+reader's data in a file you can read and re-import into any Badlen, including a newer one. A
+`pg_dump` holds the whole database and puts a machine back exactly as it was. Take both.
+
+[docs/backup.md](docs/backup.md) has the exact steps for each, what an export never carries (the
+encrypted secrets, the API keys, the import mapping profiles), and a drill for restoring into a
+throwaway instance so a backup is something you have tested rather than something you have.
+
 ### Moving the database to a new PostgreSQL major
 
 An ordinary update is `git pull && docker compose up -d --build`: the application applies its
@@ -296,7 +306,8 @@ run separately, against a local instance: `pnpm --filter @badlen/web test:e2e`.
 Self-hosted by design: your data lives in your PostgreSQL, nothing is sent to a third party except
 the price and on-chain lookups you trigger (Yahoo, CoinGecko, mempool.space, OpenFIGI) and, if you
 configure a key for it, the statement extraction you ask Claude to perform. Everything is scoped per
-user, exportable and importable as JSON. A privacy toggle masks all amounts on screen.
+user, exportable and importable as JSON ([docs/backup.md](docs/backup.md)). A privacy toggle masks
+all amounts on screen.
 
 > Some free price sources are unofficial endpoints; fine for personal self-hosting, review their
 > terms before any other use.

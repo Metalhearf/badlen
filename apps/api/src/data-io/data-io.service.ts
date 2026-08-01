@@ -7,7 +7,14 @@ import { PrismaService } from '../prisma/prisma.service';
 
 export type ExportScope = 'personal' | 'full';
 
-/** Natural key of an asset: no ids travel in an export, so this is how a row names one. */
+/**
+ * Natural key of an asset: no ids travel in an export, so this is how a row names one.
+ *
+ * `ter` is not part of that key, it travels along with it: the ongoing charge is typed
+ * in by hand on the positions page and nothing refetches it, so an export that carried
+ * the identity of a fund without its TER lost a hand-entered figure that feeds the fees
+ * page and the cost projection.
+ */
 interface ExportedAsset {
   kind: string;
   isin: string | null;
@@ -15,6 +22,7 @@ interface ExportedAsset {
   coingeckoId: string | null;
   name: string;
   currency: string;
+  ter: string | null;
 }
 
 // Versioned, self-contained, human-editable dump of a user's data.
@@ -24,7 +32,7 @@ interface ExportedAsset {
 // its own. So the derived tables (snapshots, market prices, achievements) are the only
 // keys that vary, and they are absent from a `personal` export rather than empty.
 export interface DataExport {
-  schemaVersion: 2;
+  schemaVersion: 3;
   exportedAt: string;
   scope: ExportScope;
   /** Hand-answered questionnaire (birth date, employment, salary...). Unrecoverable. */
@@ -32,6 +40,18 @@ export interface DataExport {
   /** Palette, theme, language, default window, hidden tiles... Unrecoverable. */
   preferences: unknown;
   categories: Array<{ name: string; parentName: string | null }>;
+  /**
+   * The reader's own categorization rules, which name their own merchants and their own
+   * neighbours. Deliberately never shipped in the repo, so nothing but this file has
+   * them.
+   */
+  categoryRules: Array<{ pattern: string; categoryName: string; priority: number }>;
+  /**
+   * Where the reader is in the course, and what they answered. Kept on the server
+   * precisely so it survives a cleared browser, which makes it something a restore has
+   * to put back.
+   */
+  courseProgress: { read: unknown; quiz: unknown } | null;
   accounts: Array<{
     name: string;
     type: string;
@@ -56,6 +76,8 @@ export interface DataExport {
       asset: ExportedAsset;
       quantity: string;
       costBasis: string | null;
+      /** Cumulative fees paid on the line, typed in by hand and recomputed by nothing. */
+      feesTotal: string | null;
     }>;
     manualBalances: Array<{ date: string; balance: string; currency: string }>;
     transactions: Array<{
@@ -64,8 +86,18 @@ export interface DataExport {
       currency: string;
       label: string;
       type: string | null;
+      /** Fee and withheld tax, both money the reader entered, both absent until now. */
+      fee: string | null;
+      tax: string | null;
       categoryName: string | null;
       source: string | null;
+      /**
+       * The row's identity, carried rather than recomputed on the way back. A row
+       * entered by hand holds `manual:<uuid>`, which hashes nothing on purpose so two
+       * identical operations can both exist; recomputing it from date, amount and label
+       * gave the pair one fingerprint and the unique index kept one of the two.
+       */
+      dedupHash: string;
     }>;
     /** Deletions. Removing a line is a decision the user made, and nothing recomputes it. */
     deletedTransactions: Array<{ dedupHash: string; deletedAt: string }>;
@@ -121,7 +153,9 @@ export interface ImportableExport {
   scope?: unknown;
   investorProfile?: unknown;
   preferences?: unknown;
+  courseProgress?: DataExport['courseProgress'];
   categories?: DataExport['categories'];
+  categoryRules?: DataExport['categoryRules'];
   accounts?: Array<Partial<ExportedAccount>>;
   snapshots?: DataExport['snapshots'];
   prices?: DataExport['prices'];
@@ -154,7 +188,10 @@ export interface ImportReport {
   restored: {
     profile: number;
     preferences: number;
+    /** `courseProgress` is one row, so 0 or 1, like the two above. */
+    courseProgress: number;
     categories: number;
+    categoryRules: number;
     accounts: number;
     holdings: number;
     balances: number;
@@ -173,7 +210,7 @@ export interface ImportReport {
  * the keys it would carry and this code would not recognise are exactly the ones a
  * half-read would drop in silence, which is the defect being fixed here.
  */
-const READABLE_VERSIONS = [1, 2];
+const READABLE_VERSIONS = [1, 2, 3];
 
 /** Drops the keys a file does not carry, so restoring a version 1 file never blanks a column. */
 function present<T extends object>(o: T): { [K in keyof T]: Exclude<T[K], undefined> } {
@@ -263,7 +300,19 @@ function tally(keys: Iterable<string>): Map<string, number> {
   return counts;
 }
 
-function assetKey(a: ExportedAsset): ExportedAsset {
+/** An Asset row as the export reads it: the natural key, its TER, and the id it is grouped by. */
+interface AssetRow {
+  id: string;
+  kind: string;
+  isin: string | null;
+  ticker: string | null;
+  coingeckoId: string | null;
+  name: string;
+  currency: string;
+  ter?: { toString(): string } | null;
+}
+
+function assetKey(a: Omit<AssetRow, 'id'>): ExportedAsset {
   return {
     kind: a.kind,
     isin: a.isin,
@@ -271,6 +320,7 @@ function assetKey(a: ExportedAsset): ExportedAsset {
     coingeckoId: a.coingeckoId,
     name: a.name,
     currency: a.currency,
+    ter: a.ter ? a.ter.toString() : null,
   };
 }
 
@@ -284,8 +334,21 @@ export class DataIoService {
       select: { investorProfile: true, preferences: true },
     });
 
-    const categories = await this.prisma.category.findMany({ where: { userId } });
+    // Ordered by a natural key rather than left to the table's physical order, here and
+    // on the rules below: a reader comparing the file taken before a restore with the
+    // one taken after should be reading a diff of what changed, not of what moved.
+    const categories = await this.prisma.category.findMany({
+      where: { userId },
+      orderBy: [{ name: 'asc' }, { parentId: 'asc' }],
+    });
     const catName = new Map(categories.map((c) => [c.id, c.name]));
+    const [categoryRules, courseProgress] = await Promise.all([
+      this.prisma.categoryRule.findMany({
+        where: { userId },
+        orderBy: [{ priority: 'desc' }, { pattern: 'asc' }],
+      }),
+      this.prisma.courseProgress.findUnique({ where: { userId } }),
+    ]);
 
     const accounts = await this.prisma.account.findMany({
       where: { userId },
@@ -302,15 +365,27 @@ export class DataIoService {
     const accName = new Map(accounts.map((a) => [a.id, a.name]));
 
     const base: DataExport = {
-      schemaVersion: 2,
+      schemaVersion: 3,
       exportedAt: new Date().toISOString(),
       scope,
       investorProfile: user?.investorProfile ?? null,
       preferences: user?.preferences ?? null,
+      courseProgress: courseProgress
+        ? { read: courseProgress.read, quiz: courseProgress.quiz }
+        : null,
       categories: categories.map((c) => ({
         name: c.name,
         parentName: c.parentId ? (catName.get(c.parentId) ?? null) : null,
       })),
+      // A rule names its category the way a transaction does, by name alone, which is
+      // the export's shape rather than a shortcut taken here.
+      categoryRules: categoryRules
+        .filter((r) => catName.has(r.categoryId))
+        .map((r) => ({
+          pattern: r.pattern,
+          categoryName: catName.get(r.categoryId)!,
+          priority: r.priority,
+        })),
       accounts: accounts.map((a) => ({
         name: a.name,
         type: a.type,
@@ -334,6 +409,7 @@ export class DataIoService {
           asset: assetKey(h.asset),
           quantity: h.quantity.toString(),
           costBasis: h.costBasis ? h.costBasis.toString() : null,
+          feesTotal: h.feesTotal ? h.feesTotal.toString() : null,
         })),
         manualBalances: a.manualBalances.map((b) => ({
           date: b.date.toISOString().slice(0, 10),
@@ -346,8 +422,11 @@ export class DataIoService {
           currency: t.currency,
           label: t.label,
           type: t.type,
+          fee: t.fee ? t.fee.toString() : null,
+          tax: t.tax ? t.tax.toString() : null,
           categoryName: t.categoryId ? (catName.get(t.categoryId) ?? null) : null,
           source: t.source,
+          dedupHash: t.dedupHash,
         })),
         deletedTransactions: a.deletedTransactions.map((d) => ({
           dedupHash: d.dedupHash,
@@ -402,8 +481,8 @@ export class DataIoService {
    */
   private async exportPrices(
     accounts: Array<{
-      holdings: Array<{ asset: ExportedAsset & { id: string } }>;
-      trades: Array<{ asset: (ExportedAsset & { id: string }) | null }>;
+      holdings: Array<{ asset: AssetRow }>;
+      trades: Array<{ asset: AssetRow | null }>;
     }>,
   ): Promise<NonNullable<DataExport['prices']>> {
     const assets = new Map<string, ExportedAsset>();
@@ -433,7 +512,13 @@ export class DataIoService {
         currency: r.currency,
       });
     }
-    return [...byAsset.values()];
+    // Sorted by what names the asset, not by the id it happens to have been given: the
+    // ids are new after a restore, and the file would otherwise come back reshuffled.
+    return [...byAsset.values()].sort((a, b) =>
+      `${a.asset.kind}|${a.asset.isin}|${a.asset.coingeckoId}|${a.asset.ticker}|${a.asset.name}`.localeCompare(
+        `${b.asset.kind}|${b.asset.isin}|${b.asset.coingeckoId}|${b.asset.ticker}|${b.asset.name}`,
+      ),
+    );
   }
 
   /**
@@ -466,7 +551,9 @@ export class DataIoService {
       restored: {
         profile: 0,
         preferences: 0,
+        courseProgress: 0,
         categories: 0,
+        categoryRules: 0,
         accounts: 0,
         holdings: 0,
         balances: 0,
@@ -484,9 +571,15 @@ export class DataIoService {
     };
 
     if (schemaVersion === 1) note('file', 0, msg('restore.legacyFile'));
+    if (schemaVersion === 2) note('file', 0, msg('restore.v2File'));
+    // Said on every restore, because it is true of every export: three tables a reader
+    // owns are not in the file, and finding that out by noticing a connector has gone
+    // quiet is not finding it out.
+    note('credentials, apiKeys, mappingProfiles', 0, msg('restore.neverCarried'));
 
     await this.restoreUser(userId, file, report, note);
     const catByName = await this.restoreCategories(userId, file, report, note);
+    await this.restoreCategoryRules(userId, file, catByName, report, note);
     const accountIdByName = await this.restoreAccounts(userId, file, report, note);
 
     // Aggregated across accounts: one line per reason beats one line per account.
@@ -532,6 +625,62 @@ export class DataIoService {
     else if (file.schemaVersion !== 1) note('investorProfile', 0, msg('restore.noProfile'));
     if (file.preferences) report.restored.preferences = 1;
     else if (file.schemaVersion !== 1) note('preferences', 0, msg('restore.noPreferences'));
+
+    // The course place, replaced whole for the same reason as the two above: a merged
+    // reading position is nobody's reading position.
+    const course = file.courseProgress;
+    if (course && typeof course === 'object') {
+      const row = {
+        read: (course.read ?? {}) as Prisma.InputJsonValue,
+        quiz: (course.quiz ?? {}) as Prisma.InputJsonValue,
+      };
+      await this.prisma.courseProgress.upsert({
+        where: { userId },
+        create: { userId, ...row },
+        update: row,
+      });
+      report.restored.courseProgress = 1;
+    }
+  }
+
+  /**
+   * The reader's own categorization rules. They point at a category by name, like a
+   * transaction does, and a rule whose category is in neither the file nor the database
+   * is named rather than written against nothing.
+   *
+   * Idempotent on (pattern, category): the table has no unique index, so a second
+   * restore is stopped by this lookup and not by the database.
+   */
+  private async restoreCategoryRules(
+    userId: string,
+    file: ImportableExport,
+    catByName: Map<string, string>,
+    report: ImportReport,
+    note: (what: string, count: number, reason: string) => void,
+  ): Promise<void> {
+    const wanted = file.categoryRules ?? [];
+    if (!wanted.length) return;
+    const held = new Set(
+      (await this.prisma.categoryRule.findMany({ where: { userId } })).map(
+        (r) => `${r.categoryId}|${r.pattern}`,
+      ),
+    );
+    let orphans = 0;
+    for (const r of wanted) {
+      const categoryId = catByName.get(r.categoryName);
+      if (!categoryId) {
+        orphans++;
+        continue;
+      }
+      const k = `${categoryId}|${r.pattern}`;
+      if (held.has(k)) continue;
+      await this.prisma.categoryRule.create({
+        data: { userId, pattern: r.pattern, categoryId, priority: r.priority },
+      });
+      held.add(k);
+      report.restored.categoryRules++;
+    }
+    if (orphans) note('categoryRules', orphans, msg('restore.ruleWithoutCategory'));
   }
 
   /**
@@ -680,14 +829,18 @@ export class DataIoService {
       const existing = await this.prisma.holding.findFirst({
         where: { accountId, assetId: asset.id },
       });
+      // `feesTotal` is absent from a version 1 or 2 file and left alone there, present
+      // and written from a version 3 one.
+      const columns = present({
+        quantity: h.quantity,
+        costBasis: h.costBasis,
+        feesTotal: h.feesTotal,
+      });
       if (existing) {
-        await this.prisma.holding.update({
-          where: { id: existing.id },
-          data: { quantity: h.quantity, costBasis: h.costBasis },
-        });
+        await this.prisma.holding.update({ where: { id: existing.id }, data: columns });
       } else {
         await this.prisma.holding.create({
-          data: { accountId, assetId: asset.id, quantity: h.quantity, costBasis: h.costBasis },
+          data: { accountId, assetId: asset.id, ...columns, quantity: h.quantity ?? '0' },
         });
         report.restored.holdings++;
       }
@@ -773,9 +926,15 @@ export class DataIoService {
       // The provenance the file names, including none. This used to be forced to
       // 'import', which made a restored line claim it came from a bank statement it
       // never came from: a field the export writes, quietly rewritten on the way back.
+      fee: t.fee ?? null,
+      tax: t.tax ?? null,
       source: t.source ?? null,
       categoryId: t.categoryName ? (catByName.get(t.categoryName) ?? null) : null,
-      dedupHash: dedupKey({ date: t.date, amount: t.amount, label: t.label }),
+      // The fingerprint the file carries, and only a recomputed one when the file is
+      // too old to carry it. A hand-entered row's fingerprint is a uuid that hashes
+      // nothing, so recomputing it from the content collapsed two identical operations
+      // into one and left every gravestone naming a manual row pointing at nothing.
+      dedupHash: t.dedupHash ?? dedupKey({ date: t.date, amount: t.amount, label: t.label }),
     }));
     const rows = all.filter((r) => !buried.has(r.dedupHash));
     // The unique index is (accountId, dedupHash), so a file naming one fingerprint
@@ -937,9 +1096,10 @@ export class DataIoService {
     }
   }
 
+  /** `ter` is optional here and nowhere else: a version 1 or 2 file has no such key. */
   private async resolveAsset(
     userId: string,
-    a: DataExport['accounts'][number]['holdings'][number]['asset'],
+    a: Omit<ExportedAsset, 'ter'> & { ter?: string | null },
   ) {
     const where: Prisma.AssetWhereInput = a.isin
       ? { userId, isin: a.isin }
@@ -947,7 +1107,15 @@ export class DataIoService {
         ? { userId, coingeckoId: a.coingeckoId }
         : { userId, kind: a.kind, ticker: a.ticker };
     const existing = await this.prisma.asset.findFirst({ where });
-    if (existing) return existing;
+    if (existing) {
+      // The TER is not part of the identity above, so an asset found by its ISIN can
+      // still be carrying a different charge than the file says. The file wins, as it
+      // does on the account columns, and a file too old to carry one changes nothing.
+      if (a.ter !== undefined && amountKey(a.ter) !== amountKey(existing.ter?.toString())) {
+        return this.prisma.asset.update({ where: { id: existing.id }, data: { ter: a.ter } });
+      }
+      return existing;
+    }
     return this.prisma.asset.create({
       data: {
         userId,
@@ -957,6 +1125,7 @@ export class DataIoService {
         coingeckoId: a.coingeckoId,
         name: a.name,
         currency: a.currency,
+        ter: a.ter ?? null,
       },
     });
   }

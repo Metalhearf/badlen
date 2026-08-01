@@ -62,6 +62,16 @@ const FR = {
     "Fichier de version 1: il ne portait ni le profil investisseur, ni les préférences d'affichage, " +
     'ni le détail des comptes ajouté depuis, ni les ordres, ni les suppressions, ni les tables dérivées. ' +
     "Rien n'a été écarté, il n'y avait rien.",
+  'restore.v2File':
+    'Fichier de version 2: il ne portait ni les frais courants des lignes détenues, ni les frais et ' +
+    "taxes des opérations, ni le TER des supports, ni l'empreinte des opérations, ni les règles de " +
+    "catégorisation, ni l'avancement dans le cours. Rien n'a été écarté, il n'y avait rien.",
+  'restore.neverCarried':
+    "Un export ne porte jamais les secrets chiffrés (adresses de portefeuille, clés d'API des " +
+    "fournisseurs), les clés d'API de lecture, ni les profils de correspondance d'import: ils sont à " +
+    'ressaisir après une restauration.',
+  'restore.ruleWithoutCategory':
+    'Règle de catégorisation dont la catégorie ne figure ni dans le fichier ni dans la base: non restaurée.',
   'restore.personalFile':
     "Export « personal »: instantanés de patrimoine, historique des cours et succès n'y figurent pas. " +
     'Ils se recalculent, un export « full » les porte.',
@@ -145,6 +155,15 @@ const EN: Record<keyof typeof FR, string> = {
     'Version 1 file: it never carried the investor profile, the display preferences, the account ' +
     'detail added since, the trades, the deletions or the derived tables. Nothing was dropped, ' +
     'there was nothing there.',
+  'restore.v2File':
+    'Version 2 file: it never carried the per-line ongoing fees, the fee and tax on an operation, ' +
+    'the TER of the funds, the fingerprint of an operation, the categorization rules or the ' +
+    'course progress. Nothing was dropped, there was nothing there.',
+  'restore.neverCarried':
+    'An export never carries the encrypted secrets (wallet addresses, provider API keys), the ' +
+    'read-only API keys or the import mapping profiles: they have to be entered again after a restore.',
+  'restore.ruleWithoutCategory':
+    'A categorization rule whose category is in neither the file nor the database: not restored.',
   'restore.personalFile':
     'A "personal" export: net worth snapshots, price history and achievements are not in it. ' +
     'They recompute on their own, and a "full" export carries them.',

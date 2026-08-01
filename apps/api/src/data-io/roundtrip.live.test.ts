@@ -1,0 +1,579 @@
+import { describe, it, expect } from 'vitest';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../generated/prisma/client';
+import { DataIoService } from './data-io.service';
+import type { PrismaService } from '../prisma/prisma.service';
+
+/**
+ * The backup, proven against a real PostgreSQL rather than against a stand-in.
+ *
+ * Skipped unless `LIVE_DB_URL` is set, because it needs a database it is allowed to
+ * destroy. Everything else in this repo's suites runs against a fake Prisma, which can
+ * only ever prove that the code does what the fake was told to expect. This one fills a
+ * real cluster, takes a real export, watches the volume be deleted, restores into an
+ * empty database and compares the two, column by column.
+ *
+ * It runs in two phases, because destroying the volume happens between them and no test
+ * process should be doing that to itself. From the repository root, with a spare port
+ * and a container name of your own:
+ *
+ *   docker run -d --name badlen-db-roundtrip -e POSTGRES_USER=rt -e POSTGRES_PASSWORD=rt \
+ *     -e POSTGRES_DB=rt -p 55432:5432 -v badlen-roundtrip-pgdata:/var/lib/postgresql \
+ *     postgres:18-alpine
+ *   export LIVE_DB_URL='postgresql://rt:rt@127.0.0.1:55432/rt?schema=public'
+ *   cd apps/api
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma migrate deploy
+ *   LIVE_PHASE=seed pnpm exec vitest run src/data-io/roundtrip.live.test.ts
+ *
+ *   docker rm -f badlen-db-roundtrip && docker volume rm badlen-roundtrip-pgdata
+ *   # ...then the same `docker run` and the same `migrate deploy` as above, and:
+ *   pnpm exec vitest run src/data-io/roundtrip.live.test.ts
+ *
+ *   docker rm -f badlen-db-roundtrip && docker volume rm badlen-roundtrip-pgdata
+ *
+ * The second phase is the one that asserts. It fails on any column that came back
+ * different, and on any column that came back at all when it should not have.
+ */
+
+const LIVE_DB_URL = process.env.LIVE_DB_URL;
+const SEEDING = process.env.LIVE_PHASE === 'seed';
+const DUMPS = process.env.LIVE_DUMP_DIR ?? '/tmp/badlen-roundtrip';
+
+/** The three tables an export never carries. Named here so the diff below can expect them. */
+const NEVER_CARRIED = ['credentials', 'mappingProfiles', 'apiKeys'] as const;
+
+type Row = Record<string, unknown>;
+const str = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
+const by = <T>(rows: T[], key: (r: T) => string): T[] =>
+  [...rows].sort((a, b) => key(a).localeCompare(key(b)));
+
+/**
+ * Everything a user owns, with the two things that legitimately differ between the two
+ * databases taken out: the surrogate ids, which are new after a restore, and the clock
+ * columns the database writes on the way in. A foreign key is replaced by the name it
+ * points at, so a link is compared as a link and not as a pair of cuids.
+ */
+async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
+  const cats = await prisma.category.findMany({ where: { userId } });
+  const catName = new Map(cats.map((c) => [c.id, c.name]));
+  const assets = await prisma.asset.findMany({ where: { userId } });
+  const assetName = new Map(assets.map((a) => [a.id, a.name]));
+  const accounts = await prisma.account.findMany({
+    where: { userId },
+    include: {
+      holdings: true,
+      manualBalances: true,
+      transactions: true,
+      deletedTransactions: true,
+      trades: true,
+    },
+  });
+  const accName = new Map(accounts.map((a) => [a.id, a.name]));
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  const course = await prisma.courseProgress.findUnique({ where: { userId } });
+
+  return {
+    user: {
+      investorProfile: user?.investorProfile ?? null,
+      preferences: user?.preferences ?? null,
+    },
+    courseProgress: course ? { read: course.read, quiz: course.quiz } : null,
+    categories: by(
+      cats.map((c) => ({ name: c.name, parent: c.parentId ? catName.get(c.parentId) : null })),
+      (c) => `${c.parent}/${c.name}`,
+    ),
+    categoryRules: by(
+      (await prisma.categoryRule.findMany({ where: { userId } })).map((r) => ({
+        pattern: r.pattern,
+        category: catName.get(r.categoryId),
+        priority: r.priority,
+      })),
+      (r) => r.pattern,
+    ),
+    assets: by(
+      assets.map((a) => ({
+        kind: a.kind,
+        isin: a.isin,
+        ticker: a.ticker,
+        coingeckoId: a.coingeckoId,
+        name: a.name,
+        currency: a.currency,
+        ter: str(a.ter),
+      })),
+      (a) => a.name,
+    ),
+    accounts: by(
+      accounts.map((a) => ({
+        name: a.name,
+        type: a.type,
+        institution: a.institution,
+        currency: a.currency,
+        syncMode: a.syncMode,
+        connectorMeta: a.connectorMeta,
+        archivedAt: str(a.archivedAt?.toISOString()),
+        openedAt: str(a.openedAt?.toISOString()),
+        costBasis: str(a.costBasis),
+        loanOriginalPrincipal: str(a.loanOriginalPrincipal),
+        loanRatePct: str(a.loanRatePct),
+        loanTermMonths: a.loanTermMonths,
+        linkedAccount: a.linkedAccountId ? accName.get(a.linkedAccountId) : null,
+        realEstateKind: a.realEstateKind,
+        areaSqm: a.areaSqm,
+        address: a.address,
+        builtYear: a.builtYear,
+        details: a.details,
+        holdings: by(
+          a.holdings.map((h) => ({
+            asset: assetName.get(h.assetId),
+            quantity: str(h.quantity),
+            costBasis: str(h.costBasis),
+            feesTotal: str(h.feesTotal),
+          })),
+          (h) => String(h.asset),
+        ),
+        manualBalances: by(
+          a.manualBalances.map((b) => ({
+            date: b.date.toISOString().slice(0, 10),
+            balance: str(b.balance),
+            currency: b.currency,
+          })),
+          (b) => b.date,
+        ),
+        transactions: by(
+          a.transactions.map((t) => ({
+            date: t.date.toISOString().slice(0, 10),
+            amount: str(t.amount),
+            currency: t.currency,
+            label: t.label,
+            type: t.type,
+            fee: str(t.fee),
+            tax: str(t.tax),
+            category: t.categoryId ? catName.get(t.categoryId) : null,
+            source: t.source,
+            dedupHash: t.dedupHash,
+          })),
+          (t) => t.dedupHash,
+        ),
+        deletedTransactions: by(
+          a.deletedTransactions.map((d) => ({
+            dedupHash: d.dedupHash,
+            deletedAt: d.deletedAt.toISOString(),
+          })),
+          (d) => d.dedupHash,
+        ),
+        trades: by(
+          a.trades.map((t) => ({
+            asset: t.assetId ? assetName.get(t.assetId) : null,
+            isin: t.isin,
+            securityName: t.securityName,
+            date: t.date.toISOString().slice(0, 10),
+            side: t.side,
+            quantity: str(t.quantity),
+            unitPrice: str(t.unitPrice),
+            amount: str(t.amount),
+            fee: str(t.fee),
+            currency: t.currency,
+            source: t.source,
+          })),
+          (t) => `${t.date}|${t.securityName}|${t.amount}`,
+        ),
+      })),
+      (a) => a.name,
+    ),
+    snapshots: by(
+      (await prisma.netWorthSnapshot.findMany({ where: { userId } })).map((n) => ({
+        date: n.date.toISOString().slice(0, 10),
+        gross: str(n.gross),
+        liabilities: str(n.liabilities),
+        net: str(n.net),
+        breakdown: n.breakdown,
+      })),
+      (n) => n.date,
+    ),
+    prices: by(
+      (
+        await prisma.priceHistory.findMany({ where: { assetId: { in: assets.map((a) => a.id) } } })
+      ).map((p) => ({
+        asset: assetName.get(p.assetId),
+        date: p.date.toISOString().slice(0, 10),
+        price: str(p.price),
+        currency: p.currency,
+      })),
+      (p) => `${p.asset}|${p.date}`,
+    ),
+    achievements: by(
+      (await prisma.userAchievement.findMany({ where: { userId } })).map((a) => ({
+        key: a.key,
+        unlockedAt: a.unlockedAt.toISOString(),
+        seenAt: str(a.seenAt?.toISOString()),
+      })),
+      (a) => a.key,
+    ),
+    credentials: by(
+      (await prisma.credential.findMany({ where: { userId } })).map((c) => ({
+        provider: c.provider,
+        label: c.label,
+        meta: c.meta,
+      })),
+      (c) => c.provider,
+    ),
+    mappingProfiles: by(
+      (await prisma.mappingProfile.findMany({ where: { userId } })).map((m) => ({
+        name: m.name,
+        institution: m.institution,
+        mapping: m.mapping,
+      })),
+      (m) => m.name,
+    ),
+    apiKeys: by(
+      (await prisma.apiKey.findMany({ where: { userId } })).map((k) => ({
+        name: k.name,
+        prefix: k.prefix,
+        scopes: k.scopes,
+      })),
+      (k) => k.name,
+    ),
+  };
+}
+
+/**
+ * A garnished account: every table a reader fills, and in each one the value that would
+ * hide a bug if it were left at its default. A hand-entered pair of identical
+ * operations, a fund with a TER, a line with fees, a loan pointing at the property it
+ * funds, an archived account, a category tree, a gravestone.
+ */
+async function garnish(prisma: PrismaClient): Promise<string> {
+  const { id: userId } = await prisma.user.create({
+    data: {
+      email: 'roundtrip@example.test',
+      username: 'roundtrip',
+      passwordHash: 'not-a-real-hash',
+      investorProfile: { birthDate: '1984-04-02', employment: 'salarie', salary: 52000 },
+      preferences: { theme: 'dark', language: 'fr', palette: 'ocean', hiddenTiles: ['fees'] },
+    },
+  });
+
+  const logement = await prisma.category.create({ data: { userId, name: 'Logement' } });
+  const elec = await prisma.category.create({
+    data: { userId, name: 'Electricite', parentId: logement.id },
+  });
+  const alim = await prisma.category.create({ data: { userId, name: 'Alimentation' } });
+  await prisma.categoryRule.createMany({
+    data: [
+      { userId, pattern: 'edf', categoryId: elec.id, priority: 7 },
+      { userId, pattern: 'boulangerie zola', categoryId: alim.id, priority: 3 },
+    ],
+  });
+  await prisma.courseProgress.create({
+    data: {
+      userId,
+      read: { 'les-bases': [0, 1, 2], fiscalite: [0] },
+      quiz: { 'les-bases': { '0': [1, null, 2] } },
+    },
+  });
+
+  const etf = await prisma.asset.create({
+    data: {
+      userId,
+      kind: 'etf',
+      isin: 'IE00B4L5Y983',
+      ticker: 'IWDA.AS',
+      name: 'iShares Core MSCI World',
+      currency: 'EUR',
+      ter: '0.2000',
+    },
+  });
+  const btc = await prisma.asset.create({
+    data: {
+      userId,
+      kind: 'crypto',
+      coingeckoId: 'bitcoin',
+      ticker: 'BTC',
+      name: 'Bitcoin',
+      currency: 'EUR',
+    },
+  });
+
+  const courant = await prisma.account.create({
+    data: {
+      userId,
+      name: 'Compte courant',
+      type: 'checking',
+      institution: 'Credit Mutuel',
+      openedAt: new Date('2015-06-01'),
+    },
+  });
+  const cto = await prisma.account.create({
+    data: {
+      userId,
+      name: 'CTO Bourse Direct',
+      type: 'cto',
+      institution: 'Bourse Direct',
+      costBasis: '18000.00',
+      openedAt: new Date('2019-03-15'),
+    },
+  });
+  const maison = await prisma.account.create({
+    data: {
+      userId,
+      name: 'Maison Nantes',
+      type: 'real_estate',
+      realEstateKind: 'residence_principale',
+      areaSqm: 96,
+      address: '12 rue des Olivettes',
+      builtYear: 1932,
+      details: { dpe: 'D', rooms: 4, garden: true },
+      costBasis: '312000.00',
+    },
+  });
+  await prisma.account.create({
+    data: {
+      userId,
+      name: 'Pret immobilier',
+      type: 'loan',
+      institution: 'Credit Mutuel',
+      loanOriginalPrincipal: '250000.00',
+      loanRatePct: '1.4500',
+      loanTermMonths: 240,
+      linkedAccountId: maison.id,
+      openedAt: new Date('2020-09-01'),
+    },
+  });
+  await prisma.account.create({
+    data: {
+      userId,
+      name: 'Livret ferme',
+      type: 'savings',
+      archivedAt: new Date('2024-01-15T10:00:00.000Z'),
+      syncMode: 'connector',
+      connectorMeta: { address: 'bc1qexample', chain: 'btc' },
+    },
+  });
+
+  await prisma.manualBalance.createMany({
+    data: [
+      { accountId: courant.id, date: new Date('2026-01-31'), balance: '4210.55' },
+      { accountId: courant.id, date: new Date('2026-02-28'), balance: '3980.10' },
+    ],
+  });
+  await prisma.holding.createMany({
+    data: [
+      {
+        accountId: cto.id,
+        assetId: etf.id,
+        quantity: '42.5',
+        costBasis: '15200.00',
+        feesTotal: '38.40',
+      },
+      { accountId: cto.id, assetId: btc.id, quantity: '0.153', costBasis: '4100.00' },
+    ],
+  });
+  await prisma.transaction.createMany({
+    data: [
+      {
+        accountId: courant.id,
+        date: new Date('2026-01-05'),
+        amount: '-84.32',
+        label: 'EDF facture janvier',
+        type: 'expense',
+        fee: '1.20',
+        tax: '0.45',
+        categoryId: elec.id,
+        source: 'import',
+        dedupHash: '2026-01-05|-84.32|edf facture janvier',
+      },
+      // Two coffees on one day: identical in every column a content hash would read,
+      // and both legal. Their fingerprints are what tells them apart.
+      {
+        accountId: courant.id,
+        date: new Date('2026-01-20'),
+        amount: '-3.50',
+        label: 'Cafe',
+        type: 'expense',
+        source: 'manual',
+        dedupHash: 'manual:11111111-1111-1111-1111-111111111111',
+      },
+      {
+        accountId: courant.id,
+        date: new Date('2026-01-20'),
+        amount: '-3.50',
+        label: 'Cafe',
+        type: 'expense',
+        source: 'manual',
+        dedupHash: 'manual:22222222-2222-2222-2222-222222222222',
+      },
+    ],
+  });
+  await prisma.deletedTransaction.create({
+    data: {
+      accountId: courant.id,
+      dedupHash: 'manual:33333333-3333-3333-3333-333333333333',
+      deletedAt: new Date('2026-02-10T08:30:00.000Z'),
+    },
+  });
+  await prisma.trade.createMany({
+    data: [
+      {
+        userId,
+        accountId: cto.id,
+        assetId: etf.id,
+        isin: 'IE00B4L5Y983',
+        securityName: 'iShares Core MSCI World',
+        date: new Date('2026-02-02'),
+        side: 'buy',
+        quantity: '10',
+        unitPrice: '99.75',
+        amount: '997.50',
+        fee: '2.50',
+        source: 'boursedirect',
+      },
+      // A line sold in full: no asset left, only the identity of what it was.
+      {
+        userId,
+        accountId: cto.id,
+        isin: 'FR0000120271',
+        securityName: 'TotalEnergies',
+        date: new Date('2025-11-20'),
+        side: 'sell',
+        quantity: '5',
+        unitPrice: '61.20',
+        amount: '306.00',
+        source: 'pp',
+      },
+    ],
+  });
+  await prisma.netWorthSnapshot.createMany({
+    data: [
+      {
+        userId,
+        date: new Date('2026-02-27'),
+        gross: '350000.00',
+        liabilities: '210000.00',
+        net: '140000.00',
+        breakdown: { equity: '19000.00', realEstate: '312000.00' },
+      },
+      {
+        userId,
+        date: new Date('2026-02-28'),
+        gross: '351000.00',
+        liabilities: '209800.00',
+        net: '141200.00',
+        breakdown: { equity: '19200.00', realEstate: '312000.00' },
+      },
+    ],
+  });
+  await prisma.priceHistory.createMany({
+    data: [
+      { assetId: etf.id, date: new Date('2026-02-27'), price: '101.23' },
+      { assetId: etf.id, date: new Date('2026-02-28'), price: '101.90' },
+      { assetId: btc.id, date: new Date('2026-02-28'), price: '58000' },
+    ],
+  });
+  await prisma.userAchievement.createMany({
+    data: [
+      {
+        userId,
+        key: 'first_account',
+        unlockedAt: new Date('2025-01-02T09:00:00.000Z'),
+        seenAt: new Date('2025-01-02T09:05:00.000Z'),
+      },
+      { userId, key: 'theme_switched', unlockedAt: new Date('2025-06-11T20:00:00.000Z') },
+    ],
+  });
+
+  // The three tables an export never carries, filled so their absence is proven and not
+  // merely unobserved.
+  await prisma.credential.create({
+    data: {
+      userId,
+      provider: 'btc_address',
+      label: 'Ledger',
+      ciphertext: 'ciphertext',
+      iv: 'iv',
+      authTag: 'tag',
+      meta: { chain: 'btc' },
+    },
+  });
+  await prisma.mappingProfile.create({
+    data: {
+      userId,
+      name: 'CM CSV',
+      institution: 'Credit Mutuel',
+      mapping: { date: 0, label: 1, amount: 2 },
+    },
+  });
+  await prisma.apiKey.create({
+    data: { userId, name: 'Grafana', keyHash: 'hash', prefix: 'sk_abc', scopes: ['accounts:read'] },
+  });
+
+  return userId;
+}
+
+describe.skipIf(!LIVE_DB_URL)('the backup, against a real database', () => {
+  const open = () => new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL }) });
+
+  it.skipIf(!SEEDING)('fills an account and takes the export', { timeout: 120_000 }, async () => {
+    const prisma = open();
+    try {
+      const service = new DataIoService(prisma as unknown as PrismaService);
+      const userId = await garnish(prisma);
+      mkdirSync(DUMPS, { recursive: true });
+      writeFileSync(
+        join(DUMPS, 'export.json'),
+        JSON.stringify(await service.export(userId, 'full'), null, 2),
+      );
+      writeFileSync(
+        join(DUMPS, 'before.json'),
+        JSON.stringify(await ownedBy(prisma, userId), null, 2),
+      );
+    } finally {
+      await prisma.$disconnect();
+    }
+  });
+
+  it.skipIf(SEEDING)(
+    'brings every column back into an empty database',
+    { timeout: 120_000 },
+    async () => {
+      const prisma = open();
+      try {
+        const service = new DataIoService(prisma as unknown as PrismaService);
+        const file = JSON.parse(readFileSync(join(DUMPS, 'export.json'), 'utf8'));
+        const before = JSON.parse(readFileSync(join(DUMPS, 'before.json'), 'utf8')) as Row;
+
+        // The reader signs up again on a fresh instance, then restores.
+        const { id: userId } = await prisma.user.create({
+          data: {
+            email: 'roundtrip@example.test',
+            username: 'roundtrip',
+            passwordHash: 'not-a-real-hash',
+          },
+        });
+        const report = await service.import(userId, file);
+        const after = await ownedBy(prisma, userId);
+
+        // Column by column, everything the export carries came back the way it left.
+        for (const table of Object.keys(before)) {
+          if ((NEVER_CARRIED as readonly string[]).includes(table)) continue;
+          expect(after[table], table).toEqual(before[table]);
+        }
+        // And the three it never carries came back empty rather than half-filled.
+        for (const table of NEVER_CARRIED) {
+          expect(before[table], table).not.toEqual([]);
+          expect(after[table], table).toEqual([]);
+        }
+        expect(report.skipped.map((s) => s.what)).toContain(
+          'credentials, apiKeys, mappingProfiles',
+        );
+
+        // The stronger statement: exporting the restored account gives the same file.
+        const again = await service.export(userId, 'full');
+        expect({ ...again, exportedAt: '' }).toEqual({ ...file, exportedAt: '' });
+      } finally {
+        await prisma.$disconnect();
+      }
+    },
+  );
+});
