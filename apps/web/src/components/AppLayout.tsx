@@ -131,6 +131,48 @@ function DemoBadge() {
   );
 }
 
+/**
+ * The one thing the app is for, as the one filled control in the shell.
+ *
+ * It used to be a row in the account menu, styled like every navigation entry and
+ * sitting just above the theme toggle: nothing about it said "main action", because
+ * it had no attribute of one. It is not a place to go, so it does not belong in the
+ * list of places; it sits above that list, on its own, in the brand fill the app
+ * keeps for primary buttons (`Button variant="primary"`, same `bg-brand`/`text-paper`
+ * pairing, so it inherits whatever every palette already validates for that pair).
+ *
+ * Collapsed, it keeps the fill and drops to the icon with the label as its `title`,
+ * like every other entry in the narrow sidebar. The mobile drawer renders it
+ * expanded, as it does the rest of the shell.
+ */
+function AddAction({
+  collapsed = false,
+  onNavigate,
+  className,
+}: {
+  collapsed?: boolean;
+  onNavigate?: () => void;
+  className?: string;
+}) {
+  const { t } = useTranslation();
+  const label = t('nav.add');
+  return (
+    <NavLink
+      to="/ajouter"
+      onClick={onNavigate}
+      title={collapsed ? label : undefined}
+      className={clsx(
+        'flex items-center gap-2.5 rounded-[var(--radius-sm)] bg-brand font-medium text-paper transition-all duration-150 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:brightness-95',
+        collapsed ? 'justify-center p-2' : 'px-3 py-2.5 text-sm',
+        className,
+      )}
+    >
+      <IconPlus width={18} height={18} className="shrink-0" />
+      {!collapsed && <span className="min-w-0 truncate">{label}</span>}
+    </NavLink>
+  );
+}
+
 function NavList({
   collapsed = false,
   onNavigate,
@@ -284,16 +326,6 @@ function UserMenu({
             {user?.email && (
               <p className="truncate px-3 py-1.5 text-xs text-ink-faint">{user.email}</p>
             )}
-            <NavLink
-              to="/ajouter"
-              onClick={() => {
-                setMenuOpen(false);
-                onNavigate?.();
-              }}
-              className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"
-            >
-              <IconPlus width={16} height={16} /> {t('nav.add')}
-            </NavLink>
             <button
               onClick={() => {
                 toggle();
@@ -453,6 +485,7 @@ export function AppLayout() {
         </div>
         {!collapsed && <p className="px-2 text-xs text-ink-faint">{t('app.tagline')}</p>}
         <ProgressBlock collapsed={collapsed} className={collapsed ? 'mt-4' : 'mx-2 mt-4'} />
+        <AddAction collapsed={collapsed} className={collapsed ? 'mt-3' : 'mx-2 mt-3'} />
         {!collapsed && <div className="mb-6" />}
 
         <NavList collapsed={collapsed} />
@@ -497,7 +530,8 @@ export function AppLayout() {
               <IconClose width={20} height={20} />
             </button>
           </div>
-          <ProgressBlock onNavigate={() => setDrawerOpen(false)} className="mb-6" />
+          <ProgressBlock onNavigate={() => setDrawerOpen(false)} />
+          <AddAction onNavigate={() => setDrawerOpen(false)} className="mb-6 mt-3" />
           <NavList onNavigate={() => setDrawerOpen(false)} />
           <UserMenu onNavigate={() => setDrawerOpen(false)} />
         </aside>
