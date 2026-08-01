@@ -1,3 +1,6 @@
+// @vitest-environment node
+// Nothing here renders, so nothing here needs a browser. Building one costs about a
+// second and a half per file on a busy machine and buys this file nothing.
 import { describe, it, expect } from 'vitest';
 import { perfPct, perfPctSigned, perfNum2 } from './performance';
 

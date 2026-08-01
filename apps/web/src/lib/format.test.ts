@@ -1,3 +1,6 @@
+// @vitest-environment node
+// Nothing here renders, so nothing here needs a browser. Building one costs about a
+// second and a half per file on a busy machine and buys this file nothing.
 import { describe, it, expect, afterEach } from 'vitest';
 import { formatEur, formatNumber, formatPct, formatPercent, signClass } from './format';
 import { PREF_LANG_KEY } from './prefs';

@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../i18n';
@@ -196,6 +196,28 @@ describe('pyramid_visited et concept_read : les deux onglets de la page Apprendr
 });
 
 describe('tool_used : utiliser un simulateur', () => {
+  /**
+   * The panel is `lazy`, so rendering it starts an `import()` and suspends. That import
+   * pulls in recharts, and it was reaching it for the first time from inside a
+   * `waitFor`: measured at 926 ms on a loaded machine, against the 1000 ms `waitFor`
+   * spends by default before giving up. The test then failed on a stopwatch rather than
+   * on the behaviour it names, and only when the machine was busy, which is the one
+   * moment a suite has to be believed.
+   *
+   * Settling that import here, after the reset and before anything is timed, leaves
+   * `lazy` a module already in the registry: it resolves on a microtask, the `act`
+   * around the render flushes it, and the fields are on screen for the first assertion.
+   * Nothing waits, so there is no clock left to lose against.
+   *
+   * The path is the simulator behind the `/outils/regle-72` entry mounted below; move
+   * that slug to another calculator and this line moves with it.
+   */
+  const freshTools = async () => {
+    const mods = await freshModules();
+    await import('../components/tools/RuleOf72');
+    return mods;
+  };
+
   const mountTools = (Tools: () => React.ReactElement) =>
     render(
       <MemoryRouter initialEntries={['/outils/regle-72']}>
@@ -209,16 +231,16 @@ describe('tool_used : utiliser un simulateur', () => {
   // first calculator. Reporting on render meant the criterion was earned by clicking
   // the very link that says this is where to go and earn it.
   it('n est pas rapporte par l arrivee sur le simulateur', async () => {
-    const { Tools } = await freshModules();
+    const { Tools } = await freshTools();
     await act(async () => void mountTools(Tools));
-    await waitFor(() => expect(screen.getAllByRole('spinbutton').length).toBeGreaterThan(0));
+    expect(screen.getAllByRole('spinbutton').length).toBeGreaterThan(0);
     expect(signalled()).toEqual([]);
   });
 
   it('est rapporte des qu un chiffre du simulateur est change', async () => {
-    const { Tools } = await freshModules();
+    const { Tools } = await freshTools();
     await act(async () => void mountTools(Tools));
-    await waitFor(() => expect(screen.getAllByRole('spinbutton').length).toBeGreaterThan(0));
+    expect(screen.getAllByRole('spinbutton').length).toBeGreaterThan(0);
 
     await act(async () => {
       fireEvent.change(screen.getAllByRole('spinbutton')[0]!, { target: { value: '9' } });
@@ -229,9 +251,9 @@ describe('tool_used : utiliser un simulateur', () => {
   // The steppers beside each field are buttons: they change the figure without ever
   // firing a change event on the input.
   it('est rapporte aussi par les fleches a cote du champ', async () => {
-    const { Tools } = await freshModules();
+    const { Tools } = await freshTools();
     await act(async () => void mountTools(Tools));
-    const steppers = await screen.findAllByRole('button');
+    const steppers = screen.getAllByRole('button');
     await act(async () => {
       fireEvent.click(steppers[steppers.length - 1]!);
     });

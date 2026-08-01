@@ -98,6 +98,18 @@ export default defineConfig({
   },
   test: {
     globals: true,
+    // A fresh jsdom is built per test file, and it is not cheap: measured at 1.65 s a
+    // file on a busy machine, against 0.15 ms for `node`. On a full run that was 106 s
+    // in `environment` against 40 s actually spent in tests, so more than half the wall
+    // clock of the gate went to building browsers for files that never open one.
+    //
+    // jsdom stays the default, so a file that renders anything gets a DOM without
+    // having to ask. The files that need no DOM say so at their own top with
+    // `@vitest-environment node`, which wins over this line: the ones that opt out are
+    // arithmetic, formatting and translation parity, and each states it where a reader
+    // of that file will see it. A glob here would have been shorter, but
+    // `environmentMatchGlobs` was removed in vitest 4 and it silently gave every file
+    // the default instead of erroring, so it is not a thing to reach for.
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
   },

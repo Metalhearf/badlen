@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
@@ -73,11 +73,17 @@ async function mount(seed: Record<string, string> = {}) {
     );
   }
 
-  render(
-    <AuthProvider>
-      <Probe />
-    </AuthProvider>,
-  );
+  // Mounting inside `act` drains what the provider does on arrival: the `/auth/me` call,
+  // the silent refresh a 401 leads to, the state each one settles on and the effect that
+  // adopts the preferences, before this returns. What the tests below assert is then
+  // already true, so none of them has to poll for it against a wall clock it does not own.
+  await act(async () => {
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+  });
   return store;
 }
 
@@ -96,7 +102,7 @@ describe('AuthProvider et les preferences', () => {
     get.mockReturnValue(new Promise(() => {}));
     const store = await mount({ 'badlen-skin': 'gruvbox', 'badlen:pref:lang': 'en' });
 
-    await waitFor(() => expect(get).toHaveBeenCalledWith('/auth/me'));
+    expect(get).toHaveBeenCalledWith('/auth/me');
     expect(store.getPreferences()).toMatchObject({ skin: 'gruvbox', lang: 'en' });
     expect(localStorage.getItem('badlen-skin')).toBe('gruvbox');
   });
@@ -108,7 +114,7 @@ describe('AuthProvider et les preferences', () => {
     post.mockRejectedValue(new FakeApiError(401, 'unauthorized'));
     const store = await mount({ 'badlen-skin': 'gruvbox', 'badlen:pref:lang': 'en' });
 
-    await waitFor(() => expect(screen.getByTestId('settled').textContent).toBe('yes'));
+    expect(screen.getByTestId('settled').textContent).toBe('yes');
     expect(store.getPreferences()).toMatchObject({ skin: 'gruvbox', lang: 'en' });
   });
 
@@ -118,7 +124,7 @@ describe('AuthProvider et les preferences', () => {
     get.mockResolvedValue({ ...OWNER, preferences: null });
     const store = await mount({ 'badlen-skin': 'gruvbox', 'badlen:pref:date': 'iso' });
 
-    await waitFor(() => expect(screen.getByTestId('who').textContent).toBe('owner'));
+    expect(screen.getByTestId('who').textContent).toBe('owner');
     expect(store.getPreferences()).toMatchObject({ skin: 'gruvbox', dateFormat: 'iso' });
     expect(localStorage.getItem('badlen-skin')).toBe('gruvbox');
   });
@@ -127,7 +133,7 @@ describe('AuthProvider et les preferences', () => {
     get.mockResolvedValue({ ...OWNER, preferences: { skin: 'nord' } });
     const store = await mount({ 'badlen-skin': 'gruvbox', 'badlen:pref:lang': 'en' });
 
-    await waitFor(() => expect(store.getPreferences().skin).toBe('nord'));
+    expect(store.getPreferences().skin).toBe('nord');
     expect(store.getPreferences().lang).toBe('en');
   });
 
@@ -136,15 +142,20 @@ describe('AuthProvider et les preferences', () => {
     post.mockResolvedValue({});
     const store = await mount();
 
-    await waitFor(() => expect(screen.getByTestId('who').textContent).toBe('owner'));
+    expect(screen.getByTestId('who').textContent).toBe('owner');
     expect(localStorage.getItem('badlen-skin')).toBe('nord');
 
-    screen.getByRole('button', { name: 'logout' }).click();
-    // Waiting on the store and not on the rendered name: the clearing happens in an
-    // effect, and a committed render is not proof that the effect after it has run.
-    // Asserting the store one tick after the DOM said "anonymous" is a race that only
-    // shows under load, which is exactly the kind of test that fails for no reason.
-    await waitFor(() => expect(store.getPreferences()).toEqual({}));
+    // The clearing happens in an effect, and a committed render is not proof that the
+    // effect after it has run, so the store is what gets asserted and not the rendered
+    // name. `act` is what makes that assertion safe to write plainly: signing out is a
+    // resolved promise, a state update and the effect that follows it, and `act` drains
+    // all three before returning. Polling for them instead gave the whole chain a 1000 ms
+    // wall-clock budget, and on a machine with other work on it that budget is not
+    // anyone's to count on. Nothing here waits on the clock now.
+    await act(async () => {
+      screen.getByRole('button', { name: 'logout' }).click();
+    });
+    expect(store.getPreferences()).toEqual({});
 
     expect(screen.getByTestId('who').textContent).toBe('anonymous');
     expect(post).toHaveBeenCalledWith('/auth/logout', undefined);
