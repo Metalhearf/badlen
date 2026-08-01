@@ -33,7 +33,9 @@ test.describe('routing', () => {
 
   test('the back button walks the history back', async ({ page }) => {
     await loginDemo(page);
-    await page.getByRole('link', { name: 'Patrimoine' }).click();
+    // `exact`, because the sidebar's main action is named "Ajouter au patrimoine"
+    // and a loose match on "Patrimoine" now reaches both it and the nav entry.
+    await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
     await expect(page).toHaveURL('/patrimoine');
     await page.getByRole('link', { name: 'Budget' }).click();
     await expect(page).toHaveURL('/budget');
