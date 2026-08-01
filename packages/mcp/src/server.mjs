@@ -66,16 +66,32 @@ const transactionSchema = z.object({
 
 const server = new McpServer({ name: 'badlen', version: '0.0.0' });
 
-server.tool('list_accounts', 'List the accounts (id, name, type, value) to know where to import.', {}, async () =>
-  ok(await call('GET', '/v1/accounts')),
+// Appended to every tool that returns a money total. A line whose price could not be
+// fetched (Yahoo, CoinGecko or the chain explorer unreachable) weighs zero in these
+// figures, so an outage looks exactly like a portfolio that shrank. The payload says
+// which case it is; a caller that ignores it would state a wrong number as a fact.
+const FRESHNESS =
+  ' The payload carries a `pricing` block: pricedHoldings, unpricedHoldings and asOf' +
+  ' (the OLDEST price date the figures rest on). When unpricedHoldings > 0 the totals' +
+  ' are understated by those lines and must be reported as incomplete, not as the' +
+  ' current value. Say how old asOf is when it is not today.';
+
+server.tool(
+  'list_accounts',
+  'List the accounts (id, name, type, value) to know where to import.' + FRESHNESS,
+  {},
+  async () => ok(await call('GET', '/v1/accounts')),
 );
 
-server.tool('get_net_worth', 'Net worth and allocation by asset class.', {}, async () =>
+server.tool('get_net_worth', 'Net worth and allocation by asset class.' + FRESHNESS, {}, async () =>
   ok(await call('GET', '/v1/net-worth')),
 );
 
-server.tool('get_positions', 'Holdings by security with latent/realized gains.', {}, async () =>
-  ok(await call('GET', '/v1/positions')),
+server.tool(
+  'get_positions',
+  'Holdings by security with latent/realized gains.' + FRESHNESS,
+  {},
+  async () => ok(await call('GET', '/v1/positions')),
 );
 
 server.tool(

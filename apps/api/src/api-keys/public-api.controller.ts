@@ -76,18 +76,28 @@ export class PublicApiController {
     return this.accountsService.addHolding(user.id, id, dto);
   }
 
+  /**
+   * The `pricing` block travels with every total this controller returns.
+   *
+   * On screen a total that rests on a missing price wears a marker and a sentence
+   * saying so; here the reader is a program, and a bare `net` is the one thing it
+   * will restate as a fact. A line with no known price weighs zero in these figures,
+   * so a source outage reads exactly like a portfolio that shrank. `pricing` is what
+   * makes the two distinguishable: how many lines are priced, how many are not, and
+   * the oldest price date the figures rest on.
+   */
   @Get('net-worth')
   @Scopes('dashboard:read')
   async netWorth(@CurrentUser() user: AuthUser) {
     const v = await this.valuation.computeForUser(user.id);
-    return { netWorth: v.netWorth, allocation: v.allocation };
+    return { netWorth: v.netWorth, allocation: v.allocation, pricing: v.pricing };
   }
 
   @Get('accounts')
   @Scopes('accounts:read')
   async accounts(@CurrentUser() user: AuthUser) {
     const v = await this.valuation.computeForUser(user.id);
-    return { accounts: v.accounts };
+    return { accounts: v.accounts, pricing: v.pricing };
   }
 
   @Get('insights')

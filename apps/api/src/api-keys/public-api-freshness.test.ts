@@ -1,0 +1,150 @@
+import { describe, it, expect } from 'vitest';
+import 'reflect-metadata';
+import { PublicApiController } from './public-api.controller';
+import { collectRoutes } from '../common/controller-routes';
+
+/**
+ * Every figure this API hands to a program says what it rests on.
+ *
+ * The screens learned this over sections 8 and 15: a total built from a missing price
+ * wears a marker and a sentence, because a line with no known price weighs zero and a
+ * source outage would otherwise read as a portfolio that shrank. The `/v1` surface is
+ * the same totals with no screen around them, read by an MCP client that will restate
+ * `net` as a fact, so the freshness has to travel inside the payload or it does not
+ * travel at all.
+ *
+ * This is the guard for the route added tomorrow: the table below is compared to the
+ * GET routes actually declared on the controller, so a new one cannot be shipped
+ * without stating how the freshness of its numbers reaches the caller, and the routes
+ * that answer `pricing` are called for real and must return it.
+ */
+
+type Carries =
+  /** A `pricing` block ({pricedHoldings, unpricedHoldings, asOf}) sits in the payload. */
+  | 'pricing'
+  /** Each row carries the date of its own figure; there is no total to qualify. */
+  | 'per-row'
+  /** A sentence inside the rendered text says how many lines are missing. */
+  | 'sentence'
+  /** No figure here rests on a fetched price. */
+  | 'no-price'
+  /** Rests on prices, does not say so yet, with the reason it is not done here. */
+  | 'gap';
+
+interface RouteDecision {
+  route: string;
+  /** Controller method, when this test calls it to check the answer. */
+  handler?: keyof PublicApiController;
+  carries: Carries;
+  why: string;
+}
+
+const V1_READ_ROUTES: RouteDecision[] = [
+  {
+    route: 'GET /v1/net-worth',
+    handler: 'netWorth',
+    carries: 'pricing',
+    why: 'gross/liabilities/net and the allocation are the valuation totals themselves',
+  },
+  {
+    route: 'GET /v1/accounts',
+    handler: 'accounts',
+    carries: 'pricing',
+    why: 'each account carries its own priceAsOf/unpriced count, plus the roll-up for the list',
+  },
+  {
+    route: 'GET /v1/positions',
+    handler: 'positionsList',
+    carries: 'pricing',
+    why: 'PositionsService has answered a pricing summary since the price-freshness work',
+  },
+  {
+    route: 'GET /v1/insights',
+    carries: 'sentence',
+    why: 'cards are ready-to-render text, so the gap is a sentence in the detail line',
+  },
+  {
+    route: 'GET /v1/prices',
+    carries: 'per-row',
+    why: 'this route IS the prices: every row carries its own date, and a missing one is an absent row',
+  },
+  {
+    route: 'GET /v1/transactions',
+    carries: 'no-price',
+    why: 'stored amounts written by the reader or an import, no fetched price involved',
+  },
+  {
+    route: 'GET /v1/performance',
+    carries: 'gap',
+    why: 'built from recorded snapshots; each snapshot stores its pricing in breakdown but nothing reads it back yet',
+  },
+  {
+    route: 'GET /v1/evolution',
+    carries: 'gap',
+    why: 'same series as performance: a point taken during an outage is understated for good and unmarked',
+  },
+];
+
+const user = { id: 'u1', email: 'a@b.c', username: 'u' } as never;
+
+const PRICING = { pricedHoldings: 3, unpricedHoldings: 2, asOf: '2026-03-02' };
+
+function makeController() {
+  const valuation = {
+    computeForUser: () =>
+      Promise.resolve({
+        netWorth: { gross: '1000.00', liabilities: '0.00', net: '1000.00' },
+        allocation: [],
+        accounts: [],
+        pricing: PRICING,
+      }),
+  };
+  const positions = {
+    computeForUser: () =>
+      Promise.resolve({
+        summary: { unrealized: 0, realized: 0, total: 0 },
+        positions: [],
+        pricing: PRICING,
+      }),
+  };
+  return new PublicApiController(
+    valuation as never,
+    {} as never,
+    {} as never,
+    positions as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
+  );
+}
+
+describe('the /v1 surface says what its figures rest on', () => {
+  it('has a stated decision for every GET route it declares', () => {
+    const declared = collectRoutes()
+      .filter((r) => r.startsWith('GET /v1/'))
+      .sort();
+    expect(declared).toEqual(V1_READ_ROUTES.map((r) => r.route).sort());
+  });
+
+  it('gives a reason with every decision', () => {
+    for (const r of V1_READ_ROUTES) expect(r.why.length, r.route).toBeGreaterThan(20);
+  });
+
+  for (const decision of V1_READ_ROUTES.filter((r) => r.carries === 'pricing')) {
+    it(`${decision.route} answers the pricing block`, async () => {
+      const ctrl = makeController();
+      const payload = (await ctrl[decision.handler!](user)) as { pricing?: unknown };
+      expect(payload.pricing, decision.route).toEqual(PRICING);
+    });
+  }
+
+  it('does not let a total travel without its freshness', async () => {
+    // The failure this whole file exists for: a payload that carries `net` (or a
+    // per-account value) and nothing that says two of the five lines weigh zero.
+    const ctrl = makeController();
+    const nw = (await ctrl.netWorth(user)) as { netWorth: { net: string }; pricing?: unknown };
+    expect(nw.netWorth.net).toBe('1000.00');
+    expect(nw.pricing).toBeDefined();
+  });
+});

@@ -33,6 +33,10 @@ const MSG = {
     completenessTitle: 'Données catégorisées',
     completenessDetail: (rem: number, total: number) =>
       `${rem} opération${rem > 1 ? 's' : ''} ${rem > 1 ? 'restent' : 'reste'} à catégoriser sur ${total}.`,
+    unpriced: (n: number) =>
+      n > 1
+        ? `${n} lignes sans cours n'y sont pas comptées.`
+        : `1 ligne sans cours n'y est pas comptée.`,
   },
   en: {
     netWorthTitle: 'Net worth',
@@ -51,6 +55,10 @@ const MSG = {
     completenessTitle: 'Categorized data',
     completenessDetail: (rem: number, total: number) =>
       `${rem} of ${total} transaction${total === 1 ? '' : 's'} still to categorize.`,
+    unpriced: (n: number) =>
+      n > 1
+        ? `${n} lines with no price are not counted in it.`
+        : `1 line with no price is not counted in it.`,
   },
 } as const;
 
@@ -81,12 +89,21 @@ export class InsightsService {
     const v = await this.valuation.computeForUser(userId);
     const cards: InsightCard[] = [];
 
+    // A line with no known price weighs zero in the valuation totals, so the three
+    // cards below read as a portfolio that is smaller than it is rather than as one
+    // that is partly unknown. Every card resting on those totals says so in its own
+    // detail line: a card is read on its own, next to five others, so a single notice
+    // sitting elsewhere in the grid would not reach the figure it qualifies.
+    const unpriced = v.pricing.unpricedHoldings;
+    const withGap = (detail: string) =>
+      unpriced > 0 ? `${detail} ${m.unpriced(unpriced)}` : detail;
+
     // 1. Net worth headline.
     cards.push({
       id: 'net-worth',
       title: m.netWorthTitle,
       value: this.eur(v.netWorth.net, locale),
-      detail: m.netWorthDetail(v.accounts.length),
+      detail: withGap(m.netWorthDetail(v.accounts.length)),
       tone: 'brand',
     });
 
@@ -133,9 +150,11 @@ export class InsightsService {
         id: 'investment-gain',
         title: m.investTitle,
         value: `${gain.gte(0) ? '+' : ''}${this.eur(gain.toFixed(2), locale)}`,
-        detail: gain.gt(0)
-          ? m.investDetailPos(pct.toFixed(1), months.toFixed(1))
-          : m.investDetailFlat(pct.toFixed(1)),
+        detail: withGap(
+          gain.gt(0)
+            ? m.investDetailPos(pct.toFixed(1), months.toFixed(1))
+            : m.investDetailFlat(pct.toFixed(1)),
+        ),
         tone: gain.gte(0) ? 'positive' : 'negative',
       });
     }
@@ -147,9 +166,11 @@ export class InsightsService {
         id: 'allocation',
         title: m.allocationTitle,
         value: `${top.pct.toFixed(0)} %`,
-        detail: m.allocationDetail(
-          this.classLabel(top.assetClass, locale),
-          this.eur(top.valueEur, locale),
+        detail: withGap(
+          m.allocationDetail(
+            this.classLabel(top.assetClass, locale),
+            this.eur(top.valueEur, locale),
+          ),
         ),
         tone: 'neutral',
       });
