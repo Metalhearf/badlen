@@ -112,3 +112,38 @@ describe('the two-factor code field on the sign-in page', () => {
     expect(input.value).toBe('123456');
   });
 });
+
+describe('a refused sign-in', () => {
+  beforeEach(async () => {
+    login.mockReset();
+    get.mockReset();
+    get.mockResolvedValue({ registrationEnabled: true, demoAvailable: false });
+    await act(() => i18n.changeLanguage('fr'));
+  });
+
+  afterEach(cleanup);
+
+  /**
+   * The most common failure in the whole product, and the one a reader is most
+   * likely to meet without seeing the screen: the sentence has to interrupt, not
+   * wait to be found somewhere under the password field.
+   */
+  it('is announced and not merely displayed', async () => {
+    login.mockRejectedValue(new Error('Identifiants invalides'));
+    render(
+      <MemoryRouter>
+        <Login />
+      </MemoryRouter>,
+    );
+    typeInto(await screen.findByLabelText(i18n.t('auth:field.identifier')), 'ada');
+    typeInto(screen.getByLabelText(i18n.t('auth:field.password')), 'mauvais');
+    await act(async () => {
+      document.querySelector('form')!.requestSubmit();
+    });
+
+    // `error.generic`, because the rejection is not an ApiError: what matters here
+    // is the role the sentence is given, whichever sentence it is.
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe(i18n.t('auth:error.generic'));
+  });
+});

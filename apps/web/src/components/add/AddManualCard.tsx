@@ -109,7 +109,11 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
           />
         </div>
         {type === 'loan' && <p className="text-xs text-ink-faint">{t('addManual.loanNote')}</p>}
-        {error && <p className="text-sm text-negative">{error}</p>}
+        {error && (
+          <p role="alert" className="text-sm text-negative">
+            {error}
+          </p>
+        )}
         <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">
           {mut.isPending ? t('addManual.submitting') : t('addManual.submit')}
         </Button>

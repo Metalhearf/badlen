@@ -140,7 +140,11 @@ export function AddObjectCard({
           label={t('add.addObject.note')}
           placeholder={t('add.addObject.notePlaceholder')}
         />
-        {error && <p className="text-sm text-negative">{error}</p>}
+        {error && (
+          <p role="alert" className="text-sm text-negative">
+            {error}
+          </p>
+        )}
         <p className="text-xs text-ink-faint">{t('add.addObject.hint')}</p>
         <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">
           {t('add.addObject.submit')}

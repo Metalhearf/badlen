@@ -94,9 +94,15 @@ export function AddCryptoCard({
               placeholder="0.00"
             />
           </div>
-          {error && <p className="text-sm text-negative">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-negative">
+              {error}
+            </p>
+          )}
           {added && !error && (
-            <p className="text-sm text-brand">{t('addLine.added', { name: added })}</p>
+            <p role="status" className="text-sm text-brand">
+              {t('addLine.added', { name: added })}
+            </p>
           )}
           <p className="text-xs text-ink-faint">{t('addCrypto.tickerHint')}</p>
           <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">

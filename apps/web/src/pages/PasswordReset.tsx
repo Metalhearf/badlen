@@ -66,7 +66,11 @@ export function ForgotPassword() {
               autoFocus
               autoComplete="username"
             />
-            {error && <p className="text-sm text-negative">{error}</p>}
+            {error && (
+              <p role="alert" className="text-sm text-negative">
+                {error}
+              </p>
+            )}
             <Button type="submit" disabled={busy} className="mt-2 w-full">
               {busy && <Spinner />}
               {t('forgot.submit')}
@@ -152,7 +156,11 @@ export function ResetPassword() {
               minLength={10}
               autoComplete="new-password"
             />
-            {error && <p className="text-sm text-negative">{error}</p>}
+            {error && (
+              <p role="alert" className="text-sm text-negative">
+                {error}
+              </p>
+            )}
             <Button type="submit" disabled={busy} className="mt-2 w-full">
               {busy && <Spinner />}
               {t('reset.submit')}

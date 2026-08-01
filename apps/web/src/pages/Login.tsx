@@ -251,7 +251,11 @@ export function Login() {
               </div>
             )}
 
-            {error && <p className="text-sm text-negative">{error}</p>}
+            {error && (
+              <p role="alert" className="text-sm text-negative">
+                {error}
+              </p>
+            )}
 
             <Button type="submit" disabled={busy} className="mt-2 w-full">
               {busy && <Spinner />}

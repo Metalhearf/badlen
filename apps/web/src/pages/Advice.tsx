@@ -61,7 +61,11 @@ export function Advice() {
           <CardSkeleton lines={3} />
         </>
       )}
-      {isError && <p className="text-sm text-negative">{t('error')}</p>}
+      {isError && (
+        <p role="alert" className="text-sm text-negative">
+          {t('error')}
+        </p>
+      )}
 
       {data && band && (
         <div className="flex flex-col gap-6">

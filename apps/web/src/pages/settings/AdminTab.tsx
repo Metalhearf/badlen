@@ -110,7 +110,11 @@ export function AdminTab() {
                 {t('admin.demoSeeding')}
               </p>
             )}
-            {toggleDemo.isError && error && <p className="mt-2 text-sm text-negative">{error}</p>}
+            {toggleDemo.isError && error && (
+              <p role="alert" className="mt-2 text-sm text-negative">
+                {error}
+              </p>
+            )}
           </div>
           <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm">
             <input
@@ -256,7 +260,11 @@ export function AdminTab() {
             <p className="mt-2 text-sm text-ink-soft">
               {t('admin.deleteBody', { username: toDelete.username })}
             </p>
-            {error && <p className="mt-3 text-sm text-negative">{error}</p>}
+            {error && (
+              <p role="alert" className="mt-3 text-sm text-negative">
+                {error}
+              </p>
+            )}
             <div className="mt-5 flex justify-end gap-3">
               <Button variant="outline" onClick={() => setToDelete(null)} disabled={del.isPending}>
                 {t('admin.cancel')}

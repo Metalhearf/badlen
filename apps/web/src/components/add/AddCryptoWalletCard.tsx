@@ -94,7 +94,11 @@ export function AddCryptoWalletCard({ onDone }: { onDone: () => void }) {
             />
           </div>
         )}
-        {error && <p className="text-sm text-negative">{error}</p>}
+        {error && (
+          <p role="alert" className="text-sm text-negative">
+            {error}
+          </p>
+        )}
         <p className="text-xs text-ink-faint">
           {mode === 'address' ? t('addCryptoWallet.addressHint') : t('addCryptoWallet.manualHint')}
         </p>

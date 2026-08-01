@@ -112,9 +112,15 @@ export function Transactions() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
             <h2 className="font-display text-lg tracking-tight">{t('transactions.operations')}</h2>
             <div className="flex items-center gap-3">
-              {autoResult && <span className="text-xs text-positive">{autoResult}</span>}
+              {autoResult && (
+                <span role="status" className="text-xs text-positive">
+                  {autoResult}
+                </span>
+              )}
               {autoCategorize.isError && (
-                <span className="text-xs text-negative">{t('transactions.categorizeError')}</span>
+                <span role="alert" className="text-xs text-negative">
+                  {t('transactions.categorizeError')}
+                </span>
               )}
               <Button
                 variant="outline"
@@ -279,7 +285,11 @@ function DeleteDialog({
         <p className="mt-2 text-sm text-ink-soft">
           <b className="text-ink">{label}</b> {t('transactions.deleteDialog.bodySuffix')}
         </p>
-        {error && <p className="mt-3 text-sm text-negative">{error}</p>}
+        {error && (
+          <p role="alert" className="mt-3 text-sm text-negative">
+            {error}
+          </p>
+        )}
         <div className="mt-5 flex justify-end gap-3">
           <Button variant="outline" onClick={onCancel} disabled={pending}>
             {t('transactions.form.cancel')}

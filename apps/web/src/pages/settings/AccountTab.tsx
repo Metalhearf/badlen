@@ -56,8 +56,16 @@ export function ProfileCard() {
         <Button onClick={() => mut.mutate()} disabled={!dirty || mut.isPending}>
           {mut.isPending ? '…' : t('profile.save')}
         </Button>
-        {msg && <span className="text-sm text-positive">{msg}</span>}
-        {err && <span className="text-sm text-negative">{err}</span>}
+        {msg && (
+          <span role="status" className="text-sm text-positive">
+            {msg}
+          </span>
+        )}
+        {err && (
+          <span role="alert" className="text-sm text-negative">
+            {err}
+          </span>
+        )}
       </div>
     </Card>
   );
@@ -122,9 +130,21 @@ export function PasswordCard() {
         <Button onClick={() => mut.mutate()} disabled={!canSubmit}>
           {mut.isPending ? '…' : t('password.submit')}
         </Button>
-        {mismatch && <span className="text-sm text-negative">{t('password.mismatch')}</span>}
-        {msg && <span className="text-sm text-positive">{msg}</span>}
-        {err && <span className="text-sm text-negative">{err}</span>}
+        {mismatch && (
+          <span role="alert" className="text-sm text-negative">
+            {t('password.mismatch')}
+          </span>
+        )}
+        {msg && (
+          <span role="status" className="text-sm text-positive">
+            {msg}
+          </span>
+        )}
+        {err && (
+          <span role="alert" className="text-sm text-negative">
+            {err}
+          </span>
+        )}
       </div>
     </Card>
   );
@@ -200,7 +220,11 @@ export function DataCard() {
           <input type="file" accept=".json" onChange={onFile} className="hidden" />
         </label>
       </div>
-      {result && <p className="mt-3 text-sm text-positive">{result}</p>}
+      {result && (
+        <p role="status" className="mt-3 text-sm text-positive">
+          {result}
+        </p>
+      )}
       {/* What the restore did not put back. Shown next to what it did, because a
           backup that comes back short is only useful if it says where. */}
       {skipped.length > 0 && (
@@ -213,7 +237,11 @@ export function DataCard() {
           ))}
         </ul>
       )}
-      {error && <p className="mt-3 text-sm text-negative">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-negative">
+          {error}
+        </p>
+      )}
     </Card>
   );
 }
@@ -273,8 +301,16 @@ export function ProgressResetCard() {
           </Button>
         </div>
       )}
-      {done && <p className="mt-3 text-sm text-positive">{done}</p>}
-      {error && <p className="mt-3 text-sm text-negative">{error}</p>}
+      {done && (
+        <p role="status" className="mt-3 text-sm text-positive">
+          {done}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-negative">
+          {error}
+        </p>
+      )}
     </Card>
   );
 }
@@ -382,7 +418,11 @@ export function DangerZoneCard() {
               />
             </div>
 
-            {error && <p className="mt-3 text-sm text-negative">{error}</p>}
+            {error && (
+              <p role="alert" className="mt-3 text-sm text-negative">
+                {error}
+              </p>
+            )}
 
             <div className="mt-5 flex justify-end gap-3">
               <Button variant="outline" onClick={close} disabled={del.isPending}>
