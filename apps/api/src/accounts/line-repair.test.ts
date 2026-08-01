@@ -84,6 +84,24 @@ function world() {
       currency: 'EUR',
     },
   ]);
+  // Two dated quotes on the bitcoin line, which is held on one account and one only:
+  // it is the security whose last holding can really go.
+  db.seed('priceHistory', [
+    {
+      id: 'px-btc-jan',
+      assetId: 'asset-btc',
+      date: new Date('2026-01-02T00:00:00.000Z'),
+      price: '52000',
+      currency: 'EUR',
+    },
+    {
+      id: 'px-btc-feb',
+      assetId: 'asset-btc',
+      date: new Date('2026-02-02T00:00:00.000Z'),
+      price: '58000',
+      currency: 'EUR',
+    },
+  ]);
   db.seed('manualBalance', [
     {
       id: 'bal-jan',
@@ -196,6 +214,34 @@ describe('Reparer une ligne detenue', () => {
     // dated lots keep the realised gain of the line that was deleted.
     expect(db.rows('asset').map((a) => a.id)).toContain('asset-cw8');
     expect(db.rows('trade')).toHaveLength(1);
+  });
+
+  it('garde le titre et sa courbe quand la derniere ligne qui le detenait s en va', async () => {
+    // La decision, tenue ici plutot que decrite: rien n'est supprime quand plus personne
+    // ne detient un titre. La ligne revendue puis rachetee revient gratuitement, et sa
+    // courbe est intacte. Le cout accepte est que `PriceHistory` grossit sans limite.
+    const db = world();
+    await controller(db).api.removeHolding(me, 'acc-cto', 'hold-btc');
+
+    expect(db.rows('holding').map((h) => h.id)).toEqual(['hold-pea', 'hold-cto']);
+    expect(db.rows('holding').some((h) => h.assetId === 'asset-btc')).toBe(false);
+    // Plus personne ne le detient, et pourtant:
+    expect(db.rows('asset').map((a) => a.id)).toContain('asset-btc');
+    expect(db.rows('priceHistory').filter((p) => p.assetId === 'asset-btc')).toHaveLength(2);
+  });
+
+  it('garde le titre et sa courbe quand c est le compte entier qui disparait', async () => {
+    const db = world();
+    await controller(db).api.remove(me, 'acc-cto');
+
+    expect(db.rows('account').map((a) => a.id)).toEqual(['acc-pea', 'acc-livret']);
+    expect(
+      db
+        .rows('asset')
+        .map((a) => a.id)
+        .sort(),
+    ).toEqual(['asset-btc', 'asset-cw8']);
+    expect(db.rows('priceHistory')).toHaveLength(2);
   });
 
   it('refuse une ligne inconnue plutot que de repondre un succes', async () => {
