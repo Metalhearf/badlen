@@ -267,6 +267,7 @@ describe('AnalyticsService.performance', () => {
     expect(res.summary.contributionsNet).toBe(2000);
     expect(res.summary.investedValue).toBe(2300);
     expect(res.summary.unrealizedGain).toBe(300); // 2300 - 2000
+    expect(res.lotCoverage).toEqual({ investedLines: 1, linesWithLots: 1, linesWithoutLots: 0 });
     expect(res.note).toMatch(/PEA/i);
   });
 
@@ -313,6 +314,87 @@ describe('AnalyticsService.performance', () => {
     expect(y.gainEur).toBe(-700);
     // apports = net-worth change not explained by the equity gain.
     expect(y.apports).toBe(2300 - 1000 - -700);
+  });
+
+  /**
+   * A reader who typed their holdings by hand has no dated lot: nothing in the
+   * product writes one. Read as zero money in, the whole value of their portfolio
+   * became an unrealized gain, the annual table booked every euro they deposited as
+   * a market gain, and the volatility tile read a confident 0.0 %.
+   */
+  describe('when the dated lots do not cover the invested lines', () => {
+    it('states no figure it cannot back, and says what is missing', async () => {
+      const { snapshots } = perfFixtures();
+      const svc = makePerfService(
+        snapshots,
+        [],
+        [],
+        [
+          { assetId: 'a1', account: { type: 'pea' } },
+          { assetId: 'a2', account: { type: 'cto' } },
+        ],
+      );
+      const res = await svc.performance('user-1');
+
+      expect(res.lotCoverage).toEqual({
+        investedLines: 2,
+        linesWithLots: 0,
+        linesWithoutLots: 2,
+      });
+      // The value is measured and stays; everything that needs the money in does not.
+      expect(res.summary.investedValue).toBe(2300);
+      expect(res.summary.contributionsNet).toBeNull();
+      expect(res.summary.unrealizedGain).toBeNull();
+      expect(res.summary.unrealizedGainPct).toBeNull();
+      expect(res.summary.volatility).toBeNull();
+      expect(res.summary.ttwr).toBeNull();
+      expect(res.summary.tri).toBeNull();
+      expect(res.summary.sharpe).toBeNull();
+      for (const row of res.annual) {
+        expect(row.gainEur).toBeNull();
+        expect(row.apports).toBeNull();
+        expect(row.perfPct).toBeNull();
+      }
+    });
+
+    it('refuses the same figures when only some lines carry lots', async () => {
+      // The half-covered case is the one that produced absurd numbers rather than a
+      // quiet zero: the value of the uncovered line lands entirely in the gain and
+      // divides a real rise by a money-in nobody recorded.
+      const { snapshots, trades } = perfFixtures();
+      const svc = makePerfService(
+        snapshots,
+        trades,
+        [],
+        [
+          { assetId: 'a1', account: { type: 'pea' } },
+          { assetId: 'a2', account: { type: 'cto' } },
+        ],
+      );
+      const res = await svc.performance('user-1');
+
+      expect(res.lotCoverage).toEqual({
+        investedLines: 2,
+        linesWithLots: 1,
+        linesWithoutLots: 1,
+      });
+      expect(res.summary.contributionsNet).toBeNull();
+      expect(res.summary.unrealizedGain).toBeNull();
+      expect(res.summary.ttwr).toBeNull();
+      expect(res.monthly.every((m) => m.values.every((v) => v === null))).toBe(true);
+    });
+
+    it('keeps the volatility apart from a portfolio that never moved', async () => {
+      // Two chained returns is the least that measures a dispersion. Below that the
+      // tile used to read 0.0 %, which is a claim of perfect stability.
+      const { snapshots, trades } = perfFixtures();
+      // Three month ends chain two returns: there is a dispersion, and it is stated.
+      const measured = await makePerfService(snapshots, trades).performance('user-1');
+      expect(measured.summary.volatility).toBeGreaterThan(0);
+      // Two month ends chain one: nothing to measure.
+      const single = await makePerfService(snapshots.slice(0, 2), trades).performance('user-1');
+      expect(single.summary.volatility).toBeNull();
+    });
   });
 
   it('returns a null benchmark when no ETF price service is wired', async () => {

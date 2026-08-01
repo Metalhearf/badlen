@@ -53,7 +53,13 @@ interface PositionRow {
 }
 
 export interface PositionsResponse {
-  summary: { unrealized: number; realized: number; total: number };
+  /**
+   * `realized` and `total` are null when the reader has no dated lot at all: nothing
+   * in the product writes one, so a zero here would claim "you sold nothing at a
+   * gain" to everybody who typed their lines by hand. With lots on file a zero is a
+   * real zero (bought and never sold).
+   */
+  summary: { unrealized: number; realized: number | null; total: number | null };
   positions: PositionRow[];
   /** What the totals rest on: how many lines are priced, how many are not, and
    * the oldest price date involved. */
@@ -249,7 +255,8 @@ export class PositionsService {
       .sort((a, b) => b.valueDec.comparedTo(a.valueDec))
       .map(({ valueDec: _valueDec, ...rest }) => rest);
 
-    // Realized gains from dated sell lots, computed with average cost.
+    // Realized gains from dated sell lots, computed with average cost. Null when
+    // there is no lot to walk: unknown, not zero.
     const realized = await this.computeRealized(userId);
     // Oldest price date across the priced lines: the summary is that old in part.
     let asOf: string | null = null;
@@ -259,8 +266,8 @@ export class PositionsService {
     return {
       summary: {
         unrealized: round2(unrealized),
-        realized: round2(realized),
-        total: round2(unrealized.plus(realized)),
+        realized: realized === null ? null : round2(realized),
+        total: realized === null ? null : round2(unrealized.plus(realized)),
       },
       positions,
       pricing: {
@@ -278,13 +285,19 @@ export class PositionsService {
    * sellProceeds - avgCost * soldQty (avgCost = totalCost / quantity before the
    * sell) then reduces quantity and cost proportionally. Sells with no prior
    * position (quantity <= 0) contribute nothing and are skipped.
+   *
+   * Answers null when there is no lot on file at all. Nothing in the product writes
+   * one today (they arrive with a restored backup or the demo seed), so a reader who
+   * typed their holdings by hand would otherwise be told their realized gain is
+   * exactly zero, which is a statement about sells that were never recorded.
    */
-  private async computeRealized(userId: string): Promise<Decimal> {
+  private async computeRealized(userId: string): Promise<Decimal | null> {
     const trades = await this.prisma.trade.findMany({
       where: { userId },
       orderBy: { date: 'asc' },
       select: { assetId: true, side: true, quantity: true, amount: true, date: true },
     });
+    if (trades.length === 0) return null;
 
     // Running average-cost state per asset (assetId null -> unresolved security, skipped).
     interface Book {

@@ -34,6 +34,7 @@ import {
   type PerformanceMonthly,
 } from '../lib/performance';
 import { SeriesGapNote } from '../components/PriceFreshness';
+import { LotCoverageNote } from '../components/LotCoverageNote';
 import {
   BENCHMARK_PROXY,
   LegendItem,
@@ -90,9 +91,15 @@ function CascadeCard({ annual }: { annual: PerformanceAnnual[] }) {
   const { t } = useTranslation('analytics');
   if (annual.length === 0) return null;
   const y = annual[annual.length - 1]!;
+  // The whole card is the split between the two drivers. Without the dated lots
+  // there is no split to draw: every euro of the rise would land on the market bar
+  // and the contributions bar would sit at zero. The note on the card above says why.
+  if (y.gainEur === null || y.apports === null) return null;
+  const gainEur = y.gainEur;
+  const apports = y.apports;
   const variation = y.end - y.start;
   const sign = (n: number) => `${n >= 0 ? '+' : '-'}${formatEur(Math.abs(n))}`;
-  const maxAbs = Math.max(Math.abs(y.apports), Math.abs(y.gainEur), 1);
+  const maxAbs = Math.max(Math.abs(apports), Math.abs(gainEur), 1);
   const driver = (label: string, value: number, color: string) => (
     <div className="flex items-center gap-3 text-sm">
       <span className="flex w-24 shrink-0 items-center gap-2 text-ink-soft">
@@ -123,12 +130,8 @@ function CascadeCard({ annual }: { annual: PerformanceAnnual[] }) {
         {t('cascade.variation')}
       </p>
       <div className="flex flex-col gap-3">
-        {driver(t('cascade.contrib'), y.apports, 'var(--c-cash)')}
-        {driver(
-          t('cascade.gains'),
-          y.gainEur,
-          y.gainEur >= 0 ? 'var(--positive)' : 'var(--negative)',
-        )}
+        {driver(t('cascade.contrib'), apports, 'var(--c-cash)')}
+        {driver(t('cascade.gains'), gainEur, gainEur >= 0 ? 'var(--positive)' : 'var(--negative)')}
       </div>
       <p className="mt-5 border-t border-line pt-3 text-xs text-ink-faint">
         <MoneyText>
@@ -164,8 +167,8 @@ function PerformanceInvestmentsCard({ perf }: { perf: PerformanceData | undefine
           <div className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-md:grid-cols-1">
             <StatTile
               label={t('perf.invested.label')}
-              money
-              value={formatEur(s!.contributionsNet ?? 0)}
+              money={s!.contributionsNet != null}
+              value={s!.contributionsNet != null ? formatEur(s!.contributionsNet) : '—'}
               info={t('perf.invested.info')}
             />
             <StatTile
@@ -210,6 +213,9 @@ function PerformanceInvestmentsCard({ perf }: { perf: PerformanceData | undefine
               chained from the month-end points, so the caveat belongs beside them
               and not under one chart further down. */}
           <SeriesGapNote gap={perf.seriesGap} />
+          {/* Why the money-in tiles are blank: the dated lots do not cover every
+              invested line, so what was paid in is unknown rather than zero. */}
+          <LotCoverageNote coverage={perf.lotCoverage} />
         </>
       )}
     </Card>
@@ -444,11 +450,16 @@ function DrawdownTooltip({
 function ContributionsVsGainsCard({ annual }: { annual: PerformanceAnnual[] }) {
   const { t } = useTranslation('analytics');
   const pf = usePrivacyFormat();
-  const rows = annual.map((a) => ({
-    year: a.year,
-    apports: a.apports,
-    gainEur: a.gainEur,
-  }));
+  // Years whose split is unknown are left out rather than drawn as a bar at zero,
+  // which would read as a year with no contribution and no market move.
+  const rows = annual
+    .filter((a) => a.apports !== null && a.gainEur !== null)
+    .map((a) => ({
+      year: a.year,
+      apports: a.apports!,
+      gainEur: a.gainEur!,
+    }));
+  if (rows.length === 0) return null;
   return (
     <Card className="animate-rise">
       <h2 className="mb-4 font-display text-lg tracking-tight">{t('evolution.contrib.title')}</h2>
@@ -679,23 +690,31 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
                 <td className="py-3 text-right tnum text-ink-soft">
                   <Money>{formatEur(a.end)}</Money>
                 </td>
-                <td className={clsx('py-3 text-right tnum leading-tight', signClass(a.gainEur))}>
-                  <div>
-                    <Money>{formatEur(a.gainEur)}</Money>
-                  </div>
+                <td
+                  className={clsx(
+                    'py-3 text-right tnum leading-tight',
+                    a.gainEur === null ? 'text-ink-soft' : signClass(a.gainEur),
+                  )}
+                >
+                  {/* A dash, not a zero: without the dated lots the year's rise
+                      cannot be split between the market and what was paid in. */}
+                  <div>{a.gainEur === null ? '—' : <Money>{formatEur(a.gainEur)}</Money>}</div>
                   {/* No opacity: the sign colours are tuned to 4.5:1 exactly in
                       every skin, so an 80% fade drops them under it. These two
                       cells were 42 of the contrast nodes on this page. */}
                   <div className="text-xs">{perfPctSigned(a.perfPct)}</div>
                 </td>
                 <td
-                  className={clsx('py-3 pr-5 text-right tnum leading-tight', signClass(a.apports))}
+                  className={clsx(
+                    'py-3 pr-5 text-right tnum leading-tight',
+                    a.apports === null ? 'text-ink-soft' : signClass(a.apports),
+                  )}
                 >
-                  <div>
-                    <Money>{formatEur(a.apports)}</Money>
-                  </div>
+                  <div>{a.apports === null ? '—' : <Money>{formatEur(a.apports)}</Money>}</div>
                   <div className="text-xs">
-                    {perfPctSigned(a.start > 0 ? (a.apports / a.start) * 100 : null)}
+                    {perfPctSigned(
+                      a.apports !== null && a.start > 0 ? (a.apports / a.start) * 100 : null,
+                    )}
                   </div>
                 </td>
               </tr>

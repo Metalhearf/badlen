@@ -19,6 +19,7 @@ import {
   type DriftPoint,
   type Drawdown,
   type DrawdownPoint,
+  type LotCoverage,
   type Milestone,
   type MonthlyPerfRow,
   type PerformanceResponse,
@@ -187,11 +188,26 @@ export class AnalyticsService {
     // Real cost of ownership on the invested lines (per-line feesTotal, TER included).
     const feesTotal = invested.reduce((s, h) => s + (h.feesTotal ? Number(h.feesTotal) : 0), 0);
 
+    // What the flows below actually rest on. A line with no dated lot contributes its
+    // value to `titres` and nothing to the contributions, so every figure derived from
+    // the difference counts that value as a gain and every Modified Dietz return
+    // divides a real rise by a money-in that was never recorded. The figures are
+    // therefore produced only when every invested line carries lots; short of that the
+    // page answers null and says why, rather than a number nothing backs.
+    const assetsWithLots = new Set(trades.map((t) => t.assetId).filter((id): id is string => !!id));
+    const linesWithLots = invested.filter((h) => assetsWithLots.has(h.assetId)).length;
+    const lotCoverage: LotCoverage = {
+      investedLines: invested.length,
+      linesWithLots,
+      linesWithoutLots: invested.length - linesWithLots,
+    };
+    const flowsKnown = invested.length > 0 && lotCoverage.linesWithoutLots === 0;
+
     // Net investment contributions: a buy is money in (+), a sell is money out (-).
     const contribByMonth = new Map<string, number>(); // YYYY-MM -> net amount
     const contribByYear = new Map<number, number>();
     let contributionsNet = 0;
-    for (const t of trades) {
+    for (const t of flowsKnown ? trades : []) {
       // Skip lots of securities no longer held (not in the value series).
       if (!t.assetId || !heldAssetIds.has(t.assetId)) continue;
       const amount = Math.abs(Number(t.amount.toString()));
@@ -231,9 +247,11 @@ export class AnalyticsService {
     const totalValue =
       snapshots.length > 0 ? Number(snapshots[snapshots.length - 1]!.net.toString()) : 0;
     const investedValue = months.length > 0 ? months[months.length - 1]!.titres : 0;
-    const unrealizedGain = investedValue - contributionsNet;
+    const unrealizedGain = flowsKnown ? investedValue - contributionsNet : null;
     const unrealizedGainPct =
-      contributionsNet > 0 ? round2((unrealizedGain / contributionsNet) * 100) : null;
+      unrealizedGain !== null && contributionsNet > 0
+        ? round2((unrealizedGain / contributionsNet) * 100)
+        : null;
 
     // Monthly investment return, Modified Dietz with mid-month flows.
     // r[m] = (V[m] - V[m-1] - C[m]) / (V[m-1] + C[m]/2). null if denom <= 0.
@@ -252,9 +270,14 @@ export class AnalyticsService {
     const nMonths = chained.length;
     const annualizedTtwr = nMonths > 0 ? Math.pow(1 + ttwrTotal, 12 / nMonths) - 1 : null;
 
-    const volatility = chained.length >= 2 ? stdev(chained) * Math.sqrt(12) * 100 : 0;
+    // Fewer than two chained returns is no dispersion to measure, not a portfolio
+    // that never moved: a zero here reads as perfect stability on the tile.
+    const volatility = chained.length >= 2 ? stdev(chained) * Math.sqrt(12) * 100 : null;
     const ttwrPct = annualizedTtwr === null ? null : round2(annualizedTtwr * 100);
-    const sharpe = volatility > 0 && ttwrPct !== null ? round2((ttwrPct - rf) / volatility) : null;
+    const sharpe =
+      volatility !== null && volatility > 0 && ttwrPct !== null
+        ? round2((ttwrPct - rf) / volatility)
+        : null;
 
     // IRR cashflows over the investment era only (from the first purchase): -C[m]
     // per month plus the terminal invested value. Scoping avoids diluting the rate
@@ -347,16 +370,20 @@ export class AnalyticsService {
         const endTit = yearEndTit.get(year)!;
         const startTit = yearEndTit.get(year - 1) ?? yearFirstTit.get(year)!;
         const contributions = contribByYear.get(year) ?? 0;
-        const gainEur = endTit - startTit - contributions;
-        const apports = endNet - startNet - gainEur;
-        const perfPct = startNet > 0 ? round2((gainEur / startNet) * 100) : null;
+        // Without the lots there is no way to tell a market gain from money paid in:
+        // the whole rise of the invested value would be booked as gain and the
+        // household savings column would fall to zero.
+        const gainEur = flowsKnown ? endTit - startTit - contributions : null;
+        const apports = gainEur === null ? null : endNet - startNet - gainEur;
+        const perfPct =
+          gainEur !== null && startNet > 0 ? round2((gainEur / startNet) * 100) : null;
         return {
           year,
           start: round2(startNet),
           end: round2(endNet),
           perfPct,
-          gainEur: round2(gainEur),
-          apports: round2(apports),
+          gainEur: gainEur === null ? null : round2(gainEur),
+          apports: apports === null ? null : round2(apports),
         };
       });
 
@@ -368,15 +395,16 @@ export class AnalyticsService {
       summary: {
         totalValue: round2(totalValue),
         investedValue: round2(investedValue),
-        contributionsNet: round2(contributionsNet),
-        unrealizedGain: round2(unrealizedGain),
+        contributionsNet: flowsKnown ? round2(contributionsNet) : null,
+        unrealizedGain: unrealizedGain === null ? null : round2(unrealizedGain),
         unrealizedGainPct,
         tri,
         ttwr: ttwrPct,
-        volatility: round2(volatility),
+        volatility: volatility === null ? null : round2(volatility),
         sharpe,
         feesTotal: round2(feesTotal),
       },
+      lotCoverage,
       monthly,
       monthlyNet,
       annual,

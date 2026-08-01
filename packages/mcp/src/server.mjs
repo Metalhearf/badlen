@@ -93,9 +93,17 @@ server.tool('get_net_worth', 'Net worth and allocation by asset class.' + FRESHN
   ok(await call('GET', '/v1/net-worth')),
 );
 
+// Appended to the tools whose figures are computed from dated buy/sell lots. Nothing
+// in the product writes a lot, so a reader who typed their lines by hand has none and
+// the server answers null rather than zero: a zero would state that nothing was ever
+// paid in, which turns the whole value of the portfolio into a gain.
+const LOTS =
+  ' Money-in figures rest on dated buy/sell lots. When they are null, the amount is' +
+  ' UNKNOWN and must never be reported as zero or inferred from the value.';
+
 server.tool(
   'get_positions',
-  'Holdings by security with latent/realized gains.' + FRESHNESS,
+  'Holdings by security with latent/realized gains.' + FRESHNESS + LOTS,
   {},
   async () => ok(await call('GET', '/v1/positions')),
 );

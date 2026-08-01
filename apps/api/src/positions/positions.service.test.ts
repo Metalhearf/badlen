@@ -158,12 +158,14 @@ describe('PositionsService.computeForUser', () => {
     expect(row.editable).toEqual({ quantity: '10', costBasis: null, feesTotal: null, ter: '0.38' });
   });
 
-  it('somme la plus-value latente (realise = 0) dans le resume', async () => {
+  it('somme la plus-value latente, et laisse le realise inconnu sans lot date', async () => {
+    // Nothing in the product writes a dated lot, so a reader who typed their lines
+    // by hand has none. Answering 0 would tell them they sold nothing at a gain.
     const { svc } = makeService(fixtures());
     const res = await svc.computeForUser('u1');
     expect(res.summary.unrealized).toBe(500);
-    expect(res.summary.realized).toBe(0);
-    expect(res.summary.total).toBe(500);
+    expect(res.summary.realized).toBeNull();
+    expect(res.summary.total).toBeNull();
   });
 
   it('calcule des poids qui totalisent ~100 %', async () => {
@@ -186,7 +188,7 @@ describe('PositionsService.computeForUser', () => {
     const { svc } = makeService({ holdings: [], prices: [] });
     const res = await svc.computeForUser('u1');
     expect(res.positions).toHaveLength(0);
-    expect(res.summary).toEqual({ unrealized: 0, realized: 0, total: 0 });
+    expect(res.summary).toEqual({ unrealized: 0, realized: null, total: null });
   });
 
   it('calcule la plus-value realisee en cout moyen (achat, achat, vente)', async () => {
@@ -237,5 +239,26 @@ describe('PositionsService.computeForUser', () => {
     const res = await svc.computeForUser('u1');
     expect(res.summary.realized).toBe(0);
     expect(res.summary.total).toBe(0);
+  });
+
+  it('distingue un zero realise dun realise inconnu', async () => {
+    // Lots on file but never a sell: zero is what the lots say, and it is stated.
+    const buyOnly = [
+      {
+        assetId: 'a-etf',
+        side: 'buy',
+        quantity: new Decimal('10'),
+        amount: new Decimal('1000'),
+        date: new Date('2020-01-01'),
+      },
+    ];
+    const held = await makeService({ ...fixtures(), trades: buyOnly }).svc.computeForUser('u1');
+    expect(held.summary.realized).toBe(0);
+    expect(held.summary.total).toBe(500);
+
+    // Same portfolio, no lot at all: the figure is not zero, it is unknown.
+    const typed = await makeService(fixtures()).svc.computeForUser('u1');
+    expect(typed.summary.realized).toBeNull();
+    expect(typed.summary.total).toBeNull();
   });
 });

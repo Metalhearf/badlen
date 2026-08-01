@@ -53,7 +53,8 @@ interface PositionRow {
   editable: EditableHolding;
 }
 interface PositionsData {
-  summary: { unrealized: number; realized: number; total: number };
+  // realized and total are null when no dated lot is on file: unknown, not zero.
+  summary: { unrealized: number; realized: number | null; total: number | null };
   positions: PositionRow[];
   pricing: Pricing;
 }
@@ -144,7 +145,13 @@ export function PositionsView() {
           title={t('positions.summaryRealized')}
           value={data.summary.realized}
           tone
-          note={t('positions.summaryRealizedNote')}
+          // The note carries the reason for the dash: no dated lot on file means the
+          // realized gain is unknown, and saying zero would be a claim about sells.
+          note={
+            data.summary.realized === null
+              ? t('positions.summaryRealizedUnknown')
+              : t('positions.summaryRealizedNote')
+          }
         />
         <SummaryCard title={t('positions.summaryTotal')} value={data.summary.total} tone />
       </div>
@@ -446,7 +453,8 @@ function SummaryCard({
   note,
 }: {
   title: string;
-  value: number;
+  /** Null when the figure has nothing behind it: shown as a dash, never as a zero. */
+  value: number | null;
   tone?: boolean;
   note?: string;
 }) {
@@ -454,10 +462,10 @@ function SummaryCard({
     <StatTile
       card
       large
-      money
+      money={value !== null}
       label={title}
-      value={`${tone && value >= 0 ? '+' : ''}${formatEur(value)}`}
-      valueClass={tone ? signClass(value) : 'text-ink'}
+      value={value === null ? '—' : `${tone && value >= 0 ? '+' : ''}${formatEur(value)}`}
+      valueClass={tone && value !== null ? signClass(value) : 'text-ink'}
       sub={note}
       subClass="text-ink-faint"
     />

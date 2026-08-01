@@ -110,8 +110,11 @@ export class PerformanceQueryDto {
 interface PerformanceSummary {
   totalValue: number; // latest net worth
   investedValue: number; // latest titres (invested value)
-  contributionsNet: number; // cumulative net investment contributions
-  unrealizedGain: number; // investedValue - contributionsNet
+  // Every figure below rests on the dated buy/sell lots of the Trade table. When an
+  // invested line carries none, its money-in is unknown, not zero, so the whole
+  // column is answered null rather than as a figure that counts value as gain.
+  contributionsNet: number | null; // cumulative net investment contributions
+  unrealizedGain: number | null; // investedValue - contributionsNet
   unrealizedGainPct: number | null; // gain / contributions * 100
   tri: number | null; // money-weighted IRR, annualized %
   ttwr: number | null; // time-weighted return, annualized %
@@ -131,8 +134,10 @@ export interface AnnualPerfRow {
   start: number; // net worth at the year start (prior Dec close if available)
   end: number; // net worth at the year end
   perfPct: number | null; // organic equity gain / starting net worth * 100
-  gainEur: number; // equity market gain (change in invested value minus contributions)
-  apports: number; // net-worth change not explained by equity gain (savings, crypto, ...)
+  // Splitting the year between market gain and household savings needs the
+  // contributions, so both are null when the lots do not cover the invested lines.
+  gainEur: number | null; // equity market gain (change in invested value minus contributions)
+  apports: number | null; // net-worth change not explained by equity gain (savings, crypto, ...)
 }
 
 export interface BenchmarkPoint {
@@ -148,8 +153,25 @@ export interface Benchmark {
   portfolioReturnPct: number; // total portfolio TWR over the same period, %
 }
 
+/**
+ * How much of the invested portfolio is backed by dated buy/sell lots.
+ *
+ * Nothing in the product writes a lot today: they arrive with a restored backup or
+ * with the demo seed. A reader who typed their lines by hand therefore has none, and
+ * every money-in figure computed from them would read as zero invested, which turns
+ * the whole value of the portfolio into a gain. The block says what the figures rest
+ * on so the page can state the absence instead of a number.
+ */
+export interface LotCoverage {
+  investedLines: number; // held lines in an invested account (PEA/AV/CTO)
+  linesWithLots: number; // of those, the ones carrying at least one dated lot
+  linesWithoutLots: number; // the rest: their money-in is unknown
+}
+
 export interface PerformanceResponse {
   summary: PerformanceSummary;
+  // Non-null figures above are only produced when linesWithoutLots is 0.
+  lotCoverage: LotCoverage;
   monthly: MonthlyPerfRow[];
   monthlyNet: MonthlyPerfRow[];
   annual: AnnualPerfRow[];

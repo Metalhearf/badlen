@@ -50,3 +50,25 @@ describe('the curves that receive a series gap show it', () => {
     }
   });
 });
+
+/**
+ * Same rule for the block that says the dated lots do not cover the invested lines.
+ * It is the reason half the tiles of the performance page read a dash, so a page
+ * that takes the field and shows nothing leaves the reader with unexplained blanks.
+ */
+const coverageSurfaces = () => sourcesNaming('lotCoverage').filter((f) => f.endsWith('.tsx'));
+
+describe('the pages that receive a lot coverage show it', () => {
+  it('finds the surfaces it claims to watch', () => {
+    expect(coverageSurfaces().length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('renders the note wherever the field is read', () => {
+    const owner = 'components/LotCoverageNote.tsx';
+    for (const file of coverageSurfaces()) {
+      if (file === owner) continue;
+      const source = readFileSync(join(__dirname, '..', file), 'utf8');
+      expect(/<LotCoverageNote|coverage=\{/.test(source), file).toBe(true);
+    }
+  });
+});

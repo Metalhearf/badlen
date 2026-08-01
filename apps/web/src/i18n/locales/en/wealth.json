@@ -21,6 +21,10 @@
     "title": "Investment performance",
     "subtitle": "Invested portfolio (Stocks & Funds)",
     "loading": "Loading performance…",
+    "lots": {
+      "missing_one": "{{count}} of your {{total}} invested lines carries no dated buy or sell lot. Without them what you paid in is unknown, not zero: the amounts invested, the gain and the returns on this page stay blank rather than state a figure nothing backs.",
+      "missing_other": "{{count}} of your {{total}} invested lines carry no dated buy or sell lot. Without them what you paid in is unknown, not zero: the amounts invested, the gain and the returns on this page stay blank rather than state a figure nothing backs."
+    },
     "invested": {
       "label": "Invested",
       "info": "Total net amount you put in (buys minus sells), excluding gains."
@@ -153,6 +157,7 @@
     "summaryUnrealized": "Unrealized gain",
     "summaryRealized": "Realized gain",
     "summaryRealizedNote": "Since dated sells (average cost).",
+    "summaryRealizedUnknown": "No dated buy or sell lot is on file: what you realized by selling is unknown, not zero.",
     "summaryTotal": "Total gain",
     "tableTitle": "Your securities",
     "tableSubtitle": "Valued at the latest known price.",

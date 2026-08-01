@@ -21,6 +21,10 @@
     "title": "Performance des investissements",
     "subtitle": "Portefeuille investi (Actions & Fonds)",
     "loading": "Chargement des performances…",
+    "lots": {
+      "missing_one": "{{count}} de vos {{total}} lignes investies ne porte aucun lot daté d'achat ou de vente. Sans eux, ce que vous avez versé est inconnu et non nul : les montants investis, la plus-value et les rendements de cette page restent vides plutôt que d'annoncer un chiffre que rien ne soutient.",
+      "missing_other": "{{count}} de vos {{total}} lignes investies ne portent aucun lot daté d'achat ou de vente. Sans eux, ce que vous avez versé est inconnu et non nul : les montants investis, la plus-value et les rendements de cette page restent vides plutôt que d'annoncer un chiffre que rien ne soutient."
+    },
     "invested": {
       "label": "Investi",
       "info": "Total net que vous avez placé (achats moins ventes), hors plus-values."
@@ -153,6 +157,7 @@
     "summaryUnrealized": "Plus-value latente",
     "summaryRealized": "Plus-value réalisée",
     "summaryRealizedNote": "Depuis les ventes datées (coût moyen).",
+    "summaryRealizedUnknown": "Aucun lot daté d'achat ou de vente n'est enregistré : ce que vous avez réalisé en vendant est inconnu, et non nul.",
     "summaryTotal": "Plus-value totale",
     "tableTitle": "Vos titres",
     "tableSubtitle": "Valorisés au dernier cours connu.",

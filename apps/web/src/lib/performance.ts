@@ -1,5 +1,6 @@
 import { formatNumber, formatPct, formatPercent } from './format';
 import type { SeriesGap } from '../components/PriceFreshness';
+import type { LotCoverage } from '../components/LotCoverageNote';
 /**
  * Types and helpers for GET /analytics/performance.
  * These metrics describe the invested portfolio (stocks and funds), not the
@@ -30,8 +31,10 @@ export interface PerformanceAnnual {
   start: number;
   end: number;
   perfPct: number | null;
-  gainEur: number;
-  apports: number;
+  // Splitting a year between market gain and money paid in needs the dated lots.
+  // Both are null when the lots do not cover every invested line.
+  gainEur: number | null;
+  apports: number | null;
 }
 
 interface PerformanceDrawdown {
@@ -55,6 +58,9 @@ export interface PerformanceBenchmark {
 
 export interface PerformanceData {
   summary: PerformanceSummary;
+  // How many invested lines carry dated lots. Every money-in figure above rests on
+  // them, so the ones that need them are null while linesWithoutLots is not zero.
+  lotCoverage: LotCoverage;
   monthly: PerformanceMonthly[];
   monthlyNet: PerformanceMonthly[];
   annual: PerformanceAnnual[];
