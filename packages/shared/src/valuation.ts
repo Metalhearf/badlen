@@ -125,6 +125,51 @@ export function splitAllocation(items: AllocationItem[]): AllocationSplit {
   };
 }
 
+/** What the archived accounts of a set contribute to a total that includes them. */
+export interface ArchivedShare {
+  /** How many archived accounts the total rests on. Always at least one. */
+  count: number;
+  /** Their signed contribution, which is what a net figure owes them. */
+  net: string;
+  /**
+   * Their contribution to gross assets: the positive ones only, by the same rule
+   * `isAssetPosition` holds everywhere else. An archived loan weighs on the net
+   * figure and on nothing else, so naming its amount under a gross figure would
+   * describe a share that number does not contain.
+   */
+  gross: string;
+}
+
+/**
+ * The part of a total that no visible row accounts for.
+ *
+ * Archiving an account does not destroy its value: every total in the product
+ * keeps summing it, which is the right answer, because a net worth that drops the
+ * day an account is archived is not what archiving means. What was wrong is the
+ * silence around it, since the accounts list hides those rows by default and the
+ * dashboard shows no rows at all: the reader adds up what is on screen, misses,
+ * and has nothing to tell them why.
+ *
+ * Returns null when nothing is archived, so the sentence built from this exists
+ * only when it has something to say.
+ */
+export function archivedShare(
+  accounts: { archived: boolean; valueEur: Decimal.Value }[],
+): ArchivedShare | null {
+  let count = 0;
+  let net = new Decimal(0);
+  let gross = new Decimal(0);
+  for (const account of accounts) {
+    if (!account.archived) continue;
+    count++;
+    const value = new Decimal(account.valueEur);
+    net = net.plus(value);
+    if (value.gt(0)) gross = gross.plus(value);
+  }
+  if (count === 0) return null;
+  return { count, net: net.toString(), gross: gross.toString() };
+}
+
 export interface AllocationSlice {
   assetClass: AssetClass;
   valueEur: string;

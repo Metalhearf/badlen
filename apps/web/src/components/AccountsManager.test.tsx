@@ -191,6 +191,86 @@ describe('La fraicheur des cours sur lesquels reposent les valeurs de comptes', 
 
     await screen.findByText('Mon CTO');
     expect(screen.queryByText('Vieux PEA')).toBeNull();
-    expect((await screen.findByRole('status')).textContent).toContain('1 ligne sans cours connu');
+    const notes = (await screen.findAllByRole('status')).map((n) => n.textContent ?? '');
+    expect(notes.some((n) => n.includes('1 ligne sans cours connu'))).toBe(true);
+  });
+});
+
+/**
+ * The header figure sums the archived accounts the list hides by default, which is
+ * the right answer (archiving must not destroy value) and used to be an unwritten
+ * one: the reader adds up the rows on screen, lands short of the total, and nothing
+ * says where the difference went.
+ */
+describe('La part du total portee par des comptes archives', () => {
+  function account(over: Record<string, unknown>) {
+    return {
+      id: 'acc-1',
+      name: 'Mon CTO',
+      type: 'cto',
+      institution: null,
+      assetClass: 'equity',
+      valueEur: '1000',
+      gainAbs: null,
+      gainPct: null,
+      costBasis: null,
+      archived: false,
+      openedAt: null,
+      realEstateKind: null,
+      areaSqm: null,
+      address: null,
+      builtYear: null,
+      priceAsOf: null,
+      unpricedHoldings: 0,
+      pricedHoldings: 0,
+      ...over,
+    };
+  }
+
+  beforeAll(async () => {
+    await i18n.changeLanguage('fr');
+  });
+
+  it('ne dit rien quand aucun compte n est archive', async () => {
+    get.mockResolvedValue([account({}), account({ id: 'acc-2', name: 'Mon PEA', type: 'pea' })]);
+    renderManager();
+
+    await screen.findByText('Mon CTO');
+    expect(screen.queryByText(/comptes? archivé/)).toBeNull();
+  });
+
+  it('ecrit sous le chiffre la part que la liste ne montre pas', async () => {
+    get.mockResolvedValue([
+      account({}),
+      account({ id: 'acc-2', name: 'Vieux PEA', type: 'pea', valueEur: '4200.50', archived: true }),
+    ]);
+    renderManager();
+
+    await screen.findByText('Mon CTO');
+    // The row is not drawn, and its value is in the header figure all the same.
+    expect(screen.queryByText('Vieux PEA')).toBeNull();
+    const note = await screen.findByText(/compte archivé/);
+    expect(note.textContent).toContain('1 compte archivé');
+    // Narrow no-break space between the thousands, hence the regex.
+    expect(note.textContent).toMatch(/4\s200,50\s€/);
+  });
+
+  it('garde la phrase quand la liste montre enfin les archives', async () => {
+    // What the total is made of does not change when the reader presses the
+    // button, so a sentence that vanished with it would read as though the
+    // figure above had changed too.
+    get.mockResolvedValue([
+      account({}),
+      account({ id: 'acc-2', name: 'Vieux PEA', type: 'pea', valueEur: '4200.50', archived: true }),
+    ]);
+    renderManager();
+
+    const toggle = await screen.findByRole('button', { name: /Afficher les archivés/ });
+    await act(async () => {
+      toggle.click();
+    });
+
+    expect(screen.getByText('Vieux PEA')).toBeTruthy();
+    expect(screen.getByText(/compte archivé/).textContent).toMatch(/4\s200,50\s€/);
   });
 });

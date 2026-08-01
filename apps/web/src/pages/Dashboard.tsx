@@ -19,6 +19,7 @@ import {
   type SeriesGap,
 } from '../components/PriceFreshness';
 import { SeriesAssumptionNote, type SeriesAssumption } from '../components/SeriesAssumptionNote';
+import { ArchivedTotalNote } from '../components/ArchivedTotalNote';
 
 // Order of the category filter dropdown. Values are the API's account categories
 // (ACCOUNT_CATEGORY in @badlen/shared), so they keep its spelling.
@@ -161,6 +162,11 @@ export function Dashboard() {
                 <p className="mt-2 text-xs text-ink-faint">{t('dashboard.snapshotNote')}</p>
               )}
               <PriceFreshnessNote pricing={data.pricing} />
+              {/* Net worth counts the archived accounts, and this page shows no row
+                  at all: without this sentence that part of the figure answers for
+                  nothing the reader can see. The basis follows the toggle, since an
+                  archived loan weighs on the net figure and not on the gross one. */}
+              <ArchivedTotalNote accounts={data.accounts} basis={mode} />
               <SeriesGapNote gap={data.seriesGap} />
               <SeriesAssumptionNote assumption={data.seriesAssumption} />
             </>

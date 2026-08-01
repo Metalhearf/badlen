@@ -13,6 +13,7 @@ import { useAccountSort, SortHeader, accountCategory } from './accountsTable';
 import { AccountGroupRow, AccountTableRow, type AccountGroup } from './accountRows';
 import { AccountEditDialog } from './AccountEditDialog';
 import { aggregatePricing, PriceFreshnessNote } from './PriceFreshness';
+import { ArchivedTotalNote } from './ArchivedTotalNote';
 
 export function AccountsManager() {
   const { t } = useTranslation('wealth');
@@ -119,6 +120,9 @@ export function AccountsManager() {
             <h2 className="font-display text-lg tracking-tight">{t('manager.title')}</h2>
             <p className="text-xs text-ink-faint">{t('manager.subtitle')}</p>
             <PriceFreshnessNote pricing={pricing} className="mt-1" />
+            {/* The header figure sums the archived accounts the list leaves out, so
+                the part of it that answers for no row on screen is named here. */}
+            <ArchivedTotalNote accounts={accounts ?? []} className="mt-1" />
           </div>
           <div className="flex items-center gap-4">
             {archivedCount > 0 && (

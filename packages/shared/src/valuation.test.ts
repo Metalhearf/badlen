@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeNetWorth, computeAllocation, splitAllocation } from './valuation.js';
+import { archivedShare, computeNetWorth, computeAllocation, splitAllocation } from './valuation.js';
 import { dedupKey } from './canonical.js';
 
 describe('computeNetWorth', () => {
@@ -245,6 +245,47 @@ describe('splitAllocation: cas limites', () => {
       { key: 'a', valueEur: 0.2 },
     ]);
     expect(split.assets).toEqual([{ key: 'a', valueEur: '0.3', pct: 100 }]);
+  });
+});
+
+/**
+ * The share of a total that answers for no visible row. Archiving keeps the value
+ * counted, on purpose; what this measures is the part the reader cannot add up by
+ * hand from what is on screen.
+ */
+describe('archivedShare', () => {
+  const acc = (archived: boolean, valueEur: string) => ({ archived, valueEur });
+
+  it('says nothing when nothing is archived', () => {
+    expect(archivedShare([acc(false, '1000'), acc(false, '2000')])).toBeNull();
+  });
+
+  it('says nothing about an empty set', () => {
+    expect(archivedShare([])).toBeNull();
+  });
+
+  it('counts only the archived accounts and sums them to the cent', () => {
+    expect(archivedShare([acc(false, '1000'), acc(true, '250.55'), acc(true, '99.45')])).toEqual({
+      count: 2,
+      net: '350',
+      gross: '350',
+    });
+  });
+
+  // An archived loan is subtracted from net worth and absent from gross assets,
+  // exactly like a live one. Naming its amount under the gross figure would
+  // describe a share that number does not contain.
+  it('keeps an archived debt out of the gross share and in the net one', () => {
+    expect(archivedShare([acc(true, '5000'), acc(true, '-2000')])).toEqual({
+      count: 2,
+      net: '3000',
+      gross: '5000',
+    });
+  });
+
+  // Two cents that a float would turn into 0.30000000000000004.
+  it('sums without float drift', () => {
+    expect(archivedShare([acc(true, '0.1'), acc(true, '0.2')])?.net).toBe('0.3');
   });
 });
 

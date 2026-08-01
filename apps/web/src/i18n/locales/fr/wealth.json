@@ -68,6 +68,10 @@
     "showArchived": "Afficher les archivés ({{count}})",
     "hideArchived": "Masquer les archivés ({{count}})"
   },
+  "archived": {
+    "inTotal_one": "Ce total comprend {{count}} compte archivé, soit {{amount}} : archiver ne retire pas sa valeur.",
+    "inTotal_other": "Ce total comprend {{count}} comptes archivés, soit {{amount}} : archiver ne retire pas leur valeur."
+  },
   "manager": {
     "title": "Vos comptes",
     "subtitle": "Performance calculée depuis l'acquisition.",

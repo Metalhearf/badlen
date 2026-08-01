@@ -68,6 +68,10 @@
     "showArchived": "Show archived ({{count}})",
     "hideArchived": "Hide archived ({{count}})"
   },
+  "archived": {
+    "inTotal_one": "This total includes {{count}} archived account, {{amount}}: archiving does not remove its value.",
+    "inTotal_other": "This total includes {{count}} archived accounts, {{amount}}: archiving does not remove their value."
+  },
   "manager": {
     "title": "Your accounts",
     "subtitle": "Performance computed since acquisition.",
