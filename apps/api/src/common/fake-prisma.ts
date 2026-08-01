@@ -1,0 +1,308 @@
+/**
+ * An in-memory stand-in for PrismaService, written for one purpose: proving that a
+ * service refuses a row belonging to somebody else.
+ *
+ * The usual `vi.fn()` double cannot prove that. It answers whatever the test told it
+ * to answer, so a service that forgot `userId` in its `where` gets the same row as
+ * one that remembered, and the test passes either way. What is needed instead is a
+ * double that *applies* the filter, like the database would: when the filter is
+ * complete the foreign row is invisible, and when it is missing the foreign row comes
+ * straight back and the assertion fails. The proof lives in the filtering, so that is
+ * the part implemented faithfully here.
+ *
+ * Supported in `where`: scalar equality (including null), `in`, `not`, `lt/lte/gt/gte`,
+ * `AND`/`OR`, and a nested relation object such as `{ account: { userId } }`, which is
+ * the shape most of the ownership guards in this codebase are written in. Everything
+ * else is out of scope on purpose; this is a filter, not a database.
+ */
+
+type Row = Record<string, any>;
+
+/** Which scalar column carries the foreign key for each relation a `where` may traverse. */
+const RELATIONS: Record<string, Record<string, { model: string; from: string }>> = {
+  account: { user: { model: 'user', from: 'userId' } },
+  holding: {
+    account: { model: 'account', from: 'accountId' },
+    asset: { model: 'asset', from: 'assetId' },
+  },
+  transaction: {
+    account: { model: 'account', from: 'accountId' },
+    category: { model: 'category', from: 'categoryId' },
+  },
+  priceHistory: { asset: { model: 'asset', from: 'assetId' } },
+  category: { parent: { model: 'category', from: 'parentId' } },
+  categoryRule: { category: { model: 'category', from: 'categoryId' } },
+  manualBalance: { account: { model: 'account', from: 'accountId' } },
+  deletedTransaction: { account: { model: 'account', from: 'accountId' } },
+  apiKey: { user: { model: 'user', from: 'userId' } },
+  refreshToken: { user: { model: 'user', from: 'userId' } },
+  credential: { user: { model: 'user', from: 'userId' } },
+  asset: { user: { model: 'user', from: 'userId' } },
+  trade: {
+    user: { model: 'user', from: 'userId' },
+    asset: { model: 'asset', from: 'assetId' },
+  },
+};
+
+/** Models the double knows about. A table is created empty on first use. */
+const MODELS = [
+  'user',
+  'account',
+  'asset',
+  'holding',
+  'transaction',
+  'trade',
+  'category',
+  'categoryRule',
+  'manualBalance',
+  'priceHistory',
+  'deletedTransaction',
+  'apiKey',
+  'refreshToken',
+  'credential',
+] as const;
+
+type ModelName = (typeof MODELS)[number];
+
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
+  if (a instanceof Date && typeof b === 'string') return a.toISOString() === b;
+  return a === b;
+}
+
+function compare(a: unknown, b: unknown): number {
+  const av = a instanceof Date ? a.getTime() : a;
+  const bv = b instanceof Date ? b.getTime() : b;
+  if (typeof av === 'number' && typeof bv === 'number') return av - bv;
+  return String(av) < String(bv) ? -1 : String(av) > String(bv) ? 1 : 0;
+}
+
+export class FakePrisma {
+  private readonly tables = new Map<string, Row[]>();
+  private seq = 0;
+
+  /** Rows currently stored for a model, so a test can assert nothing was written. */
+  rows(model: ModelName): Row[] {
+    return this.table(model).map((r) => ({ ...r }));
+  }
+
+  /** Seed rows straight into a table, bypassing every default. */
+  seed(model: ModelName, rows: Row[]): void {
+    this.table(model).push(...rows.map((r) => ({ id: r.id ?? this.nextId(model), ...r })));
+  }
+
+  private table(model: string): Row[] {
+    let t = this.tables.get(model);
+    if (!t) {
+      t = [];
+      this.tables.set(model, t);
+    }
+    return t;
+  }
+
+  private nextId(model: string): string {
+    return `${model}-${++this.seq}`;
+  }
+
+  private matches(model: string, row: Row, where: unknown): boolean {
+    if (!where || typeof where !== 'object') return true;
+    for (const [key, cond] of Object.entries(where as Row)) {
+      if (cond === undefined) continue;
+
+      if (key === 'AND') {
+        const list = Array.isArray(cond) ? cond : [cond];
+        if (!list.every((c) => this.matches(model, row, c))) return false;
+        continue;
+      }
+      if (key === 'OR') {
+        const list = Array.isArray(cond) ? cond : [cond];
+        if (!list.some((c) => this.matches(model, row, c))) return false;
+        continue;
+      }
+      if (key === 'NOT') {
+        if (this.matches(model, row, cond)) return false;
+        continue;
+      }
+
+      const relation = RELATIONS[model]?.[key];
+      if (relation && cond !== null && typeof cond === 'object' && !(cond instanceof Date)) {
+        const fk = row[relation.from];
+        const parent = fk == null ? undefined : this.table(relation.model).find((r) => r.id === fk);
+        if (!parent) return false;
+        if (!this.matches(relation.model, parent, cond)) return false;
+        continue;
+      }
+
+      const value = row[key];
+      if (cond !== null && typeof cond === 'object' && !(cond instanceof Date)) {
+        const c = cond as Row;
+        if ('in' in c && !(c.in as unknown[]).some((v) => sameValue(value, v))) return false;
+        if ('notIn' in c && (c.notIn as unknown[]).some((v) => sameValue(value, v))) return false;
+        if ('not' in c && sameValue(value, c.not)) return false;
+        if ('lt' in c && !(compare(value, c.lt) < 0)) return false;
+        if ('lte' in c && !(compare(value, c.lte) <= 0)) return false;
+        if ('gt' in c && !(compare(value, c.gt) > 0)) return false;
+        if ('gte' in c && !(compare(value, c.gte) >= 0)) return false;
+        continue;
+      }
+
+      if (!sameValue(value, cond)) return false;
+    }
+    return true;
+  }
+
+  /**
+   * A compound unique such as `{ accountId_date: { accountId, date } }` is flattened
+   * into the plain equality filter it stands for; anything else is already one.
+   */
+  private flatten(where: Row | undefined): Row {
+    if (!where) return {};
+    const out: Row = {};
+    for (const [key, value] of Object.entries(where)) {
+      if (key.includes('_') && value !== null && typeof value === 'object') {
+        Object.assign(out, value);
+      } else {
+        out[key] = value;
+      }
+    }
+    return out;
+  }
+
+  /** Attach related rows for `include`. Nested `select` is ignored: a superset is enough. */
+  private hydrate(model: string, row: Row, include: Row | undefined): Row {
+    if (!include) return { ...row };
+    const out: Row = { ...row };
+    for (const [key, want] of Object.entries(include)) {
+      if (!want) continue;
+      const relation = RELATIONS[model]?.[key];
+      if (!relation) continue;
+      const fk = row[relation.from];
+      out[key] = fk == null ? null : (this.table(relation.model).find((r) => r.id === fk) ?? null);
+    }
+    return out;
+  }
+
+  private sort(rows: Row[], orderBy: unknown): Row[] {
+    if (!orderBy) return rows;
+    const clauses = (Array.isArray(orderBy) ? orderBy : [orderBy]) as Row[];
+    return [...rows].sort((a, b) => {
+      for (const clause of clauses) {
+        for (const [field, dir] of Object.entries(clause)) {
+          const c = compare(a[field], b[field]);
+          if (c !== 0) return dir === 'desc' ? -c : c;
+        }
+      }
+      return 0;
+    });
+  }
+
+  private delegate(model: string) {
+    const find = (args: Row = {}) => {
+      const rows = this.table(model).filter((r) => this.matches(model, r, args.where));
+      return this.sort(rows, args.orderBy);
+    };
+    return {
+      findFirst: async (args: Row = {}) => {
+        const row = find(args)[0];
+        return row ? this.hydrate(model, row, args.include) : null;
+      },
+      findUnique: async (args: Row = {}) => {
+        const row = this.table(model).find((r) => this.matches(model, r, this.flatten(args.where)));
+        return row ? this.hydrate(model, row, args.include) : null;
+      },
+      findMany: async (args: Row = {}) => {
+        const rows = find(args);
+        const taken = args.take ? rows.slice(0, args.take) : rows;
+        return taken.map((r) => this.hydrate(model, r, args.include));
+      },
+      count: async (args: Row = {}) => find(args).length,
+      /** Only the shapes this codebase asks for: `by` on scalars, `_min` and `_sum`. */
+      groupBy: async (args: Row) => {
+        const by = args.by as string[];
+        const groups = new Map<string, Row[]>();
+        for (const row of find(args)) {
+          const key = JSON.stringify(by.map((f) => row[f] ?? null));
+          groups.set(key, [...(groups.get(key) ?? []), row]);
+        }
+        return [...groups.values()].map((rows) => {
+          const out: Row = {};
+          for (const field of by) out[field] = rows[0][field] ?? null;
+          for (const agg of ['_min', '_sum'] as const) {
+            const spec = args[agg] as Row | undefined;
+            if (!spec) continue;
+            out[agg] = Object.fromEntries(
+              Object.keys(spec).map((field) => {
+                const values = rows.map((r) => r[field]).filter((v) => v != null);
+                if (!values.length) return [field, null];
+                if (agg === '_min') return [field, values.sort((a, b) => compare(a, b))[0]];
+                return [field, values.reduce((a, b) => Number(a) + Number(b), 0)];
+              }),
+            );
+          }
+          return out;
+        });
+      },
+      create: async (args: Row) => {
+        const row = { id: this.nextId(model), createdAt: new Date(), ...args.data };
+        this.table(model).push(row);
+        return this.hydrate(model, row, args.include);
+      },
+      createMany: async (args: Row) => {
+        const data = Array.isArray(args.data) ? args.data : [args.data];
+        for (const d of data) this.table(model).push({ id: this.nextId(model), ...d });
+        return { count: data.length };
+      },
+      update: async (args: Row) => {
+        const row = this.table(model).find((r) => this.matches(model, r, this.flatten(args.where)));
+        // Prisma throws P2025 here; the message is what a caller would see in a log.
+        if (!row) throw new Error(`fake-prisma: no ${model} matches the update filter`);
+        Object.assign(row, args.data);
+        return this.hydrate(model, row, args.include);
+      },
+      updateMany: async (args: Row) => {
+        const rows = find(args);
+        for (const row of rows) Object.assign(row, args.data);
+        return { count: rows.length };
+      },
+      upsert: async (args: Row) => {
+        const row = this.table(model).find((r) => this.matches(model, r, this.flatten(args.where)));
+        if (row) {
+          Object.assign(row, args.update);
+          return { ...row };
+        }
+        const created = { id: this.nextId(model), ...args.create };
+        this.table(model).push(created);
+        return { ...created };
+      },
+      delete: async (args: Row) => {
+        const table = this.table(model);
+        const index = table.findIndex((r) => this.matches(model, r, this.flatten(args.where)));
+        if (index < 0) throw new Error(`fake-prisma: no ${model} matches the delete filter`);
+        return table.splice(index, 1)[0];
+      },
+      deleteMany: async (args: Row = {}) => {
+        const table = this.table(model);
+        const doomed = new Set(find(args));
+        const kept = table.filter((r) => !doomed.has(r));
+        const count = table.length - kept.length;
+        table.length = 0;
+        table.push(...kept);
+        return { count };
+      },
+    };
+  }
+
+  /**
+   * The object handed to a service in place of PrismaService. Delegates are built
+   * eagerly so `prisma.holding.findFirst` resolves the way the real client does, and
+   * `$transaction` runs the promises it is given, which are already in flight.
+   */
+  client(): any {
+    const client: Row = {
+      $transaction: async (ops: unknown) =>
+        Array.isArray(ops) ? Promise.all(ops) : (ops as (tx: unknown) => unknown)(client),
+    };
+    for (const model of MODELS) client[model] = this.delegate(model);
+    return client;
+  }
+}

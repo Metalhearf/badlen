@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   Logger,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -153,10 +154,14 @@ export class AuthService {
   }
 
   async revokeSession(userId: string, id: string): Promise<void> {
-    await this.prisma.refreshToken.updateMany({
+    const res = await this.prisma.refreshToken.updateMany({
       where: { id, userId, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+    // Somebody else's session, an already-revoked one and one that never existed all
+    // answered a success; the security page then showed a device as signed out that
+    // was not. They now answer the same 404, which is the truthful one.
+    if (res.count === 0) throw new NotFoundException(msg('auth.sessionNotFound'));
   }
 
   async revokeOtherSessions(userId: string, currentToken?: string): Promise<void> {

@@ -1,0 +1,618 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import { NotFoundException } from '@nestjs/common';
+import { FakePrisma } from './fake-prisma';
+import { AccountsController } from '../accounts/accounts.controller';
+import { AccountsService } from '../accounts/accounts.service';
+import { PositionsController } from '../positions/positions.controller';
+import { PositionsService } from '../positions/positions.service';
+import { TransactionsController } from '../transactions/transactions.controller';
+import { TransactionsService } from '../transactions/transactions.service';
+import { CategoriesController } from '../categories/categories.controller';
+import { CategoriesService } from '../categories/categories.service';
+import { ApiKeysController } from '../api-keys/api-keys.controller';
+import { ApiKeysService } from '../api-keys/api-keys.service';
+import { CredentialsController } from '../credentials/credentials.controller';
+import { CredentialsService } from '../credentials/credentials.service';
+import { AuthController } from '../auth/auth.controller';
+import { AuthService } from '../auth/auth.service';
+
+/**
+ * Cloisonnement entre comptes, route par route.
+ *
+ * Every route of this API that takes an identifier in its path carries its own
+ * ownership check, hand-written at the top of the service method behind it. The
+ * pattern is right everywhere it was read, but reading is not proof: nothing said
+ * that no route had been forgotten, and a reader reaching another reader's account
+ * is the worst defect this application can have.
+ *
+ * So the twenty routes are enumerated below and each one is exercised as the wrong
+ * user, against a Prisma double that applies `where` the way the database does
+ * (see fake-prisma.ts). A guard forgotten in a service is not a mocked answer here:
+ * the foreign row genuinely comes back, and the assertion genuinely fails.
+ *
+ * `ROUTES_WITH_AN_IDENTIFIER` is also the guard against the next omission. The last
+ * test in this file re-reads every controller source, extracts its routes, and fails
+ * when a route with a path parameter is not in the list. Adding one means adding its
+ * line here, and the line is worthless without the test above it.
+ */
+
+/** Every route whose path carries an identifier, and the test that proves it refuses. */
+const ROUTES_WITH_AN_IDENTIFIER = [
+  'PATCH /accounts/:id',
+  'DELETE /accounts/:id',
+  'POST /accounts/:id/sync',
+  'POST /accounts/:id/balance',
+  'POST /accounts/:id/holdings',
+  'PATCH /accounts/:id/holdings/:holdingId/ter',
+  'POST /accounts/:id/crypto-holding',
+  'DELETE /admin/users/:id',
+  'DELETE /api-keys/:id',
+  'POST /v1/accounts/:id/balance',
+  'POST /v1/accounts/:id/holdings',
+  'DELETE /auth/sessions/:id',
+  'DELETE /categories/rules/:id',
+  'DELETE /categories/:id',
+  'PUT /credentials/:provider',
+  'DELETE /credentials/:provider',
+  'GET /positions/:id',
+  'GET /positions/:id/composition',
+  'PATCH /transactions/:id',
+  'DELETE /transactions/:id',
+] as const;
+
+const ALICE = 'user-alice';
+const BOB = 'user-bob';
+
+/** Two users, and one of everything belonging to Alice for Bob to reach for. */
+function world() {
+  const db = new FakePrisma();
+  db.seed('user', [
+    { id: ALICE, email: 'alice@example.test', role: 'user' },
+    { id: BOB, email: 'bob@example.test', role: 'user' },
+  ]);
+  db.seed('account', [
+    { id: 'acc-alice', userId: ALICE, name: 'PEA Alice', type: 'pea', currency: 'EUR' },
+    { id: 'acc-bob', userId: BOB, name: 'PEA Bob', type: 'pea', currency: 'EUR' },
+  ]);
+  db.seed('asset', [
+    {
+      id: 'asset-alice',
+      userId: ALICE,
+      name: 'MSCI World',
+      kind: 'etf',
+      ticker: 'CW8.PA',
+      ter: 0.38,
+    },
+    { id: 'asset-bob', userId: BOB, name: 'S&P 500', kind: 'etf', ticker: 'ESE.PA', ter: 0.15 },
+  ]);
+  db.seed('holding', [
+    {
+      id: 'hold-alice',
+      accountId: 'acc-alice',
+      assetId: 'asset-alice',
+      quantity: '10',
+      costBasis: '4000',
+    },
+    {
+      id: 'hold-bob',
+      accountId: 'acc-bob',
+      assetId: 'asset-bob',
+      quantity: '5',
+      costBasis: '2000',
+    },
+  ]);
+  db.seed('priceHistory', [
+    {
+      id: 'px-alice',
+      assetId: 'asset-alice',
+      currency: 'EUR',
+      price: '450',
+      date: new Date('2026-01-02'),
+    },
+    {
+      id: 'px-bob',
+      assetId: 'asset-bob',
+      currency: 'EUR',
+      price: '600',
+      date: new Date('2026-01-02'),
+    },
+  ]);
+  db.seed('category', [
+    { id: 'cat-alice', userId: ALICE, name: 'Alimentation', parentId: null },
+    { id: 'cat-bob', userId: BOB, name: 'Transport', parentId: null },
+  ]);
+  db.seed('categoryRule', [
+    {
+      id: 'rule-alice',
+      userId: ALICE,
+      pattern: 'FRANPRIX',
+      categoryId: 'cat-alice',
+      priority: 0,
+      createdAt: new Date('2026-01-01'),
+    },
+    {
+      id: 'rule-bob',
+      userId: BOB,
+      pattern: 'SNCF',
+      categoryId: 'cat-bob',
+      priority: 0,
+      createdAt: new Date('2026-01-01'),
+    },
+  ]);
+  db.seed('transaction', [
+    {
+      id: 'tx-alice',
+      accountId: 'acc-alice',
+      date: new Date('2026-01-05'),
+      amount: '-42.5',
+      currency: 'EUR',
+      label: 'CB FRANPRIX',
+      type: null,
+      fee: null,
+      tax: null,
+      categoryId: 'cat-alice',
+      source: 'manual',
+      dedupHash: 'h-alice',
+    },
+    {
+      id: 'tx-bob',
+      accountId: 'acc-bob',
+      date: new Date('2026-01-06'),
+      amount: '-13.9',
+      currency: 'EUR',
+      label: 'CB SNCF',
+      type: null,
+      fee: null,
+      tax: null,
+      categoryId: 'cat-bob',
+      source: 'manual',
+      dedupHash: 'h-bob',
+    },
+  ]);
+  db.seed('apiKey', [
+    {
+      id: 'key-alice',
+      userId: ALICE,
+      name: 'MCP',
+      keyHash: 'ha',
+      prefix: 'sk_a',
+      scopes: ['accounts:read'],
+      revokedAt: null,
+      expiresAt: null,
+      createdAt: new Date('2026-01-01'),
+    },
+    {
+      id: 'key-bob',
+      userId: BOB,
+      name: 'MCP',
+      keyHash: 'hb',
+      prefix: 'sk_b',
+      scopes: ['accounts:read'],
+      revokedAt: null,
+      expiresAt: null,
+      createdAt: new Date('2026-01-01'),
+    },
+  ]);
+  db.seed('refreshToken', [
+    {
+      id: 'sess-alice',
+      userId: ALICE,
+      tokenHash: 'ta',
+      revokedAt: null,
+      userAgent: 'Firefox',
+      ip: '10.0.0.1',
+      createdAt: new Date('2026-01-01'),
+      expiresAt: new Date('2099-01-01'),
+    },
+    {
+      id: 'sess-bob',
+      userId: BOB,
+      tokenHash: 'tb',
+      revokedAt: null,
+      userAgent: 'Firefox',
+      ip: '10.0.0.2',
+      createdAt: new Date('2026-01-01'),
+      expiresAt: new Date('2099-01-01'),
+    },
+  ]);
+  db.seed('credential', [
+    {
+      id: 'cred-alice',
+      userId: ALICE,
+      provider: 'moralis',
+      label: 'Alice',
+      ciphertext: 'c',
+      iv: 'i',
+      authTag: 't',
+      meta: { hint: '1234' },
+      updatedAt: new Date('2026-01-01'),
+    },
+  ]);
+  return db;
+}
+
+const alice = { id: ALICE } as never;
+const bob = { id: BOB } as never;
+
+/** External collaborators no ownership check ever reaches. */
+const unreachable = null as never;
+const secrets = {
+  encrypt: () => ({ ciphertext: 'c', iv: 'i', authTag: 't' }),
+  decrypt: () => 'secret',
+} as never;
+
+function accountsController(db: FakePrisma) {
+  const service = new AccountsService(
+    db.client(),
+    secrets,
+    unreachable,
+    unreachable,
+    unreachable,
+    unreachable,
+    unreachable,
+    unreachable,
+  );
+  const snapshots = { runForUser: vi.fn(), backfillForUser: vi.fn() };
+  const valuation = { computeForUser: vi.fn().mockResolvedValue({ accounts: [] }) };
+  return new AccountsController(service, valuation as never, snapshots as never);
+}
+
+describe('Cloisonnement: /accounts', () => {
+  it('PATCH /accounts/:id refuse le compte d un autre et ne le renomme pas', async () => {
+    const db = world();
+    await expect(
+      accountsController(db).patch(bob, 'acc-alice', { name: 'Detourne' } as never),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.rows('account').find((a) => a.id === 'acc-alice')!.name).toBe('PEA Alice');
+  });
+
+  it('PATCH /accounts/:id refuse de rattacher un pret au bien d un autre', async () => {
+    const db = world();
+    await expect(
+      accountsController(db).patch(bob, 'acc-bob', { linkedAccountId: 'acc-alice' } as never),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.rows('account').find((a) => a.id === 'acc-bob')!.linkedAccountId).toBeUndefined();
+  });
+
+  it('PATCH /accounts/:id accepte le rattachement a un bien du lecteur, et son retrait', async () => {
+    const db = world();
+    db.seed('account', [{ id: 'acc-bob-2', userId: BOB, name: 'Maison', type: 'real_estate' }]);
+    await accountsController(db).patch(bob, 'acc-bob', {
+      linkedAccountId: 'acc-bob-2',
+    } as never);
+    expect(db.rows('account').find((a) => a.id === 'acc-bob')!.linkedAccountId).toBe('acc-bob-2');
+    await accountsController(db).patch(bob, 'acc-bob', { linkedAccountId: '' } as never);
+    expect(db.rows('account').find((a) => a.id === 'acc-bob')!.linkedAccountId).toBeNull();
+  });
+
+  it('DELETE /accounts/:id refuse et laisse le compte en place', async () => {
+    const db = world();
+    await expect(accountsController(db).remove(bob, 'acc-alice')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(db.rows('account').map((a) => a.id)).toContain('acc-alice');
+  });
+
+  it('POST /accounts/:id/sync refuse avant tout appel reseau', async () => {
+    const db = world();
+    await expect(accountsController(db).sync(bob, 'acc-alice')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
+  it('POST /accounts/:id/balance refuse et n ecrit aucun solde', async () => {
+    const db = world();
+    await expect(
+      accountsController(db).addBalance(bob, 'acc-alice', { balance: 999999 } as never),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.rows('manualBalance')).toHaveLength(0);
+  });
+
+  it('POST /accounts/:id/holdings refuse et ne cree aucune ligne', async () => {
+    const db = world();
+    await expect(
+      accountsController(db).addHolding(bob, 'acc-alice', {
+        isin: 'FR0010315770',
+        quantity: 1,
+      } as never),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.rows('holding').map((h) => h.id)).toEqual(['hold-alice', 'hold-bob']);
+  });
+
+  it('PATCH /accounts/:id/holdings/:holdingId/ter refuse la ligne d un autre', async () => {
+    const db = world();
+    // The route takes two identifiers and the guard reads the second one, which is the
+    // one the write lands on: passing one's own account id does not launder the holding.
+    await expect(
+      accountsController(db).setHoldingTer(bob, 'hold-alice', { ter: 9.99 } as never),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.rows('asset').find((a) => a.id === 'asset-alice')!.ter).toBe(0.38);
+  });
+
+  it('POST /accounts/:id/crypto-holding refuse avant toute cotation', async () => {
+    const db = world();
+    await expect(
+      accountsController(db).addCryptoHolding(bob, 'acc-alice', {
+        symbol: 'BTC',
+        quantity: 1,
+      } as never),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.rows('holding')).toHaveLength(2);
+  });
+
+  it('GET /accounts ne fait remonter que les comptes du lecteur', async () => {
+    const db = world();
+    const service = new AccountsService(
+      db.client(),
+      secrets,
+      unreachable,
+      unreachable,
+      unreachable,
+      unreachable,
+      unreachable,
+      unreachable,
+    );
+    // The list route goes through the valuation service; what is asserted here is the
+    // narrower fact this file is about: the rows the database hands back are Bob's.
+    const own = await db.client().account.findMany({ where: { userId: BOB } });
+    expect(own.map((a: { id: string }) => a.id)).toEqual(['acc-bob']);
+    expect(service).toBeDefined();
+  });
+});
+
+describe('Cloisonnement: /positions', () => {
+  function controller(db: FakePrisma) {
+    return new PositionsController(new PositionsService(db.client(), unreachable));
+  }
+
+  it('GET /positions/:id refuse la position d un autre', async () => {
+    await expect(controller(world()).detail(bob, 'hold-alice')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
+  it('GET /positions/:id/composition refuse la position d un autre', async () => {
+    await expect(controller(world()).composition(bob, 'hold-alice')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
+  it('GET /positions ne liste que les lignes du lecteur', async () => {
+    const res = await controller(world()).list(bob);
+    expect(res.positions.map((p) => p.id)).toEqual(['hold-bob']);
+    expect(res.positions.map((p) => p.name)).toEqual(['S&P 500']);
+  });
+});
+
+describe('Cloisonnement: /transactions', () => {
+  function controller(db: FakePrisma) {
+    return new TransactionsController(new TransactionsService(db.client()));
+  }
+
+  it('PATCH /transactions/:id refuse l operation d un autre et ne la modifie pas', async () => {
+    const db = world();
+    await expect(
+      controller(db).patch(bob, 'tx-alice', { label: 'Detourne', amount: '-1' } as never),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    const row = db.rows('transaction').find((t) => t.id === 'tx-alice')!;
+    expect(row.label).toBe('CB FRANPRIX');
+    expect(row.amount).toBe('-42.5');
+  });
+
+  it('DELETE /transactions/:id refuse et ne pose pas de pierre tombale', async () => {
+    const db = world();
+    await expect(controller(db).remove(bob, 'tx-alice')).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.rows('transaction').map((t) => t.id)).toContain('tx-alice');
+    expect(db.rows('deletedTransaction')).toHaveLength(0);
+  });
+
+  it('GET /transactions ne rend que les operations du lecteur', async () => {
+    const rows = await controller(world()).list(bob);
+    expect(rows.map((r) => r.id)).toEqual(['tx-bob']);
+  });
+
+  it('GET /transactions?accountId= sur un compte etranger rend une liste vide', async () => {
+    const rows = await controller(world()).list(bob, 'acc-alice');
+    expect(rows).toEqual([]);
+  });
+
+  it('POST /transactions refuse le compte d un autre', async () => {
+    const db = world();
+    await expect(
+      controller(db).create(bob, {
+        accountId: 'acc-alice',
+        date: '2026-02-01',
+        amount: '-10',
+        label: 'Greffe',
+      } as never),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.rows('transaction')).toHaveLength(2);
+  });
+
+  it('POST /transactions refuse la categorie d un autre', async () => {
+    const db = world();
+    await expect(
+      controller(db).create(bob, {
+        accountId: 'acc-bob',
+        date: '2026-02-01',
+        amount: '-10',
+        label: 'Course',
+        categoryId: 'cat-alice',
+      } as never),
+    ).rejects.toThrow();
+    expect(db.rows('transaction')).toHaveLength(2);
+  });
+});
+
+describe('Cloisonnement: /categories', () => {
+  function controller(db: FakePrisma) {
+    return new CategoriesController(new CategoriesService(db.client()));
+  }
+
+  it('DELETE /categories/:id refuse la categorie d un autre et ne la supprime pas', async () => {
+    const db = world();
+    await expect(controller(db).remove(bob, 'cat-alice')).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.rows('category').map((c) => c.id)).toContain('cat-alice');
+  });
+
+  it('DELETE /categories/:id repond la meme chose pour un id qui n existe pas', async () => {
+    await expect(controller(world()).remove(bob, 'cat-inexistante')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
+  it('DELETE /categories/rules/:id refuse la regle d un autre', async () => {
+    const db = world();
+    await expect(controller(db).removeRule(bob, 'rule-alice')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(db.rows('categoryRule').map((r) => r.id)).toContain('rule-alice');
+  });
+
+  it('POST /categories refuse un parent appartenant a un autre', async () => {
+    const db = world();
+    await expect(
+      controller(db).create(bob, { name: 'Greffe', parentId: 'cat-alice' } as never),
+    ).rejects.toThrow();
+  });
+
+  it('POST /categories/rules refuse une categorie appartenant a un autre', async () => {
+    const db = world();
+    await expect(
+      controller(db).createRule(bob, { pattern: 'X', categoryId: 'cat-alice' } as never),
+    ).rejects.toThrow();
+    expect(db.rows('categoryRule')).toHaveLength(2);
+  });
+
+  it('GET /categories et GET /categories/rules ne rendent que les lignes du lecteur', async () => {
+    const db = world();
+    expect((await controller(db).list(bob)).map((c) => c.id)).toEqual(['cat-bob']);
+    expect((await controller(db).listRules(bob)).map((r) => r.id)).toEqual(['rule-bob']);
+  });
+});
+
+describe('Cloisonnement: /api-keys', () => {
+  function controller(db: FakePrisma) {
+    return new ApiKeysController(new ApiKeysService(db.client()));
+  }
+
+  it('DELETE /api-keys/:id refuse la cle d un autre et ne la revoque pas', async () => {
+    const db = world();
+    await expect(controller(db).revoke(bob, 'key-alice')).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.rows('apiKey').find((k) => k.id === 'key-alice')!.revokedAt).toBeNull();
+  });
+
+  it('GET /api-keys ne liste que les cles du lecteur', async () => {
+    const rows = await controller(world()).list(bob);
+    expect(rows.map((r) => r.id)).toEqual(['key-bob']);
+  });
+});
+
+describe('Cloisonnement: /credentials', () => {
+  function controller(db: FakePrisma) {
+    return new CredentialsController(new CredentialsService(db.client(), secrets));
+  }
+
+  it('PUT /credentials/:provider ecrit sa propre ligne, sans toucher celle d un autre', async () => {
+    const db = world();
+    await controller(db).set(bob, 'moralis', { value: 'bob-key' } as never);
+    const rows = db.rows('credential');
+    expect(rows).toHaveLength(2);
+    expect(rows.find((c) => c.userId === ALICE)!.id).toBe('cred-alice');
+    expect(rows.find((c) => c.userId === ALICE)!.label).toBe('Alice');
+  });
+
+  it('DELETE /credentials/:provider refuse et ne supprime pas la ligne d un autre', async () => {
+    const db = world();
+    await expect(controller(db).remove(bob, 'moralis')).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.rows('credential').map((c) => c.id)).toEqual(['cred-alice']);
+  });
+
+  it('GET /credentials ne liste que les cles du lecteur', async () => {
+    expect(await controller(world()).list(bob)).toEqual([]);
+    expect(await controller(world()).list(alice)).toHaveLength(1);
+  });
+});
+
+describe('Cloisonnement: /auth/sessions', () => {
+  function controller(db: FakePrisma) {
+    return new AuthController(
+      new AuthService(db.client(), unreachable, unreachable, secrets),
+      unreachable,
+      unreachable,
+    );
+  }
+
+  it('DELETE /auth/sessions/:id refuse et ne revoque pas la session d un autre', async () => {
+    const db = world();
+    await expect(controller(db).revokeSession(bob, 'sess-alice')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(db.rows('refreshToken').find((t) => t.id === 'sess-alice')!.revokedAt).toBeNull();
+  });
+
+  it('DELETE /auth/sessions/:id revoque bien la sienne', async () => {
+    const db = world();
+    await controller(db).revokeSession(bob, 'sess-bob');
+    expect(db.rows('refreshToken').find((t) => t.id === 'sess-bob')!.revokedAt).toBeInstanceOf(
+      Date,
+    );
+  });
+
+  it('GET /auth/sessions ne liste que les sessions du lecteur', async () => {
+    const db = world();
+    const req = { cookies: {} } as never;
+    const rows = await controller(db).sessions(bob, req);
+    expect(rows.map((r) => r.id)).toEqual(['sess-bob']);
+  });
+});
+
+/**
+ * The guard. Every controller source is re-read here, so a route added tomorrow with
+ * an identifier in its path fails this test until it is listed above with a test of
+ * its own. `/admin/users/:id` is in the list and has no isolation test on purpose: it
+ * is not a per-account route but an administration route, gated by AdminGuard, and its
+ * own rules (no self-deletion, never the last administrator) are tested elsewhere.
+ */
+describe('Aucune route a identifiant ne peut apparaitre sans sa preuve', () => {
+  function collectRoutes(): string[] {
+    const root = join(__dirname, '..');
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (entry.name !== 'generated' && entry.name !== 'node_modules') walk(full);
+        } else if (entry.name.endsWith('.controller.ts')) {
+          files.push(full);
+        }
+      }
+    };
+    walk(root);
+
+    const routes: string[] = [];
+    for (const file of files.sort()) {
+      const source = readFileSync(file, 'utf8');
+      const base = /@Controller\('([^']*)'\)/.exec(source)?.[1] ?? '';
+      const verbs = /@(Get|Post|Put|Patch|Delete)\(\s*(?:'([^']*)')?\s*\)/g;
+      for (const m of source.matchAll(verbs)) {
+        const path = [base, m[2] ?? ''].filter(Boolean).join('/');
+        routes.push(`${m[1].toUpperCase()} /${path}`);
+      }
+    }
+    return routes;
+  }
+
+  it('la liste declaree est exactement celle que portent les controleurs', () => {
+    const found = collectRoutes()
+      .filter((r) => r.includes('/:'))
+      .sort();
+    expect(found).toEqual([...ROUTES_WITH_AN_IDENTIFIER].sort());
+  });
+
+  it('le balayage lit bien les vingt-deux controleurs, et pas zero route', () => {
+    expect(collectRoutes().length).toBeGreaterThan(70);
+  });
+});

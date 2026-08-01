@@ -29,6 +29,7 @@ const FR = {
   'auth.totpNoPendingSetup': 'Aucune configuration 2FA en attente',
   'auth.totpNotEnabled': "2FA n'est pas active",
   'auth.invalidCode': 'Code invalide',
+  'auth.sessionNotFound': 'Session introuvable',
 
   // Administration
   'admin.only': "Réservé à l'administrateur",
@@ -45,6 +46,7 @@ const FR = {
 
   // Categories and rules
   'category.invalid': 'Catégorie invalide',
+  'category.notFound': 'Catégorie introuvable',
   'category.parentInvalid': 'Catégorie parente invalide',
   'category.depthLimit': 'Sous-catégorie sur 2 niveaux maximum',
   'rule.emptyPattern': 'Motif vide',
@@ -85,6 +87,7 @@ const FR = {
 
   // Provider credentials
   'credential.emptyValue': 'Valeur vide',
+  'credential.notFound': 'Aucune clé enregistrée pour ce fournisseur',
 
   // AI extraction
   'ai.unsupportedFileType': 'Type de fichier non supporté (PDF ou image attendus)',
@@ -114,6 +117,7 @@ const EN: Record<keyof typeof FR, string> = {
   'auth.totpNoPendingSetup': 'No two-factor setup pending',
   'auth.totpNotEnabled': 'Two-factor authentication is not on',
   'auth.invalidCode': 'Invalid code',
+  'auth.sessionNotFound': 'Session not found',
 
   'admin.only': 'Administrators only',
   'admin.cannotDeleteSelf': 'You cannot delete your own account here.',
@@ -127,6 +131,7 @@ const EN: Record<keyof typeof FR, string> = {
   'transaction.notFound': 'Transaction not found',
 
   'category.invalid': 'Invalid category',
+  'category.notFound': 'Category not found',
   'category.parentInvalid': 'Invalid parent category',
   'category.depthLimit': 'Sub-categories go two levels deep at most',
   'rule.emptyPattern': 'Empty pattern',
@@ -164,6 +169,7 @@ const EN: Record<keyof typeof FR, string> = {
   'apiKey.invalidOrRevoked': 'Invalid or revoked API key',
 
   'credential.emptyValue': 'Empty value',
+  'credential.notFound': 'No key stored for this provider',
 
   'ai.unsupportedFileType': 'Unsupported file type (a PDF or an image is expected)',
   'ai.noContent': 'Nothing to analyse',

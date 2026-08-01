@@ -58,7 +58,11 @@ export class CategoriesService {
   }
 
   async remove(userId: string, id: string): Promise<void> {
-    await this.prisma.category.deleteMany({ where: { id, userId } });
+    // A deletion that matched nothing used to answer a success, so a category belonging
+    // to somebody else and a category that never existed both read as "deleted". Both
+    // now say the same thing, and it is the truthful one.
+    const res = await this.prisma.category.deleteMany({ where: { id, userId } });
+    if (res.count === 0) throw new NotFoundException(msg('category.notFound'));
   }
 
   /** User's personal categorization rules, highest priority (then oldest) first. */

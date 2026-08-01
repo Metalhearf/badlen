@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { toJson } from '../common/json';
@@ -70,7 +70,8 @@ export class CredentialsService {
   }
 
   async remove(userId: string, provider: string): Promise<void> {
-    await this.prisma.credential.deleteMany({ where: { userId, provider } });
+    const res = await this.prisma.credential.deleteMany({ where: { userId, provider } });
+    if (res.count === 0) throw new NotFoundException(msg('credential.notFound'));
   }
 
   /** Decrypt a stored secret for internal use; null if not configured. */

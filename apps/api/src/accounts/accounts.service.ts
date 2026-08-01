@@ -62,11 +62,17 @@ export class AccountsService {
 
   async patch(userId: string, id: string, dto: PatchAccountDto) {
     await this.ownedAccount(userId, id);
-    const { archived, openedAt, realEstateKind, address, details, ...rest } = dto;
+    const { archived, openedAt, realEstateKind, address, details, linkedAccountId, ...rest } = dto;
+    // The second identifier this route accepts, in the body rather than the path: the
+    // property a loan finances. It is a plain column, not a foreign key, so nothing
+    // downstream would have refused somebody else's account id; the loan would simply
+    // have carried a reference into another reader's data forever. Empty string unlinks.
+    if (linkedAccountId) await this.ownedAccount(userId, linkedAccountId);
     return this.prisma.account.update({
       where: { id },
       data: {
         ...rest,
+        ...(linkedAccountId !== undefined ? { linkedAccountId: linkedAccountId || null } : {}),
         ...(archived !== undefined ? { archivedAt: archived ? new Date() : null } : {}),
         ...(openedAt !== undefined ? { openedAt: openedAt ? new Date(openedAt) : null } : {}),
         // Empty string clears the text field.
