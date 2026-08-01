@@ -63,6 +63,7 @@ const FR = {
   // Categories and rules
   'category.invalid': 'Catégorie invalide',
   'category.notFound': 'Catégorie introuvable',
+  'category.duplicate': 'Une catégorie porte déjà ce nom au même niveau',
   'category.parentInvalid': 'Catégorie parente invalide',
   'category.depthLimit': 'Sous-catégorie sur 2 niveaux maximum',
   'rule.emptyPattern': 'Motif vide',
@@ -170,6 +171,7 @@ const EN: Record<keyof typeof FR, string> = {
 
   'category.invalid': 'Invalid category',
   'category.notFound': 'Category not found',
+  'category.duplicate': 'A category at the same level already carries that name',
   'category.parentInvalid': 'Invalid parent category',
   'category.depthLimit': 'Sub-categories go two levels deep at most',
   'rule.emptyPattern': 'Empty pattern',

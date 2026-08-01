@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
 import { msg } from '../common/errors';
@@ -54,7 +59,43 @@ export class CategoriesService {
       if (!parent) throw new BadRequestException(msg('category.parentInvalid'));
       if (parent.parentId) throw new BadRequestException(msg('category.depthLimit'));
     }
-    return this.prisma.category.create({ data: { userId, name, parentId: parentId ?? null } });
+    const clean = name.trim();
+    await this.assertNameFree(userId, clean, parentId ?? null);
+    return this.prisma.category.create({
+      data: { userId, name: clean, parentId: parentId ?? null },
+    });
+  }
+
+  /**
+   * Refuse a name a sibling already carries.
+   *
+   * `@@unique([userId, name, parentId])` says exactly this in the schema, and the schema
+   * is only half true: PostgreSQL never compares two NULLs equal, so the index binds
+   * sub-categories and lets two top-level categories share a name. Neither half worked
+   * for the reader. Duplicated top-level names came back as two identical lines in the
+   * budget, each carrying part of the same spending; the half the index did bind came
+   * back as a `P2002` nobody caught, so a name already taken answered a 500.
+   *
+   * Both halves are read here, before the write, and both answer 409 the way a balance
+   * moved onto an occupied day already does. The comparison ignores case and surrounding
+   * spaces, since `Courses` next to `courses ` is the same defect wearing a hat, and it
+   * keeps accents, since `Sante` and `Santé` are two different words.
+   */
+  private async assertNameFree(
+    userId: string,
+    name: string,
+    parentId: string | null,
+    exceptId?: string,
+  ): Promise<void> {
+    const siblings = await this.prisma.category.findMany({
+      where: { userId, parentId },
+      select: { id: true, name: true },
+    });
+    const wanted = name.trim().toLocaleLowerCase();
+    const taken = siblings.some(
+      (s) => s.id !== exceptId && s.name.trim().toLocaleLowerCase() === wanted,
+    );
+    if (taken) throw new ConflictException(msg('category.duplicate'));
   }
 
   /**
@@ -69,7 +110,7 @@ export class CategoriesService {
   async patch(userId: string, id: string, patch: { name?: string; parentId?: string | null }) {
     const category = await this.prisma.category.findFirst({
       where: { id, userId },
-      select: { id: true },
+      select: { id: true, name: true, parentId: true },
     });
     if (!category) throw new NotFoundException(msg('category.notFound'));
 
@@ -86,12 +127,18 @@ export class CategoriesService {
       if (children > 0) throw new BadRequestException(msg('category.depthLimit'));
     }
 
+    // The name and the parent can move in the same call, so the collision is looked for
+    // where the category is about to land, not where it sits.
+    const nextName = patch.name !== undefined ? patch.name.trim() : category.name;
+    const nextParentId = patch.parentId !== undefined ? patch.parentId || null : category.parentId;
+    await this.assertNameFree(userId, nextName, nextParentId, id);
+
     return this.prisma.category.update({
       where: { id },
       data: {
-        ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
+        ...(patch.name !== undefined ? { name: nextName } : {}),
         // An empty string lifts the category back to the top level.
-        ...(patch.parentId !== undefined ? { parentId: patch.parentId || null } : {}),
+        ...(patch.parentId !== undefined ? { parentId: nextParentId } : {}),
       },
     });
   }

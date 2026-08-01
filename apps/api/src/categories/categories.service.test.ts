@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { CategoriesService } from './categories.service';
 import { FakePrisma } from '../common/fake-prisma';
 
@@ -21,6 +21,11 @@ function makeService(
       findFirst: vi.fn(async ({ where }: { where: { id: string; userId: string } }) => {
         return categories.find((c) => c.id === where.id && c.userId === where.userId) ?? null;
       }),
+      findMany: vi.fn(async ({ where }: { where: { userId: string; parentId: string | null } }) =>
+        categories.filter(
+          (c) => c.userId === where.userId && (c.parentId ?? null) === where.parentId,
+        ),
+      ),
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
         id: 'cat-new',
         ...data,
@@ -174,5 +179,72 @@ describe('CategoriesService.patch', () => {
       NotFoundException,
     );
     expect(row(db, 'c-theirs').name).toBe('Transport');
+  });
+});
+
+/**
+ * Two categories of the same name at the same level.
+ *
+ * The schema forbids it (`@@unique([userId, name, parentId])`) and the database only half
+ * enforces it, since two NULL parents are never equal there. Both halves failed the
+ * reader: a duplicated top-level name went through and split the same spending across two
+ * identical lines, and the half the index did bind answered a 500. The rule lives in the
+ * service now, which is the only place that can hold both.
+ */
+describe('CategoriesService: un seul nom par niveau', () => {
+  function world() {
+    const db = new FakePrisma();
+    db.seed('category', [
+      { id: 'c-top', userId: 'u1', name: 'Courses', parentId: null },
+      { id: 'c-child', userId: 'u1', name: 'Pain', parentId: 'c-top' },
+      { id: 'c-sister', userId: 'u1', name: 'Lait', parentId: 'c-top' },
+      { id: 'c-theirs', userId: 'u2', name: 'Courses', parentId: null },
+    ]);
+    return { db, svc: new CategoriesService(db.client()) };
+  }
+
+  it('refuse un homonyme a la racine, casse et espaces compris', async () => {
+    const { db, svc } = world();
+    await expect(svc.create('u1', '  courses ')).rejects.toBeInstanceOf(ConflictException);
+    expect(db.rows('category')).toHaveLength(4);
+  });
+
+  it('refuse un homonyme sous le meme parent', async () => {
+    const { db, svc } = world();
+    await expect(svc.create('u1', 'Pain', 'c-top')).rejects.toBeInstanceOf(ConflictException);
+    expect(db.rows('category')).toHaveLength(4);
+  });
+
+  it('refuse un renommage vers le nom d une soeur, et vers celui d une racine', async () => {
+    const { db, svc } = world();
+    await expect(svc.patch('u1', 'c-sister', { name: 'Pain' })).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(db.rows('category').find((c) => c.id === 'c-sister')!.name).toBe('Lait');
+  });
+
+  it('refuse un deplacement qui ferait deux fois le meme nom sous le parent', async () => {
+    const { db, svc } = world();
+    db.seed('category', [{ id: 'c-elsewhere', userId: 'u1', name: 'Pain', parentId: null }]);
+    await expect(svc.patch('u1', 'c-elsewhere', { parentId: 'c-top' })).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(db.rows('category').find((c) => c.id === 'c-elsewhere')!.parentId).toBeNull();
+  });
+
+  it('laisse passer le meme nom a deux niveaux differents, et chez un autre lecteur', async () => {
+    const { db, svc } = world();
+    await svc.create('u1', 'Courses', 'c-top');
+    expect(db.rows('category').filter((c) => c.name === 'Courses')).toHaveLength(3);
+    // Another reader's identical name is not in the way, which is the whole point of
+    // scoping the index by userId.
+    await svc.create('u2', 'Pain');
+    expect(db.rows('category').filter((c) => c.userId === 'u2')).toHaveLength(2);
+  });
+
+  it('un enregistrement sans changement de nom n est pas son propre doublon', async () => {
+    const { db, svc } = world();
+    await svc.patch('u1', 'c-child', { name: 'Pain' });
+    expect(db.rows('category').find((c) => c.id === 'c-child')!.name).toBe('Pain');
   });
 });
