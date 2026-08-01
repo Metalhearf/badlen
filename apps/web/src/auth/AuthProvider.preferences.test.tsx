@@ -131,18 +131,20 @@ describe('AuthProvider et les preferences', () => {
     expect(store.getPreferences().lang).toBe('en');
   });
 
-  it('oublie tout a une vraie deconnexion', async () => {
+  it('oublie tout, magasin et cache, a une vraie deconnexion', async () => {
     get.mockResolvedValue({ ...OWNER, preferences: { skin: 'nord', lang: 'en' } });
     post.mockResolvedValue({});
     const store = await mount();
 
     await waitFor(() => expect(screen.getByTestId('who').textContent).toBe('owner'));
-    expect(store.getPreferences()).toMatchObject({ skin: 'nord', lang: 'en' });
+    expect(localStorage.getItem('badlen-skin')).toBe('nord');
 
     screen.getByRole('button', { name: 'logout' }).click();
     await waitFor(() => expect(screen.getByTestId('who').textContent).toBe('anonymous'));
 
     expect(post).toHaveBeenCalledWith('/auth/logout', undefined);
     expect(store.getPreferences()).toEqual({});
+    expect(localStorage.getItem('badlen-skin')).toBeNull();
+    expect(localStorage.getItem('badlen:pref:lang')).toBeNull();
   });
 });

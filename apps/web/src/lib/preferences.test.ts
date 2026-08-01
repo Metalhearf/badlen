@@ -143,4 +143,56 @@ describe('le magasin de preferences : ecrire', () => {
     store.clearPreferences();
     expect(store.getPreferences()).toEqual({});
   });
+
+  it('efface aussi le cache, sinon le lecteur suivant relit celui du precedent', async () => {
+    // The store alone is not enough: the seed at import time is what the next reader on
+    // this browser gets, and it reads localStorage.
+    const store = await freshStore({
+      'badlen-skin': 'nord',
+      'badlen:pref:lang': 'en',
+      'badlen:insights:hidden': '["fees"]',
+      'badlen:pref:hideAmounts': 'true',
+    });
+    store.clearPreferences();
+    for (const key of [
+      'badlen-skin',
+      'badlen:pref:lang',
+      'badlen:insights:hidden',
+      'badlen:pref:hideAmounts',
+    ]) {
+      expect(localStorage.getItem(key)).toBeNull();
+    }
+    // And the seed a reload runs finds nothing left, which is the actual guarantee: the
+    // module is re-imported here for the same reason as above, because that is the reload.
+    vi.resetModules();
+    expect((await import('./preferences')).getPreferences()).toEqual({});
+  });
+
+  it('n oublie aucune cle : ce qu il efface est ce que le module ecrit', async () => {
+    // The guard against drift. Every preference is written through the module's own setter,
+    // so a key added to Preferences and to CACHE_KEY without being cleared fails here
+    // rather than leaking to the next reader unnoticed.
+    const store = await freshStore();
+    store.setPreference('skin', 'nord');
+    store.setPreference('themeMode', 'dark');
+    store.setPreference('lang', 'en');
+    store.setPreference('window', '3m');
+    store.setPreference('dateFormat', 'iso');
+    store.setPreference('hiddenTiles', ['fees']);
+    store.setPreference('sidebarCollapsed', true);
+    store.setPreference('amountsHidden', true);
+    expect(localStorage.length).toBe(8);
+
+    store.clearPreferences();
+    expect(localStorage.length).toBe(0);
+  });
+
+  it('n a rien a effacer quand le stockage refuse, et ne leve pas', async () => {
+    const store = await freshStore({ 'badlen-skin': 'nord' });
+    vi.spyOn(localStorage, 'removeItem').mockImplementation(() => {
+      throw new Error('stockage indisponible');
+    });
+    expect(() => store.clearPreferences()).not.toThrow();
+    expect(store.getPreferences()).toEqual({});
+  });
 });

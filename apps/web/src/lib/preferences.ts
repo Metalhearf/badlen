@@ -113,6 +113,16 @@ function writeCache<K extends keyof Preferences>(key: K, value: Preferences[K]):
   }
 }
 
+/** Drops a cached value, with the same tolerance for absent storage as `writeCache`. */
+function removeCache(key: keyof Preferences): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.removeItem(CACHE_KEY[key]);
+  } catch {
+    // Storage unavailable (private mode, quota). Nothing was cached, so nothing to forget.
+  }
+}
+
 function seedFromCache(): Preferences {
   const seeded: Preferences = {};
   for (const key of Object.keys(CACHE_KEY) as (keyof Preferences)[]) {
@@ -158,9 +168,22 @@ export function adoptServerPreferences(fromServer: Preferences | undefined): voi
   announce();
 }
 
-/** Forget everything, on sign-out: the next reader on this browser starts clean. */
+/**
+ * Forget everything, on sign-out: the next reader on this browser starts clean.
+ *
+ * The cache goes with the store, or the synchronous seed above would hand the previous
+ * reader's palette, language, hidden tiles and privacy mode straight back to the next one.
+ * The keys come from `CACHE_KEY`, which is the one list of what this module writes, so a
+ * preference added there is forgotten here too instead of being silently left behind.
+ *
+ * What it does not touch is what it never wrote: `badlen-theme` is the older light/dark-only
+ * key ThemeProvider migrates from, and the Tools calculators, the nav folds and the accounts
+ * grouping keep their own storage, which is scratch input and device state rather than
+ * anything that follows an account.
+ */
 export function clearPreferences(): void {
   current = {};
+  for (const key of Object.keys(CACHE_KEY) as (keyof Preferences)[]) removeCache(key);
   announce();
 }
 
