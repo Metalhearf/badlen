@@ -5,6 +5,10 @@ import type { AchievementsData } from '../lib/achievements';
  * criteria, with the target of each countable one. The exact sizes matter to the
  * tests that read the progression screen, because the uneven tiers are half the
  * reason the per-tier fraction came off it.
+ *
+ * A copy of a list that lives in the other workspace, so it can drift. It does not:
+ * `apps/api/src/achievements/signal-callers.test.ts` reads this file and fails when
+ * the two stop agreeing, key by key, tier by tier and target by target.
  */
 const TIERS: readonly (readonly { key: string; target?: number }[])[] = [
   [
@@ -95,3 +99,21 @@ export const ALL_KEYS = TIERS.flatMap((criteria) => criteria.map((c) => c.key));
 
 /** The seven criteria of tier 1, i.e. the "one tier fully completed" state. */
 export const TIER_1_KEYS = TIERS[0]!.map((c) => c.key);
+
+/**
+ * The ten criteria the registry marks as SIGNALS: facts nobody can derive from the
+ * stored rows, so each one exists only because a caller reports it. Kept identical to
+ * `SIGNAL_KEYS` by the same guard that keeps the layout above honest.
+ */
+export const SIGNAL_KEYS = [
+  'theme_picked',
+  'course_first_section',
+  'pyramid_visited',
+  'privacy_tried',
+  'concept_read',
+  'tool_used',
+  'course_chapter_1',
+  'course_chapters_4',
+  'course_done',
+  'data_exported',
+] as const;

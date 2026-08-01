@@ -342,8 +342,12 @@ function UserMenu({
             <button
               onClick={() => {
                 // Trying privacy mode is one of the tier-2 achievements: only the
-                // browser knows it happened.
-                if (!amountsHidden) signalAchievement('privacy_tried');
+                // browser knows it happened. Either direction counts, and not just
+                // the switching-on: the setting is remembered across devices, so
+                // whoever already had amounts masked before this criterion existed
+                // would otherwise have to turn it off and on again to earn a step
+                // they have plainly already taken.
+                signalAchievement('privacy_tried');
                 togglePrivacy();
               }}
               className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"

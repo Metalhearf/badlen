@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from 'react';
+import { Suspense } from 'react';
 import { NavLink, Navigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
@@ -13,10 +13,6 @@ export function Tools() {
   const { t } = useTranslation('tools');
   const { slug } = useParams();
   const tool = TOOLS.find((x) => x.slug === slug);
-  // Opening a simulator is a tier-2 achievement.
-  useEffect(() => {
-    if (tool) signalAchievement('tool_used');
-  }, [tool]);
   if (!tool) return <Navigate to={`/outils/${TOOLS[0]!.slug}`} replace />;
 
   return (
@@ -59,8 +55,20 @@ export function Tools() {
 
         {/* The simulators are loaded on demand, so the panel — and only the
           panel — waits here: the rail above stays on screen and switching tool
-          never blanks the page. */}
-        <div className="min-w-0">
+          never blanks the page.
+
+          The tier-2 achievement is "use a simulator", and it is reported from
+          here, on a control of the panel being touched, rather than on the page
+          being rendered. Landing on /outils redirects to the first calculator, so
+          arriving used to be enough to earn it — including by clicking the very
+          nudge on the progression screen that says this is where to go and earn
+          it. `onChange` covers a figure typed and a slider dragged, `onClick` the
+          steppers beside each field, and neither fires from the rail above. */}
+        <div
+          className="min-w-0"
+          onChange={() => signalAchievement('tool_used')}
+          onClick={() => signalAchievement('tool_used')}
+        >
           <Suspense fallback={<CardSkeleton lines={6} />}>{tool.render()}</Suspense>
         </div>
       </div>

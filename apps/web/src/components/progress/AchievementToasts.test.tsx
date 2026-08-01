@@ -3,7 +3,7 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import i18n from '../../i18n';
 import { installLocalStorage } from '../../test/localStorage';
-import { TIER_1_KEYS, achievementsFixture } from '../../test/achievements';
+import { SIGNAL_KEYS, TIER_1_KEYS, achievementsFixture } from '../../test/achievements';
 import type { AchievementsData } from '../../lib/achievements';
 import { AchievementToasts } from './AchievementToasts';
 
@@ -85,6 +85,25 @@ describe('AchievementToasts', () => {
     await act(async () => {});
     expect(container.innerHTML).toBe('');
     expect(post).not.toHaveBeenCalled();
+  });
+
+  // The last leg of the signal path: the report is stored, the read lists the key as
+  // unseen, and a card has to name it. A key with no label in the `progress` bundle
+  // would show its raw identifier here, which is the shape a signal added without its
+  // wording takes on screen.
+  it.each(SIGNAL_KEYS)('announces %s by its own name, in both languages', async (key) => {
+    for (const [lang, label] of [
+      ['fr', i18n.getFixedT('fr', 'progress')(`items.${key}.label`)],
+      ['en', i18n.getFixedT('en', 'progress')(`items.${key}.label`)],
+    ] as const) {
+      await act(() => i18n.changeLanguage(lang));
+      payload = withUnseen([key]);
+      await act(async () => void mount());
+      expect(label).not.toContain('items.');
+      expect(screen.getByText(label)).toBeTruthy();
+      cleanup();
+    }
+    await act(() => i18n.changeLanguage('fr'));
   });
 
   it('counts in the reader language', async () => {
