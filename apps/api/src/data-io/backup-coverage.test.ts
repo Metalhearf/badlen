@@ -120,8 +120,9 @@ const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> = {
       id: SURROGATE,
       userId: IDENTITY,
       connectorId:
-        'Points at a Credential, and an export carries no credentials: a restored ' +
-        'connector account is a manual one until its secret is entered again.',
+        'A surrogate id pointing at a Credential, and no code reads it: an account ' +
+        'carries its own chain and address in connectorMeta. The secrets themselves ' +
+        'travel in a sealed export, named by provider rather than by id.',
       createdAt: CLOCK,
       updatedAt: CLOCK,
     },
@@ -245,20 +246,24 @@ const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> = {
     leftOut: { id: SURROGATE, userId: IDENTITY, createdAt: CLOCK },
   },
   Credential: {
-    carried: {},
+    // Carried only by an export sealed under a passphrase, and decrypted on the way
+    // out: the three columns below are one secret stored in three pieces, and what
+    // travels is the secret, not the pieces. Copying the ciphertext across would make
+    // the file worth exactly what SECRET_ENCRYPTION_KEY is worth, and that key lives
+    // outside the file, so a backup that depended on it would look complete and not be.
+    // A plain export still carries none of this, and the restore says which of the two
+    // shapes it received.
+    carried: {
+      provider: 'secrets.credentials[].provider',
+      label: 'secrets.credentials[].label',
+      ciphertext: 'secrets.credentials[].secret (decrypted)',
+      iv: 'secrets.credentials[].secret (decrypted)',
+      authTag: 'secrets.credentials[].secret (decrypted)',
+      meta: 'secrets.credentials[].meta',
+    },
     leftOut: {
       id: SURROGATE,
       userId: IDENTITY,
-      provider:
-        'A wallet address or a provider key, encrypted with SECRET_ENCRYPTION_KEY. ' +
-        'Carrying the ciphertext would make the backup file worth exactly as much as ' +
-        'that key; carrying the plaintext would make it worth more. Left out, and the ' +
-        'restore says so rather than letting a connector go quiet unexplained.',
-      label: 'Follows the secret above.',
-      ciphertext: 'Follows the secret above.',
-      iv: 'Follows the secret above.',
-      authTag: 'Follows the secret above.',
-      meta: 'Follows the secret above.',
       createdAt: CLOCK,
       updatedAt: CLOCK,
     },

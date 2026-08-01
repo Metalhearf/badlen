@@ -6,7 +6,7 @@ Two ways out of a Badlen instance, and they are not interchangeable.
 | --------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------- |
 | What it holds         | one reader's data, in a readable and editable file                     | the whole database, every reader, byte for byte            |
 | Where it goes back    | any Badlen, including a newer one, into an account that already exists | the same major version of PostgreSQL, into an empty volume |
-| What it does not hold | encrypted secrets, API keys, import mapping profiles                   | nothing                                                    |
+| What it does not hold | API keys, import mapping profiles                                      | nothing                                                    |
 | Who it is for         | moving your data, keeping a copy you can read                          | restoring the machine                                      |
 
 Take both. The JSON export is the one that survives a schema change; the dump is the one that
@@ -42,15 +42,57 @@ misread a scope, the one that carries too much loses nothing.
 The file states its own scope in `"scope"`, and its format in `"schemaVersion"`. Version 3 is what
 this build writes; it reads 1, 2 and 3, and refuses anything else rather than half-reading it.
 
+### The passphrase, and what it buys
+
+The export field above the button takes a **passphrase, and leaving it empty is a real choice, not
+a step you skipped.**
+
+Leave it empty and you get exactly the file described above: plain JSON, readable, editable by
+hand, carrying no secret of any kind.
+
+Type one and two things change at once. The file additionally carries your **wallet addresses and
+your provider API keys**, which nothing else in a backup has ever carried, and the whole file is
+encrypted, so it is no longer readable or editable. You are choosing which of the two properties
+you want on this copy; taking one of each is a perfectly reasonable habit.
+
+The key is derived from your passphrase with **argon2id**, salted per file, 64 MiB of memory and
+three passes. That is deliberately slow: a passphrase is short and typed by a person, so the
+derivation is the only thing between a stolen file and its contents, and a plain hash would be
+billions of guesses a second on rented hardware. The salt and the parameters travel inside the
+file, so the file opens on any Badlen without you writing anything down.
+
+It is derived from your passphrase and from nothing else. In particular it never touches
+`SECRET_ENCRYPTION_KEY`: that key lives in your `.env`, and a backup that needed it would stop
+opening the day you regenerated it, which is the failure this design exists to avoid.
+
+The button sends its request as `POST /api/data/export` with `{"scope": "full", "passphrase": "..."}`
+rather than through the `GET` above, and that is the only reason the two exist side by side: a
+passphrase in a query string is a passphrase in your access log and in your browser history. The
+`POST` takes the scope the same way round, `full` unless `personal` is asked for by name, and with
+no passphrase it answers byte for byte what the `GET` answers.
+
+> **Losing the passphrase loses the backup. There is no recourse, and none can be added.**
+> Nobody can reset it, there is no recovery code, and no support address helps. The instance that
+> wrote the file cannot open it either. If the file matters, the passphrase belongs in your
+> password manager the moment you type it, not in your memory.
+
 ### Restoring it
 
 **Settings -> Account -> Your data -> Import a file.** The restore merges into the account you are
 signed in as. It never creates an account and never changes who you are, so on a fresh instance you
 sign up first, with any email and password you like, and restore into that.
 
-What comes back is stated, not assumed: the page prints one count per table, and under it every
-line the restore declined to write with the reason it declined. Read that list. A restore that came
-back short says so there.
+Both shapes go in through the same button. An encrypted file is recognised on sight and asks for
+its passphrase before anything is written; a wrong one is refused outright, with nothing restored,
+because the file authenticates itself before a single byte of it is read back. It never produces a
+half-plausible restore to clean up after.
+
+What comes back is stated, not assumed: the page prints **which of the two shapes it received**,
+one count per table, and under it every line the restore declined to write with the reason it
+declined. Read that list. A restore that came back short says so there.
+
+Secrets from an encrypted file are re-encrypted under the `SECRET_ENCRYPTION_KEY` of the instance
+doing the restoring, which is why a sealed backup opens on a machine that never saw the old key.
 
 Restoring the same file twice changes nothing. Every table is matched on a natural key before it is
 written, so a second restore reports zeroes.
@@ -83,14 +125,16 @@ you can simply run again is the cheaper guarantee, and the one that does not fai
 
 ### What an export never carries
 
-- **Encrypted secrets** (wallet addresses, provider API keys). They are encrypted with
-  `SECRET_ENCRYPTION_KEY`, which lives in your `.env` and not in the file. A connector account comes
-  back as a manual one until you enter its address again.
 - **Read-only API keys.** A key is shown once when it is issued; a restored hash would name a secret
   nobody holds. Issue new ones.
 - **Import mapping profiles.** The column mapping of a bank CSV is re-made on the next import.
 
-The restore names all three every time, so this is not something to remember.
+And, in an **unencrypted** file only:
+
+- **Your secrets** (wallet addresses, provider API keys). A plain file carries none, on purpose: it
+  is a file anybody who finds it can read. Export with a passphrase to carry them.
+
+The restore names all of these every time, so this is not something to remember.
 
 ## The `pg_dump` copy
 

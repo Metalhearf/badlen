@@ -159,16 +159,34 @@ export function PasswordCard() {
 interface RestoreReport {
   schemaVersion: number;
   scope: string;
+  /** Which of the two shapes the restore received: a plain file, or a sealed one. */
+  encryption: 'none' | 'passphrase';
   restored: Record<string, number>;
   skipped: Array<{ what: string; count: number; reason: string }>;
+}
+
+/** Tells a sealed backup from a plain export, on the key only the sealed one carries. */
+function isSealed(file: unknown): boolean {
+  return (
+    typeof file === 'object' &&
+    file !== null &&
+    (file as { badlenEncryptedBackup?: unknown }).badlenEncryptedBackup === 1
+  );
 }
 
 export function DataCard() {
   const { t } = useTranslation('settings');
   const qc = useQueryClient();
   const [result, setResult] = useState<string | null>(null);
+  const [shape, setShape] = useState<RestoreReport['encryption'] | null>(null);
   const [skipped, setSkipped] = useState<RestoreReport['skipped']>([]);
   const [error, setError] = useState<string | null>(null);
+  // The passphrase the export will be sealed with. Empty means no encryption at all,
+  // which is the default and leaves the file exactly what it has always been.
+  const [passphrase, setPassphrase] = useState('');
+  // A sealed file waiting for its passphrase: read from disk, not yet sent anywhere.
+  const [sealed, setSealed] = useState<unknown | null>(null);
+  const [openWith, setOpenWith] = useState('');
 
   async function exportData() {
     setError(null);
@@ -180,10 +198,20 @@ export function DataCard() {
       // years ago, and an unlock date does not re-derive from a criterion that merely
       // happens to still be true. The price of that is a much larger file for someone
       // with years of prices, and it is the price of the word "backup".
-      const data = await api.get<unknown>('/data/export?scope=full');
+      //
+      // Through a body and never a query string: a passphrase in a URL is a passphrase
+      // in the access log and in the browser history.
+      const data = await api.post<unknown>('/data/export', {
+        scope: 'full',
+        passphrase: passphrase || undefined,
+      });
       // Full timestamp (YYYY-MM-DD_HH-MM-SS) so we do not overwrite an export from the same day.
-      const filename = `badlen-export-${new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-')}.json`;
-      downloadBlob(filename, JSON.stringify(data, null, 2), 'application/json');
+      const stamp = new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-');
+      downloadBlob(
+        `badlen-export-${stamp}.json`,
+        JSON.stringify(data, null, 2),
+        'application/json',
+      );
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t('data.exportFailed'));
     }
@@ -194,7 +222,10 @@ export function DataCard() {
       api.post<RestoreReport>('/data/import', data as Record<string, unknown>),
     onSuccess: (r) => {
       setResult(t('data.imported', r.restored));
+      setShape(r.encryption);
       setSkipped(r.skipped);
+      setSealed(null);
+      setOpenWith('');
       void qc.invalidateQueries();
     },
     onError: (e) => setError(e instanceof ApiError ? e.message : t('data.importFailed')),
@@ -203,11 +234,18 @@ export function DataCard() {
   async function onFile(e: ChangeEvent<HTMLInputElement>) {
     setError(null);
     setResult(null);
+    setShape(null);
     setSkipped([]);
+    setSealed(null);
+    setOpenWith('');
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      importMut.mutate(JSON.parse(await file.text()));
+      const parsed: unknown = JSON.parse(await file.text());
+      // A sealed file cannot be sent yet: it needs the passphrase beside it, and the
+      // passphrase is never in the file. So it waits here until the reader types one.
+      if (isSealed(parsed)) setSealed(parsed);
+      else importMut.mutate(parsed);
     } catch {
       setError(t('data.invalidJson'));
     }
@@ -218,6 +256,17 @@ export function DataCard() {
     <Card className="animate-rise">
       <h2 className="font-display text-lg tracking-tight">{t('data.title')}</h2>
       <p className="mt-1 text-sm text-ink-soft">{t('data.description')}</p>
+      <div className="mt-4 max-w-md">
+        <TextField
+          label={t('data.passphraseLabel')}
+          type="password"
+          autoComplete="new-password"
+          value={passphrase}
+          onChange={(e) => setPassphrase(e.target.value)}
+        />
+        {/* The sentence that matters more than the field: there is no way back in. */}
+        <p className="mt-1.5 text-sm text-ink-soft">{t('data.passphraseHelp')}</p>
+      </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Button onClick={exportData}>{t('data.export')}</Button>
         <label className="cursor-pointer text-sm text-ink-soft">
@@ -227,9 +276,52 @@ export function DataCard() {
           <input type="file" accept=".json" onChange={onFile} className="hidden" />
         </label>
       </div>
+      {/* A sealed file that has been chosen and not yet opened. */}
+      {sealed !== null && (
+        <div className="mt-4 max-w-md rounded-[var(--radius-sm)] border border-line p-4">
+          <p className="text-sm text-ink-soft">{t('data.sealedFileChosen')}</p>
+          <div className="mt-3">
+            <TextField
+              label={t('data.openPassphraseLabel')}
+              type="password"
+              autoComplete="off"
+              value={openWith}
+              onChange={(e) => setOpenWith(e.target.value)}
+            />
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <Button
+              onClick={() => {
+                setError(null);
+                importMut.mutate({ ...(sealed as object), passphrase: openWith });
+              }}
+              disabled={!openWith || importMut.isPending}
+            >
+              {importMut.isPending ? t('data.importing') : t('data.openAndRestore')}
+            </Button>
+            <button
+              type="button"
+              className="text-sm text-ink-soft hover:text-ink"
+              onClick={() => {
+                setSealed(null);
+                setOpenWith('');
+              }}
+            >
+              {t('data.cancelSealed')}
+            </button>
+          </div>
+        </div>
+      )}
       {result && (
         <p role="status" className="mt-3 text-sm text-positive">
           {result}
+        </p>
+      )}
+      {/* Which of the two shapes came back, said rather than left to be guessed from
+          the counts: the two files carry different things. */}
+      {shape && (
+        <p className="mt-1 text-sm text-ink-soft">
+          {shape === 'passphrase' ? t('data.restoredSealed') : t('data.restoredPlain')}
         </p>
       )}
       {/* What the restore did not put back. Shown next to what it did, because a

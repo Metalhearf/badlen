@@ -1,7 +1,8 @@
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { AchievementsService } from '../achievements/achievements.service';
-import { DataIoService, type ImportableExport, type ExportScope } from './data-io.service';
+import { DataIoService, type ImportBody, type ExportScope } from './data-io.service';
+import { ExportRequestDto } from './dto';
 
 @Controller('data')
 export class DataIoController {
@@ -30,15 +31,34 @@ export class DataIoController {
   }
 
   /**
+   * The same export, asked for with a body, which is the only reason this route exists
+   * beside the GET above: a passphrase in a query string is a passphrase in the access
+   * log, in the browser history and in every proxy on the way. Without a passphrase this
+   * answers exactly what the GET answers, byte for byte, and it takes the scope the same
+   * way round: `full` unless `personal` is asked for by name.
+   */
+  @Post('export')
+  async exportWithPassphrase(@CurrentUser() user: AuthUser, @Body() dto: ExportRequestDto) {
+    const s: ExportScope = dto.scope === 'personal' ? 'personal' : 'full';
+    const data = await this.dataIo.exportFile(user.id, s, dto.passphrase);
+    await this.achievements.record(user.id, 'data_exported');
+    return data;
+  }
+
+  /**
    * Restore a file. The body is whatever was on the reader's disk, which is why it is
    * typed as a file to read rather than as an export this process wrote: the version is
    * checked first, and an unknown one is a 400 rather than a partial restore.
+   *
+   * Both shapes are accepted, a plain export and a sealed envelope, and the answer says
+   * which one arrived. A sealed one needs `passphrase` beside it in the request; that
+   * key belongs to the request and never to the file.
    *
    * The answer is the report, not an acknowledgement: it names every table it wrote and
    * everything it declined to write, with the reason.
    */
   @Post('import')
-  import(@CurrentUser() user: AuthUser, @Body() body: ImportableExport) {
+  import(@CurrentUser() user: AuthUser, @Body() body: ImportBody) {
     return this.dataIo.import(user.id, body);
   }
 }

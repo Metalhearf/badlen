@@ -1,9 +1,15 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { Prisma } from '../generated/prisma/client';
 import { dedupKey } from '@badlen/shared';
 import { msg, msgWith } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
+import { SecretCryptoService } from '../crypto/secret-crypto.service';
+import {
+  BackupCryptoService,
+  isEncryptedBackup,
+  type EncryptedBackup,
+} from '../crypto/backup-crypto.service';
 
 export type ExportScope = 'personal' | 'full';
 
@@ -155,6 +161,41 @@ export interface DataExport {
   }>;
   /** `full` only: gamification, re-earned from the underlying data. */
   achievements?: Array<{ key: string; unlockedAt: string; seenAt: string | null }>;
+  /**
+   * The reader's secrets, in the clear, and present **only inside a sealed envelope**.
+   *
+   * This key is what a passphrase buys. A plain export is byte for byte what it has
+   * always been, readable and hand-editable, and carries none of this; asking for a
+   * passphrase adds this block and puts the whole file behind that passphrase. The two
+   * properties are kept rather than traded, which is the whole shape of the decision.
+   */
+  secrets?: ExportedSecrets;
+}
+
+/**
+ * Wallet addresses and provider API keys, decrypted out of their columns so they depend
+ * on the passphrase alone and never on `SECRET_ENCRYPTION_KEY`.
+ *
+ * The values are plaintext here. That is the point and not an oversight: they are inside
+ * a payload that is encrypted before it leaves the process, and a ciphertext copied
+ * across from the database would only be readable by the instance that wrote it, which
+ * is the trap this whole design exists to avoid.
+ */
+export interface ExportedSecrets {
+  credentials: Array<{
+    provider: string;
+    label: string | null;
+    /** The secret itself: a wallet address, a provider API key. */
+    secret: string;
+    meta: unknown;
+  }>;
+  /**
+   * Rows the instance can no longer open itself, because `SECRET_ENCRYPTION_KEY` was
+   * regenerated since they were written. They are counted rather than dropped in
+   * silence: the file cannot carry what this process cannot read, and the reader has to
+   * hear that from the export rather than from a connector going quiet later.
+   */
+  unreadable: number;
 }
 
 type ExportedAccount = DataExport['accounts'][number];
@@ -179,7 +220,23 @@ export interface ImportableExport {
   snapshots?: DataExport['snapshots'];
   prices?: DataExport['prices'];
   achievements?: DataExport['achievements'];
+  /** Only ever present in a file that arrived sealed. */
+  secrets?: Partial<ExportedSecrets>;
 }
+
+/**
+ * What `POST /data/import` accepts: a plain export exactly as before, or a sealed
+ * envelope.
+ *
+ * `passphrase` is not part of any file and never travels in one. The client adds it to
+ * the request beside the envelope it read from disk, which is why it sits here rather
+ * than in `EncryptedBackup`: a file on disk that carried its own passphrase would be a
+ * file with no encryption at all.
+ */
+export type ImportBody = (ImportableExport | EncryptedBackup) & { passphrase?: unknown };
+
+/** How the file that was just restored was protected, echoed back to the reader. */
+type ImportEncryption = 'none' | 'passphrase';
 
 /** Something the file carried that the restore did not write, and why it did not. */
 interface RestoreSkip {
@@ -203,6 +260,13 @@ export interface ImportReport {
   schemaVersion: number;
   /** The scope the file was taken at, echoed back. */
   scope: string;
+  /**
+   * Which of the two shapes arrived: a plain file, or one that had to be opened with a
+   * passphrase. Said rather than left to be inferred from the counts, because the two
+   * files carry different things and a reader restoring the wrong one would otherwise
+   * only find out when a connector stays quiet.
+   */
+  encryption: ImportEncryption;
   /** Rows written. `profile` and `preferences` are one row each, so 0 or 1. */
   restored: {
     profile: number;
@@ -220,6 +284,8 @@ export interface ImportReport {
     snapshots: number;
     prices: number;
     achievements: number;
+    /** Wallet addresses and provider keys, which only a sealed file carries. */
+    credentials: number;
   };
   skipped: RestoreSkip[];
 }
@@ -345,9 +411,36 @@ function assetKey(a: Omit<AssetRow, 'id'>): ExportedAsset {
 
 @Injectable()
 export class DataIoService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(DataIoService.name);
 
-  async export(userId: string, scope: ExportScope): Promise<DataExport> {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly secrets: SecretCryptoService,
+    private readonly backupCrypto: BackupCryptoService,
+  ) {}
+
+  /**
+   * Export a reader's data, optionally sealed under a passphrase.
+   *
+   * Without one the answer is the same file it has always been: readable, hand-editable,
+   * and carrying no secret. With one it carries the secrets too and the whole thing is
+   * sealed. Both properties are kept; neither is traded for the other.
+   */
+  async exportFile(
+    userId: string,
+    scope: ExportScope,
+    passphrase?: string,
+  ): Promise<DataExport | EncryptedBackup> {
+    if (!passphrase) return this.export(userId, scope);
+    const payload = await this.export(userId, scope, { withSecrets: true });
+    return this.backupCrypto.seal(payload, passphrase);
+  }
+
+  async export(
+    userId: string,
+    scope: ExportScope,
+    opts?: { withSecrets?: boolean },
+  ): Promise<DataExport> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { investorProfile: true, preferences: true },
@@ -469,6 +562,10 @@ export class DataIoService {
       })),
     };
 
+    // The secrets belong to both scopes: what `personal` means is "everything that is
+    // lost forever", and a provider key nobody wrote down is exactly that.
+    if (opts?.withSecrets) base.secrets = await this.exportSecrets(userId);
+
     if (scope === 'personal') return base;
 
     // Everything below is recomputable, which is exactly why it is `full` only.
@@ -493,6 +590,44 @@ export class DataIoService {
         seenAt: a.seenAt ? a.seenAt.toISOString() : null,
       })),
     };
+  }
+
+  /**
+   * The reader's stored secrets, decrypted for the sealed payload.
+   *
+   * Decrypted here and not copied across as ciphertext, because a ciphertext is only
+   * worth what `SECRET_ENCRYPTION_KEY` is worth, and that key lives outside the file.
+   * A row this instance can no longer open is counted rather than skipped in silence:
+   * the count travels in the file and the restore says it out loud.
+   */
+  private async exportSecrets(userId: string): Promise<ExportedSecrets> {
+    const rows = await this.prisma.credential.findMany({
+      where: { userId },
+      orderBy: { provider: 'asc' },
+    });
+    const credentials: ExportedSecrets['credentials'] = [];
+    let unreadable = 0;
+    for (const row of rows) {
+      try {
+        credentials.push({
+          provider: row.provider,
+          label: row.label,
+          secret: this.secrets.decrypt({
+            ciphertext: row.ciphertext,
+            iv: row.iv,
+            authTag: row.authTag,
+          }),
+          meta: row.meta,
+        });
+      } catch {
+        unreadable++;
+        this.logger.warn(
+          `Credential ${row.id} (${row.provider}) did not decrypt: SECRET_ENCRYPTION_KEY has ` +
+            'changed since it was written, so the export cannot carry it.',
+        );
+      }
+    }
+    return { credentials, unreadable };
   }
 
   /**
@@ -564,11 +699,28 @@ export class DataIoService {
    * refetch of a price series depends on a provider still serving it. They are
    * idempotent, cheap and absent from a `personal` file anyway.
    */
-  async import(userId: string, file: ImportableExport): Promise<ImportReport> {
+  async import(userId: string, body: ImportBody): Promise<ImportReport> {
+    // The two shapes, told apart before anything is read. A sealed file is opened
+    // first and everything below it is the ordinary restore: the encryption is a
+    // wrapper around the same file, never a second format.
+    let file: ImportableExport;
+    let encryption: ImportEncryption;
+    if (isEncryptedBackup(body)) {
+      file = (await this.backupCrypto.open(
+        body,
+        typeof body.passphrase === 'string' ? body.passphrase : undefined,
+      )) as ImportableExport;
+      encryption = 'passphrase';
+    } else {
+      file = body;
+      encryption = 'none';
+    }
+
     const schemaVersion = readVersion(file);
     const report: ImportReport = {
       schemaVersion,
       scope: typeof file.scope === 'string' ? file.scope : 'unknown',
+      encryption,
       restored: {
         profile: 0,
         preferences: 0,
@@ -584,6 +736,7 @@ export class DataIoService {
         snapshots: 0,
         prices: 0,
         achievements: 0,
+        credentials: 0,
       },
       skipped: [],
     };
@@ -593,11 +746,16 @@ export class DataIoService {
 
     if (schemaVersion === 1) note('file', 0, msg('restore.legacyFile'));
     if (schemaVersion === 2) note('file', 0, msg('restore.v2File'));
-    // Said on every restore, because it is true of every export: three tables a reader
-    // owns are not in the file, and finding that out by noticing a connector has gone
-    // quiet is not finding it out.
-    note('credentials, apiKeys, mappingProfiles', 0, msg('restore.neverCarried'));
+    // Said on every restore, because it is true of every export: two tables a reader
+    // owns are not in the file, and finding that out by noticing a mapping has gone
+    // is not finding it out.
+    note('apiKeys, mappingProfiles', 0, msg('restore.neverCarried'));
+    // And the third one, which is now a property of the file rather than of the format:
+    // a plain file carries no secret, and the reader hears why here rather than when a
+    // connector goes quiet a week later.
+    if (encryption === 'none') note('credentials', 0, msg('restore.plainFileNoSecrets'));
 
+    await this.restoreSecrets(userId, file, report, note);
     await this.restoreUser(userId, file, report, note);
     const catByName = await this.restoreCategories(userId, file, report, note);
     await this.restoreCategoryRules(userId, file, catByName, report, note);
@@ -624,6 +782,64 @@ export class DataIoService {
 
     await this.restoreDerived(userId, file, report, note);
     return report;
+  }
+
+  /**
+   * The wallet addresses and provider keys a sealed file carries.
+   *
+   * They come out of the file in the clear and go back into their columns encrypted with
+   * *this* instance's `SECRET_ENCRYPTION_KEY`, which is what makes a backup restorable on
+   * a machine that never saw the old key. That round trip is the whole reason the file
+   * carries plaintext rather than the ciphertext it was stored as.
+   *
+   * Idempotent on (user, provider), like everything else here: a second restore of the
+   * same file overwrites the same row and reports nothing new.
+   *
+   * The provider is written as the file names it, including a provider this build no
+   * longer offers. A restore is not the place to decide a reader's stored key is no
+   * longer interesting; dropping it would lose the only copy that existed.
+   */
+  private async restoreSecrets(
+    userId: string,
+    file: ImportableExport,
+    report: ImportReport,
+    note: (what: string, count: number, reason: string) => void,
+  ): Promise<void> {
+    const secrets = file.secrets;
+    if (!secrets || typeof secrets !== 'object') return;
+    if (typeof secrets.unreadable === 'number' && secrets.unreadable > 0) {
+      note('credentials', secrets.unreadable, msg('restore.secretUnreadableAtExport'));
+    }
+
+    let nameless = 0;
+    for (const c of secrets.credentials ?? []) {
+      if (!c || typeof c.provider !== 'string' || typeof c.secret !== 'string' || !c.secret) {
+        nameless++;
+        continue;
+      }
+      const enc = this.secrets.encrypt(c.secret);
+      const columns = {
+        ciphertext: enc.ciphertext,
+        iv: enc.iv,
+        authTag: enc.authTag,
+        label: c.label ?? null,
+        meta: jsonColumn(c.meta) ?? Prisma.DbNull,
+      };
+      const existing = await this.prisma.credential.findFirst({
+        where: { userId, provider: c.provider },
+      });
+      if (existing) {
+        await this.prisma.credential.update({ where: { id: existing.id }, data: columns });
+      } else {
+        await this.prisma.credential.create({
+          data: { userId, provider: c.provider, ...columns },
+        });
+        // Counted as written only when the row was not already there, so a second
+        // restore of the same file reports nothing new, like every other table here.
+        report.restored.credentials++;
+      }
+    }
+    if (nameless) note('credentials', nameless, msg('restore.namelessSecret'));
   }
 
   /**

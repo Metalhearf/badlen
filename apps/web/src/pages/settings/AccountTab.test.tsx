@@ -7,7 +7,7 @@ import { installLocalStorage } from '../../test/localStorage';
 installLocalStorage();
 
 const patch = vi.fn();
-const get = vi.fn();
+const post = vi.fn();
 const refresh = vi.fn();
 const downloaded = vi.fn();
 
@@ -17,7 +17,7 @@ vi.mock('../../lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../lib/api')>()),
   api: {
     patch: (path: string, body: unknown) => patch(path, body),
-    get: (path: string) => get(path),
+    post: (path: string, body: unknown) => post(path, body),
   },
 }));
 
@@ -66,7 +66,7 @@ beforeAll(async () => {
 afterEach(() => {
   cleanup();
   patch.mockReset();
-  get.mockReset();
+  post.mockReset();
   refresh.mockReset();
   downloaded.mockReset();
 });
@@ -104,18 +104,45 @@ describe('the profile card speaks its outcome', () => {
  * between a backup and a partial one.
  */
 describe('the export button takes the whole backup', () => {
-  it('asks for the full scope', async () => {
-    get.mockResolvedValue({ scope: 'full' });
-    render(
+  function card() {
+    return render(
       <QueryClientProvider client={new QueryClient()}>
         <DataCard />
       </QueryClientProvider>,
+    );
+  }
+
+  it('asks for the full scope, through a body and not a query string', async () => {
+    post.mockResolvedValue({ scope: 'full' });
+    card();
+    await act(async () => {
+      screen.getByRole('button', { name: i18n.t('settings:data.export') }).click();
+    });
+
+    // The scope is the decision; the body is what keeps a passphrase out of the URL,
+    // and an empty field means no encryption at all rather than an empty passphrase.
+    expect(post).toHaveBeenCalledWith('/data/export', {
+      scope: 'full',
+      passphrase: undefined,
+    });
+    expect(downloaded).toHaveBeenCalledTimes(1);
+  });
+
+  it('carries the passphrase the reader typed, and never in the path', async () => {
+    post.mockResolvedValue({ badlenEncryptedBackup: 1 });
+    card();
+    typeInto(
+      screen.getByLabelText(i18n.t('settings:data.passphraseLabel')),
+      'moules-frites-a-quai-1867',
     );
     await act(async () => {
       screen.getByRole('button', { name: i18n.t('settings:data.export') }).click();
     });
 
-    expect(get).toHaveBeenCalledWith('/data/export?scope=full');
-    expect(downloaded).toHaveBeenCalledTimes(1);
+    expect(post).toHaveBeenCalledWith('/data/export', {
+      scope: 'full',
+      passphrase: 'moules-frites-a-quai-1867',
+    });
+    expect(post.mock.calls[0]![0]).not.toContain('moules');
   });
 });

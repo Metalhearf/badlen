@@ -58,5 +58,7 @@ Badlen is meant to be self-hosted, and the deployment is your half of the securi
 - keep it off the public internet if you can (VPN or private network), and never publish
   `docker-compose.dev.yml`, which exposes Postgres on :5432 with development credentials;
 - back up the Postgres volume: losing `SECRET_ENCRYPTION_KEY` makes the stored provider keys and
-  TOTP secrets unrecoverable;
+  TOTP secrets unrecoverable. A JSON export taken with a passphrase carries those provider keys
+  independently of that key, since it is sealed with a key derived from the passphrase alone; the
+  passphrase then becomes the thing that must not be lost, and losing it loses that file;
 - revoke API keys you no longer use; they are read-only but they are still your data.

@@ -84,9 +84,27 @@ const FR = {
     "taxes des opérations, ni le TER des supports, ni l'empreinte des opérations, ni les règles de " +
     "catégorisation, ni l'avancement dans le cours. Rien n'a été écarté, il n'y avait rien.",
   'restore.neverCarried':
-    "Un export ne porte jamais les secrets chiffrés (adresses de portefeuille, clés d'API des " +
-    "fournisseurs), les clés d'API de lecture, ni les profils de correspondance d'import: ils sont à " +
-    'ressaisir après une restauration.',
+    "Un export ne porte jamais les clés d'API de lecture ni les profils de correspondance " +
+    "d'import: ils sont à ressaisir après une restauration.",
+  'restore.plainFileNoSecrets':
+    "Fichier non chiffré: il ne porte donc aucun secret (adresses de portefeuille, clés d'API " +
+    'des fournisseurs). Un export chiffré par phrase de passe les porte, et lui seul.',
+  'restore.secretUnreadableAtExport':
+    "Secret que l'instance d'origine ne savait plus déchiffrer au moment de l'export, sa " +
+    'SECRET_ENCRYPTION_KEY ayant changé depuis: le fichier ne le porte pas.',
+  'restore.namelessSecret': 'Secret sans fournisseur ou sans valeur: rien à restaurer.',
+
+  // Sauvegarde chiffrée par phrase de passe (POST /data/export, POST /data/import).
+  'backup.passphraseRequired':
+    'Ce fichier est chiffré: sa phrase de passe est nécessaire pour le lire.',
+  'backup.passphraseTooShort':
+    'La phrase de passe fait 10 caractères au minimum et 400 au maximum.',
+  'backup.wrongPassphrase':
+    "Phrase de passe incorrecte, ou fichier abîmé: rien n'a été restauré. Une sauvegarde " +
+    "chiffrée n'a aucun autre moyen d'être ouverte.",
+  'backup.unreadableEnvelope':
+    "L'enveloppe chiffrée de ce fichier est illisible: elle ne déclare pas comment sa clé a " +
+    'été dérivée.',
   'restore.ruleWithoutCategory':
     'Règle de catégorisation dont la catégorie ne figure ni dans le fichier ni dans la base: non restaurée.',
   'restore.personalFile':
@@ -190,8 +208,25 @@ const EN: Record<keyof typeof FR, string> = {
     'the TER of the funds, the fingerprint of an operation, the categorization rules or the ' +
     'course progress. Nothing was dropped, there was nothing there.',
   'restore.neverCarried':
-    'An export never carries the encrypted secrets (wallet addresses, provider API keys), the ' +
-    'read-only API keys or the import mapping profiles: they have to be entered again after a restore.',
+    'An export never carries the read-only API keys or the import mapping profiles: they have ' +
+    'to be entered again after a restore.',
+  'restore.plainFileNoSecrets':
+    'An unencrypted file, so it carries no secrets (wallet addresses, provider API keys). A ' +
+    'passphrase-encrypted export carries them, and nothing else does.',
+  'restore.secretUnreadableAtExport':
+    'A secret the original instance could no longer decrypt when the export was taken, its ' +
+    'SECRET_ENCRYPTION_KEY having changed since: the file does not carry it.',
+  'restore.namelessSecret': 'A secret with no provider or no value: there is nothing to restore.',
+
+  'backup.passphraseRequired': 'This file is encrypted: its passphrase is needed to read it.',
+  'backup.passphraseTooShort':
+    'The passphrase is 10 characters at the minimum and 400 at the maximum.',
+  'backup.wrongPassphrase':
+    'Wrong passphrase, or a damaged file: nothing was restored. An encrypted backup has no ' +
+    'other way in.',
+  'backup.unreadableEnvelope':
+    'The encrypted envelope of this file cannot be read: it does not state how its key was ' +
+    'derived.',
   'restore.ruleWithoutCategory':
     'A categorization rule whose category is in neither the file nor the database: not restored.',
   'restore.personalFile':

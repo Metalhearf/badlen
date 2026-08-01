@@ -253,9 +253,13 @@ Two copies, and they answer different questions. A JSON export, from Settings ->
 reader's data in a file you can read and re-import into any Badlen, including a newer one. A
 `pg_dump` holds the whole database and puts a machine back exactly as it was. Take both.
 
+The export takes an optional passphrase. Without one the file stays plain, readable and editable,
+and carries no secret; with one it also carries your wallet addresses and provider keys, and the
+whole file is encrypted. Losing that passphrase loses that backup, with no recourse.
+
 [docs/backup.md](docs/backup.md) has the exact steps for each, what an export never carries (the
-encrypted secrets, the API keys, the import mapping profiles), and a drill for restoring into a
-throwaway instance so a backup is something you have tested rather than something you have.
+API keys, the import mapping profiles), and a drill for restoring into a throwaway instance so a
+backup is something you have tested rather than something you have.
 
 ### Moving the database to a new PostgreSQL major
 

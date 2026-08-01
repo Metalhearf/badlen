@@ -4,6 +4,8 @@ import { dedupKey } from '@badlen/shared';
 import { runWithLocale } from '../common/request-locale';
 import { DataIoController } from './data-io.controller';
 import { DataIoService, type DataExport } from './data-io.service';
+import { BackupCryptoService, isEncryptedBackup } from '../crypto/backup-crypto.service';
+import type { SecretCryptoService } from '../crypto/secret-crypto.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { AchievementsService } from '../achievements/achievements.service';
 import type { AuthUser } from '../auth/decorators';
@@ -18,6 +20,72 @@ class Dec {
 
 const MINE = 'user-mine';
 const THEIRS = 'user-theirs';
+
+/**
+ * A stand-in for the column cipher, reversible so the round trip is readable in the
+ * fixture: what goes into a column as `enc(x)` comes back out as `x`. A ciphertext this
+ * key cannot open throws, which is exactly what a regenerated SECRET_ENCRYPTION_KEY does
+ * to a real row and is the case the export has to count rather than swallow.
+ */
+const columnCipher = {
+  encrypt: (plain: string) => ({ ciphertext: `enc(${plain})`, iv: 'iv', authTag: 'tag' }),
+  decrypt: ({ ciphertext }: { ciphertext: string }) => {
+    const m = /^enc\((.*)\)$/s.exec(ciphertext);
+    if (!m) throw new Error('this key does not open that ciphertext');
+    return m[1]!;
+  },
+} as unknown as SecretCryptoService;
+
+/**
+ * The real envelope, not a double: argon2id and AES-GCM as they ship. A test that sealed
+ * with a fake would prove nothing about whether a wrong passphrase is caught.
+ */
+const backupCrypto = new BackupCryptoService();
+
+/** Two stored secrets of the fixture reader, and one row no key of this instance opens. */
+const CREDENTIALS = [
+  {
+    id: 'cred-coingecko',
+    userId: MINE,
+    provider: 'coingecko',
+    label: 'CoinGecko demo',
+    ciphertext: 'enc(CG-DEMO-9f2a)',
+    iv: 'iv',
+    authTag: 'tag',
+    meta: { hint: '9f2a' },
+  },
+  {
+    id: 'cred-btc',
+    userId: MINE,
+    provider: 'btc_address',
+    label: 'Ledger',
+    ciphertext: 'enc(bc1qhaddockmoulesfrites0000)',
+    iv: 'iv',
+    authTag: 'tag',
+    meta: { hint: '0000' },
+  },
+  {
+    id: 'cred-lost',
+    userId: MINE,
+    provider: 'moralis',
+    label: 'Moralis',
+    // Written under a SECRET_ENCRYPTION_KEY this instance no longer has.
+    ciphertext: 'ZmFudG9tZQ==',
+    iv: 'iv',
+    authTag: 'tag',
+    meta: null,
+  },
+  {
+    id: 'cred-theirs',
+    userId: THEIRS,
+    provider: 'coingecko',
+    label: 'Not mine',
+    ciphertext: 'enc(NOT-MINE)',
+    iv: 'iv',
+    authTag: 'tag',
+    meta: null,
+  },
+];
 
 const ASSET_ETF = {
   id: 'asset-etf',
@@ -368,8 +436,19 @@ function makeService() {
         Promise.resolve(PRICES.filter((p) => where.assetId.in.includes(p.assetId))),
       ),
     },
+    credential: {
+      // Sorted the way the query asks, because a deterministic export is a claim the
+      // documentation makes and a fixture in insertion order would not test it.
+      findMany: vi.fn(({ where }: { where: { userId: string } }) =>
+        Promise.resolve(
+          CREDENTIALS.filter((c) => c.userId === where.userId).sort((a, b) =>
+            a.provider.localeCompare(b.provider),
+          ),
+        ),
+      ),
+    },
   };
-  const service = new DataIoService(prisma as unknown as PrismaService);
+  const service = new DataIoService(prisma as unknown as PrismaService, columnCipher, backupCrypto);
   return { service, prisma };
 }
 
@@ -626,6 +705,7 @@ function fakeDb() {
     netWorthSnapshot: [] as Row[],
     priceHistory: [] as Row[],
     userAchievement: [] as Row[],
+    credential: [] as Row[],
   };
 
   const model = (table: Row[], opts: { unique?: string[]; decimals?: string[] } = {}) => {
@@ -700,9 +780,10 @@ function fakeDb() {
     netWorthSnapshot: model(rows.netWorthSnapshot, { unique: ['userId', 'date'] }),
     priceHistory: model(rows.priceHistory, { unique: ['assetId', 'date', 'currency'] }),
     userAchievement: model(rows.userAchievement, { unique: ['userId', 'key'] }),
+    credential: model(rows.credential, { unique: ['userId', 'provider'] }),
   };
 
-  const service = new DataIoService(prisma as unknown as PrismaService);
+  const service = new DataIoService(prisma as unknown as PrismaService, columnCipher, backupCrypto);
   /** Row counts per table, which is what "a second restore changes nothing" means. */
   const census = () =>
     Object.fromEntries(Object.entries(rows).map(([name, table]) => [name, table.length]));
@@ -822,8 +903,10 @@ describe('DataIoService.import, what it restores', () => {
         achievements: 1,
       },
     });
-    // The only remark is the one every restore carries: what an export never holds.
-    expect(report.skipped.map((s) => s.what)).toEqual(['credentials, apiKeys, mappingProfiles']);
+    // The only remarks are the two every plain restore carries: what no export ever
+    // holds, and what this one does not hold because it arrived unsealed.
+    expect(report.skipped.map((s) => s.what)).toEqual(['apiKeys, mappingProfiles', 'credentials']);
+    expect(report.encryption).toBe('none');
   });
 
   it('restores the questionnaire and the display preferences, which nothing recomputes', async () => {
@@ -906,7 +989,8 @@ describe('DataIoService.import, what it restores', () => {
     expect(full.rows.priceHistory).toHaveLength(3);
     expect(full.rows.userAchievement).toHaveLength(1);
     expect(fullReport.skipped.map((s) => s.what)).toEqual([
-      'credentials, apiKeys, mappingProfiles',
+      'apiKeys, mappingProfiles',
+      'credentials',
     ]);
 
     const personal = fakeDb();
@@ -951,6 +1035,7 @@ describe('DataIoService.import, twice', () => {
       snapshots: 0,
       prices: 0,
       achievements: 0,
+      credentials: 0,
     });
     expect(first.restored.trades).toBe(2);
   });
@@ -1174,7 +1259,7 @@ describe('DataIoService, the columns a round trip used to lose', () => {
     const { service } = fakeDb();
     const report = await restore(service, await exportedFile('full'));
 
-    const line = report.skipped.find((s) => s.what === 'credentials, apiKeys, mappingProfiles')!;
+    const line = report.skipped.find((s) => s.what === 'apiKeys, mappingProfiles')!;
     expect(line.count).toBe(0);
     expect(line.reason).toMatch(/entered again/i);
   });
@@ -1219,5 +1304,159 @@ describe('DataIoService, the columns a round trip used to lose', () => {
     expect(rows.transaction[0]!.dedupHash).toBe('2024-03-02|-500|versement');
     // And the reason the counts are short is stated rather than left to be noticed.
     expect(report.skipped.find((s) => s.what === 'file')!.reason).toMatch(/version 2/i);
+  });
+});
+
+/**
+ * The passphrase-sealed backup: the file that carries the secrets, and the plain file
+ * that carries none and stays hand-editable.
+ *
+ * The whole decision is that neither property is traded for the other, so both are
+ * asserted here on the same fixture, and the wrong passphrase is asserted too: an
+ * envelope that answered plausible rubbish to a bad passphrase would be worse than one
+ * that refused.
+ */
+describe('DataIoService, the sealed backup', () => {
+  const PASSPHRASE = 'moules-frites-a-quai-1867';
+
+  it('leaves a file without a passphrase exactly as it was: readable, and secretless', async () => {
+    const { service } = makeService();
+    const plain = await service.exportFile(MINE, 'personal');
+    const before = await service.export(MINE, 'personal');
+
+    expect(isEncryptedBackup(plain)).toBe(false);
+    // Byte for byte the file this endpoint has always written, save the instant it
+    // stamps itself with.
+    expect({ ...plain, exportedAt: '' }).toEqual({ ...before, exportedAt: '' });
+    expect((plain as DataExport).secrets).toBeUndefined();
+    // And it is still what it advertises: JSON a person can open and edit.
+    const text = JSON.stringify(plain, null, 2);
+    expect(text).toContain('"schemaVersion": 3');
+    expect(JSON.parse(text)).toEqual(plain);
+  });
+
+  it('carries the wallet address and the provider key when a passphrase is given', async () => {
+    const { service } = makeService();
+    const sealed = await service.exportFile(MINE, 'personal', PASSPHRASE);
+    if (!isEncryptedBackup(sealed)) throw new Error('expected a sealed file');
+
+    // Nothing readable leaks out of the envelope: the secrets are not in the file as
+    // text, and neither is the passphrase.
+    const onDisk = JSON.stringify(sealed);
+    expect(onDisk).not.toContain('CG-DEMO-9f2a');
+    expect(onDisk).not.toContain('bc1qhaddock');
+    expect(onDisk).not.toContain(PASSPHRASE);
+    // The derivation is slow and salted, and says so in the file so it can be redone.
+    expect(sealed.kdf.name).toBe('argon2id');
+    expect(sealed.kdf.salt.length).toBeGreaterThan(0);
+    expect(sealed.cipher).toBe('aes-256-gcm');
+
+    const opened = (await backupCrypto.open(sealed, PASSPHRASE)) as DataExport;
+    expect(opened.secrets!.credentials).toEqual([
+      {
+        provider: 'btc_address',
+        label: 'Ledger',
+        secret: 'bc1qhaddockmoulesfrites0000',
+        meta: { hint: '0000' },
+      },
+      {
+        provider: 'coingecko',
+        label: 'CoinGecko demo',
+        secret: 'CG-DEMO-9f2a',
+        meta: { hint: '9f2a' },
+      },
+    ]);
+    // The row this instance can no longer open is counted, not swallowed.
+    expect(opened.secrets!.unreadable).toBe(1);
+    // And another reader's secret is not in it, which is the point of the userId filter.
+    expect(onDisk).not.toContain('NOT-MINE');
+  });
+
+  it('two seals of the same data are two different files', async () => {
+    const { service } = makeService();
+    const a = await service.exportFile(MINE, 'personal', PASSPHRASE);
+    const b = await service.exportFile(MINE, 'personal', PASSPHRASE);
+    if (!isEncryptedBackup(a) || !isEncryptedBackup(b)) throw new Error('expected sealed files');
+    expect(a.kdf.salt).not.toBe(b.kdf.salt);
+    expect(a.ciphertext).not.toBe(b.ciphertext);
+  });
+
+  it('restores the secrets out of a sealed file, under this instance own key', async () => {
+    const { service } = makeService();
+    const sealed = await service.exportFile(MINE, 'personal', PASSPHRASE);
+
+    const db = fakeDb();
+    const report = await restore(db.service, { ...sealed, passphrase: PASSPHRASE });
+
+    expect(report.encryption).toBe('passphrase');
+    expect(report.restored.credentials).toBe(2);
+    // Re-encrypted with the key of the instance doing the restoring, which is what
+    // makes a backup restorable on a machine that never saw the old one.
+    expect(db.rows.credential.map((c) => c.provider).sort()).toEqual(['btc_address', 'coingecko']);
+    expect(db.rows.credential.find((c) => c.provider === 'coingecko')!.ciphertext).toBe(
+      'enc(CG-DEMO-9f2a)',
+    );
+    // The row the source instance could not read is named rather than missing.
+    const lost = report.skipped.find((s) => s.reason.match(/SECRET_ENCRYPTION_KEY/))!;
+    expect(lost.count).toBe(1);
+    // And a second restore of the same file writes nothing new.
+    const second = await restore(db.service, { ...sealed, passphrase: PASSPHRASE });
+    expect(second.restored.credentials).toBe(0);
+    expect(db.rows.credential).toHaveLength(2);
+  });
+
+  it('says which of the two shapes it received, and what a plain one costs', async () => {
+    const db = fakeDb();
+    const report = await restore(db.service, await exportedFile('personal'));
+
+    expect(report.encryption).toBe('none');
+    expect(db.rows.credential).toHaveLength(0);
+    const line = report.skipped.find((s) => s.what === 'credentials')!;
+    expect(line.reason).toMatch(/no secrets/i);
+    expect(line.reason).toMatch(/passphrase/i);
+  });
+
+  it('refuses a wrong passphrase clearly, and writes nothing', async () => {
+    const { service } = makeService();
+    const sealed = await service.exportFile(MINE, 'personal', PASSPHRASE);
+
+    const db = fakeDb();
+    await expect(
+      restore(db.service, { ...sealed, passphrase: 'moules-frites-a-quai-1868' }),
+    ).rejects.toThrow(/Wrong passphrase/i);
+    // Not a partial restore: the tag is checked before a byte of plaintext comes back.
+    expect(db.rows.account).toHaveLength(0);
+    expect(db.rows.credential).toHaveLength(0);
+  });
+
+  it('refuses a sealed file with no passphrase at all rather than half-reading it', async () => {
+    const { service } = makeService();
+    const sealed = await service.exportFile(MINE, 'personal', PASSPHRASE);
+
+    const db = fakeDb();
+    await expect(restore(db.service, sealed as never)).rejects.toThrow(/passphrase is needed/i);
+    expect(db.rows.account).toHaveLength(0);
+  });
+
+  it('refuses an envelope whose derivation asks for more than a machine has', async () => {
+    const { service } = makeService();
+    const sealed = await service.exportFile(MINE, 'personal', PASSPHRASE);
+    if (!isEncryptedBackup(sealed)) throw new Error('expected a sealed file');
+    // A file is attacker-supplied input on this path, and argon2 does what it is told.
+    const greedy = {
+      ...sealed,
+      kdf: { ...sealed.kdf, memoryCost: 8_589_934_592 },
+      passphrase: PASSPHRASE,
+    };
+
+    const db = fakeDb();
+    await expect(restore(db.service, greedy as never)).rejects.toThrow(/envelope/i);
+  });
+
+  it('refuses a passphrase too short to be worth deriving from', async () => {
+    const { service } = makeService();
+    await expect(
+      runWithLocale('en', () => service.exportFile(MINE, 'personal', 'court')),
+    ).rejects.toThrow(/10 characters/i);
   });
 });
