@@ -25,4 +25,7 @@ export interface AccountRow {
   unpricedHoldings: number;
   /** Lines valued from a known price. */
   pricedHoldings: number;
+  /** Currencies, other than the euro, that some of the unpriced lines are quoted
+   * in. Those lines have a stored price nothing here can convert. */
+  foreignCurrency?: string[];
 }

@@ -424,7 +424,11 @@ describe('Ce que le lecteur lit quand une source est tombee', () => {
     ]);
     db.seed('holding', [{ id: 'h1', accountId: 'acc', assetId: 'a1', quantity: '10' }]);
     vi.stubGlobal('fetch', answers({ chart: { result: [{ meta: { regularMarketPrice: 0 } }] } }));
-    expect(await service.refresh('u1', 'acc')).toEqual({ refreshed: 0, unpriced: 1 });
+    expect(await service.refresh('u1', 'acc')).toEqual({
+      refreshed: 0,
+      unpriced: 1,
+      foreignCurrency: 0,
+    });
     expect(db.rows('priceHistory')).toHaveLength(0);
   });
 });

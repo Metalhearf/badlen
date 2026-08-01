@@ -8,6 +8,13 @@ export interface Pricing {
   unpricedHoldings: number;
   /** Oldest price date the total rests on (YYYY-MM-DD), null when nothing is priced. */
   asOf: string | null;
+  /**
+   * Currencies, other than the euro, that some of the unpriced lines are quoted in.
+   * Nothing converts money, so those lines have a stored quote no total can read: they
+   * are missing for a reason no refresh will ever fix, which is worth saying out loud
+   * instead of letting the reader press the sync button forever.
+   */
+  foreignCurrency?: string[];
 }
 
 /**
@@ -30,6 +37,7 @@ export interface PricedRow {
   priceAsOf: string | null;
   unpricedHoldings: number;
   pricedHoldings: number;
+  foreignCurrency?: string[];
 }
 
 /**
@@ -41,12 +49,14 @@ export function aggregatePricing(rows: PricedRow[]): Pricing {
   let pricedHoldings = 0;
   let unpricedHoldings = 0;
   let asOf: string | null = null;
+  const currencies = new Set<string>();
   for (const row of rows) {
     pricedHoldings += row.pricedHoldings ?? 0;
     unpricedHoldings += row.unpricedHoldings ?? 0;
     if (row.priceAsOf && (!asOf || row.priceAsOf < asOf)) asOf = row.priceAsOf;
+    for (const c of row.foreignCurrency ?? []) currencies.add(c);
   }
-  return { pricedHoldings, unpricedHoldings, asOf };
+  return { pricedHoldings, unpricedHoldings, asOf, foreignCurrency: [...currencies].sort() };
 }
 
 /**
@@ -164,6 +174,13 @@ export function PriceFreshnessNote({
   const parts: string[] = [];
   if (pricing.unpricedHoldings > 0) {
     parts.push(t('freshness.unpriced', { count: pricing.unpricedHoldings }));
+  }
+  // Right after the count of missing lines, because it answers the question that
+  // count raises. A line quoted elsewhere will never come back on its own, so the
+  // reader has to be told to stop waiting for it.
+  const foreign = pricing.foreignCurrency ?? [];
+  if (foreign.length > 0) {
+    parts.push(t('freshness.foreignCurrency', { count: foreign.length, list: foreign.join(', ') }));
   }
   const age = pricing.asOf ? priceAgeDays(pricing.asOf) : null;
   if (pricing.asOf && age !== null && age >= PRICE_STALE_AFTER_DAYS) {

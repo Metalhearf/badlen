@@ -80,7 +80,10 @@ const FRESHNESS =
   ' The payload carries a `pricing` block: pricedHoldings, unpricedHoldings and asOf' +
   ' (the OLDEST price date the figures rest on). When unpricedHoldings > 0 the totals' +
   ' are understated by those lines and must be reported as incomplete, not as the' +
-  ' current value. Say how old asOf is when it is not today.';
+  ' current value. Say how old asOf is when it is not today. The block also carries' +
+  ' foreignCurrency: currencies some of the missing lines are quoted in. Nothing here' +
+  ' converts money, so those lines can never be valued and no refresh will change it;' +
+  ' say so rather than suggesting a retry.';
 
 server.tool(
   'list_accounts',
@@ -126,9 +129,7 @@ server.tool(
   'Set the balance of a manual account (checking, savings, real_estate value, loan outstanding). Dated; defaults to today.',
   {
     accountId: z.string(),
-    balance: z
-      .string()
-      .describe(`Balance in account currency (a loan outstanding is positive). ${DECIMAL}`),
+    balance: z.string().describe(`Balance in euros (a loan outstanding is positive). ${DECIMAL}`),
     date: z.string().optional().describe('ISO date YYYY-MM-DD, defaults to today'),
   },
   async ({ accountId, balance, date }) =>

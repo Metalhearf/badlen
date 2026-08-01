@@ -140,10 +140,14 @@ describe('AuthProvider et les preferences', () => {
     expect(localStorage.getItem('badlen-skin')).toBe('nord');
 
     screen.getByRole('button', { name: 'logout' }).click();
-    await waitFor(() => expect(screen.getByTestId('who').textContent).toBe('anonymous'));
+    // Waiting on the store and not on the rendered name: the clearing happens in an
+    // effect, and a committed render is not proof that the effect after it has run.
+    // Asserting the store one tick after the DOM said "anonymous" is a race that only
+    // shows under load, which is exactly the kind of test that fails for no reason.
+    await waitFor(() => expect(store.getPreferences()).toEqual({}));
 
+    expect(screen.getByTestId('who').textContent).toBe('anonymous');
     expect(post).toHaveBeenCalledWith('/auth/logout', undefined);
-    expect(store.getPreferences()).toEqual({});
     expect(localStorage.getItem('badlen-skin')).toBeNull();
     expect(localStorage.getItem('badlen:pref:lang')).toBeNull();
   });

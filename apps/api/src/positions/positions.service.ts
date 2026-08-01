@@ -6,6 +6,7 @@ import {
   type EtfComposition,
 } from '../integrations/etf-composition.service';
 import { msg } from '../common/errors';
+import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-currency';
 
 // Composition is refreshed at most once a week (funds turn over slowly).
 const COMPOSITION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -33,6 +34,13 @@ interface PositionRow {
   price: number | null;
   value: number | null;
   priceDate: string | null; // day the price is from (YYYY-MM-DD), so its age shows
+  /**
+   * The currency this line is quoted in, when it is not the one every total is
+   * expressed in; null otherwise. It is the reason `price` is blank on such a line:
+   * the quote exists and is stored, and nothing here converts it. Without this the
+   * row is indistinguishable from one whose source was simply down.
+   */
+  quoteCurrency: string | null;
   weight: number; // percent of total positions value
   gainAbs: number | null;
   gainPct: number | null;
@@ -61,9 +69,15 @@ export interface PositionsResponse {
    */
   summary: { unrealized: number; realized: number | null; total: number | null };
   positions: PositionRow[];
-  /** What the totals rest on: how many lines are priced, how many are not, and
-   * the oldest price date involved. */
-  pricing: { pricedHoldings: number; unpricedHoldings: number; asOf: string | null };
+  /** What the totals rest on: how many lines are priced, how many are not, the
+   * oldest price date involved, and the currencies some of the unpriced lines are
+   * quoted in. */
+  pricing: {
+    pricedHoldings: number;
+    unpricedHoldings: number;
+    asOf: string | null;
+    foreignCurrency: string[];
+  };
 }
 
 export interface PositionDetail {
@@ -145,7 +159,7 @@ export class PositionsService {
     // This page is the one place that genuinely needs the whole series: a sparkline
     // since acquisition cannot be drawn from the latest price alone.
     const priceRows = await this.prisma.priceHistory.findMany({
-      where: { asset: { userId }, currency: 'EUR' },
+      where: { asset: { userId }, currency: VALUATION_CURRENCY },
       orderBy: { date: 'desc' },
       select: { assetId: true, price: true, date: true },
     });
@@ -229,6 +243,7 @@ export class PositionsService {
         price: latest ? round2(price) : null,
         value: latest ? round2(value) : null,
         priceDate: latest ? latest.date.toISOString().slice(0, 10) : null,
+        quoteCurrency: isValuationCurrency(h.asset.currency) ? null : h.asset.currency,
         weight: 0, // filled below once the total is known
         gainAbs: gainAbs ? round2(gainAbs) : null,
         gainPct,
@@ -274,6 +289,16 @@ export class PositionsService {
         pricedHoldings: positions.filter((p) => p.priceDate !== null).length,
         unpricedHoldings: positions.filter((p) => p.priceDate === null).length,
         asOf,
+        // Only the lines that are actually missing from the total. A line quoted
+        // elsewhere that somehow still carries a euro row is priced, and naming its
+        // currency here would blame a hole that is not there.
+        foreignCurrency: [
+          ...new Set(
+            positions.flatMap((p) =>
+              p.priceDate === null && p.quoteCurrency ? [p.quoteCurrency] : [],
+            ),
+          ),
+        ].sort(),
       },
     };
   }
@@ -355,7 +380,7 @@ export class PositionsService {
     if (!holding) throw new NotFoundException(msg('holding.notFound'));
 
     const prices = await this.prisma.priceHistory.findMany({
-      where: { assetId: holding.assetId, currency: 'EUR' },
+      where: { assetId: holding.assetId, currency: VALUATION_CURRENCY },
       orderBy: { date: 'asc' },
       select: { date: true, price: true },
     });

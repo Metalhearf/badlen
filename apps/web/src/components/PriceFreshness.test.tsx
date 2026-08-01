@@ -93,6 +93,53 @@ describe('PriceFreshnessNote', () => {
     render(<PriceFreshnessNote pricing={undefined} />);
     expect(screen.queryByRole('status')).toBeNull();
   });
+
+  it('nomme la devise quand la ligne manquante est cotee ailleurs', () => {
+    // "Sans cours" alone sends the reader back to the refresh button forever: the
+    // quote exists, and no refresh will ever make it readable here.
+    render(
+      <PriceFreshnessNote
+        pricing={{
+          pricedHoldings: 3,
+          unpricedHoldings: 1,
+          asOf: '2026-07-31',
+          foreignCurrency: ['USD'],
+        }}
+      />,
+    );
+    const note = screen.getByRole('status');
+    expect(note.textContent).toContain('1 ligne sans cours connu');
+    expect(note.textContent).toContain('1 ligne cotée en USD');
+    expect(note.textContent).toContain("aucune conversion de devise n'est faite ici");
+  });
+
+  it('enumere les devises et accorde au pluriel', () => {
+    render(
+      <PriceFreshnessNote
+        pricing={{
+          pricedHoldings: 0,
+          unpricedHoldings: 3,
+          asOf: null,
+          foreignCurrency: ['GBp', 'USD'],
+        }}
+      />,
+    );
+    expect(screen.getByRole('status').textContent).toContain('2 lignes cotées en GBp, USD');
+  });
+
+  it('ne dit rien de la devise quand aucune ligne n est cotee ailleurs', () => {
+    render(
+      <PriceFreshnessNote
+        pricing={{
+          pricedHoldings: 3,
+          unpricedHoldings: 1,
+          asOf: '2026-07-31',
+          foreignCurrency: [],
+        }}
+      />,
+    );
+    expect(screen.getByRole('status').textContent).not.toContain('conversion');
+  });
 });
 
 describe('priceAgeDays', () => {
@@ -121,7 +168,7 @@ describe('aggregatePricing', () => {
         { priceAsOf: '2026-07-31', unpricedHoldings: 0, pricedHoldings: 3 },
         { priceAsOf: '2026-03-02', unpricedHoldings: 0, pricedHoldings: 1 },
       ]),
-    ).toEqual({ pricedHoldings: 4, unpricedHoldings: 0, asOf: '2026-03-02' });
+    ).toEqual({ pricedHoldings: 4, unpricedHoldings: 0, asOf: '2026-03-02', foreignCurrency: [] });
   });
 
   it('additionne les lignes cotees et celles qui ne le sont pas', () => {
@@ -130,7 +177,7 @@ describe('aggregatePricing', () => {
         { priceAsOf: '2026-07-31', unpricedHoldings: 2, pricedHoldings: 3 },
         { priceAsOf: null, unpricedHoldings: 1, pricedHoldings: 0 },
       ]),
-    ).toEqual({ pricedHoldings: 3, unpricedHoldings: 3, asOf: '2026-07-31' });
+    ).toEqual({ pricedHoldings: 3, unpricedHoldings: 3, asOf: '2026-07-31', foreignCurrency: [] });
   });
 
   it('rend une date nulle quand aucune ligne n est cotee', () => {
@@ -139,8 +186,24 @@ describe('aggregatePricing', () => {
         pricedHoldings: 0,
         unpricedHoldings: 1,
         asOf: null,
+        foreignCurrency: [],
       },
     );
+  });
+
+  it('reunit les devises des comptes sans les repeter, et les trie', () => {
+    expect(
+      aggregatePricing([
+        { priceAsOf: null, unpricedHoldings: 2, pricedHoldings: 0, foreignCurrency: ['USD'] },
+        {
+          priceAsOf: null,
+          unpricedHoldings: 1,
+          pricedHoldings: 0,
+          foreignCurrency: ['GBp', 'USD'],
+        },
+        { priceAsOf: null, unpricedHoldings: 1, pricedHoldings: 0 },
+      ]).foreignCurrency,
+    ).toEqual(['GBp', 'USD']);
   });
 
   it('n invente rien sur une liste vide', () => {
@@ -148,6 +211,7 @@ describe('aggregatePricing', () => {
       pricedHoldings: 0,
       unpricedHoldings: 0,
       asOf: null,
+      foreignCurrency: [],
     });
   });
 });
@@ -261,6 +325,22 @@ describe('PriceFreshnessNote en anglais', () => {
     const note = screen.getByRole('status');
     expect(note.textContent).toContain('2 lines have no known price');
     expect(note.textContent).toContain('152 days ago');
+  });
+
+  it('nomme la devise dans l autre langue aussi', () => {
+    render(
+      <PriceFreshnessNote
+        pricing={{
+          pricedHoldings: 3,
+          unpricedHoldings: 1,
+          asOf: '2026-07-31',
+          foreignCurrency: ['USD'],
+        }}
+      />,
+    );
+    const note = screen.getByRole('status');
+    expect(note.textContent).toContain('1 line quoted in USD');
+    expect(note.textContent).toContain('no currency conversion happens here');
   });
 });
 

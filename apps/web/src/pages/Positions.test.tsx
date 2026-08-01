@@ -14,13 +14,56 @@ vi.mock('../lib/api', () => ({
 const { PositionsView } = await import('./Positions');
 const i18n = (await import('../i18n')).default;
 
+/** One row of the answer, with the nullable fields written as nullable: the page
+ * shows a different sentence for each of them, so a fixture inferred from one happy
+ * example could not express the cases below. */
+interface FixtureRow {
+  id: string;
+  name: string;
+  ticker: string | null;
+  isin: string | null;
+  kind: string;
+  account: string;
+  quantity: number;
+  costBasisUnit: number | null;
+  price: number | null;
+  priceDate: string | null;
+  quoteCurrency: string | null;
+  value: number | null;
+  weight: number;
+  gainAbs: number | null;
+  gainPct: number | null;
+  spark: number[];
+  editable: {
+    quantity: string;
+    costBasis: string | null;
+    feesTotal: string | null;
+    ter: string | null;
+  };
+}
+
+interface Fixture {
+  summary: { unrealized: number; realized: number | null; total: number | null };
+  positions: FixtureRow[];
+  pricing: {
+    pricedHoldings: number;
+    unpricedHoldings: number;
+    asOf: string | null;
+    foreignCurrency: string[];
+  };
+}
+
 /**
  * The realized gain is walked from dated buy/sell lots, and nothing in the product
  * writes one: a reader who typed their holdings by hand has none for good. The card
  * used to announce +0,00 EUR, which reads as "you sold nothing at a gain" rather
  * than "nothing here is recorded".
  */
-function payload(summary: { unrealized: number; realized: number | null; total: number | null }) {
+function payload(summary: {
+  unrealized: number;
+  realized: number | null;
+  total: number | null;
+}): Fixture {
   return {
     summary,
     positions: [
@@ -35,6 +78,7 @@ function payload(summary: { unrealized: number; realized: number | null; total: 
         costBasisUnit: 100,
         price: 150,
         priceDate: '2026-07-31',
+        quoteCurrency: null,
         value: 1500,
         weight: 100,
         gainAbs: 500,
@@ -43,7 +87,7 @@ function payload(summary: { unrealized: number; realized: number | null; total: 
         editable: { quantity: '10', costBasis: '1000', feesTotal: null, ter: null },
       },
     ],
-    pricing: { pricedHoldings: 1, unpricedHoldings: 0, asOf: '2026-07-31' },
+    pricing: { pricedHoldings: 1, unpricedHoldings: 0, asOf: '2026-07-31', foreignCurrency: [] },
   };
 }
 
@@ -108,5 +152,56 @@ describe('Positions', () => {
     await screen.findByText('Your securities');
     expect(screen.getByText(/No dated buy or sell lot is on file/)).toBeTruthy();
     await i18n.changeLanguage('fr');
+  });
+
+  /**
+   * A line quoted in another currency has a stored quote nothing here converts, so
+   * it is worth nothing in every total for good. "Cours indisponible" is what an
+   * outage looks like as well, and it invites a refresh that can never work.
+   */
+  it('nomme la devise sur la ligne cotee ailleurs, et non un cours indisponible', async () => {
+    const data = payload({ unrealized: 0, realized: null, total: null });
+    data.positions[0] = {
+      ...data.positions[0]!,
+      name: 'Apple',
+      ticker: 'AAPL',
+      price: null,
+      value: null,
+      priceDate: null,
+      quoteCurrency: 'USD',
+      gainAbs: null,
+      gainPct: null,
+    };
+    data.pricing = { pricedHoldings: 0, unpricedHoldings: 1, asOf: null, foreignCurrency: ['USD'] };
+    get.mockResolvedValue(data);
+    renderPage();
+    await screen.findByText('Vos titres');
+
+    expect(screen.getByText('Coté en USD, non converti')).toBeTruthy();
+    expect(screen.queryByText('Cours indisponible')).toBeNull();
+    // And the sentence under the table says the same thing about the total.
+    expect(screen.getByText(/1 ligne cotée en USD/).textContent?.replace(/\s/g, ' ')).toContain(
+      "aucune conversion de devise n'est faite ici",
+    );
+  });
+
+  it('garde « cours indisponible » quand la ligne est simplement sans cours', async () => {
+    const data = payload({ unrealized: 0, realized: null, total: null });
+    data.positions[0] = {
+      ...data.positions[0]!,
+      price: null,
+      value: null,
+      priceDate: null,
+      quoteCurrency: null,
+      gainAbs: null,
+      gainPct: null,
+    };
+    data.pricing = { pricedHoldings: 0, unpricedHoldings: 1, asOf: null, foreignCurrency: [] };
+    get.mockResolvedValue(data);
+    renderPage();
+    await screen.findByText('Vos titres');
+
+    expect(screen.getByText('Cours indisponible')).toBeTruthy();
+    expect(screen.queryByText(/non converti/)).toBeNull();
   });
 });

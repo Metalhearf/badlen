@@ -53,7 +53,7 @@ const holding = (assetId: string, quantity: string, costBasis: string | null = n
   assetId,
   quantity: new Decimal(quantity),
   costBasis: costBasis === null ? null : new Decimal(costBasis),
-  asset: { kind: 'etf' },
+  asset: { kind: 'etf', currency: 'EUR' },
 });
 
 const priceRow = (assetId: string, price: string, date: string) => ({
@@ -76,7 +76,12 @@ describe('ValuationService: an unpriced line is declared, never a silent zero', 
     expect(acc.valueEur).toBe('1500.00');
     expect(acc.unpricedHoldings).toBe(1);
     expect(acc.pricedHoldings).toBe(1);
-    expect(res.pricing).toEqual({ pricedHoldings: 1, unpricedHoldings: 1, asOf: '2026-07-20' });
+    expect(res.pricing).toEqual({
+      pricedHoldings: 1,
+      unpricedHoldings: 1,
+      asOf: '2026-07-20',
+      foreignCurrency: [],
+    });
   });
 
   it('distingue une ligne sans cours d une ligne qui vaut reellement zero', async () => {
@@ -99,7 +104,12 @@ describe('ValuationService: an unpriced line is declared, never a silent zero', 
     );
     const res = await svc.computeForUser('u1');
     expect(res.netWorth.net).toBe('0.00');
-    expect(res.pricing).toEqual({ pricedHoldings: 0, unpricedHoldings: 2, asOf: null });
+    expect(res.pricing).toEqual({
+      pricedHoldings: 0,
+      unpricedHoldings: 2,
+      asOf: null,
+      foreignCurrency: [],
+    });
   });
 
   it('un compte a solde manuel ne declare rien: il ne depend d aucune source', async () => {
@@ -114,7 +124,12 @@ describe('ValuationService: an unpriced line is declared, never a silent zero', 
     );
     const res = await svc.computeForUser('u1');
     expect(res.accounts[0]!.priceAsOf).toBeNull();
-    expect(res.pricing).toEqual({ pricedHoldings: 0, unpricedHoldings: 0, asOf: null });
+    expect(res.pricing).toEqual({
+      pricedHoldings: 0,
+      unpricedHoldings: 0,
+      asOf: null,
+      foreignCurrency: [],
+    });
   });
 });
 
@@ -238,6 +253,7 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
             priceAsOf: '2025-11-04',
             pricedHoldings: 1,
             unpricedHoldings: 1,
+            foreignCurrency: [],
           },
           {
             id: 'a2',
@@ -247,9 +263,15 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
             priceAsOf: null,
             pricedHoldings: 0,
             unpricedHoldings: 0,
+            foreignCurrency: [],
           },
         ],
-        pricing: { pricedHoldings: 1, unpricedHoldings: 1, asOf: '2025-11-04' },
+        pricing: {
+          pricedHoldings: 1,
+          unpricedHoldings: 1,
+          asOf: '2025-11-04',
+          foreignCurrency: [],
+        },
       }),
     };
     const prisma = { netWorthSnapshot: { findMany: vi.fn().mockResolvedValue([]) } };
@@ -258,19 +280,34 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
 
   it('sans filtre, la fraicheur est celle du patrimoine entier', async () => {
     const res = await dashboard().build('u1', 'all', null);
-    expect(res.pricing).toEqual({ pricedHoldings: 1, unpricedHoldings: 1, asOf: '2025-11-04' });
+    expect(res.pricing).toEqual({
+      pricedHoldings: 1,
+      unpricedHoldings: 1,
+      asOf: '2025-11-04',
+      foreignCurrency: [],
+    });
   });
 
   it('filtre sur une categorie sans ligne cotee: plus rien a signaler', async () => {
     // The current account is shown alone: its 500 EUR rests on no price at all,
     // so carrying the portfolio's stale warning here would be a false alarm.
     const res = await dashboard().build('u1', 'all', 'courant');
-    expect(res.pricing).toEqual({ pricedHoldings: 0, unpricedHoldings: 0, asOf: null });
+    expect(res.pricing).toEqual({
+      pricedHoldings: 0,
+      unpricedHoldings: 0,
+      asOf: null,
+      foreignCurrency: [],
+    });
   });
 
   it('filtre sur la categorie concernee: l avertissement suit', async () => {
     const res = await dashboard().build('u1', 'all', 'investissement');
-    expect(res.pricing).toEqual({ pricedHoldings: 1, unpricedHoldings: 1, asOf: '2025-11-04' });
+    expect(res.pricing).toEqual({
+      pricedHoldings: 1,
+      unpricedHoldings: 1,
+      asOf: '2025-11-04',
+      foreignCurrency: [],
+    });
   });
 });
 
@@ -314,7 +351,12 @@ describe('PositionsService: a line we cannot value says so', () => {
     expect(ok.value).toBe(1500);
     expect(ok.priceDate).toBe('2026-07-20');
 
-    expect(res.pricing).toEqual({ pricedHoldings: 1, unpricedHoldings: 1, asOf: '2026-07-20' });
+    expect(res.pricing).toEqual({
+      pricedHoldings: 1,
+      unpricedHoldings: 1,
+      asOf: '2026-07-20',
+      foreignCurrency: [],
+    });
   });
 
   it('n invente pas une moins-value egale au prix de revient', async () => {

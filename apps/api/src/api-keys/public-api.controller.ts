@@ -13,6 +13,7 @@ import { CreateAccountDto, AddBalanceDto, AddHoldingDto } from '../accounts/dto'
 import { ApiKeyGuard } from './api-key.guard';
 import { Scopes } from './scopes.decorator';
 import { V1ImportDto } from './dto';
+import { VALUATION_CURRENCY } from '../common/valuation-currency';
 
 /**
  * Programmatic read-only surface, authenticated by a scoped API key.
@@ -122,7 +123,7 @@ export class PublicApiController {
   @Scopes('prices:read')
   async prices(@CurrentUser() user: AuthUser) {
     const rows = await this.prisma.priceHistory.findMany({
-      where: { asset: { userId: user.id }, currency: 'EUR' },
+      where: { asset: { userId: user.id }, currency: VALUATION_CURRENCY },
       orderBy: { date: 'desc' },
       select: {
         price: true,

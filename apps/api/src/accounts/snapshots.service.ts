@@ -9,6 +9,7 @@ import { ACCOUNT_CATEGORY, isLiabilityAccount } from '@badlen/shared';
 import { ValuationService } from './valuation.service';
 import { utcToday } from '../common/date-utc';
 import { toJson } from '../common/json';
+import { VALUATION_CURRENCY } from '../common/valuation-currency';
 
 // CoinGecko id -> Binance EUR symbol, for long price history (back to ~2019).
 const BINANCE_EUR: Record<string, string> = {
@@ -103,7 +104,7 @@ export class SnapshotsService {
           let hist = binance ? await this.price.getBinanceDailyEur(binance) : [];
           if (hist.length === 0) hist = await this.price.getMarketChartEur(asset.coingeckoId, 365);
           // Both sources are EUR pairs by construction, hence the name of each.
-          await this.storePrices(asset.id, hist, 'EUR');
+          await this.storePrices(asset.id, hist, VALUATION_CURRENCY);
         } else if (['etf', 'stock', 'fund'].includes(asset.kind) && asset.ticker) {
           // 'max' reaches back to the fund's inception.
           await this.storeEtfHistory(asset.id, asset.ticker);
@@ -172,7 +173,7 @@ export class SnapshotsService {
       select: { accountId: true, date: true, balance: true, account: { select: { type: true } } },
     });
     const prices = await this.prisma.priceHistory.findMany({
-      where: { asset: { userId }, currency: 'EUR' },
+      where: { asset: { userId }, currency: VALUATION_CURRENCY },
       orderBy: { date: 'asc' },
       select: { assetId: true, date: true, price: true },
     });

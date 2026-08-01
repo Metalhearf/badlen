@@ -30,6 +30,20 @@ import type {
 import { utcToday, startOfUtcDay } from '../common/date-utc';
 import { toJson, readConnectorMeta, type CryptoMeta } from '../common/json';
 import { msg, msgWith } from '../common/errors';
+import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-currency';
+
+/** What one refresh did, told in three outcomes that must not be confused. */
+export interface RefreshReport {
+  /** Lines that now carry a fresh price a total can actually read. */
+  refreshed: number;
+  /** Lines that kept whatever price they already had, if any. */
+  unpriced: number;
+  /**
+   * Lines whose fresh quote came back in another currency. The price is stored and
+   * correct; no total reads it, because nothing here converts money.
+   */
+  foreignCurrency: number;
+}
 
 @Injectable()
 export class AccountsService {
@@ -47,6 +61,17 @@ export class AccountsService {
   ) {}
 
   async create(userId: string, dto: CreateAccountDto) {
+    // An account currency other than the one every total is expressed in used to be
+    // accepted, stored, copied onto every dated balance of the account, and then read
+    // by nobody: a balance of 10 000 filed as dollars was added to the net worth as
+    // 10 000 euros. That is a wrong figure and not a missing one, so the field is
+    // refused at the door rather than honoured in name only. Converting it needs an
+    // exchange-rate source this build does not have.
+    const currency = dto.currency?.trim().toUpperCase() ?? VALUATION_CURRENCY;
+    if (!isValuationCurrency(currency)) {
+      throw new BadRequestException(msgWith('account.currencyNotConverted', currency));
+    }
+
     let connectorMeta: CryptoMeta | undefined;
     // A crypto wallet may be on-chain (chain + address, auto-synced) or manual (a
     // ticker holding priced via Yahoo). Only require both when either is provided.
@@ -63,7 +88,7 @@ export class AccountsService {
         name: dto.name,
         type: dto.type,
         institution: dto.institution,
-        currency: dto.currency ?? 'EUR',
+        currency,
         syncMode: connectorMeta ? 'connector' : 'manual',
         connectorMeta: connectorMeta ? toJson(connectorMeta) : undefined,
       },
@@ -183,7 +208,7 @@ export class AccountsService {
 
       const price = bal.coingeckoId ? prices[bal.coingeckoId] : undefined;
       if (price !== undefined) {
-        await this.upsertDailyPrice(asset.id, today, price, 'EUR');
+        await this.upsertDailyPrice(asset.id, today, price, VALUATION_CURRENCY);
       } else {
         unpriced++;
       }
@@ -201,12 +226,14 @@ export class AccountsService {
    * Dispatch a refresh: on-chain wallets (with a stored address) re-sync from the chain;
    * every other account (exchange crypto, PEA/CTO/AV) just re-prices its manual holdings.
    */
-  async refresh(userId: string, id: string): Promise<{ refreshed: number; unpriced: number }> {
+  async refresh(userId: string, id: string): Promise<RefreshReport> {
     const account = await this.ownedAccount(userId, id);
     const meta = readConnectorMeta(account);
     if (account.type === 'crypto_wallet' && meta?.address) {
       const r = await this.sync(userId, id);
-      return { refreshed: r.synced, unpriced: r.unpriced };
+      // The chain path prices everything through CoinGecko, which is asked for euros
+      // and answers in euros, so no line of it can come back quoted elsewhere.
+      return { refreshed: r.synced, unpriced: r.unpriced, foreignCurrency: 0 };
     }
     return this.refreshHoldingPrices(id);
   }
@@ -369,16 +396,20 @@ export class AccountsService {
    * successful refresh either: `unpriced` counts the lines that kept the price
    * they already had. When nothing at all could be priced because a source was
    * down, the whole call says so rather than answering a cheerful zero.
+   *
+   * A quote that came back in another currency is a third outcome and gets its own
+   * count. It is not `refreshed`: nothing converts money, so that price will never
+   * reach a total, and reporting it as a refreshed line tells the reader the exact
+   * opposite of what they will see on the page afterwards.
    */
-  private async refreshHoldingPrices(
-    accountId: string,
-  ): Promise<{ refreshed: number; unpriced: number }> {
+  private async refreshHoldingPrices(accountId: string): Promise<RefreshReport> {
     const holdings = await this.prisma.holding.findMany({
       where: { accountId },
       include: { asset: true },
     });
     let refreshed = 0;
     let unpriced = 0;
+    let foreignCurrency = 0;
     let outage: SourceUnavailableError | null = null;
 
     // Crypto holdings (e.g. held on an exchange) are priced in one CoinGecko call.
@@ -401,7 +432,7 @@ export class AccountsService {
           unpriced++;
           continue;
         }
-        await this.upsertDailyPrice(h.asset.id, today, price, 'EUR');
+        await this.upsertDailyPrice(h.asset.id, today, price, VALUATION_CURRENCY);
         refreshed++;
       }
     }
@@ -415,8 +446,15 @@ export class AccountsService {
           : null;
       if (!yahooSymbol) continue;
       try {
-        if (await this.priceEtf(h.asset.id, yahooSymbol)) refreshed++;
-        else unpriced++;
+        const currency = await this.priceEtf(h.asset.id, yahooSymbol);
+        if (currency === null) unpriced++;
+        else if (isValuationCurrency(currency)) refreshed++;
+        else {
+          foreignCurrency++;
+          this.logger.warn(
+            `Account ${accountId}: ${yahooSymbol} is quoted in ${currency}, which no total reads`,
+          );
+        }
       } catch (err) {
         if (!(err instanceof SourceUnavailableError)) throw err;
         outage = err;
@@ -437,7 +475,7 @@ export class AccountsService {
     }
 
     if (refreshed === 0 && outage) throw this.asOutage(outage);
-    return { refreshed, unpriced };
+    return { refreshed, unpriced, foreignCurrency };
   }
 
   /**
@@ -464,19 +502,27 @@ export class AccountsService {
         isin: clean,
         ticker: resolved.yahooSymbol,
         name: resolved.name,
-        currency: 'EUR',
+        currency: VALUATION_CURRENCY,
       },
     });
   }
 
-  /** Fetch and store today's price for an ETF asset. Returns true on success. */
-  private async priceEtf(assetId: string, yahooSymbol: string | null): Promise<boolean> {
-    if (!yahooSymbol) return false;
+  /**
+   * Fetch and store today's price for an ETF asset. Answers the currency the quote
+   * came in, or null when there was no quote at all.
+   *
+   * The currency is the answer rather than a boolean because a stored quote and a
+   * usable quote are two different things: nothing converts money here, so a close in
+   * dollars is filed correctly and then read by no valuation. The caller has to be
+   * able to tell those two outcomes apart, and it used to get `true` for both.
+   */
+  private async priceEtf(assetId: string, yahooSymbol: string | null): Promise<string | null> {
+    if (!yahooSymbol) return null;
     const quote = await this.etfPrice.getQuote(yahooSymbol);
-    if (!quote) return false;
+    if (!quote) return null;
     const today = utcToday();
     await this.upsertDailyPrice(assetId, today, quote.price, quote.currency);
-    return true;
+    return quote.currency;
   }
 
   private async upsertCryptoAsset(
@@ -490,7 +536,14 @@ export class AccountsService {
     });
     if (existing) return existing;
     return this.prisma.asset.create({
-      data: { userId, kind: 'crypto', ticker: symbol, name, coingeckoId, currency: 'EUR' },
+      data: {
+        userId,
+        kind: 'crypto',
+        ticker: symbol,
+        name,
+        coingeckoId,
+        currency: VALUATION_CURRENCY,
+      },
     });
   }
 
@@ -535,7 +588,16 @@ export class AccountsService {
     });
   }
 
-  /** Store (or update) today's price for an asset in a given currency. */
+  /**
+   * Store (or update) today's price for an asset in a given currency, and file the
+   * currency on the asset itself.
+   *
+   * `Asset.currency` used to be written `EUR` by all three creation paths and read by
+   * nobody, so the one column that could have named a dollar line said euro about it.
+   * The quote is the only place the truth is known, so it is recorded here, at the
+   * single funnel every daily quote goes through. The write is conditional, so a line
+   * already filed in the right currency costs nothing.
+   */
   private async upsertDailyPrice(
     assetId: string,
     date: Date,
@@ -546,6 +608,10 @@ export class AccountsService {
       where: { assetId_date_currency: { assetId, date, currency } },
       create: { assetId, date, price, currency },
       update: { price },
+    });
+    await this.prisma.asset.updateMany({
+      where: { id: assetId, currency: { not: currency } },
+      data: { currency },
     });
   }
 }

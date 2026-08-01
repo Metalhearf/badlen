@@ -89,6 +89,7 @@ export function AccountTableRow({
             pricedHoldings: a.pricedHoldings,
             unpricedHoldings: a.unpricedHoldings,
             asOf: a.priceAsOf,
+            foreignCurrency: a.foreignCurrency,
           }}
         />
       </td>

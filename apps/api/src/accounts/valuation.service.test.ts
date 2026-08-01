@@ -49,7 +49,7 @@ describe('ValuationService.computeForUser', () => {
             assetId: 'asset-etf',
             quantity: new Decimal('10'),
             costBasis: new Decimal('1000'),
-            asset: { kind: 'etf' },
+            asset: { kind: 'etf', currency: 'EUR' },
           },
         ],
         manualBalances: [],
@@ -171,7 +171,7 @@ describe('ValuationService: cas limites et devises', () => {
     assetId: 'asset-etf',
     quantity: new Decimal('10'),
     costBasis: null,
-    asset: { kind: 'etf' },
+    asset: { kind: 'etf', currency: 'EUR' },
     ...over,
   });
 

@@ -97,6 +97,22 @@ taken while a price was missing, `seriesAssumptionOf` the drawn points that were
 and every reader of the history states its answer on both axes (guarded in `snapshot-history.test.ts`).
 A history made of dated manual balances is exact and carries no caveat.
 
+### One currency, and what that costs
+
+Nothing here converts money: there is no exchange-rate source. `VALUATION_CURRENCY` in
+`common/valuation-currency.ts` names the one currency every total is expressed in, and every reader
+of `PriceHistory` filters on it, so a close in dollars can never be summed into a euro total. Quotes
+are stored in the currency the source stated, and `Asset.currency` records that currency the first
+time a quote arrives, which is the only place it is known.
+
+The consequence is that a security quoted elsewhere is a line no total can value, for good. It is
+counted in `unpricedHoldings` like any other missing line, and the currency is named next to it:
+each account and each pricing block carries `foreignCurrency`, each position row carries
+`quoteCurrency`, and a refresh reports such a line under `foreignCurrency` rather than as refreshed.
+An account declared in another currency is refused at creation, because its balances would otherwise
+be added to the total one for one. `price-currency.test.ts` requires a written decision from every
+file that touches a price row, and forbids filtering on a hard-coded currency string.
+
 ## Administration, demo and read-only paths
 
 A user carries a `role`. `AdminGuard` gates `/api/admin` on `role === 'admin'`, and on boot the admin

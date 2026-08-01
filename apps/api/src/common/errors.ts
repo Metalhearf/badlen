@@ -247,6 +247,17 @@ const PARAMETERIZED = {
       `Ticker crypto « ${symbol} » introuvable (ex. BTC, ETH, SOL, ADA, XRP).`,
     en: (symbol: string) => `Crypto ticker "${symbol}" not found (e.g. BTC, ETH, SOL, ADA, XRP).`,
   },
+  // Nothing here converts money, so an account declared in another currency would
+  // have its balances added to a euro total one for one. Refused rather than stored
+  // and quietly taken for euros.
+  'account.currencyNotConverted': {
+    fr: (currency: string) =>
+      `Les comptes en ${currency} ne sont pas gérés: aucune conversion de devise n'est faite, ` +
+      `et un solde en ${currency} serait compté en euros. Utilisez EUR.`,
+    en: (currency: string) =>
+      `Accounts in ${currency} are not supported: no currency conversion happens here, and a ` +
+      `${currency} balance would be counted as euros. Use EUR.`,
+  },
   'asset.invalidIsin': {
     fr: (isin: string) => `ISIN invalide: ${isin}`,
     en: (isin: string) => `Invalid ISIN: ${isin}`,

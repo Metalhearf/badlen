@@ -12,6 +12,7 @@ import {
   type ValuedPosition,
 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
+import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-currency';
 
 interface AccountValuation {
   id: string;
@@ -37,6 +38,12 @@ interface AccountValuation {
   unpricedHoldings: number;
   /** Lines valued from a known price. */
   pricedHoldings: number;
+  /**
+   * Currencies, other than the valuation currency, that unpriced lines of this
+   * account are quoted in. Sorted, without repetition, empty when every unpriced
+   * line is unpriced for some other reason.
+   */
+  foreignCurrency: string[];
 }
 
 /** How much of a value rests on prices, and how old those prices are. Carried
@@ -48,6 +55,13 @@ export interface PricingFreshness {
   unpricedHoldings: number;
   /** Oldest price date any total rests on (YYYY-MM-DD), null when nothing is priced. */
   asOf: string | null;
+  /**
+   * The currencies behind part of `unpricedHoldings`. Nothing here converts money, so
+   * a line quoted in dollars or pence has a perfectly good stored quote that no total
+   * can read, and it goes missing for a reason the reader can act on (nothing) that is
+   * quite different from a source being down (wait, or retry).
+   */
+  foreignCurrency: string[];
 }
 
 export interface UserValuation {
@@ -74,17 +88,27 @@ function isoDay(date: Date | null): string | null {
  * year's price is a portfolio whose total is a year old in part.
  */
 export function freshnessOf(
-  accounts: Pick<AccountValuation, 'priceAsOf' | 'unpricedHoldings' | 'pricedHoldings'>[],
+  accounts: Pick<
+    AccountValuation,
+    'priceAsOf' | 'unpricedHoldings' | 'pricedHoldings' | 'foreignCurrency'
+  >[],
 ): PricingFreshness {
   let priced = 0;
   let unpriced = 0;
   let asOf: string | null = null;
+  const currencies = new Set<string>();
   for (const a of accounts) {
     priced += a.pricedHoldings;
     unpriced += a.unpricedHoldings;
     if (a.priceAsOf && (!asOf || a.priceAsOf < asOf)) asOf = a.priceAsOf;
+    for (const c of a.foreignCurrency ?? []) currencies.add(c);
   }
-  return { pricedHoldings: priced, unpricedHoldings: unpriced, asOf };
+  return {
+    pricedHoldings: priced,
+    unpricedHoldings: unpriced,
+    asOf,
+    foreignCurrency: [...currencies].sort(),
+  };
 }
 
 /** Computes current EUR values for accounts, allocation and net worth from stored data. */
@@ -113,14 +137,23 @@ export class ValuationService {
       let hasCostBasis = false;
       let unpricedHoldings = 0;
       let oldestPriceUsed: Date | null = null;
+      const foreignCurrency = new Set<string>();
 
       for (const holding of account.holdings) {
         const known = latestPrice.get(holding.assetId);
         // No price at all: the line still exists and its quantity is right, but it
         // weighs zero here. That zero is reported (`unpricedHoldings`) instead of
         // being folded silently into a total that would read as complete.
-        if (!known) unpricedHoldings++;
-        else if (!oldestPriceUsed || known.date < oldestPriceUsed) oldestPriceUsed = known.date;
+        if (!known) {
+          unpricedHoldings++;
+          // Why it is missing, when the asset itself knows: a line quoted elsewhere
+          // has a stored price this build cannot use, and no refresh will ever fix
+          // it. Saying "no price" about it and stopping there sends the reader back
+          // to the sync button forever.
+          if (!isValuationCurrency(holding.asset.currency)) {
+            foreignCurrency.add(holding.asset.currency);
+          }
+        } else if (!oldestPriceUsed || known.date < oldestPriceUsed) oldestPriceUsed = known.date;
         const price = known?.price ?? new Decimal(0);
         const qty = new Decimal(holding.quantity.toString());
         const holdingValue = qty.mul(price);
@@ -196,6 +229,7 @@ export class ValuationService {
         priceAsOf: isoDay(oldestPriceUsed),
         unpricedHoldings,
         pricedHoldings: account.holdings.length - unpricedHoldings,
+        foreignCurrency: [...foreignCurrency].sort(),
       });
     }
 
@@ -235,11 +269,11 @@ export class ValuationService {
   private async latestPriceMap(userId: string): Promise<Map<string, KnownPrice>> {
     const newest = await this.prisma.priceHistory.groupBy({
       by: ['assetId'],
-      where: { asset: { userId }, currency: 'EUR' },
+      where: { asset: { userId }, currency: VALUATION_CURRENCY },
       _max: { date: true },
     });
     const pairs = newest.flatMap((n) =>
-      n._max.date ? [{ assetId: n.assetId, date: n._max.date, currency: 'EUR' }] : [],
+      n._max.date ? [{ assetId: n.assetId, date: n._max.date, currency: VALUATION_CURRENCY }] : [],
     );
     if (pairs.length === 0) return new Map();
     const rows = await this.prisma.priceHistory.findMany({

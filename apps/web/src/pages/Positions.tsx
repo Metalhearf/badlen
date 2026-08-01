@@ -44,6 +44,9 @@ interface PositionRow {
   price: number | null;
   value: number | null;
   priceDate: string | null;
+  // The currency the line is quoted in when it is not the euro, null otherwise. It
+  // is the reason this line has no price: the quote exists and nothing converts it.
+  quoteCurrency: string | null;
   weight: number;
   gainAbs: number | null;
   gainPct: number | null;
@@ -296,6 +299,15 @@ export function PositionsView() {
                         <span className="inline-flex items-center justify-end gap-1.5">
                           <Money>{formatEur(p.price)}</Money>
                           <PriceAgeMark date={p.priceDate} />
+                        </span>
+                      ) : p.quoteCurrency ? (
+                        // Not the same fact as "no price": this one is known, stored
+                        // and unusable, and the reader has nothing to retry.
+                        <span
+                          className="text-negative"
+                          title={t('freshness.quotedIn', { currency: p.quoteCurrency })}
+                        >
+                          {t('freshness.quotedIn', { currency: p.quoteCurrency })}
                         </span>
                       ) : (
                         <span className="text-negative" title={t('freshness.noPrice')}>
