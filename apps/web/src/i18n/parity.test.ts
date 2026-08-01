@@ -180,6 +180,7 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'wealth:positions.colGainPct',
     'wealth:positions.kind.etf',
     'wealth:positions.kind.crypto',
+    'wealth:balances.date',
     'wealth:positions.lotDate',
     'wealth:positions.lotType',
     'wealth:positions.diversTitle',

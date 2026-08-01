@@ -55,6 +55,9 @@ const FR = {
   'account.cryptoNeedsAddress': 'Un compte crypto nécessite une chaîne et une adresse',
   'account.notSyncableWallet': "Ce compte n'est pas un portefeuille crypto synchronisable",
   'holding.notFound': 'Position introuvable',
+  'holding.quantityZero': 'Une quantité nulle ne se garde pas : supprimez la ligne',
+  'balance.notFound': 'Solde introuvable',
+  'balance.dateTaken': 'Un solde existe déjà à cette date sur ce compte',
   'transaction.notFound': 'Transaction introuvable',
 
   // Categories and rules
@@ -160,6 +163,9 @@ const EN: Record<keyof typeof FR, string> = {
   'account.cryptoNeedsAddress': 'A crypto account needs a chain and an address',
   'account.notSyncableWallet': 'This account is not a syncable crypto wallet',
   'holding.notFound': 'Position not found',
+  'holding.quantityZero': 'A quantity of zero is not kept: delete the line instead',
+  'balance.notFound': 'Balance not found',
+  'balance.dateTaken': 'This account already carries a balance on that date',
   'transaction.notFound': 'Transaction not found',
 
   'category.invalid': 'Invalid category',

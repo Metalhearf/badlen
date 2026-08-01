@@ -216,7 +216,23 @@
     "closeDetail": "Close detail",
     "lotsMore": "+ {{n}} older lots",
     "lotsLess": "Show less",
-    "sectorsTitle": "Sectors"
+    "sectorsTitle": "Sectors",
+    "repair": {
+      "title": "Repair this line",
+      "hint": "The four values entered by hand. Leaving a field empty means it is unknown.",
+      "quantity": "Quantity",
+      "costBasis": "Amount invested",
+      "feesTotal": "Fees paid",
+      "ter": "Ongoing charges (TER, %)",
+      "emptyMeansUnknown": "unknown",
+      "saved": "Line repaired.",
+      "badQuantity": "A strictly positive quantity is expected",
+      "badAmount": "An amount is expected, with two decimals at most",
+      "badTer": "A percentage between 0 and 100 is expected",
+      "delete": "Delete this line",
+      "deleteConfirm": "Delete this line? The price history and the dated lots are kept.",
+      "deleteYes": "Delete"
+    }
   },
   "allocation": {
     "title": "Allocation",
@@ -354,5 +370,15 @@
     "stale_other": "The oldest price used is from {{date}}, {{count}} days ago.",
     "noPrice": "Price unavailable",
     "asOf": "Price from {{date}}"
+  },
+  "balances": {
+    "title": "Balance history",
+    "hint": "Every balance entered by hand, with its date. Repair the amount or the date, or delete the line.",
+    "date": "Date",
+    "amount": "Amount",
+    "edit": "Repair",
+    "delete": "Delete",
+    "badAmount": "An amount is expected, with two decimals at most",
+    "badDate": "A date is expected, as DD/MM/YYYY"
   }
 }

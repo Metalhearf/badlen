@@ -216,7 +216,23 @@
     "closeDetail": "Fermer le détail",
     "lotsMore": "+ {{n}} lots plus anciens",
     "lotsLess": "Voir moins",
-    "sectorsTitle": "Secteurs"
+    "sectorsTitle": "Secteurs",
+    "repair": {
+      "title": "Corriger cette ligne",
+      "hint": "Les quatre valeurs saisies à la main. Laisser un champ vide revient à dire qu'il est inconnu.",
+      "quantity": "Quantité",
+      "costBasis": "Montant investi",
+      "feesTotal": "Frais payés",
+      "ter": "Frais courants (TER, %)",
+      "emptyMeansUnknown": "inconnu",
+      "saved": "Ligne corrigée.",
+      "badQuantity": "Quantité attendue, strictement positive",
+      "badAmount": "Montant attendu, avec deux décimales au plus",
+      "badTer": "Pourcentage attendu, entre 0 et 100",
+      "delete": "Supprimer la ligne",
+      "deleteConfirm": "Supprimer cette ligne ? L'historique de cours et les ordres datés sont conservés.",
+      "deleteYes": "Supprimer"
+    }
   },
   "allocation": {
     "title": "Allocation",
@@ -354,5 +370,15 @@
     "stale_other": "Le cours le plus ancien retenu date du {{date}}, soit {{count}} jours.",
     "noPrice": "Cours indisponible",
     "asOf": "Cours du {{date}}"
+  },
+  "balances": {
+    "title": "Historique des soldes",
+    "hint": "Chaque solde saisi à la main, avec sa date. Corrigez le montant ou la date, ou supprimez la ligne.",
+    "date": "Date",
+    "amount": "Montant",
+    "edit": "Corriger",
+    "delete": "Supprimer",
+    "badAmount": "Montant attendu, avec deux décimales au plus",
+    "badDate": "Date attendue au format JJ/MM/AAAA"
   }
 }

@@ -6,6 +6,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -124,6 +125,53 @@ export class AddBalanceDto {
   date?: string;
 }
 
+/**
+ * Correcting a line already entered: a quantity, an amount invested, fees, a TER.
+ *
+ * Amounts and quantities travel as decimal strings, like the transaction routes do and
+ * for the same reason: this is the surface a person types into, and a quantity read
+ * through a float loses its last digits exactly where a crypto line keeps them. Every
+ * field is optional; an absent key leaves the column alone, `null` clears it.
+ */
+const QUANTITY = /^\d+(\.\d{1,18})?$/;
+/** An amount invested or paid in fees: never signed. */
+const POSITIVE_AMOUNT = /^\d+(\.\d{1,2})?$/;
+/** A percentage between 0 and 100, up to four decimals: the Decimal(6,4) column. */
+const PERCENT = /^(100(\.0{1,4})?|\d{1,2}(\.\d{1,4})?)$/;
+/** A day, the way the balance history is keyed. */
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+export class PatchHoldingDto {
+  @IsOptional()
+  @Matches(QUANTITY)
+  quantity?: string;
+
+  @IsOptional()
+  @Matches(POSITIVE_AMOUNT)
+  costBasis?: string | null;
+
+  @IsOptional()
+  @Matches(POSITIVE_AMOUNT)
+  feesTotal?: string | null;
+
+  // A property of the fund rather than of the line, and stored on the asset. Kept on
+  // this route all the same: the reader corrects a line, not a data model.
+  @IsOptional()
+  @Matches(PERCENT)
+  ter?: string | null;
+}
+
+/** Correcting a manual balance: its amount, its date, or both. */
+export class PatchBalanceDto {
+  @IsOptional()
+  @Matches(/^-?\d+(\.\d{1,2})?$/)
+  balance?: string;
+
+  @IsOptional()
+  @Matches(ISO_DAY)
+  date?: string;
+}
+
 // A crypto holding added by ticker (e.g. SOL, ADA), priced via Yahoo `<SYMBOL>-EUR`.
 export class AddCryptoHoldingDto {
   @IsString()
@@ -166,13 +214,4 @@ export class AddHoldingDto {
   @Min(0)
   @Max(100)
   ter?: number;
-}
-
-export class SetTerDto {
-  // null clears the TER; a number sets it.
-  @IsOptional()
-  @IsNumber()
-  @Min(0)
-  @Max(100)
-  ter?: number | null;
 }

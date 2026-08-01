@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { CategoriesService } from './categories.service';
+import { FakePrisma } from '../common/fake-prisma';
 
 /**
  * Fake PrismaService for the rules CRUD and subcategory validation. findFirst
@@ -105,5 +106,73 @@ describe('CategoriesService.create (subcategories)', () => {
       categories: [{ id: 'p1', userId: 'u1', parentId: 'grandparent' }],
     });
     await expect(svc.create('u1', 'Sous', 'p1')).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
+
+/**
+ * Renaming a category, the only repair that keeps the operations attached to it.
+ *
+ * Against the Prisma double that applies `where` (fake-prisma.ts) rather than the hand
+ * fake above: what is asserted here is which row moved, so a filter that is not applied
+ * has to be visible.
+ */
+describe('CategoriesService.patch', () => {
+  function world() {
+    const db = new FakePrisma();
+    db.seed('category', [
+      { id: 'c-top', userId: 'u1', name: 'Alimentaton', parentId: null },
+      { id: 'c-other', userId: 'u1', name: 'Logement', parentId: null },
+      { id: 'c-child', userId: 'u1', name: 'Courses', parentId: 'c-top' },
+      { id: 'c-theirs', userId: 'u2', name: 'Transport', parentId: null },
+    ]);
+    return { db, svc: new CategoriesService(db.client()) };
+  }
+  const row = (db: FakePrisma, id: string) => db.rows('category').find((c) => c.id === id)!;
+
+  it('corrige une faute de frappe dans le nom, et rien d autre', async () => {
+    const { db, svc } = world();
+    await svc.patch('u1', 'c-top', { name: '  Alimentation  ' });
+    expect(row(db, 'c-top').name).toBe('Alimentation');
+    expect(row(db, 'c-top').parentId).toBeNull();
+    // The child keeps pointing at it: a rename is not a re-creation.
+    expect(row(db, 'c-child').parentId).toBe('c-top');
+  });
+
+  it('range une categorie sous une autre, et la remonte sur une chaine vide', async () => {
+    const { db, svc } = world();
+    await svc.patch('u1', 'c-other', { parentId: 'c-top' });
+    expect(row(db, 'c-other').parentId).toBe('c-top');
+    await svc.patch('u1', 'c-other', { parentId: '' });
+    expect(row(db, 'c-other').parentId).toBeNull();
+  });
+
+  it('refuse de faire trois niveaux, dans les deux sens', async () => {
+    const { svc } = world();
+    // Under a category that already has a parent.
+    await expect(svc.patch('u1', 'c-other', { parentId: 'c-child' })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    // Or moving a category that has children under another one.
+    await expect(svc.patch('u1', 'c-top', { parentId: 'c-other' })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+  });
+
+  it('refuse de se prendre elle-meme pour parent', async () => {
+    const { svc } = world();
+    await expect(svc.patch('u1', 'c-other', { parentId: 'c-other' })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+  });
+
+  it('refuse la categorie d un autre et celle qui n existe pas de la meme facon', async () => {
+    const { db, svc } = world();
+    await expect(svc.patch('u1', 'c-theirs', { name: 'Detournee' })).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    await expect(svc.patch('u1', 'c-absente', { name: 'X' })).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(row(db, 'c-theirs').name).toBe('Transport');
   });
 });

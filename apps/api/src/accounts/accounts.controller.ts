@@ -9,7 +9,8 @@ import {
   AddBalanceDto,
   AddHoldingDto,
   AddCryptoHoldingDto,
-  SetTerDto,
+  PatchHoldingDto,
+  PatchBalanceDto,
 } from './dto';
 
 @Controller('accounts')
@@ -75,14 +76,61 @@ export class AccountsController {
     return res;
   }
 
-  // Set/clear a fund line's TER (asset-level), used by the fees page.
-  @Patch(':id/holdings/:holdingId/ter')
-  async setHoldingTer(
+  // Repair a line already held: quantity, amount invested, fees, TER. Replaces the
+  // route that could only set the TER, which left a quantity typed wrong with no way
+  // back other than deleting the account.
+  @Patch(':id/holdings/:holdingId')
+  async patchHolding(
     @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
     @Param('holdingId') holdingId: string,
-    @Body() dto: SetTerDto,
+    @Body() dto: PatchHoldingDto,
   ) {
-    return this.accounts.setHoldingTer(user.id, holdingId, dto.ter ?? null);
+    const res = await this.accounts.updateHolding(user.id, id, holdingId, dto);
+    await this.snapshots.runForUser(user.id);
+    return res;
+  }
+
+  @Delete(':id/holdings/:holdingId')
+  async removeHolding(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Param('holdingId') holdingId: string,
+  ) {
+    const res = await this.accounts.removeHolding(user.id, id, holdingId);
+    await this.snapshots.runForUser(user.id);
+    return res;
+  }
+
+  // The dated balance history, and the two routes that repair one of its lines. The
+  // snapshot of the day is re-run after both: an account's current value is its most
+  // recent balance, so correcting one changes what today is worth.
+  @Get(':id/balances')
+  listBalances(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.accounts.listBalances(user.id, id);
+  }
+
+  @Patch(':id/balance/:balanceId')
+  async patchBalance(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Param('balanceId') balanceId: string,
+    @Body() dto: PatchBalanceDto,
+  ) {
+    const res = await this.accounts.updateBalance(user.id, id, balanceId, dto);
+    await this.snapshots.runForUser(user.id);
+    return res;
+  }
+
+  @Delete(':id/balance/:balanceId')
+  async removeBalance(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Param('balanceId') balanceId: string,
+  ) {
+    const res = await this.accounts.removeBalance(user.id, id, balanceId);
+    await this.snapshots.runForUser(user.id);
+    return res;
   }
 
   @Post(':id/crypto-holding')

@@ -24,6 +24,7 @@ import { chartNumber, formatEur, formatNumber, formatPct, signClass } from '../l
 import { Money, usePrivacyFormat } from '../lib/privacy';
 import { dateLocale, readDateFormat, formatDate } from '../lib/prefs';
 import { IconArrowUp, IconArrowDown, IconClose } from '../components/icons';
+import { HoldingRepairForm, type EditableHolding } from '../components/HoldingRepairForm';
 import {
   PriceFreshnessNote,
   priceAgeDays,
@@ -37,6 +38,7 @@ interface PositionRow {
   ticker: string | null;
   isin: string | null;
   kind: string;
+  accountId: string;
   accountName: string;
   accountType: string;
   accountOpenedAt: string | null;
@@ -52,6 +54,8 @@ interface PositionRow {
   gainPct: number | null;
   feesTotal: number | null;
   spark: number[];
+  // The stored values the correction form starts from, never the rounded ones above.
+  editable: EditableHolding;
 }
 interface PositionsData {
   summary: { unrealized: number; realized: number; total: number };
@@ -378,6 +382,12 @@ export function PositionsView() {
                 </button>
               </div>
               <PositionDetailPanel id={sel.id} name={sel.name} feesTotal={sel.feesTotal} />
+              <HoldingRepairForm
+                accountId={sel.accountId}
+                holdingId={sel.id}
+                editable={sel.editable}
+                onDone={() => setExpanded(null)}
+              />
             </div>
           </div>
         );

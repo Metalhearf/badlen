@@ -57,6 +57,45 @@ export class CategoriesService {
     return this.prisma.category.create({ data: { userId, name, parentId: parentId ?? null } });
   }
 
+  /**
+   * Rename a category, or move it under another one.
+   *
+   * The only non-destructive way to repair a category: deleting one detaches every
+   * operation it carried, and a reader who mistyped a name wanted none of that. The
+   * depth rule is the same as on creation, and a category cannot become its own parent
+   * nor the parent of the category it already sits under, which would make a cycle the
+   * two-level display cannot draw.
+   */
+  async patch(userId: string, id: string, patch: { name?: string; parentId?: string | null }) {
+    const category = await this.prisma.category.findFirst({
+      where: { id, userId },
+      select: { id: true },
+    });
+    if (!category) throw new NotFoundException(msg('category.notFound'));
+
+    if (patch.parentId) {
+      if (patch.parentId === id) throw new BadRequestException(msg('category.parentInvalid'));
+      const parent = await this.prisma.category.findFirst({
+        where: { id: patch.parentId, userId },
+        select: { parentId: true },
+      });
+      if (!parent) throw new BadRequestException(msg('category.parentInvalid'));
+      if (parent.parentId) throw new BadRequestException(msg('category.depthLimit'));
+      // Moving a category that has children under a parent would make three levels.
+      const children = await this.prisma.category.count({ where: { userId, parentId: id } });
+      if (children > 0) throw new BadRequestException(msg('category.depthLimit'));
+    }
+
+    return this.prisma.category.update({
+      where: { id },
+      data: {
+        ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
+        // An empty string lifts the category back to the top level.
+        ...(patch.parentId !== undefined ? { parentId: patch.parentId || null } : {}),
+      },
+    });
+  }
+
   async remove(userId: string, id: string): Promise<void> {
     // A deletion that matched nothing used to answer a success, so a category belonging
     // to somebody else and a category that never existed both read as "deleted". Both

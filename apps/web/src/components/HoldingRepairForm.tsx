@@ -1,0 +1,179 @@
+import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { api, ApiError } from '../lib/api';
+import { Button, TextField } from './ui';
+
+/** The stored values of a held line, as the positions route hands them over. */
+export interface EditableHolding {
+  quantity: string;
+  costBasis: string | null;
+  feesTotal: string | null;
+  ter: string | null;
+}
+
+/**
+ * Repair a line already held, or delete it.
+ *
+ * The four things a reader types by hand when adding a line are the four things that
+ * come back wrong: a quantity, what it cost, the fees paid on it, the fund's TER. Until
+ * this form existed only the TER could be corrected, so a quantity typed with one zero
+ * too many left the account as the only thing that could be deleted.
+ *
+ * Every value travels as the string that was typed, punctuation normalised, and lands in
+ * its Decimal column untouched. Nothing here goes through a float: eighteen decimals of
+ * a crypto quantity do not survive one.
+ */
+export function HoldingRepairForm({
+  accountId,
+  holdingId,
+  editable,
+  onDone,
+}: {
+  accountId: string;
+  holdingId: string;
+  editable: EditableHolding;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation('wealth');
+  const qc = useQueryClient();
+  const [quantity, setQuantity] = useState(editable.quantity);
+  const [costBasis, setCostBasis] = useState(editable.costBasis ?? '');
+  const [feesTotal, setFeesTotal] = useState(editable.feesTotal ?? '');
+  const [ter, setTer] = useState(editable.ter ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+
+  const invalidate = () => {
+    void qc.invalidateQueries({ queryKey: ['positions'] });
+    void qc.invalidateQueries({ queryKey: ['accounts'] });
+    void qc.invalidateQueries({ queryKey: ['dashboard'] });
+    void qc.invalidateQueries({ queryKey: ['fees'] });
+  };
+
+  const save = useMutation({
+    mutationFn: (body: Record<string, string | null>) =>
+      api.patch(`/accounts/${accountId}/holdings/${holdingId}`, body),
+    onSuccess: () => {
+      setSaved(true);
+      invalidate();
+    },
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
+  });
+
+  const remove = useMutation({
+    mutationFn: () => api.del(`/accounts/${accountId}/holdings/${holdingId}`),
+    onSuccess: () => {
+      invalidate();
+      onDone();
+    },
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
+  });
+
+  // A comma is what a French keyboard produces, and the API only speaks dots.
+  const norm = (s: string) => s.trim().replace(',', '.');
+  // The shapes the API accepts, checked here so a typo answers next to the field
+  // rather than as a 400 whose wording is about a schema.
+  const QUANTITY = /^\d+(\.\d{1,18})?$/;
+  const AMOUNT = /^\d+(\.\d{1,2})?$/;
+  const PERCENT = /^(100(\.0{1,4})?|\d{1,2}(\.\d{1,4})?)$/;
+
+  const submit = () => {
+    setError(null);
+    setSaved(false);
+    const q = norm(quantity);
+    const cb = norm(costBasis);
+    const ft = norm(feesTotal);
+    const tr = norm(ter);
+    // Zero is caught here as a shape, not through Number(): the API refuses it too, and
+    // its message says the same thing, that a line of nothing is a line to delete.
+    if (!QUANTITY.test(q) || /^0+(\.0+)?$/.test(q)) {
+      return setError(t('positions.repair.badQuantity'));
+    }
+    if (cb !== '' && !AMOUNT.test(cb)) return setError(t('positions.repair.badAmount'));
+    if (ft !== '' && !AMOUNT.test(ft)) return setError(t('positions.repair.badAmount'));
+    if (tr !== '' && !PERCENT.test(tr)) return setError(t('positions.repair.badTer'));
+    save.mutate({
+      quantity: q,
+      costBasis: cb === '' ? null : cb,
+      feesTotal: ft === '' ? null : ft,
+      ter: tr === '' ? null : tr,
+    });
+  };
+
+  return (
+    <section className="mt-6 border-t border-line pt-5">
+      <h3 className="font-display text-base tracking-tight">{t('positions.repair.title')}</h3>
+      <p className="mt-1 text-xs text-ink-faint">{t('positions.repair.hint')}</p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <TextField
+          id="repair-quantity"
+          label={t('positions.repair.quantity')}
+          inputMode="decimal"
+          value={quantity}
+          onChange={(e) => setQuantity(e.target.value)}
+        />
+        <TextField
+          id="repair-costbasis"
+          label={t('positions.repair.costBasis')}
+          inputMode="decimal"
+          placeholder={t('positions.repair.emptyMeansUnknown')}
+          value={costBasis}
+          onChange={(e) => setCostBasis(e.target.value)}
+        />
+        <TextField
+          id="repair-fees"
+          label={t('positions.repair.feesTotal')}
+          inputMode="decimal"
+          placeholder={t('positions.repair.emptyMeansUnknown')}
+          value={feesTotal}
+          onChange={(e) => setFeesTotal(e.target.value)}
+        />
+        <TextField
+          id="repair-ter"
+          label={t('positions.repair.ter')}
+          inputMode="decimal"
+          placeholder={t('positions.repair.emptyMeansUnknown')}
+          value={ter}
+          onChange={(e) => setTer(e.target.value)}
+        />
+      </div>
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-negative">
+          {error}
+        </p>
+      )}
+      {saved && !error && (
+        <p role="status" className="mt-3 text-sm text-positive">
+          {t('positions.repair.saved')}
+        </p>
+      )}
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <Button type="button" onClick={submit} disabled={save.isPending}>
+          {t('save')}
+        </Button>
+        {!confirming ? (
+          <Button type="button" variant="ghost" onClick={() => setConfirming(true)}>
+            {t('positions.repair.delete')}
+          </Button>
+        ) : (
+          <>
+            <span className="text-sm text-ink-soft">{t('positions.repair.deleteConfirm')}</span>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => remove.mutate()}
+              disabled={remove.isPending}
+            >
+              {t('positions.repair.deleteYes')}
+            </Button>
+            <Button type="button" variant="ghost" onClick={() => setConfirming(false)}>
+              {t('cancel')}
+            </Button>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}

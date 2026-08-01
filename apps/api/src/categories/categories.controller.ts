@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { IsInt, IsOptional, IsString, MaxLength, Min, MinLength } from 'class-validator';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { CategoriesService } from './categories.service';
@@ -12,6 +12,19 @@ class CreateCategoryDto {
   @IsOptional()
   @IsString()
   parentId?: string | null;
+}
+
+/** Repair a category: its name, its parent. An empty parent lifts it to the top level. */
+class PatchCategoryDto {
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(60)
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  parentId?: string;
 }
 
 class CreateRuleDto {
@@ -63,6 +76,11 @@ export class CategoriesController {
   @Post()
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateCategoryDto) {
     return this.categories.create(user.id, dto.name, dto.parentId);
+  }
+
+  @Patch(':id')
+  patch(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: PatchCategoryDto) {
+    return this.categories.patch(user.id, id, dto);
   }
 
   @Delete(':id')

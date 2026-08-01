@@ -258,6 +258,64 @@ function CategoriesCard({
   const { t } = useTranslation('pages');
   const qc = useQueryClient();
   const [addingFor, setAddingFor] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
+
+  // Renaming is the only way to repair a category: deleting one detaches every
+  // operation it carried, so a mistyped name used to cost the categorisation work
+  // done under it.
+  const rename = useMutation({
+    mutationFn: ({ id, name }: { id: string; name: string }) =>
+      api.patch(`/categories/${id}`, { name }),
+    onSuccess: () => {
+      setRenaming(null);
+      onToast(t('categories.toast.renamed'));
+      void qc.invalidateQueries({ queryKey: ['categories'] });
+    },
+    onError: (e) => onToast(e instanceof ApiError ? e.message : t('categories.toast.renameFailed')),
+  });
+
+  /**
+   * A category's name, or the field that repairs it. A function rather than a nested
+   * component: a component declared here would be a fresh type on every render of the
+   * card, and the field would lose what was being typed into it whenever the list
+   * refetched.
+   */
+  const nameOrRenameForm = (category: Category) =>
+    renaming === category.id ? (
+      <form
+        onSubmit={(e: FormEvent<HTMLFormElement>) => {
+          e.preventDefault();
+          const name = String(new FormData(e.currentTarget).get('name')).trim();
+          if (name) rename.mutate({ id: category.id, name });
+        }}
+        className="flex items-end gap-2"
+      >
+        <TextField
+          id={`rename-${category.id}`}
+          name="name"
+          label={t('categories.rename.label')}
+          defaultValue={category.name}
+          className="w-56"
+          autoFocus
+          required
+        />
+        <Button type="submit" disabled={rename.isPending}>
+          {rename.isPending ? '…' : t('categories.rename.save')}
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => setRenaming(null)}>
+          {t('categories.cancel')}
+        </Button>
+      </form>
+    ) : (
+      <button
+        type="button"
+        onClick={() => setRenaming(category.id)}
+        title={t('categories.rename.title')}
+        className="rounded-[var(--radius-sm)] px-1 text-left hover:bg-surface-2"
+      >
+        {category.name}
+      </button>
+    );
 
   const addSub = useMutation({
     mutationFn: ({ name, parentId }: { name: string; parentId: string }) =>
@@ -287,7 +345,7 @@ function CategoriesCard({
           {grouped.map(({ parent, children }) => (
             <li key={parent.id} className="py-3 first:pt-0 last:pb-0">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">{parent.name}</span>
+                <span className="text-sm font-medium">{nameOrRenameForm(parent)}</span>
                 <button
                   onClick={() => setAddingFor(addingFor === parent.id ? null : parent.id)}
                   className="inline-flex items-center gap-1 text-xs font-medium text-ink-soft hover:text-ink"
@@ -300,7 +358,7 @@ function CategoriesCard({
                 <ul className="mt-2 space-y-1 border-l border-line pl-4">
                   {children.map((c) => (
                     <li key={c.id} className="text-sm text-ink-soft">
-                      {c.name}
+                      {nameOrRenameForm(c)}
                     </li>
                   ))}
                 </ul>

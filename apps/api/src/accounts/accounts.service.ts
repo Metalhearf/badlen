@@ -1,10 +1,12 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { Decimal } from 'decimal.js';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
@@ -22,6 +24,8 @@ import type {
   AddBalanceDto,
   AddHoldingDto,
   AddCryptoHoldingDto,
+  PatchHoldingDto,
+  PatchBalanceDto,
 } from './dto';
 import { utcToday, startOfUtcDay } from '../common/date-utc';
 import { toJson, readConnectorMeta, type CryptoMeta } from '../common/json';
@@ -241,14 +245,95 @@ export class AccountsService {
     return holding;
   }
 
-  /** Update a fund line's TER (asset-level), scoped to the owner. */
-  async setHoldingTer(userId: string, holdingId: string, ter: number | null) {
-    const holding = await this.prisma.holding.findFirst({
-      where: { id: holdingId, account: { userId } },
-      select: { assetId: true },
+  /**
+   * Repair a line already held: its quantity, what it cost, the fees paid on it, the
+   * fund's TER. Every field optional, an absent key leaves the column alone, `null`
+   * clears the three that are nullable.
+   *
+   * The values arrive as decimal strings and land in their Decimal columns untouched:
+   * a quantity of 0.123456789012345678 coins survives this route, which it would not
+   * if it were read through a float on the way in.
+   *
+   * The TER lives on the Asset rather than on the line, so it is written there, and
+   * two lines of the same fund on two accounts see the same correction. That is the
+   * fund's own charge, not a property of one holding, and it was already so before
+   * this route existed.
+   */
+  async updateHolding(userId: string, accountId: string, holdingId: string, dto: PatchHoldingDto) {
+    const holding = await this.ownedHolding(userId, accountId, holdingId);
+    // Zero is refused rather than stored: a line of nothing values at nothing and stays
+    // in every list, which is not what somebody correcting a quantity means. Deleting
+    // the line is the other route, and the message says so.
+    if (dto.quantity !== undefined && new Decimal(dto.quantity).isZero()) {
+      throw new BadRequestException(msg('holding.quantityZero'));
+    }
+    if (dto.ter !== undefined) {
+      await this.prisma.asset.update({
+        where: { id: holding.assetId },
+        data: { ter: dto.ter },
+      });
+    }
+    const data: Prisma.HoldingUpdateInput = {};
+    if (dto.quantity !== undefined) data.quantity = dto.quantity;
+    if (dto.costBasis !== undefined) data.costBasis = dto.costBasis;
+    if (dto.feesTotal !== undefined) data.feesTotal = dto.feesTotal;
+    return this.prisma.holding.update({ where: { id: holding.id }, data });
+  }
+
+  /**
+   * Delete a held line. The asset it points at stays: it may be held on another
+   * account, it carries the price history, and its `onDelete: Restrict` says as much.
+   * The dated buy/sell lots stay too, so a line deleted by mistake and entered again
+   * keeps its lot history and its realised gain.
+   */
+  async removeHolding(userId: string, accountId: string, holdingId: string): Promise<{ ok: true }> {
+    const holding = await this.ownedHolding(userId, accountId, holdingId);
+    await this.prisma.holding.delete({ where: { id: holding.id } });
+    return { ok: true };
+  }
+
+  /** The dated balance history of one account, newest first: what a reader picks a
+   * line from to correct it. */
+  async listBalances(userId: string, accountId: string) {
+    await this.ownedAccount(userId, accountId);
+    return this.prisma.manualBalance.findMany({
+      where: { accountId },
+      orderBy: { date: 'desc' },
+      select: { id: true, date: true, balance: true, currency: true },
     });
-    if (!holding) throw new NotFoundException(msg('holding.notFound'));
-    await this.prisma.asset.update({ where: { id: holding.assetId }, data: { ter } });
+  }
+
+  /**
+   * Repair a manual balance: its amount, its date, or both.
+   *
+   * A balance moved onto a day that already carries one is refused rather than merged.
+   * The unique index `(accountId, date)` makes the two rows impossible, and the two
+   * possible answers are to overwrite the other day's figure or to say no; saying no
+   * is the only one that never destroys a figure the reader did not name.
+   */
+  async updateBalance(userId: string, accountId: string, balanceId: string, dto: PatchBalanceDto) {
+    const balance = await this.ownedBalance(userId, accountId, balanceId);
+    const data: Prisma.ManualBalanceUpdateInput = {};
+    if (dto.balance !== undefined) data.balance = dto.balance;
+    if (dto.date !== undefined) {
+      const day = startOfUtcDay(new Date(dto.date));
+      if (day.getTime() !== balance.date.getTime()) {
+        const taken = await this.prisma.manualBalance.findFirst({
+          where: { accountId, date: day },
+          select: { id: true },
+        });
+        if (taken) throw new ConflictException(msg('balance.dateTaken'));
+      }
+      data.date = day;
+    }
+    return this.prisma.manualBalance.update({ where: { id: balance.id }, data });
+  }
+
+  /** Delete one dated balance. The account keeps the rest of its history, and its
+   * current value falls back to whatever the next most recent balance says. */
+  async removeBalance(userId: string, accountId: string, balanceId: string): Promise<{ ok: true }> {
+    const balance = await this.ownedBalance(userId, accountId, balanceId);
+    await this.prisma.manualBalance.delete({ where: { id: balance.id } });
     return { ok: true };
   }
 
@@ -413,6 +498,31 @@ export class AccountsService {
     const account = await this.prisma.account.findFirst({ where: { id, userId } });
     if (!account) throw new NotFoundException(msg('account.notFound'));
     return account;
+  }
+
+  /**
+   * A held line, checked on both identifiers its path carries: the line must belong to
+   * that account and the account to that reader. Reading only the line's owner would be
+   * enough for the isolation, and would let a reader address one of their own lines
+   * through the wrong account id, which is a path that means nothing.
+   */
+  private async ownedHolding(userId: string, accountId: string, holdingId: string) {
+    const holding = await this.prisma.holding.findFirst({
+      where: { id: holdingId, accountId, account: { userId } },
+      select: { id: true, assetId: true },
+    });
+    if (!holding) throw new NotFoundException(msg('holding.notFound'));
+    return holding;
+  }
+
+  /** A dated balance, checked on both identifiers of its path, like a held line. */
+  private async ownedBalance(userId: string, accountId: string, balanceId: string) {
+    const balance = await this.prisma.manualBalance.findFirst({
+      where: { id: balanceId, accountId, account: { userId } },
+      select: { id: true, date: true },
+    });
+    if (!balance) throw new NotFoundException(msg('balance.notFound'));
+    return balance;
   }
 
   private async userKey(userId: string, provider: string): Promise<string | undefined> {

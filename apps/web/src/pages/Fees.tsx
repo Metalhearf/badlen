@@ -187,15 +187,19 @@ function FundRow({ fund }: { fund: FeesData['funds'][number] }) {
   const qc = useQueryClient();
   const [ter, setTer] = useState(fund.ter != null ? String(fund.ter) : '');
   const mut = useMutation({
-    mutationFn: (value: number | null) =>
-      api.patch(`/accounts/${fund.accountId}/holdings/${fund.holdingId}/ter`, { ter: value }),
+    // The line's own route, the one that repairs any of its fields. The TER used to have
+    // a route of its own and was the only thing a held line would let anybody change.
+    mutationFn: (value: string | null) =>
+      api.patch(`/accounts/${fund.accountId}/holdings/${fund.holdingId}`, { ter: value }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['fees'] }),
   });
   const commit = () => {
     const raw = ter.trim().replace(',', '.');
-    const next = raw === '' ? null : Number(raw);
-    if (next !== null && Number.isNaN(next)) return;
-    if (next === fund.ter) return;
+    // The shape the API accepts: a percentage from 0 to 100, four decimals. Sent as the
+    // string that was typed, so the value that lands in the column is the one read here.
+    if (raw !== '' && !/^(100(\.0{1,4})?|\d{1,2}(\.\d{1,4})?)$/.test(raw)) return;
+    const next = raw === '' ? null : raw;
+    if (next === (fund.ter != null ? String(fund.ter) : null)) return;
     mut.mutate(next);
   };
   return (

@@ -1,0 +1,352 @@
+import { describe, expect, it, vi } from 'vitest';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { FakePrisma } from '../common/fake-prisma';
+import { AccountsController } from './accounts.controller';
+import { AccountsService } from './accounts.service';
+import { PatchBalanceDto, PatchHoldingDto } from './dto';
+
+/**
+ * Repairing a line already entered: a held quantity, an amount invested, fees, a TER,
+ * and a manual balance's amount or date.
+ *
+ * The isolation of these five routes is proved in tenant-isolation.test.ts, which is
+ * where every route carrying an identifier is exercised as the wrong reader. What is
+ * proved here is the other half: that the correction lands on the right column, that an
+ * absent key leaves the rest alone, that a null clears, that no amount travels through a
+ * float, and that the two ways of destroying something by accident (a quantity of zero,
+ * a date already taken) are refused rather than absorbed.
+ */
+
+const USER = 'user-1';
+
+function world() {
+  const db = new FakePrisma();
+  db.seed('user', [{ id: USER, email: 'a@example.test', role: 'user' }]);
+  db.seed('account', [
+    { id: 'acc-pea', userId: USER, name: 'PEA', type: 'pea', currency: 'EUR' },
+    { id: 'acc-cto', userId: USER, name: 'CTO', type: 'cto', currency: 'EUR' },
+    { id: 'acc-livret', userId: USER, name: 'Livret A', type: 'savings', currency: 'EUR' },
+  ]);
+  db.seed('asset', [
+    { id: 'asset-cw8', userId: USER, name: 'MSCI World', kind: 'etf', ticker: 'CW8.PA', ter: 0.38 },
+    { id: 'asset-btc', userId: USER, name: 'BTC', kind: 'crypto', ticker: 'BTC', ter: null },
+  ]);
+  db.seed('holding', [
+    {
+      id: 'hold-pea',
+      accountId: 'acc-pea',
+      assetId: 'asset-cw8',
+      quantity: '10',
+      costBasis: '4000.00',
+      feesTotal: '12.50',
+    },
+    // The same fund held on a second account: the TER belongs to the fund, not the line.
+    {
+      id: 'hold-cto',
+      accountId: 'acc-cto',
+      assetId: 'asset-cw8',
+      quantity: '3',
+      costBasis: '1200.00',
+      feesTotal: null,
+    },
+    {
+      id: 'hold-btc',
+      accountId: 'acc-cto',
+      assetId: 'asset-btc',
+      quantity: '0.5',
+      costBasis: '15000.00',
+      feesTotal: null,
+    },
+  ]);
+  db.seed('trade', [
+    {
+      id: 'trade-1',
+      userId: USER,
+      accountId: 'acc-pea',
+      assetId: 'asset-cw8',
+      date: new Date('2025-03-04'),
+      side: 'buy',
+      quantity: '10',
+      unitPrice: '400',
+      amount: '4000',
+      currency: 'EUR',
+    },
+  ]);
+  db.seed('manualBalance', [
+    {
+      id: 'bal-jan',
+      accountId: 'acc-livret',
+      date: new Date('2026-01-31T00:00:00.000Z'),
+      balance: '12000.00',
+      currency: 'EUR',
+    },
+    {
+      id: 'bal-feb',
+      accountId: 'acc-livret',
+      date: new Date('2026-02-28T00:00:00.000Z'),
+      balance: '12500.00',
+      currency: 'EUR',
+    },
+  ]);
+  return db;
+}
+
+const me = { id: USER } as never;
+const unreachable = null as never;
+
+/** The controller, plus the snapshot service it is expected to re-run. */
+function controller(db: FakePrisma) {
+  const service = new AccountsService(
+    db.client(),
+    unreachable,
+    unreachable,
+    unreachable,
+    unreachable,
+    unreachable,
+    unreachable,
+    unreachable,
+  );
+  const snapshots = { runForUser: vi.fn(), backfillForUser: vi.fn() };
+  const valuation = { computeForUser: vi.fn() };
+  return {
+    api: new AccountsController(service, valuation as never, snapshots as never),
+    snapshots,
+  };
+}
+
+const holding = (db: FakePrisma, id: string) => db.rows('holding').find((h) => h.id === id)!;
+const balance = (db: FakePrisma, id: string) => db.rows('manualBalance').find((b) => b.id === id)!;
+
+describe('Reparer une ligne detenue', () => {
+  it('corrige une quantite sans toucher au reste de la ligne', async () => {
+    const db = world();
+    await controller(db).api.patchHolding(me, 'acc-pea', 'hold-pea', { quantity: '12' });
+    expect(holding(db, 'hold-pea')).toMatchObject({
+      quantity: '12',
+      costBasis: '4000.00',
+      feesTotal: '12.50',
+    });
+  });
+
+  it('garde les dix-huit decimales d une quantite crypto, sans passer par un flottant', async () => {
+    const db = world();
+    // 0.123456789012345678 is not representable as a double: a Number() anywhere on this
+    // path would hand the column 0.12345678901234568 and lose the last three digits.
+    const exact = '0.123456789012345678';
+    await controller(db).api.patchHolding(me, 'acc-cto', 'hold-btc', { quantity: exact });
+    expect(holding(db, 'hold-btc').quantity).toBe(exact);
+  });
+
+  it('corrige un prix de revient et des frais, et les efface sur un null', async () => {
+    const db = world();
+    const { api } = controller(db);
+    await api.patchHolding(me, 'acc-pea', 'hold-pea', { costBasis: '4321.99', feesTotal: '30.00' });
+    expect(holding(db, 'hold-pea')).toMatchObject({ costBasis: '4321.99', feesTotal: '30.00' });
+    await api.patchHolding(me, 'acc-pea', 'hold-pea', { costBasis: null, feesTotal: null });
+    expect(holding(db, 'hold-pea')).toMatchObject({ costBasis: null, feesTotal: null });
+    // Clearing the cost basis is not clearing the line.
+    expect(holding(db, 'hold-pea').quantity).toBe('10');
+  });
+
+  it('ecrit le TER sur le fonds, donc sur les deux lignes qui le detiennent', async () => {
+    const db = world();
+    await controller(db).api.patchHolding(me, 'acc-pea', 'hold-pea', { ter: '0.2' });
+    expect(db.rows('asset').find((a) => a.id === 'asset-cw8')!.ter).toBe('0.2');
+    // Neither line carries a TER of its own, so both now read the corrected one.
+    expect(holding(db, 'hold-pea').ter).toBeUndefined();
+    expect(holding(db, 'hold-cto').ter).toBeUndefined();
+  });
+
+  it('efface le TER sur un null', async () => {
+    const db = world();
+    await controller(db).api.patchHolding(me, 'acc-pea', 'hold-pea', { ter: null });
+    expect(db.rows('asset').find((a) => a.id === 'asset-cw8')!.ter).toBeNull();
+  });
+
+  it('refuse une quantite nulle et n ecrit rien du tout', async () => {
+    const db = world();
+    await expect(
+      controller(db).api.patchHolding(me, 'acc-pea', 'hold-pea', {
+        quantity: '0',
+        costBasis: '1.00',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    // The refusal comes before the writes, TER included: nothing half-applied.
+    expect(holding(db, 'hold-pea')).toMatchObject({ quantity: '10', costBasis: '4000.00' });
+  });
+
+  it('supprime une ligne, garde son actif et ses ordres', async () => {
+    const db = world();
+    const res = await controller(db).api.removeHolding(me, 'acc-pea', 'hold-pea');
+    expect(res).toEqual({ ok: true });
+    expect(db.rows('holding').map((h) => h.id)).toEqual(['hold-cto', 'hold-btc']);
+    // The asset stays: the CTO still holds it, it carries the price history, and the
+    // dated lots keep the realised gain of the line that was deleted.
+    expect(db.rows('asset').map((a) => a.id)).toContain('asset-cw8');
+    expect(db.rows('trade')).toHaveLength(1);
+  });
+
+  it('refuse une ligne inconnue plutot que de repondre un succes', async () => {
+    const db = world();
+    const { api } = controller(db);
+    await expect(api.removeHolding(me, 'acc-pea', 'hold-inexistante')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    await expect(
+      api.patchHolding(me, 'acc-pea', 'hold-inexistante', { quantity: '1' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('refuse une ligne qui appartient a un autre compte du meme lecteur', async () => {
+    const db = world();
+    // Both identifiers of the path are read, so the CTO's bitcoin line cannot be
+    // addressed through the PEA. Reading only the line's owner would accept it, and the
+    // path would then name an account the line is not on.
+    await expect(
+      controller(db).api.patchHolding(me, 'acc-pea', 'hold-btc', { quantity: '9' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      controller(db).api.removeHolding(me, 'acc-pea', 'hold-btc'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(holding(db, 'hold-btc').quantity).toBe('0.5');
+  });
+
+  it('reprend l instantane du jour apres chaque correction', async () => {
+    const db = world();
+    const { api, snapshots } = controller(db);
+    await api.patchHolding(me, 'acc-pea', 'hold-pea', { quantity: '11' });
+    expect(snapshots.runForUser).toHaveBeenCalledTimes(1);
+    await api.removeHolding(me, 'acc-pea', 'hold-pea');
+    expect(snapshots.runForUser).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('Reparer un solde manuel', () => {
+  it('rend l historique du plus recent au plus ancien', async () => {
+    const db = world();
+    const rows = await controller(db).api.listBalances(me, 'acc-livret');
+    expect(rows.map((r: { id: string }) => r.id)).toEqual(['bal-feb', 'bal-jan']);
+  });
+
+  it('corrige un montant sans toucher a la date', async () => {
+    const db = world();
+    await controller(db).api.patchBalance(me, 'acc-livret', 'bal-jan', { balance: '12345.67' });
+    expect(balance(db, 'bal-jan').balance).toBe('12345.67');
+    expect((balance(db, 'bal-jan').date as Date).toISOString()).toBe('2026-01-31T00:00:00.000Z');
+  });
+
+  it('corrige une date entree de travers, ramenee au debut du jour UTC', async () => {
+    const db = world();
+    await controller(db).api.patchBalance(me, 'acc-livret', 'bal-jan', { date: '2026-01-15' });
+    expect((balance(db, 'bal-jan').date as Date).toISOString()).toBe('2026-01-15T00:00:00.000Z');
+    expect(balance(db, 'bal-jan').balance).toBe('12000.00');
+  });
+
+  it('refuse de deplacer un solde sur un jour deja occupe, et ne perd ni l un ni l autre', async () => {
+    const db = world();
+    await expect(
+      controller(db).api.patchBalance(me, 'acc-livret', 'bal-jan', { date: '2026-02-28' }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(balance(db, 'bal-jan').balance).toBe('12000.00');
+    expect(balance(db, 'bal-feb').balance).toBe('12500.00');
+    expect((balance(db, 'bal-jan').date as Date).toISOString()).toBe('2026-01-31T00:00:00.000Z');
+  });
+
+  it('accepte une date inchangee, qui n est pas un conflit avec soi-meme', async () => {
+    const db = world();
+    await controller(db).api.patchBalance(me, 'acc-livret', 'bal-jan', {
+      date: '2026-01-31',
+      balance: '11000.00',
+    });
+    expect(balance(db, 'bal-jan').balance).toBe('11000.00');
+  });
+
+  it('supprime un solde et laisse le reste de l historique', async () => {
+    const db = world();
+    const res = await controller(db).api.removeBalance(me, 'acc-livret', 'bal-feb');
+    expect(res).toEqual({ ok: true });
+    expect(db.rows('manualBalance').map((b) => b.id)).toEqual(['bal-jan']);
+  });
+
+  it('refuse un solde inconnu plutot que de repondre un succes', async () => {
+    const db = world();
+    const { api } = controller(db);
+    await expect(api.removeBalance(me, 'acc-livret', 'bal-inexistant')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    await expect(
+      api.patchBalance(me, 'acc-livret', 'bal-inexistant', { balance: '1.00' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('refuse un solde qui appartient a un autre compte du meme lecteur', async () => {
+    const db = world();
+    // Both identifiers are read, so a balance of the Livret cannot be addressed through
+    // the PEA: the path would name a history the row is not in.
+    await expect(
+      controller(db).api.patchBalance(me, 'acc-pea', 'bal-jan', { balance: '1.00' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(balance(db, 'bal-jan').balance).toBe('12000.00');
+  });
+
+  it('reprend l instantane du jour apres chaque correction', async () => {
+    const db = world();
+    const { api, snapshots } = controller(db);
+    await api.patchBalance(me, 'acc-livret', 'bal-jan', { balance: '1.00' });
+    expect(snapshots.runForUser).toHaveBeenCalledTimes(1);
+    await api.removeBalance(me, 'acc-livret', 'bal-jan');
+    expect(snapshots.runForUser).toHaveBeenCalledTimes(2);
+  });
+});
+
+/**
+ * What the two forms refuse before the service ever runs, through the pipeline the
+ * server actually installs (whitelist + forbidNonWhitelisted + transform).
+ */
+async function refusedFields(cls: object, payload: object): Promise<string[]> {
+  const errors = await validate(plainToInstance(cls as never, payload), {
+    whitelist: true,
+    forbidNonWhitelisted: true,
+  });
+  return errors.map((e) => e.property).sort();
+}
+
+describe('La forme de ce que les deux formulaires acceptent', () => {
+  it('refuse une quantite negative, ecrite avec une virgule, ou envoyee en nombre', async () => {
+    expect(await refusedFields(PatchHoldingDto, { quantity: '-3' })).toEqual(['quantity']);
+    expect(await refusedFields(PatchHoldingDto, { quantity: '1,5' })).toEqual(['quantity']);
+    // A JSON number is refused on purpose: accepting it would put a float back on the
+    // path this route exists to keep clear of one.
+    expect(await refusedFields(PatchHoldingDto, { quantity: 12 })).toEqual(['quantity']);
+  });
+
+  it('refuse un prix de revient signe et des frais a trois decimales', async () => {
+    expect(await refusedFields(PatchHoldingDto, { costBasis: '-1.00' })).toEqual(['costBasis']);
+    expect(await refusedFields(PatchHoldingDto, { feesTotal: '1.005' })).toEqual(['feesTotal']);
+  });
+
+  it('refuse un TER au-dela de cent et en garde quatre decimales', async () => {
+    expect(await refusedFields(PatchHoldingDto, { ter: '101' })).toEqual(['ter']);
+    expect(await refusedFields(PatchHoldingDto, { ter: '0.12345' })).toEqual(['ter']);
+    expect(await refusedFields(PatchHoldingDto, { ter: '0.1234' })).toEqual([]);
+    expect(await refusedFields(PatchHoldingDto, { ter: '100' })).toEqual([]);
+  });
+
+  it('accepte un null sur les trois colonnes effaçables, et rien d autre', async () => {
+    expect(
+      await refusedFields(PatchHoldingDto, { costBasis: null, feesTotal: null, ter: null }),
+    ).toEqual([]);
+    expect(await refusedFields(PatchHoldingDto, { assetId: 'asset-autre' })).toEqual(['assetId']);
+  });
+
+  it('accepte un solde negatif mais pas une date approximative', async () => {
+    expect(await refusedFields(PatchBalanceDto, { balance: '-250.75' })).toEqual([]);
+    expect(await refusedFields(PatchBalanceDto, { date: '2026-01' })).toEqual(['date']);
+    expect(await refusedFields(PatchBalanceDto, { date: '2026-01-15T10:00:00Z' })).toEqual([
+      'date',
+    ]);
+    expect(await refusedFields(PatchBalanceDto, { date: '2026-01-15' })).toEqual([]);
+  });
+});

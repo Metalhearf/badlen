@@ -110,6 +110,54 @@ describe('PositionsService.computeForUser', () => {
     }
   });
 
+  it('rend les valeurs stockees pour le formulaire de correction, non les valeurs affichees', async () => {
+    // A crypto quantity with eighteen decimals and a cost basis that does not divide:
+    // what the row displays is rounded twice (the quantity through a float, the PRU
+    // through a division), so the correction form starts from the stored strings.
+    const { svc } = makeService({
+      holdings: [
+        {
+          id: 'h-btc',
+          assetId: 'a-btc',
+          quantity: new Decimal('0.123456789012345678'),
+          costBasis: new Decimal('1000.01'),
+          feesTotal: new Decimal('12.30'),
+          asset: { name: 'Bitcoin', ticker: 'BTC', isin: null, kind: 'crypto', ter: null },
+          account: { name: 'Portefeuille', type: 'crypto_wallet' },
+        },
+      ],
+      prices: [{ assetId: 'a-btc', price: new Decimal('90000'), date: new Date('2026-07-20') }],
+    });
+    const row = (await svc.computeForUser('u1')).positions[0]!;
+    expect(row.editable).toEqual({
+      quantity: '0.123456789012345678',
+      costBasis: '1000.01',
+      feesTotal: '12.3',
+      ter: null,
+    });
+    // The displayed PRU is a rounded division of the two: saving it back as the cost
+    // basis would move the line by a few cents on every visit.
+    expect(row.costBasisUnit).toBe(8100.08);
+  });
+
+  it('porte le TER du fonds dans les valeurs corrigeables', async () => {
+    const { svc } = makeService({
+      holdings: [
+        {
+          id: 'h-etf',
+          assetId: 'a-etf',
+          quantity: new Decimal('10'),
+          costBasis: null,
+          asset: { name: 'ETF', ticker: 'E', isin: null, kind: 'etf', ter: new Decimal('0.38') },
+          account: { name: 'PEA', type: 'pea' },
+        },
+      ],
+      prices: [],
+    });
+    const row = (await svc.computeForUser('u1')).positions[0]!;
+    expect(row.editable).toEqual({ quantity: '10', costBasis: null, feesTotal: null, ter: '0.38' });
+  });
+
   it('somme la plus-value latente (realise = 0) dans le resume', async () => {
     const { svc } = makeService(fixtures());
     const res = await svc.computeForUser('u1');

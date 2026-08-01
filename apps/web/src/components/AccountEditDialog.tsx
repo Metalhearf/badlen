@@ -5,6 +5,7 @@ import { api, ApiError } from '../lib/api';
 import type { AccountRow } from '../lib/accounts';
 import { REAL_ESTATE_KINDS } from '../lib/realEstate';
 import { Button, DateField, Select, TextField } from './ui';
+import { BalanceHistory } from './BalanceHistory';
 
 /** Edit what an account carries by hand: its identity, and the extra fields its
  * type justifies (cost basis, opening date, a property's sheet, an object's value). */
@@ -68,7 +69,7 @@ export function AccountEditDialog({
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
       <div
-        className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="mb-4 font-display text-lg tracking-tight">{t('editDialog.title')}</h2>
@@ -155,6 +156,9 @@ export function AccountEditDialog({
             </>
           )}
         </div>
+        {/* The dated balances of this account, each one repairable. Silent on an account
+            valued from its held lines, which carries none. */}
+        <BalanceHistory accountId={account.id} onChanged={onSaved} />
         {error && <p className="mt-3 text-sm text-negative">{error}</p>}
         <div className="mt-5 flex justify-end gap-3">
           <Button variant="outline" onClick={onClose} disabled={mut.isPending}>

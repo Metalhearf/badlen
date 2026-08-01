@@ -1,6 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { collectRoutes } from './controller-routes';
 import { NotFoundException } from '@nestjs/common';
 import { FakePrisma } from './fake-prisma';
 import { AccountsController } from '../accounts/accounts.controller';
@@ -27,7 +26,7 @@ import { AuthService } from '../auth/auth.service';
  * that no route had been forgotten, and a reader reaching another reader's account
  * is the worst defect this application can have.
  *
- * So the twenty routes are enumerated below and each one is exercised as the wrong
+ * So the twenty-five routes are enumerated below and each one is exercised as the wrong
  * user, against a Prisma double that applies `where` the way the database does
  * (see fake-prisma.ts). A guard forgotten in a service is not a mocked answer here:
  * the foreign row genuinely comes back, and the assertion genuinely fails.
@@ -45,7 +44,11 @@ const ROUTES_WITH_AN_IDENTIFIER = [
   'POST /accounts/:id/sync',
   'POST /accounts/:id/balance',
   'POST /accounts/:id/holdings',
-  'PATCH /accounts/:id/holdings/:holdingId/ter',
+  'PATCH /accounts/:id/holdings/:holdingId',
+  'DELETE /accounts/:id/holdings/:holdingId',
+  'GET /accounts/:id/balances',
+  'PATCH /accounts/:id/balance/:balanceId',
+  'DELETE /accounts/:id/balance/:balanceId',
   'POST /accounts/:id/crypto-holding',
   'DELETE /admin/users/:id',
   'DELETE /api-keys/:id',
@@ -53,6 +56,7 @@ const ROUTES_WITH_AN_IDENTIFIER = [
   'POST /v1/accounts/:id/holdings',
   'DELETE /auth/sessions/:id',
   'DELETE /categories/rules/:id',
+  'PATCH /categories/:id',
   'DELETE /categories/:id',
   'PUT /credentials/:provider',
   'DELETE /credentials/:provider',
@@ -101,6 +105,22 @@ function world() {
       assetId: 'asset-bob',
       quantity: '5',
       costBasis: '2000',
+    },
+  ]);
+  db.seed('manualBalance', [
+    {
+      id: 'bal-alice',
+      accountId: 'acc-alice',
+      date: new Date('2026-01-31T00:00:00.000Z'),
+      balance: '12000',
+      currency: 'EUR',
+    },
+    {
+      id: 'bal-bob',
+      accountId: 'acc-bob',
+      date: new Date('2026-01-31T00:00:00.000Z'),
+      balance: '900',
+      currency: 'EUR',
     },
   ]);
   db.seed('priceHistory', [
@@ -307,7 +327,7 @@ describe('Cloisonnement: /accounts', () => {
     await expect(
       accountsController(db).addBalance(bob, 'acc-alice', { balance: 999999 } as never),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(db.rows('manualBalance')).toHaveLength(0);
+    expect(db.rows('manualBalance').map((b) => b.balance)).toEqual(['12000', '900']);
   });
 
   it('POST /accounts/:id/holdings refuse et ne cree aucune ligne', async () => {
@@ -321,14 +341,65 @@ describe('Cloisonnement: /accounts', () => {
     expect(db.rows('holding').map((h) => h.id)).toEqual(['hold-alice', 'hold-bob']);
   });
 
-  it('PATCH /accounts/:id/holdings/:holdingId/ter refuse la ligne d un autre', async () => {
+  it('PATCH /accounts/:id/holdings/:holdingId refuse la ligne d un autre', async () => {
     const db = world();
-    // The route takes two identifiers and the guard reads the second one, which is the
-    // one the write lands on: passing one's own account id does not launder the holding.
+    // The route takes two identifiers and both are read. Neither one launders the other:
+    // Bob's own account id in the path does not open Alice's line.
     await expect(
-      accountsController(db).setHoldingTer(bob, 'hold-alice', { ter: 9.99 } as never),
+      accountsController(db).patchHolding(bob, 'acc-bob', 'hold-alice', {
+        quantity: '9999',
+        ter: '9.99',
+      }),
     ).rejects.toBeInstanceOf(NotFoundException);
+    const alicesLine = db.rows('holding').find((h) => h.id === 'hold-alice')!;
+    expect(alicesLine.quantity).toBe('10');
     expect(db.rows('asset').find((a) => a.id === 'asset-alice')!.ter).toBe(0.38);
+  });
+
+  it('PATCH /accounts/:id/holdings/:holdingId refuse aussi avec le compte d un autre', async () => {
+    const db = world();
+    await expect(
+      accountsController(db).patchHolding(bob, 'acc-alice', 'hold-alice', { quantity: '9999' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.rows('holding').find((h) => h.id === 'hold-alice')!.quantity).toBe('10');
+  });
+
+  it('DELETE /accounts/:id/holdings/:holdingId refuse et laisse la ligne en place', async () => {
+    const db = world();
+    await expect(
+      accountsController(db).removeHolding(bob, 'acc-bob', 'hold-alice'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.rows('holding').map((h) => h.id)).toContain('hold-alice');
+  });
+
+  it('GET /accounts/:id/balances ne rend pas l historique d un autre', async () => {
+    const db = world();
+    await expect(accountsController(db).listBalances(bob, 'acc-alice')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    const own = await accountsController(db).listBalances(bob, 'acc-bob');
+    expect(own.map((b: { id: string }) => b.id)).toEqual(['bal-bob']);
+  });
+
+  it('PATCH /accounts/:id/balance/:balanceId refuse le solde d un autre', async () => {
+    const db = world();
+    await expect(
+      accountsController(db).patchBalance(bob, 'acc-bob', 'bal-alice', {
+        balance: '1',
+        date: '2026-02-02',
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    const alices = db.rows('manualBalance').find((b) => b.id === 'bal-alice')!;
+    expect(alices.balance).toBe('12000');
+    expect((alices.date as Date).toISOString()).toBe('2026-01-31T00:00:00.000Z');
+  });
+
+  it('DELETE /accounts/:id/balance/:balanceId refuse et laisse le solde en place', async () => {
+    const db = world();
+    await expect(
+      accountsController(db).removeBalance(bob, 'acc-bob', 'bal-alice'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.rows('manualBalance').map((b) => b.id)).toContain('bal-alice');
   });
 
   it('POST /accounts/:id/crypto-holding refuse avant toute cotation', async () => {
@@ -463,6 +534,22 @@ describe('Cloisonnement: /categories', () => {
     );
   });
 
+  it('PATCH /categories/:id refuse de renommer la categorie d un autre', async () => {
+    const db = world();
+    await expect(
+      controller(db).patch(bob, 'cat-alice', { name: 'Detournee' } as never),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.rows('category').find((c) => c.id === 'cat-alice')!.name).toBe('Alimentation');
+  });
+
+  it('PATCH /categories/:id refuse de se ranger sous la categorie d un autre', async () => {
+    const db = world();
+    await expect(
+      controller(db).patch(bob, 'cat-bob', { parentId: 'cat-alice' } as never),
+    ).rejects.toThrow();
+    expect(db.rows('category').find((c) => c.id === 'cat-bob')!.parentId).toBeNull();
+  });
+
   it('DELETE /categories/rules/:id refuse la regle d un autre', async () => {
     const db = world();
     await expect(controller(db).removeRule(bob, 'rule-alice')).rejects.toBeInstanceOf(
@@ -577,34 +664,6 @@ describe('Cloisonnement: /auth/sessions', () => {
  * own rules (no self-deletion, never the last administrator) are tested elsewhere.
  */
 describe('Aucune route a identifiant ne peut apparaitre sans sa preuve', () => {
-  function collectRoutes(): string[] {
-    const root = join(__dirname, '..');
-    const files: string[] = [];
-    const walk = (dir: string) => {
-      for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        const full = join(dir, entry.name);
-        if (entry.isDirectory()) {
-          if (entry.name !== 'generated' && entry.name !== 'node_modules') walk(full);
-        } else if (entry.name.endsWith('.controller.ts')) {
-          files.push(full);
-        }
-      }
-    };
-    walk(root);
-
-    const routes: string[] = [];
-    for (const file of files.sort()) {
-      const source = readFileSync(file, 'utf8');
-      const base = /@Controller\('([^']*)'\)/.exec(source)?.[1] ?? '';
-      const verbs = /@(Get|Post|Put|Patch|Delete)\(\s*(?:'([^']*)')?\s*\)/g;
-      for (const m of source.matchAll(verbs)) {
-        const path = [base, m[2] ?? ''].filter(Boolean).join('/');
-        routes.push(`${m[1].toUpperCase()} /${path}`);
-      }
-    }
-    return routes;
-  }
-
   it('la liste declaree est exactement celle que portent les controleurs', () => {
     const found = collectRoutes()
       .filter((r) => r.includes('/:'))

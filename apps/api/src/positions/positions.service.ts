@@ -38,6 +38,18 @@ interface PositionRow {
   gainPct: number | null;
   feesTotal: number | null; // cumulative cost of ownership (TER + fees), informational
   spark: number[]; // quantity*price since acquisition, downsampled, oldest -> newest
+  /**
+   * What the correction form prefills with: the stored values, as the strings they are
+   * in their Decimal columns. The numbers above are rounded for display (`costBasisUnit`
+   * is a division, `quantity` a float), so editing from them would round the line every
+   * time somebody opened the form and saved it back unchanged.
+   */
+  editable: {
+    quantity: string;
+    costBasis: string | null;
+    feesTotal: string | null;
+    ter: string | null;
+  };
 }
 
 export interface PositionsResponse {
@@ -216,6 +228,12 @@ export class PositionsService {
         gainPct,
         feesTotal: h.feesTotal != null ? round2(new Decimal(h.feesTotal.toString())) : null,
         spark,
+        editable: {
+          quantity: qty.toString(),
+          costBasis: costBasis ? costBasis.toString() : null,
+          feesTotal: h.feesTotal != null ? h.feesTotal.toString() : null,
+          ter: h.asset.ter != null ? h.asset.ter.toString() : null,
+        },
         valueDec: value,
       });
     }
