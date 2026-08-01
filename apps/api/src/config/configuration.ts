@@ -23,7 +23,18 @@ const envBool = (def: boolean) =>
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().default(3001),
-  DATABASE_URL: z.string().min(1),
+  // The compose file interpolates POSTGRES_PASSWORD into this URL without escaping
+  // it, so a password holding a character a URL gives a meaning to (`/`, `?`, `#`)
+  // produces a string no client can parse. Say which variable to look at rather than
+  // leaving the reader with the driver's own "invalid port number".
+  DATABASE_URL: z
+    .string()
+    .min(1)
+    .refine(
+      (v) => URL.canParse(v),
+      'is not a valid connection URL. A password holding / ? or # has to be ' +
+        'percent-encoded, or chosen without them (POSTGRES_PASSWORD in .env)',
+    ),
   JWT_ACCESS_SECRET: z.string().min(16),
   ACCESS_TOKEN_TTL: z.string().default('15m'),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().default(7),

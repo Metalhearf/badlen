@@ -180,33 +180,69 @@ $EDITOR .env            # fill in the three secrets below
 docker compose up -d --build
 ```
 
-Three values in `.env` have to be set before the first start, and the stack refuses to come up
-without them:
+Three values in `.env` ship empty and have to be set before the first start; the stack refuses to
+come up while any of them is missing:
 
-| Variable                | What to put in it                                                   |
-| ----------------------- | ------------------------------------------------------------------- |
-| `POSTGRES_PASSWORD`     | any password you choose; it is only used between the two containers |
-| `JWT_ACCESS_SECRET`     | `openssl rand -hex 32` (at least 16 characters)                     |
-| `SECRET_ENCRYPTION_KEY` | `openssl rand -base64 32`, which must decode to exactly 32 bytes    |
+| Variable                | What to put in it                                                |
+| ----------------------- | ---------------------------------------------------------------- |
+| `POSTGRES_PASSWORD`     | `openssl rand -hex 24`, letters and digits only (see below)      |
+| `JWT_ACCESS_SECRET`     | `openssl rand -hex 32` (at least 16 characters)                  |
+| `SECRET_ENCRYPTION_KEY` | `openssl rand -base64 32`, which must decode to exactly 32 bytes |
+
+Two things about the database password. It is interpolated into the connection URL as written, so a
+`/`, a `?` or a `#` in it makes that URL unparsable and the application never starts. And it is read
+once and only once, when the database directory is created: changing it later locks the application
+out of its own database instead of changing anything.
 
 The first `up` builds the image and starts the two containers the stack is made of, `badlen-db` and
 `badlen-app`. The application applies the pending migrations itself before it accepts a single
-request, then serves the interface and its API from the same origin. Give it a minute the first time.
+request, then serves the interface and its API from the same origin. The build takes a few minutes
+the first time; each start after that answers in about fifteen seconds.
 
 Then open **`http://localhost:8080`**. Change `WEB_PORT` if that port is taken, and keep `PUBLIC_URL`
-pointing at the same address. The port is published on every network interface by default, so another
-device on your LAN reaches the instance straight away; set `BIND_ADDRESS=127.0.0.1` to keep it on the
-machine instead.
+pointing at the same address: it is the origin the password reset link is built from, so a stale one
+sends you to a port that answers nothing. The port is published on every network interface by
+default, so another device on your LAN reaches the instance straight away; set
+`BIND_ADDRESS=127.0.0.1` to keep it on the machine instead.
 
 The first screen is the login page. Create your account there: the very first account created
-becomes the administrator. Once it exists, close sign-ups from **Settings → Administration**, or set
-`REGISTRATION_ENABLED=false` in `.env` and restart. The same screen switches on the read-only
+becomes the administrator. Once it exists, close sign-ups from **Settings → Administration**. That
+toggle is stored in the database and, from the first time it is used, it wins over
+`REGISTRATION_ENABLED` in `.env`: setting that variable to `false` afterwards leaves sign-ups open,
+so the administration screen is the place to check. The same screen switches on the read-only
 demonstration account with sample data, which is what the screenshots above show; `DEMO_SEED_ENABLED=true`
 turns it on from the start instead.
+
+There is no mail server, so **password reset** does not send anything: the link is written to the
+application log, and you read it with `docker compose logs app | grep "reset link"`.
 
 **Behind a reverse proxy.** Point your proxy at the published `WEB_PORT` and let it terminate HTTPS.
 Two variables must then follow: `PUBLIC_URL` is the public address you serve the app on, and
 `COOKIE_SECURE=true` marks the session cookie as HTTPS-only. Restart the stack after changing them.
+
+### When it does not come up
+
+The application container applies its migrations and then serves, and it takes itself down rather
+than answer against a schema or a configuration it does not match. Docker restarts it, so a stack
+that is misconfigured still looks alive: `docker compose ps` goes on reporting the app as `Up`, with
+its health check `starting`, because the container never lives long enough to fail one. The status is
+not the signal, the log is:
+
+```bash
+docker compose logs app | tail -30
+```
+
+Four lines account for most first starts:
+
+| What the log says                                        | What it means                                                                                |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `Invalid environment configuration:`                     | a variable is missing or malformed; the line under it names which one                        |
+| `SECRET_ENCRYPTION_KEY: must be 32 bytes base64-encoded` | `openssl rand -hex 32` decodes to 48 bytes, not 32; that key wants `openssl rand -base64 32` |
+| `P1013: The provided database string is invalid`         | `POSTGRES_PASSWORD` holds a `/`, a `?` or a `#`, which the connection URL reads as its own   |
+| `P1000: Authentication failed against database server`   | `POSTGRES_PASSWORD` was changed after the first start; the database still holds the old one  |
+
+Putting the old password back is the way out of that last one. Starting from an empty database
+instead is `docker compose down -v`, which deletes everything it holds.
 
 ### Moving the database to a new PostgreSQL major
 
@@ -244,6 +280,8 @@ only copy of the old database, so keep it until you have logged in and seen your
 ```bash
 docker compose -f docker-compose.dev.yml up -d   # Postgres only
 pnpm install
+cp apps/api/.env.example apps/api/.env            # then fill its secrets; without it
+                                                  # the next line stops on an empty URL
 pnpm --filter @badlen/shared build
 pnpm --filter @badlen/api exec prisma migrate dev
 pnpm dev                                          # API on :3001, web on :5173
