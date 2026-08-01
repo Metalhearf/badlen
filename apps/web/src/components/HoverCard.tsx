@@ -1,5 +1,6 @@
 import { clsx } from 'clsx';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { IconInfo } from './icons';
 
 /** Gap the card keeps from the edge of the viewport. Matches the `max-w` below, so a
  *  card wide enough to be capped lands exactly between the two margins. */
@@ -167,7 +168,22 @@ function HoverCard({
   );
 }
 
-/** The small "i" badge next to a label, explaining the number it sits on. */
+/**
+ * The small information mark next to a label, explaining the number it sits on.
+ *
+ * It used to be a 14 by 14 circle drawn with a border, holding the letter `i` at
+ * 9 pixels: a text glyph in a box, which is why it never sat right beside the real
+ * icons around it. It is the line set's own information mark now. The trigger keeps
+ * its `tabIndex` and its `aria-label`, which are what make the card reachable
+ * without a mouse and what gives the mark a name; the icon itself is decoration on
+ * top of that name, so it is hidden from the accessibility tree.
+ *
+ * `role="img"` is what lets the name survive the change. A bare `span` maps to the
+ * generic role, which is not allowed to carry a name: while the letter was there
+ * the name came from the text and the `aria-label` merely replaced it, but with the
+ * text gone the label was the only name and axe rightly called it prohibited on 15
+ * nodes across five pages. The mark is a graphic that means something, so it says so.
+ */
 export function InfoDot({
   text,
   title,
@@ -181,10 +197,17 @@ export function InfoDot({
     <HoverCard title={title} body={text} align={align}>
       <span
         tabIndex={0}
+        role="img"
         aria-label={text}
-        className="grid h-3.5 w-3.5 cursor-help place-items-center rounded-full border border-line-strong text-[9px] font-semibold normal-case text-ink-faint outline-none focus-visible:border-brand focus-visible:text-brand"
+        className="inline-grid cursor-help place-items-center rounded-full text-ink-faint outline-none focus-visible:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
-        i
+        {/* 14 pixels, the size the drawn circle occupied, so nothing around it
+            shifts. Passed as `size` rather than as width/height: `absoluteStrokeWidth`
+            (see icons.tsx) works out the stroke from `size`, so overriding only the
+            box would have left the stroke computed for the 18px default and drawn it
+            at 1.24 pixels instead of 1.6. At this size that difference is the whole
+            question of whether the mark reads. */}
+        <IconInfo size={14} aria-hidden />
       </span>
     </HoverCard>
   );
