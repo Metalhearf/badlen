@@ -92,6 +92,27 @@ const LOCAL_STORAGE = {
   'badlen:onboarding:dismissed': 'true',
 };
 
+/**
+ * The same preferences, on the account rather than in the browser.
+ *
+ * They used to live in localStorage alone, so seeding it was the whole recipe. They
+ * follow the account now and the server copy wins, and an account holding none of them
+ * has its cached copy cleared on the signed-out first paint: the language select came
+ * back reading "Français" in an otherwise English set, which is a wrong screenshot
+ * rather than a wrong app. So the recipe states them in both places.
+ *
+ * The demonstration account is read-only for data and not for display preferences,
+ * which is exactly the distinction this needs.
+ */
+function serverPreferences(storage) {
+  return {
+    skin: storage['badlen-skin'],
+    themeMode: storage['badlen-theme-mode'],
+    lang: JSON.parse(storage['badlen:pref:lang']),
+    sidebarCollapsed: storage['badlen-sidebar'] === 'collapsed',
+  };
+}
+
 /** Themes, in the order the settings picker lists them. */
 const SKINS = [
   ['badlen', 'Badlen'],
@@ -290,6 +311,14 @@ async function signIn(page, overrides = {}) {
   await page.waitForURL((url) => !url.pathname.startsWith('/connexion'), { timeout: 30_000 });
   // Attached, not visible: on a phone viewport the navigation lives in a closed drawer.
   await page.waitForSelector('nav a', { state: 'attached', timeout: 30_000 });
+  // Now that there is a session to hang them on. Every shot navigates afterwards, and
+  // the app adopts the account's preferences on that load.
+  const written = await page.request.patch(`${WEB_URL}/api/auth/me/preferences`, {
+    data: serverPreferences(prefs),
+  });
+  if (!written.ok()) {
+    throw new Error(`preferences: the account refused them (HTTP ${written.status()})`);
+  }
 }
 
 /** Navigates, settles the view, proves the fonts, then shoots. */
