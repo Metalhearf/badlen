@@ -1,8 +1,20 @@
-import { IsIn, IsISO8601, IsOptional, IsString } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsIn, IsISO8601, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 
 /** @contract The set this module accepts; the `@IsIn` below reads it. */
 export const BUDGET_WINDOWS = ['1m', '3m', '6m', '1y', 'custom'] as const;
 export type BudgetWindow = (typeof BUDGET_WINDOWS)[number];
+
+/**
+ * How many monthly points GET /budget/series will return at most, and the span it falls
+ * back to when the caller asks for nothing. Both are bounds, not a policy: how many
+ * months make a readable trend is the reading surface's call, and the web app decides it
+ * from its own period selector. Neither carries the contract tag `BUDGET_WINDOWS` above
+ * has: both of these have an importer, so knip already sees them used, and the tag would
+ * be reported as redundant.
+ */
+export const BUDGET_SERIES_MAX_MONTHS = 120;
+export const BUDGET_SERIES_DEFAULT_MONTHS = 24;
 
 /** Query params for GET /budget. All optional; strings because they arrive on the URL. */
 export class BudgetQueryDto {
@@ -26,6 +38,18 @@ export class BudgetQueryDto {
   @IsOptional()
   @IsIn(['true', 'false'])
   monthAligned?: string;
+}
+
+/** Query params for GET /budget/series. `months` is how many monthly points to return. */
+export class BudgetSeriesQueryDto {
+  // Arrives as a string on the URL, so the conversion is declared rather than left to
+  // implicit coercion, which the global pipe does not enable.
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(BUDGET_SERIES_MAX_MONTHS)
+  months?: number;
 }
 
 export interface BudgetPeriod {

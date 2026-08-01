@@ -30,6 +30,35 @@ const WINDOW_LABEL: Record<Exclude<Window, 'custom'>, string> = {
   '1y': '1A',
 };
 
+// How many months of history the trend block draws for each period chip.
+//
+// It follows the selector, but only down to a floor: one month of history is a single
+// point and three months are three, and neither reads as a direction, so asking the
+// selector for less than the floor still draws the floor. That is why the block can
+// look like it ignored the chip, and why it now names the span it is showing
+// underneath its title rather than leaving the reader to guess.
+//
+// A custom period is not on this scale at all. It can be a fortnight or a decade, and
+// it says nothing about how many months of history to trend over, so it keeps the
+// two-year span the block has always had, and says that too.
+const TREND_FLOOR_MONTHS = 6;
+const TREND_CUSTOM_MONTHS = 24;
+const TREND_WINDOW_MONTHS: Record<Exclude<Window, 'custom'>, number> = {
+  '1m': 1,
+  '3m': 3,
+  '6m': 6,
+  '1y': 12,
+};
+
+/** The trend span for a window, and whether the floor or the custom rule set it. */
+function trendSpan(w: Window): { months: number; reason: 'follows' | 'floor' | 'custom' } {
+  if (w === 'custom') return { months: TREND_CUSTOM_MONTHS, reason: 'custom' };
+  const asked = TREND_WINDOW_MONTHS[w];
+  return asked < TREND_FLOOR_MONTHS
+    ? { months: TREND_FLOOR_MONTHS, reason: 'floor' }
+    : { months: asked, reason: 'follows' };
+}
+
 type NodeKind = 'income' | 'budget' | 'expense' | 'available';
 
 interface BudgetData {
@@ -92,12 +121,16 @@ export function Budget() {
     placeholderData: keepPreviousData,
   });
 
+  const span = trendSpan(window);
   const { data: series } = useQuery({
-    queryKey: ['budget', 'series'],
+    // The span is in the key: without it the cached two-year answer was reused for
+    // every chip, which is how the block came to be unable to follow the selector.
+    queryKey: ['budget', 'series', span.months],
     queryFn: () =>
       api.get<{ month: string; income: number; expenses: number; savingsRate: number }[]>(
-        '/budget/series',
+        `/budget/series?months=${span.months}`,
       ),
+    placeholderData: keepPreviousData,
   });
 
   const accountOptions = useMemo(() => {
@@ -219,7 +252,7 @@ export function Budget() {
             <RecurringCard items={data.recurring} />
           </div>
 
-          {series && series.length > 0 && <TrendsCard series={series} />}
+          {series && series.length > 0 && <TrendsCard series={series} span={span} />}
         </>
       )}
     </div>
@@ -230,8 +263,10 @@ export function Budget() {
  *  charts because the scales differ (no dual axis). */
 function TrendsCard({
   series,
+  span,
 }: {
   series: { month: string; income: number; expenses: number; savingsRate: number }[];
+  span: { months: number; reason: 'follows' | 'floor' | 'custom' };
 }) {
   const { t } = useTranslation('pages');
   const pf = usePrivacyFormat();
@@ -250,7 +285,12 @@ function TrendsCard({
   };
   return (
     <Card className="animate-rise">
-      <h2 className="mb-4 font-display text-lg tracking-tight">{t('budget.trends.title')}</h2>
+      <h2 className="font-display text-lg tracking-tight">{t('budget.trends.title')}</h2>
+      {/* The span, always stated. Two of the three wordings also say why the block did
+          not follow the chip that was just pressed, which is the whole point of it. */}
+      <p className="mt-1 mb-4 text-sm text-ink-soft">
+        {t(`budget.trends.span.${span.reason}`, { months: span.months })}
+      </p>
       <div className="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
         <div>
           <p className="mb-2 text-xs uppercase tracking-wider text-ink-faint">

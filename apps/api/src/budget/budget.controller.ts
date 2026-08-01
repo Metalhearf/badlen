@@ -1,7 +1,7 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { BudgetService } from './budget.service';
-import { BudgetQueryDto } from './dto';
+import { BUDGET_SERIES_DEFAULT_MONTHS, BudgetQueryDto, BudgetSeriesQueryDto } from './dto';
 import { currentLocale } from '../common/request-locale';
 
 @Controller('budget')
@@ -17,8 +17,11 @@ export class BudgetController {
     return this.budget.build(user.id, query, new Date(), currentLocale());
   }
 
+  // `months` is the span the caller wants, so the trend block on the budget page can
+  // follow its own period selector instead of always getting two years. Absent means
+  // the span this route has always returned, so an older client keeps its answer.
   @Get('series')
-  series(@CurrentUser() user: AuthUser) {
-    return this.budget.series(user.id, 24, new Date());
+  series(@CurrentUser() user: AuthUser, @Query() query: BudgetSeriesQueryDto) {
+    return this.budget.series(user.id, query.months ?? BUDGET_SERIES_DEFAULT_MONTHS, new Date());
   }
 }
