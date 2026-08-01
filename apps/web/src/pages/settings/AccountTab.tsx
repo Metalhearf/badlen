@@ -130,10 +130,24 @@ export function PasswordCard() {
   );
 }
 
+/**
+ * What POST /data/import answers with: what it wrote, table by table, and everything it
+ * declined to write with the reason. The second list is the point of the shape: a
+ * restore that came back short has to say so somewhere, and here is where a reader
+ * looks.
+ */
+interface RestoreReport {
+  schemaVersion: number;
+  scope: string;
+  restored: Record<string, number>;
+  skipped: Array<{ what: string; count: number; reason: string }>;
+}
+
 export function DataCard() {
   const { t } = useTranslation('settings');
   const qc = useQueryClient();
   const [result, setResult] = useState<string | null>(null);
+  const [skipped, setSkipped] = useState<RestoreReport['skipped']>([]);
   const [error, setError] = useState<string | null>(null);
 
   async function exportData() {
@@ -150,17 +164,10 @@ export function DataCard() {
 
   const importMut = useMutation({
     mutationFn: (data: unknown) =>
-      api.post<Record<string, number>>('/data/import', data as Record<string, unknown>),
+      api.post<RestoreReport>('/data/import', data as Record<string, unknown>),
     onSuccess: (r) => {
-      setResult(
-        t('data.imported', {
-          accounts: r.accounts,
-          holdings: r.holdings,
-          balances: r.balances,
-          transactions: r.transactions,
-          categories: r.categories,
-        }),
-      );
+      setResult(t('data.imported', r.restored));
+      setSkipped(r.skipped);
       void qc.invalidateQueries();
     },
     onError: (e) => setError(e instanceof ApiError ? e.message : t('data.importFailed')),
@@ -169,6 +176,7 @@ export function DataCard() {
   async function onFile(e: ChangeEvent<HTMLInputElement>) {
     setError(null);
     setResult(null);
+    setSkipped([]);
     const file = e.target.files?.[0];
     if (!file) return;
     try {
@@ -193,6 +201,18 @@ export function DataCard() {
         </label>
       </div>
       {result && <p className="mt-3 text-sm text-positive">{result}</p>}
+      {/* What the restore did not put back. Shown next to what it did, because a
+          backup that comes back short is only useful if it says where. */}
+      {skipped.length > 0 && (
+        <ul className="mt-2 space-y-1 text-sm text-ink-soft">
+          {skipped.map((s, i) => (
+            <li key={`${s.what}-${i}`}>
+              <span className="text-ink">{s.what}</span>
+              {s.count > 0 && <span className="font-mono"> ({s.count})</span>} {s.reason}
+            </li>
+          ))}
+        </ul>
+      )}
       {error && <p className="mt-3 text-sm text-negative">{error}</p>}
     </Card>
   );

@@ -54,6 +54,27 @@ const FR = {
   'import.noClaudeKey': 'Aucune clé Claude configurée (voir Réglages)',
   'import.badFormat': 'Transactions au mauvais format (schéma canonique attendu)',
 
+  // Restore (POST /data/import). Reasons a restore states instead of dropping in silence.
+  'restore.notAFile': "Le fichier n'est pas un export Badlen",
+  'restore.legacyFile':
+    "Fichier de version 1: il ne portait ni le profil investisseur, ni les préférences d'affichage, " +
+    'ni le détail des comptes ajouté depuis, ni les ordres, ni les suppressions, ni les tables dérivées. ' +
+    "Rien n'a été écarté, il n'y avait rien.",
+  'restore.personalFile':
+    "Export « personal »: instantanés de patrimoine, historique des cours et succès n'y figurent pas. " +
+    'Ils se recalculent, un export « full » les porte.',
+  'restore.noProfile': 'Le fichier ne porte aucun profil investisseur.',
+  'restore.noPreferences': "Le fichier ne porte aucune préférence d'affichage.",
+  'restore.namelessAccount': 'Compte sans nom ou sans type: rien ne permet de le restaurer.',
+  'restore.orphanParent':
+    'Catégorie parente absente du fichier comme de la base: restaurées à la racine.',
+  'restore.unknownLinkedAccount':
+    'Le compte financé nommé par ce prêt ne figure ni dans le fichier ni dans la base: lien non restauré.',
+  'restore.buriedTransaction':
+    "Supprimée par l'utilisateur: une pierre tombale de ce compte porte encore cette empreinte.",
+  'restore.repeatedFingerprint':
+    "Le fichier nomme deux fois la même opération, et un compte ne tient qu'une ligne par empreinte.",
+
   // API keys
   'apiKey.scopeRequired': 'Au moins un droit est requis.',
   'apiKey.invalidExpiry': "Date d'expiration invalide.",
@@ -114,6 +135,27 @@ const EN: Record<keyof typeof FR, string> = {
   'import.noClaudeKey': 'No Claude key configured (see Settings)',
   'import.badFormat': 'Transactions in the wrong shape (the canonical schema is expected)',
 
+  'restore.notAFile': 'This file is not a Badlen export',
+  'restore.legacyFile':
+    'Version 1 file: it never carried the investor profile, the display preferences, the account ' +
+    'detail added since, the trades, the deletions or the derived tables. Nothing was dropped, ' +
+    'there was nothing there.',
+  'restore.personalFile':
+    'A "personal" export: net worth snapshots, price history and achievements are not in it. ' +
+    'They recompute on their own, and a "full" export carries them.',
+  'restore.noProfile': 'The file carries no investor profile.',
+  'restore.noPreferences': 'The file carries no display preferences.',
+  'restore.namelessAccount':
+    'An account with no name or no type: there is nothing to restore it as.',
+  'restore.orphanParent':
+    'Their parent category is in neither the file nor the database: restored at the root.',
+  'restore.unknownLinkedAccount':
+    'The property this loan names is in neither the file nor the database: the link was not restored.',
+  'restore.buriedTransaction':
+    'Deleted by the user: a tombstone on this account still carries this fingerprint.',
+  'restore.repeatedFingerprint':
+    'The file names the same operation twice, and an account holds one row per fingerprint.',
+
   'apiKey.scopeRequired': 'At least one scope is required.',
   'apiKey.invalidExpiry': 'Invalid expiry date.',
   'apiKey.expiryInPast': 'The expiry date must be in the future.',
@@ -169,6 +211,14 @@ const PARAMETERIZED = {
   'ai.apiError': {
     fr: (detail: string) => `Erreur API Claude: ${detail}`,
     en: (detail: string) => `Claude API error: ${detail}`,
+  },
+  // A file from a version this build cannot read. Refused whole rather than half-read:
+  // the keys it does not recognise are exactly the ones it would drop in silence.
+  'restore.unknownVersion': {
+    fr: (version: string) =>
+      `Version d'export inconnue: ${version}. Cette version de Badlen lit les versions 1 et 2.`,
+    en: (version: string) =>
+      `Unknown export version: ${version}. This build of Badlen reads versions 1 and 2.`,
   },
   // Rate limiting. The value is a rendered delay ("30 secondes", "2 minutes"), so the
   // reader knows how long to wait instead of facing a bare 429 (see formatRetryDelay).

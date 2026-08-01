@@ -1,4 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
+import { Decimal } from 'decimal.js';
+import { dedupKey } from '@badlen/shared';
+import { runWithLocale } from '../common/request-locale';
 import { DataIoController } from './data-io.controller';
 import { DataIoService, type DataExport } from './data-io.service';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -551,5 +554,431 @@ describe('DataIoController.export', () => {
     const { controller, achievements } = makeController();
     await controller.export(user, 'full');
     expect(achievements.record).toHaveBeenCalledWith(MINE, 'data_exported');
+  });
+});
+
+/* --------------------------------------------------------------- restoring -- */
+
+/**
+ * A Prisma stand-in with just enough database in it to answer the two questions a
+ * restore has to be asked: what landed, and what a second restore of the same file
+ * adds. The unique indexes the restore leans on are enforced here rather than assumed
+ * (accountId+date, accountId+dedupHash, accountId+dedupHash on the gravestones,
+ * userId+date, userId+key, assetId+date+currency), so an idempotence claim is answered
+ * by the index and not by the fixture happening to hold nothing.
+ *
+ * Trade columns come back through `Dec`, holding the value Decimal normalises it to,
+ * because that is where a naive fingerprint breaks: the export writes `6.00000000` and
+ * the column reads back `6`, and a restore comparing the raw strings would create the
+ * lot a second time.
+ */
+function fakeDb() {
+  let seq = 0;
+  const rows = {
+    user: [{ id: MINE, investorProfile: null as unknown, preferences: null as unknown }],
+    category: [] as Row[],
+    account: [] as Row[],
+    asset: [] as Row[],
+    holding: [] as Row[],
+    manualBalance: [] as Row[],
+    transaction: [] as Row[],
+    deletedTransaction: [] as Row[],
+    trade: [] as Row[],
+    netWorthSnapshot: [] as Row[],
+    priceHistory: [] as Row[],
+    userAchievement: [] as Row[],
+  };
+
+  const model = (table: Row[], opts: { unique?: string[]; decimals?: string[] } = {}) => {
+    const stamp = (data: Row): Row => {
+      const row: Row = { id: `row-${++seq}`, ...data };
+      for (const key of opts.decimals ?? []) {
+        const v = row[key];
+        if (typeof v === 'string') row[key] = new Dec(new Decimal(v).toString());
+      }
+      return row;
+    };
+    const same = (a: Row, b: Row) => (opts.unique ?? []).every((k) => eq(a[k], b[k]));
+    return {
+      findMany: ({ where = {} }: { where?: Row } = {}) =>
+        Promise.resolve(table.filter((r) => matches(r, where))),
+      findFirst: ({ where = {} }: { where?: Row }) =>
+        Promise.resolve(table.find((r) => matches(r, where)) ?? null),
+      count: ({ where = {} }: { where?: Row } = {}) =>
+        Promise.resolve(table.filter((r) => matches(r, where)).length),
+      create: ({ data }: { data: Row }) => {
+        const row = stamp(data);
+        table.push(row);
+        return Promise.resolve(row);
+      },
+      update: ({ where, data }: { where: Row; data: Row }) => {
+        const row = table.find((r) => matches(r, flatten(where)));
+        if (!row) throw new Error('update: no such row');
+        Object.assign(row, data);
+        return Promise.resolve(row);
+      },
+      upsert: ({ where, create, update }: { where: Row; create: Row; update: Row }) => {
+        const key = flatten(where);
+        const row = table.find((r) => matches(r, key));
+        if (row) {
+          Object.assign(row, update);
+          return Promise.resolve(row);
+        }
+        const made = stamp(create);
+        table.push(made);
+        return Promise.resolve(made);
+      },
+      createMany: ({ data, skipDuplicates }: { data: Row[]; skipDuplicates?: boolean }) => {
+        let count = 0;
+        for (const d of data) {
+          if (skipDuplicates && table.some((r) => same(r, d))) continue;
+          table.push(stamp(d));
+          count++;
+        }
+        return Promise.resolve({ count });
+      },
+    };
+  };
+
+  const prisma = {
+    user: {
+      update: ({ where, data }: { where: Row; data: Row }) => {
+        const row = rows.user.find((u) => u.id === where.id)!;
+        Object.assign(row, data);
+        return Promise.resolve(row);
+      },
+    },
+    category: model(rows.category),
+    account: model(rows.account),
+    asset: model(rows.asset),
+    holding: model(rows.holding),
+    manualBalance: model(rows.manualBalance, { unique: ['accountId', 'date'] }),
+    transaction: model(rows.transaction, { unique: ['accountId', 'dedupHash'] }),
+    deletedTransaction: model(rows.deletedTransaction, { unique: ['accountId', 'dedupHash'] }),
+    trade: model(rows.trade, { decimals: ['quantity', 'unitPrice', 'amount', 'fee'] }),
+    netWorthSnapshot: model(rows.netWorthSnapshot, { unique: ['userId', 'date'] }),
+    priceHistory: model(rows.priceHistory, { unique: ['assetId', 'date', 'currency'] }),
+    userAchievement: model(rows.userAchievement, { unique: ['userId', 'key'] }),
+  };
+
+  const service = new DataIoService(prisma as unknown as PrismaService);
+  /** Row counts per table, which is what "a second restore changes nothing" means. */
+  const census = () =>
+    Object.fromEntries(Object.entries(rows).map(([name, table]) => [name, table.length]));
+  return { service, rows, census };
+}
+
+type Row = Record<string, unknown>;
+
+function eq(a: unknown, b: unknown): boolean {
+  if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
+  return a === b;
+}
+
+function matches(row: Row, where: Row): boolean {
+  return Object.entries(where).every(([k, v]) => eq(row[k], v));
+}
+
+/** Prisma names a compound index `a_b`, wrapping the fields in one object. Unwrap it. */
+function flatten(where: Row): Row {
+  const entries = Object.entries(where);
+  if (entries.length === 1 && entries[0]![0].includes('_')) {
+    return entries[0]![1] as Row;
+  }
+  return where;
+}
+
+/**
+ * A restore, read in English. Its reasons follow the language of the request like every
+ * other sentence the API puts in front of a reader, so the tests below pin one language
+ * rather than whichever one happens to be the default.
+ */
+function restore(service: DataIoService, file: unknown) {
+  return runWithLocale('en', () => service.import(MINE, file as never));
+}
+
+/** The file a reader would have on disk: a real export, taken from the fixture above. */
+async function exportedFile(scope: 'personal' | 'full'): Promise<DataExport> {
+  const { service } = makeService();
+  return service.export(MINE, scope);
+}
+
+describe('DataIoService.import, the version', () => {
+  it.each([3, 0, -1, 2.5, '2', null, {}])('refuses a file at version %p', async (version) => {
+    const { service, census } = fakeDb();
+    const file = { ...(await exportedFile('personal')), schemaVersion: version };
+    await expect(restore(service, file as never)).rejects.toThrow(/version/i);
+    // Refused whole: not one row of it landed.
+    expect(Object.values(census()).filter((n) => n > 1)).toEqual([]);
+  });
+
+  it('refuses something that is not an export at all', async () => {
+    const { service } = fakeDb();
+    await expect(restore(service, { accounts: [] })).rejects.toThrow(/Badlen/);
+  });
+
+  it('reads a version 1 file, and says what that format never carried', async () => {
+    const { service, rows } = fakeDb();
+    // The shape as it was before last night: the same keys, minus the ones added since.
+    const two = await exportedFile('personal');
+    const file = {
+      schemaVersion: 1,
+      exportedAt: two.exportedAt,
+      scope: 'personal',
+      categories: two.categories,
+      accounts: two.accounts.map((a) => ({
+        name: a.name,
+        type: a.type,
+        institution: a.institution,
+        currency: a.currency,
+        syncMode: a.syncMode,
+        connectorMeta: a.connectorMeta,
+        holdings: a.holdings,
+        manualBalances: a.manualBalances,
+        transactions: a.transactions,
+      })),
+    };
+
+    const report = await restore(service, file);
+
+    expect(report.schemaVersion).toBe(1);
+    expect(report.restored.accounts).toBe(3);
+    expect(report.restored.transactions).toBe(1);
+    expect(report.restored.trades).toBe(0);
+    expect(report.restored.profile).toBe(0);
+    // Said, not silent: one line explaining why the counts above are short.
+    expect(report.skipped.map((s) => s.what)).toContain('file');
+    expect(report.skipped.find((s) => s.what === 'file')!.reason).toMatch(/version 1/i);
+    // And the columns that format knows nothing about are left alone rather than blanked.
+    const maison = rows.account.find((a) => a.name === 'Maison')!;
+    expect(maison.realEstateKind).toBeUndefined();
+    expect(maison.areaSqm).toBeUndefined();
+  });
+});
+
+describe('DataIoService.import, what it restores', () => {
+  it('puts back everything the export writes, and reports every table', async () => {
+    const { service } = fakeDb();
+    const report = await restore(service, await exportedFile('full'));
+
+    expect(report).toMatchObject({
+      schemaVersion: 2,
+      scope: 'full',
+      restored: {
+        profile: 1,
+        preferences: 1,
+        categories: 2,
+        accounts: 3,
+        holdings: 1,
+        balances: 1,
+        transactions: 1,
+        trades: 2,
+        tombstones: 2,
+        snapshots: 1,
+        prices: 3,
+        achievements: 1,
+      },
+    });
+    // Nothing declined, so nothing to declare.
+    expect(report.skipped).toEqual([]);
+  });
+
+  it('restores the questionnaire and the display preferences, which nothing recomputes', async () => {
+    const { service, rows } = fakeDb();
+    await restore(service, await exportedFile('personal'));
+
+    expect(rows.user[0]!.investorProfile).toEqual({ birthYear: 1986, homeowner: true });
+    expect(rows.user[0]!.preferences).toEqual({
+      palette: 'foret',
+      theme: 'dark',
+      privacyMode: false,
+    });
+  });
+
+  it('restores the category tree rather than flattening it', async () => {
+    const { service, rows } = fakeDb();
+    await restore(service, await exportedFile('personal'));
+
+    const epargne = rows.category.find((c) => c.name === 'Epargne')!;
+    const livret = rows.category.find((c) => c.name === 'Livret A')!;
+    expect(epargne.parentId).toBeNull();
+    expect(livret.parentId).toBe(epargne.id);
+    // And the transaction still points at its category.
+    expect(rows.transaction[0]!.categoryId).toBe(epargne.id);
+  });
+
+  it('leaves a transaction the provenance the file names, including none', async () => {
+    const { service, rows } = fakeDb();
+    await restore(service, await exportedFile('personal'));
+
+    // It used to be forced to 'import', which made a restored line claim a bank
+    // statement it never came from.
+    expect(rows.transaction[0]!.source).toBeNull();
+  });
+
+  it('restores the hand-entered account columns and the loan-to-property link', async () => {
+    const { service, rows } = fakeDb();
+    await restore(service, await exportedFile('personal'));
+
+    const maison = rows.account.find((a) => a.name === 'Maison')!;
+    expect(maison).toMatchObject({
+      realEstateKind: 'residence_principale',
+      areaSqm: 92,
+      address: '12 rue des Lilas',
+      builtYear: 1974,
+      costBasis: '310000.00',
+      details: { dpe: 'D' },
+    });
+    expect((maison.openedAt as Date).toISOString()).toBe('2021-06-15T00:00:00.000Z');
+
+    const pret = rows.account.find((a) => a.name === 'Pret immobilier')!;
+    expect(pret).toMatchObject({
+      loanOriginalPrincipal: '240000.00',
+      loanRatePct: '1.2500',
+      loanTermMonths: 300,
+      linkedAccountId: maison.id,
+    });
+    expect((pret.archivedAt as Date).toISOString()).toBe('2025-02-01T09:30:00.000Z');
+  });
+
+  it('restores the trades under their account, amounts untouched by any float', async () => {
+    const { service, rows } = fakeDb();
+    await restore(service, await exportedFile('personal'));
+
+    const pea = rows.account.find((a) => a.name === 'PEA')!;
+    const lot = rows.trade.find((t) => t.accountId === pea.id)!;
+    expect(lot).toMatchObject({ side: 'buy', currency: 'EUR', isin: 'IE00B4L5Y983' });
+    expect(String(lot.quantity)).toBe('6');
+    expect(String(lot.amount)).toBe('494.46');
+    expect(String(lot.fee)).toBe('1.95');
+    // The asset-less side of the same table: a lot reachable only through its asset key.
+    expect(rows.trade).toHaveLength(2);
+    expect(rows.asset.map((a) => a.name).sort()).toEqual(['Bitcoin', 'iShares Core MSCI World']);
+  });
+
+  it('restores the three recomputable tables of a full file, and says so on a personal one', async () => {
+    const full = fakeDb();
+    const fullReport = await restore(full.service, await exportedFile('full'));
+    expect(full.rows.netWorthSnapshot).toHaveLength(1);
+    expect(full.rows.priceHistory).toHaveLength(3);
+    expect(full.rows.userAchievement).toHaveLength(1);
+    expect(fullReport.skipped).toEqual([]);
+
+    const personal = fakeDb();
+    const report = await restore(personal.service, await exportedFile('personal'));
+    expect(personal.rows.netWorthSnapshot).toHaveLength(0);
+    expect(personal.rows.priceHistory).toHaveLength(0);
+    expect(personal.rows.userAchievement).toHaveLength(0);
+    // Absent is not the same as dropped, and the report says which one it was.
+    const line = report.skipped.find((s) => s.what === 'snapshots, prices, achievements')!;
+    expect(line.count).toBe(0);
+    expect(line.reason).toMatch(/personal/i);
+  });
+});
+
+describe('DataIoService.import, twice', () => {
+  it('changes nothing the second time', async () => {
+    const { service, rows, census } = fakeDb();
+    const file = await exportedFile('full');
+
+    const first = await restore(service, file);
+    const after = census();
+    const before = JSON.stringify(rows);
+
+    const second = await restore(service, file);
+
+    expect(census()).toEqual(after);
+    expect(JSON.stringify(rows)).toBe(before);
+    // Every row table reports nothing new. The two scalar columns on User are written
+    // again with the same value, which is a restore, not a duplicate.
+    expect({ ...second.restored, profile: 0, preferences: 0 }).toEqual({
+      profile: 0,
+      preferences: 0,
+      categories: 0,
+      accounts: 0,
+      holdings: 0,
+      balances: 0,
+      transactions: 0,
+      trades: 0,
+      tombstones: 0,
+      snapshots: 0,
+      prices: 0,
+      achievements: 0,
+    });
+    expect(first.restored.trades).toBe(2);
+  });
+
+  it('creates a genuine pair of identical lots once, not once per restore', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('personal');
+    // Two lots a broker really can fill on one day: same day, same price, same size.
+    const pea = file.accounts.find((a) => a.name === 'PEA')!;
+    pea.trades.push({ ...pea.trades[0]! });
+
+    await restore(service, file);
+    expect(rows.trade.filter((t) => t.isin === 'IE00B4L5Y983')).toHaveLength(2);
+
+    await restore(service, file);
+    expect(rows.trade.filter((t) => t.isin === 'IE00B4L5Y983')).toHaveLength(2);
+  });
+});
+
+describe('DataIoService.import, the tombstones', () => {
+  it('keeps a restored gravestone burying the line it names', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('personal');
+    const pea = file.accounts.find((a) => a.name === 'PEA')!;
+    // The same file carries a line and the gravestone of that line: the user deleted it
+    // after the export named it. The deletion is the later decision and it wins.
+    const buried = pea.transactions[0]!;
+    pea.deletedTransactions.push({
+      dedupHash: dedupKey({ date: buried.date, amount: buried.amount, label: buried.label }),
+      deletedAt: '2024-05-01T10:00:00.000Z',
+    });
+
+    const report = await restore(service, file);
+
+    expect(rows.transaction).toHaveLength(0);
+    expect(report.restored.transactions).toBe(0);
+    expect(report.restored.tombstones).toBe(3);
+    const line = report.skipped.find((s) => s.reason.match(/tombstone/i))!;
+    expect(line).toMatchObject({ what: 'transactions', count: 1 });
+  });
+
+  it('never resurrects what the user deleted after the export was taken', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('personal');
+
+    // A first restore lands the line, the reader then deletes it the way the app does.
+    await restore(service, file);
+    expect(rows.transaction).toHaveLength(1);
+    const gone = rows.transaction[0]!;
+    rows.transaction.length = 0;
+    rows.deletedTransaction.push({
+      id: 'grave',
+      accountId: gone.accountId,
+      dedupHash: gone.dedupHash,
+      deletedAt: new Date('2024-06-01T00:00:00.000Z'),
+    });
+
+    // Restoring the very same file, which still names the line, must not bring it back.
+    const report = await restore(service, file);
+
+    expect(rows.transaction).toHaveLength(0);
+    expect(report.restored.transactions).toBe(0);
+    expect(report.skipped.some((s) => s.reason.match(/tombstone/i))).toBe(true);
+  });
+
+  it('says when a file names the same operation twice', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('personal');
+    const pea = file.accounts.find((a) => a.name === 'PEA')!;
+    pea.transactions.push({ ...pea.transactions[0]! });
+
+    const report = await restore(service, file);
+
+    expect(rows.transaction).toHaveLength(1);
+    const line = report.skipped.find((s) => s.reason.match(/fingerprint/i))!;
+    expect(line).toMatchObject({ what: 'transactions', count: 1 });
   });
 });

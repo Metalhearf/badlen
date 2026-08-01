@@ -36,7 +36,7 @@
   "data.exportFailed": "Export failed",
   "data.importFailed": "Import failed",
   "data.invalidJson": "Invalid JSON file",
-  "data.imported": "{{accounts}} accounts, {{holdings}} lines, {{balances}} balances, {{transactions}} transactions, {{categories}} categories imported.",
+  "data.imported": "Restored: {{accounts}} accounts, {{categories}} categories, {{holdings}} lines, {{balances}} balances, {{transactions}} transactions, {{trades}} lots, {{tombstones}} deletions, {{snapshots}} snapshots, {{prices}} prices, {{achievements}} achievements, {{profile}} profile, {{preferences}} preferences.",
   "preferences.title": "Preferences",
   "preferences.appearance.label": "Appearance",
   "preferences.appearance.help": "Light theme, dark theme, or following your system.",

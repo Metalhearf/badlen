@@ -1,6 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { Decimal } from 'decimal.js';
 import { Prisma } from '../generated/prisma/client';
 import { dedupKey } from '@badlen/shared';
+import { msg, msgWith } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
 
 export type ExportScope = 'personal' | 'full';
@@ -102,6 +104,163 @@ export interface DataExport {
   }>;
   /** `full` only: gamification, re-earned from the underlying data. */
   achievements?: Array<{ key: string; unlockedAt: string; seenAt: string | null }>;
+}
+
+type ExportedAccount = DataExport['accounts'][number];
+
+/**
+ * What the restore reads.
+ *
+ * A version 2 export is one of these, and so is a version 1 file: the shape before
+ * last night's widening is exactly this one minus the keys added since, which is why
+ * everything past the version is optional here. Nothing validates a file beyond its
+ * version, so this type says what may be in it, never what is.
+ */
+export interface ImportableExport {
+  schemaVersion?: unknown;
+  scope?: unknown;
+  investorProfile?: unknown;
+  preferences?: unknown;
+  categories?: DataExport['categories'];
+  accounts?: Array<Partial<ExportedAccount>>;
+  snapshots?: DataExport['snapshots'];
+  prices?: DataExport['prices'];
+  achievements?: DataExport['achievements'];
+}
+
+/** Something the file carried that the restore did not write, and why it did not. */
+interface RestoreSkip {
+  /** The table, or the part of the file, the remark is about. */
+  what: string;
+  /** Rows dropped. Zero when the remark is about the file's shape rather than its rows. */
+  count: number;
+  reason: string;
+}
+
+/**
+ * What a restore did, table by table, and everything it did not do.
+ *
+ * The contract this answers: nothing the export writes is dropped in silence. Every
+ * table of the payload has a counter below, and anything the restore declined to write
+ * is named in `skipped` with the reason it was declined. A restore that came back short
+ * says so here rather than nowhere.
+ */
+export interface ImportReport {
+  /** The version of the file that was read, once accepted. */
+  schemaVersion: number;
+  /** The scope the file was taken at, echoed back. */
+  scope: string;
+  /** Rows written. `profile` and `preferences` are one row each, so 0 or 1. */
+  restored: {
+    profile: number;
+    preferences: number;
+    categories: number;
+    accounts: number;
+    holdings: number;
+    balances: number;
+    transactions: number;
+    trades: number;
+    tombstones: number;
+    snapshots: number;
+    prices: number;
+    achievements: number;
+  };
+  skipped: RestoreSkip[];
+}
+
+/**
+ * The file versions this build reads. A file from anywhere else is refused whole:
+ * the keys it would carry and this code would not recognise are exactly the ones a
+ * half-read would drop in silence, which is the defect being fixed here.
+ */
+const READABLE_VERSIONS = [1, 2];
+
+/** Drops the keys a file does not carry, so restoring a version 1 file never blanks a column. */
+function present<T extends object>(o: T): { [K in keyof T]: Exclude<T[K], undefined> } {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as {
+    [K in keyof T]: Exclude<T[K], undefined>;
+  };
+}
+
+/**
+ * A Json column, told apart three ways: absent means leave it alone (a version 1 file
+ * knows nothing about it), null means the export saw nothing there and the column is
+ * cleared, anything else is written.
+ */
+function jsonColumn(v: unknown): Prisma.InputJsonValue | typeof Prisma.DbNull | undefined {
+  if (v === undefined) return undefined;
+  if (v === null) return Prisma.DbNull;
+  return v as Prisma.InputJsonValue;
+}
+
+/** A date column, told apart the same three ways as a Json one. */
+function dateColumn(v: string | null | undefined): Date | null | undefined {
+  if (v === undefined) return undefined;
+  if (v === null) return null;
+  return new Date(v);
+}
+
+/**
+ * The version of the file, or a refusal. A file this build cannot read is turned away
+ * whole: reading the keys it happens to recognise and ignoring the rest is exactly the
+ * half-read this endpoint is being fixed not to do.
+ */
+function readVersion(file: ImportableExport): number {
+  if (!file || typeof file !== 'object' || file.schemaVersion === undefined) {
+    throw new BadRequestException(msg('restore.notAFile'));
+  }
+  const version = file.schemaVersion;
+  if (typeof version !== 'number' || !READABLE_VERSIONS.includes(version)) {
+    throw new BadRequestException(msgWith('restore.unknownVersion', JSON.stringify(version)));
+  }
+  return version;
+}
+
+/**
+ * Normalised amount, for the fingerprints below. Through Decimal, never Number: a
+ * quantity written `6.00000000` by the export and read back `6` from the column is the
+ * same lot, and a float would be neither reliably.
+ */
+function amountKey(v: string | null | undefined): string {
+  if (v === null || v === undefined || v === '') return '';
+  return new Decimal(v).toString();
+}
+
+/**
+ * Natural key of a buy/sell lot. Trade carries no unique index (two identical lots on
+ * one day are a real thing a broker does), so a restore cannot lean on the database to
+ * stay idempotent: it counts how many rows of each fingerprint the file names, counts
+ * how many the account already holds, and writes the difference.
+ */
+function tradeKey(t: {
+  date: string;
+  side: string;
+  quantity: string;
+  unitPrice: string;
+  amount: string;
+  fee: string | null;
+  currency: string;
+  isin: string | null;
+  securityName: string | null;
+}): string {
+  return [
+    t.date.slice(0, 10),
+    t.side,
+    amountKey(t.quantity),
+    amountKey(t.unitPrice),
+    amountKey(t.amount),
+    amountKey(t.fee),
+    t.currency,
+    t.isin ?? '',
+    t.securityName ?? '',
+  ].join('|');
+}
+
+/** Counts each value of an iterable, for the count-based matching the trades need. */
+function tally(keys: Iterable<string>): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const k of keys) counts.set(k, (counts.get(k) ?? 0) + 1);
+  return counts;
 }
 
 function assetKey(a: ExportedAsset): ExportedAsset {
@@ -277,99 +436,505 @@ export class DataIoService {
     return [...byAsset.values()];
   }
 
-  /** Merge an export into the user's data. Idempotent on natural keys where possible. */
-  async import(userId: string, data: DataExport) {
-    const summary = { accounts: 0, holdings: 0, balances: 0, transactions: 0, categories: 0 };
+  /**
+   * Merge an export back into the user's data.
+   *
+   * Two rules the whole method is built around.
+   *
+   * Nothing is dropped in silence. Every table the export writes is either restored
+   * here or named in the report's `skipped` list with the reason it was not, so a
+   * restore that came back short says so in its answer. The version is read first and
+   * an unknown one is refused whole rather than half-read.
+   *
+   * Restoring twice changes nothing. Every table is matched on a natural key before it
+   * is written: the unique indexes for balances, snapshots, achievements, prices and
+   * transactions, and, for the trades, which carry no unique index at all, a count of
+   * how many rows of each fingerprint the account already holds.
+   *
+   * The three derived tables (snapshots, price history, achievements) are restored
+   * rather than skipped. They are said to recompute, and only partly do: a daily point
+   * dated two years ago depends on balances and prices as they were then, an unlock
+   * date is not re-derivable from criteria that merely re-evaluate to true, and a
+   * refetch of a price series depends on a provider still serving it. They are
+   * idempotent, cheap and absent from a `personal` file anyway.
+   */
+  async import(userId: string, file: ImportableExport): Promise<ImportReport> {
+    const schemaVersion = readVersion(file);
+    const report: ImportReport = {
+      schemaVersion,
+      scope: typeof file.scope === 'string' ? file.scope : 'unknown',
+      restored: {
+        profile: 0,
+        preferences: 0,
+        categories: 0,
+        accounts: 0,
+        holdings: 0,
+        balances: 0,
+        transactions: 0,
+        trades: 0,
+        tombstones: 0,
+        snapshots: 0,
+        prices: 0,
+        achievements: 0,
+      },
+      skipped: [],
+    };
+    const note = (what: string, count: number, reason: string) => {
+      report.skipped.push({ what, count, reason });
+    };
 
-    // Categories first (flat then parent links kept simple: create by name).
-    const catByName = new Map<string, string>();
-    for (const c of await this.prisma.category.findMany({ where: { userId } })) {
-      catByName.set(c.name, c.id);
+    if (schemaVersion === 1) note('file', 0, msg('restore.legacyFile'));
+
+    await this.restoreUser(userId, file, report, note);
+    const catByName = await this.restoreCategories(userId, file, report, note);
+    const accountIdByName = await this.restoreAccounts(userId, file, report, note);
+
+    // Aggregated across accounts: one line per reason beats one line per account.
+    let buried = 0;
+    let repeated = 0;
+    for (const acc of file.accounts ?? []) {
+      const accountId = acc.name ? accountIdByName.get(acc.name) : undefined;
+      if (!accountId) continue;
+      await this.restoreHoldings(userId, accountId, acc, report);
+      await this.restoreBalances(accountId, acc, report);
+      // Before the transactions, so a gravestone the file carries buries a line the
+      // same file carries. A restore must not resurrect what the user deleted.
+      const graves = await this.restoreTombstones(accountId, acc, report);
+      const dropped = await this.restoreTransactions(accountId, acc, catByName, graves, report);
+      buried += dropped.buried;
+      repeated += dropped.repeated;
+      await this.restoreTrades(userId, accountId, acc, report);
     }
-    for (const c of data.categories ?? []) {
-      if (!catByName.has(c.name)) {
-        const created = await this.prisma.category.create({ data: { userId, name: c.name } });
-        catByName.set(c.name, created.id);
-        summary.categories++;
-      }
+    if (buried) note('transactions', buried, msg('restore.buriedTransaction'));
+    if (repeated) note('transactions', repeated, msg('restore.repeatedFingerprint'));
+
+    await this.restoreDerived(userId, file, report, note);
+    return report;
+  }
+
+  /**
+   * The questionnaire and the display preferences: two Json columns on User, each
+   * unrecoverable by definition, and each replaced whole rather than merged. A restore
+   * puts back what the file says, and a half-merged palette is not what the file says.
+   */
+  private async restoreUser(
+    userId: string,
+    file: ImportableExport,
+    report: ImportReport,
+    note: (what: string, count: number, reason: string) => void,
+  ): Promise<void> {
+    const investorProfile = jsonColumn(file.investorProfile);
+    const preferences = jsonColumn(file.preferences);
+    const data = present({ investorProfile, preferences });
+    if (Object.keys(data).length) await this.prisma.user.update({ where: { id: userId }, data });
+
+    if (file.investorProfile) report.restored.profile = 1;
+    else if (file.schemaVersion !== 1) note('investorProfile', 0, msg('restore.noProfile'));
+    if (file.preferences) report.restored.preferences = 1;
+    else if (file.schemaVersion !== 1) note('preferences', 0, msg('restore.noPreferences'));
+  }
+
+  /**
+   * Categories, roots before children so a child can point at a parent this same
+   * restore just created. The tree used to be flattened here: every category came back
+   * at the root and `parentName`, which the export has always written, was dropped
+   * without a word.
+   *
+   * Returns the name-to-id map the transactions resolve their category through. That
+   * lookup is by name alone because a transaction names its category by name alone,
+   * which is a limit of the export's shape, not of this restore: where two categories
+   * share a name the first one wins.
+   */
+  private async restoreCategories(
+    userId: string,
+    file: ImportableExport,
+    report: ImportReport,
+    note: (what: string, count: number, reason: string) => void,
+  ): Promise<Map<string, string>> {
+    const rows = await this.prisma.category.findMany({ where: { userId } });
+    const nameById = new Map(rows.map((c) => [c.id, c.name]));
+    const key = (parentName: string | null, name: string) => `${parentName ?? ''} ${name}`;
+
+    const idByKey = new Map<string, string>();
+    const idByName = new Map<string, string>();
+    const rootIdByName = new Map<string, string>();
+    for (const c of rows) {
+      const parentName = c.parentId ? (nameById.get(c.parentId) ?? null) : null;
+      idByKey.set(key(parentName, c.name), c.id);
+      if (!idByName.has(c.name)) idByName.set(c.name, c.id);
+      if (!c.parentId && !rootIdByName.has(c.name)) rootIdByName.set(c.name, c.id);
     }
 
-    for (const acc of data.accounts ?? []) {
-      let account = await this.prisma.account.findFirst({
+    const wanted = file.categories ?? [];
+    const ordered = [...wanted.filter((c) => !c.parentName), ...wanted.filter((c) => c.parentName)];
+    let orphans = 0;
+    for (const c of ordered) {
+      const parentId = c.parentName ? (rootIdByName.get(c.parentName) ?? null) : null;
+      if (c.parentName && !parentId) orphans++;
+      const k = key(parentId ? c.parentName : null, c.name);
+      if (idByKey.has(k)) continue;
+      const created = await this.prisma.category.create({
+        data: { userId, name: c.name, parentId },
+      });
+      idByKey.set(k, created.id);
+      if (!idByName.has(c.name)) idByName.set(c.name, created.id);
+      if (!parentId && !rootIdByName.has(c.name)) rootIdByName.set(c.name, created.id);
+      report.restored.categories++;
+    }
+    if (orphans) note('categories', orphans, msg('restore.orphanParent'));
+    return idByName;
+  }
+
+  /**
+   * Accounts, in two passes: every account first, then the loan-to-property links,
+   * which name an account that may only exist once the first pass is through.
+   *
+   * An account already in the database has its columns refreshed from the file rather
+   * than left as they are: the file is the restore's truth, and leaving a stale opening
+   * date or a stale DPE behind would be the same silent drop under another name. Only
+   * the keys the file actually carries are written, so a version 1 file, which knows
+   * nothing of those columns, blanks none of them.
+   */
+  private async restoreAccounts(
+    userId: string,
+    file: ImportableExport,
+    report: ImportReport,
+    note: (what: string, count: number, reason: string) => void,
+  ): Promise<Map<string, string>> {
+    const idByName = new Map<string, string>();
+    const wanted = file.accounts ?? [];
+    const nameless = wanted.filter((a) => !a.name || !a.type).length;
+    if (nameless) note('accounts', nameless, msg('restore.namelessAccount'));
+
+    for (const acc of wanted) {
+      if (!acc.name || !acc.type) continue;
+      const columns = present({
+        institution: acc.institution,
+        currency: acc.currency,
+        syncMode: acc.syncMode,
+        connectorMeta: jsonColumn(acc.connectorMeta),
+        archivedAt: dateColumn(acc.archivedAt),
+        openedAt: dateColumn(acc.openedAt),
+        costBasis: acc.costBasis,
+        loanOriginalPrincipal: acc.loanOriginalPrincipal,
+        loanRatePct: acc.loanRatePct,
+        loanTermMonths: acc.loanTermMonths,
+        realEstateKind: acc.realEstateKind,
+        areaSqm: acc.areaSqm,
+        address: acc.address,
+        builtYear: acc.builtYear,
+        details: jsonColumn(acc.details),
+      });
+
+      const existing = await this.prisma.account.findFirst({
         where: { userId, name: acc.name, type: acc.type },
       });
-      if (!account) {
-        account = await this.prisma.account.create({
-          data: {
-            userId,
-            name: acc.name,
-            type: acc.type,
-            institution: acc.institution,
-            currency: acc.currency,
-            syncMode: acc.syncMode,
-            connectorMeta: (acc.connectorMeta ?? undefined) as Prisma.InputJsonValue | undefined,
-          },
-        });
-        summary.accounts++;
-      }
-
-      for (const h of acc.holdings ?? []) {
-        const asset = await this.resolveAsset(userId, h.asset);
-        const existing = await this.prisma.holding.findFirst({
-          where: { accountId: account.id, assetId: asset.id },
-        });
-        if (existing) {
-          await this.prisma.holding.update({
-            where: { id: existing.id },
-            data: { quantity: h.quantity, costBasis: h.costBasis },
-          });
-        } else {
-          await this.prisma.holding.create({
-            data: {
-              accountId: account.id,
-              assetId: asset.id,
-              quantity: h.quantity,
-              costBasis: h.costBasis,
-            },
-          });
-          summary.holdings++;
+      if (existing) {
+        if (Object.keys(columns).length) {
+          await this.prisma.account.update({ where: { id: existing.id }, data: columns });
         }
-      }
-
-      for (const b of acc.manualBalances ?? []) {
-        await this.prisma.manualBalance.upsert({
-          where: { accountId_date: { accountId: account.id, date: new Date(b.date) } },
-          create: {
-            accountId: account.id,
-            date: new Date(b.date),
-            balance: b.balance,
-            currency: b.currency,
-          },
-          update: { balance: b.balance },
+        idByName.set(acc.name, existing.id);
+      } else {
+        const created = await this.prisma.account.create({
+          data: { userId, name: acc.name, type: acc.type, ...columns },
         });
-        summary.balances++;
-      }
-
-      if (acc.transactions?.length) {
-        const rows = acc.transactions.map((t) => ({
-          accountId: account!.id,
-          date: new Date(t.date),
-          amount: t.amount,
-          currency: t.currency,
-          label: t.label,
-          type: t.type,
-          source: t.source ?? 'import',
-          categoryId: t.categoryName ? (catByName.get(t.categoryName) ?? null) : null,
-          dedupHash: dedupKey({ date: t.date, amount: t.amount, label: t.label }),
-        }));
-        const before = await this.prisma.transaction.count({ where: { accountId: account.id } });
-        await this.prisma.transaction.createMany({ data: rows, skipDuplicates: true });
-        const after = await this.prisma.transaction.count({ where: { accountId: account.id } });
-        summary.transactions += after - before;
+        idByName.set(acc.name, created.id);
+        report.restored.accounts++;
       }
     }
 
-    return summary;
+    let unlinked = 0;
+    for (const acc of wanted) {
+      if (!acc.name || acc.linkedAccountName === undefined) continue;
+      const id = idByName.get(acc.name);
+      if (!id) continue;
+      let linkedAccountId: string | null = null;
+      if (acc.linkedAccountName !== null) {
+        linkedAccountId = idByName.get(acc.linkedAccountName) ?? null;
+        if (!linkedAccountId) {
+          const found = await this.prisma.account.findFirst({
+            where: { userId, name: acc.linkedAccountName },
+            select: { id: true },
+          });
+          linkedAccountId = found?.id ?? null;
+        }
+        if (!linkedAccountId) {
+          unlinked++;
+          continue;
+        }
+      }
+      await this.prisma.account.update({ where: { id }, data: { linkedAccountId } });
+    }
+    if (unlinked) note('accounts', unlinked, msg('restore.unknownLinkedAccount'));
+    return idByName;
+  }
+
+  private async restoreHoldings(
+    userId: string,
+    accountId: string,
+    acc: Partial<ExportedAccount>,
+    report: ImportReport,
+  ): Promise<void> {
+    for (const h of acc.holdings ?? []) {
+      const asset = await this.resolveAsset(userId, h.asset);
+      const existing = await this.prisma.holding.findFirst({
+        where: { accountId, assetId: asset.id },
+      });
+      if (existing) {
+        await this.prisma.holding.update({
+          where: { id: existing.id },
+          data: { quantity: h.quantity, costBasis: h.costBasis },
+        });
+      } else {
+        await this.prisma.holding.create({
+          data: { accountId, assetId: asset.id, quantity: h.quantity, costBasis: h.costBasis },
+        });
+        report.restored.holdings++;
+      }
+    }
+  }
+
+  private async restoreBalances(
+    accountId: string,
+    acc: Partial<ExportedAccount>,
+    report: ImportReport,
+  ): Promise<void> {
+    const rows = acc.manualBalances ?? [];
+    if (!rows.length) return;
+    const known = new Set(
+      (
+        await this.prisma.manualBalance.findMany({ where: { accountId }, select: { date: true } })
+      ).map((b) => b.date.toISOString().slice(0, 10)),
+    );
+    for (const b of rows) {
+      const date = new Date(b.date);
+      await this.prisma.manualBalance.upsert({
+        where: { accountId_date: { accountId, date } },
+        create: { accountId, date, balance: b.balance, currency: b.currency },
+        update: { balance: b.balance, currency: b.currency },
+      });
+      // Counted as written only when the row was not already there, so a second
+      // restore of the same file reports nothing new.
+      if (!known.has(b.date.slice(0, 10))) {
+        known.add(b.date.slice(0, 10));
+        report.restored.balances++;
+      }
+    }
+  }
+
+  /**
+   * The gravestones, and the reason they are restored before anything else on the
+   * account: the transactions that follow are filtered against them. Returns every
+   * fingerprint this account has buried, the file's and the database's together.
+   */
+  private async restoreTombstones(
+    accountId: string,
+    acc: Partial<ExportedAccount>,
+    report: ImportReport,
+  ): Promise<Set<string>> {
+    const buried = new Set(
+      (
+        await this.prisma.deletedTransaction.findMany({
+          where: { accountId },
+          select: { dedupHash: true },
+        })
+      ).map((d) => d.dedupHash),
+    );
+    for (const d of acc.deletedTransactions ?? []) {
+      const deletedAt = new Date(d.deletedAt);
+      await this.prisma.deletedTransaction.upsert({
+        where: { accountId_dedupHash: { accountId, dedupHash: d.dedupHash } },
+        create: { accountId, dedupHash: d.dedupHash, deletedAt },
+        update: { deletedAt },
+      });
+      if (!buried.has(d.dedupHash)) {
+        buried.add(d.dedupHash);
+        report.restored.tombstones++;
+      }
+    }
+    return buried;
+  }
+
+  /** Returns what this account's transactions cost the file: rows buried, rows repeated. */
+  private async restoreTransactions(
+    accountId: string,
+    acc: Partial<ExportedAccount>,
+    catByName: Map<string, string>,
+    buried: Set<string>,
+    report: ImportReport,
+  ): Promise<{ buried: number; repeated: number }> {
+    const all = (acc.transactions ?? []).map((t) => ({
+      accountId,
+      date: new Date(t.date),
+      amount: t.amount,
+      currency: t.currency,
+      label: t.label,
+      type: t.type,
+      // The provenance the file names, including none. This used to be forced to
+      // 'import', which made a restored line claim it came from a bank statement it
+      // never came from: a field the export writes, quietly rewritten on the way back.
+      source: t.source ?? null,
+      categoryId: t.categoryName ? (catByName.get(t.categoryName) ?? null) : null,
+      dedupHash: dedupKey({ date: t.date, amount: t.amount, label: t.label }),
+    }));
+    const rows = all.filter((r) => !buried.has(r.dedupHash));
+    // The unique index is (accountId, dedupHash), so a file naming one fingerprint
+    // twice can only ever land one of them. Counted here rather than lost in the
+    // difference between what was sent and what arrived.
+    const repeated = rows.length - tally(rows.map((r) => r.dedupHash)).size;
+
+    if (rows.length) {
+      const before = await this.prisma.transaction.count({ where: { accountId } });
+      await this.prisma.transaction.createMany({ data: rows, skipDuplicates: true });
+      const after = await this.prisma.transaction.count({ where: { accountId } });
+      report.restored.transactions += after - before;
+    }
+    return { buried: all.length - rows.length, repeated };
+  }
+
+  /**
+   * Buy/sell lots. Trade has no unique index, on purpose: two identical lots on one day
+   * are something a broker really does. So idempotence is counted rather than enforced
+   * by the database. Each fingerprint the file names is created only as many times as
+   * the account is short of it, which restores a genuine pair of identical lots once
+   * and only once.
+   */
+  private async restoreTrades(
+    userId: string,
+    accountId: string,
+    acc: Partial<ExportedAccount>,
+    report: ImportReport,
+  ): Promise<void> {
+    const wanted = acc.trades ?? [];
+    if (!wanted.length) return;
+    const held = await this.prisma.trade.findMany({ where: { accountId } });
+    const remaining = tally(
+      held.map((t) =>
+        tradeKey({
+          date: t.date.toISOString().slice(0, 10),
+          side: t.side,
+          quantity: t.quantity.toString(),
+          unitPrice: t.unitPrice.toString(),
+          amount: t.amount.toString(),
+          fee: t.fee ? t.fee.toString() : null,
+          currency: t.currency,
+          isin: t.isin,
+          securityName: t.securityName,
+        }),
+      ),
+    );
+
+    for (const t of wanted) {
+      const k = tradeKey(t);
+      const left = remaining.get(k) ?? 0;
+      if (left > 0) {
+        remaining.set(k, left - 1);
+        continue;
+      }
+      const asset = t.asset ? await this.resolveAsset(userId, t.asset) : null;
+      await this.prisma.trade.create({
+        data: {
+          userId,
+          accountId,
+          assetId: asset?.id ?? null,
+          isin: t.isin,
+          securityName: t.securityName,
+          date: new Date(t.date),
+          side: t.side,
+          quantity: t.quantity,
+          unitPrice: t.unitPrice,
+          amount: t.amount,
+          fee: t.fee,
+          currency: t.currency,
+          source: t.source,
+        },
+      });
+      report.restored.trades++;
+    }
+  }
+
+  /**
+   * The three tables a `full` export adds. Restored, not skipped, and the reasoning is
+   * at `import` above; each one has a unique index to land on, so a second restore
+   * writes nothing.
+   */
+  private async restoreDerived(
+    userId: string,
+    file: ImportableExport,
+    report: ImportReport,
+    note: (what: string, count: number, reason: string) => void,
+  ): Promise<void> {
+    if (!file.snapshots && !file.prices && !file.achievements) {
+      if (file.schemaVersion !== 1)
+        note('snapshots, prices, achievements', 0, msg('restore.personalFile'));
+      return;
+    }
+
+    const snapshots = file.snapshots ?? [];
+    if (snapshots.length) {
+      const known = new Set(
+        (
+          await this.prisma.netWorthSnapshot.findMany({ where: { userId }, select: { date: true } })
+        ).map((s) => s.date.toISOString().slice(0, 10)),
+      );
+      for (const s of snapshots) {
+        const date = new Date(s.date);
+        const row = {
+          gross: s.gross,
+          liabilities: s.liabilities,
+          net: s.net,
+          breakdown: jsonColumn(s.breakdown),
+        };
+        await this.prisma.netWorthSnapshot.upsert({
+          where: { userId_date: { userId, date } },
+          create: { userId, date, ...row },
+          update: row,
+        });
+        if (!known.has(s.date.slice(0, 10))) {
+          known.add(s.date.slice(0, 10));
+          report.restored.snapshots++;
+        }
+      }
+    }
+
+    for (const series of file.prices ?? []) {
+      if (!series.points.length) continue;
+      const asset = await this.resolveAsset(userId, series.asset);
+      const written = await this.prisma.priceHistory.createMany({
+        data: series.points.map((p) => ({
+          assetId: asset.id,
+          date: new Date(p.date),
+          price: p.price,
+          currency: p.currency,
+        })),
+        skipDuplicates: true,
+      });
+      report.restored.prices += written.count;
+    }
+
+    const achievements = file.achievements ?? [];
+    if (achievements.length) {
+      const known = new Set(
+        (
+          await this.prisma.userAchievement.findMany({ where: { userId }, select: { key: true } })
+        ).map((a) => a.key),
+      );
+      for (const a of achievements) {
+        const row = {
+          unlockedAt: new Date(a.unlockedAt),
+          seenAt: a.seenAt ? new Date(a.seenAt) : null,
+        };
+        await this.prisma.userAchievement.upsert({
+          where: { userId_key: { userId, key: a.key } },
+          create: { userId, key: a.key, ...row },
+          update: row,
+        });
+        if (!known.has(a.key)) {
+          known.add(a.key);
+          report.restored.achievements++;
+        }
+      }
+    }
   }
 
   private async resolveAsset(
