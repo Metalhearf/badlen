@@ -86,9 +86,10 @@ export class AccountsController {
     @Param('holdingId') holdingId: string,
     @Body() dto: PatchHoldingDto,
   ) {
-    const res = await this.accounts.updateHolding(user.id, id, holdingId, dto);
+    const { result, from } = await this.accounts.updateHolding(user.id, id, holdingId, dto);
+    await this.snapshots.rewriteFrom(user.id, from);
     await this.snapshots.runForUser(user.id);
-    return res;
+    return result;
   }
 
   @Delete(':id/holdings/:holdingId')
@@ -97,14 +98,16 @@ export class AccountsController {
     @Param('id') id: string,
     @Param('holdingId') holdingId: string,
   ) {
-    const res = await this.accounts.removeHolding(user.id, id, holdingId);
+    const { result, from } = await this.accounts.removeHolding(user.id, id, holdingId);
+    await this.snapshots.rewriteFrom(user.id, from);
     await this.snapshots.runForUser(user.id);
-    return res;
+    return result;
   }
 
-  // The dated balance history, and the two routes that repair one of its lines. The
-  // snapshot of the day is re-run after both: an account's current value is its most
-  // recent balance, so correcting one changes what today is worth.
+  // The dated balance history, and the two routes that repair one of its lines. Both
+  // rewrite the stored history from the day they changed and then re-take the point of
+  // today: an account's current value is its most recent balance, and every point since
+  // the corrected day was computed from the figure that has just been replaced.
   @Get(':id/balances')
   listBalances(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.accounts.listBalances(user.id, id);
@@ -117,9 +120,10 @@ export class AccountsController {
     @Param('balanceId') balanceId: string,
     @Body() dto: PatchBalanceDto,
   ) {
-    const res = await this.accounts.updateBalance(user.id, id, balanceId, dto);
+    const { result, from } = await this.accounts.updateBalance(user.id, id, balanceId, dto);
+    await this.snapshots.rewriteFrom(user.id, from);
     await this.snapshots.runForUser(user.id);
-    return res;
+    return result;
   }
 
   @Delete(':id/balance/:balanceId')
@@ -128,9 +132,10 @@ export class AccountsController {
     @Param('id') id: string,
     @Param('balanceId') balanceId: string,
   ) {
-    const res = await this.accounts.removeBalance(user.id, id, balanceId);
+    const { result, from } = await this.accounts.removeBalance(user.id, id, balanceId);
+    await this.snapshots.rewriteFrom(user.id, from);
     await this.snapshots.runForUser(user.id);
-    return res;
+    return result;
   }
 
   @Post(':id/crypto-holding')

@@ -8,7 +8,7 @@ import { SourceUnavailableError } from '../integrations/http';
 import { EtfPriceService } from '../integrations/etf-price.service';
 import { ACCOUNT_CATEGORY, isLiabilityAccount } from '@badlen/shared';
 import { ValuationService } from './valuation.service';
-import { startOfUtcDay, utcToday } from '../common/date-utc';
+import { startOfUtcDay, utcToday, ymd } from '../common/date-utc';
 import { toJson } from '../common/json';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
 
@@ -152,6 +152,28 @@ export class SnapshotsService {
   }
 
   /**
+   * Recompute every stored point from a corrected day onward.
+   *
+   * A balance corrected on 15 January used to leave the point of 20 January computed
+   * from the wrong figure: the four repair routes took the point of the day and left
+   * the history as it had been taken, and `backfillForUser` only ever fills dates that
+   * are absent. So a reader who corrected an error kept seeing it, on the curve and in
+   * every figure drawn from the curve, with nothing to tell them why.
+   *
+   * The cost is a recomputation, measured in section 12 of the night report, and the
+   * loss of what a rewritten point used to record about the day it was taken. That
+   * loss is not blind: the rewritten point records the freshness of the *recomputation*
+   * instead, so a line the stored price history still cannot reach at that date keeps a
+   * mark, freshly earned and true, and one the history can now price loses it, which is
+   * the only honest outcome — a point recomputed from complete data is not a point
+   * taken during an outage, and drawing it as one would be a new lie.
+   */
+  async rewriteFrom(userId: string, from: Date): Promise<{ rewritten: number }> {
+    const { rewritten } = await this.reconstruct(userId, startOfUtcDay(from));
+    return { rewritten };
+  }
+
+  /**
    * The currency is passed in rather than assumed. It used to be hard-coded to EUR,
    * which mislabelled the history of anything not quoted in euros — and the
    * valuation, which reads EUR rows, then took dollars or pence for euros. The
@@ -193,8 +215,19 @@ export class SnapshotsService {
     });
   }
 
-  /** Value current holdings + manual balances at every date we have prices for. */
-  private async reconstruct(userId: string): Promise<{ points: number }> {
+  /**
+   * Value current holdings + manual balances at every date we have prices for.
+   *
+   * `rewriteFrom` turns the walk into a correction: every point already stored from
+   * that day on is thrown away and recomputed here rather than skipped, which is what
+   * makes a balance corrected on 15 January reach the point of 20 January. Without it
+   * the walk behaves exactly as it always has, and a date already recorded is left
+   * untouched.
+   */
+  private async reconstruct(
+    userId: string,
+    rewriteFrom?: Date,
+  ): Promise<{ points: number; rewritten: number }> {
     const holdings = await this.prisma.holding.findMany({
       where: { account: { userId } },
       select: {
@@ -215,7 +248,10 @@ export class SnapshotsService {
       orderBy: { date: 'asc' },
       select: { assetId: true, date: true, price: true },
     });
-    if (prices.length === 0) return { points: 0 };
+    // A reader whose accounts are all dated balances has no price row at all, and
+    // their whole history is live points. Their correction still has to reach it, so
+    // the walk only gives up early when there is nothing to rewrite either.
+    if (prices.length === 0 && !rewriteFrom) return { points: 0, rewritten: 0 };
 
     // assetId -> { cat, ascending [time, price] }, cat is the account category holding this asset
     const priceSeries = new Map<string, { cat: string; pts: Array<[number, Decimal]> }>();
@@ -287,10 +323,10 @@ export class SnapshotsService {
     // history: on eight years of daily prices for 24 lines that was 102 million
     // comparisons for 2 921 points, and a reader holding a fund since 2005 would have
     // waited half a minute on a request the web app makes.
-    const priceWalker = new Map<string, (t: number) => Decimal | null>();
-    const balanceWalker = new Map<string, (t: number) => Decimal | null>();
+    const priceWalker = new Map<string, Walk>();
+    const balanceWalker = new Map<string, Walk>();
     const qtyWalker = new Map<string, (t: number) => Decimal>();
-    /** Last known price of an asset at or before `t`, null before its first point. */
+    /** Last known price of an asset at or before `t`, with its day; null before the first. */
     const priceAt = (assetId: string, pts: Array<[number, Decimal]>, t: number) => {
       let w = priceWalker.get(assetId);
       if (!w) priceWalker.set(assetId, (w = walker(pts)));
@@ -300,7 +336,7 @@ export class SnapshotsService {
     const balanceAt = (accountId: string, pts: Array<[number, Decimal]>, t: number) => {
       let w = balanceWalker.get(accountId);
       if (!w) balanceWalker.set(accountId, (w = walker(pts)));
-      return w(t);
+      return w(t)?.[1] ?? null;
     };
     /** Quantity held at `t`: the signed lots up to that date, added as the dates pass. */
     const qtyAt = (assetId: string, t: number): Decimal => {
@@ -309,18 +345,35 @@ export class SnapshotsService {
       return w(t);
     };
 
+    // The days a correction made stale, read before they are dropped: they have to
+    // stay in the walk even when no price row falls on them, which is the case of a
+    // history made only of dated balances.
+    const stale = rewriteFrom
+      ? await this.prisma.netWorthSnapshot.findMany({
+          where: { userId, date: { gte: rewriteFrom } },
+          select: { date: true },
+        })
+      : [];
+    const staleTimes = stale.map((s) => s.date.getTime());
+
     // Don't overwrite real snapshots; refresh previously-reconstructed ones.
     await this.prisma.netWorthSnapshot.deleteMany({
       where: { userId, breakdown: { path: ['reconstructed'], equals: true } },
     });
+    if (rewriteFrom) {
+      await this.prisma.netWorthSnapshot.deleteMany({
+        where: { userId, date: { gte: rewriteFrom } },
+      });
+    }
     const existing = await this.prisma.netWorthSnapshot.findMany({
       where: { userId },
       select: { date: true },
     });
     const existingTimes = new Set(existing.map((s) => s.date.getTime()));
+    const walked = [...new Set([...dates, ...staleTimes])].sort((a, b) => a - b);
 
     const rows: Prisma.NetWorthSnapshotCreateManyInput[] = [];
-    for (const t of dates) {
+    for (const t of walked) {
       if (existingTimes.has(t)) continue;
       // What the quantities behind this point are. A line with dated lots is held
       // in the quantity the lots say it was held in that day; a line without any
@@ -331,6 +384,14 @@ export class SnapshotsService {
       // be told from a genuine one afterwards.
       let assumedQuantities = 0;
       let datedQuantities = 0;
+      // And what the prices behind it are. A line held that day whose stored history
+      // does not reach that far weighs zero in the figure below, exactly as an unpriced
+      // line weighs zero in a live point, so it is counted and named the same way. It
+      // is what lets a rewritten point earn back the mark it lost: the correction
+      // recomputes the value, and the freshness recorded with it is the freshness of
+      // the recomputation and never a copy of what the replaced point once said.
+      let unpricedHoldings = 0;
+      let oldestPriceUsed: number | null = null;
       let net = new Decimal(0);
       // Assets and debts are tracked apart, so a reconstructed point stores the same
       // three honest columns as a live one. They used to be written gross = net,
@@ -351,14 +412,19 @@ export class SnapshotsService {
         // Before the line entered the portfolio there is nothing to value, and no
         // counter to increment: it did not weigh zero that day, it was not there.
         if (!dated && t < holdingStart[i]!) continue;
-        const price = s ? priceAt(h.assetId, s.pts, t) : null;
-        if (!s || !price) continue;
         const qty = dated ? qtyAt(h.assetId, t) : new Decimal(h.quantity.toString());
-        if (qty.gt(0)) {
-          add(s.cat, qty.mul(price));
-          if (dated) datedQuantities++;
-          else assumedQuantities++;
+        // Nor is a line the lots say was not held yet, or was fully sold.
+        if (!qty.gt(0)) continue;
+        const known = s ? priceAt(h.assetId, s.pts, t) : null;
+        if (!s || !known) {
+          unpricedHoldings++;
+          continue;
         }
+        const [priceTime, price] = known;
+        if (oldestPriceUsed === null || priceTime < oldestPriceUsed) oldestPriceUsed = priceTime;
+        add(s.cat, qty.mul(price));
+        if (dated) datedQuantities++;
+        else assumedQuantities++;
       }
       for (const [accountId, s] of balSeries) {
         const bal = balanceAt(accountId, s.pts, t);
@@ -381,27 +447,41 @@ export class SnapshotsService {
           reconstructed: true,
           byCat: byCatStr,
           quantities: { assumed: assumedQuantities, dated: datedQuantities },
+          // The same block a live point writes, and read back by the same reader. A
+          // rebuilt point is not exempt from saying what its figure rested on: it
+          // rests on stored prices rather than on a source answering, and a line those
+          // prices cannot reach that far back understates it just as plainly.
+          pricing: {
+            unpricedHoldings,
+            asOf: oldestPriceUsed === null ? null : ymd(new Date(oldestPriceUsed)),
+          },
         }),
       });
     }
     if (rows.length > 0) {
       await this.prisma.netWorthSnapshot.createMany({ data: rows, skipDuplicates: true });
     }
-    return { points: rows.length };
+    return { points: rows.length, rewritten: staleTimes.length };
   }
 }
 
 /**
  * Reads one ascending [time, value] series as the dates advance, and answers the last
- * value at or before each. The position in the series only ever moves forward, so the
+ * pair at or before each. The position in the series only ever moves forward, so the
  * whole walk over D dates costs one pass over the series instead of one scan per date.
  * It must be called with non-decreasing `t`, which is what the reconstruction does.
+ *
+ * The day comes back with the value, and not only the value: a rebuilt point records
+ * how old the prices behind it are, exactly as a live one does, and that is the oldest
+ * of the days answered here.
  */
-function walker(series: Array<[number, Decimal]>): (t: number) => Decimal | null {
+type Walk = (t: number) => [number, Decimal] | null;
+
+function walker(series: Array<[number, Decimal]>): Walk {
   let i = 0;
-  let current: Decimal | null = null;
+  let current: [number, Decimal] | null = null;
   return (t: number) => {
-    while (i < series.length && series[i]![0] <= t) current = series[i++]![1];
+    while (i < series.length && series[i]![0] <= t) current = series[i++]!;
     return current;
   };
 }

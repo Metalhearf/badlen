@@ -22,6 +22,8 @@ import { PatchBalanceDto, PatchHoldingDto } from './dto';
 const USER = 'user-1';
 /** The day these lines were created, which is where their rebuilt history begins. */
 const CREATED = new Date('2025-03-04T00:00:00.000Z');
+/** The day of the older of the two dated balances below. */
+const JAN = new Date('2026-01-31T00:00:00.000Z');
 
 function world() {
   const db = new FakePrisma();
@@ -116,7 +118,7 @@ function controller(db: FakePrisma) {
     unreachable,
     unreachable,
   );
-  const snapshots = { runForUser: vi.fn(), backfillForUser: vi.fn() };
+  const snapshots = { runForUser: vi.fn(), backfillForUser: vi.fn(), rewriteFrom: vi.fn() };
   const valuation = { computeForUser: vi.fn() };
   return {
     api: new AccountsController(service, valuation as never, snapshots as never),
@@ -229,6 +231,43 @@ describe('Reparer une ligne detenue', () => {
     await api.removeHolding(me, 'acc-pea', 'hold-pea');
     expect(snapshots.runForUser).toHaveBeenCalledTimes(2);
   });
+
+  /**
+   * And rewrites what came after. Taking the point of the day is not enough: the value
+   * of a held line was written into every stored point since the line existed, so a
+   * quantity typed with one zero too many stayed in the curve until it was corrected
+   * here and nowhere else.
+   */
+  it('reecrit l histoire depuis le debut de la ligne, pas seulement le jour', async () => {
+    const db = world();
+    const { api, snapshots } = controller(db);
+    await api.patchHolding(me, 'acc-pea', 'hold-pea', { quantity: '11' });
+    expect(snapshots.rewriteFrom).toHaveBeenCalledWith(USER, CREATED);
+    await api.removeHolding(me, 'acc-pea', 'hold-pea');
+    expect(snapshots.rewriteFrom).toHaveBeenLastCalledWith(USER, CREATED);
+  });
+
+  it('remonte a la plus ancienne des deux dates quand la date d entree recule', async () => {
+    // Declaring an older entry date reaches days the line was never drawn on, so the
+    // rewrite starts at the new date and not at the one the line had before.
+    const db = world();
+    const { api, snapshots } = controller(db);
+    await api.patchHolding(me, 'acc-pea', 'hold-pea', { entryDate: '2015-03-15' });
+    expect(snapshots.rewriteFrom).toHaveBeenCalledWith(USER, new Date('2015-03-15T00:00:00.000Z'));
+  });
+
+  it('remonte a l ancienne date quand la date d entree avance', async () => {
+    // The other direction: the days between the old start and the new one have to stop
+    // counting the line, so they are stale too and the rewrite has to reach them.
+    const db = world();
+    const { api, snapshots } = controller(db);
+    await api.patchHolding(me, 'acc-pea', 'hold-pea', { entryDate: '2024-01-02' });
+    await api.patchHolding(me, 'acc-pea', 'hold-pea', { entryDate: '2026-05-01' });
+    expect(snapshots.rewriteFrom).toHaveBeenLastCalledWith(
+      USER,
+      new Date('2024-01-02T00:00:00.000Z'),
+    );
+  });
 });
 
 describe('Reparer un solde manuel', () => {
@@ -306,6 +345,44 @@ describe('Reparer un solde manuel', () => {
     expect(snapshots.runForUser).toHaveBeenCalledTimes(1);
     await api.removeBalance(me, 'acc-livret', 'bal-jan');
     expect(snapshots.runForUser).toHaveBeenCalledTimes(2);
+  });
+
+  /**
+   * The case the decision is named after: a balance is a step that lasts until the next
+   * one, so a figure corrected on 31 January was used by every point taken since, and
+   * the curve kept the error the reader believes they have just erased.
+   */
+  it('reecrit l histoire depuis la date du solde corrige', async () => {
+    const db = world();
+    const { api, snapshots } = controller(db);
+    await api.patchBalance(me, 'acc-livret', 'bal-jan', { balance: '9000.00' });
+    expect(snapshots.rewriteFrom).toHaveBeenCalledWith(USER, JAN);
+  });
+
+  it('prend la plus ancienne des deux dates quand le solde change de jour', async () => {
+    // Moving a balance makes both days stale: the one it left, which no longer carries
+    // it, and the one it lands on. The earlier of the two is where the rewrite starts.
+    const db = world();
+    const { api, snapshots } = controller(db);
+    await api.patchBalance(me, 'acc-livret', 'bal-feb', { date: '2026-01-15' });
+    expect(snapshots.rewriteFrom).toHaveBeenCalledWith(USER, new Date('2026-01-15T00:00:00.000Z'));
+  });
+
+  it('remonte quand meme a la date quittee quand le solde avance', async () => {
+    // The other direction, and the one taking the corrected row's own date alone gets
+    // wrong: the days between the day it left and the day it lands on no longer carry
+    // it either, so they are stale and the rewrite has to reach them.
+    const db = world();
+    const { api, snapshots } = controller(db);
+    await api.patchBalance(me, 'acc-livret', 'bal-jan', { date: '2026-03-15' });
+    expect(snapshots.rewriteFrom).toHaveBeenCalledWith(USER, JAN);
+  });
+
+  it('reecrit depuis la date du solde supprime', async () => {
+    const db = world();
+    const { api, snapshots } = controller(db);
+    await api.removeBalance(me, 'acc-livret', 'bal-jan');
+    expect(snapshots.rewriteFrom).toHaveBeenCalledWith(USER, JAN);
   });
 });
 

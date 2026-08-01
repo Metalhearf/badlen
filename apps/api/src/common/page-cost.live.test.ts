@@ -234,6 +234,119 @@ describe.skipIf(!LIVE_DB_URL)('cost of the heavy pages', () => {
     expect(last.ms).toBeLessThan(20_000 * SCALE);
   }, 600_000);
 
+  /**
+   * What a correction costs, which is the price the decision on question 49 accepted.
+   *
+   * Correcting a balance dated three years back makes every stored point since that day
+   * stale, so all of them are recomputed. The ceiling is the reconstruction's own, with
+   * the same wide margin: what this measure exists to catch is a rewrite that grew a
+   * dimension, not the noise of the machine it runs on.
+   */
+  it('rewriting the history from a corrected day stays bounded', async () => {
+    const valuation = new ValuationService(prisma as unknown as PrismaService);
+    const snapshots = new SnapshotsService(
+      prisma as unknown as PrismaService,
+      valuation,
+      {} as PriceService,
+      {} as EtfPriceService,
+    );
+    const from = dayBefore(3 * 365);
+    const before = await prisma.netWorthSnapshot.count({
+      where: { userId, date: { gte: from } },
+    });
+    const out = await measure('rewrite from a corrected day', () =>
+      snapshots.rewriteFrom(userId, from),
+    );
+    expect(out.rewritten).toBe(before);
+    const last = measures.at(-1)!;
+    expect(last.queries).toBeLessThanOrEqual(12);
+    expect(last.ms).toBeLessThan(20_000 * SCALE);
+  }, 600_000);
+
+  /**
+   * And what it does to the marks a rewritten point used to carry. The old point
+   * recorded that a source was down that day; the recomputation does not call a source
+   * at all, it reads the stored price history, so the mark is earned again rather than
+   * copied. A day the history can now price loses it, which is the only honest outcome;
+   * a day it still cannot reach keeps it.
+   */
+  it('a rewritten point records the freshness of the recomputation, not of the day', async () => {
+    const valuation = new ValuationService(prisma as unknown as PrismaService);
+    const snapshots = new SnapshotsService(
+      prisma as unknown as PrismaService,
+      valuation,
+      {} as PriceService,
+      {} as EtfPriceService,
+    );
+    // A line the stored history cannot reach on the older of the two days: entered
+    // three years ago by declaration, quoted only for the last four months. Every other
+    // line of this dataset carries dated lots that begin exactly where its prices do,
+    // so without this one there would be no day left where a mark is still true.
+    const shortLived = await prisma.asset.create({
+      data: { userId, kind: 'etf', name: 'Tardif', ticker: 'LATE.PA' },
+    });
+    const shortLivedAccount = await prisma.account.findFirstOrThrow({
+      where: { userId, type: 'pea' },
+    });
+    await prisma.holding.create({
+      data: {
+        accountId: shortLivedAccount.id,
+        assetId: shortLived.id,
+        quantity: '5.00000000',
+        entryDate: dayBefore(3 * 365),
+      },
+    });
+    await prisma.priceHistory.createMany({
+      data: Array.from({ length: 120 }, (_, d) => ({
+        assetId: shortLived.id,
+        date: dayBefore(d),
+        price: '42.00000000',
+        currency: 'EUR',
+      })),
+    });
+
+    // Two marked days, planted by hand as an outage would have left them: one the
+    // stored prices cover for every line held, one they do not.
+    const covered = dayBefore(100);
+    const uncovered = dayBefore(2 * 365);
+    for (const date of [covered, uncovered]) {
+      await prisma.netWorthSnapshot.upsert({
+        where: { userId_date: { userId, date } },
+        create: {
+          userId,
+          date,
+          gross: '1.00',
+          liabilities: '0.00',
+          net: '1.00',
+          breakdown: { pricing: { unpricedHoldings: 3, asOf: '2020-01-01' } },
+        },
+        update: { breakdown: { pricing: { unpricedHoldings: 3, asOf: '2020-01-01' } } },
+      });
+    }
+
+    await snapshots.rewriteFrom(userId, uncovered);
+
+    const read = async (date: Date) => {
+      const row = await prisma.netWorthSnapshot.findFirst({ where: { userId, date } });
+      const pricing = (row?.breakdown as { pricing?: { unpricedHoldings?: number } } | null)
+        ?.pricing;
+      return pricing?.unpricedHoldings ?? null;
+    };
+    const afterCovered = await read(covered);
+    const afterUncovered = await read(uncovered);
+    process.stdout.write(
+      `\nOutage marks through a rewrite:\n` +
+        `  day the stored prices cover      3 -> ${afterCovered}\n` +
+        `  day they do not reach            3 -> ${afterUncovered}\n`,
+    );
+    // Recomputed from complete data: not an outage point any more, and saying it was
+    // would be a new lie.
+    expect(afterCovered).toBe(0);
+    // The declared line is held that day and the stored prices do not reach it, so the
+    // figure is understated by exactly that line and the point says so again.
+    expect(afterUncovered).toBe(1);
+  }, 600_000);
+
   // Last, because it empties the snapshot table the measures above read.
   it('rebuilding from nothing stays bounded', async () => {
     // The worst case of the reconstruction, and the one every reader meets exactly once:

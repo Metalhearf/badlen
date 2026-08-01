@@ -44,6 +44,30 @@ function entryDay(value: string | null | undefined): Date | null {
   return value ? startOfUtcDay(new Date(`${value}T00:00:00.000Z`)) : null;
 }
 
+/**
+ * A repair, and the day the stored history has to be recomputed from.
+ *
+ * The four routes that correct a line used to take the point of the day and leave the
+ * history as it had been taken, so a balance corrected on 15 January left the point of
+ * 20 January computed from the wrong figure. Correcting an error means the error is
+ * corrected, everywhere it was used, which needs one thing the caller cannot work out
+ * on its own: the earliest day the repair changed. A balance moved from one day to
+ * another changed both, so it is the earlier of the two; a held line changed every day
+ * it was drawn on, which begins where its rebuilt history begins.
+ *
+ * `result` is what the route answers, unchanged: the day travels beside it and never
+ * inside it.
+ */
+export interface Repair<T> {
+  result: T;
+  from: Date;
+}
+
+/** Where the rebuilt history of one line begins, which is what a repair to it invalidates. */
+function historyStartOf(holding: { entryDate: Date | null; createdAt: Date }): Date {
+  return startOfUtcDay(holding.entryDate ?? holding.createdAt);
+}
+
 /** What one refresh did, told in three outcomes that must not be confused. */
 export interface RefreshReport {
   /** Lines that now carry a fresh price a total can actually read. */
@@ -299,7 +323,12 @@ export class AccountsService {
    * fund's own charge, not a property of one holding, and it was already so before
    * this route existed.
    */
-  async updateHolding(userId: string, accountId: string, holdingId: string, dto: PatchHoldingDto) {
+  async updateHolding(
+    userId: string,
+    accountId: string,
+    holdingId: string,
+    dto: PatchHoldingDto,
+  ): Promise<Repair<Prisma.HoldingGetPayload<object>>> {
     const holding = await this.ownedHolding(userId, accountId, holdingId);
     // Zero is refused rather than stored: a line of nothing values at nothing and stays
     // in every list, which is not what somebody correcting a quantity means. Deleting
@@ -324,7 +353,13 @@ export class AccountsService {
     // An absent key leaves the statement alone; `null` takes it back and the rebuilt
     // history falls back to the day the line was created.
     if (dto.entryDate !== undefined) data.entryDate = entryDay(dto.entryDate);
-    return this.prisma.holding.update({ where: { id: holding.id }, data });
+    const result = await this.prisma.holding.update({ where: { id: holding.id }, data });
+    // The earlier of where the line's history began before and after the repair: moving
+    // an entry date back reaches days the old one never touched, moving it forward
+    // leaves days that have to stop counting the line.
+    const before = historyStartOf(holding);
+    const after = historyStartOf(result);
+    return { result, from: before < after ? before : after };
   }
 
   /**
@@ -333,10 +368,14 @@ export class AccountsService {
    * The dated buy/sell lots stay too, so a line deleted by mistake and entered again
    * keeps its lot history and its realised gain.
    */
-  async removeHolding(userId: string, accountId: string, holdingId: string): Promise<{ ok: true }> {
+  async removeHolding(
+    userId: string,
+    accountId: string,
+    holdingId: string,
+  ): Promise<Repair<{ ok: true }>> {
     const holding = await this.ownedHolding(userId, accountId, holdingId);
     await this.prisma.holding.delete({ where: { id: holding.id } });
-    return { ok: true };
+    return { result: { ok: true }, from: historyStartOf(holding) };
   }
 
   /** The dated balance history of one account, newest first: what a reader picks a
@@ -358,7 +397,12 @@ export class AccountsService {
    * possible answers are to overwrite the other day's figure or to say no; saying no
    * is the only one that never destroys a figure the reader did not name.
    */
-  async updateBalance(userId: string, accountId: string, balanceId: string, dto: PatchBalanceDto) {
+  async updateBalance(
+    userId: string,
+    accountId: string,
+    balanceId: string,
+    dto: PatchBalanceDto,
+  ): Promise<Repair<Prisma.ManualBalanceGetPayload<object>>> {
     const balance = await this.ownedBalance(userId, accountId, balanceId);
     const data: Prisma.ManualBalanceUpdateInput = {};
     if (dto.balance !== undefined) data.balance = dto.balance;
@@ -373,15 +417,24 @@ export class AccountsService {
       }
       data.date = day;
     }
-    return this.prisma.manualBalance.update({ where: { id: balance.id }, data });
+    const result = await this.prisma.manualBalance.update({ where: { id: balance.id }, data });
+    // A balance is a step that lasts until the next one, so correcting its amount makes
+    // every day from its own date stale. Moving it makes both days stale, and the
+    // earlier of the two is where the recomputation has to start.
+    const from = balance.date < result.date ? balance.date : result.date;
+    return { result, from };
   }
 
   /** Delete one dated balance. The account keeps the rest of its history, and its
    * current value falls back to whatever the next most recent balance says. */
-  async removeBalance(userId: string, accountId: string, balanceId: string): Promise<{ ok: true }> {
+  async removeBalance(
+    userId: string,
+    accountId: string,
+    balanceId: string,
+  ): Promise<Repair<{ ok: true }>> {
     const balance = await this.ownedBalance(userId, accountId, balanceId);
     await this.prisma.manualBalance.delete({ where: { id: balance.id } });
-    return { ok: true };
+    return { result: { ok: true }, from: balance.date };
   }
 
   /** Add a crypto holding by ticker (any coin Yahoo prices as `<SYMBOL>-EUR`),
@@ -583,7 +636,9 @@ export class AccountsService {
   private async ownedHolding(userId: string, accountId: string, holdingId: string) {
     const holding = await this.prisma.holding.findFirst({
       where: { id: holdingId, accountId, account: { userId } },
-      select: { id: true, assetId: true, worthlessAt: true },
+      // The two dates come along because a repair to this line invalidates the stored
+      // history from where the line's own history begins, and that is what they say.
+      select: { id: true, assetId: true, worthlessAt: true, entryDate: true, createdAt: true },
     });
     if (!holding) throw new NotFoundException(msg('holding.notFound'));
     return holding;

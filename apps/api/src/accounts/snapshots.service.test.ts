@@ -22,11 +22,29 @@ function makeService(opts: {
   assets?: unknown[];
   history?: unknown;
 }) {
+  // Small store rather than a fixed answer: the rewrite reads the days it is about to
+  // drop, drops them, and then reads what is left, so a `findMany` that always answered
+  // the same rows would let a rewrite that deletes nothing pass.
+  const stored = [...((opts.existing ?? []) as Array<{ date: Date; reconstructed?: boolean }>)];
+  const from = (args: unknown) =>
+    (args as { where?: { date?: { gte?: Date } } } | undefined)?.where?.date?.gte;
   const prisma = {
     netWorthSnapshot: {
       upsert: vi.fn().mockResolvedValue({}),
-      deleteMany: vi.fn().mockResolvedValue({}),
-      findMany: vi.fn().mockResolvedValue(opts.existing ?? []),
+      deleteMany: vi.fn().mockImplementation((args: unknown) => {
+        const gte = from(args);
+        const byBreakdown = (args as { where?: { breakdown?: unknown } }).where?.breakdown;
+        for (let i = stored.length - 1; i >= 0; i--) {
+          const row = stored[i]!;
+          const hit = byBreakdown ? row.reconstructed === true : !!gte && row.date >= gte;
+          if (hit) stored.splice(i, 1);
+        }
+        return Promise.resolve({});
+      }),
+      findMany: vi.fn().mockImplementation((args: unknown) => {
+        const gte = from(args);
+        return Promise.resolve(gte ? stored.filter((r) => r.date >= gte) : [...stored]);
+      }),
       createMany: vi.fn().mockResolvedValue({}),
     },
     asset: { findMany: vi.fn().mockResolvedValue(opts.assets ?? []) },
@@ -69,6 +87,9 @@ const day = (d: string) => new Date(`${d}T00:00:00.000Z`);
  * cases are about the valuation itself, and the bound has its own tests further down.
  */
 const CREATED = day('2026-01-01');
+
+/** Older than the deepest price series, for the cases about how far a curve reaches. */
+const DEEP = day('2019-01-01');
 
 describe('SnapshotsService.runForUser', () => {
   it('ecrit les trois colonnes de la valorisation du jour', async () => {
@@ -678,8 +699,20 @@ describe('la reconstruction part du plus ancien cours, pas du plus recent depart
     const { svc, prisma } = makeService({
       valuation: mortgageValuation,
       holdings: [
-        { assetId: 'a-btc', quantity: new Decimal('1'), account: { type: 'crypto' } },
-        { assetId: 'a-doge', quantity: new Decimal('100'), account: { type: 'crypto' } },
+        // Held since before the deepest series: the bound on a line without dated lots
+        // is not what this case is about, and it must not be what decides its answer.
+        {
+          assetId: 'a-btc',
+          quantity: new Decimal('1'),
+          createdAt: DEEP,
+          account: { type: 'crypto' },
+        },
+        {
+          assetId: 'a-doge',
+          quantity: new Decimal('100'),
+          createdAt: DEEP,
+          account: { type: 'crypto' },
+        },
       ],
       balances: [],
       prices: [
@@ -695,5 +728,157 @@ describe('la reconstruction part du plus ancien cours, pas du plus recent depart
     expect(rows.map((r: { date: Date }) => r.date)).toEqual([day('2020-01-03'), day('2026-07-20')]);
     // The 2020 point holds the deep coin alone; the shallow one joins when it starts.
     expect(rows.map((r: { net: string }) => r.net)).toEqual(['6000.00', '60020.00']);
+  });
+});
+
+/**
+ * Correcting a past figure, and what happens to the days that were computed from it.
+ *
+ * The four repair routes used to take the point of the day and leave the history as it
+ * had been taken, so a balance corrected on 15 January left the point of 20 January
+ * computed from the wrong figure; `backfillForUser` never touched it either, because it
+ * only fills dates that are absent. A reader who corrects an error means the error is
+ * corrected, so every stored point from that day on is recomputed.
+ */
+describe('SnapshotsService.rewriteFrom', () => {
+  const day = (d: string) => new Date(`${d}T00:00:00.000Z`);
+
+  const savings = (date: string, balance: string) => ({
+    accountId: 'acc-livret',
+    date: day(date),
+    balance: new Decimal(balance),
+    account: { type: 'savings' },
+  });
+
+  /** A stored point as it was taken, with the figure it was taken from. */
+  const taken = (date: string, net: string, reconstructed = false) => ({
+    date: day(date),
+    net,
+    reconstructed,
+  });
+
+  const rowsOf = (prisma: ReturnType<typeof makeService>['prisma']) =>
+    prisma.netWorthSnapshot.createMany.mock.calls[0]?.[0].data ?? [];
+
+  it('recalcule les points pris apres la date corrigee, et laisse les autres', async () => {
+    const { svc, prisma } = makeService({
+      valuation: mortgageValuation,
+      holdings: [],
+      balances: [savings('2026-01-10', '1000'), savings('2026-01-15', '2000')],
+      prices: [],
+      existing: [
+        taken('2026-01-12', '1000.00'),
+        taken('2026-01-20', '1000.00'),
+        taken('2026-01-25', '1000.00'),
+      ],
+    });
+    const res = await svc.rewriteFrom('u1', day('2026-01-15'));
+    expect(res.rewritten).toBe(2);
+    // The two days after the correction now carry the corrected balance; the day
+    // before it is not touched at all, because nothing about it changed.
+    expect(rowsOf(prisma).map((r: { date: Date; net: string }) => [r.date, r.net])).toEqual([
+      [day('2026-01-20'), '2000.00'],
+      [day('2026-01-25'), '2000.00'],
+    ]);
+    expect(prisma.netWorthSnapshot.deleteMany).toHaveBeenCalledWith({
+      where: { userId: 'u1', date: { gte: day('2026-01-15') } },
+    });
+  });
+
+  it('atteint une histoire faite de soldes datés, sans un seul cours', async () => {
+    // The reader with two current accounts and no security at all. Their whole history
+    // is live points and the price table is empty, so a rewrite that only walked the
+    // dates it has prices for would silently do nothing for them.
+    const { svc, prisma } = makeService({
+      valuation: mortgageValuation,
+      holdings: [],
+      balances: [savings('2026-01-10', '1000')],
+      prices: [],
+      existing: [taken('2026-02-01', '999.00')],
+    });
+    const res = await svc.rewriteFrom('u1', day('2026-01-10'));
+    expect(res.rewritten).toBe(1);
+    expect(rowsOf(prisma)[0].net).toBe('1000.00');
+  });
+
+  it('supprime un point dont il ne reste rien plutot que de le laisser faux', async () => {
+    // The balance the point rested on has been deleted: recomputing it gives nothing,
+    // and writing nothing back is what leaves no stale figure behind.
+    const { svc, prisma } = makeService({
+      valuation: mortgageValuation,
+      holdings: [],
+      balances: [],
+      prices: [],
+      existing: [taken('2026-02-01', '999.00')],
+    });
+    const res = await svc.rewriteFrom('u1', day('2026-01-01'));
+    expect(res.rewritten).toBe(1);
+    expect(rowsOf(prisma)).toEqual([]);
+    expect(prisma.netWorthSnapshot.deleteMany).toHaveBeenCalledWith({
+      where: { userId: 'u1', date: { gte: day('2026-01-01') } },
+    });
+  });
+
+  it('ne touche a rien quand la correction ne precede aucun point', async () => {
+    const { svc } = makeService({
+      valuation: mortgageValuation,
+      holdings: [],
+      balances: [savings('2026-01-10', '1000')],
+      prices: [],
+      existing: [taken('2026-01-05', '900.00')],
+    });
+    expect((await svc.rewriteFrom('u1', day('2026-02-01'))).rewritten).toBe(0);
+  });
+
+  /**
+   * What a rewritten point says about its own freshness, which is the one thing the
+   * decision could have lost. The old point recorded that a source was down that day;
+   * the recomputation does not use a source at all, it uses the stored price history.
+   * So the mark is not copied over, it is earned again: a line the history can now
+   * price loses it, a line the history still cannot reach keeps it.
+   */
+  describe('la marque de fraicheur d un point reecrit', () => {
+    const held = (createdAt: string) => [
+      {
+        assetId: 'a-etf',
+        quantity: new Decimal('10'),
+        createdAt: day(createdAt),
+        account: { type: 'pea' },
+      },
+    ];
+
+    it('la perd quand l historique de cours couvre desormais ce jour', async () => {
+      const { svc, prisma } = makeService({
+        valuation: mortgageValuation,
+        holdings: held('2026-01-01'),
+        balances: [],
+        prices: [{ assetId: 'a-etf', date: day('2026-01-20'), price: new Decimal('100') }],
+        existing: [taken('2026-01-20', '0.00')],
+      });
+      await svc.rewriteFrom('u1', day('2026-01-20'));
+      const row = rowsOf(prisma)[0];
+      expect(row.net).toBe('1000.00');
+      // A point recomputed from complete data is not a point taken during an outage,
+      // and drawing it as one would be a new lie.
+      expect(row.breakdown.pricing).toEqual({ unpricedHoldings: 0, asOf: '2026-01-20' });
+    });
+
+    it('la regagne quand l historique ne remonte toujours pas jusque la', async () => {
+      const { svc, prisma } = makeService({
+        valuation: mortgageValuation,
+        holdings: held('2026-01-01'),
+        balances: [savings('2026-01-01', '500')],
+        prices: [{ assetId: 'a-etf', date: day('2026-02-10'), price: new Decimal('100') }],
+        existing: [taken('2026-01-20', '500.00')],
+      });
+      await svc.rewriteFrom('u1', day('2026-01-20'));
+      const january = rowsOf(prisma).find(
+        (r: { date: Date }) => r.date.getTime() === day('2026-01-20').getTime(),
+      );
+      // The line was held that day and the stored prices do not reach it: the figure
+      // is understated by exactly that line, and it says so.
+      expect(january.net).toBe('500.00');
+      expect(january.breakdown.pricing).toEqual({ unpricedHoldings: 1, asOf: null });
+    });
   });
 });
