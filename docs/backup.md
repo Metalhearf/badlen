@@ -55,6 +55,32 @@ back short says so there.
 Restoring the same file twice changes nothing. Every table is matched on a natural key before it is
 written, so a second restore reports zeroes.
 
+### If a restore is interrupted, run the same file again
+
+A restore is **not atomic**. It writes table after table, in one long sequence rather than inside a
+single database transaction, so a browser closed halfway, a container restarted, a connection cut
+leaves the account in an intermediate state: some tables back, some not, and no error page to tell
+you which.
+
+The recovery is one line: **import the same file again.** That is enough, and it is enough for the
+same reason a second restore of a complete file reports zeroes. Every row is matched on a natural
+key before it is written, never on a database id: an account by its name, a balance by its account
+and its date, an operation by its fingerprint, a category by its name and its parent, a price by its
+asset and its day. Rows that landed the first time are recognised and skipped; rows that never
+landed are written. Deduplication does the rest, and it is the same code path either way, so there
+is no special recovery mode to get wrong.
+
+Read the counts the second run prints. A run that finishes on a complete file reports zeroes
+everywhere; anything it does report is what the interrupted run had not yet written.
+
+The one thing not to do is to restore a **different** file in the hope of filling the gap. The two
+would merge, not replace, and you would be reading a mix of two backups.
+
+Making the restore atomic was considered and rejected. It would hold a write lock for the whole
+duration, thread a transactional client through some ten methods, and, on a large file, risk
+exceeding the transaction timeout, which turns a partial restore into no restore at all. A restore
+you can simply run again is the cheaper guarantee, and the one that does not fail worse.
+
 ### What an export never carries
 
 - **Encrypted secrets** (wallet addresses, provider API keys). They are encrypted with
