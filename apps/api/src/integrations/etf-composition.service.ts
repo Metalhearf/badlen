@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import YahooFinance from 'yahoo-finance2';
 import { round2 } from '../common/num';
+import { SOURCE_TIMEOUT_MS } from './http';
 
 interface SectorWeight {
   key: string; // Yahoo sector key, e.g. "technology"
@@ -28,13 +29,37 @@ export class EtfCompositionService {
   private readonly yf = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
 
   /**
+   * yahoo-finance2 ships with its request timeout commented out of its defaults,
+   * so a Yahoo that accepts the connection and then says nothing holds the call
+   * open for as long as the socket lives. This library is reached from a page
+   * load (a fund's composition) and from the nightly refresh, so both were an
+   * unbounded wait. A fresh deadline per call, covering the cookie/crumb
+   * handshake the library makes first.
+   */
+  private async withDeadline<T>(run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), SOURCE_TIMEOUT_MS);
+    try {
+      return await run(controller.signal);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /**
    * Fund ongoing charge (TER) as a percentage, from Yahoo's keyless `fundProfile`
    * module (`annualReportExpenseRatio`). Yahoo returns 0 when it has no data, so a
    * non-positive value is treated as "unknown" (null) rather than a real 0 %.
    */
   async fetchExpenseRatio(yahooSymbol: string): Promise<number | null> {
     try {
-      const r = await this.yf.quoteSummary(yahooSymbol, { modules: ['fundProfile'] });
+      const r = await this.withDeadline((signal) =>
+        this.yf.quoteSummary(
+          yahooSymbol,
+          { modules: ['fundProfile'] },
+          { fetchOptions: { signal } },
+        ),
+      );
       const er = r.fundProfile?.feesExpensesInvestment?.annualReportExpenseRatio;
       if (typeof er === 'number' && er > 0) return round2(er * 100);
       return null;
@@ -45,7 +70,13 @@ export class EtfCompositionService {
 
   async fetch(yahooSymbol: string): Promise<EtfComposition | null> {
     try {
-      const r = await this.yf.quoteSummary(yahooSymbol, { modules: ['topHoldings'] });
+      const r = await this.withDeadline((signal) =>
+        this.yf.quoteSummary(
+          yahooSymbol,
+          { modules: ['topHoldings'] },
+          { fetchOptions: { signal } },
+        ),
+      );
       const th = r.topHoldings;
       if (!th) return null;
       // sectorWeightings is an array of single-key objects: [{ technology: 0.30 }, ...]

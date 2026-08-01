@@ -206,6 +206,15 @@ const PARAMETERIZED = {
     fr: (isin: string) => `Aucun instrument trouvé pour ${isin}`,
     en: (isin: string) => `No instrument found for ${isin}`,
   },
+  // An external price source did not answer. Named, and separate from "we looked
+  // and there is nothing": a reader who is told the ticker is unknown while Yahoo
+  // is merely down goes looking for a mistake that is not theirs.
+  'source.unavailable': {
+    fr: (source: string) =>
+      `${source} est injoignable pour l'instant. Aucune valeur n'a été inventée: réessayez plus tard.`,
+    en: (source: string) =>
+      `${source} is unreachable right now. No value was made up: try again later.`,
+  },
   'chain.invalidBtcAddress': {
     fr: (address: string) => `Adresse BTC invalide: ${address}`,
     en: (address: string) => `Invalid BTC address: ${address}`,

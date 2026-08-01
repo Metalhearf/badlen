@@ -2,7 +2,7 @@ import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { api } from '../lib/api';
+import { api, ApiError } from '../lib/api';
 import type { AccountRow } from '../lib/accounts';
 import { Button, Card, Chip, Skeleton } from './ui';
 import { formatEur } from '../lib/format';
@@ -31,9 +31,17 @@ export function AccountsManager() {
   const [toEdit, setToEdit] = useState<AccountRow | null>(null);
   const [showArchived, setShowArchived] = useState(false);
 
+  // A refresh whose external source is down answers 503 naming it. That answer was
+  // being dropped on the floor: the button spun, nothing changed, and nothing said
+  // why, which on a page of totals reads as "your figures are up to date".
+  const [syncError, setSyncError] = useState<string | null>(null);
   const syncMut = useMutation({
-    mutationFn: (id: string) => api.post(`/accounts/${id}/sync`),
+    mutationFn: (id: string) => {
+      setSyncError(null);
+      return api.post(`/accounts/${id}/sync`);
+    },
     onSuccess: invalidate,
+    onError: (e) => setSyncError(e instanceof ApiError ? e.message : t('manager.syncFailed')),
   });
   const deleteMut = useMutation({
     mutationFn: (id: string) => api.del(`/accounts/${id}`),
@@ -124,6 +132,11 @@ export function AccountsManager() {
             </span>
           </div>
         </div>
+        {syncError && (
+          <p role="alert" className="border-b border-line px-5 py-3 text-sm text-negative">
+            {syncError}
+          </p>
+        )}
         {isLoading ? (
           <div className="flex flex-col gap-3 px-5 py-5">
             {Array.from({ length: 5 }).map((_, i) => (

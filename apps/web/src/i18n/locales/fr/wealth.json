@@ -70,6 +70,7 @@
     "viewGrouped": "Groupé",
     "empty": "Aucun compte. Ajoutez-en un ci-dessus.",
     "actionSync": "Synchroniser",
+    "syncFailed": "La synchronisation a échoué.",
     "actionEdit": "Modifier",
     "actionArchive": "Archiver",
     "actionUnarchive": "Réactiver",

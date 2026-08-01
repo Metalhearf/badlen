@@ -1,12 +1,12 @@
-import { Injectable } from '@nestjs/common';
-import { fetchJson } from './http';
+import { Injectable, Logger } from '@nestjs/common';
+import { fetchJson, quotedCurrency, quotedPrice } from './http';
 
 interface YahooChart {
-  chart: {
+  chart?: {
     result?: Array<{
-      meta: { regularMarketPrice?: number; currency?: string; symbol?: string };
-      timestamp?: number[];
-      indicators: { quote: Array<{ close?: (number | null)[] }> };
+      meta?: { regularMarketPrice?: unknown; currency?: unknown; symbol?: string };
+      timestamp?: unknown;
+      indicators?: { quote?: Array<{ close?: unknown }> };
     }>;
     error?: unknown;
   };
@@ -27,29 +27,49 @@ interface HistoryPoint {
  * returned bare, and the caller storing them assumed EUR: a US listing's dollars
  * and an LSE listing's pence were written to price history labelled EUR, and the
  * valuation — which selects EUR rows — took them for euros.
+ *
+ * `currency` is null when Yahoo did not state one, and `points` is then empty:
+ * closes we cannot label are closes we refuse to hand back, because the only
+ * thing the caller could do with them is guess, and the guess used to be EUR.
  */
 export interface EtfHistory {
-  currency: string;
+  currency: string | null;
   points: HistoryPoint[];
 }
+
+/** The name this source answers under, in logs and in what the reader is told. */
+const YAHOO = 'Yahoo Finance';
 
 /**
  * ETF / stock prices from Yahoo Finance's public chart endpoint (keyless).
  * Unofficial endpoint: fine for personal self-hosted use, documented in the README.
+ *
+ * Both methods throw SourceUnavailableError when Yahoo is unreachable, slow or
+ * answering a rate-limit page, and answer "no quote" only when Yahoo answered
+ * properly and has nothing. The caller needs that difference: one means the
+ * ticker is wrong, the other means the line has to keep its last known price.
  */
 @Injectable()
 export class EtfPriceService {
+  private readonly logger = new Logger(EtfPriceService.name);
   private readonly base = 'https://query1.finance.yahoo.com/v8/finance/chart';
   private readonly headers = { 'User-Agent': 'Mozilla/5.0 (compatible; Badlen/1.0)' };
 
   async getQuote(yahooSymbol: string): Promise<EtfQuote | null> {
     const data = await fetchJson<YahooChart>(
       `${this.base}/${encodeURIComponent(yahooSymbol)}?interval=1d&range=5d`,
-      { headers: this.headers },
-    ).catch(() => null);
-    const meta = data?.chart.result?.[0]?.meta;
-    if (!meta?.regularMarketPrice) return null;
-    return { price: meta.regularMarketPrice, currency: meta.currency ?? 'EUR' };
+      { headers: this.headers, source: YAHOO },
+    );
+    const meta = data?.chart?.result?.[0]?.meta;
+    const price = quotedPrice(meta?.regularMarketPrice);
+    const currency = quotedCurrency(meta?.currency);
+    if (price === null || currency === null) {
+      this.logger.debug(
+        `Yahoo has no usable quote for ${yahooSymbol}: ${JSON.stringify(meta ?? null)}`,
+      );
+      return null;
+    }
+    return { price, currency };
   }
 
   /**
@@ -60,17 +80,21 @@ export class EtfPriceService {
   async getHistory(yahooSymbol: string, range = '1y'): Promise<EtfHistory> {
     const data = await fetchJson<YahooChart>(
       `${this.base}/${encodeURIComponent(yahooSymbol)}?interval=1d&range=${range}`,
-      { headers: this.headers },
-    ).catch(() => null);
-    const res = data?.chart.result?.[0];
-    const currency = res?.meta.currency ?? 'EUR';
-    if (!res?.timestamp) return { currency, points: [] };
-    const closes = res.indicators.quote[0]?.close ?? [];
+      { headers: this.headers, source: YAHOO },
+    );
+    const res = data?.chart?.result?.[0];
+    const currency = quotedCurrency(res?.meta?.currency);
+    const stamps = res?.timestamp;
+    if (currency === null || !Array.isArray(stamps)) return { currency, points: [] };
+    const closes = Array.isArray(res?.indicators?.quote?.[0]?.close)
+      ? (res.indicators.quote[0].close as unknown[])
+      : [];
     const points: HistoryPoint[] = [];
-    for (let i = 0; i < res.timestamp.length; i++) {
-      const close = closes[i];
-      if (close === null || close === undefined) continue;
-      points.push({ date: new Date(res.timestamp[i]! * 1000).toISOString().slice(0, 10), close });
+    for (let i = 0; i < stamps.length; i++) {
+      const stamp = stamps[i];
+      const close = quotedPrice(closes[i]);
+      if (close === null || typeof stamp !== 'number' || !Number.isFinite(stamp)) continue;
+      points.push({ date: new Date(stamp * 1000).toISOString().slice(0, 10), close });
     }
     return { currency, points };
   }

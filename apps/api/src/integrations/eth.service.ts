@@ -53,6 +53,7 @@ export class EthService {
 
   private async nativeOnly(address: string): Promise<ChainBalanceResult> {
     const { result, source } = await firstOk(
+      'Ethereum RPC',
       this.rpcs.map((rpc) => async () => {
         const res = await fetchJson<RpcResponse>(rpc, {
           method: 'POST',

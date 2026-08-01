@@ -102,20 +102,10 @@ export class SnapshotsService {
           await this.storePrices(asset.id, hist, 'EUR');
         } else if (['etf', 'stock', 'fund'].includes(asset.kind) && asset.ticker) {
           // 'max' reaches back to the fund's inception.
-          const hist = await this.etfPrice.getHistory(asset.ticker, 'max');
-          await this.storePrices(
-            asset.id,
-            hist.points.map((h) => ({ date: h.date, price: h.close })),
-            hist.currency,
-          );
+          await this.storeEtfHistory(asset.id, asset.ticker);
         } else if (asset.kind === 'crypto' && asset.ticker) {
           // Crypto added by ticker (no CoinGecko id): Yahoo `<TICKER>-EUR` history.
-          const hist = await this.etfPrice.getHistory(`${asset.ticker}-EUR`, 'max');
-          await this.storePrices(
-            asset.id,
-            hist.points.map((h) => ({ date: h.date, price: h.close })),
-            hist.currency,
-          );
+          await this.storeEtfHistory(asset.id, `${asset.ticker}-EUR`);
         }
       } catch (err) {
         this.logger.warn(`Backfill prices failed for asset ${asset.id}: ${(err as Error).message}`);
@@ -131,6 +121,24 @@ export class SnapshotsService {
    * daily-quote path stores the real currency, so the two disagreed about the very
    * same asset, and the nightly backfill won.
    */
+  /**
+   * Yahoo history for one symbol. A history whose currency Yahoo did not state
+   * is dropped rather than stored: the label used to default to EUR, and a
+   * dollar close filed as a euro one is read as a euro one by the valuation.
+   */
+  private async storeEtfHistory(assetId: string, yahooSymbol: string) {
+    const hist = await this.etfPrice.getHistory(yahooSymbol, 'max');
+    if (!hist.currency) {
+      this.logger.warn(`Yahoo stated no currency for ${yahooSymbol}: history not stored`);
+      return;
+    }
+    await this.storePrices(
+      assetId,
+      hist.points.map((h) => ({ date: h.date, price: h.close })),
+      hist.currency,
+    );
+  }
+
   private async storePrices(
     assetId: string,
     points: Array<{ date: string; price: number }>,

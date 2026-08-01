@@ -54,6 +54,9 @@ const PREFERENCE = [
 ];
 const ISIN_RE = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
 
+/** The name this source answers under, in logs and in what the reader is told. */
+const OPENFIGI = 'OpenFIGI';
+
 /** Resolves an ISIN to a Yahoo Finance symbol via OpenFIGI v3 (mapping cached by callers). */
 @Injectable()
 export class OpenFigiService {
@@ -70,20 +73,26 @@ export class OpenFigiService {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (this.apiKey) headers['X-OPENFIGI-APIKEY'] = this.apiKey;
 
-    const body = await fetchJson<Array<{ data?: FigiResult[] }>>(
+    const body = await fetchJson<Array<{ data?: FigiResult[] }> | null>(
       'https://api.openfigi.com/v3/mapping',
       {
         method: 'POST',
         headers,
         body: JSON.stringify([{ idType: 'ID_ISIN', idValue: clean }]),
+        source: OPENFIGI,
       },
     );
-    const data = body[0]?.data ?? [];
+    // A listing with no ticker cannot become a Yahoo symbol. It used to fall back
+    // to the ISIN itself, which produced an asset Yahoo will never price and a
+    // line stuck at no price forever, with nothing saying why.
+    const data = (Array.isArray(body) ? (body[0]?.data ?? []) : []).filter(
+      (d) => typeof d.ticker === 'string' && d.ticker.trim() !== '',
+    );
     if (data.length === 0) throw new BadRequestException(msgWith('asset.noInstrument', clean));
 
     const chosen =
       PREFERENCE.map((code) => data.find((d) => d.exchCode === code)).find(Boolean) ?? data[0]!;
-    const ticker = chosen.ticker ?? clean;
+    const ticker = chosen.ticker!.trim();
     const suffix = chosen.exchCode ? (EXCH_SUFFIX[chosen.exchCode] ?? '') : '';
 
     return {

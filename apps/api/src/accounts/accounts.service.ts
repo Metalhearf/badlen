@@ -1,4 +1,10 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
@@ -8,6 +14,7 @@ import { PriceService } from '../integrations/price.service';
 import { OpenFigiService } from '../integrations/openfigi.service';
 import { EtfPriceService } from '../integrations/etf-price.service';
 import { EtfCompositionService } from '../integrations/etf-composition.service';
+import { SourceUnavailableError } from '../integrations/http';
 import type { ChainBalanceResult } from '../integrations/chain.types';
 import type {
   CreateAccountDto,
@@ -22,6 +29,8 @@ import { msg, msgWith } from '../common/errors';
 
 @Injectable()
 export class AccountsService {
+  private readonly logger = new Logger(AccountsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly secrets: SecretCryptoService,
@@ -56,7 +65,18 @@ export class AccountsService {
       },
     });
 
-    if (connectorMeta) await this.sync(userId, account.id);
+    // The account exists from here on. A chain or a price source that is down
+    // must not turn that into an error, which would tell the reader the creation
+    // failed while the row is already there; the wallet is created empty and the
+    // reader's next sync says which source was missing.
+    if (connectorMeta) {
+      try {
+        await this.sync(userId, account.id);
+      } catch (err) {
+        if (!(err instanceof ServiceUnavailableException)) throw err;
+        this.logger.warn(`Wallet ${account.id} created without a first sync: ${err.message}`);
+      }
+    }
     return account;
   }
 
@@ -99,8 +119,15 @@ export class AccountsService {
     });
   }
 
-  /** Refresh a crypto wallet account: fetch on-chain balances, upsert assets/holdings/prices. */
-  async sync(userId: string, id: string): Promise<{ synced: number }> {
+  /**
+   * Refresh a crypto wallet account: fetch on-chain balances, upsert assets/holdings/prices.
+   *
+   * The chain and the price source fail apart: no chain means no quantities and
+   * nothing to write, so it is a 503 naming the explorer; no CoinGecko means the
+   * quantities are still right and get written, and `unpriced` counts the lines
+   * that kept whatever price they already had.
+   */
+  async sync(userId: string, id: string): Promise<{ synced: number; unpriced: number }> {
     const account = await this.ownedAccount(userId, id);
     const meta = readConnectorMeta(account);
     if (account.type !== 'crypto_wallet' || !meta?.address) {
@@ -108,15 +135,26 @@ export class AccountsService {
     }
 
     let result: ChainBalanceResult;
-    if (meta.chain === 'BTC') {
-      result = await this.btc.getBalance(meta.address);
-    } else {
-      const moralisKey = await this.userKey(userId, 'moralis');
-      result = await this.eth.getBalance(meta.address, { moralisKey });
+    try {
+      if (meta.chain === 'BTC') {
+        result = await this.btc.getBalance(meta.address);
+      } else {
+        const moralisKey = await this.userKey(userId, 'moralis');
+        result = await this.eth.getBalance(meta.address, { moralisKey });
+      }
+    } catch (err) {
+      throw this.asOutage(err);
     }
 
     const priceIds = result.balances.map((b) => b.coingeckoId).filter((x): x is string => !!x);
-    const prices = await this.price.getCryptoPricesEur(priceIds);
+    let prices: Record<string, number> = {};
+    try {
+      prices = await this.price.getCryptoPricesEur(priceIds);
+    } catch (err) {
+      if (!(err instanceof SourceUnavailableError)) throw err;
+      this.logger.warn(`Wallet ${id} synced without fresh prices: ${err.message}`);
+    }
+    let unpriced = 0;
     const today = utcToday();
     const keptAssetIds: string[] = [];
 
@@ -139,8 +177,11 @@ export class AccountsService {
         });
       }
 
-      if (bal.coingeckoId && prices[bal.coingeckoId] !== undefined) {
-        await this.upsertDailyPrice(asset.id, today, prices[bal.coingeckoId]!, 'EUR');
+      const price = bal.coingeckoId ? prices[bal.coingeckoId] : undefined;
+      if (price !== undefined) {
+        await this.upsertDailyPrice(asset.id, today, price, 'EUR');
+      } else {
+        unpriced++;
       }
     }
 
@@ -149,19 +190,19 @@ export class AccountsService {
       where: { accountId: id, assetId: { notIn: keptAssetIds.length ? keptAssetIds : ['none'] } },
     });
 
-    return { synced: result.balances.length };
+    return { synced: result.balances.length, unpriced };
   }
 
   /**
    * Dispatch a refresh: on-chain wallets (with a stored address) re-sync from the chain;
    * every other account (exchange crypto, PEA/CTO/AV) just re-prices its manual holdings.
    */
-  async refresh(userId: string, id: string): Promise<{ refreshed: number }> {
+  async refresh(userId: string, id: string): Promise<{ refreshed: number; unpriced: number }> {
     const account = await this.ownedAccount(userId, id);
     const meta = readConnectorMeta(account);
     if (account.type === 'crypto_wallet' && meta?.address) {
       const r = await this.sync(userId, id);
-      return { refreshed: r.synced };
+      return { refreshed: r.synced, unpriced: r.unpriced };
     }
     return this.refreshHoldingPrices(id);
   }
@@ -169,7 +210,9 @@ export class AccountsService {
   /** Add an ETF/stock line to an investment account, resolving its price by ISIN. */
   async addHolding(userId: string, id: string, dto: AddHoldingDto) {
     await this.ownedAccount(userId, id);
-    const asset = await this.resolveEtfAsset(userId, dto.isin);
+    const asset = await this.resolveEtfAsset(userId, dto.isin).catch((err: unknown) => {
+      throw this.asOutage(err);
+    });
     // TER is a property of the fund. Use the user value when given, otherwise try
     // to fetch the ongoing charge from Yahoo (best-effort, keyless).
     const ter =
@@ -187,7 +230,14 @@ export class AccountsService {
         feesTotal: dto.feesTotal ?? null,
       },
     });
-    await this.priceEtf(asset.id, asset.ticker);
+    // The line exists from here on. A first price that Yahoo cannot serve right
+    // now is not a reason to answer an error for a line that was created.
+    try {
+      await this.priceEtf(asset.id, asset.ticker);
+    } catch (err) {
+      if (!(err instanceof SourceUnavailableError)) throw err;
+      this.logger.warn(`Holding ${holding.id} created without a first price: ${err.message}`);
+    }
     return holding;
   }
 
@@ -207,7 +257,11 @@ export class AccountsService {
   async addCryptoHolding(userId: string, id: string, dto: AddCryptoHoldingDto) {
     await this.ownedAccount(userId, id);
     const symbol = dto.symbol.trim().toUpperCase();
-    const quote = await this.etfPrice.getQuote(`${symbol}-EUR`);
+    // "Yahoo has no such ticker" and "Yahoo is down" used to arrive here as the
+    // same null, and the reader was told their ticker was wrong either way.
+    const quote = await this.etfPrice.getQuote(`${symbol}-EUR`).catch((err: unknown) => {
+      throw this.asOutage(err);
+    });
     if (!quote) {
       throw new BadRequestException(msgWith('asset.unknownCryptoTicker', symbol));
     }
@@ -224,46 +278,93 @@ export class AccountsService {
     return holding;
   }
 
-  private async refreshHoldingPrices(accountId: string): Promise<{ refreshed: number }> {
+  /**
+   * Re-price the lines of one account. A source that is down does not abandon
+   * the lines the other source could still price, and it is not reported as a
+   * successful refresh either: `unpriced` counts the lines that kept the price
+   * they already had. When nothing at all could be priced because a source was
+   * down, the whole call says so rather than answering a cheerful zero.
+   */
+  private async refreshHoldingPrices(
+    accountId: string,
+  ): Promise<{ refreshed: number; unpriced: number }> {
     const holdings = await this.prisma.holding.findMany({
       where: { accountId },
       include: { asset: true },
     });
     let refreshed = 0;
+    let unpriced = 0;
+    let outage: SourceUnavailableError | null = null;
 
     // Crypto holdings (e.g. held on an exchange) are priced in one CoinGecko call.
-    const cryptoIds = holdings
-      .filter((h) => h.asset.kind === 'crypto' && h.asset.coingeckoId)
-      .map((h) => h.asset.coingeckoId!);
-    if (cryptoIds.length > 0) {
-      const prices = await this.price.getCryptoPricesEur(cryptoIds);
+    const cryptoHoldings = holdings.filter((h) => h.asset.kind === 'crypto' && h.asset.coingeckoId);
+    if (cryptoHoldings.length > 0) {
+      let prices: Record<string, number> = {};
+      try {
+        prices = await this.price.getCryptoPricesEur(
+          cryptoHoldings.map((h) => h.asset.coingeckoId!),
+        );
+      } catch (err) {
+        if (!(err instanceof SourceUnavailableError)) throw err;
+        outage = err;
+        this.logger.warn(`Account ${accountId}: crypto lines kept their price: ${err.message}`);
+      }
       const today = utcToday();
-      for (const h of holdings) {
-        const id = h.asset.coingeckoId;
-        if (h.asset.kind === 'crypto' && id && prices[id] !== undefined) {
-          await this.upsertDailyPrice(h.asset.id, today, prices[id]!, 'EUR');
-          refreshed++;
+      for (const h of cryptoHoldings) {
+        const price = prices[h.asset.coingeckoId!];
+        if (price === undefined) {
+          unpriced++;
+          continue;
         }
+        await this.upsertDailyPrice(h.asset.id, today, price, 'EUR');
+        refreshed++;
       }
     }
 
     for (const h of holdings) {
-      if (['etf', 'stock', 'fund'].includes(h.asset.kind) && h.asset.ticker) {
-        if (await this.priceEtf(h.asset.id, h.asset.ticker)) refreshed++;
-        // Backfill the fund's ongoing charge from Yahoo when we don't have one yet
-        // (leaves any user-entered value untouched).
-        if (h.asset.ter == null) {
-          const ter = await this.etfComposition.fetchExpenseRatio(h.asset.ticker);
-          if (ter != null)
-            await this.prisma.asset.update({ where: { id: h.asset.id }, data: { ter } });
-        }
+      const yahooSymbol = ['etf', 'stock', 'fund'].includes(h.asset.kind)
+        ? h.asset.ticker
+        : // Crypto added by ticker (no CoinGecko id) is priced via Yahoo `<TICKER>-EUR`.
+          h.asset.kind === 'crypto' && !h.asset.coingeckoId && h.asset.ticker
+          ? `${h.asset.ticker}-EUR`
+          : null;
+      if (!yahooSymbol) continue;
+      try {
+        if (await this.priceEtf(h.asset.id, yahooSymbol)) refreshed++;
+        else unpriced++;
+      } catch (err) {
+        if (!(err instanceof SourceUnavailableError)) throw err;
+        outage = err;
+        unpriced++;
+        this.logger.warn(`Account ${accountId}: ${yahooSymbol} kept its price: ${err.message}`);
       }
-      // Crypto added by ticker (no CoinGecko id) is priced via Yahoo `<TICKER>-EUR`.
-      if (h.asset.kind === 'crypto' && !h.asset.coingeckoId && h.asset.ticker) {
-        if (await this.priceEtf(h.asset.id, `${h.asset.ticker}-EUR`)) refreshed++;
+      // Backfill the fund's ongoing charge from Yahoo when we don't have one yet
+      // (leaves any user-entered value untouched). Best-effort, never fatal.
+      if (
+        ['etf', 'stock', 'fund'].includes(h.asset.kind) &&
+        h.asset.ticker &&
+        h.asset.ter == null
+      ) {
+        const ter = await this.etfComposition.fetchExpenseRatio(h.asset.ticker);
+        if (ter != null)
+          await this.prisma.asset.update({ where: { id: h.asset.id }, data: { ter } });
       }
     }
-    return { refreshed };
+
+    if (refreshed === 0 && outage) throw this.asOutage(outage);
+    return { refreshed, unpriced };
+  }
+
+  /**
+   * A source that did not answer becomes a 503 naming it, never a 500 and never
+   * a made-up value. Anything else passes through untouched, so a wrong ISIN
+   * stays the 400 it always was.
+   */
+  private asOutage(err: unknown): unknown {
+    if (err instanceof SourceUnavailableError) {
+      return new ServiceUnavailableException(msgWith('source.unavailable', err.source));
+    }
+    return err;
   }
 
   private async resolveEtfAsset(userId: string, isin: string) {

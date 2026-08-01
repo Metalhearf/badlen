@@ -23,6 +23,7 @@ export class BtcService {
       throw new BadRequestException(msgWith('chain.invalidBtcAddress', address));
     }
     const { data, host } = await firstOk(
+      'mempool.space / blockstream.info',
       this.hosts.map((host) => async () => ({
         host,
         data: await fetchJson<EsploraAddress>(`${host}/address/${address}`),
