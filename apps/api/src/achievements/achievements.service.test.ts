@@ -229,6 +229,71 @@ describe('AchievementsService', () => {
   });
 });
 
+/**
+ * Un accomplissement gagné une fois ne se reprend pas.
+ *
+ * La progression décrit l'histoire du lecteur, pas l'état de son compte. Les quatre cas
+ * ci-dessous sont ceux où l'état du compte redevient faux après coup, et où l'ancien
+ * calcul décochait une ligne déjà fêtée : ce qui se lisait comme une punition pour un
+ * geste légitime.
+ */
+describe('un accomplissement gagné ne se perd pas', () => {
+  const earned = (key: string) => [
+    { key, unlockedAt: new Date('2026-01-01T10:00:00.000Z'), seenAt: new Date() },
+  ];
+
+  it('garde « premier compte » quand le lecteur supprime tous ses comptes', async () => {
+    const { service } = makeService({ counts: { accounts: 0 }, rows: earned('first_account') });
+    const res = await service.build('u1');
+
+    expect(find(res, 'first_account').done).toBe(true);
+    // Et la date reste celle du jour où c'est arrivé, pas celle de cette lecture.
+    expect(find(res, 'first_account').unlockedAt).toBe('2026-01-01T10:00:00.000Z');
+  });
+
+  it('garde « 2FA activée » quand le lecteur désactive la 2FA', async () => {
+    const { service } = makeService({ totpEnabled: false, rows: earned('totp_enabled') });
+    expect(find(await service.build('u1'), 'totp_enabled').done).toBe(true);
+  });
+
+  it('garde un palier compté quand le compteur redescend sous la cible', async () => {
+    // Un import de vingt opérations non catégorisées fait retomber le pourcentage.
+    const { service } = makeService({
+      counts: { transactions: 100, categorizedTransactions: 20 },
+      rows: earned('categorized_80'),
+    });
+    const line = find(await service.build('u1'), 'categorized_80');
+
+    expect(line.done).toBe(true);
+    // Le compteur, lui, ne ment pas: il dit où en est le compte aujourd'hui.
+    expect(line.current).toBe(20);
+    expect(line.target).toBe(80);
+  });
+
+  it('ne fête pas deux fois le même palier repris et reperdu', async () => {
+    const { service, createMany } = makeService({
+      counts: { accounts: 0 },
+      // Les deux seules lignes que ce compte vide pourrait porter, deja gagnees.
+      rows: [...earned('account_created'), ...earned('first_account')],
+    });
+    const res = await service.build('u1');
+
+    // Rien de neuf n'est écrit, donc rien de neuf n'est annoncé.
+    expect(createMany).not.toHaveBeenCalled();
+    expect(res.unseen).toEqual([]);
+  });
+
+  it('recommencer à zéro reste le seul geste qui vide la liste', async () => {
+    // Et ce que la remise à zéro ne rend pas, elle ne le rend pas: un critère qui
+    // n'est plus vrai s'en va vraiment, ce qui est la raison de la confirmation.
+    const { service } = makeService({ counts: { accounts: 0 }, rows: [] });
+    const res = await service.build('u1');
+
+    expect(find(res, 'first_account').done).toBe(false);
+    expect(find(res, 'account_created').done).toBe(true);
+  });
+});
+
 describe('registry', () => {
   it('holds four tiers of unique keys, none of them countable and yes/no at once by accident', () => {
     const keys = ACHIEVEMENTS.map((a) => a.key);

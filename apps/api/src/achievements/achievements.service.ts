@@ -56,7 +56,23 @@ export class AchievementsService {
     const states: AchievementState[] = ACHIEVEMENTS.map((def) => {
       const progress = def.progress?.(facts);
       const derived = def.done ?? (progress ? () => progress.current >= progress.target : null);
-      const done = derived ? derived(facts) : stored.has(def.key);
+      // Earned once, kept for good. A stored row wins over what the criterion says
+      // today, and a criterion satisfied today earns the row: the two are an OR and
+      // never a replacement.
+      //
+      // This is what makes progression a history rather than a state of the account.
+      // Before, a derived criterion was re-evaluated on every read and could therefore
+      // be taken back: deleting every account unticked "first account", turning 2FA off
+      // unticked "2FA enabled", importing a batch of uncategorized operations unticked
+      // "80% categorized". Making a line the reader has already been congratulated for
+      // disappear reads as a punishment for a legitimate act, and none of those acts is
+      // one the application wants to discourage.
+      //
+      // The consequence is stated rather than hidden: an account with nothing in it can
+      // show "first account" ticked. That is not a bug, it is the sentence "you have
+      // done this once" and it stays true. Starting over is a deliberate gesture, the
+      // reset below, and it is the only thing that empties the list.
+      const done = stored.has(def.key) || (derived ? derived(facts) : false);
       const row = stored.get(def.key);
       return {
         key: def.key,
@@ -140,12 +156,17 @@ export class AchievementsService {
   }
 
   /**
-   * Forgets every recorded unlock. Criteria derived from the user's own data are
-   * re-earned on the very next read (their date restarts, that is all), so there is
-   * no way to end up owing a step that cannot be redone: "create your account"
-   * comes back ticked by itself. What really goes back to zero are the reported
-   * facts: theme picked, privacy tried, pages visited, simulator opened, course
-   * progress, data exported.
+   * Forgets every recorded unlock, and the only thing in the application that does.
+   *
+   * A criterion the user's own data still satisfies is re-earned on the very next read
+   * (its date restarts, that is all), so there is no way to end up owing a step that
+   * cannot be redone: "create your account" comes back ticked by itself. What goes back
+   * to zero for good is everything else: the reported facts (theme picked, privacy
+   * tried, pages visited, simulator opened, course progress, data exported) and the
+   * criteria that were true once and are not any more.
+   *
+   * That second half is why this is a deliberate gesture behind a confirmation rather
+   * than something the application does on its own: nothing else takes a line back.
    */
   async reset(userId: string): Promise<{ cleared: number }> {
     const { count } = await this.prisma.userAchievement.deleteMany({ where: { userId } });
