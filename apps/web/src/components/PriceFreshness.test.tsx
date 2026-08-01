@@ -7,7 +7,10 @@ import {
   PriceFreshnessNote,
   priceAgeDays,
   PRICE_STALE_AFTER_DAYS,
+  PRICE_STALE_AFTER_DAYS_DEFAULT,
   SeriesGapNote,
+  staleAfterDays,
+  stalestQuote,
 } from './PriceFreshness';
 
 // A fixed "today" so an age is asserted rather than observed.
@@ -153,8 +156,26 @@ describe('priceAgeDays', () => {
     expect(priceAgeDays('2026-08-02', TODAY)).toBe(0);
   });
 
-  it('le seuil laisse passer un long week-end', () => {
-    expect(PRICE_STALE_AFTER_DAYS).toBeGreaterThan(4);
+  it('le seuil des titres laisse passer un long week-end', () => {
+    // Four days would fire every Tuesday after a Monday bank holiday, and a
+    // caveat that fires for nothing is one the reader stops seeing.
+    expect(PRICE_STALE_AFTER_DAYS.etf).toBeGreaterThan(4);
+    expect(PRICE_STALE_AFTER_DAYS.stock).toBeGreaterThan(4);
+  });
+
+  it('la crypto est tenue plus court que les titres, et le fonds plus long', () => {
+    // The whole point of the table: a coin quotes around the clock, a fund
+    // publishes one net asset value per business day and often a day late.
+    expect(PRICE_STALE_AFTER_DAYS.crypto).toBeLessThan(PRICE_STALE_AFTER_DAYS.etf);
+    expect(PRICE_STALE_AFTER_DAYS.fund).toBeGreaterThan(PRICE_STALE_AFTER_DAYS.etf);
+  });
+
+  it('une classe inconnue retombe sur le seuil par defaut', () => {
+    expect(staleAfterDays('crypto')).toBe(PRICE_STALE_AFTER_DAYS.crypto);
+    expect(staleAfterDays('scpi')).toBe(PRICE_STALE_AFTER_DAYS_DEFAULT);
+    expect(staleAfterDays(null)).toBe(PRICE_STALE_AFTER_DAYS_DEFAULT);
+    expect(staleAfterDays(undefined)).toBe(PRICE_STALE_AFTER_DAYS_DEFAULT);
+    expect(staleAfterDays('')).toBe(PRICE_STALE_AFTER_DAYS_DEFAULT);
   });
 });
 
@@ -168,7 +189,13 @@ describe('aggregatePricing', () => {
         { priceAsOf: '2026-07-31', unpricedHoldings: 0, pricedHoldings: 3 },
         { priceAsOf: '2026-03-02', unpricedHoldings: 0, pricedHoldings: 1 },
       ]),
-    ).toEqual({ pricedHoldings: 4, unpricedHoldings: 0, asOf: '2026-03-02', foreignCurrency: [] });
+    ).toEqual({
+      pricedHoldings: 4,
+      unpricedHoldings: 0,
+      asOf: '2026-03-02',
+      asOfByKind: {},
+      foreignCurrency: [],
+    });
   });
 
   it('additionne les lignes cotees et celles qui ne le sont pas', () => {
@@ -177,7 +204,13 @@ describe('aggregatePricing', () => {
         { priceAsOf: '2026-07-31', unpricedHoldings: 2, pricedHoldings: 3 },
         { priceAsOf: null, unpricedHoldings: 1, pricedHoldings: 0 },
       ]),
-    ).toEqual({ pricedHoldings: 3, unpricedHoldings: 3, asOf: '2026-07-31', foreignCurrency: [] });
+    ).toEqual({
+      pricedHoldings: 3,
+      unpricedHoldings: 3,
+      asOf: '2026-07-31',
+      asOfByKind: {},
+      foreignCurrency: [],
+    });
   });
 
   it('rend une date nulle quand aucune ligne n est cotee', () => {
@@ -186,6 +219,7 @@ describe('aggregatePricing', () => {
         pricedHoldings: 0,
         unpricedHoldings: 1,
         asOf: null,
+        asOfByKind: {},
         foreignCurrency: [],
       },
     );
@@ -211,6 +245,7 @@ describe('aggregatePricing', () => {
       pricedHoldings: 0,
       unpricedHoldings: 0,
       asOf: null,
+      asOfByKind: {},
       foreignCurrency: [],
     });
   });
@@ -391,6 +426,149 @@ describe('SeriesGapNote', () => {
     expect(screen.getByRole('status').textContent).toContain(
       '2 points on this curve were recorded while at least one line had no price',
     );
+    await i18n.changeLanguage('fr');
+  });
+});
+
+/**
+ * The judgement itself, kept on this side on purpose: the API reports one date
+ * per asset kind and never says "this is old". These tests hold the rule that
+ * turns those dates into at most one sentence, and hold it against a fixed
+ * "today" so the ages asserted are exact and not plausible.
+ */
+describe('stalestQuote', () => {
+  const base = { pricedHoldings: 2, unpricedHoldings: 0, asOf: null as string | null };
+
+  it('signale une crypto de trois jours, que le seuil unique laissait passer', () => {
+    const stale = stalestQuote(
+      { ...base, asOf: '2026-07-29', asOfByKind: { crypto: '2026-07-29' } },
+      TODAY,
+    );
+    expect(stale).toEqual({ kind: 'crypto', date: '2026-07-29', ageDays: 3, threshold: 2 });
+  });
+
+  it('se tait sur un fonds de six jours, que le seuil unique faisait crier', () => {
+    expect(
+      stalestQuote({ ...base, asOf: '2026-07-26', asOfByKind: { fund: '2026-07-26' } }, TODAY),
+    ).toBeNull();
+  });
+
+  it('ignore la classe la plus ancienne quand elle suit sa propre cadence', () => {
+    // The fund is the older date (6 days vs 3) and the coin is the fault (1 day
+    // late against its 2, where the fund is 2 days early against its 8). Naming
+    // the oldest would point the reader at the line that is behaving.
+    const stale = stalestQuote(
+      { ...base, asOf: '2026-07-26', asOfByKind: { fund: '2026-07-26', crypto: '2026-07-29' } },
+      TODAY,
+    );
+    expect(stale?.kind).toBe('crypto');
+    expect(stale?.date).toBe('2026-07-29');
+  });
+
+  it('entre deux classes en retard, nomme la plus en retard et non la plus ancienne', () => {
+    // Both are overdue, so both are candidates and the ranking is what decides.
+    // The ETF is the older date (7 days) but only 2 days past its 5; the coin is
+    // 5 days old and 3 days past its 2. The reader must be sent to the coin.
+    const stale = stalestQuote(
+      { ...base, asOf: '2026-07-25', asOfByKind: { etf: '2026-07-25', crypto: '2026-07-27' } },
+      TODAY,
+    );
+    expect(stale).toEqual({ kind: 'crypto', date: '2026-07-27', ageDays: 5, threshold: 2 });
+  });
+
+  it('a egalite de retard, retient la date la plus ancienne', () => {
+    // etf 6 days against 5, fund 9 days against 8: both one day late. Without a
+    // tie-break the sentence would flip between the two from one render to the next.
+    const stale = stalestQuote(
+      { ...base, asOf: '2026-07-23', asOfByKind: { etf: '2026-07-26', fund: '2026-07-23' } },
+      TODAY,
+    );
+    expect(stale?.kind).toBe('fund');
+  });
+
+  it('sans ventilation, juge la date unique au seuil par defaut', () => {
+    // An aggregate rolled up from account rows, or a response from a build that
+    // predates the breakdown: it must keep behaving exactly as it used to.
+    expect(stalestQuote({ ...base, asOf: '2026-07-29' }, TODAY)).toBeNull();
+    expect(stalestQuote({ ...base, asOf: '2026-07-27' }, TODAY)).toEqual({
+      kind: null,
+      date: '2026-07-27',
+      ageDays: 5,
+      threshold: PRICE_STALE_AFTER_DAYS_DEFAULT,
+    });
+  });
+
+  it('une ventilation vide ne retombe pas sur la date unique', () => {
+    // Empty means "nothing is priced", and `asOf` is then null anyway; an empty
+    // object must not be read as "no breakdown came".
+    expect(stalestQuote({ ...base, asOf: null, asOfByKind: {} }, TODAY)).toBeNull();
+  });
+
+  it('se tait quand rien n est cote du tout', () => {
+    expect(stalestQuote({ ...base, asOf: null }, TODAY)).toBeNull();
+  });
+});
+
+describe('PriceFreshnessNote: la phrase nomme la classe en retard', () => {
+  beforeAll(async () => {
+    await i18n.changeLanguage('fr');
+  });
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(TODAY);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    cleanup();
+  });
+
+  it('dit quelle classe et quel seuil, pour une regle qui ne se devine pas', () => {
+    render(
+      <PriceFreshnessNote
+        pricing={{
+          pricedHoldings: 2,
+          unpricedHoldings: 0,
+          asOf: '2026-07-29',
+          asOfByKind: { crypto: '2026-07-29' },
+        }}
+      />,
+    );
+    const note = screen.getByRole('status');
+    expect(note.textContent).toContain('Crypto');
+    expect(note.textContent).toContain('29 juil. 2026');
+    expect(note.textContent).toContain('3 jours');
+    expect(note.textContent).toContain('2 jours admis');
+  });
+
+  it('reste muet sur un fonds qui suit sa cadence normale', () => {
+    render(
+      <PriceFreshnessNote
+        pricing={{
+          pricedHoldings: 2,
+          unpricedHoldings: 0,
+          asOf: '2026-07-26',
+          asOfByKind: { fund: '2026-07-26' },
+        }}
+      />,
+    );
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('parle la langue du lecteur', async () => {
+    await i18n.changeLanguage('en');
+    render(
+      <PriceFreshnessNote
+        pricing={{
+          pricedHoldings: 2,
+          unpricedHoldings: 0,
+          asOf: '2026-07-29',
+          asOfByKind: { crypto: '2026-07-29' },
+        }}
+      />,
+    );
+    const note = screen.getByRole('status');
+    expect(note.textContent).toContain('The overdue price (Crypto)');
+    expect(note.textContent).toContain('3 days ago');
     await i18n.changeLanguage('fr');
   });
 });

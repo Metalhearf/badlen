@@ -298,7 +298,7 @@ export function PositionsView() {
                       {p.price !== null ? (
                         <span className="inline-flex items-center justify-end gap-1.5">
                           <Money>{formatEur(p.price)}</Money>
-                          <PriceAgeMark date={p.priceDate} />
+                          <PriceAgeMark date={p.priceDate} kind={p.kind} />
                         </span>
                       ) : p.quoteCurrency ? (
                         // Not the same fact as "no price": this one is known, stored

@@ -80,6 +80,7 @@ describe('ValuationService: an unpriced line is declared, never a silent zero', 
       pricedHoldings: 1,
       unpricedHoldings: 1,
       asOf: '2026-07-20',
+      asOfByKind: { etf: '2026-07-20' },
       foreignCurrency: [],
     });
   });
@@ -108,6 +109,7 @@ describe('ValuationService: an unpriced line is declared, never a silent zero', 
       pricedHoldings: 0,
       unpricedHoldings: 2,
       asOf: null,
+      asOfByKind: {},
       foreignCurrency: [],
     });
   });
@@ -128,6 +130,7 @@ describe('ValuationService: an unpriced line is declared, never a silent zero', 
       pricedHoldings: 0,
       unpricedHoldings: 0,
       asOf: null,
+      asOfByKind: {},
       foreignCurrency: [],
     });
   });
@@ -238,6 +241,63 @@ describe('ValuationService: the age reported is the oldest price, not the newest
   });
 });
 
+/**
+ * The breakdown that lets the reader's side hold each kind to its own cadence.
+ * The API still judges nothing: it reports one date per kind and stops there.
+ */
+describe('ValuationService: the oldest date is also reported per asset kind', () => {
+  const kindHolding = (assetId: string, kind: string) => ({
+    assetId,
+    quantity: new Decimal('1'),
+    costBasis: null,
+    asset: { kind, currency: 'EUR' },
+  });
+
+  it('separe la date du fonds de celle de la crypto dans un meme compte', async () => {
+    const svc = valuationService(
+      [account({ holdings: [kindHolding('a-etf', 'etf'), kindHolding('a-btc', 'crypto')] })],
+      [priceRow('a-etf', '100', '2026-07-28'), priceRow('a-btc', '100', '2026-07-30')],
+    );
+    const res = await svc.computeForUser('u1');
+    // A single date would have said "28 July" and hidden that the coin, which
+    // quotes around the clock, stopped two days ago.
+    expect(res.accounts[0]!.priceAsOfByKind).toEqual({
+      etf: '2026-07-28',
+      crypto: '2026-07-30',
+    });
+    expect(res.accounts[0]!.priceAsOf).toBe('2026-07-28');
+  });
+
+  it('ne declare aucune classe pour un compte sans ligne cotee', async () => {
+    const svc = valuationService([account({ holdings: [kindHolding('a-etf', 'etf')] })], []);
+    const res = await svc.computeForUser('u1');
+    expect(res.accounts[0]!.priceAsOfByKind).toEqual({});
+  });
+
+  it('roule la plus ancienne date de chaque classe sur tous les comptes', async () => {
+    const svc = valuationService(
+      [
+        account({ id: 'a1', holdings: [kindHolding('a-btc', 'crypto')] }),
+        account({
+          id: 'a2',
+          holdings: [kindHolding('b-btc', 'crypto'), kindHolding('b-etf', 'etf')],
+        }),
+      ],
+      [
+        priceRow('a-btc', '100', '2026-07-31'),
+        // The same kind, left behind in the second account: it must not be covered
+        // up by the copy refreshed this morning in the first.
+        priceRow('b-btc', '100', '2026-07-24'),
+        priceRow('b-etf', '100', '2026-07-30'),
+      ],
+    );
+    const res = await svc.computeForUser('u1');
+    expect(res.pricing.asOfByKind).toEqual({ crypto: '2026-07-24', etf: '2026-07-30' });
+    // The smallest value of the breakdown is always the flat date, by construction.
+    expect(res.pricing.asOf).toBe('2026-07-24');
+  });
+});
+
 describe('DashboardService: the freshness describes the figure on screen', () => {
   function dashboard() {
     const valuation = {
@@ -251,6 +311,7 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
             assetClass: 'equities',
             valueEur: '1500.00',
             priceAsOf: '2025-11-04',
+            priceAsOfByKind: { etf: '2025-11-04' },
             pricedHoldings: 1,
             unpricedHoldings: 1,
             foreignCurrency: [],
@@ -261,6 +322,7 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
             assetClass: 'cash',
             valueEur: '500.00',
             priceAsOf: null,
+            priceAsOfByKind: {},
             pricedHoldings: 0,
             unpricedHoldings: 0,
             foreignCurrency: [],
@@ -270,6 +332,7 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
           pricedHoldings: 1,
           unpricedHoldings: 1,
           asOf: '2025-11-04',
+          asOfByKind: { etf: '2025-11-04' },
           foreignCurrency: [],
         },
       }),
@@ -284,6 +347,7 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
       pricedHoldings: 1,
       unpricedHoldings: 1,
       asOf: '2025-11-04',
+      asOfByKind: { etf: '2025-11-04' },
       foreignCurrency: [],
     });
   });
@@ -296,6 +360,7 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
       pricedHoldings: 0,
       unpricedHoldings: 0,
       asOf: null,
+      asOfByKind: {},
       foreignCurrency: [],
     });
   });
@@ -306,6 +371,7 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
       pricedHoldings: 1,
       unpricedHoldings: 1,
       asOf: '2025-11-04',
+      asOfByKind: { etf: '2025-11-04' },
       foreignCurrency: [],
     });
   });
@@ -355,8 +421,23 @@ describe('PositionsService: a line we cannot value says so', () => {
       pricedHoldings: 1,
       unpricedHoldings: 1,
       asOf: '2026-07-20',
+      asOfByKind: { etf: '2026-07-20' },
       foreignCurrency: [],
     });
+  });
+
+  it('la page positions separe elle aussi les dates par classe', async () => {
+    const coin = {
+      ...line('h-btc', 'a-btc', null),
+      asset: { name: 'BTC', ticker: 'BTC', isin: null, kind: 'crypto', ter: null },
+    };
+    const { svc } = positions(
+      [line('h-etf', 'a-etf', null), coin],
+      [priceRow('a-etf', '150', '2026-07-20'), priceRow('a-btc', '150', '2026-07-29')],
+    );
+    const res = await svc.computeForUser('u1');
+    expect(res.pricing.asOfByKind).toEqual({ etf: '2026-07-20', crypto: '2026-07-29' });
+    expect(res.pricing.asOf).toBe('2026-07-20');
   });
 
   it('n invente pas une moins-value egale au prix de revient', async () => {

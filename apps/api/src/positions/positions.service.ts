@@ -76,6 +76,9 @@ export interface PositionsResponse {
     pricedHoldings: number;
     unpricedHoldings: number;
     asOf: string | null;
+    /** The oldest date per asset kind, so each kind can be held to its own
+     * cadence at display instead of one threshold covering a coin and a fund. */
+    asOfByKind: Record<string, string>;
     foreignCurrency: string[];
   };
 }
@@ -274,9 +277,15 @@ export class PositionsService {
     // there is no lot to walk: unknown, not zero.
     const realized = await this.computeRealized(userId);
     // Oldest price date across the priced lines: the summary is that old in part.
+    // Also per kind, because five days on a fund and five days on a coin are not
+    // the same fact, and only the reader's side is in a position to say so.
     let asOf: string | null = null;
+    const asOfByKind: Record<string, string> = {};
     for (const p of positions) {
-      if (p.priceDate && (!asOf || p.priceDate < asOf)) asOf = p.priceDate;
+      if (!p.priceDate) continue;
+      if (!asOf || p.priceDate < asOf) asOf = p.priceDate;
+      const seen = asOfByKind[p.kind];
+      if (!seen || p.priceDate < seen) asOfByKind[p.kind] = p.priceDate;
     }
     return {
       summary: {
@@ -289,6 +298,7 @@ export class PositionsService {
         pricedHoldings: positions.filter((p) => p.priceDate !== null).length,
         unpricedHoldings: positions.filter((p) => p.priceDate === null).length,
         asOf,
+        asOfByKind,
         // Only the lines that are actually missing from the total. A line quoted
         // elsewhere that somehow still carries a euro row is priced, and naming its
         // currency here would blame a hole that is not there.

@@ -373,6 +373,8 @@
     "unpriced_other": "{{count}} lignes sans cours connu ne sont pas comptées dans ce total.",
     "stale_one": "Le cours le plus ancien retenu date du {{date}}, soit {{count}} jour.",
     "stale_other": "Le cours le plus ancien retenu date du {{date}}, soit {{count}} jours.",
+    "staleKind_one": "Le cours en retard ({{label}}) date du {{date}}, soit {{count}} jour, au-delà des {{threshold}} jours admis pour cette classe.",
+    "staleKind_other": "Le cours en retard ({{label}}) date du {{date}}, soit {{count}} jours, au-delà des {{threshold}} jours admis pour cette classe.",
     "incomplete_one": "Valeur incomplète : {{count}} ligne sans cours connu.",
     "incomplete_other": "Valeur incomplète : {{count}} lignes sans cours connu.",
     "noPrice": "Cours indisponible",

@@ -33,6 +33,17 @@ interface AccountValuation {
   /** Date of the oldest price this account's value rests on (YYYY-MM-DD), null
    * when it holds no priced line. The account value is only as fresh as this. */
   priceAsOf: string | null;
+  /**
+   * The same oldest date, broken down by asset kind (`etf`, `fund`, `stock`,
+   * `crypto`). Kinds this account holds no priced line of are absent.
+   *
+   * A single date cannot be judged, because the cadences behind it are not the
+   * same: a coin quotes around the clock and a fund publishes one net asset
+   * value per business day. The breakdown is a fact, not a judgement, and stays
+   * one: which age is too old for which kind is decided at display, next to the
+   * reader who sees it.
+   */
+  priceAsOfByKind: Record<string, string>;
   /** Lines with no known price at all: they weigh zero in `valueEur`, which
    * therefore understates the account by an unknown amount. */
   unpricedHoldings: number;
@@ -55,6 +66,12 @@ export interface PricingFreshness {
   unpricedHoldings: number;
   /** Oldest price date any total rests on (YYYY-MM-DD), null when nothing is priced. */
   asOf: string | null;
+  /**
+   * The same oldest date per asset kind, so the reader's side can hold each kind
+   * to its own cadence instead of one threshold for all of them. Empty when
+   * nothing is priced; the smallest of its values is always `asOf`.
+   */
+  asOfByKind: Record<string, string>;
   /**
    * The currencies behind part of `unpricedHoldings`. Nothing here converts money, so
    * a line quoted in dollars or pence has a perfectly good stored quote that no total
@@ -90,23 +107,31 @@ function isoDay(date: Date | null): string | null {
 export function freshnessOf(
   accounts: Pick<
     AccountValuation,
-    'priceAsOf' | 'unpricedHoldings' | 'pricedHoldings' | 'foreignCurrency'
+    'priceAsOf' | 'priceAsOfByKind' | 'unpricedHoldings' | 'pricedHoldings' | 'foreignCurrency'
   >[],
 ): PricingFreshness {
   let priced = 0;
   let unpriced = 0;
   let asOf: string | null = null;
   const currencies = new Set<string>();
+  const byKind: Record<string, string> = {};
   for (const a of accounts) {
     priced += a.pricedHoldings;
     unpriced += a.unpricedHoldings;
     if (a.priceAsOf && (!asOf || a.priceAsOf < asOf)) asOf = a.priceAsOf;
     for (const c of a.foreignCurrency ?? []) currencies.add(c);
+    // Same rule one level down: the oldest per kind, so a coin left behind in one
+    // account is not covered up by the same coin refreshed in another.
+    for (const [kind, date] of Object.entries(a.priceAsOfByKind ?? {})) {
+      const seen = byKind[kind];
+      if (!seen || date < seen) byKind[kind] = date;
+    }
   }
   return {
     pricedHoldings: priced,
     unpricedHoldings: unpriced,
     asOf,
+    asOfByKind: byKind,
     foreignCurrency: [...currencies].sort(),
   };
 }
@@ -137,6 +162,7 @@ export class ValuationService {
       let hasCostBasis = false;
       let unpricedHoldings = 0;
       let oldestPriceUsed: Date | null = null;
+      const oldestPriceByKind = new Map<string, Date>();
       const foreignCurrency = new Set<string>();
 
       for (const holding of account.holdings) {
@@ -153,7 +179,12 @@ export class ValuationService {
           if (!isValuationCurrency(holding.asset.currency)) {
             foreignCurrency.add(holding.asset.currency);
           }
-        } else if (!oldestPriceUsed || known.date < oldestPriceUsed) oldestPriceUsed = known.date;
+        } else {
+          if (!oldestPriceUsed || known.date < oldestPriceUsed) oldestPriceUsed = known.date;
+          const kind = holding.asset.kind;
+          const seen = oldestPriceByKind.get(kind);
+          if (!seen || known.date < seen) oldestPriceByKind.set(kind, known.date);
+        }
         const price = known?.price ?? new Decimal(0);
         const qty = new Decimal(holding.quantity.toString());
         const holdingValue = qty.mul(price);
@@ -227,6 +258,9 @@ export class ValuationService {
         address: account.address,
         builtYear: account.builtYear,
         priceAsOf: isoDay(oldestPriceUsed),
+        priceAsOfByKind: Object.fromEntries(
+          [...oldestPriceByKind].map(([kind, date]) => [kind, isoDay(date)!]),
+        ),
         unpricedHoldings,
         pricedHoldings: account.holdings.length - unpricedHoldings,
         foreignCurrency: [...foreignCurrency].sort(),

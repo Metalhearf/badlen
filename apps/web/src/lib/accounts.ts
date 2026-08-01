@@ -20,6 +20,9 @@ export interface AccountRow {
   /** Oldest price date this account's value rests on (YYYY-MM-DD), null when it
    * holds no priced line. The value shown is only as fresh as this date. */
   priceAsOf: string | null;
+  /** The same oldest date per asset kind (`etf`, `fund`, `stock`, `crypto`), so
+   * each kind can be held to its own cadence rather than one threshold for all. */
+  priceAsOfByKind?: Record<string, string>;
   /** Lines with no known price: they weigh zero in `valueEur`, which therefore
    * understates the account by an unknown amount. */
   unpricedHoldings: number;
