@@ -333,7 +333,16 @@ export function InsightsGrid({ title }: { title?: string }) {
               <Card
                 key={c.id}
                 className={clsx(
-                  'animate-rise relative flex flex-col gap-2',
+                  // The tile lifts while one of its hints is open, and that is what
+                  // makes the hint readable. `animate-rise` fills its last frame
+                  // (`both`), so every tile keeps a transform for good and with it a
+                  // permanent stacking context: a hover card inside a tile can only
+                  // ever compete with that tile's own children, whatever its z-index,
+                  // so the next tile in document order paints over the whole of it,
+                  // card included. Raising the tile raises the card with it. Focus
+                  // counts as well as hover: the trigger is focusable on purpose and
+                  // the keyboard path opens the card the same way.
+                  'animate-rise relative flex flex-col gap-2 hover:z-10 focus-within:z-10',
                   isHidden && 'opacity-45',
                 )}
               >
