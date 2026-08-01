@@ -24,6 +24,12 @@ import { chartNumber, formatEur, formatNumber, formatPct, signClass } from '../l
 import { Money, usePrivacyFormat } from '../lib/privacy';
 import { dateLocale, readDateFormat, formatDate } from '../lib/prefs';
 import { IconArrowUp, IconArrowDown, IconClose } from '../components/icons';
+import {
+  PriceFreshnessNote,
+  priceAgeDays,
+  PRICE_STALE_AFTER_DAYS,
+  type Pricing,
+} from '../components/PriceFreshness';
 
 interface PositionRow {
   id: string;
@@ -36,8 +42,11 @@ interface PositionRow {
   accountOpenedAt: string | null;
   quantity: number;
   costBasisUnit: number | null;
-  price: number;
-  value: number;
+  // Null when no price is known for the security: the line cannot be valued, and
+  // saying zero would read as a line that is worth nothing.
+  price: number | null;
+  value: number | null;
+  priceDate: string | null;
   weight: number;
   gainAbs: number | null;
   gainPct: number | null;
@@ -47,6 +56,7 @@ interface PositionRow {
 interface PositionsData {
   summary: { unrealized: number; realized: number; total: number };
   positions: PositionRow[];
+  pricing: Pricing;
 }
 interface PositionDetail {
   history: { date: string; value: number }[];
@@ -76,6 +86,19 @@ function formatQty(q: number): string {
 }
 function formatWeight(w: number): string {
   return `${w.toFixed(1).replace('.', ',')} %`;
+}
+
+/** A dot next to a price that has stopped being refreshed, carrying its date.
+ * Silent while the price is current, so it only ever means "look at this one". */
+function PriceAge({ date }: { date: string | null }) {
+  const { t } = useTranslation('wealth');
+  if (!date || priceAgeDays(date) < PRICE_STALE_AFTER_DAYS) return null;
+  const label = t('freshness.asOf', { date: formatDate(date) });
+  return (
+    <span className="text-[10px] text-ink-faint" title={label} aria-label={label}>
+      ({formatDate(date)})
+    </span>
+  );
 }
 
 // The positions body: summary tiles, the positions table and the expandable
@@ -173,9 +196,10 @@ export function PositionsView() {
           <div>
             <h2 className="font-display text-lg tracking-tight">{t('positions.tableTitle')}</h2>
             <p className="text-xs text-ink-faint">{t('positions.tableSubtitle')}</p>
+            <PriceFreshnessNote pricing={data.pricing} className="mt-1" />
           </div>
           <span className="tnum text-sm font-medium">
-            <Money>{formatEur(sorted.reduce((s, p) => s + p.value, 0))}</Money>
+            <Money>{formatEur(sorted.reduce((s, p) => s + (p.value ?? 0), 0))}</Money>
           </span>
         </div>
 
@@ -275,10 +299,19 @@ export function PositionsView() {
                       {p.costBasisUnit !== null ? <Money>{formatEur(p.costBasisUnit)}</Money> : '—'}
                     </td>
                     <td className="py-3 text-right tnum">
-                      <Money>{formatEur(p.price)}</Money>
+                      {p.price !== null ? (
+                        <span className="inline-flex items-center justify-end gap-1.5">
+                          <Money>{formatEur(p.price)}</Money>
+                          <PriceAge date={p.priceDate} />
+                        </span>
+                      ) : (
+                        <span className="text-negative" title={t('freshness.noPrice')}>
+                          {t('freshness.noPrice')}
+                        </span>
+                      )}
                     </td>
                     <td className="py-3 text-right tnum font-medium">
-                      <Money>{formatEur(p.value)}</Money>
+                      {p.value !== null ? <Money>{formatEur(p.value)}</Money> : '—'}
                     </td>
                     <td className="py-3 text-right tnum text-ink-soft">{formatWeight(p.weight)}</td>
                     <td

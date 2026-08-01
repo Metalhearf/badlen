@@ -12,6 +12,7 @@ import { AllocationCard } from '../components/AllocationCard';
 import { NetWorthChartCard } from '../components/NetWorthChartCard';
 import { InsightsGrid } from '../components/InsightsGrid';
 import { OnboardingCard } from '../components/progress/OnboardingCard';
+import { PriceFreshnessNote, type Pricing } from '../components/PriceFreshness';
 
 // Order of the category filter dropdown. Values are the API's account categories
 // (ACCOUNT_CATEGORY in @badlen/shared), so they keep its spelling.
@@ -29,6 +30,9 @@ interface DashboardData {
   window: TimeWindow;
   category: string;
   netWorth: { gross: string; liabilities: string; net: string };
+  // What that figure rests on: lines it could not value, and the age of the
+  // oldest price behind it. The headline number says neither on its own.
+  pricing: Pricing;
   // The payload also carries `allocation`, the same split by asset class that the
   // risk and dominant-class tiles read. The card is not fed from it: it needs three
   // groupings, only one of which is by asset class, so it applies the shared rule
@@ -139,9 +143,12 @@ export function Dashboard() {
             </div>
           }
           note={
-            data.series.length < 2 ? (
-              <p className="mt-2 text-xs text-ink-faint">{t('dashboard.snapshotNote')}</p>
-            ) : null
+            <>
+              {data.series.length < 2 && (
+                <p className="mt-2 text-xs text-ink-faint">{t('dashboard.snapshotNote')}</p>
+              )}
+              <PriceFreshnessNote pricing={data.pricing} />
+            </>
           }
         />
 

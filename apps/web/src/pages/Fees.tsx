@@ -26,7 +26,9 @@ interface FeesData {
     name: string;
     accountName: string;
     ter: number | null;
-    value: number;
+    // Null when the line has no known price: neither its value nor the annual
+    // cost its TER stands for can be stated.
+    value: number | null;
     annualCost: number | null;
   }[];
 }
@@ -203,7 +205,7 @@ function FundRow({ fund }: { fund: FeesData['funds'][number] }) {
         <span className="ml-2 text-xs text-ink-faint">{fund.accountName}</span>
       </td>
       <td className="py-2.5 text-right tnum">
-        <Money>{formatEur(fund.value)}</Money>
+        {fund.value !== null ? <Money>{formatEur(fund.value)}</Money> : '—'}
       </td>
       <td className="py-2.5 text-right">
         <input

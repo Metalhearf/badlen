@@ -28,7 +28,9 @@ export interface FeesResponse {
     name: string;
     accountName: string;
     ter: number | null;
-    value: number;
+    // Null when the line has no known price: its value, and therefore the annual
+    // cost its TER represents, cannot be stated.
+    value: number | null;
     annualCost: number | null;
   }[];
 }
@@ -64,11 +66,14 @@ export class FeesService {
         byAccount.set(p.accountId, acc);
       }
       if (INVESTED_KINDS.includes(p.kind)) {
-        investedValue = investedValue.plus(p.value);
-        const annualCost = p.ter != null ? new Decimal(p.value).mul(p.ter).div(100) : null;
-        if (p.ter != null) {
-          terValue = terValue.plus(p.value);
-          terAnnual = terAnnual.plus(annualCost!);
+        // A line with no price adds nothing to the invested base and no annual
+        // cost: counting it as zero would quietly lower the average TER.
+        if (p.value !== null) investedValue = investedValue.plus(p.value);
+        const annualCost =
+          p.ter != null && p.value !== null ? new Decimal(p.value).mul(p.ter).div(100) : null;
+        if (p.ter != null && annualCost) {
+          terValue = terValue.plus(p.value!);
+          terAnnual = terAnnual.plus(annualCost);
         }
         funds.push({
           holdingId: p.id,
@@ -142,7 +147,8 @@ export class FeesService {
       byYear: [...byYear.entries()]
         .map(([year, v]) => ({ year, fees: round2(v.toNumber()) }))
         .sort((a, b) => a.year - b.year),
-      funds: funds.sort((a, b) => b.value - a.value),
+      // Biggest lines first; the ones we cannot value sit at the end.
+      funds: funds.sort((a, b) => (b.value ?? -1) - (a.value ?? -1)),
     };
   }
 }

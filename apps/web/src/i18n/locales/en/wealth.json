@@ -345,5 +345,13 @@
       "submit": "Add",
       "hint": "Estimated value entered by hand, update it whenever you like."
     }
+  },
+  "freshness": {
+    "unpriced_one": "{{count}} line has no known price and is left out of this total.",
+    "unpriced_other": "{{count}} lines have no known price and are left out of this total.",
+    "stale_one": "The oldest price used is from {{date}}, {{count}} day ago.",
+    "stale_other": "The oldest price used is from {{date}}, {{count}} days ago.",
+    "noPrice": "Price unavailable",
+    "asOf": "Price from {{date}}"
   }
 }

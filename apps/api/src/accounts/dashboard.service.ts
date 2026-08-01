@@ -7,7 +7,7 @@ import {
 } from '@badlen/shared';
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
-import { ValuationService } from './valuation.service';
+import { freshnessOf, ValuationService } from './valuation.service';
 
 /** Builds the dashboard payload: valuation plus the net-worth series for the selected window/category. */
 @Injectable()
@@ -86,6 +86,9 @@ export class DashboardService {
       window,
       category: category ?? 'all',
       netWorth,
+      // The freshness of the headline figure, recomputed on the filtered accounts
+      // so it describes the number actually on screen and not the whole portfolio.
+      pricing: category ? freshnessOf(accounts) : valuation.pricing,
       allocation: valuation.allocation,
       accounts,
       series: visibleSeries,

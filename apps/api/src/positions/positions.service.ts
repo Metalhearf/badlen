@@ -27,8 +27,12 @@ interface PositionRow {
   ter: number | null; // fund ongoing charges, annual %, user-entered
   quantity: number;
   costBasisUnit: number | null; // PRU = costBasis / quantity
-  price: number; // latest unit price ("cours")
-  value: number;
+  // Latest unit price ("cours") and the line's value, both null when no price is
+  // known for the security. Null, not zero: a zero here would read as a line
+  // that is worth nothing, which is a different fact from a line we cannot value.
+  price: number | null;
+  value: number | null;
+  priceDate: string | null; // day the price is from (YYYY-MM-DD), so its age shows
   weight: number; // percent of total positions value
   gainAbs: number | null;
   gainPct: number | null;
@@ -39,6 +43,9 @@ interface PositionRow {
 export interface PositionsResponse {
   summary: { unrealized: number; realized: number; total: number };
   positions: PositionRow[];
+  /** What the totals rest on: how many lines are priced, how many are not, and
+   * the oldest price date involved. */
+  pricing: { pricedHoldings: number; unpricedHoldings: number; asOf: string | null };
 }
 
 export interface PositionDetail {
@@ -142,18 +149,21 @@ export class PositionsService {
 
     for (const h of holdings) {
       const prices = byAsset.get(h.assetId) ?? [];
-      const price = prices[0]?.price ?? new Decimal(0); // latest (rows are date desc)
+      const latest = prices[0]; // latest (rows are date desc)
+      const price = latest?.price ?? new Decimal(0);
       const qty = new Decimal(h.quantity.toString());
       const value = qty.mul(price);
       totalValue = totalValue.plus(value);
 
       const costBasis = h.costBasis !== null ? new Decimal(h.costBasis.toString()) : null;
       const costBasisUnit = costBasis && qty.gt(0) ? costBasis.div(qty) : null;
-      const gainAbs = costBasis ? value.minus(costBasis) : null;
+      // Without a price there is no gain to state. Computing it against a zero
+      // value would report the whole cost basis as a loss, which is a made-up
+      // number, and it would be summed into the unrealized total.
+      const gainBase = latest ? costBasis : null;
+      const gainAbs = gainBase ? value.minus(gainBase) : null;
       const gainPct =
-        costBasis && costBasis.gt(0)
-          ? value.minus(costBasis).div(costBasis).mul(100).toNumber()
-          : null;
+        gainBase && gainBase.gt(0) ? value.minus(gainBase).div(gainBase).mul(100).toNumber() : null;
 
       // Sparkline: value (current quantity * historical unit price) from the
       // acquisition date onward, oldest -> newest, downsampled to keep the row
@@ -176,8 +186,9 @@ export class PositionsService {
         ter: h.asset.ter != null ? Number(h.asset.ter) : null,
         quantity: qty.toNumber(),
         costBasisUnit: costBasisUnit ? round2(costBasisUnit) : null,
-        price: round2(price),
-        value: round2(value),
+        price: latest ? round2(price) : null,
+        value: latest ? round2(value) : null,
+        priceDate: latest ? latest.date.toISOString().slice(0, 10) : null,
         weight: 0, // filled below once the total is known
         gainAbs: gainAbs ? round2(gainAbs) : null,
         gainPct,
@@ -200,6 +211,11 @@ export class PositionsService {
 
     // Realized gains from dated sell lots, computed with average cost.
     const realized = await this.computeRealized(userId);
+    // Oldest price date across the priced lines: the summary is that old in part.
+    let asOf: string | null = null;
+    for (const p of positions) {
+      if (p.priceDate && (!asOf || p.priceDate < asOf)) asOf = p.priceDate;
+    }
     return {
       summary: {
         unrealized: round2(unrealized),
@@ -207,6 +223,11 @@ export class PositionsService {
         total: round2(unrealized.plus(realized)),
       },
       positions,
+      pricing: {
+        pricedHoldings: positions.filter((p) => p.priceDate !== null).length,
+        unpricedHoldings: positions.filter((p) => p.priceDate === null).length,
+        asOf,
+      },
     };
   }
 

@@ -29,12 +29,62 @@ interface AccountValuation {
   areaSqm: number | null;
   address: string | null;
   builtYear: number | null;
+  /** Date of the oldest price this account's value rests on (YYYY-MM-DD), null
+   * when it holds no priced line. The account value is only as fresh as this. */
+  priceAsOf: string | null;
+  /** Lines with no known price at all: they weigh zero in `valueEur`, which
+   * therefore understates the account by an unknown amount. */
+  unpricedHoldings: number;
+  /** Lines valued from a known price. */
+  pricedHoldings: number;
+}
+
+/** How much of a value rests on prices, and how old those prices are. Carried
+ * alongside every total so a number can never look fresher than its inputs. */
+export interface PricingFreshness {
+  /** Lines valued from a known price. */
+  pricedHoldings: number;
+  /** Lines with no price at all, counted as zero in the totals. */
+  unpricedHoldings: number;
+  /** Oldest price date any total rests on (YYYY-MM-DD), null when nothing is priced. */
+  asOf: string | null;
 }
 
 export interface UserValuation {
   netWorth: NetWorth;
   allocation: AllocationSlice[];
   accounts: AccountValuation[];
+  pricing: PricingFreshness;
+}
+
+interface KnownPrice {
+  price: Decimal;
+  date: Date;
+}
+
+/** A price date as the plain day it belongs to, which is how it is read. */
+function isoDay(date: Date | null): string | null {
+  return date ? date.toISOString().slice(0, 10) : null;
+}
+
+/**
+ * Rolls the per-account freshness up to a total. `asOf` is the OLDEST of the
+ * dates, never the newest: a total is exactly as current as its least current
+ * input, and a portfolio refreshed today except for one line stuck on last
+ * year's price is a portfolio whose total is a year old in part.
+ */
+export function freshnessOf(
+  accounts: Pick<AccountValuation, 'priceAsOf' | 'unpricedHoldings' | 'pricedHoldings'>[],
+): PricingFreshness {
+  let priced = 0;
+  let unpriced = 0;
+  let asOf: string | null = null;
+  for (const a of accounts) {
+    priced += a.pricedHoldings;
+    unpriced += a.unpricedHoldings;
+    if (a.priceAsOf && (!asOf || a.priceAsOf < asOf)) asOf = a.priceAsOf;
+  }
+  return { pricedHoldings: priced, unpricedHoldings: unpriced, asOf };
 }
 
 /** Computes current EUR values for accounts, allocation and net worth from stored data. */
@@ -61,9 +111,17 @@ export class ValuationService {
       let value = new Decimal(0);
       let costBasis = new Decimal(0);
       let hasCostBasis = false;
+      let unpricedHoldings = 0;
+      let oldestPriceUsed: Date | null = null;
 
       for (const holding of account.holdings) {
-        const price = latestPrice.get(holding.assetId) ?? new Decimal(0);
+        const known = latestPrice.get(holding.assetId);
+        // No price at all: the line still exists and its quantity is right, but it
+        // weighs zero here. That zero is reported (`unpricedHoldings`) instead of
+        // being folded silently into a total that would read as complete.
+        if (!known) unpricedHoldings++;
+        else if (!oldestPriceUsed || known.date < oldestPriceUsed) oldestPriceUsed = known.date;
+        const price = known?.price ?? new Decimal(0);
         const qty = new Decimal(holding.quantity.toString());
         const holdingValue = qty.mul(price);
         value = value.plus(holdingValue);
@@ -128,6 +186,9 @@ export class ValuationService {
         areaSqm: account.areaSqm,
         address: account.address,
         builtYear: account.builtYear,
+        priceAsOf: isoDay(oldestPriceUsed),
+        unpricedHoldings,
+        pricedHoldings: account.holdings.length - unpricedHoldings,
       });
     }
 
@@ -143,19 +204,21 @@ export class ValuationService {
         valueEur: new Decimal(a.valueEur).toFixed(2),
       })),
       accounts: accountValuations,
+      pricing: freshnessOf(accountValuations),
     };
   }
 
-  /** Latest known EUR price per asset for the user. */
-  private async latestPriceMap(userId: string): Promise<Map<string, Decimal>> {
+  /** Latest known EUR price per asset for the user, with the day it is from. */
+  private async latestPriceMap(userId: string): Promise<Map<string, KnownPrice>> {
     const rows = await this.prisma.priceHistory.findMany({
       where: { asset: { userId }, currency: 'EUR' },
       orderBy: { date: 'desc' },
       select: { assetId: true, price: true, date: true },
     });
-    const map = new Map<string, Decimal>();
+    const map = new Map<string, KnownPrice>();
     for (const r of rows) {
-      if (!map.has(r.assetId)) map.set(r.assetId, new Decimal(r.price.toString()));
+      if (!map.has(r.assetId))
+        map.set(r.assetId, { price: new Decimal(r.price.toString()), date: r.date });
     }
     return map;
   }

@@ -39,10 +39,14 @@ export class SnapshotsService {
       byCat[cat] = (byCat[cat] ?? new Decimal(0)).plus(a.valueEur);
     }
     const byCatStr = Object.fromEntries(Object.entries(byCat).map(([k, v]) => [k, v.toFixed(2)]));
+    // What the point rested on when it was taken. A snapshot recorded while a
+    // source was down is understated for good, and nothing later can tell that
+    // from a genuine drop unless the freshness is written down with the figure.
     const breakdown = toJson({
       byCat: byCatStr,
       allocation: v.allocation,
       accounts: v.accounts,
+      pricing: v.pricing,
     });
     await this.prisma.netWorthSnapshot.upsert({
       where: { userId_date: { userId, date } },

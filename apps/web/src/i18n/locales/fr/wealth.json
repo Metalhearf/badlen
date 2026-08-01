@@ -345,5 +345,13 @@
       "submit": "Ajouter",
       "hint": "Valeur estimée saisie à la main, à mettre à jour quand vous le souhaitez."
     }
+  },
+  "freshness": {
+    "unpriced_one": "{{count}} ligne sans cours connu n'est pas comptée dans ce total.",
+    "unpriced_other": "{{count}} lignes sans cours connu ne sont pas comptées dans ce total.",
+    "stale_one": "Le cours le plus ancien retenu date du {{date}}, soit {{count}} jour.",
+    "stale_other": "Le cours le plus ancien retenu date du {{date}}, soit {{count}} jours.",
+    "noPrice": "Cours indisponible",
+    "asOf": "Cours du {{date}}"
   }
 }

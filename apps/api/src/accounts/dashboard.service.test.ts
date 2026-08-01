@@ -14,10 +14,35 @@ function makeService(snapshots: unknown[]) {
       netWorth: { gross: '260500.00', liabilities: '123323.87', net: '137176.13' },
       allocation: [{ assetClass: 'real_estate', valueEur: '240000.00', pct: 92.13 }],
       accounts: [
-        { id: 'a1', type: 'real_estate', assetClass: 'real_estate', valueEur: '240000.00' },
-        { id: 'a2', type: 'checking', assetClass: 'cash', valueEur: '20500.00' },
-        { id: 'a3', type: 'loan', assetClass: 'real_estate', valueEur: '-123323.87' },
+        {
+          id: 'a1',
+          type: 'real_estate',
+          assetClass: 'real_estate',
+          valueEur: '240000.00',
+          priceAsOf: null,
+          pricedHoldings: 0,
+          unpricedHoldings: 0,
+        },
+        {
+          id: 'a2',
+          type: 'checking',
+          assetClass: 'cash',
+          valueEur: '20500.00',
+          priceAsOf: null,
+          pricedHoldings: 0,
+          unpricedHoldings: 0,
+        },
+        {
+          id: 'a3',
+          type: 'loan',
+          assetClass: 'real_estate',
+          valueEur: '-123323.87',
+          priceAsOf: null,
+          pricedHoldings: 0,
+          unpricedHoldings: 0,
+        },
       ],
+      pricing: { pricedHoldings: 0, unpricedHoldings: 0, asOf: null },
     }),
   };
   const prisma = {
@@ -107,9 +132,26 @@ describe('DashboardService.build', () => {
         netWorth: { gross: '20500.00', liabilities: '500.00', net: '20000.00' },
         allocation: [],
         accounts: [
-          { id: 'c1', type: 'checking', assetClass: 'cash', valueEur: '20500.00' },
-          { id: 'c2', type: 'checking', assetClass: 'cash', valueEur: '-500.00' },
+          {
+            id: 'c1',
+            type: 'checking',
+            assetClass: 'cash',
+            valueEur: '20500.00',
+            priceAsOf: null,
+            pricedHoldings: 0,
+            unpricedHoldings: 0,
+          },
+          {
+            id: 'c2',
+            type: 'checking',
+            assetClass: 'cash',
+            valueEur: '-500.00',
+            priceAsOf: null,
+            pricedHoldings: 0,
+            unpricedHoldings: 0,
+          },
         ],
+        pricing: { pricedHoldings: 0, unpricedHoldings: 0, asOf: null },
       }),
     };
     const prisma = { netWorthSnapshot: { findMany: vi.fn().mockResolvedValue([]) } };

@@ -1,0 +1,304 @@
+import { describe, it, expect, vi } from 'vitest';
+import { Decimal } from 'decimal.js';
+import { ValuationService } from './valuation.service';
+import { DashboardService } from './dashboard.service';
+import { PositionsService } from '../positions/positions.service';
+import { FeesService } from '../fees/fees.service';
+
+/**
+ * The second half of "what happens when the three external sources fall over":
+ * once a source is down, no price is written (proven in integrations/outage.test.ts)
+ * and the reader is left with the last one we have, or with none at all. These
+ * tests hold the two promises that follow from that:
+ *
+ *  - a line we cannot value is never quietly worth zero. Zero is a real amount
+ *    a real holding can be worth, so a total that swallowed an unpriced line
+ *    would be indistinguishable from a correct one;
+ *  - a total is never presented as fresher than the oldest price it rests on.
+ *
+ * Everything below is measured against dates chosen by the test, never "now",
+ * so the age that gets reported is an assertion and not a coincidence.
+ */
+
+function valuationService(accounts: unknown[], prices: unknown[]) {
+  const prisma = {
+    account: { findMany: vi.fn().mockResolvedValue(accounts) },
+    priceHistory: { findMany: vi.fn().mockResolvedValue(prices) },
+  };
+  return new ValuationService(prisma as never);
+}
+
+function account(over: Record<string, unknown>) {
+  return {
+    id: 'acc',
+    name: 'PEA',
+    type: 'pea',
+    institution: null,
+    costBasis: null,
+    archivedAt: null,
+    openedAt: null,
+    realEstateKind: null,
+    areaSqm: null,
+    address: null,
+    builtYear: null,
+    createdAt: new Date('2021-01-01'),
+    holdings: [],
+    manualBalances: [],
+    ...over,
+  };
+}
+
+const holding = (assetId: string, quantity: string, costBasis: string | null = null) => ({
+  assetId,
+  quantity: new Decimal(quantity),
+  costBasis: costBasis === null ? null : new Decimal(costBasis),
+  asset: { kind: 'etf' },
+});
+
+const priceRow = (assetId: string, price: string, date: string) => ({
+  assetId,
+  price: new Decimal(price),
+  date: new Date(`${date}T00:00:00.000Z`),
+});
+
+describe('ValuationService: an unpriced line is declared, never a silent zero', () => {
+  it('compte la ligne sans cours au lieu de la fondre dans le total', async () => {
+    const svc = valuationService(
+      [account({ holdings: [holding('a-etf', '10'), holding('a-dead', '4')] })],
+      [priceRow('a-etf', '150', '2026-07-20')],
+    );
+    const res = await svc.computeForUser('u1');
+    const acc = res.accounts[0]!;
+
+    // The value is what we can actually value: 10 x 150. The four unvalued units
+    // are not added, and their absence is stated rather than left to be guessed.
+    expect(acc.valueEur).toBe('1500.00');
+    expect(acc.unpricedHoldings).toBe(1);
+    expect(acc.pricedHoldings).toBe(1);
+    expect(res.pricing).toEqual({ pricedHoldings: 1, unpricedHoldings: 1, asOf: '2026-07-20' });
+  });
+
+  it('distingue une ligne sans cours d une ligne qui vaut reellement zero', async () => {
+    const worthless = valuationService(
+      [account({ holdings: [holding('a-etf', '10')] })],
+      [priceRow('a-etf', '0.0000001', '2026-07-20')],
+    );
+    const unpriced = valuationService([account({ holdings: [holding('a-etf', '10')] })], []);
+
+    // A price so small it rounds to 0,00 EUR is still a price: nothing to report.
+    expect((await worthless.computeForUser('u1')).pricing.unpricedHoldings).toBe(0);
+    // No price at all rounds to the same 0,00 EUR and must not read the same.
+    expect((await unpriced.computeForUser('u1')).pricing.unpricedHoldings).toBe(1);
+  });
+
+  it('sans aucun cours, le total est zero mais toutes les lignes sont declarees', async () => {
+    const svc = valuationService(
+      [account({ holdings: [holding('a-etf', '10'), holding('a-btc', '2')] })],
+      [],
+    );
+    const res = await svc.computeForUser('u1');
+    expect(res.netWorth.net).toBe('0.00');
+    expect(res.pricing).toEqual({ pricedHoldings: 0, unpricedHoldings: 2, asOf: null });
+  });
+
+  it('un compte a solde manuel ne declare rien: il ne depend d aucune source', async () => {
+    const svc = valuationService(
+      [
+        account({
+          type: 'savings',
+          manualBalances: [{ balance: new Decimal('24979.12'), date: new Date('2026-07-01') }],
+        }),
+      ],
+      [],
+    );
+    const res = await svc.computeForUser('u1');
+    expect(res.accounts[0]!.priceAsOf).toBeNull();
+    expect(res.pricing).toEqual({ pricedHoldings: 0, unpricedHoldings: 0, asOf: null });
+  });
+});
+
+describe('ValuationService: the age reported is the oldest price, not the newest', () => {
+  it('un compte porte la date du plus ancien de ses cours', async () => {
+    const svc = valuationService(
+      [account({ holdings: [holding('a-fresh', '1'), holding('a-stuck', '1')] })],
+      [priceRow('a-fresh', '100', '2026-07-30'), priceRow('a-stuck', '100', '2026-03-02')],
+    );
+    const res = await svc.computeForUser('u1');
+    // Reporting 2026-07-30 would say the account is current when half of it is
+    // four months old. The total is as old as its least current input.
+    expect(res.accounts[0]!.priceAsOf).toBe('2026-03-02');
+  });
+
+  it('ne retient que le cours effectivement utilise, pas l historique', async () => {
+    const svc = valuationService(
+      [account({ holdings: [holding('a-etf', '10')] })],
+      // Rows come back newest first, as the query orders them.
+      [priceRow('a-etf', '150', '2026-07-20'), priceRow('a-etf', '140', '2019-01-01')],
+    );
+    const res = await svc.computeForUser('u1');
+    expect(res.accounts[0]!.valueEur).toBe('1500.00');
+    expect(res.accounts[0]!.priceAsOf).toBe('2026-07-20');
+  });
+
+  it('le total du patrimoine porte la plus ancienne date de tous les comptes', async () => {
+    const svc = valuationService(
+      [
+        account({ id: 'a1', holdings: [holding('a-fresh', '1')] }),
+        account({ id: 'a2', holdings: [holding('a-stuck', '1')] }),
+      ],
+      [priceRow('a-fresh', '100', '2026-07-30'), priceRow('a-stuck', '100', '2025-11-04')],
+    );
+    const res = await svc.computeForUser('u1');
+    expect(res.pricing.asOf).toBe('2025-11-04');
+    expect(res.pricing.pricedHoldings).toBe(2);
+  });
+});
+
+describe('DashboardService: the freshness describes the figure on screen', () => {
+  function dashboard() {
+    const valuation = {
+      computeForUser: vi.fn().mockResolvedValue({
+        netWorth: { gross: '1500.00', liabilities: '0.00', net: '1500.00' },
+        allocation: [],
+        accounts: [
+          {
+            id: 'a1',
+            type: 'pea',
+            assetClass: 'equities',
+            valueEur: '1500.00',
+            priceAsOf: '2025-11-04',
+            pricedHoldings: 1,
+            unpricedHoldings: 1,
+          },
+          {
+            id: 'a2',
+            type: 'checking',
+            assetClass: 'cash',
+            valueEur: '500.00',
+            priceAsOf: null,
+            pricedHoldings: 0,
+            unpricedHoldings: 0,
+          },
+        ],
+        pricing: { pricedHoldings: 1, unpricedHoldings: 1, asOf: '2025-11-04' },
+      }),
+    };
+    const prisma = { netWorthSnapshot: { findMany: vi.fn().mockResolvedValue([]) } };
+    return new DashboardService(valuation as never, prisma as never);
+  }
+
+  it('sans filtre, la fraicheur est celle du patrimoine entier', async () => {
+    const res = await dashboard().build('u1', 'all', null);
+    expect(res.pricing).toEqual({ pricedHoldings: 1, unpricedHoldings: 1, asOf: '2025-11-04' });
+  });
+
+  it('filtre sur une categorie sans ligne cotee: plus rien a signaler', async () => {
+    // The current account is shown alone: its 500 EUR rests on no price at all,
+    // so carrying the portfolio's stale warning here would be a false alarm.
+    const res = await dashboard().build('u1', 'all', 'courant');
+    expect(res.pricing).toEqual({ pricedHoldings: 0, unpricedHoldings: 0, asOf: null });
+  });
+
+  it('filtre sur la categorie concernee: l avertissement suit', async () => {
+    const res = await dashboard().build('u1', 'all', 'investissement');
+    expect(res.pricing).toEqual({ pricedHoldings: 1, unpricedHoldings: 1, asOf: '2025-11-04' });
+  });
+});
+
+describe('PositionsService: a line we cannot value says so', () => {
+  function positions(holdings: unknown[], prices: unknown[]) {
+    const prisma = {
+      holding: { findMany: vi.fn().mockResolvedValue(holdings) },
+      priceHistory: { findMany: vi.fn().mockResolvedValue(prices) },
+      trade: {
+        findMany: vi.fn().mockResolvedValue([]),
+        groupBy: vi.fn().mockResolvedValue([]),
+      },
+    };
+    return { prisma, svc: new PositionsService(prisma as never, {} as never) };
+  }
+
+  const line = (id: string, assetId: string, costBasis: string | null) => ({
+    id,
+    assetId,
+    quantity: new Decimal('10'),
+    costBasis: costBasis === null ? null : new Decimal(costBasis),
+    feesTotal: null,
+    accountId: 'acc',
+    asset: { name: id, ticker: id, isin: null, kind: 'etf', ter: null },
+    account: { name: 'PEA', type: 'pea', openedAt: null },
+  });
+
+  it('rend un cours et une valeur nuls, jamais des zeros', async () => {
+    const { svc } = positions(
+      [line('h-ok', 'a-etf', '1000'), line('h-mute', 'a-dead', '1000')],
+      [priceRow('a-etf', '150', '2026-07-20')],
+    );
+    const res = await svc.computeForUser('u1');
+
+    const mute = res.positions.find((p) => p.id === 'h-mute')!;
+    expect(mute.price).toBeNull();
+    expect(mute.value).toBeNull();
+    expect(mute.priceDate).toBeNull();
+
+    const ok = res.positions.find((p) => p.id === 'h-ok')!;
+    expect(ok.value).toBe(1500);
+    expect(ok.priceDate).toBe('2026-07-20');
+
+    expect(res.pricing).toEqual({ pricedHoldings: 1, unpricedHoldings: 1, asOf: '2026-07-20' });
+  });
+
+  it('n invente pas une moins-value egale au prix de revient', async () => {
+    const { svc } = positions([line('h-mute', 'a-dead', '1000')], []);
+    const res = await svc.computeForUser('u1');
+    // Valuing the line at zero would book a 1 000 EUR loss that never happened,
+    // both on the line and in the unrealized total under it.
+    expect(res.positions[0]!.gainAbs).toBeNull();
+    expect(res.positions[0]!.gainPct).toBeNull();
+    expect(res.summary.unrealized).toBe(0);
+  });
+});
+
+describe('FeesService: an unpriced fund does not dilute the average TER', () => {
+  it('exclut la ligne sans cours de la base investie et du cout annuel', async () => {
+    const positions = {
+      computeForUser: vi.fn().mockResolvedValue({
+        positions: [
+          {
+            id: 'h-ok',
+            accountId: 'acc',
+            accountName: 'PEA',
+            accountType: 'pea',
+            name: 'World',
+            kind: 'etf',
+            ter: 0.2,
+            value: 10000,
+            feesTotal: null,
+          },
+          {
+            id: 'h-mute',
+            accountId: 'acc',
+            accountName: 'PEA',
+            accountType: 'pea',
+            name: 'Injoignable',
+            kind: 'etf',
+            ter: 2,
+            value: null,
+            feesTotal: null,
+          },
+        ],
+      }),
+    };
+    const prisma = { transaction: { findMany: vi.fn().mockResolvedValue([]) } };
+    const res = await new FeesService(prisma as never, positions as never).build('u1');
+
+    // Only the line we can value contributes: 10 000 invested, 0,2 % average.
+    expect(res.investedValue).toBe(10000);
+    expect(res.avgTer).toBeCloseTo(0.2, 6);
+    const mute = res.funds.find((f) => f.name === 'Injoignable')!;
+    expect(mute.value).toBeNull();
+    expect(mute.annualCost).toBeNull();
+    // And it sorts last rather than pretending to be the smallest line.
+    expect(res.funds[res.funds.length - 1]!.name).toBe('Injoignable');
+  });
+});
