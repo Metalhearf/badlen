@@ -57,7 +57,8 @@
     "value": "Value",
     "gain": "+/- gain",
     "since": "since {{year}}",
-    "actions": "Actions"
+    "actions": "Actions",
+    "archivedBadge": "Archived"
   },
   "dashAccounts": {
     "showArchived": "Show archived ({{count}})",

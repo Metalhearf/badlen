@@ -104,7 +104,7 @@ export class AuthService {
           ? await this.consumeRecoveryCode(user.id, dto.recoveryCode)
           : false;
       if (!totpOk && !recoveryOk) {
-        throw new UnauthorizedException({ totpRequired: true, message: 'Code requis' });
+        throw new UnauthorizedException({ totpRequired: true, message: msg('auth.codeRequired') });
       }
     }
     return this.toPublic(user);

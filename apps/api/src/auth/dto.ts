@@ -11,20 +11,33 @@ import {
   ArrayMaxSize,
 } from 'class-validator';
 import { TIME_WINDOWS } from '@badlen/shared';
+import { msg } from '../common/errors';
+
+/**
+ * A schema refusal in the reader's language.
+ *
+ * class-validator renders its own message in English, and these are the checks a
+ * person meets on the sign-up and password screens, before they are a user and
+ * before any other translation reaches them. The option takes a function, and
+ * class-validator calls it while the request is being served, so `msg()` reads
+ * the locale the middleware resolved. A plain string would be frozen at import
+ * time, in whatever language the file was written in.
+ */
+const says = (key: Parameters<typeof msg>[0]) => ({ message: () => msg(key) });
 
 export class RegisterDto {
-  @IsEmail()
+  @IsEmail({}, says('auth.emailInvalid'))
   email!: string;
 
   @IsString()
-  @MinLength(3)
-  @MaxLength(32)
-  @Matches(/^[a-zA-Z0-9_.-]+$/, { message: 'username: letters, digits, . _ - only' })
+  @MinLength(3, says('auth.usernameTooShort'))
+  @MaxLength(32, says('auth.usernameTooLong'))
+  @Matches(/^[a-zA-Z0-9_.-]+$/, says('auth.usernameFormat'))
   username!: string;
 
   @IsString()
-  @MinLength(10, { message: 'password must be at least 10 characters' })
-  @MaxLength(200)
+  @MinLength(10, says('auth.passwordTooShort'))
+  @MaxLength(200, says('auth.passwordTooLong'))
   password!: string;
 }
 
@@ -38,7 +51,7 @@ export class LoginDto {
   // Optional TOTP code, required only when the account has 2FA enabled.
   @IsOptional()
   @IsString()
-  @Matches(/^\d{6}$/, { message: 'code: 6 digits' })
+  @Matches(/^\d{6}$/, says('auth.codeFormat'))
   code?: string;
 
   // Optional recovery (backup) code, an alternative to the TOTP code when 2FA is on.
@@ -58,20 +71,20 @@ export class LoginDto {
 // A standalone 6-digit TOTP code, used to enable/disable 2FA.
 export class TotpCodeDto {
   @IsString()
-  @Matches(/^\d{6}$/, { message: 'code: 6 digits' })
+  @Matches(/^\d{6}$/, says('auth.codeFormat'))
   code!: string;
 }
 
 export class UpdateProfileDto {
   @IsOptional()
-  @IsEmail()
+  @IsEmail({}, says('auth.emailInvalid'))
   email?: string;
 
   @IsOptional()
   @IsString()
-  @MinLength(3)
-  @MaxLength(32)
-  @Matches(/^[a-zA-Z0-9_.-]+$/, { message: 'username: letters, digits, . _ - only' })
+  @MinLength(3, says('auth.usernameTooShort'))
+  @MaxLength(32, says('auth.usernameTooLong'))
+  @Matches(/^[a-zA-Z0-9_.-]+$/, says('auth.usernameFormat'))
   username?: string;
 
   @IsOptional()
@@ -95,8 +108,8 @@ export class ChangePasswordDto {
   currentPassword!: string;
 
   @IsString()
-  @MinLength(10, { message: 'password must be at least 10 characters' })
-  @MaxLength(200)
+  @MinLength(10, says('auth.passwordTooShort'))
+  @MaxLength(200, says('auth.passwordTooLong'))
   newPassword!: string;
 }
 
@@ -112,8 +125,8 @@ export class ResetPasswordDto {
   token!: string;
 
   @IsString()
-  @MinLength(10, { message: 'password must be at least 10 characters' })
-  @MaxLength(200)
+  @MinLength(10, says('auth.passwordTooShort'))
+  @MaxLength(200, says('auth.passwordTooLong'))
   password!: string;
 }
 

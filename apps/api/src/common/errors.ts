@@ -29,7 +29,20 @@ const FR = {
   'auth.totpNoPendingSetup': 'Aucune configuration 2FA en attente',
   'auth.totpNotEnabled': "2FA n'est pas active",
   'auth.invalidCode': 'Code invalide',
+  'auth.codeRequired': 'Code requis',
   'auth.sessionNotFound': 'Session introuvable',
+
+  // What the sign-up and password forms refuse, and why. These are the only
+  // shape checks a reader meets before they own an account, and the browser
+  // does not pre-check the username, so they are read far more often than the
+  // rest of the schema.
+  'auth.emailInvalid': 'Adresse email invalide',
+  'auth.usernameTooShort': "L'identifiant fait 3 caractères au minimum",
+  'auth.usernameTooLong': "L'identifiant fait 32 caractères au maximum",
+  'auth.usernameFormat': "L'identifiant n'accepte que lettres, chiffres, point, tiret bas et tiret",
+  'auth.passwordTooShort': 'Le mot de passe fait 10 caractères au minimum',
+  'auth.passwordTooLong': 'Le mot de passe fait 200 caractères au maximum',
+  'auth.codeFormat': 'Le code fait 6 chiffres',
 
   // Administration
   'admin.only': "Réservé à l'administrateur",
@@ -127,7 +140,16 @@ const EN: Record<keyof typeof FR, string> = {
   'auth.totpNoPendingSetup': 'No two-factor setup pending',
   'auth.totpNotEnabled': 'Two-factor authentication is not on',
   'auth.invalidCode': 'Invalid code',
+  'auth.codeRequired': 'Code required',
   'auth.sessionNotFound': 'Session not found',
+
+  'auth.emailInvalid': 'Invalid email address',
+  'auth.usernameTooShort': 'The username is 3 characters at the shortest',
+  'auth.usernameTooLong': 'The username is 32 characters at the longest',
+  'auth.usernameFormat': 'The username takes letters, digits, dot, underscore and dash only',
+  'auth.passwordTooShort': 'The password is 10 characters at the shortest',
+  'auth.passwordTooLong': 'The password is 200 characters at the longest',
+  'auth.codeFormat': 'The code is 6 digits',
 
   'admin.only': 'Administrators only',
   'admin.cannotDeleteSelf': 'You cannot delete your own account here.',
@@ -246,13 +268,19 @@ const PARAMETERIZED = {
     fr: (detail: string) => `Erreur API Claude: ${detail}`,
     en: (detail: string) => `Claude API error: ${detail}`,
   },
+  // A signal the registry does not declare. Named, because the caller is a line of
+  // web code that spelled a key: the value is the whole diagnosis.
+  'achievement.unknownSignal': {
+    fr: (key: string) => `Succès inconnu: ${key}`,
+    en: (key: string) => `Unknown achievement: ${key}`,
+  },
   // A file from a version this build cannot read. Refused whole rather than half-read:
   // the keys it does not recognise are exactly the ones it would drop in silence.
   'restore.unknownVersion': {
     fr: (version: string) =>
-      `Version d'export inconnue: ${version}. Cette version de Badlen lit les versions 1 et 2.`,
+      `Version d'export inconnue: ${version}. Cette version de Badlen lit les versions 1, 2 et 3.`,
     en: (version: string) =>
-      `Unknown export version: ${version}. This build of Badlen reads versions 1 and 2.`,
+      `Unknown export version: ${version}. This build of Badlen reads versions 1, 2 and 3.`,
   },
   // Rate limiting. The value is a rendered delay ("30 secondes", "2 minutes"), so the
   // reader knows how long to wait instead of facing a bare 429 (see formatRetryDelay).

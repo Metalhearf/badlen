@@ -22,9 +22,48 @@ import type {
   SankeyLink,
   SankeyNode,
 } from './dto';
+import type { Locale } from '../common/locale';
 
 const UNCATEGORIZED = 'Non catégorisé';
 const OTHER_SOURCE = 'Autres';
+const SALARY_SOURCE = 'Salaire';
+const BUDGET_NODE = 'Budget';
+const AVAILABLE_NODE = 'Disponible';
+
+/**
+ * The five labels the budget invents instead of reading them from the reader's
+ * data: the catch-all for uncategorised spending, the tail of the income sources,
+ * the salary bucket, and the two nodes of the cash-flow diagram. Everything else
+ * on this page is a category or a counterparty the reader named, so it stays in
+ * whatever language they wrote it in.
+ *
+ * The French wording doubles as the internal grouping key, because
+ * NON_EXPENSE_CATEGORIES is spelled in French and a map keyed by the reader's
+ * language would group differently from one request to the next. Translation
+ * happens on the way out, never on the key.
+ */
+const SYNTHETIC_LABELS: Record<Locale, Record<string, string>> = {
+  fr: {
+    [UNCATEGORIZED]: 'Non catégorisé',
+    [OTHER_SOURCE]: 'Autres',
+    [SALARY_SOURCE]: 'Salaire',
+    [BUDGET_NODE]: 'Budget',
+    [AVAILABLE_NODE]: 'Disponible',
+  },
+  en: {
+    [UNCATEGORIZED]: 'Uncategorized',
+    [OTHER_SOURCE]: 'Other',
+    [SALARY_SOURCE]: 'Salary',
+    [BUDGET_NODE]: 'Budget',
+    [AVAILABLE_NODE]: 'Available',
+  },
+};
+
+/** A synthetic bucket in the reader's language; anything else is passed through. */
+function syntheticLabel(name: string, locale: Locale): string {
+  return SYNTHETIC_LABELS[locale][name] ?? name;
+}
+
 const INCOME_TOP = 8;
 const RECURRING_TOP = 12;
 const RECURRING_MIN_MONTHS = 3;
@@ -108,7 +147,7 @@ export function cleanRecurringLabel(key: string): string {
  * counterparty (leading type tokens and date fragments stripped, first 3 words, Title Cased).
  */
 export function normalizeIncomeSource(label: string): string {
-  if (SALARY_RE.test(label)) return 'Salaire';
+  if (SALARY_RE.test(label)) return SALARY_SOURCE;
   const tokens = tokenize(label);
   let i = 0;
   while (
@@ -158,7 +197,12 @@ export function computePeriod(
 export class BudgetService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async build(userId: string, query: BudgetQueryDto, now: Date): Promise<BudgetResponse> {
+  async build(
+    userId: string,
+    query: BudgetQueryDto,
+    now: Date,
+    locale: Locale = 'fr',
+  ): Promise<BudgetResponse> {
     const window: BudgetWindow = query.window ?? '3m';
     const period = computePeriod(window, now, {
       start: query.start,
@@ -250,10 +294,13 @@ export class BudgetService {
 
     const expensesByCategory: ExpenseCategoryRow[] = [...byCategory.entries()]
       .filter(([, v]) => v.gt(0))
-      .map(([category, v]) => ({ category, amount: v.toFixed(2) }))
+      .map(([category, v]) => ({
+        category: syntheticLabel(category, locale),
+        amount: v.toFixed(2),
+      }))
       .sort((a, b) => new Decimal(b.amount).comparedTo(new Decimal(a.amount)));
 
-    const incomeBySource = this.buildIncomeBySource(bySource);
+    const incomeBySource = this.buildIncomeBySource(bySource, locale);
 
     const recurring: RecurringRow[] = [...recurringAgg.entries()]
       .filter(([, v]) => v.months.size >= RECURRING_MIN_MONTHS)
@@ -269,7 +316,7 @@ export class BudgetService {
       )
       .slice(0, RECURRING_TOP);
 
-    const sankey = this.buildSankey(incomeBySource, expensesByCategory, available);
+    const sankey = this.buildSankey(incomeBySource, expensesByCategory, available, locale);
 
     return {
       period: { start: ymd(period.start), end: ymd(period.end) },
@@ -407,7 +454,7 @@ export class BudgetService {
     return cat.name;
   }
 
-  private buildIncomeBySource(bySource: Map<string, Decimal>): IncomeSourceRow[] {
+  private buildIncomeBySource(bySource: Map<string, Decimal>, locale: Locale): IncomeSourceRow[] {
     const sorted = [...bySource.entries()]
       .filter(([, v]) => v.gt(0))
       .sort((a, b) => b[1].comparedTo(a[1]));
@@ -415,10 +462,15 @@ export class BudgetService {
     const top = sorted.slice(0, INCOME_TOP);
     const rest = sorted.slice(INCOME_TOP);
 
-    const rows: IncomeSourceRow[] = top.map(([label, v]) => ({ label, amount: v.toFixed(2) }));
+    const rows: IncomeSourceRow[] = top.map(([label, v]) => ({
+      label: syntheticLabel(label, locale),
+      amount: v.toFixed(2),
+    }));
     if (rest.length > 0) {
       const other = rest.reduce((s, [, v]) => s.plus(v), new Decimal(0));
-      if (other.gt(0)) rows.push({ label: OTHER_SOURCE, amount: other.toFixed(2) });
+      if (other.gt(0)) {
+        rows.push({ label: syntheticLabel(OTHER_SOURCE, locale), amount: other.toFixed(2) });
+      }
     }
     return rows;
   }
@@ -427,6 +479,7 @@ export class BudgetService {
     incomeBySource: IncomeSourceRow[],
     expensesByCategory: ExpenseCategoryRow[],
     available: Decimal,
+    locale: Locale,
   ): { nodes: SankeyNode[]; links: SankeyLink[] } {
     const nodes: SankeyNode[] = [];
     const links: SankeyLink[] = [];
@@ -437,7 +490,7 @@ export class BudgetService {
 
     // 2) budget node
     const budgetIndex = nodes.length;
-    nodes.push({ name: 'Budget', kind: 'budget' });
+    nodes.push({ name: syntheticLabel(BUDGET_NODE, locale), kind: 'budget' });
 
     // 3) expense category nodes
     const expenseNodes = expensesByCategory.filter((r) => new Decimal(r.amount).gt(0));
@@ -447,7 +500,8 @@ export class BudgetService {
     // 4) available node (only if positive)
     const hasAvailable = available.gt(0);
     const availableIndex = hasAvailable ? nodes.length : -1;
-    if (hasAvailable) nodes.push({ name: 'Disponible', kind: 'available' });
+    if (hasAvailable)
+      nodes.push({ name: syntheticLabel(AVAILABLE_NODE, locale), kind: 'available' });
 
     // income -> Budget
     incomeNodes.forEach((r, i) => {

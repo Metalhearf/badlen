@@ -1,10 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import {
+  BudgetService,
   cleanRecurringLabel,
   computePeriod,
   normalizeIncomeSource,
   normalizeRecurringKey,
 } from './budget.service';
+import { FakePrisma } from '../common/fake-prisma';
 
 const NOW = new Date('2026-07-21T10:30:00.000Z');
 
@@ -91,5 +93,98 @@ describe('normalizeIncomeSource', () => {
 
   it('falls back to Autres when nothing meaningful remains', () => {
     expect(normalizeIncomeSource('VIR 12/03/26')).toBe('Autres');
+  });
+});
+
+/**
+ * The budget page mixes two kinds of label: the categories and counterparties the
+ * reader named, which stay in whatever language they wrote, and five buckets the
+ * page invents. Only the second kind can be translated, and only the second kind
+ * used to be French for everyone.
+ */
+describe('the buckets the budget invents', () => {
+  const build = async (locale: 'fr' | 'en') => {
+    const db = new FakePrisma();
+    db.seed('user', [{ id: 'u1' }]);
+    db.seed('account', [
+      { id: 'a1', userId: 'u1', type: 'checking', name: 'Compte', institution: null },
+    ]);
+    // No category on any row, so everything lands in the catch-all; one salary
+    // inflow; ten other counterparties so the tail folds into the "other" bucket.
+    // Their names carry no digit: a token with one in it reads as a reference
+    // number and gets stripped, which would fold them all into the tail.
+    const rows = [
+      {
+        id: 't0',
+        accountId: 'a1',
+        date: new Date('2026-07-01'),
+        amount: '2500',
+        label: 'VIR SALAIRE ACME',
+        categoryId: null,
+      },
+      {
+        id: 'tx',
+        accountId: 'a1',
+        date: new Date('2026-07-02'),
+        amount: '-40',
+        label: 'CB BOULANGERIE',
+        categoryId: null,
+      },
+    ];
+    const clients = [
+      'Alpha',
+      'Bravo',
+      'Charlie',
+      'Delta',
+      'Echo',
+      'Foxtrot',
+      'Golf',
+      'Hotel',
+      'India',
+      'Juliett',
+    ];
+    clients.forEach((client, i) => {
+      rows.push({
+        id: `t${i + 1}`,
+        accountId: 'a1',
+        date: new Date('2026-07-05'),
+        amount: `${100 - i}`,
+        label: `VIR RECU ${client.toUpperCase()}`,
+        categoryId: null,
+      });
+    });
+    db.seed('transaction', rows);
+    const service = new BudgetService(db.client() as never);
+    return service.build('u1', { window: '3m' } as never, NOW, locale);
+  };
+
+  it('names them in French for a French reader', async () => {
+    const r = await build('fr');
+    expect(r.expensesByCategory.map((c) => c.category)).toContain('Non catégorisé');
+    expect(r.incomeBySource.map((s) => s.label)).toContain('Salaire');
+    expect(r.incomeBySource.map((s) => s.label)).toContain('Autres');
+    expect(r.sankey.nodes.map((n) => n.name)).toEqual(
+      expect.arrayContaining(['Budget', 'Disponible']),
+    );
+  });
+
+  it('names them in English for an English reader', async () => {
+    const r = await build('en');
+    expect(r.expensesByCategory.map((c) => c.category)).toContain('Uncategorized');
+    expect(r.incomeBySource.map((s) => s.label)).toContain('Salary');
+    expect(r.incomeBySource.map((s) => s.label)).toContain('Other');
+    expect(r.sankey.nodes.map((n) => n.name)).toEqual(
+      expect.arrayContaining(['Budget', 'Available']),
+    );
+    // A counterparty the reader's bank named is data, not vocabulary: untouched.
+    expect(r.incomeBySource.map((s) => s.label)).toContain('Alpha');
+  });
+
+  it('leaves the amounts alone whichever language answers', async () => {
+    const [fr, en] = await Promise.all([build('fr'), build('en')]);
+    expect(en.income).toBe(fr.income);
+    expect(en.expenses).toBe(fr.expenses);
+    expect(en.available).toBe(fr.available);
+    expect(en.sankey.links).toEqual(fr.sankey.links);
   });
 });

@@ -210,7 +210,7 @@ export interface ImportReport {
  * the keys it would carry and this code would not recognise are exactly the ones a
  * half-read would drop in silence, which is the defect being fixed here.
  */
-const READABLE_VERSIONS = [1, 2, 3];
+export const READABLE_VERSIONS = [1, 2, 3];
 
 /** Drops the keys a file does not carry, so restoring a version 1 file never blanks a column. */
 function present<T extends object>(o: T): { [K in keyof T]: Exclude<T[K], undefined> } {

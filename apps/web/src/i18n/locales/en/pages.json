@@ -30,7 +30,7 @@
   "transactions.form.amountPlaceholder": "-12.30 (negative = money out)",
   "transactions.form.label": "Label",
   "transactions.form.labelPlaceholder": "e.g. Bakery",
-  "transactions.form.type": "Nature",
+  "transactions.form.type": "Type",
   "transactions.form.typeNone": "Unspecified",
   "transactions.form.fee": "Fee",
   "transactions.form.tax": "Tax",

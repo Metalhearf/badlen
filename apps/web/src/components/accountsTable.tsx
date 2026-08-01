@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ACCOUNT_CATEGORY, type AssetClass } from '@badlen/shared';
 import { ASSET_CLASS_COLOR, categoryLabel } from '../lib/assetClasses';
 import { IconArrowUp, IconArrowDown } from './icons';
@@ -101,9 +102,10 @@ export function AccountColorDot({ assetClass }: { assetClass: AssetClass }) {
 
 // Badge shown on archived account rows.
 export function ArchivedBadge() {
+  const { t } = useTranslation('wealth');
   return (
     <span className="ml-2 rounded-full border border-line px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-ink-faint">
-      Archivé
+      {t('accountsCol.archivedBadge')}
     </span>
   );
 }

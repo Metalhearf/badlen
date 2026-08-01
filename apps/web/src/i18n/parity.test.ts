@@ -1,0 +1,303 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * The two languages, kept level.
+ *
+ * French and English live side by side in locales/<lng>/<ns>.json and nothing in
+ * the build looks at both at once: i18next silently falls back to French for a key
+ * English is missing, so a drift shows up as a French word in an English screen
+ * and never as an error. These tests are the thing that looks at both.
+ *
+ * They check four different ways of drifting apart, because they are found by
+ * four different means: a key on one side only, an interpolation slot that lost
+ * its twin, a French value copy-pasted into the English file, and a visible string
+ * that never reached a locale file at all.
+ */
+
+const LOCALES_DIR = join(__dirname, 'locales');
+const WEB_SRC = join(__dirname, '..');
+
+type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
+
+const read = (lng: string, ns: string): Record<string, Json> =>
+  JSON.parse(readFileSync(join(LOCALES_DIR, lng, `${ns}.json`), 'utf8')) as Record<string, Json>;
+
+const namespaces = (lng: string) =>
+  readdirSync(join(LOCALES_DIR, lng))
+    .filter((f) => f.endsWith('.json'))
+    .map((f) => f.replace(/\.json$/, ''))
+    .sort();
+
+/**
+ * Flattens to `a.b.c` leaves. An array is a leaf, not a branch: the glossary
+ * aliases are the words each language needs to recognise, and French needs more of
+ * them than English for the same entry. Their count carries no meaning.
+ */
+function flatten(value: Json, prefix = ''): [string, Json][] {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return [[prefix, value]];
+  return Object.entries(value).flatMap(([k, v]) => flatten(v, prefix ? `${prefix}.${k}` : k));
+}
+
+const NS = namespaces('fr');
+
+describe('locale files', () => {
+  it('exist in both languages, the same ones', () => {
+    expect(namespaces('en')).toEqual(NS);
+  });
+
+  it.each(NS)('%s carries the same keys on both sides', (ns) => {
+    const fr = flatten(read('fr', ns)).map(([k]) => k);
+    const en = flatten(read('en', ns)).map(([k]) => k);
+    expect(en.filter((k) => !fr.includes(k))).toEqual([]);
+    expect(fr.filter((k) => !en.includes(k))).toEqual([]);
+  });
+
+  it.each(NS)('%s keeps the same interpolation slots and shapes', (ns) => {
+    const fr = Object.fromEntries(flatten(read('fr', ns)));
+    const en = Object.fromEntries(flatten(read('en', ns)));
+    // `{{count, number}}` and `{{count}}` name the same value: the formatter is
+    // not part of the contract, the variable is.
+    const slots = (s: string) =>
+      [...s.matchAll(/\{\{([^}]+)\}\}/g)]
+        .map((m) => m[1]!.split(',')[0]!.trim())
+        .sort()
+        .join(', ');
+
+    for (const key of Object.keys(fr)) {
+      const a = fr[key];
+      const b = en[key];
+      if (typeof a === 'string' && typeof b === 'string') {
+        expect(`${key}: ${slots(a)}`).toBe(`${key}: ${slots(b)}`);
+        // An empty value renders as an empty screen, not as a missing key.
+        expect(`${key} fr: ${a.trim() === '' ? 'empty' : 'filled'}`).toBe(`${key} fr: filled`);
+        expect(`${key} en: ${b.trim() === '' ? 'empty' : 'filled'}`).toBe(`${key} en: filled`);
+      } else {
+        expect(`${key}: ${Array.isArray(a) ? 'array' : typeof a}`).toBe(
+          `${key}: ${Array.isArray(b) ? 'array' : typeof b}`,
+        );
+      }
+    }
+  });
+
+  it.each(NS)('%s declares the same plural families on both sides', (ns) => {
+    const family = (o: Record<string, Json>) =>
+      [
+        ...new Set(
+          flatten(o)
+            .map(([k]) => k)
+            .filter((k) => /_(zero|one|two|few|many|other)$/.test(k))
+            .map((k) => k.replace(/_(zero|one|two|few|many|other)$/, '')),
+        ),
+      ].sort();
+    expect(family(read('en', ns))).toEqual(family(read('fr', ns)));
+  });
+});
+
+/**
+ * Words that read the same in both languages, so the English file legitimately
+ * repeats the French one. Everything else that is identical is the drift this
+ * catches: someone added a key, filled French, and copied it across to make the
+ * build stop complaining.
+ *
+ * The course chapter slugs are in here for a different reason: they are URLs, in
+ * the reader's bookmarks, and they stay French on purpose.
+ */
+const IDENTICAL_ON_PURPOSE = new Set(
+  [
+    'advice:category.diversification',
+    'advice:category.crypto',
+    'advice:pyramid.horizon',
+    'advice:pyramid.levels.stocks.horizon',
+    'advice:pyramid.levels.property.horizon',
+    'advice:pyramid.levels.exotic.examples.1',
+    'analytics:evolution.drawdown.label',
+    'analytics:evolution.contrib.gains',
+    'analytics:evolution.monthly.months.9',
+    'analytics:evolution.monthly.months.10',
+    'analytics:evolution.monthly.scalePos',
+    'analytics:projections.title',
+    'analytics:projections.scenarioMid',
+    'analytics:performance.title',
+    'analytics:cascade.gains',
+    'analytics:cascade.fromTo',
+    'auth:field.email',
+    'common:nav.positions',
+    'common:nav.transactions',
+    'common:nav.budget',
+    'common:nav.performance',
+    'common:nav.projections',
+    'common:nav.concepts',
+    'common:menu.admin',
+    'course:pointsLabel',
+    'course:percent',
+    'course:sectionsDone',
+    'course:chapters.0.slug',
+    'course:chapters.1.slug',
+    'course:chapters.2.slug',
+    'course:chapters.3.slug',
+    'course:chapters.4.slug',
+    'course:chapters.5.slug',
+    'course:chapters.6.slug',
+    'course:chapters.7.slug',
+    'learn:tabs.concepts',
+    'learn:glossary.list.25.term',
+    'pages:transactions.title',
+    'pages:transactions.form.date',
+    'pages:categories.table.action',
+    'pages:budget.title',
+    'pages:categories.window.1m',
+    'pages:categories.window.3m',
+    'pages:categories.window.6m',
+    'progress:tiers.4.name',
+    'realEstate:sheet.sections.options',
+    'realEstate:sheet.description',
+    'realEstate:sheet.garages',
+    'realEstate:sheet.type.parking',
+    'settings:about.application',
+    'settings:about.version',
+    'settings:profile.email',
+    'settings:tabs.administration',
+    'settings:admin.admin',
+    'settings:admin.sessions_one',
+    'settings:admin.sessions_other',
+    'tools:inflation.field.horizon',
+    'tools:savings.field.horizon',
+    'tools:savings.tooltipCapital',
+    'tools:budget.node.budget',
+    'tools:budget.seed.restaurants',
+    'wealth:wealth.tabPositions',
+    'wealth:perf.sharpe.label',
+    'wealth:accountsCol.actions',
+    'wealth:editDialog.institutionPlaceholder',
+    'wealth:addCryptoWallet.institutionPlaceholder',
+    'wealth:addCrypto.symbol',
+    'wealth:addManual.type',
+    'wealth:addManual.institutionPlaceholder',
+    'wealth:positions.colKind',
+    'wealth:positions.colGainAbs',
+    'wealth:positions.colGainPct',
+    'wealth:positions.kind.etf',
+    'wealth:positions.kind.crypto',
+    'wealth:positions.lotDate',
+    'wealth:positions.lotType',
+    'wealth:positions.diversTitle',
+    'wealth:positions.composition',
+    'wealth:positions.sector.communication_services',
+    'wealth:allocation.title',
+    'wealth:add.tiles.pea.title',
+    'wealth:add.tiles.crowdlending.title',
+    'wealth:add.tiles.crypto.title',
+    'wealth:add.addObject.cat.art',
+    'wealth:add.addObject.cat.collection',
+  ].sort(),
+);
+
+describe('the English file is not a copy of the French one', () => {
+  it.each(NS)('%s only repeats French where the word is the same', (ns) => {
+    const fr = Object.fromEntries(flatten(read('fr', ns)));
+    const en = Object.fromEntries(flatten(read('en', ns)));
+    const repeated = Object.keys(fr).filter(
+      (k) =>
+        typeof fr[k] === 'string' &&
+        fr[k] === en[k] &&
+        /\p{Letter}/u.test(fr[k]) &&
+        !IDENTICAL_ON_PURPOSE.has(`${ns}:${k}`),
+    );
+    expect(repeated).toEqual([]);
+  });
+
+  /**
+   * French tax vocabulary has no English equivalent, so the course and the glossary
+   * name it and gloss it in brackets. Nowhere else has any business carrying a
+   * French accent in an English string.
+   */
+  it.each(NS.filter((ns) => ns !== 'course' && ns !== 'learn'))(
+    '%s keeps French spelling out of the English file',
+    (ns) => {
+      const accented = flatten(read('en', ns)).filter(
+        ([, v]) => typeof v === 'string' && /[éèêëàâçùûôîïœ]/i.test(v),
+      );
+      expect(accented.map(([k]) => k)).toEqual([]);
+    },
+  );
+});
+
+/* -------------------------------------------------------------------------- */
+
+/** Files the visible-string sweep reads: every component, not the tests. */
+function tsxFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) return tsxFiles(p);
+    return name.endsWith('.tsx') && !name.endsWith('.test.tsx') ? [p] : [];
+  });
+}
+
+/**
+ * Strings that are visible and yet legitimately hard-coded: the product name, and
+ * a placeholder listing ticker symbols, which are not words in any language.
+ */
+const NOT_TRANSLATABLE = new Set([
+  'Badlen',
+  'BTC, ETH, SOL, ADA…',
+  'AGPL-3.0',
+  'github.com/Metalhearf/badlen',
+  'xxxx-xxxx',
+]);
+
+/**
+ * A word a reader would read, as opposed to a number, a code or an identifier.
+ * HTML entities are dropped first: `&nbsp;` is typography, not vocabulary.
+ */
+const readable = (text: string) => /\p{Letter}{3,}/u.test(text.replace(/&[a-z]+;/gi, ''));
+
+describe('no visible string escapes the locale files', () => {
+  it('finds none in the components', () => {
+    const found: string[] = [];
+
+    for (const file of tsxFiles(WEB_SRC)) {
+      const rel = file.slice(WEB_SRC.length + 1);
+      // Import lines are blanked rather than dropped so line numbers stay true.
+      const lines = readFileSync(file, 'utf8')
+        .replace(/^import[\s\S]*?from\s+'[^']*';$/gm, (m) => m.replace(/[^\n]/g, ''))
+        .split('\n');
+
+      lines.forEach((line, i) => {
+        const at = `${rel}:${i + 1}`;
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('*')) return;
+
+        // Text between an opening and a closing tag, on one line:
+        // <span>Archivé</span>. The closing `</` is what tells this apart from a
+        // generic call like api.get<Row[]>('/rows') or a plain comparison.
+        for (const m of line.matchAll(/>\s*([^<>{}\n]{2,}?)\s*<\//g)) {
+          const text = m[1]!.trim();
+          if (readable(text) && !NOT_TRANSLATABLE.has(text)) found.push(`${at}  ${text}`);
+        }
+
+        // Text on a line of its own, inside an element opened on the line above.
+        const previous = lines[i - 1]?.trim() ?? '';
+        const insideAnElement = previous.endsWith('>') && !previous.endsWith('/>');
+        if (insideAnElement && !/[{}<>=;:,()[\]]/.test(trimmed)) {
+          if (readable(trimmed) && !NOT_TRANSLATABLE.has(trimmed)) {
+            found.push(`${at}  ${trimmed}`);
+          }
+        }
+
+        // Attributes a screen reader or the reader themselves ends up reading.
+        for (const m of line.matchAll(
+          /\b(placeholder|title|aria-label|alt)=(?:"([^"{}]*)"|'([^'{}]*)')/g,
+        )) {
+          const text = (m[2] ?? m[3] ?? '').trim();
+          if (readable(text) && !NOT_TRANSLATABLE.has(text)) {
+            found.push(`${at}  ${m[1]}="${text}"`);
+          }
+        }
+      });
+    }
+
+    expect(found).toEqual([]);
+  });
+});

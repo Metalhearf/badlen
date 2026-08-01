@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ACHIEVEMENTS, SIGNAL_KEYS, TIERS, type Facts, type Tier } from './registry';
+import { msg, msgWith } from '../common/errors';
 
 interface AchievementState {
   key: string;
@@ -45,7 +46,7 @@ export class AchievementsService {
       where: { id: userId },
       select: { isDemo: true, createdAt: true, investorProfile: true, totpEnabled: true },
     });
-    if (!user) throw new NotFoundException('Utilisateur introuvable');
+    if (!user) throw new NotFoundException(msg('user.notFound'));
 
     const [facts, stored] = await Promise.all([
       this.gatherFacts(userId, user),
@@ -123,7 +124,9 @@ export class AchievementsService {
   /** Records a fact the API cannot observe on its own (a theme picked, a chapter
    * finished, the data exported). Unknown keys and derived criteria are refused. */
   async record(userId: string, key: string): Promise<void> {
-    if (!SIGNAL_KEYS.has(key)) throw new BadRequestException(`Succès inconnu: ${key}`);
+    if (!SIGNAL_KEYS.has(key)) {
+      throw new BadRequestException(msgWith('achievement.unknownSignal', key));
+    }
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { isDemo: true },
