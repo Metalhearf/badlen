@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../../lib/api';
+import { frToIso } from '../../lib/date';
 import { decimalInput, optionalDecimalInput } from '../../lib/decimal';
 import type { AccountRow } from '../../lib/accounts';
 import { Button, Card, TextField } from '../ui';
@@ -19,6 +20,7 @@ export function AddEtfCard({
   presetAccountId?: string;
 }) {
   const { t } = useTranslation('wealth');
+  const { t: tCommon } = useTranslation('common');
   const [error, setError] = useState<string | null>(null);
   const [added, setAdded] = useState<string | null>(null);
   const [accountId, setAccountId] = useState(presetAccountId ?? '');
@@ -32,6 +34,7 @@ export function AddEtfCard({
       costBasis?: string;
       feesTotal?: string;
       ter?: string;
+      entryDate?: string;
     }) =>
       api.post(`/accounts/${body.accountId}/holdings`, {
         isin: body.isin,
@@ -39,6 +42,7 @@ export function AddEtfCard({
         costBasis: body.costBasis,
         feesTotal: body.feesTotal,
         ter: body.ter,
+        entryDate: body.entryDate,
       }),
     onSuccess: (_res, body) => {
       setError(null);
@@ -53,6 +57,15 @@ export function AddEtfCard({
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
+    // Left blank, the key is simply not sent and the rebuilt history of the line
+    // begins the day it is created. A date that is not one is refused here rather
+    // than sent, so a typo answers next to the field.
+    const typed = String(f.get('entry') ?? '').trim();
+    const entryDate = typed === '' ? undefined : frToIso(typed);
+    if (typed !== '' && entryDate === undefined) {
+      setError(t('addEtf.badEntryDate'));
+      return;
+    }
     mut.mutate({
       accountId: acctId,
       isin: String(f.get('isin')).trim().toUpperCase(),
@@ -60,6 +73,7 @@ export function AddEtfCard({
       costBasis: optionalDecimalInput(String(f.get('cost') ?? '')),
       feesTotal: optionalDecimalInput(String(f.get('fees') ?? '')),
       ter: decimalInput(String(f.get('ter') ?? '')),
+      entryDate,
     });
     e.currentTarget.reset();
   }
@@ -122,6 +136,16 @@ export function AddEtfCard({
               placeholder="0.20"
             />
           </div>
+          {/* Optional, and last: it changes nothing about today's value, only where
+              the rebuilt history of this line is allowed to begin. */}
+          <TextField
+            id="e-entry"
+            name="entry"
+            inputMode="numeric"
+            label={t('addEtf.entryDate')}
+            placeholder={tCommon('date.pattern')}
+          />
+          <p className="text-xs text-ink-faint">{t('addEtf.entryDateHint')}</p>
           {error && (
             <p role="alert" className="text-sm text-negative">
               {error}

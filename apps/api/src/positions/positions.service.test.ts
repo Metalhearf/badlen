@@ -134,6 +134,7 @@ describe('PositionsService.computeForUser', () => {
       costBasis: '1000.01',
       feesTotal: '12.3',
       ter: null,
+      entryDate: null,
     });
     // The displayed PRU is a rounded division of the two: saving it back as the cost
     // basis would move the line by a few cents on every visit.
@@ -155,7 +156,13 @@ describe('PositionsService.computeForUser', () => {
       prices: [],
     });
     const row = (await svc.computeForUser('u1')).positions[0]!;
-    expect(row.editable).toEqual({ quantity: '10', costBasis: null, feesTotal: null, ter: '0.38' });
+    expect(row.editable).toEqual({
+      quantity: '10',
+      costBasis: null,
+      feesTotal: null,
+      ter: '0.38',
+      entryDate: null,
+    });
   });
 
   it('somme la plus-value latente, et laisse le realise inconnu sans lot date', async () => {

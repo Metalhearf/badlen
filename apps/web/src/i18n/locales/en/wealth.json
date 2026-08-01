@@ -130,6 +130,9 @@
     "quantity": "Quantity",
     "costBasis": "Cost basis (€)",
     "tickerHint": "Any coin quoted on Yahoo Finance (EUR price fetched automatically).",
+    "entryDate": "Entry date (optional)",
+    "entryDateHint": "The day this line entered your wealth. Left empty, the rebuilt history starts when the line was created instead of reaching back to the first known price.",
+    "badEntryDate": "A date is expected, as DD/MM/YYYY",
     "submit": "Add the line",
     "submitting": "Adding…"
   },
@@ -155,7 +158,10 @@
     "fees": "Fees (€)",
     "submit": "Add the line",
     "submitting": "Adding…",
-    "ter": "Ongoing charge % (TER, auto when available)"
+    "ter": "Ongoing charge % (TER, auto when available)",
+    "entryDate": "Entry date (optional)",
+    "entryDateHint": "The day this line entered your wealth. Left empty, the rebuilt history starts when the line was created instead of reaching back to the fund's inception.",
+    "badEntryDate": "A date is expected, as DD/MM/YYYY"
   },
   "positions": {
     "summaryUnrealized": "Unrealized gain",
@@ -238,6 +244,9 @@
       "badQuantity": "A strictly positive quantity is expected",
       "badAmount": "An amount is expected, with two decimals at most",
       "badTer": "A percentage between 0 and 100 is expected",
+      "entryDate": "Entry date (optional)",
+      "entryDateHint": "The day this line entered your wealth: that is where its share of the rebuilt history begins. Empty, the history starts when the line was created. Fill it in if you are bringing over a portfolio you held before arriving here.",
+      "badEntryDate": "A date is expected, as DD/MM/YYYY",
       "worthless": "This line is worth nothing any more",
       "worthlessHint": "A delisted share, a wound-up fund, a dead token. The line values at zero instead of staying at its last price before the fall, and the loss keeps counting: that is what deleting it would erase.",
       "worthlessSince": "Declared worth nothing on {{date}}.",

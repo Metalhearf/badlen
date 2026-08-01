@@ -66,6 +66,13 @@ interface PositionRow {
     costBasis: string | null;
     feesTotal: string | null;
     ter: string | null;
+    /**
+     * The day the reader stated this line entered the portfolio (YYYY-MM-DD), null
+     * when they stated nothing. Where the rebuilt history of this line begins, so a
+     * migrated portfolio can get its past back without a compulsory field on the
+     * add form.
+     */
+    entryDate: string | null;
   };
 }
 
@@ -286,6 +293,7 @@ export class PositionsService {
           costBasis: costBasis ? costBasis.toString() : null,
           feesTotal: h.feesTotal != null ? h.feesTotal.toString() : null,
           ter: h.asset.ter != null ? h.asset.ter.toString() : null,
+          entryDate: h.entryDate ? h.entryDate.toISOString().slice(0, 10) : null,
         },
         valueDec: value,
       });

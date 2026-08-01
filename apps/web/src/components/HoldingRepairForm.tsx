@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
+import { frToIso, isoToFr } from '../lib/date';
 import { formatDate } from '../lib/prefs';
 import { Button, TextField } from './ui';
 
@@ -13,6 +14,8 @@ export interface EditableHolding {
   ter: string | null;
   /** The day the line was declared worth nothing, null when it never was. */
   worthlessAt: string | null;
+  /** The day the reader says the line entered the portfolio, null when unstated. */
+  entryDate: string | null;
 }
 
 /**
@@ -39,12 +42,18 @@ export function HoldingRepairForm({
   onDone: () => void;
 }) {
   const { t } = useTranslation('wealth');
+  const { t: tCommon } = useTranslation('common');
   const qc = useQueryClient();
   const [quantity, setQuantity] = useState(editable.quantity);
   const [costBasis, setCostBasis] = useState(editable.costBasis ?? '');
   const [feesTotal, setFeesTotal] = useState(editable.feesTotal ?? '');
   const [ter, setTer] = useState(editable.ter ?? '');
   const [worthless, setWorthless] = useState(editable.worthlessAt !== null);
+  // The raw text and not the ISO day `DateField` hands back: an empty box means the
+  // reader takes the statement back, a half-typed date means they are still typing,
+  // and `DateField` answers the empty string for both. Telling them apart is the
+  // difference between an error next to the field and silently dropping a date.
+  const [entryText, setEntryText] = useState(isoToFr(editable.entryDate));
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -98,11 +107,17 @@ export function HoldingRepairForm({
     if (cb !== '' && !AMOUNT.test(cb)) return setError(t('positions.repair.badAmount'));
     if (ft !== '' && !AMOUNT.test(ft)) return setError(t('positions.repair.badAmount'));
     if (tr !== '' && !PERCENT.test(tr)) return setError(t('positions.repair.badTer'));
+    const entry = entryText.trim();
+    const entryIso = entry === '' ? null : (frToIso(entry) ?? null);
+    if (entry !== '' && entryIso === null) return setError(t('positions.repair.badEntryDate'));
     save.mutate({
       quantity: q,
       costBasis: cb === '' ? null : cb,
       feesTotal: ft === '' ? null : ft,
       ter: tr === '' ? null : tr,
+      // Sent in both states, like `worthless` below: an emptied box is how the reader
+      // takes the statement back, and an omitted key would leave the old date in place.
+      entryDate: entryIso,
       // Sent on every save, in both states: this is the one field whose value the
       // reader can only express by leaving a box unticked, so omitting it when it is
       // false would make undeclaring a line impossible.
@@ -146,7 +161,19 @@ export function HoldingRepairForm({
           value={ter}
           onChange={(e) => setTer(e.target.value)}
         />
+        {/* Optional, and the only field here that changes the past rather than the
+            present: it is where the rebuilt curve of this line is allowed to begin.
+            Left empty, the curve begins the day the line was created. */}
+        <TextField
+          id="repair-entry-date"
+          label={t('positions.repair.entryDate')}
+          inputMode="numeric"
+          placeholder={tCommon('date.pattern')}
+          value={entryText}
+          onChange={(e) => setEntryText(e.target.value)}
+        />
       </div>
+      <p className="mt-2 text-xs text-ink-faint">{t('positions.repair.entryDateHint')}</p>
       {/* A state, not a value: it is the reader saying what no source can say, since
           all three answer zero when they have nothing and a zero from a source is
           refused for that very reason. */}

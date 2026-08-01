@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../../lib/api';
+import { frToIso } from '../../lib/date';
 import { decimalInput, optionalDecimalInput } from '../../lib/decimal';
 import type { AccountRow } from '../../lib/accounts';
 import { Button, Card, TextField } from '../ui';
@@ -19,6 +20,7 @@ export function AddCryptoCard({
   presetAccountId?: string;
 }) {
   const { t } = useTranslation('wealth');
+  const { t: tCommon } = useTranslation('common');
   const [error, setError] = useState<string | null>(null);
   const [added, setAdded] = useState<string | null>(null);
   const [accountId, setAccountId] = useState(presetAccountId ?? '');
@@ -26,11 +28,17 @@ export function AddCryptoCard({
   const acctId = accountId || targets[0]?.id || '';
 
   const mut = useMutation({
-    mutationFn: (body: { symbol: string; quantity?: string; costBasis?: string }) =>
+    mutationFn: (body: {
+      symbol: string;
+      quantity?: string;
+      costBasis?: string;
+      entryDate?: string;
+    }) =>
       api.post(`/accounts/${acctId}/crypto-holding`, {
         symbol: body.symbol,
         quantity: body.quantity,
         costBasis: body.costBasis,
+        entryDate: body.entryDate,
       }),
     onSuccess: (_res, body) => {
       setError(null);
@@ -43,10 +51,19 @@ export function AddCryptoCard({
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
+    // Same rule as the fund form: blank sends nothing and the rebuilt history of the
+    // line begins the day it is created; a date that is not one is refused here.
+    const typed = String(f.get('entry') ?? '').trim();
+    const entryDate = typed === '' ? undefined : frToIso(typed);
+    if (typed !== '' && entryDate === undefined) {
+      setError(t('addCrypto.badEntryDate'));
+      return;
+    }
     mut.mutate({
       symbol: String(f.get('symbol')).trim(),
       quantity: decimalInput(String(f.get('quantity') ?? '')),
       costBasis: optionalDecimalInput(String(f.get('cost') ?? '')),
+      entryDate,
     });
     e.currentTarget.reset();
   }
@@ -94,6 +111,14 @@ export function AddCryptoCard({
               placeholder="0.00"
             />
           </div>
+          <TextField
+            id="c-entry"
+            name="entry"
+            inputMode="numeric"
+            label={t('addCrypto.entryDate')}
+            placeholder={tCommon('date.pattern')}
+          />
+          <p className="text-xs text-ink-faint">{t('addCrypto.entryDateHint')}</p>
           {error && (
             <p role="alert" className="text-sm text-negative">
               {error}

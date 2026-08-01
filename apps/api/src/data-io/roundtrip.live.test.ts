@@ -133,6 +133,7 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
             // The whole instant, not the day: a backup that came back rounded to
             // midnight would still pass a day-level comparison.
             worthlessAt: h.worthlessAt ? h.worthlessAt.toISOString() : null,
+            entryDate: h.entryDate ? h.entryDate.toISOString() : null,
           })),
           (h) => String(h.asset),
         ),
@@ -380,6 +381,9 @@ async function garnish(prisma: PrismaClient): Promise<string> {
         quantity: '0.153',
         costBasis: '4100.00',
         worthlessAt: new Date('2026-07-28T09:12:34.000Z'),
+        // Stated by the reader, derivable from nothing, and the thing the rebuilt
+        // history of this line begins on: it has to survive the round trip.
+        entryDate: new Date('2015-03-15T00:00:00.000Z'),
       },
     ],
   });

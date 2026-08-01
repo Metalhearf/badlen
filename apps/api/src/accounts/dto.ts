@@ -174,6 +174,17 @@ export class PatchHoldingDto {
   @IsOptional()
   @IsBoolean()
   worthless?: boolean;
+
+  /**
+   * The day the line entered the portfolio, which is where its rebuilt history is
+   * allowed to begin. A date and not a boolean, unlike `worthless` just above: this
+   * one is a fact about the past that only the reader knows, and the server has no
+   * way to guess it. `null` takes the statement back, and the history falls back to
+   * the day the line was created.
+   */
+  @IsOptional()
+  @Matches(ISO_DAY)
+  entryDate?: string | null;
 }
 
 /** Correcting a manual balance: its amount, its date, or both. */
@@ -200,6 +211,12 @@ export class AddCryptoHoldingDto {
   @IsOptional()
   @DecimalInput(POSITIVE_AMOUNT)
   costBasis?: string;
+
+  // Optional, like everywhere this field appears: an add flow that does not offer it
+  // keeps working, and the rebuilt history then begins the day the line was created.
+  @IsOptional()
+  @Matches(ISO_DAY)
+  entryDate?: string;
 }
 
 export class AddHoldingDto {
@@ -224,4 +241,11 @@ export class AddHoldingDto {
   @IsOptional()
   @DecimalInput(PERCENT)
   ter?: string;
+
+  // The day the line entered the portfolio. Optional: without it the rebuilt history
+  // begins the day the line was created, which is right for a line entered as it was
+  // bought and is what a caller that never heard of this field keeps getting.
+  @IsOptional()
+  @Matches(ISO_DAY)
+  entryDate?: string;
 }

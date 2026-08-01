@@ -88,6 +88,15 @@ export interface DataExport {
        * key existed, and absent means "leave the column alone", never "it is alive".
        */
       worthlessAt: string | null;
+      /**
+       * The day the reader says the line entered the portfolio, as a full ISO instant,
+       * null when they stated nothing. Stated by a person and derivable from nothing:
+       * it is where the rebuilt history of the line is allowed to begin, so a restore
+       * that dropped it would give a portfolio held since 2015 back a curve that starts
+       * on the day of the restore. Absent from a file written before this key existed,
+       * and absent means "leave the column alone", never "entered today".
+       */
+      entryDate: string | null;
     }>;
     manualBalances: Array<{ date: string; balance: string; currency: string }>;
     transactions: Array<{
@@ -421,6 +430,7 @@ export class DataIoService {
           costBasis: h.costBasis ? h.costBasis.toString() : null,
           feesTotal: h.feesTotal ? h.feesTotal.toString() : null,
           worthlessAt: h.worthlessAt ? h.worthlessAt.toISOString() : null,
+          entryDate: h.entryDate ? h.entryDate.toISOString() : null,
         })),
         manualBalances: a.manualBalances.map((b) => ({
           date: b.date.toISOString().slice(0, 10),
@@ -841,15 +851,17 @@ export class DataIoService {
         where: { accountId, assetId: asset.id },
       });
       // `feesTotal` is absent from a version 1 or 2 file and left alone there, present
-      // and written from a version 3 one. `worthlessAt` reads the same three ways, and
-      // absent has to mean "leave it alone" here too: a file written before the key
-      // existed says nothing about the state, and turning that silence into "alive"
-      // would resurrect a dead line at its last quote on every restore.
+      // and written from a version 3 one. `worthlessAt` and `entryDate` read the same
+      // three ways, and absent has to mean "leave it alone" for both: a file written
+      // before the key existed says nothing about the state, and turning that silence
+      // into "alive" would resurrect a dead line at its last quote on every restore,
+      // while turning it into "entered today" would cut the rebuilt history short.
       const columns = present({
         quantity: h.quantity,
         costBasis: h.costBasis,
         feesTotal: h.feesTotal,
         worthlessAt: dateColumn(h.worthlessAt),
+        entryDate: dateColumn(h.entryDate),
       });
       if (existing) {
         await this.prisma.holding.update({ where: { id: existing.id }, data: columns });

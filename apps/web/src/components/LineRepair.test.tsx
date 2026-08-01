@@ -75,6 +75,7 @@ describe('Corriger une ligne detenue', () => {
     feesTotal: null,
     ter: null,
     worthlessAt: null,
+    entryDate: null,
   };
 
   it('part des valeurs stockees, pas des valeurs affichees', () => {
@@ -109,6 +110,7 @@ describe('Corriger une ligne detenue', () => {
       feesTotal: null,
       ter: null,
       worthless: false,
+      entryDate: null,
     });
   });
 
@@ -198,6 +200,74 @@ describe('Corriger une ligne detenue', () => {
     );
     expect(field(/ne vaut plus rien/i).checked).toBe(true);
     expect(screen.getByText(/Déclaré sans valeur le 28 juil. 2026/)).toBeTruthy();
+  });
+
+  /**
+   * The one field on this form that changes the past rather than the present. It is
+   * optional in both directions: left empty the rebuilt history of the line begins the
+   * day the line was created, and filled it begins on the day stated, which is how a
+   * portfolio held since 2015 and typed in today gets its past back.
+   */
+  it('renvoie la date d entree telle qu elle a ete saisie, au format ISO', async () => {
+    patch.mockResolvedValue({});
+    wrap(
+      <HoldingRepairForm
+        accountId="acc-1"
+        holdingId="hold-1"
+        editable={editable}
+        onDone={() => {}}
+      />,
+    );
+    await type(field(/date d'entrée/i), '15/03/2015');
+    await click(/enregistrer/i);
+    expect(patch.mock.calls[0]![1]).toMatchObject({ entryDate: '2015-03-15' });
+  });
+
+  it('part de la date deja enregistree et la rend au format du lecteur', () => {
+    wrap(
+      <HoldingRepairForm
+        accountId="acc-1"
+        holdingId="hold-1"
+        editable={{ ...editable, entryDate: '2015-03-15' }}
+        onDone={() => {}}
+      />,
+    );
+    expect(field(/date d'entrée/i).value).toBe('15/03/2015');
+  });
+
+  it('vide la case pour reprendre la declaration, et non pour dire aujourd hui', async () => {
+    patch.mockResolvedValue({});
+    wrap(
+      <HoldingRepairForm
+        accountId="acc-1"
+        holdingId="hold-1"
+        editable={{ ...editable, entryDate: '2015-03-15' }}
+        onDone={() => {}}
+      />,
+    );
+    await type(field(/date d'entrée/i), '');
+    await click(/enregistrer/i);
+    expect(patch.mock.calls[0]![1]).toMatchObject({ entryDate: null });
+  });
+
+  /**
+   * A half-typed date and an empty box both come out of the shared date field as the
+   * empty string, which is why this form keeps the raw text: sending null for the
+   * first would drop what the reader typed without a word.
+   */
+  it('refuse une date a moitie tapee au lieu de la prendre pour un effacement', async () => {
+    wrap(
+      <HoldingRepairForm
+        accountId="acc-1"
+        holdingId="hold-1"
+        editable={editable}
+        onDone={() => {}}
+      />,
+    );
+    await type(field(/date d'entrée/i), '15/03');
+    await click(/enregistrer/i);
+    expect(patch).not.toHaveBeenCalled();
+    expect((await screen.findByRole('alert')).textContent).toContain('JJ/MM/AAAA');
   });
 
   it('demande confirmation avant de supprimer la ligne', async () => {

@@ -20,6 +20,8 @@ import { PatchBalanceDto, PatchHoldingDto } from './dto';
  */
 
 const USER = 'user-1';
+/** The day these lines were created, which is where their rebuilt history begins. */
+const CREATED = new Date('2025-03-04T00:00:00.000Z');
 
 function world() {
   const db = new FakePrisma();
@@ -41,6 +43,8 @@ function world() {
       quantity: '10',
       costBasis: '4000.00',
       feesTotal: '12.50',
+      entryDate: null,
+      createdAt: CREATED,
     },
     // The same fund held on a second account: the TER belongs to the fund, not the line.
     {
@@ -50,6 +54,8 @@ function world() {
       quantity: '3',
       costBasis: '1200.00',
       feesTotal: null,
+      entryDate: null,
+      createdAt: CREATED,
     },
     {
       id: 'hold-btc',
@@ -58,6 +64,8 @@ function world() {
       quantity: '0.5',
       costBasis: '15000.00',
       feesTotal: null,
+      entryDate: null,
+      createdAt: CREATED,
     },
   ]);
   db.seed('trade', [

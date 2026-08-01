@@ -8,7 +8,7 @@ import { SourceUnavailableError } from '../integrations/http';
 import { EtfPriceService } from '../integrations/etf-price.service';
 import { ACCOUNT_CATEGORY, isLiabilityAccount } from '@badlen/shared';
 import { ValuationService } from './valuation.service';
-import { utcToday } from '../common/date-utc';
+import { startOfUtcDay, utcToday } from '../common/date-utc';
 import { toJson } from '../common/json';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
 
@@ -103,7 +103,9 @@ export class SnapshotsService {
   /**
    * Reconstruct historical net worth so the chart reaches back to the oldest price data.
    * Backfills daily price history for held crypto/ETF assets, then values *current* holdings
-   * at each past date (an approximation: it assumes today's quantities were held throughout).
+   * at each past date. Still an approximation on a line without dated lots, which is valued
+   * at today's quantity, but a bounded one: that line is only drawn from the day it entered
+   * the portfolio (`entryDate`, or `createdAt` when the reader stated nothing).
    * Real snapshots already recorded are never overwritten.
    *
    * A source that was down is named in the answer rather than swallowed. The whole
@@ -195,7 +197,13 @@ export class SnapshotsService {
   private async reconstruct(userId: string): Promise<{ points: number }> {
     const holdings = await this.prisma.holding.findMany({
       where: { account: { userId } },
-      select: { assetId: true, quantity: true, account: { select: { type: true } } },
+      select: {
+        assetId: true,
+        quantity: true,
+        entryDate: true,
+        createdAt: true,
+        account: { select: { type: true } },
+      },
     });
     const balances = await this.prisma.manualBalance.findMany({
       where: { account: { userId } },
@@ -255,6 +263,22 @@ export class SnapshotsService {
       arr.push([tr.date.getTime(), tr.side === 'sell' ? q.neg() : q]);
       tradeSeries.set(tr.assetId, arr);
     }
+    // Where a line without dated lots is allowed to begin.
+    //
+    // The reconstruction has no idea when such a line was bought, and used to value
+    // today's quantity at every price it could find, back to the fund's inception: a
+    // single line entered two months ago produced 2 769 points and a +175 % change
+    // pill on a portfolio that was empty for 2 768 of them. The bound is the day the
+    // reader says the line entered the portfolio, and the day the line was created
+    // when they say nothing. Before that day the product knows the line was not
+    // there, so drawing it is not an approximation but an invention.
+    //
+    // A line with dated lots is left alone: the lots already say it was held in no
+    // quantity before the first buy, and on a line that arrived by restore
+    // `createdAt` is the day of the restore, which would throw away the very history
+    // the lots prove.
+    const holdingStart = holdings.map((h) => startOfUtcDay(h.entryDate ?? h.createdAt).getTime());
+
     const dates = [...new Set(prices.map((p) => p.date.getTime()))].sort((a, b) => a - b);
 
     // Each series is read once, left to right, as the dates advance (see `walker` and
@@ -321,11 +345,14 @@ export class SnapshotsService {
         else assets = assets.plus(v);
         byCat[cat] = (byCat[cat] ?? new Decimal(0)).plus(v);
       };
-      for (const h of holdings) {
+      for (const [i, h] of holdings.entries()) {
         const s = priceSeries.get(h.assetId);
+        const dated = tradeSeries.has(h.assetId);
+        // Before the line entered the portfolio there is nothing to value, and no
+        // counter to increment: it did not weigh zero that day, it was not there.
+        if (!dated && t < holdingStart[i]!) continue;
         const price = s ? priceAt(h.assetId, s.pts, t) : null;
         if (!s || !price) continue;
-        const dated = tradeSeries.has(h.assetId);
         const qty = dated ? qtyAt(h.assetId, t) : new Decimal(h.quantity.toString());
         if (qty.gt(0)) {
           add(s.cat, qty.mul(price));

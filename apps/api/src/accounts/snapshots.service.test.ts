@@ -63,6 +63,13 @@ const mortgageValuation = {
 
 const day = (d: string) => new Date(`${d}T00:00:00.000Z`);
 
+/**
+ * When the lines of these fixtures were created. Well before every price below, so the
+ * bound the reconstruction applies to a line without dated lots never fires here: these
+ * cases are about the valuation itself, and the bound has its own tests further down.
+ */
+const CREATED = day('2026-01-01');
+
 describe('SnapshotsService.runForUser', () => {
   it('ecrit les trois colonnes de la valorisation du jour', async () => {
     const { svc, prisma } = makeService({ valuation: mortgageValuation });
@@ -123,7 +130,14 @@ describe('SnapshotsService: reconstruction historique', () => {
   // two days. Two reconstructed points come out of it.
   const fixtures = () => ({
     valuation: mortgageValuation,
-    holdings: [{ assetId: 'a-etf', quantity: new Decimal('10'), account: { type: 'pea' } }],
+    holdings: [
+      {
+        assetId: 'a-etf',
+        quantity: new Decimal('10'),
+        createdAt: CREATED,
+        account: { type: 'pea' },
+      },
+    ],
     balances: [
       {
         accountId: 'acc-house',
@@ -201,11 +215,26 @@ describe('SnapshotsService: reconstruction historique', () => {
     const { svc, prisma } = makeService({
       valuation: mortgageValuation,
       holdings: [
-        { assetId: 'a-etf', quantity: new Decimal('10'), account: { type: 'pea' } },
+        {
+          assetId: 'a-etf',
+          quantity: new Decimal('10'),
+          createdAt: CREATED,
+          account: { type: 'pea' },
+        },
         // The very same asset, held a second time on another account.
-        { assetId: 'a-etf', quantity: new Decimal('3'), account: { type: 'cto' } },
+        {
+          assetId: 'a-etf',
+          quantity: new Decimal('3'),
+          createdAt: CREATED,
+          account: { type: 'cto' },
+        },
         // Priced only from the 21st: worth nothing on the earlier dates, not skipped.
-        { assetId: 'a-late', quantity: new Decimal('2'), account: { type: 'cto' } },
+        {
+          assetId: 'a-late',
+          quantity: new Decimal('2'),
+          createdAt: CREATED,
+          account: { type: 'cto' },
+        },
       ],
       balances: [],
       prices: [
@@ -229,7 +258,14 @@ describe('SnapshotsService: reconstruction historique', () => {
   it('additionne les lots au fil des dates, ventes comprises', async () => {
     const { svc, prisma } = makeService({
       valuation: mortgageValuation,
-      holdings: [{ assetId: 'a-etf', quantity: new Decimal('10'), account: { type: 'pea' } }],
+      holdings: [
+        {
+          assetId: 'a-etf',
+          quantity: new Decimal('10'),
+          createdAt: CREATED,
+          account: { type: 'pea' },
+        },
+      ],
       balances: [],
       prices: [
         { assetId: 'a-etf', date: day('2026-07-19'), price: new Decimal('100') },
@@ -279,6 +315,122 @@ describe('SnapshotsService: reconstruction historique', () => {
     // The 19th holds nothing yet: the line is not valued, so it is neither counted.
     expect(rows[0].breakdown.quantities).toEqual({ assumed: 0, dated: 0 });
     expect(rows[1].breakdown.quantities).toEqual({ assumed: 0, dated: 1 });
+  });
+
+  /**
+   * Where a line without dated lots is allowed to begin.
+   *
+   * The reconstruction has no idea when such a line was bought and used to value
+   * today's quantity at every price it could find, back to the fund's inception: one
+   * line entered two months ago produced a curve reaching back seven years and a
+   * change pill measured from a day the reader owned nothing. The bound is the day
+   * the reader says the line entered the portfolio, and the day the line was created
+   * when they say nothing.
+   */
+  describe('borne de l histoire reconstruite', () => {
+    const priced = (dates: string[]) =>
+      dates.map((d) => ({ assetId: 'a-etf', date: day(d), price: new Decimal('100') }));
+
+    it('ne dessine rien avant la creation de la ligne', async () => {
+      const { svc, prisma } = makeService({
+        valuation: mortgageValuation,
+        holdings: [
+          {
+            assetId: 'a-etf',
+            quantity: new Decimal('10'),
+            createdAt: day('2026-07-20'),
+            account: { type: 'pea' },
+          },
+        ],
+        balances: [],
+        prices: priced(['2026-07-18', '2026-07-19', '2026-07-20', '2026-07-21']),
+      });
+      const res = await svc.backfillForUser('u1');
+      // Four days of price history, two of them after the line existed.
+      expect(res.points).toBe(2);
+      expect(rowsOf(prisma).map((r: { date: Date }) => r.date)).toEqual([
+        day('2026-07-20'),
+        day('2026-07-21'),
+      ]);
+    });
+
+    it('rend son passe au lecteur qui declare une date d entree', async () => {
+      // The migrant: a portfolio held since before this install, typed in today. The
+      // bound alone would cost them every year of it, which is why the field exists.
+      const { svc, prisma } = makeService({
+        valuation: mortgageValuation,
+        holdings: [
+          {
+            assetId: 'a-etf',
+            quantity: new Decimal('10'),
+            entryDate: day('2026-07-19'),
+            createdAt: day('2026-07-21'),
+            account: { type: 'pea' },
+          },
+        ],
+        balances: [],
+        prices: priced(['2026-07-18', '2026-07-19', '2026-07-20', '2026-07-21']),
+      });
+      const res = await svc.backfillForUser('u1');
+      expect(res.points).toBe(3);
+      expect(rowsOf(prisma)[0].date).toEqual(day('2026-07-19'));
+    });
+
+    it('ne compte pas une ligne pas encore entree comme supposee', async () => {
+      // It did not weigh zero that day: it was not there. A line counted before it
+      // existed would put a caveat on a point it had nothing to do with.
+      const { svc, prisma } = makeService({
+        valuation: mortgageValuation,
+        holdings: [
+          {
+            assetId: 'a-etf',
+            quantity: new Decimal('10'),
+            createdAt: day('2026-07-20'),
+            account: { type: 'pea' },
+          },
+        ],
+        balances: [
+          {
+            accountId: 'acc-house',
+            date: day('2026-07-01'),
+            balance: new Decimal('300000'),
+            account: { type: 'real_estate' },
+          },
+        ],
+        prices: priced(['2026-07-19', '2026-07-20']),
+      });
+      await svc.backfillForUser('u1');
+      const rows = rowsOf(prisma);
+      expect(rows[0].breakdown.quantities).toEqual({ assumed: 0, dated: 0 });
+      expect(rows[0].net).toBe('300000.00');
+      expect(rows[1].breakdown.quantities).toEqual({ assumed: 1, dated: 0 });
+      expect(rows[1].net).toBe('301000.00');
+    });
+
+    it('laisse une ligne a lots datés commencer a son premier lot, pas a sa creation', async () => {
+      // A line restored from a backup carries lots that prove when it was held and a
+      // `createdAt` that is the day of the restore. Bounding it there would throw away
+      // the very history the lots prove, so the bound leaves lot-bearing lines alone.
+      const { svc, prisma } = makeService({
+        valuation: mortgageValuation,
+        holdings: [
+          {
+            assetId: 'a-etf',
+            quantity: new Decimal('10'),
+            createdAt: day('2026-07-21'),
+            account: { type: 'pea' },
+          },
+        ],
+        balances: [],
+        prices: priced(['2026-07-19', '2026-07-20', '2026-07-21']),
+        trades: [
+          { assetId: 'a-etf', date: day('2026-07-19'), side: 'buy', quantity: new Decimal('10') },
+        ],
+      });
+      const res = await svc.backfillForUser('u1');
+      expect(res.points).toBe(3);
+      expect(rowsOf(prisma)[0].date).toEqual(day('2026-07-19'));
+    });
   });
 
   it('ne compte pas un solde date comme suppose', async () => {
@@ -339,7 +491,14 @@ describe('SnapshotsService: reconstruction historique', () => {
   it('saute une date ou il n y a rien a enregistrer', async () => {
     const { svc, prisma } = makeService({
       ...fixtures(),
-      holdings: [{ assetId: 'a-etf', quantity: new Decimal('0'), account: { type: 'pea' } }],
+      holdings: [
+        {
+          assetId: 'a-etf',
+          quantity: new Decimal('0'),
+          createdAt: CREATED,
+          account: { type: 'pea' },
+        },
+      ],
       balances: [],
     });
     const res = await svc.backfillForUser('u1');

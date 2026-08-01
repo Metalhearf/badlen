@@ -32,6 +32,18 @@ import { toJson, readConnectorMeta, type CryptoMeta } from '../common/json';
 import { msg, msgWith } from '../common/errors';
 import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-currency';
 
+/**
+ * A stated entry date, as the column keeps it: UTC midnight, or null.
+ *
+ * The value arrives as `YYYY-MM-DD` and is anchored on the UTC day, like every other
+ * date this application compares: the reconstruction walks price dates stored at UTC
+ * midnight, and an entry date parsed in local time would land an hour off and silently
+ * include or exclude the day the reader named.
+ */
+function entryDay(value: string | null | undefined): Date | null {
+  return value ? startOfUtcDay(new Date(`${value}T00:00:00.000Z`)) : null;
+}
+
 /** What one refresh did, told in three outcomes that must not be confused. */
 export interface RefreshReport {
   /** Lines that now carry a fresh price a total can actually read. */
@@ -259,6 +271,7 @@ export class AccountsService {
         quantity: dto.quantity,
         costBasis: dto.costBasis ?? null,
         feesTotal: dto.feesTotal ?? null,
+        entryDate: entryDay(dto.entryDate),
       },
     });
     // The line exists from here on. A first price that Yahoo cannot serve right
@@ -308,6 +321,9 @@ export class AccountsService {
     // date is when the reader said so, and re-saving the same form must not move it.
     if (dto.worthless === true && !holding.worthlessAt) data.worthlessAt = new Date();
     if (dto.worthless === false) data.worthlessAt = null;
+    // An absent key leaves the statement alone; `null` takes it back and the rebuilt
+    // history falls back to the day the line was created.
+    if (dto.entryDate !== undefined) data.entryDate = entryDay(dto.entryDate);
     return this.prisma.holding.update({ where: { id: holding.id }, data });
   }
 
@@ -388,6 +404,7 @@ export class AccountsService {
         assetId: asset.id,
         quantity: dto.quantity,
         costBasis: dto.costBasis ?? null,
+        entryDate: entryDay(dto.entryDate),
       },
     });
     await this.upsertDailyPrice(asset.id, utcToday(), quote.price, quote.currency);

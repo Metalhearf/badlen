@@ -272,6 +272,8 @@ describe('La route qui declare, et celle qui revient dessus', () => {
         costBasis: '3000.00',
         feesTotal: null,
         worthlessAt: null,
+        entryDate: null,
+        createdAt: new Date('2026-01-05T00:00:00.000Z'),
       },
     ]);
     return db;

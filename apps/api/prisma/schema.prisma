@@ -254,6 +254,13 @@ model Holding {
   // the loss shows; deleting the line would have cost less code and thrown that loss
   // away, which is exactly what a delisted share needs to keep.
   worthlessAt DateTime?
+  // The day this line entered the portfolio, as the reader states it. Optional, and
+  // optional on purpose: the reconstruction stops inventing history before `createdAt`
+  // without it, which is right for anyone who typed their lines as they bought them,
+  // and wrong for anyone migrating a portfolio held since 2015. This column is how
+  // that reader gets their past back, with one value and without a compulsory field
+  // on every add. Null means "nothing stated", never "entered today".
+  entryDate DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
