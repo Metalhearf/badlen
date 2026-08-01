@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { Card } from '../ui';
@@ -24,6 +24,8 @@ import { signalAchievement } from '../../lib/achievements';
 import { useAuth } from '../../auth/AuthProvider';
 import { GlossaryText, planBlock, useGlossaryMatcher } from './GlossaryText';
 import { courseBridge } from './bridges';
+import { courseCrossRefs, sectionAnchorId } from './crossRefs';
+import { CrossRefs } from './CrossRefs';
 import { ToolBridge } from './ToolBridge';
 import './bundles';
 
@@ -332,6 +334,7 @@ function SectionAside({
 export function CourseChapterView() {
   const { t } = useTranslation('course');
   const { slug } = useParams();
+  const { hash } = useLocation();
   const chapters = useChapters();
   const { read: readState, quiz: quizState } = useProgress();
   useDemoSeed(chapters);
@@ -351,6 +354,16 @@ export function CourseChapterView() {
       ),
     [chapterAt, glossary],
   );
+
+  // A chapter has seven sections, so a cross reference that only named the chapter would
+  // drop the reader at the top and leave them to find the passage. The fragment is
+  // resolved after the text arrives, which is why the chapter is a dependency: the course
+  // bundle for the current language is registered lazily, so on a cold load the section
+  // does not exist yet when the hash is first read.
+  useEffect(() => {
+    if (!hash) return;
+    document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+  }, [hash, chapterAt]);
 
   if (index < 0) {
     return (
@@ -435,8 +448,12 @@ export function CourseChapterView() {
           return (
             <Card
               key={s.title}
+              id={sectionAnchorId(si)}
               className={clsx(
                 'animate-rise transition-colors',
+                // Room above the anchored card so a section scrolled to does not sit
+                // flush under the sticky chapter bar.
+                'scroll-mt-24',
                 sectionRead && 'border-brand/40 bg-brand/[0.03]',
               )}
             >
@@ -465,6 +482,7 @@ export function CourseChapterView() {
                       );
                     })}
                   </ol>
+                  <CrossRefs refs={courseCrossRefs(chapter.slug, si)} className="mt-1" />
                   <ToolBridge bridge={courseBridge(chapter.slug, si)} className="mt-1" />
                 </div>
                 <SectionAside

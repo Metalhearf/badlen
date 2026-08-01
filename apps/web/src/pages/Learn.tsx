@@ -1,11 +1,14 @@
-import { useEffect } from 'react';
-import { useLocation, useParams } from 'react-router';
+import { useEffect, useRef } from 'react';
+import { useLocation, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { clsx } from 'clsx';
 import { signalAchievement } from '../lib/achievements';
 import { Card, TabsBar } from '../components/ui';
 import { InvestmentPyramid } from '../components/advice/InvestmentPyramid';
 import { CourseIndex, CourseChapterView } from '../components/learn/CourseView';
 import { conceptBridge } from '../components/learn/bridges';
+import { conceptCrossRefs, glossaryCrossRefs, termSlug } from '../components/learn/crossRefs';
+import { CrossRefs } from '../components/learn/CrossRefs';
 import { ToolBridge } from '../components/learn/ToolBridge';
 // Registers the `learn` and `course` locale bundles this page reads.
 import '../components/learn/bundles';
@@ -89,7 +92,11 @@ function ConceptsView() {
             <p className="text-sm text-ink-soft">{c.body}</p>
             {/* Pinned to the bottom of the card so the bridged cards of a row
                 line up rather than each sitting under its own text. */}
-            <ToolBridge bridge={conceptBridge(i)} className="mt-auto pt-3.5" />
+            <CrossRefs refs={conceptCrossRefs(i)} className="mt-auto pt-3.5" />
+            <ToolBridge
+              bridge={conceptBridge(i)}
+              className={conceptCrossRefs(i).length ? '' : 'mt-auto pt-3.5'}
+            />
           </Card>
         ))}
       </div>
@@ -101,19 +108,48 @@ function ConceptsView() {
 function GlossaryView() {
   const { t } = useTranslation('learn');
   const list = t('glossary.list', { returnObjects: true }) as Term[];
+  // A pointer at a list of sixty alphabetical entries is barely a pointer, so a term can
+  // be named on the way in and the reader lands on it. `?terme=` rather than a hash so
+  // the tab keeps its French path and one query does the naming.
+  const [params] = useSearchParams();
+  const wanted = params.get('terme');
+  const target = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = target.current;
+    if (!el) return;
+    el.scrollIntoView({ block: 'center' });
+    // Focused as well as scrolled: whoever is listening rather than looking is then read
+    // the term they asked for instead of being dropped at the top of the list. The row is
+    // not in the tab order, so this costs nothing to anyone else.
+    el.focus();
+  }, [wanted, list]);
   return (
     <div className="flex flex-col gap-4">
       <Card className="animate-rise">
         <dl className="flex flex-col">
-          {list.map((it) => (
-            <div
-              key={it.term}
-              className="border-b border-line py-3 first:pt-0 last:border-0 last:pb-0 sm:grid sm:grid-cols-[220px_1fr] sm:gap-4"
-            >
-              <dt className="font-medium text-ink">{it.term}</dt>
-              <dd className="mt-0.5 text-sm text-ink-soft sm:mt-0">{it.def}</dd>
-            </div>
-          ))}
+          {list.map((it) => {
+            const slug = termSlug(it.term);
+            const named = slug === wanted;
+            return (
+              <div
+                key={it.term}
+                id={slug}
+                ref={named ? target : undefined}
+                tabIndex={named ? -1 : undefined}
+                className={clsx(
+                  'border-b border-line py-3 first:pt-0 last:border-0 last:pb-0 sm:grid sm:grid-cols-[220px_1fr] sm:gap-4',
+                  named &&
+                    'rounded-[var(--radius-sm)] bg-brand/[0.06] px-3 outline-2 outline-brand/40',
+                )}
+              >
+                <dt className="font-medium text-ink">{it.term}</dt>
+                <dd className="mt-0.5 text-sm text-ink-soft sm:mt-0">
+                  {it.def}
+                  <CrossRefs refs={glossaryCrossRefs(it.term)} className="mt-2.5" />
+                </dd>
+              </div>
+            );
+          })}
         </dl>
       </Card>
       <p className="text-xs text-ink-faint">{t('glossary.note')}</p>

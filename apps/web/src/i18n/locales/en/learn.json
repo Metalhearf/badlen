@@ -7,6 +7,11 @@
     "glossary": "Glossary",
     "pyramid": "Pyramid"
   },
+  "crossRef": {
+    "label": "Read also",
+    "openSection": "Open the course passage \"{{title}}\"",
+    "openTerm": "See the glossary definition of \"{{title}}\""
+  },
   "bridge": {
     "label": "Try it",
     "openTool": "Open the {{tool}} tool"
@@ -67,7 +72,7 @@
       {
         "emoji": "🔥",
         "title": "The 4 % rule",
-        "body": "To live off your capital, it is often estimated you can withdraw about 4 %/year from a diversified portfolio without depleting it. Hence the FIRE target: aim for 25 times your annual expenses."
+        "body": "To live off your capital, it is often estimated you can withdraw about 4 %/year from a diversified portfolio without depleting it. Hence the FIRE target: aim for 25 times your annual expenses. A 3 % rate calls for about 33 times, and leaves more room against sequence risk."
       }
     ]
   },

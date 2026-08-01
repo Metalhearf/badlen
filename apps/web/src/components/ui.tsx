@@ -333,9 +333,19 @@ export function DateField({
   );
 }
 
-export function Card({ className, children }: { className?: string; children: ReactNode }) {
+export function Card({
+  className,
+  children,
+  id,
+}: {
+  className?: string;
+  children: ReactNode;
+  /** Set only when the card is a link target, so a fragment can land on it. */
+  id?: string;
+}) {
   return (
     <div
+      id={id}
       className={clsx(
         'rounded-card border border-line bg-surface p-5 shadow-[var(--shadow-card)]',
         className,

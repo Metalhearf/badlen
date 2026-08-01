@@ -1,0 +1,114 @@
+/**
+ * Cross references between the three surfaces of the Learn area, for the ideas that more
+ * than one of them covers.
+ *
+ * The sibling of `bridges.ts`, and deliberately built the same way. A cross reference
+ * states a fact about the content ("this card is the short form of that course section")
+ * which does not change with the language, so it is authored once, in code, and only its
+ * wording is translated. A translator can neither break a link nor forget to port one,
+ * and no locale string carries markup or a URL.
+ *
+ * The reason it exists: the 4 % rule is covered on all three surfaces, the concept card
+ * was the most visible and the least careful of them, and none of the three cited the
+ * others. So a reader who met the rule on the card had no way of reaching the section that
+ * develops it, or the two glossary terms that qualify it, except by knowing they were
+ * there. Pointing at them is cheaper and more honest than copying them, because the copy
+ * is what goes stale.
+ *
+ * Each entry carries the target's title in both languages. That does double duty: it is
+ * the visible label of the link, and it is the integrity anchor, so retitling or
+ * reordering the passage a reference was written for fails `crossRefs.test.ts` instead of
+ * quietly moving the link onto its neighbour.
+ */
+
+/** A place in the Learn area a passage can point at. */
+export type CrossRef =
+  | {
+      to: 'course';
+      /** Chapter slug, the same one `/apprendre/cours/:slug` resolves. */
+      chapter: string;
+      /** Section index within the chapter, the identity `lib/courseProgress` uses. */
+      section: number;
+      title: [fr: string, en: string];
+    }
+  | { to: 'glossary'; term: [fr: string, en: string] };
+
+const WITHDRAWAL_RATE: CrossRef = {
+  to: 'glossary',
+  term: ['Taux de retrait', 'Withdrawal rate'],
+};
+const SEQUENCE_RISK: CrossRef = {
+  to: 'glossary',
+  term: ['Risque de séquence', 'Sequence risk'],
+};
+const SPENDING_THE_CAPITAL: CrossRef = {
+  to: 'course',
+  chapter: 'risque-horizon-allocation',
+  section: 5,
+  title: ['Consommer le capital', 'Spending the capital'],
+};
+
+/** Concept-card cross references, keyed by the index of the card in `learn.concepts.list`. */
+export const CONCEPT_CROSS_REFS: Record<number, CrossRef[]> = {
+  // "La règle des 4 %". The card states the rule and now its 3 % counterpart; the section
+  // is where the arithmetic is worked, and the two terms are where the withdrawal rate is
+  // defined and where the reason 3 % is safer already lives.
+  10: [SPENDING_THE_CAPITAL, WITHDRAWAL_RATE, SEQUENCE_RISK],
+};
+
+/** Course cross references, keyed by `${chapter slug}#${section index}` like the bridges. */
+export const COURSE_CROSS_REFS: Record<string, CrossRef[]> = {
+  'risque-horizon-allocation#5': [WITHDRAWAL_RATE, SEQUENCE_RISK],
+};
+
+/**
+ * Glossary cross references. Keyed by the term in both languages rather than by an index,
+ * because the list is sorted alphabetically per language and so the same term sits at
+ * different positions in `fr` and in `en`.
+ */
+export const GLOSSARY_CROSS_REFS: { term: [fr: string, en: string]; refs: CrossRef[] }[] = [
+  { term: ['Taux de retrait', 'Withdrawal rate'], refs: [SPENDING_THE_CAPITAL, SEQUENCE_RISK] },
+  { term: ['Risque de séquence', 'Sequence risk'], refs: [SPENDING_THE_CAPITAL, WITHDRAWAL_RATE] },
+];
+
+export const conceptCrossRefs = (index: number): CrossRef[] => CONCEPT_CROSS_REFS[index] ?? [];
+
+export const courseCrossRefs = (chapterSlug: string, sectionIndex: number): CrossRef[] =>
+  COURSE_CROSS_REFS[`${chapterSlug}#${sectionIndex}`] ?? [];
+
+/** The references for a glossary term, found by its wording in either language. */
+export const glossaryCrossRefs = (term: string): CrossRef[] =>
+  GLOSSARY_CROSS_REFS.find((e) => e.term[0] === term || e.term[1] === term)?.refs ?? [];
+
+/**
+ * The fragment that identifies a glossary term inside `/apprendre/glossaire`.
+ *
+ * Derived from the term as the reader sees it, so the link an English reader copies says
+ * `withdrawal-rate` rather than a French word they never saw. The path stays French; this
+ * is content, not a route.
+ */
+export function termSlug(term: string): string {
+  return term
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+/** The section fragment a course cross reference lands on. */
+export const sectionAnchorId = (sectionIndex: number): string => `section-${sectionIndex}`;
+
+/** Visible label of a reference, in the language being read. */
+export function crossRefLabel(ref: CrossRef, lang: string): string {
+  const pair = ref.to === 'course' ? ref.title : ref.term;
+  return lang.startsWith('en') ? pair[1] : pair[0];
+}
+
+/** Where a reference points, including the fragment that lands on the passage itself. */
+export function crossRefHref(ref: CrossRef, lang: string): string {
+  if (ref.to === 'course') {
+    return `/apprendre/cours/${ref.chapter}#${sectionAnchorId(ref.section)}`;
+  }
+  return `/apprendre/glossaire?terme=${termSlug(crossRefLabel(ref, lang))}`;
+}

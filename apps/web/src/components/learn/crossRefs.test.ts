@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest';
+import {
+  conceptCrossRefs,
+  courseCrossRefs,
+  crossRefHref,
+  crossRefLabel,
+  glossaryCrossRefs,
+  sectionAnchorId,
+  termSlug,
+  CONCEPT_CROSS_REFS,
+  COURSE_CROSS_REFS,
+  GLOSSARY_CROSS_REFS,
+  type CrossRef,
+} from './crossRefs';
+import courseFr from '../../i18n/locales/fr/course.json';
+import courseEn from '../../i18n/locales/en/course.json';
+import learnFr from '../../i18n/locales/fr/learn.json';
+import learnEn from '../../i18n/locales/en/learn.json';
+
+const LOCALES = [
+  { lng: 'fr', course: courseFr, learn: learnFr, at: 0 },
+  { lng: 'en', course: courseEn, learn: learnEn, at: 1 },
+] as const;
+
+const every = (): CrossRef[] => [
+  ...Object.values(CONCEPT_CROSS_REFS).flat(),
+  ...Object.values(COURSE_CROSS_REFS).flat(),
+  ...GLOSSARY_CROSS_REFS.flatMap((e) => e.refs),
+];
+
+const sectionTitle = (course: typeof courseFr, slug: string, index: number) =>
+  course.chapters.find((c) => c.slug === slug)?.sections[index]?.title;
+
+const terms = (learn: typeof learnFr) => learn.glossary.list.map((e) => e.term);
+
+describe('learn to learn cross references', () => {
+  // The reason the whole thing exists: the 4 % rule is covered three times and the three
+  // surfaces did not cite each other. The concept card was the most visible and the least
+  // careful of them, so it is the one that has to point at the other two.
+  it('connects the three surfaces that cover the 4 % rule', () => {
+    const fromCard = conceptCrossRefs(10);
+    expect(fromCard.map((r) => r.to)).toEqual(['course', 'glossary', 'glossary']);
+    expect(fromCard.map((r) => crossRefLabel(r, 'fr'))).toEqual([
+      'Consommer le capital',
+      'Taux de retrait',
+      'Risque de séquence',
+    ]);
+
+    // And the other two point back, so no surface is a dead end.
+    expect(
+      courseCrossRefs('risque-horizon-allocation', 5).map((r) => crossRefLabel(r, 'fr')),
+    ).toEqual(['Taux de retrait', 'Risque de séquence']);
+    expect(glossaryCrossRefs('Taux de retrait').map((r) => crossRefLabel(r, 'fr'))).toEqual([
+      'Consommer le capital',
+      'Risque de séquence',
+    ]);
+  });
+
+  it('carries the 3 % nuance on the card, and does not copy the rest', () => {
+    const card = learnFr.concepts.list[10]!;
+    expect(card.title).toBe('La règle des 4 %');
+    expect(card.body).toContain('3 %');
+    expect(card.body).toContain('33 fois');
+    expect(card.body).toContain('risque de séquence');
+    // Named, not re-explained: the reason 3 % is safer stays in the glossary term the
+    // card now points at, so there is one place to keep right.
+    expect(card.body).not.toContain('ordre dans lequel');
+    expect(learnEn.concepts.list[10]!.body).toContain('3 %');
+    expect(learnEn.concepts.list[10]!.body).toContain('33 times');
+  });
+
+  it('resolves to nothing for a passage that declares no reference', () => {
+    expect(conceptCrossRefs(1)).toEqual([]);
+    expect(courseCrossRefs('arithmetique-du-long-terme', 0)).toEqual([]);
+    expect(glossaryCrossRefs('Taux de rendement interne')).toEqual([]);
+  });
+
+  it('finds a term reference by its wording in either language', () => {
+    expect(glossaryCrossRefs('Withdrawal rate')).toHaveLength(2);
+    expect(glossaryCrossRefs('Sequence risk')).toHaveLength(2);
+  });
+
+  // Keys and indices are positional, so retitling or reordering a passage has to fail
+  // here rather than move a link onto its neighbour.
+  it('keys still point at the passage each reference was written for', () => {
+    for (const { lng, course, learn, at } of LOCALES) {
+      for (const ref of every()) {
+        if (ref.to === 'course') {
+          expect(sectionTitle(course, ref.chapter, ref.section), `${ref.chapter} in ${lng}`).toBe(
+            ref.title[at],
+          );
+        } else {
+          expect(terms(learn), `${ref.term[at]} in ${lng}`).toContain(ref.term[at]);
+        }
+      }
+      for (const [index, refs] of Object.entries(CONCEPT_CROSS_REFS)) {
+        expect(learn.concepts.list[Number(index)], `concept ${index} in ${lng}`).toBeTruthy();
+        expect(refs.length).toBeGreaterThan(0);
+      }
+      for (const entry of GLOSSARY_CROSS_REFS) {
+        expect(terms(learn), `glossary key in ${lng}`).toContain(entry.term[at]);
+      }
+    }
+  });
+
+  it('reads the target in the language being read', () => {
+    const [section, term] = [conceptCrossRefs(10)[0]!, conceptCrossRefs(10)[1]!];
+    expect(crossRefLabel(section, 'en')).toBe('Spending the capital');
+    expect(crossRefLabel(term, 'en')).toBe('Withdrawal rate');
+    // i18next hands out tags like "en-GB" as well as "en".
+    expect(crossRefLabel(term, 'en-GB')).toBe('Withdrawal rate');
+    expect(crossRefLabel(term, 'fr')).toBe('Taux de retrait');
+  });
+
+  // Every user-visible path in this app is French and bookmarked. Only the fragment and
+  // the query value follow the language, because they name content rather than a route.
+  it('points at a French path, with a fragment that lands on the passage', () => {
+    expect(crossRefHref(conceptCrossRefs(10)[0]!, 'fr')).toBe(
+      '/apprendre/cours/risque-horizon-allocation#section-5',
+    );
+    expect(crossRefHref(conceptCrossRefs(10)[1]!, 'fr')).toBe(
+      '/apprendre/glossaire?terme=taux-de-retrait',
+    );
+    expect(crossRefHref(conceptCrossRefs(10)[1]!, 'en')).toBe(
+      '/apprendre/glossaire?terme=withdrawal-rate',
+    );
+    expect(sectionAnchorId(5)).toBe('section-5');
+  });
+
+  it('slugs a term into something a URL can carry', () => {
+    expect(termSlug('Risque de séquence')).toBe('risque-de-sequence');
+    expect(termSlug('Taux de retrait')).toBe('taux-de-retrait');
+    expect(termSlug('PEA (Plan d’épargne en actions)')).toBe('pea-plan-d-epargne-en-actions');
+  });
+
+  // The slug is the identity a link lands on, so two terms sharing one would silently
+  // send a reader to the wrong definition.
+  it('gives every glossary term of both languages a distinct slug', () => {
+    for (const { lng, learn } of LOCALES) {
+      const slugs = terms(learn).map(termSlug);
+      expect(new Set(slugs).size, `duplicate slug in ${lng}`).toBe(slugs.length);
+      expect(slugs.every((s) => /^[a-z0-9-]+$/.test(s))).toBe(true);
+    }
+  });
+
+  it('translates its own wording in both languages', () => {
+    for (const { learn } of LOCALES) {
+      expect(learn.crossRef.label).toBeTruthy();
+      expect(learn.crossRef.openSection).toContain('{{title}}');
+      expect(learn.crossRef.openTerm).toContain('{{title}}');
+    }
+  });
+});
