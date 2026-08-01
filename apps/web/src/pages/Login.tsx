@@ -1,5 +1,5 @@
 import { useState, useEffect, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, Navigate, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthProvider';
 import { ApiError, api } from '../lib/api';
@@ -9,7 +9,7 @@ import i18n from '../i18n';
 
 export function Login() {
   const { t } = useTranslation('auth');
-  const { login, register, demoLogin } = useAuth();
+  const { user, login, register, demoLogin } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [error, setError] = useState<string | null>(null);
@@ -103,6 +103,14 @@ export function Login() {
       setBusy(false);
     }
   }
+
+  // A reader who is already signed in has no business on this screen, and he does not
+  // always arrive here on purpose: ProtectedRoute rewrites the URL to /connexion the
+  // moment the boot-time /auth/me fails, and this route used to render the form no
+  // matter what the API answered afterwards. So the sign-in screen outlived the
+  // failure that produced it, /auth/me answered 200 behind it, and the only exit the
+  // interface offered was to sign in again — password and 2FA code.
+  if (user) return <Navigate to="/" replace />;
 
   return (
     // `main` rather than a div: the sign-in screen sits outside AppLayout, so it

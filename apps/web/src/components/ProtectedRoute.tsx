@@ -3,13 +3,16 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthProvider';
 
 export function ProtectedRoute() {
-  const { user, loading } = useAuth();
+  const { user, loading, unreachable } = useAuth();
   const { t } = useTranslation();
 
   if (loading) {
     return (
       <div className="grid min-h-screen place-items-center text-sm text-ink-faint">
-        <span className="animate-pulse">{t('loading')}</span>
+        {/* Not the same wait, and saying so matters: an API that does not answer is
+            not a reader who is signed out. Sending him to /connexion here is what
+            made a server restart cost a password and a 2FA code. */}
+        <span className="animate-pulse">{t(unreachable ? 'unreachable' : 'loading')}</span>
       </div>
     );
   }

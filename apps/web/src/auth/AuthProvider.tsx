@@ -23,6 +23,8 @@ interface LoginResult {
 interface AuthCtx {
   user: User | null;
   loading: boolean;
+  /** The API is not answering and the boot query is still retrying. */
+  unreachable: boolean;
   login: (
     identifier: string,
     password: string,
@@ -38,9 +40,23 @@ interface AuthCtx {
 
 const Ctx = createContext<AuthCtx | null>(null);
 
+/**
+ * Backoff for the boot-time /auth/me while the API does not answer at all. It does not
+ * run out on purpose: a fixed budget is a guess about how long a restart takes, and a
+ * guess that expires puts the reader back on the sign-in screen for a session that is
+ * perfectly alive. `unreachable` below says what is happening instead, so the wait is
+ * a stated wait rather than a silent sign-out.
+ */
+const BOOT_RETRY_DELAYS = [500, 1_500, 4_000, 8_000];
+const nextDelay = (attempt: number) => BOOT_RETRY_DELAYS[attempt] ?? 8_000;
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  // The API did not answer at all, and we are still asking. Distinct from `loading`,
+  // which is the ordinary first-paint wait, and distinct from a null user, which is
+  // an answered "nobody is signed in".
+  const [unreachable, setUnreachable] = useState(false);
 
   // Every path that sets a user — the initial /auth/me, a sign-in, a registration, the
   // demo account — lands here, and so does signing out. One effect rather than a call
@@ -69,34 +85,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      try {
-        const me = await api.get<User>('/auth/me');
-        if (!cancelled) setUser(me);
-      } catch (err) {
-        // The access cookie may have expired (it is a session cookie) while a
-        // persistent refresh cookie is still valid: attempt one silent refresh
-        // before giving up, so "remember me" keeps the session across restarts.
-        if (err instanceof ApiError && err.status === 401) {
-          try {
-            await api.post('/auth/refresh');
-            const me = await api.get<User>('/auth/me');
-            if (!cancelled) setUser(me);
-            return;
-          } catch {
-            /* refresh failed: genuinely logged out */
+      // A 401 is an answer: the API looked at the cookies and says nobody is signed
+      // in. Anything else — a 502 from the dev proxy while the API recompiles, a
+      // refused connection, a machine coming back from sleep — is the absence of an
+      // answer, and it must not be read as a sign-out. It used to be: the reader
+      // landed on /connexion with two perfectly valid cookies, and since that route
+      // has no way back he retyped his password *and* his 2FA code for nothing.
+      // So those failures are retried, and `loading` stays true meanwhile, which is
+      // what ProtectedRoute renders as a stated wait instead of navigating away.
+      for (let attempt = 0; !cancelled; attempt++) {
+        try {
+          const me = await api.get<User>('/auth/me');
+          if (!cancelled) {
+            setUser(me);
+            setUnreachable(false);
           }
-        } else {
-          console.error(err);
+          break;
+        } catch (err) {
+          // The access cookie may have expired (it is a session cookie) while a
+          // persistent refresh cookie is still valid: attempt one silent refresh
+          // before giving up, so "remember me" keeps the session across restarts.
+          if (err instanceof ApiError && err.status === 401) {
+            try {
+              await api.post('/auth/refresh');
+              const me = await api.get<User>('/auth/me');
+              if (!cancelled) setUser(me);
+            } catch {
+              /* refresh failed: genuinely logged out */
+            }
+            // Nothing to clear here. The state starts at null, so the only thing this
+            // branch could ever do is undo a sign-in that happened while the silent
+            // refresh above was in flight: the sign-in page renders immediately, so a
+            // click on "Découvrir la démo" or on Se connecter lands well before a slow
+            // refresh answers, and clearing the user then sends the reader straight back
+            // to the sign-in page with no error to explain it.
+            break;
+          }
+          if (!cancelled && attempt === 0) setUnreachable(true);
+          await new Promise((r) => setTimeout(r, nextDelay(attempt)));
         }
-        // Nothing to clear here. The state starts at null, so the only thing this
-        // branch could ever do is undo a sign-in that happened while the silent
-        // refresh above was in flight: the sign-in page renders immediately, so a
-        // click on "Découvrir la démo" or on Se connecter lands well before a slow
-        // refresh answers, and clearing the user then sends the reader straight back
-        // to the sign-in page with no error to explain it.
-      } finally {
-        if (!cancelled) setLoading(false);
       }
+      if (!cancelled) setLoading(false);
     })();
     return () => {
       cancelled = true;
@@ -144,7 +173,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <Ctx.Provider value={{ user, loading, login, register, demoLogin, logout, refresh }}>
+    <Ctx.Provider
+      value={{ user, loading, unreachable, login, register, demoLogin, logout, refresh }}
+    >
       {children}
     </Ctx.Provider>
   );
