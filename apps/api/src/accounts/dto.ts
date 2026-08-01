@@ -7,12 +7,19 @@ import {
   IsOptional,
   IsString,
   Matches,
-  Max,
   MaxLength,
   Min,
   MinLength,
 } from 'class-validator';
 import { ACCOUNT_TYPES, type AccountType } from '@badlen/shared';
+import {
+  AMOUNT,
+  DecimalInput,
+  ISO_DAY,
+  PERCENT,
+  POSITIVE_AMOUNT,
+  QUANTITY,
+} from '../common/decimal-input';
 
 export class CreateAccountDto {
   @IsString()
@@ -61,8 +68,8 @@ export class PatchAccountDto {
   archived?: boolean;
 
   @IsOptional()
-  @IsNumber()
-  costBasis?: number;
+  @DecimalInput(POSITIVE_AMOUNT)
+  costBasis?: string;
 
   // Opening / first-payment date (empty string clears it). Drives tax maturity.
   @IsOptional()
@@ -90,14 +97,15 @@ export class PatchAccountDto {
 
   // Loan terms (for `loan` accounts): drive the amortization schedule.
   @IsOptional()
-  @IsNumber()
-  @Min(0)
-  loanOriginalPrincipal?: number;
+  @DecimalInput(POSITIVE_AMOUNT)
+  loanOriginalPrincipal?: string;
 
+  // An annual nominal rate, in percent. Bounded to 100 like every other rate on
+  // this surface: the column is Decimal(9,4) and a loan above 100 % a year is a
+  // typo far more often than it is a loan.
   @IsOptional()
-  @IsNumber()
-  @Min(0)
-  loanRatePct?: number;
+  @DecimalInput(PERCENT)
+  loanRatePct?: string;
 
   @IsOptional()
   @IsNumber()
@@ -116,9 +124,10 @@ export class PatchAccountDto {
   details?: Record<string, unknown>;
 }
 
+/** A dated balance: signed, because a loan outstanding and a debt both live here. */
 export class AddBalanceDto {
-  @IsNumber()
-  balance!: number;
+  @DecimalInput(AMOUNT)
+  balance!: string;
 
   @IsOptional()
   @IsISO8601()
@@ -132,15 +141,11 @@ export class AddBalanceDto {
  * for the same reason: this is the surface a person types into, and a quantity read
  * through a float loses its last digits exactly where a crypto line keeps them. Every
  * field is optional; an absent key leaves the column alone, `null` clears it.
+ *
+ * Unlike the creation routes above, these refuse a JSON number outright rather than
+ * accepting it and spelling it out: a repair exists to put an exact value back, and a
+ * caller who sends a float here is asking for the very thing being repaired.
  */
-const QUANTITY = /^\d+(\.\d{1,18})?$/;
-/** An amount invested or paid in fees: never signed. */
-const POSITIVE_AMOUNT = /^\d+(\.\d{1,2})?$/;
-/** A percentage between 0 and 100, up to four decimals: the Decimal(6,4) column. */
-const PERCENT = /^(100(\.0{1,4})?|\d{1,2}(\.\d{1,4})?)$/;
-/** A day, the way the balance history is keyed. */
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
-
 export class PatchHoldingDto {
   @IsOptional()
   @Matches(QUANTITY)
@@ -164,7 +169,7 @@ export class PatchHoldingDto {
 /** Correcting a manual balance: its amount, its date, or both. */
 export class PatchBalanceDto {
   @IsOptional()
-  @Matches(/^-?\d+(\.\d{1,2})?$/)
+  @Matches(AMOUNT)
   balance?: string;
 
   @IsOptional()
@@ -179,14 +184,12 @@ export class AddCryptoHoldingDto {
   @MaxLength(20)
   symbol!: string;
 
-  @IsNumber()
-  @Min(0)
-  quantity!: number;
+  @DecimalInput(QUANTITY)
+  quantity!: string;
 
   @IsOptional()
-  @IsNumber()
-  @Min(0)
-  costBasis?: number;
+  @DecimalInput(POSITIVE_AMOUNT)
+  costBasis?: string;
 }
 
 export class AddHoldingDto {
@@ -195,23 +198,20 @@ export class AddHoldingDto {
   @MaxLength(12)
   isin!: string;
 
-  @IsNumber()
-  quantity!: number;
+  @DecimalInput(QUANTITY)
+  quantity!: string;
 
   @IsOptional()
-  @IsNumber()
-  costBasis?: number;
+  @DecimalInput(POSITIVE_AMOUNT)
+  costBasis?: string;
 
   // Informational total of acquisition fees (courtage). Does not affect valuation or gain for now.
   @IsOptional()
-  @IsNumber()
-  @Min(0)
-  feesTotal?: number;
+  @DecimalInput(POSITIVE_AMOUNT)
+  feesTotal?: string;
 
   // Fund ongoing charges (TER), annual percentage. Optional.
   @IsOptional()
-  @IsNumber()
-  @Min(0)
-  @Max(100)
-  ter?: number;
+  @DecimalInput(PERCENT)
+  ter?: string;
 }

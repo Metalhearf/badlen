@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { pctChange, formatEur, formatNumber, formatPct } from './money.js';
+import {
+  pctChange,
+  formatEur,
+  formatNumber,
+  formatPct,
+  multiplyToCents,
+  toDecimalString,
+} from './money.js';
 
 // Intl uses narrow no-break spaces; compare on plain ones.
 const plain = (s: string) => s.replace(/\s/g, ' ');
@@ -118,5 +125,37 @@ describe('money: cas limites', () => {
 
   it('formats a percentage of zero without a plus sign', () => {
     expect(plain(formatPct(0, { sign: true }))).toBe('0,0 %');
+  });
+});
+
+/**
+ * The two helpers that stand between a JS number and a Decimal column. Neither of them
+ * puts back what a double lost: what they do is stop the loss from growing, and make
+ * the place it is decided a place somebody can read.
+ */
+describe('un montant qui vient d un nombre', () => {
+  it('ecrit le decimal en toutes lettres, sans notation exponentielle', () => {
+    // `String(1e-7)` is "1e-7" and `String(1e21)` is "1e+21": neither is a decimal
+    // string, and neither would pass the patterns the write routes check against.
+    expect(toDecimalString(1e-7, 18)).toBe('0.0000001');
+    expect(toDecimalString(1e21, 2)).toBe('1000000000000000000000');
+    expect(toDecimalString(12345.67, 2)).toBe('12345.67');
+    expect(toDecimalString(-250, 2)).toBe('-250');
+  });
+
+  it('arrondit comme PostgreSQL arrondit une colonne numeric', () => {
+    // Nearest, and away from zero when equidistant: a value that goes through here
+    // lands where the column would have put it anyway.
+    expect(toDecimalString(33.333, 2)).toBe('33.33');
+    expect(toDecimalString(0.005, 2)).toBe('0.01');
+    expect(toDecimalString(-0.005, 2)).toBe('-0.01');
+    expect(toDecimalString(0.0000001, 2)).toBe('0');
+  });
+
+  it('multiplie une quantite par une valeur unitaire sans flottant', () => {
+    expect(3 * 0.1).toBe(0.30000000000000004);
+    expect(multiplyToCents('3', '0.1')).toBe('0.3');
+    expect(multiplyToCents('12', '1250.05')).toBe('15000.6');
+    expect(multiplyToCents('0.5', '0.005')).toBe('0');
   });
 });

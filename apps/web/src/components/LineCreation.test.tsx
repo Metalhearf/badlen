@@ -1,0 +1,166 @@
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import i18n from '../i18n';
+import { installLocalStorage } from '../test/localStorage';
+import { decimalInput, optionalDecimalInput } from '../lib/decimal';
+
+installLocalStorage();
+
+const post = vi.fn().mockResolvedValue({ id: 'acc-new' });
+const patch = vi.fn().mockResolvedValue({});
+
+class FakeApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+vi.mock('../lib/api', () => ({
+  api: {
+    get: vi.fn(),
+    post: (path: string, body?: unknown) => post(path, body),
+    patch: (path: string, body?: unknown) => patch(path, body),
+    del: vi.fn(),
+  },
+  ApiError: FakeApiError,
+}));
+
+const { AddEtfCard } = await import('./add/AddEtfCard');
+const { AddCryptoCard } = await import('./add/AddCryptoCard');
+const { AddManualCard } = await import('./add/AddManualCard');
+const { AddObjectCard } = await import('./add/AddObjectCard');
+
+/**
+ * What the add forms put on the wire.
+ *
+ * Every one of these cards used to call `Number()` on what was typed before posting it.
+ * On a balance in euros that is invisible; on a quantity of coins it is the difference
+ * between the line the reader entered and the line they then have to repair. These
+ * tests read the body that reaches `api.post`, which is the only place the loss is
+ * still visible from the browser.
+ */
+
+const accounts = [
+  { id: 'acc-pea', name: 'Mon plan', type: 'pea', archived: false },
+  { id: 'acc-wallet', name: 'Ledger', type: 'crypto_wallet', archived: false },
+] as never;
+
+function wrap(node: React.ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={client}>{node}</QueryClientProvider>);
+}
+
+/** The form fields carry a `name`: fill by it, so the test does not depend on wording. */
+function fill(values: Record<string, string>) {
+  for (const [name, value] of Object.entries(values)) {
+    const input = document.querySelector(`[name="${name}"]`) as HTMLInputElement;
+    expect(input, `champ ${name}`).not.toBeNull();
+    fireEvent.change(input, { target: { value } });
+  }
+}
+
+async function submit() {
+  const form = document.querySelector('form')!;
+  await act(async () => {
+    fireEvent.submit(form);
+  });
+}
+
+const bodyOf = (path: string): Record<string, unknown> =>
+  post.mock.calls.find((c) => c[0] === path)![1] as Record<string, unknown>;
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+beforeAll(async () => {
+  await i18n.changeLanguage('fr');
+});
+
+describe('Ce qu un formulaire d ajout met sur le fil', () => {
+  it('envoie une quantite de dix-huit decimales telle qu elle a ete tapee', async () => {
+    wrap(<AddEtfCard accounts={accounts} onDone={() => {}} presetAccountId="acc-pea" />);
+    fill({
+      isin: 'LU1681043599',
+      quantity: '0.123456789012345678',
+      cost: '15000.50',
+      fees: '12.50',
+      ter: '0.22',
+    });
+    await submit();
+    expect(bodyOf('/accounts/acc-pea/holdings')).toEqual({
+      isin: 'LU1681043599',
+      quantity: '0.123456789012345678',
+      costBasis: '15000.50',
+      feesTotal: '12.50',
+      ter: '0.22',
+    });
+  });
+
+  it('laisse absents les champs facultatifs vides plutot que d envoyer un zero', async () => {
+    wrap(<AddCryptoCard accounts={accounts} onDone={() => {}} presetAccountId="acc-wallet" />);
+    fill({ symbol: 'sol', quantity: '2.5', cost: '' });
+    await submit();
+    expect(bodyOf('/accounts/acc-wallet/crypto-holding')).toEqual({
+      symbol: 'sol',
+      quantity: '2.5',
+      costBasis: undefined,
+    });
+  });
+
+  it('envoie le solde d un compte manuel en chaine, et rien du tout s il est vide', async () => {
+    wrap(<AddManualCard onDone={() => {}} presetType="savings" />);
+    fill({ name: 'Livret', balance: '12345.67' });
+    await submit();
+    expect(bodyOf('/accounts/acc-new/balance')).toEqual({ balance: '12345.67' });
+
+    cleanup();
+    vi.clearAllMocks();
+    wrap(<AddManualCard onDone={() => {}} presetType="savings" />);
+    fill({ name: 'Livret vide' });
+    await submit();
+    // `Number('')` is 0, not NaN, so an untouched field used to open the account with a
+    // dated balance of zero euros: a point in the history the reader never entered.
+    expect(post.mock.calls.map((c) => c[0])).toEqual(['/accounts']);
+  });
+
+  it('multiplie la quantite par la valeur unitaire sans passer par un flottant', async () => {
+    wrap(<AddObjectCard onDone={() => {}} presetCategory="metaux" />);
+    // 3 x 0.1 is 0.30000000000000004 through doubles, and that is what used to be
+    // posted as the opening balance of a collection.
+    fill({ name: 'Pieces', quantity: '3', unitValue: '0.1', purchasePrice: '0.29' });
+    await submit();
+    expect(bodyOf('/accounts/acc-new/balance')).toEqual({ balance: '0.3' });
+    expect(patch.mock.calls[0]![1]).toMatchObject({ costBasis: '0.29' });
+  });
+});
+
+describe('La normalisation de ce qui a ete tape', () => {
+  it('accepte la virgule, le point manquant devant et la virgule finale', () => {
+    expect(decimalInput('12,50')).toBe('12.50');
+    expect(decimalInput('.5')).toBe('0.5');
+    expect(decimalInput('12.')).toBe('12');
+    expect(decimalInput('-1 234')).toBe('-1 234');
+    expect(decimalInput('  42  ')).toBe('42');
+  });
+
+  it('rend absent un champ vide, et un zero seulement quand le zero veut dire vide', () => {
+    expect(decimalInput('')).toBeUndefined();
+    expect(decimalInput('   ')).toBeUndefined();
+    expect(decimalInput('0')).toBe('0');
+    expect(optionalDecimalInput('0')).toBeUndefined();
+    expect(optionalDecimalInput('0.00')).toBeUndefined();
+    expect(optionalDecimalInput('0.01')).toBe('0.01');
+  });
+
+  it('ne devine rien sur ce qui n est pas un nombre', () => {
+    // The API refuses it and the card shows the refusal, which is what a typed word
+    // deserves; guessing here would put back the silent alteration being removed.
+    expect(decimalInput('beaucoup')).toBe('beaucoup');
+  });
+});

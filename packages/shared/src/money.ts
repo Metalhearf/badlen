@@ -7,6 +7,36 @@ import { BCP47, DEFAULT_LOCALE, type Locale } from './locale.js';
  */
 
 /**
+ * An amount held in a JS number, written out as the decimal that number really is.
+ *
+ * A JSON number has already been through a double by the time anything reads it, so
+ * this never restores what the wire lost; what it does is stop the loss from growing.
+ * `String(1e-7)` is `"1e-7"`, which no decimal column and no decimal pattern accepts,
+ * and handing the raw number to Prisma leaves the rounding to whoever runs the query.
+ * Here the value is spelled out in full, without an exponent, quantized to the number
+ * of decimals the column keeps, so what gets stored is decided in one visible place.
+ *
+ * The rounding matches PostgreSQL's own on a `numeric(p,s)` column: nearest, and away
+ * from zero when equidistant, so a value that travels through this helper lands where
+ * it would have landed anyway.
+ */
+export function toDecimalString(value: number, decimals: number): string {
+  return new Decimal(value).toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP).toFixed();
+}
+
+/**
+ * A quantity times a unit value, in cents, without a float in the middle.
+ *
+ * The browser does this one multiplication on money (a count of objects times what
+ * one is worth) before posting the result as a balance. `3 * 0.1` is
+ * `0.30000000000000004` in JS, and the reader who typed 3 and 0,10 has no way to see
+ * where the extra digits came from.
+ */
+export function multiplyToCents(quantity: Decimal.Value, unitValue: Decimal.Value): string {
+  return new Decimal(quantity).mul(unitValue).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed();
+}
+
+/**
  * Percentage change from `base` to `current`, returned as a number (e.g. 12.5 for +12.5%).
  *
  * The ratio is taken over `|base|` so the sign always belongs to the move, never

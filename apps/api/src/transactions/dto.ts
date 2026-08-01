@@ -1,15 +1,14 @@
 import { IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { TRANSACTION_TYPES, type TransactionType } from '@badlen/shared';
+import { AMOUNT, ISO_DAY, POSITIVE_AMOUNT } from '../common/decimal-input';
 
 /**
  * Amounts travel as decimal strings and land in a Decimal(38,2) column untouched.
  * Never `IsNumber` here: a signed amount read through a float is a cent waiting to be
- * lost, and this is the surface a person types into.
+ * lost, and this is the surface a person types into. The shapes are the ones every
+ * other write surface uses, `AMOUNT` being the signed one and `POSITIVE_AMOUNT` the
+ * one fees and taxes carry, since they are amounts withheld.
  */
-const SIGNED_AMOUNT = /^-?\d+(\.\d{1,2})?$/;
-/** Fees and taxes are amounts withheld, so they carry no sign. */
-const POSITIVE_AMOUNT = /^\d+(\.\d{1,2})?$/;
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** A transaction entered by hand, on one of the caller's own accounts. */
 export class CreateTransactionDto {
@@ -19,7 +18,7 @@ export class CreateTransactionDto {
   @Matches(ISO_DAY)
   date!: string;
 
-  @Matches(SIGNED_AMOUNT)
+  @Matches(AMOUNT)
   amount!: string;
 
   @IsString()
@@ -60,7 +59,7 @@ export class PatchTransactionDto {
   date?: string;
 
   @IsOptional()
-  @Matches(SIGNED_AMOUNT)
+  @Matches(AMOUNT)
   amount?: string;
 
   @IsOptional()

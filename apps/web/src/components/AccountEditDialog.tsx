@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
+import { decimalInput } from '../lib/decimal';
 import type { AccountRow } from '../lib/accounts';
 import { REAL_ESTATE_KINDS } from '../lib/realEstate';
 import { Button, DateField, Select, TextField } from './ui';
@@ -44,7 +45,7 @@ export function AccountEditDialog({
       await api.patch(`/accounts/${account.id}`, {
         name,
         institution: institution || undefined,
-        ...(showCostBasis ? { costBasis: costBasis === '' ? undefined : Number(costBasis) } : {}),
+        ...(showCostBasis ? { costBasis: decimalInput(costBasis) } : {}),
         ...(showOpenedAt ? { openedAt } : {}),
         ...(isRealEstate
           ? {
@@ -55,8 +56,11 @@ export function AccountEditDialog({
             }
           : {}),
       });
-      if (isObject && currentValue !== '' && !Number.isNaN(Number(currentValue))) {
-        await api.post(`/accounts/${account.id}/balance`, { balance: Number(currentValue) });
+      // The value comes back from the API as a number and leaves as the decimal it
+      // reads: re-saving the dialog without touching the field must not move the line.
+      const revalued = decimalInput(String(currentValue));
+      if (isObject && revalued !== undefined) {
+        await api.post(`/accounts/${account.id}/balance`, { balance: revalued });
       }
     },
     onSuccess: () => {

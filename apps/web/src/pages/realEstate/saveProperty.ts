@@ -1,4 +1,6 @@
+import { toDecimalString } from '@badlen/shared';
 import { api } from '../../lib/api';
+import { decimalInput } from '../../lib/decimal';
 import {
   parseDecimal,
   type PropertyRow,
@@ -32,11 +34,14 @@ export interface PropertyDraft {
  * balance) matches the figure the page displays.
  */
 export async function saveProperty(existing: PropertyRow | null, d: PropertyDraft): Promise<void> {
-  const value = parseDecimal(d.value);
-  const principal = parseDecimal(d.loan.principal);
+  // A property is the largest amount this application ever stores, and the loan
+  // beside it the longest lived: both travel as the digits typed. The surface, the
+  // year and the term are counts, not money, and stay numbers.
+  const value = decimalInput(d.value);
+  const principal = decimalInput(d.loan.principal);
   const terms = {
     loanOriginalPrincipal: principal,
-    loanRatePct: parseDecimal(d.loan.rate),
+    loanRatePct: decimalInput(d.loan.rate),
     loanTermMonths: parseDecimal(d.loan.term),
   };
 
@@ -110,6 +115,8 @@ async function syncLoanBalance(loanAccountId: string, propertyAccountId: string)
     fresh.properties.find((x) => x.accountId === propertyAccountId)?.loan ??
     fresh.loans.find((l) => l.accountId === loanAccountId);
   if (freshLoan) {
-    await api.post(`/accounts/${loanAccountId}/balance`, { balance: freshLoan.remainingBalance });
+    await api.post(`/accounts/${loanAccountId}/balance`, {
+      balance: toDecimalString(freshLoan.remainingBalance, 2),
+    });
   }
 }

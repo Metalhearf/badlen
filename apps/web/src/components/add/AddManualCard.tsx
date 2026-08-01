@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../../lib/api';
+import { decimalInput } from '../../lib/decimal';
 import { accountTypeLabel } from '../../lib/assetClasses';
 import { Button, Card, Select, TextField } from '../ui';
 
@@ -27,14 +28,14 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
       name: string;
       type: string;
       institution?: string;
-      balance: number;
+      balance?: string;
     }) => {
       const account = await api.post<{ id: string }>('/accounts', {
         name: body.name,
         type: body.type,
         institution: body.institution || undefined,
       });
-      if (!Number.isNaN(body.balance)) {
+      if (body.balance !== undefined) {
         await api.post(`/accounts/${account.id}/balance`, { balance: body.balance });
       }
     },
@@ -52,7 +53,7 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
       name: String(f.get('name')),
       type,
       institution: String(f.get('institution') ?? ''),
-      balance: Number(f.get('balance')),
+      balance: decimalInput(String(f.get('balance') ?? '')),
     });
     e.currentTarget.reset();
   }

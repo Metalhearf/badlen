@@ -355,8 +355,8 @@ export class AccountsService {
       data: {
         accountId: id,
         assetId: asset.id,
-        quantity: String(dto.quantity),
-        costBasis: dto.costBasis != null ? String(dto.costBasis) : null,
+        quantity: dto.quantity,
+        costBasis: dto.costBasis ?? null,
       },
     });
     await this.upsertDailyPrice(asset.id, utcToday(), quote.price, quote.currency);

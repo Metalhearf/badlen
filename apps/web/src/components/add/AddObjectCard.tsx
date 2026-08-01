@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { multiplyToCents } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
+import { decimalInput, optionalDecimalInput } from '../../lib/decimal';
 import { Button, Card, DateField, Select, TextField } from '../ui';
 
 // Stored `details.category` values, not identifiers: they live in the database.
@@ -23,9 +25,9 @@ export function AddObjectCard({
   const mut = useMutation({
     mutationFn: async (body: {
       name: string;
-      quantity: number;
-      unitValue: number;
-      purchasePrice?: number;
+      quantity: string;
+      unitValue: string;
+      purchasePrice?: string;
       note?: string;
     }) => {
       const account = await api.post<{ id: string }>('/accounts', {
@@ -42,8 +44,10 @@ export function AddObjectCard({
         ...(body.purchasePrice !== undefined ? { costBasis: body.purchasePrice } : {}),
         ...(purchaseDate ? { openedAt: purchaseDate } : {}),
       });
+      // The one multiplication the browser does on money: a count of objects times
+      // what one is worth. Through floats, 3 x 0,10 is 0,30000000000000004.
       await api.post(`/accounts/${account.id}/balance`, {
-        balance: body.quantity * body.unitValue,
+        balance: multiplyToCents(body.quantity, body.unitValue),
       });
     },
     onSuccess: () => {
@@ -57,13 +61,11 @@ export function AddObjectCard({
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const purchasePrice = Number(f.get('purchasePrice'));
     mut.mutate({
       name: String(f.get('name')),
-      quantity: Number(f.get('quantity')) || 1,
-      unitValue: Number(f.get('unitValue')) || 0,
-      purchasePrice:
-        f.get('purchasePrice') && !Number.isNaN(purchasePrice) ? purchasePrice : undefined,
+      quantity: decimalInput(String(f.get('quantity') ?? '')) ?? '1',
+      unitValue: decimalInput(String(f.get('unitValue') ?? '')) ?? '0',
+      purchasePrice: optionalDecimalInput(String(f.get('purchasePrice') ?? '')),
       note: String(f.get('note') ?? '') || undefined,
     });
     e.currentTarget.reset();

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../../lib/api';
+import { decimalInput, optionalDecimalInput } from '../../lib/decimal';
 import type { AccountRow } from '../../lib/accounts';
 import { Button, Card, TextField } from '../ui';
 import { NoTargetNotice, TargetAccountField } from './targetAccount';
@@ -25,7 +26,7 @@ export function AddCryptoCard({
   const acctId = accountId || targets[0]?.id || '';
 
   const mut = useMutation({
-    mutationFn: (body: { symbol: string; quantity: number; costBasis?: number }) =>
+    mutationFn: (body: { symbol: string; quantity?: string; costBasis?: string }) =>
       api.post(`/accounts/${acctId}/crypto-holding`, {
         symbol: body.symbol,
         quantity: body.quantity,
@@ -42,11 +43,10 @@ export function AddCryptoCard({
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const costRaw = Number(f.get('cost'));
     mut.mutate({
       symbol: String(f.get('symbol')).trim(),
-      quantity: Number(f.get('quantity')),
-      costBasis: Number.isNaN(costRaw) || costRaw === 0 ? undefined : costRaw,
+      quantity: decimalInput(String(f.get('quantity') ?? '')),
+      costBasis: optionalDecimalInput(String(f.get('cost') ?? '')),
     });
     e.currentTarget.reset();
   }

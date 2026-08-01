@@ -145,12 +145,27 @@ user's own Claude API key to pull transactions from statements and feeds the sam
 commit flow. On commit, rows are inserted with `createMany` and `skipDuplicates` against the unique
 `(accountId, dedupHash)` constraint, so re-importing the same file is safe.
 
-## Read-only /v1 API
+## The /v1 API
 
-A scoped, read-only public surface lives under `/api/v1` (`apps/api/src/api-keys`). Requests
-authenticate with an `ApiKey` bearer token instead of the session cookie: an `ApiKeyGuard` verifies
-the key, checks the required `@Scopes` and bypasses the JWT guard. Endpoints cover net worth and the
-dashboard (`dashboard:read`), accounts (`accounts:read`), insights (`insights:read`), transactions
+A scoped public surface lives under `/api/v1` (`apps/api/src/api-keys`). Requests authenticate with
+an `ApiKey` bearer token instead of the session cookie: an `ApiKeyGuard` verifies the key, checks the
+required `@Scopes` and bypasses the JWT guard. Reading covers net worth and the dashboard
+(`dashboard:read`), accounts (`accounts:read`), insights (`insights:read`), transactions
 (`transactions:read`), prices (`prices:read`), positions (`positions:read`) and analytics
-(`analytics:read`). Keys are created in the settings UI, shown once, stored only as a SHA-256 hash,
+(`analytics:read`); writing covers creating an account, setting a balance and adding a holding
+(`accounts:write`) and importing transactions (`transactions:write`), which is what the MCP server in
+`packages/mcp` calls. Keys are created in the settings UI, shown once, stored only as a SHA-256 hash,
 and can carry an expiry and be revoked.
+
+Every total this surface returns carries a `pricing` block saying how many lines it rests on and how
+old the oldest price is, so a caller can tell an outage from a portfolio that shrank.
+
+### Amounts on the wire
+
+Send every amount and every quantity as a **decimal string** (`"1234.56"`, `"0.123456789012345678"`),
+with a dot separator and no thousands separator. A string lands in its `Decimal` column exactly as
+written. A JSON number is still accepted so older callers keep working, but it has already been
+through a double before the server sees it, and it is stored as the decimal that double really is,
+rounded to what the column keeps: two decimals for money, eighteen for a held quantity, four for a
+rate. The routes that repair a line already entered (`PATCH .../holdings/:id`, `PATCH
+.../balance/:id`, the transaction routes) take the string form only.

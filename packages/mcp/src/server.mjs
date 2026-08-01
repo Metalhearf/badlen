@@ -54,6 +54,12 @@ const ACCOUNT_TYPES = [
   'other',
 ];
 
+// Every amount this server sends is a decimal string, never a JSON number: a number
+// is a double by the time the API reads it, and a quantity of coins loses its last
+// digits on the way in. The API still accepts a number from older callers, but a model
+// composing a figure here has no reason to hand over a form that can only lose.
+const DECIMAL = 'Decimal string, dot decimal separator, no thousands separator';
+
 const transactionSchema = z.object({
   date: z.string().describe('ISO date YYYY-MM-DD'),
   amount: z.string().describe('Signed decimal string, negative = money out, dot decimal'),
@@ -112,7 +118,9 @@ server.tool(
   'Set the balance of a manual account (checking, savings, real_estate value, loan outstanding). Dated; defaults to today.',
   {
     accountId: z.string(),
-    balance: z.number().describe('Balance in account currency (a loan outstanding is positive)'),
+    balance: z
+      .string()
+      .describe(`Balance in account currency (a loan outstanding is positive). ${DECIMAL}`),
     date: z.string().optional().describe('ISO date YYYY-MM-DD, defaults to today'),
   },
   async ({ accountId, balance, date }) =>
@@ -125,9 +133,9 @@ server.tool(
   {
     accountId: z.string(),
     isin: z.string().length(12),
-    quantity: z.number(),
-    costBasis: z.number().optional(),
-    feesTotal: z.number().optional(),
+    quantity: z.string().describe(`Units held, up to 18 decimals. ${DECIMAL}`),
+    costBasis: z.string().optional().describe(`Total amount invested. ${DECIMAL}`),
+    feesTotal: z.string().optional().describe(`Total fees paid on the line. ${DECIMAL}`),
   },
   async ({ accountId, ...body }) =>
     ok(await call('POST', `/v1/accounts/${accountId}/holdings`, body)),

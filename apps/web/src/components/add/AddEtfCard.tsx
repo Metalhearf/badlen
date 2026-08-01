@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../../lib/api';
+import { decimalInput, optionalDecimalInput } from '../../lib/decimal';
 import type { AccountRow } from '../../lib/accounts';
 import { Button, Card, TextField } from '../ui';
 import { NoTargetNotice, TargetAccountField } from './targetAccount';
@@ -27,10 +28,10 @@ export function AddEtfCard({
     mutationFn: (body: {
       accountId: string;
       isin: string;
-      quantity: number;
-      costBasis?: number;
-      feesTotal?: number;
-      ter?: number;
+      quantity?: string;
+      costBasis?: string;
+      feesTotal?: string;
+      ter?: string;
     }) =>
       api.post(`/accounts/${body.accountId}/holdings`, {
         isin: body.isin,
@@ -52,16 +53,13 @@ export function AddEtfCard({
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const costRaw = Number(f.get('cost'));
-    const feesRaw = Number(f.get('fees'));
-    const terRaw = Number(f.get('ter'));
     mut.mutate({
       accountId: acctId,
       isin: String(f.get('isin')).trim().toUpperCase(),
-      quantity: Number(f.get('quantity')),
-      costBasis: Number.isNaN(costRaw) || costRaw === 0 ? undefined : costRaw,
-      feesTotal: Number.isNaN(feesRaw) || feesRaw === 0 ? undefined : feesRaw,
-      ter: f.get('ter') && !Number.isNaN(terRaw) ? terRaw : undefined,
+      quantity: decimalInput(String(f.get('quantity') ?? '')),
+      costBasis: optionalDecimalInput(String(f.get('cost') ?? '')),
+      feesTotal: optionalDecimalInput(String(f.get('fees') ?? '')),
+      ter: decimalInput(String(f.get('ter') ?? '')),
     });
     e.currentTarget.reset();
   }
