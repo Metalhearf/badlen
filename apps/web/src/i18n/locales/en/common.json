@@ -51,5 +51,6 @@
   "nav.section.learn": "Learn",
   "nav.pyramid": "Pyramid",
   "nav.concepts": "Concepts",
-  "nav.learn": "Learn"
+  "nav.learn": "Learn",
+  "date.pattern": "DD/MM/YYYY"
 }

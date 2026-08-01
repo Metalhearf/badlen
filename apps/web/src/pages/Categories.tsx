@@ -1,4 +1,5 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useMemo, useState, type FormEvent } from 'react';
+import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
@@ -100,12 +101,22 @@ export function Categories() {
     queryFn: () => api.get<Rule[]>('/categories/rules'),
   });
 
-  const [toast, setToast] = useState<string | null>(null);
+  /**
+   * The one banner this page answers with, for its six mutations alike. It carries
+   * whether it is a refusal: a plain `div` announces nothing, so the 409 that says a
+   * category already bears that name was seen by the eye only. A failure speaks as
+   * `alert` (interrupting), a success as `status` (polite).
+   */
+  const [toast, setToast] = useState<{ text: string; failed: boolean } | null>(null);
+  const notify = useCallback(
+    (text: string, failed = false) => setToast({ text, failed }),
+    [setToast],
+  );
 
   const autoCategorize = useMutation<AutoCategorizeResult, Error>({
     mutationFn: () => api.post<AutoCategorizeResult>('/transactions/auto-categorize', {}),
     onSuccess: (res) => {
-      setToast(
+      notify(
         res.categorized > 0
           ? t('categories.toast.recategorized', { n: res.categorized })
           : t('categories.toast.recategorizeNone'),
@@ -115,7 +126,7 @@ export function Categories() {
       void qc.invalidateQueries({ queryKey: ['categories', 'summary'] });
     },
     onError: (e) =>
-      setToast(e instanceof ApiError ? e.message : t('categories.toast.recategorizeFailed')),
+      notify(e instanceof ApiError ? e.message : t('categories.toast.recategorizeFailed'), true),
   });
 
   const total = useMemo(() => (summary ?? []).reduce((s, r) => s + Number(r.total), 0), [summary]);
@@ -153,8 +164,16 @@ export function Categories() {
       </div>
 
       {toast && (
-        <div className="flex items-center justify-between rounded-[var(--radius-sm)] border border-line bg-surface-2 px-4 py-2.5 text-sm text-ink-soft">
-          <span>{toast}</span>
+        <div
+          role={toast.failed ? 'alert' : 'status'}
+          className={clsx(
+            'flex items-center justify-between rounded-[var(--radius-sm)] border px-4 py-2.5 text-sm',
+            toast.failed
+              ? 'border-negative/40 bg-negative/5 text-negative'
+              : 'border-line bg-surface-2 text-ink-soft',
+          )}
+        >
+          <span>{toast.text}</span>
           <button
             onClick={() => setToast(null)}
             className="text-ink-faint hover:text-ink"
@@ -231,14 +250,14 @@ export function Categories() {
       )}
 
       {/* Category organisation */}
-      <CategoriesCard grouped={grouped} loading={catLoading} onToast={setToast} />
+      <CategoriesCard grouped={grouped} loading={catLoading} onToast={notify} />
 
       {/* Categorisation rules */}
       <RulesCard
         rules={rules ?? []}
         loading={rulesLoading}
         catOptions={catOptions}
-        onToast={setToast}
+        onToast={notify}
         onRecategorize={() => autoCategorize.mutate()}
         recategorizing={autoCategorize.isPending}
       />
@@ -253,7 +272,7 @@ function CategoriesCard({
 }: {
   grouped: ReturnType<typeof groupCategories>;
   loading: boolean;
-  onToast: (msg: string) => void;
+  onToast: (msg: string, failed?: boolean) => void;
 }) {
   const { t } = useTranslation('pages');
   const qc = useQueryClient();
@@ -271,7 +290,8 @@ function CategoriesCard({
       onToast(t('categories.toast.renamed'));
       void qc.invalidateQueries({ queryKey: ['categories'] });
     },
-    onError: (e) => onToast(e instanceof ApiError ? e.message : t('categories.toast.renameFailed')),
+    onError: (e) =>
+      onToast(e instanceof ApiError ? e.message : t('categories.toast.renameFailed'), true),
   });
 
   /**
@@ -325,7 +345,8 @@ function CategoriesCard({
       onToast(t('categories.toast.subAdded'));
       void qc.invalidateQueries({ queryKey: ['categories'] });
     },
-    onError: (e) => onToast(e instanceof ApiError ? e.message : t('categories.toast.addFailed')),
+    onError: (e) =>
+      onToast(e instanceof ApiError ? e.message : t('categories.toast.addFailed'), true),
   });
 
   return (
@@ -408,7 +429,7 @@ function RulesCard({
   rules: Rule[];
   loading: boolean;
   catOptions: SelectOption<string>[];
-  onToast: (msg: string) => void;
+  onToast: (msg: string, failed?: boolean) => void;
   onRecategorize: () => void;
   recategorizing: boolean;
 }) {
@@ -428,7 +449,7 @@ function RulesCard({
       onRecategorize();
     },
     onError: (e) =>
-      onToast(e instanceof ApiError ? e.message : t('categories.toast.ruleAddFailed')),
+      onToast(e instanceof ApiError ? e.message : t('categories.toast.ruleAddFailed'), true),
   });
 
   const deleteRule = useMutation({
@@ -436,7 +457,8 @@ function RulesCard({
     onSuccess: () => {
       void invalidateRules();
     },
-    onError: (e) => onToast(e instanceof ApiError ? e.message : t('categories.toast.deleteFailed')),
+    onError: (e) =>
+      onToast(e instanceof ApiError ? e.message : t('categories.toast.deleteFailed'), true),
   });
 
   const selectedCat = categoryId || catOptions[0]?.value || '';

@@ -296,6 +296,20 @@ describe('no visible string escapes the locale files', () => {
             found.push(`${at}  ${m[1]}="${text}"`);
           }
         }
+
+        // The same words, written as a default in a component's signature rather than
+        // in JSX: `placeholder = 'JJ/MM/AAAA',`. The matchers above cannot see those,
+        // and a default is what every call site that passes nothing ends up showing —
+        // which is how ten date fields spelled their pattern in French to an English
+        // reader for as long as nobody opened the app in English.
+        for (const m of line.matchAll(
+          /^\s*(placeholder|title|label|alt|hint)\s*=\s*(?:"([^"]*)"|'([^']*)')\s*,?\s*$/g,
+        )) {
+          const text = (m[2] ?? m[3] ?? '').trim();
+          if (readable(text) && !NOT_TRANSLATABLE.has(text)) {
+            found.push(`${at}  ${m[1]} = ${JSON.stringify(text)} (défaut)`);
+          }
+        }
       });
     }
 

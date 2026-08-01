@@ -291,6 +291,11 @@ export function CodeField({
 /**
  * Date input shown in EU/FR order (DD/MM/YYYY) regardless of browser locale.
  * `value` is ISO (YYYY-MM-DD); `onChange` receives ISO ('' when incomplete).
+ *
+ * The order is fixed, the way it is named is not: the placeholder spells the pattern
+ * out with the letters of the reader's language, `JJ/MM/AAAA` or `DD/MM/YYYY`. It was
+ * the French literal for every reader until it was seen in an English browser, and no
+ * call site passes one of its own, so all ten date fields said the same French thing.
  */
 export function DateField({
   id,
@@ -298,7 +303,7 @@ export function DateField({
   value,
   onChange,
   onBlur,
-  placeholder = 'JJ/MM/AAAA',
+  placeholder,
 }: {
   id?: string;
   label: string;
@@ -307,6 +312,7 @@ export function DateField({
   onBlur?: () => void;
   placeholder?: string;
 }) {
+  const { t } = useTranslation('common');
   const [text, setText] = useState(isoToFr(value));
   useEffect(() => {
     setText(isoToFr(value));
@@ -316,7 +322,7 @@ export function DateField({
       id={id}
       label={label}
       inputMode="numeric"
-      placeholder={placeholder}
+      placeholder={placeholder ?? t('date.pattern')}
       value={text}
       onChange={(e) => {
         setText(e.target.value);
