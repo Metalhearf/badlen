@@ -368,6 +368,8 @@
     "unpriced_other": "{{count}} lignes sans cours connu ne sont pas comptées dans ce total.",
     "stale_one": "Le cours le plus ancien retenu date du {{date}}, soit {{count}} jour.",
     "stale_other": "Le cours le plus ancien retenu date du {{date}}, soit {{count}} jours.",
+    "incomplete_one": "Valeur incomplète : {{count}} ligne sans cours connu.",
+    "incomplete_other": "Valeur incomplète : {{count}} lignes sans cours connu.",
     "noPrice": "Cours indisponible",
     "asOf": "Cours du {{date}}"
   },

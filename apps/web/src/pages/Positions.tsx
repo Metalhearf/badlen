@@ -25,12 +25,7 @@ import { Money, usePrivacyFormat } from '../lib/privacy';
 import { dateLocale, readDateFormat, formatDate } from '../lib/prefs';
 import { IconArrowUp, IconArrowDown, IconClose } from '../components/icons';
 import { HoldingRepairForm, type EditableHolding } from '../components/HoldingRepairForm';
-import {
-  PriceFreshnessNote,
-  priceAgeDays,
-  PRICE_STALE_AFTER_DAYS,
-  type Pricing,
-} from '../components/PriceFreshness';
+import { PriceAgeMark, PriceFreshnessNote, type Pricing } from '../components/PriceFreshness';
 
 interface PositionRow {
   id: string;
@@ -90,19 +85,6 @@ function formatQty(q: number): string {
 }
 function formatWeight(w: number): string {
   return `${w.toFixed(1).replace('.', ',')} %`;
-}
-
-/** A dot next to a price that has stopped being refreshed, carrying its date.
- * Silent while the price is current, so it only ever means "look at this one". */
-function PriceAge({ date }: { date: string | null }) {
-  const { t } = useTranslation('wealth');
-  if (!date || priceAgeDays(date) < PRICE_STALE_AFTER_DAYS) return null;
-  const label = t('freshness.asOf', { date: formatDate(date) });
-  return (
-    <span className="text-[10px] text-ink-faint" title={label} aria-label={label}>
-      ({formatDate(date)})
-    </span>
-  );
 }
 
 // The positions body: summary tiles, the positions table and the expandable
@@ -306,7 +288,7 @@ export function PositionsView() {
                       {p.price !== null ? (
                         <span className="inline-flex items-center justify-end gap-1.5">
                           <Money>{formatEur(p.price)}</Money>
-                          <PriceAge date={p.priceDate} />
+                          <PriceAgeMark date={p.priceDate} />
                         </span>
                       ) : (
                         <span className="text-negative" title={t('freshness.noPrice')}>

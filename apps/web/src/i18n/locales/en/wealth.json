@@ -368,6 +368,8 @@
     "unpriced_other": "{{count}} lines have no known price and are left out of this total.",
     "stale_one": "The oldest price used is from {{date}}, {{count}} day ago.",
     "stale_other": "The oldest price used is from {{date}}, {{count}} days ago.",
+    "incomplete_one": "Incomplete value: {{count}} line has no known price.",
+    "incomplete_other": "Incomplete value: {{count}} lines have no known price.",
     "noPrice": "Price unavailable",
     "asOf": "Price from {{date}}"
   },

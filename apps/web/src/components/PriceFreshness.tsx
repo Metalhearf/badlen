@@ -25,6 +25,93 @@ export function priceAgeDays(asOf: string, now: Date = new Date()): number {
   return Math.max(0, Math.round((today - then) / 86_400_000));
 }
 
+/** What one account reports about the prices its own value rests on. */
+export interface PricedRow {
+  priceAsOf: string | null;
+  unpricedHoldings: number;
+  pricedHoldings: number;
+}
+
+/**
+ * Rolls per-account freshness up to the total a table shows, exactly as
+ * `freshnessOf` does on the server: `asOf` is the OLDEST of the dates and never
+ * the newest, because a sum is only as current as its least current input.
+ */
+export function aggregatePricing(rows: PricedRow[]): Pricing {
+  let pricedHoldings = 0;
+  let unpricedHoldings = 0;
+  let asOf: string | null = null;
+  for (const row of rows) {
+    pricedHoldings += row.pricedHoldings ?? 0;
+    unpricedHoldings += row.unpricedHoldings ?? 0;
+    if (row.priceAsOf && (!asOf || row.priceAsOf < asOf)) asOf = row.priceAsOf;
+  }
+  return { pricedHoldings, unpricedHoldings, asOf };
+}
+
+/**
+ * A short token beside a figure, with the sentence it stands for. A `span`
+ * carries no role, so an `aria-label` on one is a name nothing is obliged to
+ * read: the sentence goes into the flow instead, visually hidden, and the token
+ * itself is hidden from the reader who hears it.
+ */
+function InlineMark({
+  token,
+  label,
+  className,
+}: {
+  token: string;
+  label: string;
+  className: string;
+}) {
+  return (
+    <span className={clsx('ml-1 text-[10px] font-normal', className)} title={label}>
+      <span aria-hidden="true">{token}</span>
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
+/**
+ * A date beside a price that has stopped being refreshed. Silent while the price
+ * is current, so it only ever means "look at this one".
+ */
+export function PriceAgeMark({ date }: { date: string | null }) {
+  const { t } = useTranslation('wealth');
+  if (!date || priceAgeDays(date) < PRICE_STALE_AFTER_DAYS) return null;
+  const shown = formatDate(date);
+  return (
+    <InlineMark
+      token={`(${shown})`}
+      label={t('freshness.asOf', { date: shown })}
+      className="text-ink-faint"
+    />
+  );
+}
+
+/**
+ * The mark beside one figure in a table, where the sentence below a headline
+ * total has no room to go. Two voices on purpose, and never colour alone: a
+ * missing price makes the figure plainly incomplete and gets the alarm asterisk,
+ * an old price is a caveat and shows its date in the quiet ink. Silent when the
+ * figure rests on nothing but fresh prices, so a mark always means "look here".
+ */
+export function PriceFreshnessMark({ pricing }: { pricing: Pricing | undefined }) {
+  const { t } = useTranslation('wealth');
+  if (!pricing) return null;
+
+  if (pricing.unpricedHoldings > 0) {
+    return (
+      <InlineMark
+        token="*"
+        label={t('freshness.incomplete', { count: pricing.unpricedHoldings })}
+        className="align-super text-negative"
+      />
+    );
+  }
+  return <PriceAgeMark date={pricing.asOf} />;
+}
+
 /**
  * The sentence under a total that says what the total does not say by itself:
  * how many lines it could not value, and how old the oldest price behind it is.

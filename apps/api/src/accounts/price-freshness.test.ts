@@ -118,6 +118,74 @@ describe('ValuationService: an unpriced line is declared, never a silent zero', 
   });
 });
 
+/**
+ * The same fake crash the positions page was cured of, one level up. An unpriced
+ * line weighs zero in its account's value; if its cost basis is still counted
+ * against that zero, the account announces a loss of the whole amount, and that
+ * loss is summed into the unrealised-gain figure the dashboard shows. A missing
+ * price must subtract from what a total says about itself, never invent a figure.
+ */
+describe('ValuationService: une ligne sans cours n invente pas une moins-value', () => {
+  it('n oppose pas le prix de revient d une ligne au zero qu elle pese', async () => {
+    const svc = valuationService(
+      [
+        account({
+          holdings: [holding('a-etf', '10', '1200'), holding('a-dead', '4', '800')],
+        }),
+      ],
+      [priceRow('a-etf', '150', '2026-07-20')],
+    );
+    const acc = (await svc.computeForUser('u1')).accounts[0]!;
+
+    // 1500 valued against the 1200 that line cost: +300. Counting the 800 of the
+    // line we cannot value would have answered -500, a loss nobody made.
+    expect(acc.valueEur).toBe('1500.00');
+    expect(acc.gainAbs).toBe('300.00');
+    expect(acc.gainPct).toBeCloseTo(25, 6);
+    expect(acc.unpricedHoldings).toBe(1);
+  });
+
+  it('sans aucune ligne cotee, il n y a pas de plus-value a annoncer', async () => {
+    const svc = valuationService([account({ holdings: [holding('a-dead', '4', '800')] })], []);
+    const acc = (await svc.computeForUser('u1')).accounts[0]!;
+
+    expect(acc.valueEur).toBe('0.00');
+    expect(acc.gainAbs).toBeNull();
+    expect(acc.gainPct).toBeNull();
+  });
+
+  it('un prix de revient porte par le compte se tait des qu une ligne manque', async () => {
+    // An account-level cost basis covers every line at once and cannot be split,
+    // so it stops being comparable the moment one line is missing from the value.
+    const complete = valuationService(
+      [account({ costBasis: new Decimal('1200'), holdings: [holding('a-etf', '10')] })],
+      [priceRow('a-etf', '150', '2026-07-20')],
+    );
+    const incomplete = valuationService(
+      [
+        account({
+          costBasis: new Decimal('1200'),
+          holdings: [holding('a-etf', '10'), holding('a-dead', '4')],
+        }),
+      ],
+      [priceRow('a-etf', '150', '2026-07-20')],
+    );
+
+    expect((await complete.computeForUser('u1')).accounts[0]!.gainAbs).toBe('300.00');
+    expect((await incomplete.computeForUser('u1')).accounts[0]!.gainAbs).toBeNull();
+  });
+
+  it('rien ne change pour un compte dont toutes les lignes sont cotees', async () => {
+    const svc = valuationService(
+      [account({ holdings: [holding('a-etf', '10', '1200'), holding('a-btc', '2', '400')] })],
+      [priceRow('a-etf', '150', '2026-07-20'), priceRow('a-btc', '300', '2026-07-20')],
+    );
+    const acc = (await svc.computeForUser('u1')).accounts[0]!;
+    expect(acc.valueEur).toBe('2100.00');
+    expect(acc.gainAbs).toBe('500.00');
+  });
+});
+
 describe('ValuationService: the age reported is the oldest price, not the newest', () => {
   it('un compte porte la date du plus ancien de ses cours', async () => {
     const svc = valuationService(

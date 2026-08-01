@@ -1,7 +1,13 @@
 import { afterEach, beforeAll, beforeEach, afterAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import i18n from '../i18n';
-import { PriceFreshnessNote, priceAgeDays, PRICE_STALE_AFTER_DAYS } from './PriceFreshness';
+import {
+  aggregatePricing,
+  PriceFreshnessMark,
+  PriceFreshnessNote,
+  priceAgeDays,
+  PRICE_STALE_AFTER_DAYS,
+} from './PriceFreshness';
 
 // A fixed "today" so an age is asserted rather than observed.
 const TODAY = new Date('2026-08-01T10:00:00.000Z');
@@ -101,6 +107,131 @@ describe('priceAgeDays', () => {
 
   it('le seuil laisse passer un long week-end', () => {
     expect(PRICE_STALE_AFTER_DAYS).toBeGreaterThan(4);
+  });
+});
+
+describe('aggregatePricing', () => {
+  it('retient le cours le plus ancien et non le plus recent', () => {
+    // A portfolio refreshed this morning except for one line stuck in March is a
+    // portfolio whose total is, in part, from March. Taking the newest date would
+    // make the whole table claim a freshness one of its rows does not have.
+    expect(
+      aggregatePricing([
+        { priceAsOf: '2026-07-31', unpricedHoldings: 0, pricedHoldings: 3 },
+        { priceAsOf: '2026-03-02', unpricedHoldings: 0, pricedHoldings: 1 },
+      ]),
+    ).toEqual({ pricedHoldings: 4, unpricedHoldings: 0, asOf: '2026-03-02' });
+  });
+
+  it('additionne les lignes cotees et celles qui ne le sont pas', () => {
+    expect(
+      aggregatePricing([
+        { priceAsOf: '2026-07-31', unpricedHoldings: 2, pricedHoldings: 3 },
+        { priceAsOf: null, unpricedHoldings: 1, pricedHoldings: 0 },
+      ]),
+    ).toEqual({ pricedHoldings: 3, unpricedHoldings: 3, asOf: '2026-07-31' });
+  });
+
+  it('rend une date nulle quand aucune ligne n est cotee', () => {
+    expect(aggregatePricing([{ priceAsOf: null, unpricedHoldings: 1, pricedHoldings: 0 }])).toEqual(
+      {
+        pricedHoldings: 0,
+        unpricedHoldings: 1,
+        asOf: null,
+      },
+    );
+  });
+
+  it('n invente rien sur une liste vide', () => {
+    expect(aggregatePricing([])).toEqual({
+      pricedHoldings: 0,
+      unpricedHoldings: 0,
+      asOf: null,
+    });
+  });
+});
+
+describe('PriceFreshnessMark', () => {
+  beforeAll(async () => {
+    await i18n.changeLanguage('fr');
+  });
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(TODAY);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    cleanup();
+  });
+
+  it('reste muet a cote d une valeur complete et fraiche', () => {
+    const { container } = render(
+      <PriceFreshnessMark
+        pricing={{ pricedHoldings: 2, unpricedHoldings: 0, asOf: '2026-07-31' }}
+      />,
+    );
+    expect(container.textContent).toBe('');
+  });
+
+  it('marque une valeur a laquelle il manque une ligne', () => {
+    const { container } = render(
+      <PriceFreshnessMark
+        pricing={{ pricedHoldings: 2, unpricedHoldings: 1, asOf: '2026-07-31' }}
+      />,
+    );
+    // The sentence is in the flow for whoever hears the page, the asterisk is for
+    // whoever sees it, and neither is a colour: red is only the asterisk's voice.
+    const said = screen.getByText('Valeur incomplète : 1 ligne sans cours connu.');
+    expect(said.className).toContain('sr-only');
+    const mark = said.parentElement!;
+    expect(mark.querySelector('[aria-hidden="true"]')!.textContent).toBe('*');
+    expect(mark.className).toContain('text-negative');
+    expect(mark.getAttribute('title')).toBe('Valeur incomplète : 1 ligne sans cours connu.');
+    expect(container.querySelector('[aria-label]')).toBeNull();
+  });
+
+  it('accorde le pluriel de la valeur incomplete', () => {
+    render(
+      <PriceFreshnessMark
+        pricing={{ pricedHoldings: 2, unpricedHoldings: 3, asOf: '2026-07-31' }}
+      />,
+    );
+    expect(screen.getByText('Valeur incomplète : 3 lignes sans cours connu.')).toBeTruthy();
+  });
+
+  it('porte la date quand le cours a vieilli, en encre douce', () => {
+    render(
+      <PriceFreshnessMark
+        pricing={{ pricedHoldings: 2, unpricedHoldings: 0, asOf: '2026-03-02' }}
+      />,
+    );
+    const mark = screen.getByText('Cours du 02 mars 2026').parentElement!;
+    expect(mark.querySelector('[aria-hidden="true"]')!.textContent).toBe('(02 mars 2026)');
+    expect(mark.className).toContain('text-ink-faint');
+  });
+
+  it('la ligne manquante l emporte sur la date, une seule voix a la fois', () => {
+    render(
+      <PriceFreshnessMark
+        pricing={{ pricedHoldings: 2, unpricedHoldings: 1, asOf: '2026-03-02' }}
+      />,
+    );
+    expect(screen.getByText('Valeur incomplète : 1 ligne sans cours connu.')).toBeTruthy();
+    expect(screen.queryByText('Cours du 02 mars 2026')).toBeNull();
+  });
+
+  it('ne crie pas pour un cours de vendredi lu le lundi', () => {
+    const { container } = render(
+      <PriceFreshnessMark
+        pricing={{ pricedHoldings: 2, unpricedHoldings: 0, asOf: '2026-07-29' }}
+      />,
+    );
+    expect(container.textContent).toBe('');
+  });
+
+  it('rien a dire tant que la reponse n est pas la', () => {
+    const { container } = render(<PriceFreshnessMark pricing={undefined} />);
+    expect(container.textContent).toBe('');
   });
 });
 

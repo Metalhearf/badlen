@@ -12,6 +12,7 @@ import { IconPlus } from './icons';
 import { useAccountSort, SortHeader, accountCategory } from './accountsTable';
 import { AccountGroupRow, AccountTableRow, type AccountGroup } from './accountRows';
 import { AccountEditDialog } from './AccountEditDialog';
+import { aggregatePricing, PriceFreshnessNote } from './PriceFreshness';
 
 export function AccountsManager() {
   const { t } = useTranslation('wealth');
@@ -58,6 +59,9 @@ export function AccountsManager() {
 
   const total = (accounts ?? []).reduce((s, a) => s + Number(a.valueEur), 0);
   const archivedCount = (accounts ?? []).filter((a) => a.archived).length;
+  // The header figure sums every account, archived ones included, so its
+  // freshness is rolled up over that same set and not over the visible rows.
+  const pricing = aggregatePricing(accounts ?? []);
 
   const sorted = useMemo(() => {
     const list = showArchived ? (accounts ?? []) : (accounts ?? []).filter((a) => !a.archived);
@@ -76,11 +80,18 @@ export function AccountsManager() {
     const map = new Map<string, AccountGroup>();
     for (const a of sorted) {
       const { key, label } = accountCategory(a.type);
-      const g = map.get(key) ?? { key, label, total: 0, accounts: [] };
+      const g = map.get(key) ?? {
+        key,
+        label,
+        total: 0,
+        accounts: [],
+        pricing: { pricedHoldings: 0, unpricedHoldings: 0, asOf: null },
+      };
       g.total += Number(a.valueEur);
       g.accounts.push(a);
       map.set(key, g);
     }
+    for (const g of map.values()) g.pricing = aggregatePricing(g.accounts);
     return [...map.values()].sort((x, y) => y.total - x.total);
   }, [sorted]);
   // Share denominator = positive (asset) categories only; debts are shown but not shared.
@@ -107,6 +118,7 @@ export function AccountsManager() {
           <div>
             <h2 className="font-display text-lg tracking-tight">{t('manager.title')}</h2>
             <p className="text-xs text-ink-faint">{t('manager.subtitle')}</p>
+            <PriceFreshnessNote pricing={pricing} className="mt-1" />
           </div>
           <div className="flex items-center gap-4">
             {archivedCount > 0 && (

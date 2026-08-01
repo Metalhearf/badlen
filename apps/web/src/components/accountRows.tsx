@@ -6,6 +6,7 @@ import { formatEur, formatPct, signClass } from '../lib/format';
 import { Money } from '../lib/privacy';
 import { accountTypeLabel, CATEGORY_COLOR } from '../lib/assetClasses';
 import { AccountColorDot, ArchivedBadge, accountCategory } from './accountsTable';
+import { PriceFreshnessMark, type Pricing } from './PriceFreshness';
 import {
   IconRefresh,
   IconArchive,
@@ -22,6 +23,8 @@ export interface AccountGroup {
   label: string;
   total: number;
   accounts: AccountRow[];
+  /** What the group's total rests on, rolled up from its accounts. */
+  pricing: Pricing;
 }
 
 // Account types that hold lines, mapped to the slug of the /ajouter sub-page that
@@ -78,6 +81,16 @@ export function AccountTableRow({
         className={`py-3 text-right tnum font-medium ${Number(a.valueEur) < 0 ? 'text-negative' : ''}`}
       >
         <Money>{formatEur(a.valueEur)}</Money>
+        {/* The account value is a total like any other: it must not look complete
+            when one of its lines could not be priced, nor current when the price
+            behind it stopped moving weeks ago. */}
+        <PriceFreshnessMark
+          pricing={{
+            pricedHoldings: a.pricedHoldings,
+            unpricedHoldings: a.unpricedHoldings,
+            asOf: a.priceAsOf,
+          }}
+        />
       </td>
       <td
         className={`py-3 text-right tnum ${a.gainPct !== null ? signClass(a.gainPct) : 'text-ink-faint'}`}
@@ -175,6 +188,7 @@ export function AccountGroupRow({
       <td />
       <td className="py-2.5 text-right tnum font-medium">
         <Money>{formatEur(g.total)}</Money>
+        <PriceFreshnessMark pricing={g.pricing} />
       </td>
       <td />
       <td className="pr-5" />

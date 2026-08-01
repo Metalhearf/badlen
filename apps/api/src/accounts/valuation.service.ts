@@ -129,7 +129,11 @@ export class ValuationService {
           assetClass: assetKindClass(holding.asset.kind),
           valueEur: holdingValue.toString(),
         });
-        if (holding.costBasis !== null) {
+        // Only a line that weighs its real value brings its cost along. Counting
+        // what an unpriced line cost against the zero it contributes invents a
+        // total loss on that line, which is the fake crash already removed from
+        // the positions page: the value and the cost must describe the same lines.
+        if (known && holding.costBasis !== null) {
           hasCostBasis = true;
           costBasis = costBasis.plus(new Decimal(holding.costBasis.toString()));
         }
@@ -158,8 +162,11 @@ export class ValuationService {
       }
 
       // Holdings carry their own cost basis; a manual investment account (e.g. crowdlending)
-      // can instead carry an account-level cost basis (out-of-pocket invested).
-      if (!hasCostBasis && account.costBasis !== null) {
+      // can instead carry an account-level cost basis (out-of-pocket invested). That
+      // one figure covers the whole account and cannot be split line by line, so it
+      // is only comparable while every line is priced: with a line missing, the
+      // gain it would produce is a loss nobody made.
+      if (!hasCostBasis && account.costBasis !== null && unpricedHoldings === 0) {
         hasCostBasis = true;
         costBasis = new Decimal(account.costBasis.toString());
       }

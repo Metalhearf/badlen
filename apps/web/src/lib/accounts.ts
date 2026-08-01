@@ -17,4 +17,12 @@ export interface AccountRow {
   areaSqm: number | null;
   address: string | null;
   builtYear: number | null;
+  /** Oldest price date this account's value rests on (YYYY-MM-DD), null when it
+   * holds no priced line. The value shown is only as fresh as this date. */
+  priceAsOf: string | null;
+  /** Lines with no known price: they weigh zero in `valueEur`, which therefore
+   * understates the account by an unknown amount. */
+  unpricedHoldings: number;
+  /** Lines valued from a known price. */
+  pricedHoldings: number;
 }
