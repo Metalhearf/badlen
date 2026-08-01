@@ -96,7 +96,7 @@ afterEach(() => {
 });
 
 describe('theme_picked : choisir une palette', () => {
-  it('est rapporte au clic sur une pastille, et pas au simple affichage', async () => {
+  it('est rapporte au choix dans la liste, et pas au simple affichage', async () => {
     const { PreferencesCard, ThemeProvider } = await freshModules();
     render(
       <ThemeProvider>
@@ -107,7 +107,7 @@ describe('theme_picked : choisir une palette', () => {
 
     const other = SKINS.find((s) => s.id !== 'badlen')!;
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: other.label }));
+      fireEvent.change(screen.getByLabelText('Thème'), { target: { value: other.id } });
     });
     expect(signalled()).toEqual(['theme_picked']);
   });

@@ -196,7 +196,8 @@
   "preferences": {
     "skin": {
       "label": "Theme",
-      "help": "The app’s colour palette."
+      "help": "The app’s colour palette. Each choice applies at once.",
+      "option": "Palette {{name}}"
     },
     "appearance": {
       "label": "Appearance",

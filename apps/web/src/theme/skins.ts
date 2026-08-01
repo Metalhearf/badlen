@@ -10,7 +10,14 @@ export interface Skin {
   id: string;
   label: string; // proper noun, not translated
   modes: ('light' | 'dark')[]; // appearances the palette ships; single-mode skins pin it
-  // Preview swatch per appearance, for the settings picker.
+  /**
+   * Preview colours per appearance. Nothing reads these today: the picker in Settings is
+   * a dropdown of names, and a native select cannot draw a colour. They stay because they
+   * describe the palettes rather than the control that happened to show them, and because
+   * the picker has already been three different shapes in as many days. Only `index.css`
+   * is authoritative for how a palette actually looks; keep these in step with it when a
+   * palette is added, and do not derive anything from them.
+   */
   swatches: Partial<Record<'light' | 'dark', ModeSwatch>>;
 }
 

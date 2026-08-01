@@ -196,7 +196,8 @@
   "preferences": {
     "skin": {
       "label": "Thème",
-      "help": "La palette de couleurs de l’application."
+      "help": "La palette de couleurs de l’application. Chaque choix s’applique aussitôt.",
+      "option": "Palette {{name}}"
     },
     "appearance": {
       "label": "Apparence",

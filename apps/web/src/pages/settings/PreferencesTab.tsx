@@ -1,6 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { clsx } from 'clsx';
 import { TIME_WINDOWS, type TimeWindow } from '@badlen/shared';
 import { useTheme, type ThemeMode } from '../../theme/ThemeProvider';
 import { SKINS } from '../../theme/skins';
@@ -32,17 +31,13 @@ function prefetchOtherCourse(): void {
 
 export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWindow, string> }) {
   const { t } = useTranslation('settings');
-  const { theme, mode, setMode, skin, setSkin } = useTheme();
+  const { mode, setMode, skin, setSkin } = useTheme();
   // The three of them follow the account now. The PREF_* keys stay the cache keys, so a
   // reader upgrading keeps what they had, and the non-React readers in lib/prefs.ts —
   // formatDate, the i18n bootstrap — still find what they expect where they expect it.
   const [win, setWin] = usePreference('window', '1y');
   const [dateFmt, setDateFmt] = usePreference('dateFormat', 'locale');
   const [lang, setLang] = usePreference('lang', 'fr');
-  // Which palette the row is naming underneath itself. Null means "the selected one",
-  // so the line always says something and never leaves the reader guessing which
-  // swatch is which. Set on hover and on focus, so the keyboard reads the same.
-  const [namedSkin, setNamedSkin] = useState<string | null>(null);
   const themeModes: { key: ThemeMode; label: string }[] = [
     { key: 'light', label: t('preferences.theme.light') },
     { key: 'dark', label: t('preferences.theme.dark') },
@@ -53,69 +48,52 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
     <Card className="animate-rise">
       <h2 className="mb-4 font-display text-lg tracking-tight">{t('preferences.title')}</h2>
       <div className="flex flex-col gap-6">
-        <div>
-          <p className="text-sm font-medium">{t('preferences.skin.label')}</p>
-          <p className="mb-3 text-xs text-ink-faint">{t('preferences.skin.help')}</p>
-          {/* Twelve palettes as one row of swatches rather than twelve labelled cards.
-              The cards were four rows of them, about 450px and six rows below `sm`,
-              which made the palette the tallest thing in Preferences — for a control
-              most readers touch once. A swatch keeps what the cards were for, seeing
-              the palettes side by side, and the name moves to the line underneath:
-              it reads the hovered or focused one, falling back to the selected one, so
-              it is never empty and the keyboard gets the same information as the mouse. */}
-          <div
-            className="flex flex-wrap gap-2"
-            onMouseLeave={() => setNamedSkin(null)}
-            role="group"
-            aria-label={t('preferences.skin.label')}
+        {/* The twelve palettes as one labelled dropdown, each entry reading "Palette
+            <Name>". This gives up the one thing the swatch row it replaces had, which is
+            seeing the colours: a native select can only show the names. That is the
+            trade-off, and it is worth stating rather than hiding, because what pays for
+            it is that choosing applies the palette at once — the whole interface repaints
+            behind the open list, so the preview is the application itself rather than a
+            28px approximation of it. The help line says so, so the reader knows to just
+            try one.
+
+            Native <select> rather than the hand-rolled Select used by the rows below, and
+            deliberately so: this project carries no component library, and a native
+            control brings keyboard handling, the platform picker on a phone and screen
+            reader support with it, where a hand-rolled listbox asks for every one of
+            those back. Its cost is that the open list is drawn by the browser and so does
+            not follow the palette, which is a fair price for a control most readers touch
+            once. */}
+        <Pref
+          htmlFor="pref-skin"
+          label={t('preferences.skin.label')}
+          help={t('preferences.skin.help')}
+        >
+          <select
+            id="pref-skin"
+            value={skin}
+            onChange={(e) => {
+              // Looked up rather than cast: a select can only hand back one of its own
+              // option values, and going through the catalogue is what makes that a fact
+              // the compiler checks instead of an assumption.
+              const next = SKINS.find((s) => s.id === e.target.value);
+              if (!next) return;
+              // Picking a palette is a tier-1 achievement: a feature many users never
+              // find, and one choice to try.
+              signalAchievement('theme_picked');
+              setSkin(next.id);
+            }}
+            className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
           >
-            {SKINS.map((s) => {
-              const sw = s.swatches[theme] ?? s.swatches.dark ?? s.swatches.light!;
-              const active = skin === s.id;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => {
-                    // Picking a palette is a tier-1 achievement: a feature many
-                    // users never find, and one click to try.
-                    signalAchievement('theme_picked');
-                    setSkin(s.id);
-                  }}
-                  onMouseEnter={() => setNamedSkin(s.id)}
-                  onFocus={() => setNamedSkin(s.id)}
-                  onBlur={() => setNamedSkin(null)}
-                  aria-pressed={active}
-                  // The name is the accessible name: `label` is a proper noun the app
-                  // never translates, so nothing new is worded. `title` gives the mouse
-                  // a native tooltip on top of the line below.
-                  aria-label={s.label}
-                  title={s.label}
-                  className={clsx(
-                    'h-7 w-7 shrink-0 rounded-full transition-transform',
-                    active
-                      ? 'ring-2 ring-brand ring-offset-2 ring-offset-surface'
-                      : 'hover:scale-110 focus-visible:scale-110',
-                  )}
-                  style={{
-                    // Three identifying colours in 28px: the page, a raised surface and
-                    // the accent. The dots the cards showed turn to mud at this size,
-                    // and background against accent is what tells two dark palettes
-                    // apart. The inset ring keeps a pale palette from vanishing into
-                    // the card behind it.
-                    background: `linear-gradient(135deg, ${sw.bg} 0 40%, ${sw.surface} 40% 68%, ${sw.brand} 68% 100%)`,
-                    boxShadow: 'inset 0 0 0 1px var(--line)',
-                  }}
-                />
-              );
-            })}
-          </div>
-          {/* Fixed height and truncation: the line changes on hover, and a name longer
-              than the card must not push the rest of the panel around. */}
-          <p className="mt-2 h-4 truncate text-xs font-medium">
-            {SKINS.find((s) => s.id === (namedSkin ?? skin))?.label}
-          </p>
-        </div>
+            {SKINS.map((s) => (
+              // `label` is a proper noun the app never translates; only the word in front
+              // of it is worded, so a new palette adds no string to either locale.
+              <option key={s.id} value={s.id}>
+                {t('preferences.skin.option', { name: s.label })}
+              </option>
+            ))}
+          </select>
+        </Pref>
         <Pref label={t('preferences.appearance.label')} help={t('preferences.appearance.help')}>
           <div className="flex gap-1 rounded-full border border-line p-1">
             {themeModes.map((m) => (
@@ -174,11 +152,33 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
   );
 }
 
-function Pref({ label, help, children }: { label: string; help: string; children: ReactNode }) {
+function Pref({
+  label,
+  help,
+  htmlFor,
+  children,
+}: {
+  label: string;
+  help: string;
+  /**
+   * The id of a native control in this row. Given one, the visible label becomes a real
+   * `<label>`: clicking the text focuses the control and the accessible name is the one
+   * on screen. The rows driven by the hand-rolled Select cannot take it, since what they
+   * would point at is a button.
+   */
+  htmlFor?: string;
+  children: ReactNode;
+}) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <p className="text-sm font-medium">{label}</p>
+        {htmlFor ? (
+          <label htmlFor={htmlFor} className="block text-sm font-medium">
+            {label}
+          </label>
+        ) : (
+          <p className="text-sm font-medium">{label}</p>
+        )}
         <p className="text-xs text-ink-faint">{help}</p>
       </div>
       {children}
