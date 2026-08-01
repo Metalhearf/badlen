@@ -35,6 +35,15 @@ interface PositionRow {
   value: number | null;
   priceDate: string | null; // day the price is from (YYYY-MM-DD), so its age shows
   /**
+   * The day the reader declared this line worth nothing (YYYY-MM-DD), null when
+   * nothing was declared. On such a line `price` stays null, because there is no
+   * quote and inventing a zero one would read as a market price of zero, while
+   * `value` is a real 0: the amount is known, it is simply nothing. That is the
+   * one case where a null price and a non-null value go together, and it is what
+   * separates "worth nothing" from "we do not know".
+   */
+  worthlessAt: string | null;
+  /**
    * The currency this line is quoted in, when it is not the one every total is
    * expressed in; null otherwise. It is the reason `price` is blank on such a line:
    * the quote exists and is stored, and nothing here converts it. Without this the
@@ -75,6 +84,8 @@ export interface PositionsResponse {
   pricing: {
     pricedHoldings: number;
     unpricedHoldings: number;
+    /** Lines the reader declared worth nothing: valued, at zero, on purpose. */
+    worthlessHoldings: number;
     asOf: string | null;
     /** The oldest date per asset kind, so each kind can be held to its own
      * cadence at display instead of one threshold covering a coin and a fund. */
@@ -198,8 +209,14 @@ export class PositionsService {
     let totalValue = new Decimal(0);
 
     for (const h of holdings) {
+      // The reader's declaration comes first and the quote never overrides it: the
+      // last stored price of a delisted share is the price it had on the way down,
+      // and showing that is the very thing this state exists to stop.
+      // `?? null` for the same reason as in the valuation: an absent column means
+      // nothing was ever declared, which is not the same as a declaration.
+      const worthless = (h.worthlessAt ?? null) !== null;
       const prices = byAsset.get(h.assetId) ?? [];
-      const latest = prices[0]; // latest (rows are date desc)
+      const latest = worthless ? undefined : prices[0]; // latest (rows are date desc)
       const price = latest ? new Decimal(latest.price.toString()) : new Decimal(0);
       const qty = new Decimal(h.quantity.toString());
       const value = qty.mul(price);
@@ -209,8 +226,11 @@ export class PositionsService {
       const costBasisUnit = costBasis && qty.gt(0) ? costBasis.div(qty) : null;
       // Without a price there is no gain to state. Computing it against a zero
       // value would report the whole cost basis as a loss, which is a made-up
-      // number, and it would be summed into the unrealized total.
-      const gainBase = latest ? costBasis : null;
+      // number, and it would be summed into the unrealized total. A declared-dead
+      // line is the one place where that same subtraction is not made up: the value
+      // really is zero, so the whole cost really was lost, and hiding it would erase
+      // the only thing the line is still kept for.
+      const gainBase = latest || worthless ? costBasis : null;
       const gainAbs = gainBase ? value.minus(gainBase) : null;
       const gainPct =
         gainBase && gainBase.gt(0) ? value.minus(gainBase).div(gainBase).mul(100).toNumber() : null;
@@ -229,6 +249,11 @@ export class PositionsService {
       const spark = downsample([...window].reverse(), SPARK_POINTS).map((r) =>
         round2(qty.mul(new Decimal(r.price.toString()))),
       );
+      // A declared-dead line ends at zero. Its stored prices stop on the last day the
+      // security still quoted, so without this the curve ends on the value it had
+      // before it died, next to a row that says the line is worth nothing. The fall
+      // is the history the reader kept the line for.
+      if (worthless) spark.push(0);
 
       computed.push({
         id: h.id,
@@ -244,9 +269,13 @@ export class PositionsService {
         quantity: qty.toNumber(),
         costBasisUnit: costBasisUnit ? round2(costBasisUnit) : null,
         price: latest ? round2(price) : null,
-        value: latest ? round2(value) : null,
+        value: latest || worthless ? round2(value) : null,
         priceDate: latest ? latest.date.toISOString().slice(0, 10) : null,
-        quoteCurrency: isValuationCurrency(h.asset.currency) ? null : h.asset.currency,
+        worthlessAt: h.worthlessAt ? h.worthlessAt.toISOString().slice(0, 10) : null,
+        // Silent on a declared-dead line: the currency it used to quote in is not
+        // why it is worth nothing today, and naming it would send the reader after
+        // a conversion that would change nothing.
+        quoteCurrency: worthless || isValuationCurrency(h.asset.currency) ? null : h.asset.currency,
         weight: 0, // filled below once the total is known
         gainAbs: gainAbs ? round2(gainAbs) : null,
         gainPct,
@@ -296,7 +325,13 @@ export class PositionsService {
       positions,
       pricing: {
         pricedHoldings: positions.filter((p) => p.priceDate !== null).length,
-        unpricedHoldings: positions.filter((p) => p.priceDate === null).length,
+        // A declared-dead line has no price date either, and it is not a hole: the
+        // total counts it for the zero it really is. Counting it among the missing
+        // would put a permanent "1 line could not be valued" under a figure that is
+        // exactly right.
+        unpricedHoldings: positions.filter((p) => p.priceDate === null && p.worthlessAt === null)
+          .length,
+        worthlessHoldings: positions.filter((p) => p.worthlessAt !== null).length,
         asOf,
         asOfByKind,
         // Only the lines that are actually missing from the total. A line quoted

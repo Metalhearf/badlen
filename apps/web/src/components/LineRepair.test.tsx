@@ -74,6 +74,7 @@ describe('Corriger une ligne detenue', () => {
     costBasis: '15000.00',
     feesTotal: null,
     ter: null,
+    worthlessAt: null,
   };
 
   it('part des valeurs stockees, pas des valeurs affichees', () => {
@@ -107,6 +108,7 @@ describe('Corriger une ligne detenue', () => {
       costBasis: '15000.00',
       feesTotal: null,
       ter: null,
+      worthless: false,
     });
   });
 
@@ -153,6 +155,49 @@ describe('Corriger une ligne detenue', () => {
     await type(field(/montant investi/i), '');
     await click(/enregistrer/i);
     expect(patch.mock.calls[0]![1]).toMatchObject({ costBasis: null });
+  });
+
+  /**
+   * The one field on this form that is not a number, and the one whose false value the
+   * reader can only express by leaving a box unticked. Sending it only when it is true
+   * would make undeclaring a line impossible from the only form that can declare one.
+   */
+  it('declare la ligne sans valeur, et la remet en vie quand on decoche', async () => {
+    patch.mockResolvedValue({});
+    wrap(
+      <HoldingRepairForm
+        accountId="acc-1"
+        holdingId="hold-1"
+        editable={editable}
+        onDone={() => {}}
+      />,
+    );
+    const box = field(/ne vaut plus rien/i);
+    expect(box.checked).toBe(false);
+    await act(async () => {
+      box.click();
+    });
+    await click(/enregistrer/i);
+    expect(patch.mock.calls[0]![1]).toMatchObject({ worthless: true });
+
+    await act(async () => {
+      box.click();
+    });
+    await click(/enregistrer/i);
+    expect(patch.mock.calls[1]![1]).toMatchObject({ worthless: false });
+  });
+
+  it('part cochee et datee quand la ligne a deja ete declaree', () => {
+    wrap(
+      <HoldingRepairForm
+        accountId="acc-1"
+        holdingId="hold-1"
+        editable={{ ...editable, worthlessAt: '2026-07-28' }}
+        onDone={() => {}}
+      />,
+    );
+    expect(field(/ne vaut plus rien/i).checked).toBe(true);
+    expect(screen.getByText(/Déclaré sans valeur le 28 juil. 2026/)).toBeTruthy();
   });
 
   it('demande confirmation avant de supprimer la ligne', async () => {

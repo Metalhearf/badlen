@@ -79,6 +79,7 @@ describe('ValuationService: an unpriced line is declared, never a silent zero', 
     expect(res.pricing).toEqual({
       pricedHoldings: 1,
       unpricedHoldings: 1,
+      worthlessHoldings: 0,
       asOf: '2026-07-20',
       asOfByKind: { etf: '2026-07-20' },
       foreignCurrency: [],
@@ -108,6 +109,7 @@ describe('ValuationService: an unpriced line is declared, never a silent zero', 
     expect(res.pricing).toEqual({
       pricedHoldings: 0,
       unpricedHoldings: 2,
+      worthlessHoldings: 0,
       asOf: null,
       asOfByKind: {},
       foreignCurrency: [],
@@ -129,6 +131,7 @@ describe('ValuationService: an unpriced line is declared, never a silent zero', 
     expect(res.pricing).toEqual({
       pricedHoldings: 0,
       unpricedHoldings: 0,
+      worthlessHoldings: 0,
       asOf: null,
       asOfByKind: {},
       foreignCurrency: [],
@@ -359,6 +362,7 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
     expect(res.pricing).toEqual({
       pricedHoldings: 0,
       unpricedHoldings: 0,
+      worthlessHoldings: 0,
       asOf: null,
       asOfByKind: {},
       foreignCurrency: [],
@@ -370,6 +374,7 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
     expect(res.pricing).toEqual({
       pricedHoldings: 1,
       unpricedHoldings: 1,
+      worthlessHoldings: 0,
       asOf: '2025-11-04',
       asOfByKind: { etf: '2025-11-04' },
       foreignCurrency: [],
@@ -420,6 +425,7 @@ describe('PositionsService: a line we cannot value says so', () => {
     expect(res.pricing).toEqual({
       pricedHoldings: 1,
       unpricedHoldings: 1,
+      worthlessHoldings: 0,
       asOf: '2026-07-20',
       asOfByKind: { etf: '2026-07-20' },
       foreignCurrency: [],

@@ -44,6 +44,10 @@ interface PositionRow {
   price: number | null;
   value: number | null;
   priceDate: string | null;
+  // The day the reader declared the line worth nothing, null when they never did.
+  // On such a line there is no price and the value is a real zero: the only place
+  // where a null price sits next to a value, because the amount is known.
+  worthlessAt: string | null;
   // The currency the line is quoted in when it is not the euro, null otherwise. It
   // is the reason this line has no price: the quote exists and nothing converts it.
   quoteCurrency: string | null;
@@ -300,6 +304,16 @@ export function PositionsView() {
                           <Money>{formatEur(p.price)}</Money>
                           <PriceAgeMark date={p.priceDate} kind={p.kind} />
                         </span>
+                      ) : p.worthlessAt ? (
+                        // Not a missing price: a declared one. The value cell next to
+                        // it shows a real 0 rather than a dash, so the row says "worth
+                        // nothing" where the others say "we do not know".
+                        <span
+                          className="text-ink-soft"
+                          title={t('freshness.worthlessOn', { date: formatDate(p.worthlessAt) })}
+                        >
+                          {t('freshness.worthless')}
+                        </span>
                       ) : p.quoteCurrency ? (
                         // Not the same fact as "no price": this one is known, stored
                         // and unusable, and the reader has nothing to retry.
@@ -386,7 +400,10 @@ export function PositionsView() {
               <HoldingRepairForm
                 accountId={sel.accountId}
                 holdingId={sel.id}
-                editable={sel.editable}
+                // The declared state is on the row rather than inside `editable`: the
+                // table reads it too, and sending it twice in the payload would be a
+                // second copy to keep in step for nothing.
+                editable={{ ...sel.editable, worthlessAt: sel.worthlessAt }}
                 onDone={() => setExpanded(null)}
               />
             </div>

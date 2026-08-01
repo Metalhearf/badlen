@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
+import { formatDate } from '../lib/prefs';
 import { Button, TextField } from './ui';
 
 /** The stored values of a held line, as the positions route hands them over. */
@@ -10,6 +11,8 @@ export interface EditableHolding {
   costBasis: string | null;
   feesTotal: string | null;
   ter: string | null;
+  /** The day the line was declared worth nothing, null when it never was. */
+  worthlessAt: string | null;
 }
 
 /**
@@ -41,6 +44,7 @@ export function HoldingRepairForm({
   const [costBasis, setCostBasis] = useState(editable.costBasis ?? '');
   const [feesTotal, setFeesTotal] = useState(editable.feesTotal ?? '');
   const [ter, setTer] = useState(editable.ter ?? '');
+  const [worthless, setWorthless] = useState(editable.worthlessAt !== null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -53,7 +57,7 @@ export function HoldingRepairForm({
   };
 
   const save = useMutation({
-    mutationFn: (body: Record<string, string | null>) =>
+    mutationFn: (body: Record<string, string | boolean | null>) =>
       api.patch(`/accounts/${accountId}/holdings/${holdingId}`, body),
     onSuccess: () => {
       setSaved(true);
@@ -99,6 +103,10 @@ export function HoldingRepairForm({
       costBasis: cb === '' ? null : cb,
       feesTotal: ft === '' ? null : ft,
       ter: tr === '' ? null : tr,
+      // Sent on every save, in both states: this is the one field whose value the
+      // reader can only express by leaving a box unticked, so omitting it when it is
+      // false would make undeclaring a line impossible.
+      worthless,
     });
   };
 
@@ -139,6 +147,29 @@ export function HoldingRepairForm({
           onChange={(e) => setTer(e.target.value)}
         />
       </div>
+      {/* A state, not a value: it is the reader saying what no source can say, since
+          all three answer zero when they have nothing and a zero from a source is
+          refused for that very reason. */}
+      <label className="mt-4 flex items-start gap-2 text-sm text-ink-soft">
+        <input
+          type="checkbox"
+          id="repair-worthless"
+          checked={worthless}
+          onChange={(e) => setWorthless(e.target.checked)}
+          className="mt-0.5 h-4 w-4 accent-[var(--brand)]"
+        />
+        <span>
+          {t('positions.repair.worthless')}
+          <span className="mt-0.5 block text-xs text-ink-faint">
+            {t('positions.repair.worthlessHint')}
+          </span>
+          {editable.worthlessAt && (
+            <span className="mt-0.5 block text-xs text-ink-faint">
+              {t('positions.repair.worthlessSince', { date: formatDate(editable.worthlessAt) })}
+            </span>
+          )}
+        </span>
+      </label>
       {error && (
         <p role="alert" className="mt-3 text-sm text-negative">
           {error}

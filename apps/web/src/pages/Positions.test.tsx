@@ -28,6 +28,7 @@ interface FixtureRow {
   costBasisUnit: number | null;
   price: number | null;
   priceDate: string | null;
+  worthlessAt: string | null;
   quoteCurrency: string | null;
   value: number | null;
   weight: number;
@@ -78,6 +79,7 @@ function payload(summary: {
         costBasisUnit: 100,
         price: 150,
         priceDate: '2026-07-31',
+        worthlessAt: null,
         quoteCurrency: null,
         value: 1500,
         weight: 100,
@@ -203,5 +205,58 @@ describe('Positions', () => {
 
     expect(screen.getByText('Cours indisponible')).toBeTruthy();
     expect(screen.queryByText(/non converti/)).toBeNull();
+  });
+
+  /**
+   * The three sentences a blank price cell can carry are now three, and they must not
+   * be confusable: a source is down and may come back, a currency nothing converts and
+   * never will, and a line the reader has declared dead. Only the last one has a value
+   * next to it, and it is zero.
+   */
+  it('dit la valeur nulle declaree, et non un cours indisponible', async () => {
+    const data = payload({ unrealized: -1000, realized: null, total: null });
+    data.positions[0] = {
+      ...data.positions[0]!,
+      name: 'Wirecard',
+      ticker: 'WDI',
+      price: null,
+      priceDate: null,
+      worthlessAt: '2026-07-28',
+      value: 0,
+      gainAbs: -1000,
+      gainPct: -100,
+      spark: [1400, 0],
+    };
+    data.pricing = { pricedHoldings: 0, unpricedHoldings: 0, asOf: null, foreignCurrency: [] };
+    get.mockResolvedValue(data);
+    renderPage();
+    await screen.findByText('Vos titres');
+
+    expect(screen.getByText('Sans valeur, déclaré')).toBeTruthy();
+    expect(screen.queryByText('Cours indisponible')).toBeNull();
+    // The value is a figure and not a dash: the amount is known, it is nothing.
+    const row = screen.getByText('Sans valeur, déclaré').closest('tr')!;
+    expect(row.textContent?.replace(/\s/g, ' ')).toContain('0,00 €');
+    // And nothing tells the reader the total is incomplete, because it is not.
+    expect(screen.queryByText(/n'est pas comptée dans ce total/)).toBeNull();
+  });
+
+  it('dit la valeur nulle declaree en anglais aussi', async () => {
+    await i18n.changeLanguage('en');
+    const data = payload({ unrealized: -1000, realized: null, total: null });
+    data.positions[0] = {
+      ...data.positions[0]!,
+      price: null,
+      priceDate: null,
+      worthlessAt: '2026-07-28',
+      value: 0,
+      gainAbs: -1000,
+      gainPct: -100,
+    };
+    get.mockResolvedValue(data);
+    renderPage();
+    await screen.findByText('Your securities');
+    expect(screen.getByText('Worth nothing, declared')).toBeTruthy();
+    await i18n.changeLanguage('fr');
   });
 });

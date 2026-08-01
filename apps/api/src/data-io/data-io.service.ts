@@ -78,6 +78,16 @@ export interface DataExport {
       costBasis: string | null;
       /** Cumulative fees paid on the line, typed in by hand and recomputed by nothing. */
       feesTotal: string | null;
+      /**
+       * When the reader declared the line worth nothing, as a full ISO instant, null
+       * when they never did. Declared by a person and derivable from nothing: a
+       * restore that dropped it would put a dead share back at its last quote before
+       * it died, which is the figure the declaration exists to replace. The whole
+       * instant and not the day the screen shows, so a backup comes back byte for
+       * byte rather than rounded to midnight. Absent from a file written before this
+       * key existed, and absent means "leave the column alone", never "it is alive".
+       */
+      worthlessAt: string | null;
     }>;
     manualBalances: Array<{ date: string; balance: string; currency: string }>;
     transactions: Array<{
@@ -410,6 +420,7 @@ export class DataIoService {
           quantity: h.quantity.toString(),
           costBasis: h.costBasis ? h.costBasis.toString() : null,
           feesTotal: h.feesTotal ? h.feesTotal.toString() : null,
+          worthlessAt: h.worthlessAt ? h.worthlessAt.toISOString() : null,
         })),
         manualBalances: a.manualBalances.map((b) => ({
           date: b.date.toISOString().slice(0, 10),
@@ -830,11 +841,15 @@ export class DataIoService {
         where: { accountId, assetId: asset.id },
       });
       // `feesTotal` is absent from a version 1 or 2 file and left alone there, present
-      // and written from a version 3 one.
+      // and written from a version 3 one. `worthlessAt` reads the same three ways, and
+      // absent has to mean "leave it alone" here too: a file written before the key
+      // existed says nothing about the state, and turning that silence into "alive"
+      // would resurrect a dead line at its last quote on every restore.
       const columns = present({
         quantity: h.quantity,
         costBasis: h.costBasis,
         feesTotal: h.feesTotal,
+        worthlessAt: dateColumn(h.worthlessAt),
       });
       if (existing) {
         await this.prisma.holding.update({ where: { id: existing.id }, data: columns });

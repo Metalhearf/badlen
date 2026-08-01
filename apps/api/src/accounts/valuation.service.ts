@@ -50,6 +50,14 @@ interface AccountValuation {
   /** Lines valued from a known price. */
   pricedHoldings: number;
   /**
+   * Lines the reader declared worth nothing. They weigh zero like an unpriced line
+   * and are counted apart from it, because the two zeros mean opposite things: one
+   * is a hole in the total, the other is the total being right. Neither counter
+   * above includes them, so `pricedHoldings + unpricedHoldings` is the number of
+   * lines whose value came from a source.
+   */
+  worthlessHoldings: number;
+  /**
    * Currencies, other than the valuation currency, that unpriced lines of this
    * account are quoted in. Sorted, without repetition, empty when every unpriced
    * line is unpriced for some other reason.
@@ -64,6 +72,14 @@ export interface PricingFreshness {
   pricedHoldings: number;
   /** Lines with no price at all, counted as zero in the totals. */
   unpricedHoldings: number;
+  /**
+   * Lines the reader declared worth nothing. Reported because the figure would
+   * otherwise be silent about a value that is zero on purpose, and never folded
+   * into `unpricedHoldings`: a declared zero leaves the total complete, and a
+   * caveat under a complete total is the noise that makes the other caveats
+   * stop being read.
+   */
+  worthlessHoldings: number;
   /** Oldest price date any total rests on (YYYY-MM-DD), null when nothing is priced. */
   asOf: string | null;
   /**
@@ -107,17 +123,24 @@ function isoDay(date: Date | null): string | null {
 export function freshnessOf(
   accounts: Pick<
     AccountValuation,
-    'priceAsOf' | 'priceAsOfByKind' | 'unpricedHoldings' | 'pricedHoldings' | 'foreignCurrency'
+    | 'priceAsOf'
+    | 'priceAsOfByKind'
+    | 'unpricedHoldings'
+    | 'pricedHoldings'
+    | 'worthlessHoldings'
+    | 'foreignCurrency'
   >[],
 ): PricingFreshness {
   let priced = 0;
   let unpriced = 0;
+  let worthless = 0;
   let asOf: string | null = null;
   const currencies = new Set<string>();
   const byKind: Record<string, string> = {};
   for (const a of accounts) {
     priced += a.pricedHoldings;
     unpriced += a.unpricedHoldings;
+    worthless += a.worthlessHoldings ?? 0;
     if (a.priceAsOf && (!asOf || a.priceAsOf < asOf)) asOf = a.priceAsOf;
     for (const c of a.foreignCurrency ?? []) currencies.add(c);
     // Same rule one level down: the oldest per kind, so a coin left behind in one
@@ -130,6 +153,7 @@ export function freshnessOf(
   return {
     pricedHoldings: priced,
     unpricedHoldings: unpriced,
+    worthlessHoldings: worthless,
     asOf,
     asOfByKind: byKind,
     foreignCurrency: [...currencies].sort(),
@@ -161,16 +185,27 @@ export class ValuationService {
       let costBasis = new Decimal(0);
       let hasCostBasis = false;
       let unpricedHoldings = 0;
+      let worthlessHoldings = 0;
       let oldestPriceUsed: Date | null = null;
       const oldestPriceByKind = new Map<string, Date>();
       const foreignCurrency = new Set<string>();
 
       for (const holding of account.holdings) {
-        const known = latestPrice.get(holding.assetId);
+        // A line the reader declared dead is worth zero, and that zero is a fact:
+        // it beats whatever the last quote said, because the last quote of a
+        // delisted share is the price it had before it fell. Read before the price
+        // map on purpose, so no source can ever contradict the declaration, and
+        // counted apart from the unpriced lines: this total is not incomplete.
+        // `?? null` rather than a bare comparison: a stored row always carries the
+        // column, a payload written before it existed does not, and an absent one
+        // has to read as "never declared" and never as "declared".
+        const declaredWorthless = (holding.worthlessAt ?? null) !== null;
+        const known = declaredWorthless ? undefined : latestPrice.get(holding.assetId);
+        if (declaredWorthless) worthlessHoldings++;
         // No price at all: the line still exists and its quantity is right, but it
         // weighs zero here. That zero is reported (`unpricedHoldings`) instead of
         // being folded silently into a total that would read as complete.
-        if (!known) {
+        else if (!known) {
           unpricedHoldings++;
           // Why it is missing, when the asset itself knows: a line quoted elsewhere
           // has a stored price this build cannot use, and no refresh will ever fix
@@ -197,7 +232,9 @@ export class ValuationService {
         // what an unpriced line cost against the zero it contributes invents a
         // total loss on that line, which is the fake crash already removed from
         // the positions page: the value and the cost must describe the same lines.
-        if (known && holding.costBasis !== null) {
+        // A declared-worthless line does weigh its real value, so its cost comes
+        // along and the whole of it shows as the loss it is.
+        if ((known || declaredWorthless) && holding.costBasis !== null) {
           hasCostBasis = true;
           costBasis = costBasis.plus(new Decimal(holding.costBasis.toString()));
         }
@@ -262,7 +299,8 @@ export class ValuationService {
           [...oldestPriceByKind].map(([kind, date]) => [kind, isoDay(date)!]),
         ),
         unpricedHoldings,
-        pricedHoldings: account.holdings.length - unpricedHoldings,
+        pricedHoldings: account.holdings.length - unpricedHoldings - worthlessHoldings,
+        worthlessHoldings,
         foreignCurrency: [...foreignCurrency].sort(),
       });
     }

@@ -172,6 +172,7 @@ const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> = {
       quantity: '',
       costBasis: '',
       feesTotal: '',
+      worthlessAt: '',
     },
     leftOut: {
       id: SURROGATE,

@@ -245,6 +245,15 @@ model Holding {
   quantity  Decimal  @db.Decimal(38, 18)
   costBasis Decimal? @db.Decimal(38, 2) // total amount invested, in account currency
   feesTotal Decimal? @db.Decimal(38, 2) // cumulative fees paid on this line (brokerage, etc.)
+  // The day the reader declared this line worth nothing: a delisted share, a wound-up
+  // fund, a dead token. Null means nothing was declared, and null is the only state a
+  // source can ever produce here: a quote counts only when it is finite and strictly
+  // positive, precisely because all three sources answer zero when they have nothing.
+  // This column is the one zero that is a fact rather than an accident, and only a
+  // person writes it. Set, the line values at zero, its cost basis keeps counting, and
+  // the loss shows; deleting the line would have cost less code and thrown that loss
+  // away, which is exactly what a delisted share needs to keep.
+  worthlessAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

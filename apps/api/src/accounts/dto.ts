@@ -164,6 +164,16 @@ export class PatchHoldingDto {
   @IsOptional()
   @Matches(PERCENT)
   ter?: string | null;
+
+  /**
+   * Declare the line worth nothing, or take the declaration back. A boolean and not
+   * a date: the reader states a fact about today, and the day it was stated is the
+   * server's to record. Absent leaves the state alone, so a form that only corrects
+   * a quantity never undeclares a dead line by omission.
+   */
+  @IsOptional()
+  @IsBoolean()
+  worthless?: boolean;
 }
 
 /** Correcting a manual balance: its amount, its date, or both. */

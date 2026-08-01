@@ -234,6 +234,9 @@
       "badQuantity": "Quantité attendue, strictement positive",
       "badAmount": "Montant attendu, avec deux décimales au plus",
       "badTer": "Pourcentage attendu, entre 0 et 100",
+      "worthless": "Cette ligne ne vaut plus rien",
+      "worthlessHint": "Une action radiée, un fonds liquidé, un jeton mort. La ligne vaut zéro au lieu de rester à son dernier cours d'avant la chute, et la perte reste comptée : c'est ce que la suppression effacerait.",
+      "worthlessSince": "Déclaré sans valeur le {{date}}.",
       "delete": "Supprimer la ligne",
       "deleteConfirm": "Supprimer cette ligne ? L'historique de cours et les ordres datés sont conservés.",
       "deleteYes": "Supprimer"
@@ -382,6 +385,8 @@
     "foreignCurrency_one": "Dont {{count}} ligne cotée en {{list}} : aucune conversion de devise n'est faite ici, son cours est connu mais inutilisable, et aucune actualisation n'y changera rien.",
     "foreignCurrency_other": "Dont {{count}} lignes cotées en {{list}} : aucune conversion de devise n'est faite ici, leurs cours sont connus mais inutilisables, et aucune actualisation n'y changera rien.",
     "quotedIn": "Coté en {{currency}}, non converti",
+    "worthless": "Sans valeur, déclaré",
+    "worthlessOn": "Déclaré sans valeur le {{date}} : la ligne vaut zéro et la perte reste comptée.",
     "gap_one": "{{count}} point de cette courbe a été relevé le {{from}} alors qu'une ligne au moins était sans cours : il est sous-évalué, et le creux qu'il montre peut n'avoir jamais eu lieu.",
     "gap_other": "{{count}} points de cette courbe ont été relevés alors qu'une ligne au moins était sans cours, du {{from}} au {{to}} : ils sont sous-évalués, et le creux qu'ils montrent peut n'avoir jamais eu lieu.",
     "assumed_one": "{{count}} point de cette courbe, celui du {{from}}, a été reconstitué au cours de l'époque mais avec la quantité détenue aujourd'hui, faute de lot daté : il décrit un portefeuille que vous ne déteniez peut-être pas encore.",

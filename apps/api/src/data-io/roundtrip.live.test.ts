@@ -130,6 +130,9 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
             quantity: str(h.quantity),
             costBasis: str(h.costBasis),
             feesTotal: str(h.feesTotal),
+            // The whole instant, not the day: a backup that came back rounded to
+            // midnight would still pass a day-level comparison.
+            worthlessAt: h.worthlessAt ? h.worthlessAt.toISOString() : null,
           })),
           (h) => String(h.asset),
         ),
@@ -367,7 +370,17 @@ async function garnish(prisma: PrismaClient): Promise<string> {
         costBasis: '15200.00',
         feesTotal: '38.40',
       },
-      { accountId: cto.id, assetId: btc.id, quantity: '0.153', costBasis: '4100.00' },
+      // A line the reader declared worth nothing. Deleting it would have been the
+      // cheaper answer and would have thrown its loss away, so the loss has to
+      // survive a backup: quantity, cost and declaration all come back or the whole
+      // point of keeping the row is lost.
+      {
+        accountId: cto.id,
+        assetId: btc.id,
+        quantity: '0.153',
+        costBasis: '4100.00',
+        worthlessAt: new Date('2026-07-28T09:12:34.000Z'),
+      },
     ],
   });
   await prisma.transaction.createMany({

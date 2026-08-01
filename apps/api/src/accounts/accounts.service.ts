@@ -304,6 +304,10 @@ export class AccountsService {
     if (dto.quantity !== undefined) data.quantity = dto.quantity;
     if (dto.costBasis !== undefined) data.costBasis = dto.costBasis;
     if (dto.feesTotal !== undefined) data.feesTotal = dto.feesTotal;
+    // Declaring a line dead a second time keeps the day it was first declared: the
+    // date is when the reader said so, and re-saving the same form must not move it.
+    if (dto.worthless === true && !holding.worthlessAt) data.worthlessAt = new Date();
+    if (dto.worthless === false) data.worthlessAt = null;
     return this.prisma.holding.update({ where: { id: holding.id }, data });
   }
 
@@ -562,7 +566,7 @@ export class AccountsService {
   private async ownedHolding(userId: string, accountId: string, holdingId: string) {
     const holding = await this.prisma.holding.findFirst({
       where: { id: holdingId, accountId, account: { userId } },
-      select: { id: true, assetId: true },
+      select: { id: true, assetId: true, worthlessAt: true },
     });
     if (!holding) throw new NotFoundException(msg('holding.notFound'));
     return holding;
