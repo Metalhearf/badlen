@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe, Logger } from '@nestjs/common';
+import { ValidationPipe, ConsoleLogger, type LogLevel } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
@@ -11,8 +11,32 @@ import { AppModule } from './app.module';
 import { resolveWebRoot, spaHandler } from './static/spa';
 import type { AppConfig } from './config/configuration';
 
+/**
+ * How loud the framework is allowed to be.
+ *
+ * A first production start used to write 153 lines here and 232 on a fuller instance,
+ * almost all of it Nest mapping its own routes and announcing each module it wired.
+ * That is a debugging aid for whoever is adding a route, and noise for whoever
+ * self-hosts and is looking, at three in the morning, for the one line that says why
+ * the container restarted. So production keeps only what it would want to read then:
+ * warnings and errors.
+ *
+ * Two costs, both accepted. The route map is gone on the day it is wanted, and the two
+ * environments no longer behave the same. Development stays verbose, which is where
+ * the map is actually read. Rejected: keeping a one-line route summary, which means
+ * replacing Nest's logger instead of configuring it.
+ *
+ * Read from `process.env` and not from the validated config, because the logger has to
+ * be chosen before the application that holds the config exists.
+ */
+const PRODUCTION = process.env.NODE_ENV === 'production';
+const LOG_LEVELS: LogLevel[] = ['warn', 'error'];
+
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: false });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bufferLogs: false,
+    ...(PRODUCTION ? { logger: LOG_LEVELS } : {}),
+  });
   const config = app.get(ConfigService<AppConfig, true>);
 
   // Raise body limit for CSV/AI imports and data export/import.
@@ -49,11 +73,14 @@ async function bootstrap(): Promise<void> {
 
   const port = config.get('PORT', { infer: true });
   await app.listen(port);
-  Logger.log(
+  // The one line that survives a quiet production start, and the reason it gets its
+  // own logger: a boot that prints nothing at all is not quiet, it is mute, and the
+  // reader watching `docker compose logs` needs to see that the process came up.
+  // Everything Nest itself had to say on the way here is what the levels above drop.
+  new ConsoleLogger('Bootstrap', { logLevels: ['log', ...LOG_LEVELS] }).log(
     webRoot
       ? `Badlen listening on http://localhost:${port} (API under /api, app from ${webRoot})`
       : `Badlen API listening on http://localhost:${port}/api`,
-    'Bootstrap',
   );
 }
 
