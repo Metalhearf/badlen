@@ -216,7 +216,7 @@
     }
   },
   "progressReset": {
-    "title": "Start over",
+    "title": "Reset my progress",
     "description": "Restart the achievement path, or clear your place in the course. Your accounts, transactions and settings are untouched.",
     "achievements": "Reset achievements",
     "course": "Reset the course",

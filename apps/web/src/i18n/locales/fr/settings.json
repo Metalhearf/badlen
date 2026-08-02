@@ -216,7 +216,7 @@
     }
   },
   "progressReset": {
-    "title": "Repartir de zéro",
+    "title": "Réinitialiser ma progression",
     "description": "Recommencer le parcours de succès, ou effacer ta place dans le cours. Tes comptes, transactions et réglages ne sont pas touchés.",
     "achievements": "Réinitialiser les succès",
     "course": "Réinitialiser le cours",

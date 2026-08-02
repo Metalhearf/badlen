@@ -350,6 +350,14 @@ export function DataCard() {
  * losses: the achievements (only the reported facts are really forgotten, the rest
  * is recomputed from the data, so no step becomes impossible) and the place in the
  * course, which is genuinely erased.
+ *
+ * The title used to be "Start over", which promised the whole account and delivered
+ * two rows of course progress. A title has to name what the button under it does,
+ * and this one sits in a "Data" tab where the neighbouring cards really do erase
+ * things: a reader who reads "start over" and clicks expecting a clean slate has been
+ * misled by the heading rather than by the button. So it says progress, because
+ * progress is all it touches, and the sentence below it still names what it leaves
+ * alone.
  */
 export function ProgressResetCard() {
   const { t } = useTranslation('settings');
