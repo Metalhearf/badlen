@@ -27,7 +27,8 @@ In scope, on a default install:
   and revocation, TOTP and recovery codes, password reset);
 - authorization: any path that lets one user read or write another user's data, or that bypasses the
   global `JwtAuthGuard`, the admin guard or the read-only demo guard;
-- the scoped read-only `/api/v1` surface: key verification, scope enforcement, key leakage;
+- the scoped `/api/v1` surface, its reads and its four writing routes alike: key verification, scope
+  enforcement, key leakage;
 - the static file serving the API does for the compiled app: path traversal out of the served
   directory, or a request under `/api` answered with the app shell instead of reaching the API;
 - secrets at rest: the AES-256-GCM encrypted credentials and TOTP secrets;
@@ -61,4 +62,6 @@ Badlen is meant to be self-hosted, and the deployment is your half of the securi
   TOTP secrets unrecoverable. A JSON export taken with a passphrase carries those provider keys
   independently of that key, since it is sealed with a key derived from the passphrase alone; the
   passphrase then becomes the thing that must not be lost, and losing it loses that file;
-- revoke API keys you no longer use; they are read-only but they are still your data.
+- revoke API keys you no longer use. A key issued with only read scopes still exposes your figures,
+  and one carrying `accounts:write` or `transactions:write` can create accounts and push operations
+  into them.

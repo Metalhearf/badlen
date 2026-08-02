@@ -125,7 +125,7 @@ you can simply run again is the cheaper guarantee, and the one that does not fai
 
 ### What an export never carries
 
-- **Read-only API keys.** A key is shown once when it is issued; a restored hash would name a secret
+- **API keys.** A key is shown once when it is issued; a restored hash would name a secret
   nobody holds. Issue new ones.
 - **Import mapping profiles.** The column mapping of a bank CSV is re-made on the next import.
 

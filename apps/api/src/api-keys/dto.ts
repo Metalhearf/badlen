@@ -17,7 +17,8 @@ export class CreateApiKeyDto {
   @MaxLength(80)
   name!: string;
 
-  // Non-empty subset of the allowed read-only scopes. Anything outside the set is rejected.
+  // Non-empty subset of API_KEY_SCOPES, reads and writes alike. Anything outside the
+  // set is rejected.
   @IsArray()
   @ArrayNotEmpty()
   @ArrayUnique()

@@ -1,8 +1,19 @@
 /**
- * Scopes for programmatic API keys. Read-only on purpose:
- * no write scopes, and never a credentials scope (the Claude/Moralis keys
- * stay off the programmatic surface entirely). Phase 2 adds positions:read
- * and analytics:read, still read-only.
+ * Scopes for programmatic API keys: seven reads, and two writes that exist for the
+ * MCP import path.
+ *
+ * The list started read-only and no longer is. `transactions:write` and
+ * `accounts:write` were added so Claude Code or Claude Desktop can push the
+ * operations it extracted from a statement, which means a leaked key is not merely
+ * a leaked view of the figures: it can create an account and write operations into
+ * one. No scope here deletes anything, so the damage a stolen key can do stays
+ * additive and visible, but calling this surface read-only would tell the reader the
+ * wrong thing about what revoking a key is for.
+ *
+ * What is still true, and is the rule rather than the accident: never a credentials
+ * scope. The Claude and Moralis keys stay off the programmatic surface entirely,
+ * because a key that can read the other keys turns one leak into all of them.
+ *
  * Shared so the API validates against the same list the web UI offers.
  */
 export const API_KEY_SCOPES = [

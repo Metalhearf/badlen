@@ -4,7 +4,7 @@ import { formatEur, formatNumber, formatPct, type Locale } from '@badlen/shared'
  * Every sentence the advice engine can produce, in both languages.
  *
  * The copy lives server-side rather than as web i18n keys for the same reason the
- * insight cards do: the read-only `/v1` API and the amount-masking privacy mode
+ * insight cards do: the `/v1` API and the amount-masking privacy mode
  * both consume a ready-to-render string. Keeping the two languages side by side
  * here is also the only way to notice that one of them is missing a card.
  */

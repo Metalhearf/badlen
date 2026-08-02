@@ -105,7 +105,10 @@ model UserAchievement {
   @@index([userId])
 }
 
-// Scoped, revocable API keys for programmatic read-only access (the /v1 surface).
+// Scoped, revocable API keys for the programmatic /v1 surface. Mostly read access,
+// but `scopes` can also carry `accounts:write` and `transactions:write`, which the
+// MCP import tools use to create an account and push operations into it, so revoking
+// a key is not only about who can see the figures.
 // Only the SHA-256 hash of the opaque key is stored, like RefreshToken.tokenHash.
 // The raw key is shown once at creation and never persisted in plaintext.
 model ApiKey {

@@ -16,7 +16,26 @@ import { V1ImportDto } from './dto';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
 
 /**
- * Programmatic read-only surface, authenticated by a scoped API key.
+ * Programmatic surface, authenticated by a scoped API key: eight reads, and the four
+ * POSTs below them that write.
+ *
+ * It was read-only when it was written and stopped being so when the MCP import tools
+ * arrived. `POST /v1/accounts` creates an account, `POST /v1/import` writes operations
+ * into one, `POST /v1/accounts/:id/balance` records a dated balance and
+ * `POST /v1/accounts/:id/holdings` adds a line. `POST /v1/import/reconcile` is the one
+ * POST that writes nothing, on purpose, so a caller can see the duplicates before
+ * committing to them.
+ *
+ * Nothing here deletes, and that is the property worth keeping: what a leaked key can
+ * do is additive, and additive damage is damage a reader can still see and sort out.
+ * It does not mean nothing is overwritten. `balance` upserts on (account, day), so a
+ * second call for a day already recorded replaces the amount rather than stacking a
+ * row, and `holdings` writes the fund's TER onto the Asset, which every line of that
+ * fund then reads.
+ *
+ * The four are behind write scopes of their own (`accounts:write`,
+ * `transactions:write`), so a key issued for reading cannot reach them.
+ * `public-api.controller.test.ts` holds that route by route.
  *
  * Each route is marked @Public() so the global JwtAuthGuard skips it entirely
  * (no JWT cookie is ever consulted here), and then ApiKeyGuard is the only

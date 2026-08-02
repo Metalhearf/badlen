@@ -84,7 +84,7 @@ const FR = {
     "taxes des opérations, ni le TER des supports, ni l'empreinte des opérations, ni les règles de " +
     "catégorisation, ni l'avancement dans le cours. Rien n'a été écarté, il n'y avait rien.",
   'restore.neverCarried':
-    "Un export ne porte jamais les clés d'API de lecture ni les profils de correspondance " +
+    "Un export ne porte jamais les clés d'API ni les profils de correspondance " +
     "d'import: ils sont à ressaisir après une restauration.",
   'restore.plainFileNoSecrets':
     "Fichier non chiffré: il ne porte donc aucun secret (adresses de portefeuille, clés d'API " +
@@ -208,7 +208,7 @@ const EN: Record<keyof typeof FR, string> = {
     'the TER of the funds, the fingerprint of an operation, the categorization rules or the ' +
     'course progress. Nothing was dropped, there was nothing there.',
   'restore.neverCarried':
-    'An export never carries the read-only API keys or the import mapping profiles: they have ' +
+    'An export never carries the API keys or the import mapping profiles: they have ' +
     'to be entered again after a restore.',
   'restore.plainFileNoSecrets':
     'An unencrypted file, so it carries no secrets (wallet addresses, provider API keys). A ' +

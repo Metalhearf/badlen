@@ -43,7 +43,8 @@ entity through cascading relations.
   account, the encrypted `totpSecret` with `totpEnabled` and `recoveryCodes` hashes, and the
   single-use `resetTokenHash` with its expiry for password reset.
 - **RefreshToken**: hashed rotating refresh tokens for sessions, with optional `userAgent`.
-- **ApiKey**: scoped, revocable read-only keys for the `/v1` surface. Only the SHA-256 hash and a
+- **ApiKey**: scoped, revocable keys for the `/v1` surface, mostly read scopes but also the two
+  write ones the MCP import tools need. Only the SHA-256 hash and a
   display prefix are stored, alongside `scopes`, `expiresAt`, `lastUsedAt` and `revokedAt`.
 - **Account**: a financial account with a `type` (checking, savings, cto, pea, av, crypto_wallet,
   crowdlending, real_estate, loan, other), a `syncMode` (manual or connector), an optional
