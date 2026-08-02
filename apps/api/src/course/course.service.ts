@@ -11,8 +11,13 @@ export interface CourseProgressPayload {
   quiz: QuizState;
 }
 
-// The course has 8 chapters and a few dozen sections each; these caps are far
-// above anything real and keep a hand-crafted request from bloating the row.
+// The course is 8 chapters of 6 sections, 2 questions a section, 3 options a question,
+// and both locales carry that same shape. Every cap below sits well above it: 40
+// chapters for 8, 200 ticked sections in a chapter for 6, 20 picks in a section for 2,
+// and a highest accepted index of 999 where the highest real one is 5. So none of them
+// can ever cut a real reader's place short; what they stop is a hand-crafted request
+// bloating the row. `course.service.test.ts` reads both `course.json` files and fails
+// the day the course grows past one of them.
 const MAX_CHAPTERS = 40;
 const MAX_SECTIONS = 200;
 const MAX_QUESTIONS = 20;

@@ -1,4 +1,6 @@
 import { BadRequestException, ValidationPipe, type ValidationError } from '@nestjs/common';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PutProgressDto } from './course.controller';
 import { CourseService } from './course.service';
@@ -70,6 +72,77 @@ describe('CourseService.put, ce que le nettoyage garde', () => {
     const out = await service.put(USER, { read });
     expect(Object.keys(out.read)).toHaveLength(40);
     expect(out.read.c0).toHaveLength(200);
+  });
+});
+
+/**
+ * The four caps at the head of course.service.ts open on a sentence about the real
+ * course, and the whole worth of that sentence is that no reader can ever meet one of
+ * them. It said 'a few dozen sections each' where every chapter has six, which read as
+ * the caps sitting just above a big course when each of them is in fact several times
+ * over a small one.
+ *
+ * Both halves are checked here. The shape is read off the course text itself rather
+ * than restated, and the caps are checked the way a reader meets them: the fullest
+ * state the real course can produce goes through the sanitizer and has to come back
+ * whole. The text lives in the web bundle, which is exactly what the sanitizer's own
+ * docblock says makes this process unable to measure a slug, so it is read from disk.
+ */
+describe('les plafonds tiennent le cours reel a distance', () => {
+  interface Question {
+    options: string[];
+  }
+  interface Section {
+    quiz: Question[];
+  }
+  interface Chapter {
+    slug: string;
+    sections: Section[];
+  }
+
+  const LOCALES = join(__dirname, '..', '..', '..', '..', 'apps', 'web', 'src', 'i18n', 'locales');
+  const chaptersOf = (locale: string): Chapter[] =>
+    (
+      JSON.parse(readFileSync(join(LOCALES, locale, 'course.json'), 'utf8')) as {
+        chapters: Chapter[];
+      }
+    ).chapters;
+
+  it('8 chapitres de 6 sections, 2 questions par section, 3 options par question', () => {
+    for (const locale of ['fr', 'en']) {
+      const chapters = chaptersOf(locale);
+      expect(chapters, locale).toHaveLength(8);
+      // A set rather than a max: the sentence says every chapter has six, so a single
+      // chapter of five falsifies it just as much as one of forty.
+      expect([...new Set(chapters.map((c) => c.sections.length))], locale).toEqual([6]);
+      const sections = chapters.flatMap((c) => c.sections);
+      expect([...new Set(sections.map((s) => s.quiz.length))], locale).toEqual([2]);
+      const questions = sections.flatMap((s) => s.quiz);
+      expect([...new Set(questions.map((q) => q.options.length))], locale).toEqual([3]);
+    }
+  });
+
+  it('rend intacte la place d un lecteur qui a tout lu et tout repondu', async () => {
+    // Every section of every chapter ticked, every question answered with its last
+    // option: the largest state the real course can produce, and the highest index it
+    // can name. A cap dropping under the course, or the course growing over a cap,
+    // truncates this and the sentence at the head of course.service.ts stops holding.
+    const { service } = makeService();
+    const chapters = chaptersOf('fr');
+    const read: Record<string, number[]> = {};
+    const quiz: Record<string, Record<string, number[]>> = {};
+    for (const chapter of chapters) {
+      read[chapter.slug] = chapter.sections.map((_, i) => i);
+      quiz[chapter.slug] = Object.fromEntries(
+        chapter.sections.map((section, i) => [
+          String(i),
+          section.quiz.map((question) => question.options.length - 1),
+        ]),
+      );
+    }
+    const out = await service.put(USER, { read, quiz });
+    expect(out.read).toEqual(read);
+    expect(out.quiz).toEqual(quiz);
   });
 });
 
