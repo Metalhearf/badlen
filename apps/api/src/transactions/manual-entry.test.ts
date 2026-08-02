@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 import { ImportService } from '../import/import.service';
 import { TransactionsService } from './transactions.service';
+import { PatchTransactionDto } from './dto';
 
 /**
  * Entering, editing and deleting an operation by hand, and what each of those three
@@ -309,6 +313,18 @@ describe('TransactionsService.create : la saisie a la main', () => {
   });
 });
 
+/**
+ * What the edit form refuses before the service ever runs, through the pipeline the
+ * server actually installs (whitelist + forbidNonWhitelisted + transform).
+ */
+async function refusedFields(payload: object): Promise<string[]> {
+  const errors = await validate(plainToInstance(PatchTransactionDto, payload), {
+    whitelist: true,
+    forbidNonWhitelisted: true,
+  });
+  return errors.map((e) => e.property).sort();
+}
+
 describe("TransactionsService.update : l'edition d'une ligne importee", () => {
   it('modifie tous les champs sans deplacer l empreinte ni la provenance', async () => {
     const { transactions, imports, txs } = makeStore();
@@ -359,7 +375,7 @@ describe("TransactionsService.update : l'edition d'une ligne importee", () => {
     expect(txs[0]!.label).toBe('Boulangerie Paul');
   });
 
-  it('une cle absente laisse la colonne tranquille, un null la vide', async () => {
+  it('une cle absente laisse la colonne tranquille, un null vide une colonne effaçable', async () => {
     const { transactions, txs } = makeStore();
     await transactions.create('u1', {
       accountId: 'acc-1',
@@ -375,6 +391,41 @@ describe("TransactionsService.update : l'edition d'une ligne importee", () => {
 
     await transactions.update('u1', txs[0]!.id, { fee: null, categoryId: null });
     expect(txs[0]).toMatchObject({ fee: null, categoryId: null, label: 'Cafe' });
+  });
+
+  /**
+   * The other half of that sentence, and the half that was not true. `date`, `amount`
+   * and `label` are NOT NULL, so there is no such thing as clearing them; a null on one
+   * of the three used to pass the form untouched, because `@IsOptional` skips its rules
+   * on a null as well as on an absent key. `amount` and `label` then reached the column
+   * and came back a 500, and `date` did not even get that far: `new Date(null)` is
+   * 1970-01-01, so the operation left the month it belonged to without a word.
+   */
+  it('refuse un null sur les trois colonnes qui ne peuvent pas etre videes', async () => {
+    expect(await refusedFields({ date: null })).toEqual(['date']);
+    expect(await refusedFields({ amount: null })).toEqual(['amount']);
+    expect(await refusedFields({ label: null })).toEqual(['label']);
+    // The four that can be, and an empty body, still pass.
+    expect(await refusedFields({ type: null, fee: null, tax: null, categoryId: null })).toEqual([]);
+    expect(await refusedFields({})).toEqual([]);
+    expect(await refusedFields({ date: '2026-07-15', amount: '-5.00', label: 'Cafe' })).toEqual([]);
+  });
+
+  // Through the pipe the server actually installs, because that is where the status of
+  // the answer is decided, and because the date is the one whose old ending was silent:
+  // a refusal here is a 400, and the epoch never reaches the column.
+  it('rend un 400 sur une date nulle plutot que de dater l operation de 1970', async () => {
+    const pipe = new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    });
+    await expect(
+      pipe.transform({ date: null }, { type: 'body', metatype: PatchTransactionDto }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      pipe.transform({ date: '2026-07-15' }, { type: 'body', metatype: PatchTransactionDto }),
+    ).resolves.toEqual({ date: '2026-07-15' });
   });
 
   it("refuse l'operation d'un autre utilisateur", async () => {

@@ -153,7 +153,10 @@ export class TransactionsService {
 
   /**
    * Edit any field of any operation, imported or not. An absent key leaves its column
-   * alone; an explicit null clears it.
+   * alone; an explicit null clears the columns that are allowed to stand empty. On
+   * `date`, `amount` and `label` a null never arrives here: the form refuses it (see
+   * PatchTransactionDto), because those three are NOT NULL and the two ways a null
+   * used to end were a 500 from the column and, for `date`, a silent move to the epoch.
    *
    * Two columns are missing from what this can reach, and this is where that rule lives.
    *
