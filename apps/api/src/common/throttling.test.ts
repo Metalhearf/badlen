@@ -19,6 +19,8 @@ import {
   ThrottleCredentials,
 } from './throttling';
 import { AuthController } from '../auth/auth.controller';
+import { AppModule } from '../app.module';
+import { PublicApiController } from '../api-keys/public-api.controller';
 
 /**
  * The limits are exercised against a running server rather than asserted from
@@ -205,6 +207,50 @@ describe('the real authentication routes carry the strict limits', () => {
     for (const route of ['me', 'authConfig', 'sessions', 'totpStatus', 'refresh'] as const) {
       const handler = AuthController.prototype[route] as unknown as object;
       expect(Reflect.getMetadata(LIMIT_KEY, handler)).toBeUndefined();
+    }
+  });
+});
+
+/**
+ * What the bearer-key surface is metered by, which `api-key.guard.ts` used to answer
+ * with "no throttler wired yet". One is, and it is the global one only, so both halves
+ * of that sentence need holding down: that /v1 is counted at all, and that it is
+ * counted no more tightly than an ordinary read.
+ *
+ * The guard order is the reason the first half matters. A global APP_GUARD runs before
+ * a controller-scoped one, and ApiKeyGuard is controller-scoped on PublicApiController,
+ * so the throttler takes its count before the key is ever verified. Dropping
+ * AppThrottlerGuard from the providers, or moving it behind the authenticators, fails
+ * here.
+ */
+describe('the /v1 bearer surface is metered, and only by the global tier', () => {
+  const LIMIT_KEY = 'THROTTLER:LIMITdefault';
+
+  /** Every handler of the controller, read off the prototype rather than off a list. */
+  const v1Handlers = Object.getOwnPropertyNames(PublicApiController.prototype).filter(
+    (name) => name !== 'constructor',
+  );
+
+  it('runs the throttler as a global guard, ahead of the two authenticators', () => {
+    const providers = Reflect.getMetadata('providers', AppModule) as Array<{
+      provide?: unknown;
+      useClass?: unknown;
+    }>;
+    const globals = providers.filter((p) => p?.provide === APP_GUARD).map((p) => p.useClass);
+    expect(globals).toContain(AppThrottlerGuard);
+    expect(globals.indexOf(AppThrottlerGuard)).toBe(0);
+  });
+
+  it('gives every /v1 route the global budget and no override of its own', () => {
+    expect(v1Handlers.length).toBeGreaterThan(0);
+    for (const name of v1Handlers) {
+      const handler = (PublicApiController.prototype as Record<string, unknown>)[name] as object;
+      // No per-route Throttle: the count these routes are measured against is the
+      // generous 300 a minute per route per address, not a stricter tier.
+      expect(Reflect.getMetadata(LIMIT_KEY, handler)).toBeUndefined();
+      // And not marked as a secret check either, so a 429 here reads as ordinary
+      // traffic rather than as failed attempts.
+      expect(Reflect.getMetadata(CREDENTIAL_ROUTE, handler)).toBeUndefined();
     }
   });
 });
