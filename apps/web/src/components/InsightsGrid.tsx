@@ -28,19 +28,44 @@ const MEDALS = ['🥇', '🥈', '🥉'];
 
 // A fitting emoji per spending category, keyed by the category name the API
 // returns (stored data, not identifiers); falls back to 💸.
+//
+// The breakdown answers with top-level categories, so these are the parents of the
+// default tree. The flat names underneath them are the ones an older account still
+// carries: they are its data, this podium is where the reader meets it, and dropping
+// them would have left every line of such an account on the fallback.
 const CATEGORY_EMOJI: Record<string, string> = {
+  'Abonnements et téléphonie': '📶',
+  'Auto et moto': '🚗',
+  'Cadeaux et solidarité': '🎁',
+  'Éducation et famille': '🎓',
+  'Emprunts hors immobilier': '🏦',
+  'Frais professionnels': '💼',
+  'Impôts et taxes': '🧾',
   Logement: '🏠',
+  'Loisirs et sorties': '🎉',
+  Numérique: '💻',
+  Santé: '💊',
+  'Services financiers et professionnels': '🏛️',
+  'Vie quotidienne': '🛒',
+  'Voyages et transports': '✈️',
+  Revenus: '💰',
+  'Revenus du patrimoine': '🏡',
+  Remboursements: '↩️',
+  'Épargne et placements': '📈',
+  'Mouvements internes': '🔁',
+  'Non catégorisé': '📦',
+  // The ten flat names, and the four the categorization used to invent.
   Alimentation: '🛒',
   Transport: '🚗',
   Loisirs: '🎉',
-  Santé: '💊',
   Abonnements: '📺',
   'Impôts & taxes': '🧾',
   'Épargne & investissement': '📈',
-  Revenus: '💰',
   Informatique: '💻',
+  Restauration: '🍽️',
+  Achats: '🛍️',
+  Retraits: '💶',
   'Vie commune': '👥',
-  Remboursements: '↩️',
   'Virements internes': '🔁',
   Autre: '📦',
 };
