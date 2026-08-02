@@ -43,7 +43,7 @@ describe('OnboardingCard', () => {
 
   it('still lists the seven steps of tier 1', () => {
     mount();
-    expect(screen.getByText('Créer ton compte')).toBeTruthy();
+    expect(screen.getByText('Créer votre compte')).toBeTruthy();
     expect(screen.getAllByRole('listitem')).toHaveLength(7);
   });
 

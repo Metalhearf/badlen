@@ -97,14 +97,14 @@
       "subtitle": "Règle des 4 %",
       "passive": "Revenu passif",
       "perMonth": "mois",
-      "passiveInfo": "Ce que ton patrimoine peut verser par an sans se réduire (retrait de 4 %/an).",
+      "passiveInfo": "Ce que votre patrimoine peut verser par an sans se réduire (retrait de 4 %/an).",
       "number": "Nombre FIRE",
-      "numberInfo": "Capital cible = 25× tes dépenses annuelles (retrait sûr de 4 %).",
+      "numberInfo": "Capital cible = 25× vos dépenses annuelles (retrait sûr de 4 %).",
       "progress": "Progression",
       "years": "Indépendance dans",
       "yearsUnit": "ans",
       "reached": "Atteint",
-      "note": "Estimation depuis ton patrimoine et tes 12 derniers mois (dépenses et épargne). Années calculées au taux choisi ci-dessous, apports constants."
+      "note": "Estimation depuis votre patrimoine et vos 12 derniers mois (dépenses et épargne). Années calculées au taux choisi ci-dessous, apports constants."
     }
   },
   "insights": {
@@ -114,7 +114,7 @@
     "done": "Terminé",
     "hide": "Masquer",
     "show": "Afficher",
-    "allHidden": "Toutes les cartes sont masquées. Clique sur Personnaliser pour en réafficher."
+    "allHidden": "Toutes les cartes sont masquées. Cliquez sur Personnaliser pour en réafficher."
   },
   "performance": {
     "title": "Performance",

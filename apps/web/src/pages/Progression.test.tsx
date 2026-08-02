@@ -89,7 +89,7 @@ describe('Progression', () => {
     mount();
     expect(screen.getByText('Ce que ça change')).toBeTruthy();
     expect(
-      screen.getByText(/Un compte valorisé et ton profil renseigné, et le patrimoine/),
+      screen.getByText(/Un compte valorisé et votre profil renseigné, et le patrimoine/),
     ).toBeTruthy();
     // The promise that never held: a badge, and a title in the sidebar.
     expect(screen.queryByText(/Badge Découverte/)).toBeNull();
@@ -123,7 +123,7 @@ describe('Progression', () => {
     fireEvent.click(screen.getByRole('button', { name: /Découverte/ }));
     expect(screen.getByText('Palier terminé')).toBeTruthy();
     expect(
-      screen.getByText(/Un compte valorisé et ton profil renseigné, et le patrimoine/),
+      screen.getByText(/Un compte valorisé et votre profil renseigné, et le patrimoine/),
     ).toBeTruthy();
   });
 

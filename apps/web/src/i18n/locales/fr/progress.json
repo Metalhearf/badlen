@@ -1,16 +1,16 @@
 {
   "title": "Progression",
-  "subtitle": "Quatre paliers pour prendre Badlen en main. Aucun ne dépend de ce que tu possèdes, et rien n'est jamais masqué en attendant.",
-  "loading": "Chargement de ta progression...",
+  "subtitle": "Quatre paliers pour prendre Badlen en main. Aucun ne dépend de ce que vous possédez, et rien n'est jamais masqué en attendant.",
+  "loading": "Chargement de votre progression...",
   "percent": "{{pct}} %",
   "currentTier": "Palier terminé : {{medal}} {{name}}",
   "noTierYet": "Aucun palier terminé pour l'instant",
   "overall": "{{done}} succès sur {{total}}",
   "nextUp": "Prochaine étape : {{label}}",
-  "allDone": "Tout est débloqué. Il ne reste plus qu'à t'en servir.",
+  "allDone": "Tout est débloqué. Il ne reste plus qu'à vous en servir.",
   "unlockedOn": "Obtenu le {{date}}",
   "onboarding": {
-    "title": "Découvre Badlen",
+    "title": "Découvrez Badlen",
     "body": "Sept petites étapes pour que Badlen ait de quoi travailler.",
     "cta": "Voir ma progression",
     "dismiss": "Masquer cette carte"
@@ -25,41 +25,41 @@
   "tiers": {
     "1": {
       "name": "Découverte",
-      "blurb": "Le strict nécessaire pour que Badlen ait quelque chose à te montrer.",
-      "capability": "Un compte valorisé et ton profil renseigné, et le patrimoine, l'allocation et les conseils cessent d'être vides."
+      "blurb": "Le strict nécessaire pour que Badlen ait quelque chose à vous montrer.",
+      "capability": "Un compte valorisé et votre profil renseigné, et le patrimoine, l'allocation et les conseils cessent d'être vides."
     },
     "2": {
       "name": "Prise en main",
-      "blurb": "Tu tiens le quotidien : des comptes complets, des dépenses triées, les outils en main.",
+      "blurb": "Vous tenez le quotidien : des comptes complets, des dépenses triées, les outils en main.",
       "capability": "Trois comptes rendent l'allocation représentative, dix transactions triées sortent le budget du « Non catégorisé », trois mois d'historique donnent de quoi comparer."
     },
     "3": {
       "name": "Maîtrise",
-      "blurb": "Tu ranges, tu sécurises, et l'historique commence à parler.",
+      "blurb": "Vous rangez, vous sécurisez, et l'historique commence à parler.",
       "capability": "Le budget devient exploitable, la maturité fiscale du PEA et de l'assurance-vie apparaît dans les conseils, et les nouvelles transactions se rangent d'elles-mêmes."
     },
     "4": {
       "name": "Expert",
-      "blurb": "Le cours derrière toi, des données propres, six mois de recul.",
-      "capability": "Rien de nouveau ne s'ouvre ici : le budget devient juste à la ligne près, et l'export te laisse une copie de tes données hors de Badlen."
+      "blurb": "Le cours derrière vous, des données propres, six mois de recul.",
+      "capability": "Rien de nouveau ne s'ouvre ici : le budget devient juste à la ligne près, et l'export vous laisse une copie de vos données hors de Badlen."
     }
   },
   "items": {
     "account_created": {
-      "label": "Créer ton compte",
-      "help": "Déjà fait : tu es ici."
+      "label": "Créer votre compte",
+      "help": "Déjà fait : vous êtes ici."
     },
     "theme_picked": {
       "label": "Choisir un thème",
       "help": "Douze palettes dans Réglages, chacune en clair et en sombre."
     },
     "profile_filled": {
-      "label": "Renseigner ton profil investisseur",
+      "label": "Renseigner votre profil investisseur",
       "help": "Âge, situation, revenus : c'est ce qui personnalise les conseils."
     },
     "first_account": {
       "label": "Ajouter un premier compte",
-      "help": "Un compte courant, un livret, un PEA, ce que tu as sous la main."
+      "help": "Un compte courant, un livret, un PEA, ce que vous avez sous la main."
     },
     "account_valued": {
       "label": "Donner une valeur à ce compte",
@@ -83,7 +83,7 @@
     },
     "privacy_tried": {
       "label": "Essayer le mode privé",
-      "help": "Il masque tous les montants. Dans le menu de ton nom, en bas de la barre latérale."
+      "help": "Il masque tous les montants. Dans le menu de votre nom, en bas de la barre latérale."
     },
     "concept_read": {
       "label": "Lire une fiche Concept",
@@ -95,11 +95,11 @@
     },
     "tracked_3m": {
       "label": "Trois mois d'historique",
-      "help": "Rien à cliquer : depuis ton inscription, ou depuis le plus ancien point de ta courbe si elle remonte plus loin."
+      "help": "Rien à cliquer : depuis votre inscription, ou depuis le plus ancien point de votre courbe si elle remonte plus loin."
     },
     "course_chapter_1": {
       "label": "Terminer un chapitre du cours",
-      "help": "Huit chapitres au total, commence par celui que tu veux."
+      "help": "Huit chapitres au total, commencez par celui que vous voulez."
     },
     "totp_enabled": {
       "label": "Activer la double authentification",
@@ -114,11 +114,11 @@
       "help": "Pour séparer deux dépenses d'une même famille."
     },
     "categorized_80": {
-      "label": "Catégoriser 80 % de tes transactions",
+      "label": "Catégoriser 80 % de vos transactions",
       "help": "En dessous, le budget reste une approximation."
     },
     "accounts_opened_at": {
-      "label": "Dater l'ouverture de tes comptes ouverts",
+      "label": "Dater l'ouverture de vos comptes ouverts",
       "help": "C'est cette date qui déclenche la maturité fiscale du PEA et de l'assurance-vie. Les comptes clôturés ne comptent pas."
     },
     "tracked_6m": {
@@ -134,12 +134,12 @@
       "help": "Les huit chapitres, toutes sections cochées."
     },
     "categorized_95": {
-      "label": "Catégoriser 95 % de tes transactions",
+      "label": "Catégoriser 95 % de vos transactions",
       "help": "Le budget devient fiable à la ligne près."
     },
     "data_exported": {
-      "label": "Exporter tes données",
-      "help": "Une sauvegarde à toi, hors de Badlen, depuis Réglages > Compte."
+      "label": "Exporter vos données",
+      "help": "Une sauvegarde à vous, hors de Badlen, depuis Réglages > Compte."
     }
   },
   "capability": "Ce que ça change",
