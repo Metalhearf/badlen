@@ -9,11 +9,13 @@ test.beforeEach(async ({ page }) => {
 
 // Each sidebar entry navigates to its route and becomes the active link. Exact
 // name matching avoids clashing with simulator entries whose labels contain
-// these words (e.g. "Simulateur de patrimoine", "Budget mensuel"). Comptes and
-// Positions are tabs of the merged Patrimoine page, not sidebar entries, and
-// Progression has no entry either: the progress block covers it, see below.
+// these words (e.g. "Simulateur de patrimoine", "Budget mensuel"). Comptes,
+// Positions and Immobilier are the three sidebar entries of PATRIMOINE, at three
+// sibling addresses. Progression has no entry: the progress block covers it, see
+// below.
 const NAV: { label: string; path: RegExp }[] = [
-  { label: 'Patrimoine', path: /\/patrimoine$/ },
+  { label: 'Comptes', path: /\/comptes$/ },
+  { label: 'Positions', path: /\/positions$/ },
   { label: 'Immobilier', path: /\/immobilier$/ },
   { label: 'Frais', path: /\/frais$/ },
   { label: 'Conseils', path: /\/conseils$/ },
@@ -36,20 +38,21 @@ for (const { label, path } of NAV) {
   });
 }
 
-// Comptes and Positions are two tabs of the Patrimoine page. The shared tab bar
-// marks its entries role="tab", so they are not reachable as links.
-test('Patrimoine tabs render Comptes and Positions', async ({ page }) => {
-  await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
+// Two sidebar entries now, and no tab bar between them: each one is a page of
+// its own that a click reaches directly.
+test('Comptes and Positions are two pages, each reached from the sidebar', async ({ page }) => {
+  await page.getByRole('link', { name: 'Comptes', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Vos comptes' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Positions', exact: true })).toHaveCount(0);
 
-  await page.getByRole('tab', { name: 'Positions', exact: true }).click();
-  await expect(page).toHaveURL(/\/patrimoine\/positions$/);
+  await page.getByRole('link', { name: 'Positions', exact: true }).click();
+  await expect(page).toHaveURL(/\/positions$/);
   await expect(page.getByText('Plus-value latente').first()).toBeVisible();
 });
 
-// The Comptes tab can list every account (Détaillé) or group by category.
-test('Comptes tab toggles between detailed and grouped views', async ({ page }) => {
-  await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
+// The accounts page can list every account (Détaillé) or group by category.
+test('Comptes toggles between detailed and grouped views', async ({ page }) => {
+  await page.getByRole('link', { name: 'Comptes', exact: true }).click();
   await page.getByRole('button', { name: 'Détaillé', exact: true }).click();
   await expect(page.getByRole('columnheader', { name: 'Catégorie' })).toBeVisible();
   await page.getByRole('button', { name: 'Groupé', exact: true }).click();
@@ -198,7 +201,7 @@ test('the sidebar shows the tier being worked on', async ({ page }) => {
 // Each container in the accounts table links straight to its own line form,
 // with the account preselected.
 test('an account row links to its add-a-line form', async ({ page }) => {
-  await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
+  await page.getByRole('link', { name: 'Comptes', exact: true }).click();
   const row = page.getByRole('row').filter({ hasText: 'Portefeuille crypto' });
   await row.getByRole('link', { name: 'Ajouter une ligne' }).click();
   await expect(page).toHaveURL(/\/ajouter\/crypto\?account=/);

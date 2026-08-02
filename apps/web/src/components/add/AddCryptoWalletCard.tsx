@@ -26,7 +26,7 @@ export function AddCryptoWalletCard({ onDone }: { onDone: () => void }) {
       setError(null);
       onDone();
       // A watched address syncs its own lines; a manual wallet still needs them.
-      navigate(mode === 'address' ? '/patrimoine' : `/ajouter/crypto?account=${account.id}`);
+      navigate(mode === 'address' ? '/comptes' : `/ajouter/crypto?account=${account.id}`);
     },
     onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
   });

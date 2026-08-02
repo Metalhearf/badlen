@@ -11,12 +11,6 @@
     "snapshotNote": "L'historique s'étoffe au fil des snapshots quotidiens.",
     "insightsTitle": "Chiffres clés"
   },
-  "wealth": {
-    "title": "Patrimoine",
-    "subtitle": "Vos comptes et vos positions, en un seul endroit.",
-    "tabAccounts": "Comptes",
-    "tabPositions": "Positions"
-  },
   "perf": {
     "title": "Performance des investissements",
     "subtitle": "Portefeuille investi (Actions & Fonds)",
@@ -73,6 +67,10 @@
     "inTotal_other": "Ce total comprend {{count}} comptes archivés, soit {{amount}} : archiver ne retire pas leur valeur.",
     "inTotalAndSubtotals_one": "Ce total et chaque sous-total par catégorie comprennent {{count}} compte archivé, soit {{amount}} : archiver ne retire pas sa valeur, et un sous-total peut donc dépasser les lignes affichées sous lui.",
     "inTotalAndSubtotals_other": "Ce total et chaque sous-total par catégorie comprennent {{count}} comptes archivés, soit {{amount}} : archiver ne retire pas leur valeur, et un sous-total peut donc dépasser les lignes affichées sous lui."
+  },
+  "accounts": {
+    "title": "Comptes",
+    "subtitle": "Tout ce que vous détenez en compte, avec son solde le plus récent."
   },
   "manager": {
     "title": "Vos comptes",
@@ -166,6 +164,8 @@
     "badEntryDate": "Date attendue au format JJ/MM/AAAA"
   },
   "positions": {
+    "title": "Positions",
+    "subtitle": "Vos lignes de titres et de crypto, ce qu'elles valent et ce qu'elles ont rapporté.",
     "summaryUnrealized": "Plus-value latente",
     "summaryRealized": "Plus-value réalisée",
     "summaryRealizedNote": "Depuis les ventes datées (coût moyen).",
@@ -173,7 +173,7 @@
     "summaryTotal": "Plus-value totale",
     "tableTitle": "Vos titres",
     "tableSubtitle": "Valorisés au dernier cours connu.",
-    "empty": "Aucune position. Ajoutez une ligne ETF ou un portefeuille crypto depuis Patrimoine.",
+    "empty": "Aucune position. Ajoutez une ligne ETF ou un portefeuille crypto depuis « Ajouter un actif ».",
     "colName": "Titre",
     "colKind": "Type",
     "colQuantity": "Qté",

@@ -16,6 +16,7 @@ import {
   IconBudget,
   IconAward,
   IconLayers,
+  IconCoins,
   IconTrend,
   IconFlag,
   IconTarget,
@@ -61,13 +62,18 @@ const SECTIONS: NavSection[] = [
       { to: '/conseils', labelKey: 'nav.advice', icon: IconTarget },
     ],
   },
+  // Exactly the things the reader owns, and nothing else: an entry belongs here
+  // when it answers "what do I have", and in ANALYSE below when it answers "what
+  // is it doing" or "what does it cost me". That rule is why Frais moved down —
+  // a fee is not something you own — and it is the question to ask of the next
+  // entry somebody adds.
   {
     titleKey: 'nav.section.wealth',
     collapsible: true,
     items: [
-      { to: '/patrimoine', labelKey: 'nav.wealth', icon: IconLayers },
+      { to: '/comptes', labelKey: 'nav.accounts', icon: IconLayers },
+      { to: '/positions', labelKey: 'nav.positions', icon: IconCoins },
       { to: '/immobilier', labelKey: 'nav.realEstate', icon: IconHome },
-      { to: '/frais', labelKey: 'nav.fees', icon: IconPercent },
     ],
   },
   {
@@ -85,6 +91,7 @@ const SECTIONS: NavSection[] = [
     items: [
       { to: '/evolution', labelKey: 'nav.evolution', icon: IconTrend },
       { to: '/performance', labelKey: 'nav.performance', icon: IconAward },
+      { to: '/frais', labelKey: 'nav.fees', icon: IconPercent },
       { to: '/projections', labelKey: 'nav.projections', icon: IconFlag },
     ],
   },

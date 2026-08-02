@@ -24,29 +24,27 @@ test.describe('routing', () => {
 
   test('browser reload on an inner page keeps the page', async ({ page }) => {
     await loginDemo(page);
-    await page.goto('/patrimoine/positions');
-    await expect(page.getByRole('tab', { name: 'Positions' })).toBeVisible();
+    await page.goto('/positions');
+    await expect(page.getByRole('heading', { name: 'Positions', level: 1 })).toBeVisible();
     await page.reload();
-    await expect(page).toHaveURL('/patrimoine/positions');
-    await expect(page.getByRole('tab', { name: 'Positions' })).toBeVisible();
+    await expect(page).toHaveURL('/positions');
+    await expect(page.getByRole('heading', { name: 'Positions', level: 1 })).toBeVisible();
   });
 
   test('the back button walks the history back', async ({ page }) => {
     await loginDemo(page);
-    // `exact`, so this stays pinned to the nav entry whatever the shell is renamed to.
-    // The sidebar's main action was briefly named after the wealth page as well, and a
-    // loose match on "Patrimoine" then reached both. "Ajouter un actif" no longer does,
-    // so the loose form would pass today, but the guard is what caught it, so it stays.
-    await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
-    await expect(page).toHaveURL('/patrimoine');
+    // `exact`, so this stays pinned to the nav entry and never reaches the
+    // PATRIMOINE section header that sits right above it.
+    await page.getByRole('link', { name: 'Comptes', exact: true }).click();
+    await expect(page).toHaveURL('/comptes');
     await page.getByRole('link', { name: 'Budget' }).click();
     await expect(page).toHaveURL('/budget');
     await page.goBack();
-    await expect(page).toHaveURL('/patrimoine');
+    await expect(page).toHaveURL('/comptes');
     await page.goBack();
     await expect(page).toHaveURL('/');
     await page.goForward();
-    await expect(page).toHaveURL('/patrimoine');
+    await expect(page).toHaveURL('/comptes');
   });
 
   test('an unknown path renders the not-found page inside the shell', async ({ page }) => {
@@ -64,8 +62,10 @@ test.describe('routing', () => {
   test('the <Navigate> redirects still redirect', async ({ page }) => {
     await loginDemo(page);
     for (const [from, to] of [
-      ['/comptes', '/patrimoine'],
-      ['/positions', '/patrimoine/positions'],
+      // The two hub addresses are the ones in bookmarks: the sidebar split them
+      // into three siblings and the hub they pointed at is gone.
+      ['/patrimoine', '/comptes'],
+      ['/patrimoine/positions', '/positions'],
       ['/outils', '/outils/simulateur-patrimoine'],
       ['/patrimoine/ajouter', '/ajouter'],
       ['/apprendre/cours', '/apprendre'],
@@ -130,7 +130,7 @@ test.describe('routing', () => {
   });
 
   test('an unauthenticated deep link is sent to the sign-in page', async ({ page }) => {
-    await page.goto('/patrimoine');
+    await page.goto('/comptes');
     await expect(page).toHaveURL(/\/connexion/);
     await expect(page.locator('#identifier')).toBeVisible();
   });

@@ -96,8 +96,25 @@ function formatWeight(w: number): string {
   return `${w.toFixed(1).replace('.', ',')} %`;
 }
 
+// The positions screen, at /positions. It used to be the second tab of a
+// /patrimoine hub whose only content was that tab bar; the sidebar carries the
+// choice now, so the page keeps the heading and drops the bar.
+export function Positions() {
+  const { t } = useTranslation('wealth');
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <h1 className="font-display text-3xl tracking-tight">{t('positions.title')}</h1>
+        <p className="mt-1 text-sm text-ink-soft">{t('positions.subtitle')}</p>
+      </div>
+      <PositionsView />
+    </div>
+  );
+}
+
 // The positions body: summary tiles, the positions table and the expandable
-// detail. Rendered without a page header so it can live as a tab of Wealth.
+// detail. Kept apart from the page header above so the tests can render the
+// figures without a router.
 export function PositionsView() {
   const { t } = useTranslation('wealth');
   const { data, isLoading } = useQuery({

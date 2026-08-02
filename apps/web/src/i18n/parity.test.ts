@@ -192,7 +192,7 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'tools:savings.tooltipCapital',
     'tools:budget.node.budget',
     'tools:budget.seed.restaurants',
-    'wealth:wealth.tabPositions',
+    'wealth:positions.title',
     'wealth:perf.sharpe.label',
     'wealth:accountsCol.actions',
     'wealth:editDialog.institutionPlaceholder',

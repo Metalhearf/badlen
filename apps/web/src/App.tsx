@@ -28,7 +28,8 @@ const Categories = lazy(() =>
   import('./pages/Categories').then((m) => ({ default: m.Categories })),
 );
 const Budget = lazy(() => import('./pages/Budget').then((m) => ({ default: m.Budget })));
-const Wealth = lazy(() => import('./pages/Wealth').then((m) => ({ default: m.Wealth })));
+const Accounts = lazy(() => import('./pages/Accounts').then((m) => ({ default: m.Accounts })));
+const Positions = lazy(() => import('./pages/Positions').then((m) => ({ default: m.Positions })));
 const Add = lazy(() => import('./pages/Add').then((m) => ({ default: m.Add })));
 const Tools = lazy(() => import('./pages/Tools').then((m) => ({ default: m.Tools })));
 const Evolution = lazy(() => import('./pages/Evolution').then((m) => ({ default: m.Evolution })));
@@ -90,16 +91,22 @@ export function App() {
                     <Route path="conseils" element={<Advice />} />
                     <Route path="immobilier" element={<RealEstate />} />
                     <Route path="frais" element={<Fees />} />
-                    <Route path="patrimoine" element={<Wealth />} />
-                    <Route path="patrimoine/positions" element={<Wealth />} />
+                    {/* The three things the reader owns, at three sibling
+                      addresses because the sidebar now lists them as three
+                      siblings. /comptes and /positions are not new names: they
+                      are the ones this app minted before the /patrimoine hub
+                      absorbed them, and the two redirects below simply point the
+                      other way now that the hub is gone. */}
+                    <Route path="comptes" element={<Accounts />} />
+                    <Route path="positions" element={<Positions />} />
                     <Route path="ajouter" element={<Add />} />
                     <Route path="ajouter/:kind" element={<Add />} />
                     <Route path="patrimoine/ajouter" element={<Navigate to="/ajouter" replace />} />
-                    <Route path="comptes" element={<Navigate to="/patrimoine" replace />} />
                     <Route
-                      path="positions"
-                      element={<Navigate to="/patrimoine/positions" replace />}
+                      path="patrimoine/positions"
+                      element={<Navigate to="/positions" replace />}
                     />
+                    <Route path="patrimoine" element={<Navigate to="/comptes" replace />} />
                     <Route path="transactions" element={<Transactions />} />
                     <Route path="categories" element={<Categories />} />
                     <Route path="budget" element={<Budget />} />

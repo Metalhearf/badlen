@@ -11,12 +11,6 @@
     "snapshotNote": "The history builds up as daily snapshots accumulate.",
     "insightsTitle": "Key figures"
   },
-  "wealth": {
-    "title": "Wealth",
-    "subtitle": "Your accounts and your positions, in one place.",
-    "tabAccounts": "Accounts",
-    "tabPositions": "Positions"
-  },
   "perf": {
     "title": "Investment performance",
     "subtitle": "Invested portfolio (Stocks & Funds)",
@@ -73,6 +67,10 @@
     "inTotal_other": "This total includes {{count}} archived accounts, {{amount}}: archiving does not remove their value.",
     "inTotalAndSubtotals_one": "This total and every category subtotal include {{count}} archived account, {{amount}}: archiving does not remove its value, so a subtotal can exceed the rows listed under it.",
     "inTotalAndSubtotals_other": "This total and every category subtotal include {{count}} archived accounts, {{amount}}: archiving does not remove their value, so a subtotal can exceed the rows listed under it."
+  },
+  "accounts": {
+    "title": "Accounts",
+    "subtitle": "Everything you hold in an account, with its most recent balance."
   },
   "manager": {
     "title": "Your accounts",
@@ -166,6 +164,8 @@
     "badEntryDate": "A date is expected, as DD/MM/YYYY"
   },
   "positions": {
+    "title": "Positions",
+    "subtitle": "Your security and crypto holdings, what they are worth and what they have returned.",
     "summaryUnrealized": "Unrealized gain",
     "summaryRealized": "Realized gain",
     "summaryRealizedNote": "Since dated sells (average cost).",
@@ -173,7 +173,7 @@
     "summaryTotal": "Total gain",
     "tableTitle": "Your securities",
     "tableSubtitle": "Valued at the latest known price.",
-    "empty": "No position. Add an ETF line or a crypto wallet from Wealth.",
+    "empty": "No position. Add an ETF line or a crypto wallet from \u201cAdd an asset\u201d.",
     "colName": "Security",
     "colKind": "Type",
     "colQuantity": "Qty",

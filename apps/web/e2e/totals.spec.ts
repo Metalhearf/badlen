@@ -90,7 +90,7 @@ async function addManualAccount(
   name: string,
   balance: string,
 ): Promise<void> {
-  await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
+  await page.getByRole('link', { name: 'Comptes', exact: true }).click();
   await page.getByRole('link', { name: wealthFr.manager.addToggleShow }).click();
   await page.getByRole('link', { name: wealthFr.add.tiles[tile].title }).click();
   await page.locator('#m-name').fill(name);
@@ -100,7 +100,7 @@ async function addManualAccount(
 
 /** Remove the account the test created, through the row action and its dialog. */
 async function deleteAccount(page: Page, name: string): Promise<void> {
-  await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
+  await page.getByRole('link', { name: 'Comptes', exact: true }).click();
   const row = page.getByRole('row').filter({ hasText: name });
   await row.getByRole('button', { name: wealthFr.deleteDialog.confirm }).click();
   await expect(page.getByRole('heading', { name: wealthFr.deleteDialog.title })).toBeVisible();
@@ -129,7 +129,7 @@ test.describe('les totaux suivent ce qui est saisi', () => {
     await addManualAccount(page, 'checking', name, String(AMOUNT));
 
     // The account carries exactly what was typed, and the card total sums it in.
-    await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
+    await page.getByRole('link', { name: 'Comptes', exact: true }).click();
     const row = page.getByRole('row').filter({ hasText: name });
     await expect(row).toBeVisible();
     await expectEur(rowValue(row), AMOUNT);
@@ -154,7 +154,7 @@ test.describe('les totaux suivent ce qui est saisi', () => {
 
     await addManualAccount(page, 'loan', name, String(DEBT));
 
-    await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
+    await page.getByRole('link', { name: 'Comptes', exact: true }).click();
     const row = page.getByRole('row').filter({ hasText: name });
     await expect(row).toBeVisible();
     await expectEur(rowValue(row), -DEBT);

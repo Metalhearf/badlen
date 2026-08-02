@@ -136,8 +136,10 @@ const SKINS = [
  */
 const PAGE_SHOTS = [
   { name: 'dashboard', route: '/' },
-  { name: 'wealth', route: '/patrimoine' },
-  { name: 'positions', route: '/patrimoine/positions' },
+  // The shot names are the README's image filenames and stay put; the addresses
+  // under them moved when the wealth hub became three sidebar entries.
+  { name: 'wealth', route: '/comptes' },
+  { name: 'positions', route: '/positions' },
   { name: 'performance', route: '/performance' },
   { name: 'evolution', route: '/evolution' },
   { name: 'budget', route: '/budget' },
