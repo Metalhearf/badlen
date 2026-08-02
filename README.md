@@ -22,7 +22,8 @@ insurance and securities accounts, ETFs and funds, crypto, real estate and mortg
 metals and collectibles. It computes your net and gross worth, tracks its evolution and allocation
 over time, measures real performance per position, and shows what your fees actually cost you. It
 also teaches: an eight chapter course, a glossary and a set of simulators sit next to your figures.
-You host it yourself, so your financial data never leaves your server. The interface ships in
+You host it yourself, so your figures live in your own database and the only thing this server
+sends out is the price and on-chain lookups you trigger. The interface ships in
 **French and English**, in **twelve colour themes**, light and dark.
 
 > **A note on where it comes from.** Badlen is built by a French user for their own wealth, so the
