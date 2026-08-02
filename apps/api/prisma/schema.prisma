@@ -246,7 +246,20 @@ model Trade {
   amount       Decimal  @db.Decimal(38, 2)
   fee          Decimal? @db.Decimal(38, 2)
   currency     String   @default("EUR")
-  source       String? // pp|boursedirect|manual
+  // What wrote this lot, and the application writes one value into it: `demo`, from
+  // DemoSeedService when it lays down the sample portfolio's lots. No controller declares
+  // a route that creates a Trade, so nothing else in the product ever fills it. The other
+  // writer is a restore, which puts back whatever the file carried without checking it;
+  // the fingerprint restoreTrades matches lots on leaves `source` out, so a file whose
+  // lots were relabelled restores nothing and the held row keeps the label it had.
+  // Nothing reads the column either: every query on this table outside DataIoService
+  // names the columns it wants, in a `select` or in a groupBy's `by`, and none of them
+  // names this one, so only the export ever carries the value out. `pp`, `boursedirect`
+  // and `manual` are what this line named until now; they arrived with the model and no
+  // code outside a test fixture has ever written any of the three, so a reader branching
+  // on them would be branching on values the database never holds, and would be missing
+  // the only one it does. Guarded by demo/demo-seed.test.ts and data-io.service.test.ts.
+  source       String?
   createdAt    DateTime @default(now())
 
   @@index([userId])

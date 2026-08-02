@@ -1163,6 +1163,34 @@ describe('DataIoService.import, twice', () => {
     await restore(service, file);
     expect(rows.trade.filter((t) => t.isin === 'IE00B4L5Y983')).toHaveLength(2);
   });
+
+  /**
+   * The other half of what `Trade.source` really carries, the first being in
+   * demo/demo-seed.test.ts: the restore is the only writer besides the demo seeding, it
+   * writes back whatever label the file names without checking it against anything, and
+   * `source` is absent from the fingerprint `restoreTrades` matches lots on. So a label
+   * cannot be corrected by re-restoring a relabelled file, and it cannot make a second
+   * copy of a lot either.
+   */
+  it('puts back the label the file names, whatever it is, and never matches on it', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('personal');
+    const pea = file.accounts.find((a) => a.name === 'PEA')!;
+    // A label no writer of this repository produces, and no validator refuses.
+    pea.trades[0]!.source = 'releve-2019.pdf';
+
+    await restore(service, file);
+    const lot = rows.trade.find((t) => t.isin === 'IE00B4L5Y983')!;
+    expect(lot.source).toBe('releve-2019.pdf');
+
+    // Same lot, a different label: the fingerprint matches all the same, so nothing is
+    // written and the row keeps the label it already had.
+    pea.trades[0]!.source = 'boursedirect';
+    const second = await restore(service, file);
+    expect(second.restored.trades).toBe(0);
+    expect(rows.trade.filter((t) => t.isin === 'IE00B4L5Y983')).toHaveLength(1);
+    expect(rows.trade.find((t) => t.isin === 'IE00B4L5Y983')!.source).toBe('releve-2019.pdf');
+  });
 });
 
 describe('DataIoService.import, the tombstones', () => {
