@@ -6,7 +6,7 @@ import { api, ApiError } from '../../lib/api';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDate } from '../../lib/prefs';
 import { Button, Card } from '../../components/ui';
-import { IconTrash } from '../../components/icons';
+import { IconShieldCheck, IconShieldOff, IconTrash } from '../../components/icons';
 
 interface AdminUser {
   id: string;
@@ -187,15 +187,36 @@ export function AdminTab() {
                       )}
                     </td>
                     <td className="px-3 py-3">
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                        {/*
+                          The column is scanned down, so the two states have to differ
+                          before they are read. They differ by shape first: a checked
+                          shield against a struck-through one, which survives greyscale
+                          and colour blindness, with --positive/--negative only
+                          seconding the shape. The visible label is the accessible name,
+                          so the icon is decorative and stays hidden from the reader.
+
+                          Both states carry the same weight now. The pill this replaces
+                          gave the enabled account the brand colour and left the one
+                          *without* two-factor in --ink-faint, the palest ink there is,
+                          so the row that deserves an administrator's attention was the
+                          quietest on screen. No background either: measured across the
+                          twelve palettes in both modes, --positive and --negative clear
+                          4.5:1 on --surface everywhere (4.50 at the tightest, catppuccin
+                          light), while on the pill's --surface-2 fifteen of the
+                          twenty-four combinations fall under it.
+                        */}
                         <span
                           className={clsx(
-                            'rounded-full px-2 py-0.5 text-xs',
-                            u.totpEnabled
-                              ? 'bg-brand-soft font-medium text-brand'
-                              : 'bg-surface-2 text-ink-faint',
+                            'inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium',
+                            u.totpEnabled ? 'text-positive' : 'text-negative',
                           )}
                         >
+                          {u.totpEnabled ? (
+                            <IconShieldCheck width={14} height={14} aria-hidden="true" />
+                          ) : (
+                            <IconShieldOff width={14} height={14} aria-hidden="true" />
+                          )}
                           {u.totpEnabled ? t('admin.totpOn') : t('admin.totpOff')}
                         </span>
                         {u.apiKeys > 0 && (

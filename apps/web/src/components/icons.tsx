@@ -48,6 +48,8 @@ import {
   Circle,
   ArrowUpRight,
   GitFork,
+  ShieldCheck,
+  ShieldOff,
   type LucideProps,
 } from 'lucide-react';
 
@@ -119,3 +121,18 @@ export const IconArrowUpRight = make(ArrowUpRight);
  * can take a copy of.
  */
 export const IconGitFork = make(GitFork);
+
+/**
+ * The two-factor state of an account, in the admin user list.
+ *
+ * A pair, and they are only useful as a pair: `ShieldOff` is not `ShieldCheck` in
+ * another colour, it is a broken shield struck through from corner to corner. The
+ * outline itself differs, so the two states stay apart in greyscale, under any of
+ * the twelve palettes, and for a reader who cannot separate green from red. Lucide
+ * also carries `ShieldX` and `ShieldAlert`, and both were passed over for the
+ * opposite reason: they keep the closed shield of `ShieldCheck` untouched and change
+ * only the small mark inside it, which is exactly the difference a hue is asked not
+ * to carry alone here.
+ */
+export const IconShieldCheck = make(ShieldCheck);
+export const IconShieldOff = make(ShieldOff);
