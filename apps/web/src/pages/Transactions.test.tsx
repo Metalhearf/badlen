@@ -60,11 +60,22 @@ function rows(n: number, notes: Record<number, string> = {}) {
   }));
 }
 
+/**
+ * A two-level taxonomy, which is the shape the default tree has: parents that mean
+ * something alone, and children that do not.
+ */
+const CATEGORIES = [
+  { id: 'c-food', name: 'Alimentation', parentId: null },
+  { id: 'c-home', name: 'Logement', parentId: null },
+  { id: 'c-water', name: 'Eau', parentId: 'c-home' },
+  { id: 'c-insurance', name: 'Assurance', parentId: 'c-home' },
+];
+
 /** The route, paging the way the real one does: each page resumes behind the id it names. */
 function answer(total: number, notes: Record<number, string> = {}) {
   const all = rows(total, notes);
   get.mockImplementation((path: string) => {
-    if (path === '/categories') return Promise.resolve([]);
+    if (path === '/categories') return Promise.resolve(CATEGORIES);
     if (path === '/accounts') return Promise.resolve([]);
     if (path.startsWith('/transactions')) {
       const after = /[?&]after=([^&]*)/.exec(path)?.[1];
@@ -75,7 +86,11 @@ function answer(total: number, notes: Record<number, string> = {}) {
   });
 }
 
-const count = () => screen.getByText(/(chargées|sur)/).textContent;
+/**
+ * The count beside the title. Anchored on the whole string rather than on a word, because
+ * `Assurance` is a category of the default tree and a loose `/sur/` matched its option too.
+ */
+const count = () => screen.getByText(/^\d+ (chargées|sur \d+)$/).textContent;
 const loadMore = () => screen.queryByRole('button', { name: /Charger les suivantes/ });
 
 /** Asks for the next page and waits for it to be on screen. */
@@ -260,5 +275,27 @@ describe('la note libre', () => {
       fireEvent.keyDown(box, { key: 'Enter' });
     });
     expect(patch).toHaveBeenCalledWith('/transactions/t0', { note: 'Une ligne' });
+  });
+});
+
+/**
+ * The category picker of a row, which the two-level taxonomy changed under this page: a
+ * child listed by its own name reaches the box as a word rather than a category. Held here
+ * because this table is one of the three places `categoryOptions` feeds and the only one
+ * that repeats the control once per operation.
+ */
+describe('le selecteur de categorie de la ligne', () => {
+  it('nomme chaque enfant par son parent, et laisse les parents seuls', async () => {
+    answer(1);
+    await renderPage();
+
+    const picker = screen.getByRole('combobox', { name: /^Catégorie de / });
+    expect([...picker.querySelectorAll('option')].map((o) => o.textContent)).toEqual([
+      'Non catégorisé',
+      'Alimentation',
+      'Logement',
+      'Logement > Eau',
+      'Logement > Assurance',
+    ]);
   });
 });
