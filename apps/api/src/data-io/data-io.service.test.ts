@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BadRequestException, ValidationPipe, type ValidationError } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
@@ -1393,13 +1393,27 @@ describe('DataIoService, the columns a round trip used to lose', () => {
     expect(report.restored.courseProgress).toBe(1);
   });
 
-  it('names what an export never carries, on every restore', async () => {
+  it('names what an export never carries, on every restore, in both languages', async () => {
     const { service } = fakeDb();
-    const report = await restore(service, await exportedFile('full'));
+    const file = await exportedFile('full');
+    const report = await restore(service, file);
 
     const line = report.skipped.find((s) => s.what === 'apiKeys, mappingProfiles')!;
     expect(line.count).toBe(0);
-    expect(line.reason).toMatch(/entered again/i);
+    // The key is the half a reader really loses, and the gesture is a new key rather
+    // than a re-entry: the column keeps a hash, so no token comes back from anywhere.
+    expect(line.reason).toMatch(/new key has to be created/i);
+    // The mapping profile is named for the inventory, and the sentence has to say in
+    // as many words that there is none to lose. It used to tell the reader to enter
+    // their mappings again, for a table nothing in the app writes.
+    expect(line.reason).toMatch(/nothing in the app creates one/i);
+    expect(line.reason).not.toMatch(/entered again/i);
+
+    const { service: other } = fakeDb();
+    const fr = await runWithLocale('fr', () => other.import(MINE, file as never));
+    const frLine = fr.skipped.find((s) => s.what === 'apiKeys, mappingProfiles')!;
+    expect(frLine.reason).toMatch(/rien dans l'application n'en crée/i);
+    expect(frLine.reason).not.toMatch(/ressaisir/i);
   });
 
   it('leaves the new columns alone in a version 2 file rather than blanking them', async () => {
@@ -1635,5 +1649,65 @@ describe('DataIoService, the sealed backup', () => {
     await expect(
       runWithLocale('en', () => service.exportFile(MINE, 'personal', 'court')),
     ).rejects.toThrow(/10 characters/i);
+  });
+});
+
+const API_SRC = join(__dirname, '..');
+
+/** Every non-generated, non-test source of the API, with its path relative to `src`. */
+function apiSources(dir = API_SRC, prefix = ''): Array<{ path: string; text: string }> {
+  const out: Array<{ path: string; text: string }> = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === 'generated') continue;
+    const here = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) {
+      out.push(...apiSources(join(dir, entry.name), here));
+    } else if (entry.name.endsWith('.ts') && !entry.name.includes('.test.')) {
+      out.push({ path: here, text: readFileSync(join(dir, entry.name), 'utf8') });
+    }
+  }
+  return out;
+}
+
+/** Code with its comments taken out, so a comment naming a table is not a use of it. */
+function stripComments(text: string): string {
+  return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+}
+
+/**
+ * The two tables the restore names on every restore, against what a reader can really own.
+ *
+ * The line used to promise that the API keys and the import mapping profiles "have to be
+ * entered again after a restore", which reads as two losses of the same weight. Only one of
+ * them exists. A key is created from the browser and lives in ApiKey; a mapping profile has
+ * never been written by anything, not by the four import routes deleted for having no caller
+ * and not by the import that remains, which takes canonical transactions and has no CSV to
+ * map. A reader told to enter their mappings again is sent looking for a screen that has
+ * never existed, which is worse than saying nothing.
+ *
+ * The two halves are pinned together on purpose: the day an import screen fills the table,
+ * the first case reddens and the message becomes true again, so it has to be rewritten with
+ * the knowledge that it now describes a real loss.
+ */
+describe('the two tables an export never carries', () => {
+  const writeVerbs = 'create|createMany|update|updateMany|upsert|delete|deleteMany';
+  const sources = apiSources().map((s) => ({ path: s.path, code: stripComments(s.text) }));
+  const touching = (model: string, verbs: string) =>
+    sources
+      .filter((s) => new RegExp(`prisma\\.${model}\\.(${verbs})\\b`).test(s.code))
+      .map((s) => s.path)
+      .sort();
+
+  it('has one a reader fills and one nothing has ever written', () => {
+    // POST /api-keys, listed and revoked from the same screen: a real row, a real loss.
+    // The creation is named on its own, since the revocation alone would keep the file
+    // in the list while nothing filled the table any more.
+    expect(touching('apiKey', 'create')).toEqual(['api-keys/api-keys.service.ts']);
+    expect(touching('apiKey', writeVerbs)).toEqual(['api-keys/api-keys.service.ts']);
+    // MappingProfile: no writer at all. Not even a read, so nothing can show a mapping.
+    expect(touching('mappingProfile', writeVerbs)).toEqual([]);
+    expect(touching('mappingProfile', `${writeVerbs}|findMany|findFirst|findUnique|count`)).toEqual(
+      [],
+    );
   });
 });

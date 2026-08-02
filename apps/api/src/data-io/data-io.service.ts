@@ -755,9 +755,16 @@ export class DataIoService {
 
     if (schemaVersion === 1) note('file', 0, msg('restore.legacyFile'));
     if (schemaVersion === 2) note('file', 0, msg('restore.v2File'));
-    // Said on every restore, because it is true of every export: two tables a reader
-    // owns are not in the file, and finding that out by noticing a mapping has gone
-    // is not finding it out.
+    // Said on every restore, because it is true of every export: two tables are not in
+    // the file. Only one of them is a table a reader can own. ApiKey is real: POST
+    // /api-keys writes a row, the browser lists it, and since the column keeps a SHA-256
+    // and a prefix rather than the token, no restore could put back a key anyone still
+    // holds even if the export carried it, so a client that used one needs a new one.
+    // MappingProfile is named for the inventory alone: no code path in this app has ever
+    // written that table, not even the four import routes deleted for having no caller,
+    // and the import that remains takes canonical transactions and validates them
+    // directly, with no CSV to map. backup-coverage.test.ts says the same of it column by
+    // column, so the message must not send a reader looking for a mapping they never had.
     note('apiKeys, mappingProfiles', 0, msg('restore.neverCarried'));
     // And the third one, which is now a property of the file rather than of the format:
     // a plain file carries no secret, and the reader hears why here rather than when a

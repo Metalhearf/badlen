@@ -81,7 +81,10 @@ entity through cascading relations.
   `Account.connectorMeta`.
 - **ImportBatch** and **StagedTransaction**: the import preview staging area (staged, committed or
   discarded), where each staged row carries an `isDuplicate` flag and an `include` toggle.
-- **MappingProfile**: saved column mappings per institution for CSV import.
+- **MappingProfile**: column mappings per institution for a CSV import. No code path writes this
+  table and the API has no CSV route: the import that exists takes canonical transactions and
+  validates them directly. The table outlived the four import routes deleted for having no caller,
+  and none of those wrote it either, so a reader has never had a mapping to save or to lose.
 - **AppSetting**: a tiny key/value table for instance-wide settings an admin can change at runtime
   (currently whether registration is open), which is why the setting overrides its env default.
 
