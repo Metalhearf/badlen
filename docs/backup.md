@@ -15,7 +15,15 @@ restores an instance without you signing up again.
 ## The JSON export
 
 **Settings -> Account -> Your data -> Export my data.** The file lands in your downloads as
-`badlen-export-<date>_<time>.json`.
+`badlen-export-<date>_<time>.json`, or `badlen-export-<date>_<time>.chiffre.json` when a passphrase
+seals it. Two other buttons offer the same backup at the moment it is most wanted, in the wipe
+confirmation and in the danger zone, and they write the same name: it says what the file holds, not
+which button took it.
+
+The `chiffre` marker is a middle segment and never the extension, so the `.json` stays last: the
+import file picker keeps filtering on it, and an editor still opens a plain file as JSON. It is what
+tells you apart, six months later in a folder, the copy you can read from the one you cannot open
+without the passphrase you were asked to keep.
 
 That button takes a **full** export, and so does the route when nothing says otherwise. It holds
 everything that is lost forever if the database is gone, which is your accounts, holdings, balances,

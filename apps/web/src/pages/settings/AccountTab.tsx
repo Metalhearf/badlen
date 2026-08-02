@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router';
 import { api, ApiError } from '../../lib/api';
 import { useAuth } from '../../auth/AuthProvider';
 import { downloadBlob } from '../../lib/download';
+import { backupFileName } from '../../lib/backup';
 import { resetAchievements } from '../../lib/achievements';
 import { resetCourseProgress } from '../../lib/courseProgress';
 import { Button, Card, Switch, TextField } from '../../components/ui';
@@ -386,10 +387,11 @@ export function DataCard() {
         scope: 'full',
         passphrase: encrypt ? passphrase : undefined,
       });
-      // Full timestamp (YYYY-MM-DD_HH-MM-SS) so we do not overwrite an export from the same day.
-      const stamp = new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-');
+      // Named off the same switch the request is read from, so what the file holds and
+      // what its name says can never part: a sealed file is the only one whose lost
+      // passphrase has no recourse, and it announces itself in the folder.
       downloadBlob(
-        `badlen-export-${stamp}.json`,
+        backupFileName({ encrypted: encrypt }),
         JSON.stringify(data, null, 2),
         'application/json',
       );
@@ -740,17 +742,14 @@ export function FinancialWipeCard() {
   const [error, setError] = useState<string | null>(null);
   const isDemo = user?.isDemo ?? false;
 
-  // The same full-scope backup the card above offers, at the moment it is most wanted.
+  // The same full-scope backup the card above offers, at the moment it is most wanted,
+  // and so under the same name: the bytes are the same, and the name says what the file
+  // holds rather than which button took it.
   async function downloadBackup() {
     setError(null);
     try {
       const data = await api.get<unknown>('/data/export?scope=full');
-      const stamp = new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-');
-      downloadBlob(
-        `badlen-backup-${stamp}.json`,
-        JSON.stringify(data, null, 2),
-        'application/json',
-      );
+      downloadBlob(backupFileName(), JSON.stringify(data, null, 2), 'application/json');
       setBackedUp(true);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t('common.failure'));
@@ -909,12 +908,7 @@ export function DangerZoneCard() {
     setError(null);
     try {
       const data = await api.get<unknown>('/data/export?scope=full');
-      const stamp = new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-');
-      downloadBlob(
-        `badlen-backup-${stamp}.json`,
-        JSON.stringify(data, null, 2),
-        'application/json',
-      );
+      downloadBlob(backupFileName(), JSON.stringify(data, null, 2), 'application/json');
       setBackedUp(true);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t('common.failure'));

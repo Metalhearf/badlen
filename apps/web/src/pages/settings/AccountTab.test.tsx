@@ -1,8 +1,10 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import i18n from '../../i18n';
 import { installLocalStorage } from '../../test/localStorage';
+import { backupFileName } from '../../lib/backup';
 
 installLocalStorage();
 
@@ -35,7 +37,7 @@ vi.mock('../../auth/AuthProvider', () => ({
   useAuth: () => ({ user: { username: 'ada', email: 'ada@exemple.fr', isDemo: false }, refresh }),
 }));
 
-const { ProfileCard, DataCard, FinancialWipeCard } = await import('./AccountTab');
+const { ProfileCard, DataCard, FinancialWipeCard, DangerZoneCard } = await import('./AccountTab');
 const { ApiError } = await import('../../lib/api');
 
 /** Write into an input the way the browser does, so React's onChange runs. */
@@ -459,5 +461,147 @@ describe('la carte qui efface les donnees financieres', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Mot de passe incorrect');
     // Still open, so the reader corrects the password rather than starting again.
     expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+});
+
+/**
+ * The name the file lands under, from all three buttons that write one.
+ *
+ * They take the same full-scope backup and used to disagree about its name: the
+ * export card wrote `badlen-export-…`, the wipe confirmation and the danger zone
+ * wrote `badlen-backup-…`, for bytes that were identical. The name said which button
+ * had been pressed. And nothing in any of them said whether a passphrase sealed the
+ * file, which is the one property whose loss has no recourse.
+ */
+describe('le nom du fichier de sauvegarde', () => {
+  const nameWritten = () => downloaded.mock.calls.at(-1)![0] as string;
+
+  async function exportFrom(card: () => void) {
+    card();
+    await act(async () => {
+      screen.getByRole('button', { name: i18n.t('settings:data.export') }).click();
+    });
+  }
+
+  const dataCard = () =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <DataCard />
+      </QueryClientProvider>,
+    );
+
+  it('ecrit badlen-export, horodate, quand le fichier est en clair', async () => {
+    post.mockResolvedValue({ scope: 'full' });
+    await exportFrom(dataCard);
+    expect(nameWritten()).toMatch(/^badlen-export-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.json$/);
+  });
+
+  it('ajoute chiffre quand une phrase de passe scelle le fichier', async () => {
+    post.mockResolvedValue({ badlenEncryptedBackup: 1 });
+    dataCard();
+    await act(async () => {
+      screen.getByRole('switch', { name: i18n.t('settings:data.encryptTitle') }).click();
+    });
+    typeInto(
+      screen.getByLabelText(i18n.t('settings:data.passphraseLabel')),
+      'moules-frites-a-quai-1867',
+    );
+    await act(async () => {
+      screen.getByRole('button', { name: i18n.t('settings:data.export') }).click();
+    });
+
+    expect(nameWritten()).toMatch(
+      /^badlen-export-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.chiffre\.json$/,
+    );
+    // Sent sealed, and named sealed: the two cannot part, they read the same switch.
+    expect(post.mock.calls[0]![1]).toMatchObject({ passphrase: 'moules-frites-a-quai-1867' });
+  });
+
+  it('donne le meme nom aux trois boutons qui prennent la meme sauvegarde', async () => {
+    post.mockResolvedValue({ scope: 'full' });
+    get.mockImplementation((path: string) =>
+      path.includes('deletion')
+        ? Promise.resolve({ allowed: true, lastRealUser: false })
+        : Promise.resolve({ scope: 'full' }),
+    );
+
+    await exportFrom(dataCard);
+    const depuisLaCarte = nameWritten();
+    cleanup();
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <FinancialWipeCard />
+      </QueryClientProvider>,
+    );
+    await act(async () => {
+      screen.getByRole('button', { name: i18n.t('settings:wipe.action') }).click();
+    });
+    await act(async () => {
+      screen.getByRole('button', { name: i18n.t('settings:danger.backup') }).click();
+    });
+    const depuisLEffacement = nameWritten();
+    cleanup();
+
+    render(
+      <MemoryRouter>
+        <QueryClientProvider client={new QueryClient()}>
+          <DangerZoneCard />
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+    // The card asks the instance whether this account may go before it offers the
+    // button at all, so the answer has to land first.
+    const supprimer = await screen.findByRole('button', {
+      name: i18n.t('settings:danger.delete'),
+    });
+    await waitFor(() => expect((supprimer as HTMLButtonElement).disabled).toBe(false));
+    await act(async () => {
+      supprimer.click();
+    });
+    await act(async () => {
+      screen.getByRole('button', { name: i18n.t('settings:danger.backup') }).click();
+    });
+    const depuisLaZoneRouge = nameWritten();
+
+    // Same scope, same bytes, same name: only the stamp may differ between them.
+    const sansHorodatage = (n: string) =>
+      n.replace(/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}/, '<stamp>');
+    expect(sansHorodatage(depuisLEffacement)).toBe(sansHorodatage(depuisLaCarte));
+    expect(sansHorodatage(depuisLaZoneRouge)).toBe(sansHorodatage(depuisLaCarte));
+    expect(depuisLaZoneRouge).not.toContain('badlen-backup');
+  });
+
+  /**
+   * Both names go back in through the same button, which is why the marker is a
+   * middle segment and `.json` stays last: the picker filters on the extension, and
+   * the restore reads the file rather than its name.
+   */
+  it('reprend les deux noms par le meme selecteur de fichiers', async () => {
+    const { container } = dataCard();
+    const picker = container.querySelector('input[type=file]') as HTMLInputElement;
+    expect(picker.accept).toBe('.json');
+
+    async function choose(name: string, content: unknown) {
+      const file = new File([JSON.stringify(content)], name, { type: 'application/json' });
+      Object.defineProperty(picker, 'files', { value: [file], configurable: true });
+      await act(async () => {
+        picker.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    }
+
+    post.mockResolvedValue({ restored: {}, encryption: 'plain', skipped: [] });
+    await choose(backupFileName(), { schemaVersion: 3, scope: 'full' });
+    expect(post).toHaveBeenCalledWith('/data/import', { schemaVersion: 3, scope: 'full' });
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    // The sealed one is recognised on its content and asks for its passphrase, which
+    // is what "accepted" means for a file nothing can be written from yet.
+    await choose(backupFileName({ encrypted: true }), {
+      badlenEncryptedBackup: 1,
+      kdf: 'argon2id',
+    });
+    expect(screen.getByText(i18n.t('settings:data.sealedFileChosen'))).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

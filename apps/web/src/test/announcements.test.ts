@@ -58,7 +58,7 @@ const ANNOUNCED = /\brole=(?:"|')(?:alert|status)(?:"|')|\baria-live=/;
 const NOT_AN_OUTCOME: Record<string, string> = {
   'pages/settings/SecurityTab.tsx:143':
     'marque la session en cours dans la liste, un état permanent et non le résultat d’un geste',
-  'pages/settings/AccountTab.tsx:270':
+  'pages/settings/AccountTab.tsx:271':
     'désigne celle des deux cases que l’interrupteur sélectionne, un état et non le résultat d’un geste ; la case le dit déjà par aria-current et l’interrupteur par aria-checked, donc l’annoncer une troisième fois ferait entendre trois fois la même bascule',
 };
 
