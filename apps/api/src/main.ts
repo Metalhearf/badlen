@@ -39,13 +39,19 @@ async function bootstrap(): Promise<void> {
   });
   const config = app.get(ConfigService<AppConfig, true>);
 
+  // First in the chain, so every response carries them: the app shell, its assets,
+  // the API's JSON and the errors thrown before any route runs. That last one is why
+  // this sits above the body parsers rather than under them: `useBodyParser` mounts
+  // its middleware there and then, and a body over the limit or one that is not the
+  // JSON it claims to be is refused inside that middleware, which hands the error
+  // straight to Nest's error handler and so skips every ordinary middleware mounted
+  // after the parser. Registered second, this one was skipped with them, and the 413
+  // and the 400 went out bare.
+  app.use(securityHeaders());
+
   // Raise body limit for CSV/AI imports and data export/import.
   app.useBodyParser('json', { limit: '25mb' });
   app.useBodyParser('urlencoded', { limit: '25mb', extended: true });
-
-  // First in the chain, so every response carries them: the app shell, its assets,
-  // the API's JSON and the errors thrown before any route runs.
-  app.use(securityHeaders());
 
   // Compress everything: the SPA chunks served below, and the API's own JSON, which
   // gets large on the course, analytics and export routes. Nothing else in the stack

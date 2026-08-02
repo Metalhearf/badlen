@@ -93,8 +93,19 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
 
 /**
  * Sets the headers above on every response. Installed first in main.ts, ahead of the
- * static handler and the Nest router, so it covers the app shell, the assets, the
- * API's answers and its errors, including the ones thrown before any route runs.
+ * body parsers, the static handler and the Nest router, so it covers the app shell,
+ * the assets, the API's answers and its errors, including the ones thrown before any
+ * route runs.
+ *
+ * The body parsers are the part of that order worth stating, because they are the
+ * only thing in the chain that refuses a request on its own: `useBodyParser` mounts
+ * express's json and urlencoded middleware at the point it is called, and a body over
+ * the 25 MB limit or one that is not the JSON it claims to be is refused inside that
+ * middleware, which hands the error straight to Nest's error handler. That jump skips
+ * every ordinary middleware mounted after the parser, so registered under them this
+ * one was skipped too and the 413 and the 400 went out with no header at all, on
+ * exactly the routes that carry the largest bodies in the product (the import and the
+ * restore). The order is pinned in security-headers.test.ts, in both directions.
  */
 export function securityHeaders(): RequestHandler {
   const entries = Object.entries(SECURITY_HEADERS);
