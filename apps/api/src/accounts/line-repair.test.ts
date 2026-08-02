@@ -14,7 +14,8 @@ import { PatchBalanceDto, PatchHoldingDto } from './dto';
 
 /**
  * Repairing a line already entered: a held quantity, an amount invested, fees, a TER,
- * and a manual balance's amount or date.
+ * the declaration that the line is worth nothing, the day it entered the portfolio, and
+ * a manual balance's amount or date. Six fields on the line, two on the balance.
  *
  * The isolation of these five routes is proved in tenant-isolation.test.ts, which is
  * where every route carrying an identifier is exercised as the wrong reader. What is
@@ -552,6 +553,42 @@ describe('La forme de ce que les deux formulaires acceptent', () => {
     await expect(
       pipe.transform({ quantity: '2.5' }, { type: 'body', metatype: PatchHoldingDto }),
     ).resolves.toEqual({ quantity: '2.5' });
+  });
+
+  // The enumeration the docblocks of this route make is a checkable one: with
+  // `forbidNonWhitelisted`, the fields the DTO declares ARE the columns the route can
+  // reach, and every other key comes back 400 by name rather than being ignored. So one
+  // body carrying every column of a Holding, plus the fund's TER, splits into exactly
+  // the six that are reachable and the rest. A seventh field joining the DTO drops out
+  // of the refused list and fails this; one of the six leaving joins it and fails it
+  // too. Either way the sentences above the route are corrected at the same time.
+  it('joint six champs sur une ligne, et pas un de plus', async () => {
+    const refused = await refusedFields(PatchHoldingDto, {
+      // The six the route reaches, each with a value its own validator accepts, so
+      // anything landing in `refused` is there for being out of reach and nothing else.
+      quantity: '10',
+      costBasis: '4000.00',
+      feesTotal: '12.50',
+      ter: '0.38',
+      worthless: true,
+      entryDate: '2025-03-04',
+      // Every other column of the model. `worthlessAt` is the stored form of
+      // `worthless`, and the reader never writes the day: it is the server's to record.
+      id: 'hold-pea',
+      accountId: 'acc-cto',
+      assetId: 'asset-btc',
+      worthlessAt: CREATED,
+      createdAt: CREATED,
+      updatedAt: CREATED,
+    });
+    expect(refused).toEqual([
+      'accountId',
+      'assetId',
+      'createdAt',
+      'id',
+      'updatedAt',
+      'worthlessAt',
+    ]);
   });
 
   it('accepte un solde negatif mais pas une date approximative', async () => {

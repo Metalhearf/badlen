@@ -76,9 +76,10 @@ export class AccountsController {
     return res;
   }
 
-  // Repair a line already held: quantity, amount invested, fees, TER. Replaces the
-  // route that could only set the TER, which left a quantity typed wrong with no way
-  // back other than deleting the account.
+  // Repair a line already held: quantity, amount invested, fees, TER, the declaration
+  // that it is worth nothing, and the day it entered the portfolio. Six fields, held one
+  // by one in line-repair.test.ts. Replaces the route that could only set the TER, which
+  // left a quantity typed wrong with no way back other than deleting the account.
   @Patch(':id/holdings/:holdingId')
   async patchHolding(
     @CurrentUser() user: AuthUser,

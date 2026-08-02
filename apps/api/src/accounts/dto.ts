@@ -136,7 +136,10 @@ export class AddBalanceDto {
 }
 
 /**
- * Correcting a line already entered: a quantity, an amount invested, fees, a TER.
+ * Correcting a line already entered: a quantity, an amount invested, fees, a TER, the
+ * declaration that the line is worth nothing, and the day it entered the portfolio.
+ * Six fields, and with `forbidNonWhitelisted` on the pipe they are the whole of what
+ * this route can reach: anything else in the body is refused by name with a 400.
  *
  * Amounts and quantities travel as decimal strings, like the transaction routes do and
  * for the same reason: this is the surface a person types into, and a quantity read
@@ -144,7 +147,9 @@ export class AddBalanceDto {
  * field is optional, and an absent key leaves the column alone. `null` clears the four
  * fields that are allowed to be empty (`costBasis`, `feesTotal`, `ter`, `entryDate`);
  * it is refused on `quantity`, because a held line without a quantity is not a line,
- * which is the same reason a quantity of zero is refused in the service.
+ * which is the same reason a quantity of zero is refused in the service. On `worthless`
+ * it is neither cleared nor refused: the service reads only `true` and `false`, so a
+ * null lands as a no-op and the declaration is taken back with `false` alone.
  *
  * Unlike the creation routes above, these refuse a JSON number outright rather than
  * accepting it and spelling it out: a repair exists to put an exact value back, and a
