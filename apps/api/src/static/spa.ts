@@ -19,9 +19,19 @@ import type { RequestHandler } from 'express';
  *     build for as long as its cache lives, which is the one caching mistake a PWA
  *     cannot recover from on its own.
  *
- * Running as plain middleware, ahead of the Nest router, also keeps asset requests
- * out of the global per-IP rate limit: a cold page load pulls in ~30 files that
- * have no business competing with API calls for that budget.
+ * Running as plain middleware, ahead of the Nest router, is what lets a page load be
+ * answered without cookie-parsing and an async locale context being opened once per
+ * file: both are mounted after this handler in main.ts, and a file served here never
+ * reaches them.
+ *
+ * What it does not buy is sparing those files a rate limit, and the reading it invites
+ * is worth denying twice over. The global tier is 300 a minute per route per caller
+ * address, not one budget an address spends across the API, so a page load never had
+ * an API call's budget to compete for. And an asset would not be counted without this
+ * handler either: a guard only runs on a route that matched, an asset path matches no
+ * Nest route, so it would reach the express 404 unmetered. spa.test.ts fires a whole
+ * global budget and one more at an asset, with this middleware and without it, and
+ * sees no 429 either way while the same run proves the guard is live on a real route.
  */
 
 /** Entry points the browser re-reads to discover a new build. */

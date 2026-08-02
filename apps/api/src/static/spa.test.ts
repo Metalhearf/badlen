@@ -6,7 +6,14 @@ import type { Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import express from 'express';
 import compression from 'compression';
+import { Controller, Get } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { Test } from '@nestjs/testing';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { isApiPath, resolveWebRoot, spaHandler } from './spa';
+import { localeContext } from '../common/request-locale';
+import { AppThrottlerGuard, GLOBAL_LIMIT, THROTTLER_OPTIONS } from '../common/throttling';
 
 /**
  * Exercises the single-container setup against a real HTTP server rather than a
@@ -142,6 +149,93 @@ describe('a build living under a dot-prefixed directory', () => {
     const res = await fetch(`${hiddenBase}/patrimoine`);
     expect(res.status).toBe(200);
     expect(await res.text()).toContain('Badlen');
+  });
+});
+
+/**
+ * Stands in for the API's own routes in the two Nest applications below: one ordinary
+ * read, metered by the generous global tier like every other route that carries no
+ * decorator of its own.
+ */
+@Controller('probe')
+class ProbeController {
+  @Get('read')
+  read() {
+    return { ok: true };
+  }
+}
+
+/**
+ * What the file docblock claims about assets and the rate limiter, held down from both
+ * ends. The claim it replaced ("keeps asset requests out of the global per-IP rate
+ * limit, ~30 files that have no business competing with API calls for that budget")
+ * was false twice: the budget is per route per address, so there is no pot to compete
+ * for, and an asset path matches no Nest route, so no guard is ever asked about it.
+ *
+ * The second application is the counterfactual the paragraph needs: the same throttler,
+ * the same probe route, and no SPA middleware at all. If serving assets as middleware
+ * were what kept them out of the count, the asset path would be metered there.
+ */
+describe('assets and the rate limiter', () => {
+  let metered: NestExpressApplication;
+  let bare: NestExpressApplication;
+  let meteredBase: string;
+  let bareBase: string;
+
+  /** Fires `count` requests one after another and returns the statuses in order. */
+  async function fire(from: string, path: string, count: number): Promise<number[]> {
+    const statuses: number[] = [];
+    for (let i = 0; i < count; i++) {
+      statuses.push((await fetch(`${from}${path}`)).status);
+    }
+    return statuses;
+  }
+
+  async function boot(withSpa: boolean): Promise<NestExpressApplication> {
+    const moduleRef = await Test.createTestingModule({
+      imports: [ThrottlerModule.forRoot(THROTTLER_OPTIONS)],
+      controllers: [ProbeController],
+      providers: [{ provide: APP_GUARD, useClass: AppThrottlerGuard }],
+    }).compile();
+    const nest = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
+    // Same order as main.ts: the SPA handler sits ahead of the locale context, which is
+    // the half of the docblock's claim that does hold.
+    if (withSpa) nest.use(spaHandler(root));
+    nest.use(localeContext());
+    nest.setGlobalPrefix('api');
+    await nest.listen(0);
+    return nest;
+  }
+
+  beforeAll(async () => {
+    metered = await boot(true);
+    bare = await boot(false);
+    meteredBase = `http://127.0.0.1:${(metered.getHttpServer().address() as AddressInfo).port}`;
+    bareBase = `http://127.0.0.1:${(bare.getHttpServer().address() as AddressInfo).port}`;
+  });
+
+  afterAll(async () => {
+    await metered.close();
+    await bare.close();
+  });
+
+  it('meters an API route in the very same application, so the guard is live', async () => {
+    const statuses = await fire(meteredBase, '/api/probe/read', GLOBAL_LIMIT);
+    expect(statuses.every((s) => s === 200)).toBe(true);
+    expect((await fetch(`${meteredBase}/api/probe/read`)).status).toBe(429);
+  });
+
+  it('never meters an asset, however many files the page pulls', async () => {
+    const statuses = await fire(meteredBase, '/assets/index-abc123.js', GLOBAL_LIMIT + 1);
+    expect(new Set(statuses)).toEqual(new Set([200]));
+  });
+
+  it('would not have metered it without the middleware either', async () => {
+    // No SPA handler here, so the request falls all the way through to the express 404.
+    // A 404 the whole way is the point: the count never starts, so removing this
+    // middleware would cost the asset its file, not its exemption.
+    const statuses = await fire(bareBase, '/assets/index-abc123.js', GLOBAL_LIMIT + 1);
+    expect(new Set(statuses)).toEqual(new Set([404]));
   });
 });
 
