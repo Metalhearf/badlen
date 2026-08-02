@@ -1,0 +1,353 @@
+import { describe, expect, it, vi } from 'vitest';
+import { BadRequestException } from '@nestjs/common';
+import { FakePrisma } from './fake-prisma';
+import { AccountsController } from '../accounts/accounts.controller';
+import { AccountsService } from '../accounts/accounts.service';
+import { ValuationService } from '../accounts/valuation.service';
+import { PositionsController } from '../positions/positions.controller';
+import { PositionsService } from '../positions/positions.service';
+import { LotsService } from '../positions/lots.service';
+
+/**
+ * Which of the two quantities a held line is worth counting.
+ *
+ * A reader states a quantity when they add a line. They record dated lots when they want
+ * that line's history back. Both are hand-typed, neither is derived from the other, and
+ * the moment both exist the same security carries two quantities. The decision taken is
+ * that the lots make it: a line with no lot is held in the quantity that was stated, a
+ * line with one is held in the signed sum of its lots, and the switch is announced on
+ * screen rather than discovered as a figure moving on its own.
+ *
+ * Three directions, and the third is the one that gets forgotten:
+ *
+ *  1. no lot -> the stated quantity, everywhere, unchanged for anybody who never wanted
+ *     to type a lot;
+ *  2. one lot -> the lots' sum, in every total on every screen, because a net worth that
+ *     disagreed with the positions page would be worse than either figure alone;
+ *  3. the last lot deleted -> the stated quantity again, exactly as it was typed. Nothing
+ *     ever writes to that column, which is what makes this direction free rather than a
+ *     restore from somewhere.
+ */
+
+const USER = 'user-1';
+const CREATED = new Date('2026-01-10T00:00:00.000Z');
+const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
+const me = { id: USER } as never;
+
+/** An account row with the columns the valuation reads, so it can be valued as well as owned. */
+const account = (id: string, name: string, type: string) => ({
+  id,
+  userId: USER,
+  name,
+  type,
+  currency: 'EUR',
+  institution: null,
+  costBasis: null,
+  archivedAt: null,
+  openedAt: null,
+  realEstateKind: null,
+  areaSqm: null,
+  address: null,
+  builtYear: null,
+  details: null,
+  createdAt: CREATED,
+});
+
+/**
+ * One line, ten units stated, priced at 500. The lots typed on it below say twelve, so
+ * every figure tells which of the two answered: 5000 for the stated quantity, 6000 for
+ * the lots.
+ */
+function world() {
+  const db = new FakePrisma();
+  db.seed('user', [{ id: USER, email: 'a@example.test', role: 'user' }]);
+  db.seed('account', [account('acc-pea', 'PEA', 'pea')]);
+  db.seed('asset', [
+    {
+      id: 'asset-cw8',
+      userId: USER,
+      name: 'MSCI World',
+      kind: 'etf',
+      isin: 'FR0010315770',
+      ticker: 'CW8.PA',
+      currency: 'EUR',
+      ter: null,
+    },
+  ]);
+  db.seed('holding', [
+    {
+      id: 'hold-pea',
+      accountId: 'acc-pea',
+      assetId: 'asset-cw8',
+      quantity: '10',
+      costBasis: '4000.00',
+      feesTotal: null,
+      worthlessAt: null,
+      entryDate: null,
+      createdAt: CREATED,
+    },
+  ]);
+  db.seed('priceHistory', [
+    { id: 'px-1', assetId: 'asset-cw8', date: day('2026-05-31'), price: '500', currency: 'EUR' },
+  ]);
+  return db;
+}
+
+function screens(db: FakePrisma) {
+  const snapshots = { runForUser: vi.fn(), rewriteFrom: vi.fn(), backfillForUser: vi.fn() };
+  const positions = new PositionsController(
+    new PositionsService(db.client(), {} as never),
+    {} as never,
+    new LotsService(db.client()),
+    snapshots as never,
+  );
+  const accounts = new AccountsController(
+    new AccountsService(
+      db.client(),
+      { encrypt: () => ({}), decrypt: () => '' } as never,
+      null as never,
+      null as never,
+      null as never,
+      null as never,
+      null as never,
+      null as never,
+    ),
+    new ValuationService(db.client()),
+    snapshots as never,
+  );
+  return { positions, accounts, valuation: new ValuationService(db.client()) };
+}
+
+/** Two buys: six units on 2 February, six more on 2 March. Twelve, against ten stated. */
+async function twelveInLots(api: PositionsController) {
+  const first = await api.addLot(me, 'hold-pea', {
+    date: '2026-02-02',
+    side: 'buy',
+    quantity: '6',
+    unitPrice: '380',
+  });
+  const second = await api.addLot(me, 'hold-pea', {
+    date: '2026-03-02',
+    side: 'buy',
+    quantity: '6',
+    unitPrice: '400',
+  });
+  return [first.id, second.id];
+}
+
+describe('Sans aucun lot, la quantite saisie reste la verite', () => {
+  it('la ligne est detenue dans la quantite saisie, et le dit', async () => {
+    const db = world();
+    const row = (await screens(db).positions.list(me)).positions[0]!;
+    expect(row.quantity).toBe(10);
+    expect(row.quantityFromLots).toBe(false);
+    expect(row.value).toBe(5000);
+  });
+
+  it('la valorisation du compte compte la meme quantite', async () => {
+    const db = world();
+    const res = await screens(db).valuation.computeForUser(USER);
+    expect(res.accounts[0]!.valueEur).toBe('5000.00');
+  });
+
+  it('et elle se corrige a la main, comme elle l a toujours fait', async () => {
+    const db = world();
+    await screens(db).accounts.patchHolding(me, 'acc-pea', 'hold-pea', { quantity: '11' });
+    expect(db.rows('holding')[0]!.quantity).toBe('11');
+  });
+});
+
+describe('Des qu un lot existe, la quantite se deduit des lots', () => {
+  it('la ligne passe a la somme des lots, et le dit', async () => {
+    const db = world();
+    const { positions } = screens(db);
+    await twelveInLots(positions);
+    const row = (await positions.list(me)).positions[0]!;
+    expect(row.quantity).toBe(12);
+    expect(row.quantityFromLots).toBe(true);
+    expect(row.value).toBe(6000);
+  });
+
+  it('la valorisation du compte suit, pour que les deux ecrans ne se contredisent pas', async () => {
+    const db = world();
+    const { positions, valuation } = screens(db);
+    await twelveInLots(positions);
+    expect((await valuation.computeForUser(USER)).accounts[0]!.valueEur).toBe('6000.00');
+  });
+
+  it('un seul lot suffit, meme s il ne decrit qu une partie de la ligne', async () => {
+    // The decision, in the case that makes it visible: one lot of two units on a line
+    // where ten were stated leaves the line held in two. It is the reason the switch is
+    // announced before the first lot is saved rather than after.
+    const db = world();
+    const { positions } = screens(db);
+    await positions.addLot(me, 'hold-pea', {
+      date: '2026-02-02',
+      side: 'buy',
+      quantity: '2',
+      unitPrice: '380',
+    });
+    const row = (await positions.list(me)).positions[0]!;
+    expect(row.quantity).toBe(2);
+    expect(row.quantityFromLots).toBe(true);
+  });
+
+  it('la quantite saisie est conservee intacte sous la reponse des lots', async () => {
+    const db = world();
+    const { positions } = screens(db);
+    await twelveInLots(positions);
+    // The column is untouched, and the row says so: the form shows what was typed beside
+    // the figure the lots answer, so the reader can see it is still there.
+    expect(db.rows('holding')[0]!.quantity).toBe('10');
+    expect((await positions.list(me)).positions[0]!.editable.quantity).toBe('10');
+  });
+
+  it('la corriger a la main est refuse, et la reponse dit ou corriger', async () => {
+    const db = world();
+    const { positions, accounts } = screens(db);
+    await twelveInLots(positions);
+    await expect(
+      accounts.patchHolding(me, 'acc-pea', 'hold-pea', { quantity: '11' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(db.rows('holding')[0]!.quantity).toBe('10');
+  });
+
+  it('mais les autres champs de la ligne se corrigent toujours', async () => {
+    // The refusal is about the one field the lots took over. A reader correcting what they
+    // paid, or the fund's charges, on a line that carries lots is not corrected by a 400.
+    const db = world();
+    const { positions, accounts } = screens(db);
+    await twelveInLots(positions);
+    await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { costBasis: '4500.00', ter: '0.20' });
+    expect(db.rows('holding')[0]!.costBasis).toBe('4500.00');
+  });
+
+  it('une ligne que les lots disent soldee vaut zero, jamais moins', async () => {
+    const db = world();
+    const { positions } = screens(db);
+    await twelveInLots(positions);
+    await positions.addLot(me, 'hold-pea', {
+      date: '2026-04-02',
+      side: 'sell',
+      quantity: '12',
+      unitPrice: '460',
+    });
+    const row = (await positions.list(me)).positions[0]!;
+    expect(row.quantity).toBe(0);
+    expect(row.value).toBe(0);
+  });
+});
+
+describe('Le dernier lot supprime rend la ligne a sa quantite saisie', () => {
+  it('revient exactement a ce qui avait ete tape', async () => {
+    const db = world();
+    const { positions } = screens(db);
+    const [first, second] = await twelveInLots(positions);
+    await positions.removeLot(me, 'hold-pea', first!);
+    // One lot left: still the lots' answer, six units.
+    let row = (await positions.list(me)).positions[0]!;
+    expect(row.quantity).toBe(6);
+    expect(row.quantityFromLots).toBe(true);
+
+    await positions.removeLot(me, 'hold-pea', second!);
+    row = (await positions.list(me)).positions[0]!;
+    expect(row.quantity).toBe(10);
+    expect(row.quantityFromLots).toBe(false);
+    expect(row.value).toBe(5000);
+  });
+
+  it('la valorisation revient avec elle', async () => {
+    const db = world();
+    const { positions, valuation } = screens(db);
+    const ids = await twelveInLots(positions);
+    for (const id of ids) await positions.removeLot(me, 'hold-pea', id!);
+    expect((await valuation.computeForUser(USER)).accounts[0]!.valueEur).toBe('5000.00');
+  });
+
+  it('et elle se corrige de nouveau a la main', async () => {
+    const db = world();
+    const { positions, accounts } = screens(db);
+    const ids = await twelveInLots(positions);
+    for (const id of ids) await positions.removeLot(me, 'hold-pea', id!);
+    await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { quantity: '11' });
+    expect(db.rows('holding')[0]!.quantity).toBe('11');
+  });
+
+  it('la courbe de la ligne repart du premier cours connu, comme avant les lots', async () => {
+    // The other half of the return: the curve was bounded by the first lot while the lots
+    // were in charge, and a line with none is drawn over the whole stored history again.
+    const db = world();
+    const { positions } = screens(db);
+    db.seed('priceHistory', [
+      { id: 'px-0', assetId: 'asset-cw8', date: day('2026-01-31'), price: '350', currency: 'EUR' },
+    ]);
+    const ids = await twelveInLots(positions);
+    expect((await positions.detail(me, 'hold-pea')).history.map((p) => p.date)).toEqual([
+      '2026-05-31',
+    ]);
+    for (const id of ids) await positions.removeLot(me, 'hold-pea', id!);
+    expect((await positions.detail(me, 'hold-pea')).history.map((p) => p.date)).toEqual([
+      '2026-01-31',
+      '2026-05-31',
+    ]);
+  });
+});
+
+describe('Les lots d une ligne ne comptent que pour elle', () => {
+  it('un meme titre detenu sur deux comptes ne cumule pas leurs lots', async () => {
+    // Two lines, one security. The lots of each are keyed on the account as well as on the
+    // asset: a sum keyed on the security alone would credit both lines with both sets and
+    // double the quantity on each, which is what the rebuilt history did before the reader
+    // could type a lot at all.
+    const db = world();
+    db.seed('account', [account('acc-cto', 'CTO', 'cto')]);
+    db.seed('holding', [
+      {
+        id: 'hold-cto',
+        accountId: 'acc-cto',
+        assetId: 'asset-cw8',
+        quantity: '3',
+        costBasis: '1200.00',
+        feesTotal: null,
+        worthlessAt: null,
+        entryDate: null,
+        createdAt: CREATED,
+      },
+    ]);
+    const { positions } = screens(db);
+    await twelveInLots(positions); // twelve on the PEA line
+    await positions.addLot(me, 'hold-cto', {
+      date: '2026-03-02',
+      side: 'buy',
+      quantity: '4',
+      unitPrice: '400',
+    });
+    const rows = (await positions.list(me)).positions;
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    expect(byId.get('hold-pea')!.quantity).toBe(12);
+    expect(byId.get('hold-cto')!.quantity).toBe(4);
+  });
+
+  it('et une ligne sans lot garde sa quantite saisie quand sa voisine en a', async () => {
+    const db = world();
+    db.seed('account', [account('acc-cto', 'CTO', 'cto')]);
+    db.seed('holding', [
+      {
+        id: 'hold-cto',
+        accountId: 'acc-cto',
+        assetId: 'asset-cw8',
+        quantity: '3',
+        costBasis: '1200.00',
+        feesTotal: null,
+        worthlessAt: null,
+        entryDate: null,
+        createdAt: CREATED,
+      },
+    ]);
+    const { positions } = screens(db);
+    await twelveInLots(positions);
+    const byId = new Map((await positions.list(me)).positions.map((r) => [r.id, r]));
+    expect(byId.get('hold-cto')!.quantity).toBe(3);
+    expect(byId.get('hold-cto')!.quantityFromLots).toBe(false);
+  });
+});

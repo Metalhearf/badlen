@@ -59,6 +59,21 @@ const RELATIONS: Record<string, Record<string, { model: string; from: string }>>
   userAchievement: { user: { model: 'user', from: 'userId' } },
 };
 
+/**
+ * The other side of the same relations: which table's rows point back at this one, and
+ * through which column. A foreign key answers "the account of this line"; only this
+ * answers "the lines of this account", which is what the valuation asks for.
+ */
+const CHILDREN: Record<string, Record<string, { model: string; from: string }>> = {
+  account: {
+    holdings: { model: 'holding', from: 'accountId' },
+    manualBalances: { model: 'manualBalance', from: 'accountId' },
+    transactions: { model: 'transaction', from: 'accountId' },
+    trades: { model: 'trade', from: 'accountId' },
+  },
+  asset: { holdings: { model: 'holding', from: 'assetId' } },
+};
+
 /** Models the double knows about. A table is created empty on first use. */
 const MODELS = [
   'user',
@@ -215,9 +230,25 @@ export class FakePrisma {
     for (const [key, want] of Object.entries(include)) {
       if (!want) continue;
       const relation = RELATIONS[model]?.[key];
-      if (!relation) continue;
-      const fk = row[relation.from];
-      out[key] = fk == null ? null : (this.table(relation.model).find((r) => r.id === fk) ?? null);
+      if (relation) {
+        const fk = row[relation.from];
+        out[key] =
+          fk == null ? null : (this.table(relation.model).find((r) => r.id === fk) ?? null);
+        continue;
+      }
+      // A list of children, which is the half a foreign key cannot answer: the rows of
+      // another table pointing back at this one. The nested `where`, `orderBy` and `take`
+      // are honoured because the callers rely on them to mean something — the valuation
+      // asks an account for its newest balance and one only — and the nested include is
+      // resolved in turn, since a held line arrives with its asset or not at all.
+      const children = CHILDREN[model]?.[key];
+      if (!children) continue;
+      const spec = (typeof want === 'object' ? want : {}) as Row;
+      let rows = this.table(children.model).filter((r) => r[children.from] === row.id);
+      if (spec.where) rows = rows.filter((r) => this.matches(children.model, r, spec.where));
+      rows = this.sort(rows, spec.orderBy);
+      if (spec.take) rows = rows.slice(0, spec.take as number);
+      out[key] = rows.map((r) => this.hydrate(children.model, r, asRelations(spec)));
     }
     return out;
   }
@@ -262,7 +293,7 @@ export class FakePrisma {
         return taken.map((r) => this.hydrate(model, r, asRelations(args)));
       },
       count: async (args: Row = {}) => find(args).length,
-      /** Only the shapes this codebase asks for: `by` on scalars, `_min` and `_sum`. */
+      /** Only the shapes this codebase asks for: `by` on scalars, `_min`, `_max` and `_sum`. */
       groupBy: async (args: Row) => {
         const by = args.by as string[];
         const groups = new Map<string, Row[]>();
@@ -273,14 +304,16 @@ export class FakePrisma {
         return [...groups.values()].map((rows) => {
           const out: Row = {};
           for (const field of by) out[field] = rows[0][field] ?? null;
-          for (const agg of ['_min', '_sum'] as const) {
+          for (const agg of ['_min', '_max', '_sum'] as const) {
             const spec = args[agg] as Row | undefined;
             if (!spec) continue;
             out[agg] = Object.fromEntries(
               Object.keys(spec).map((field) => {
                 const values = rows.map((r) => r[field]).filter((v) => v != null);
                 if (!values.length) return [field, null];
-                if (agg === '_min') return [field, values.sort((a, b) => compare(a, b))[0]];
+                const sorted = [...values].sort((a, b) => compare(a, b));
+                if (agg === '_min') return [field, sorted[0]];
+                if (agg === '_max') return [field, sorted[sorted.length - 1]];
                 return [field, values.reduce((a, b) => Number(a) + Number(b), 0)];
               }),
             );
