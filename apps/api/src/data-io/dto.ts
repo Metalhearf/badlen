@@ -6,9 +6,13 @@ import { SecondFactorDto } from '../auth/dto';
  * What `POST /data/export` takes.
  *
  * The passphrase is optional and that is the decision, not a convenience: with none the
- * file stays the readable, hand-editable JSON it advertises and carries no secret; with
- * one it additionally carries the wallet addresses and the provider keys, and the whole
- * file goes behind that passphrase.
+ * file stays the readable, hand-editable JSON it advertises and carries no provider API
+ * key; with one it additionally carries those keys, and the whole file goes behind that
+ * passphrase.
+ *
+ * Not the wallet addresses, which both files carry either way: they are not credentials,
+ * they sit in the clear on `Account.connectorMeta`, and saying otherwise here is what put
+ * "does not contain: your wallet addresses" on the export screen.
  */
 export class ExportRequestDto {
   @IsOptional()

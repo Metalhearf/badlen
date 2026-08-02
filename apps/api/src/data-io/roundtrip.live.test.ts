@@ -542,10 +542,15 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
   // The tables the plain file leaves behind, filled so their absence is proven and not
   // merely unobserved.
   //
-  // The wallet address is written through the real cipher rather than as the word
-  // "ciphertext", because the sealed export decrypts this column to put the address in
-  // the file. A stand-in string would be counted `unreadable` and the sealed file would
-  // prove nothing about what it carries.
+  // Written through the real cipher rather than as the word "ciphertext", because the
+  // sealed export decrypts this column to put its value in the file. A stand-in string
+  // would be counted `unreadable` and the sealed file would prove nothing about what it
+  // carries.
+  //
+  // `btc_address` is a foreign provider name, kept here to exercise the path a restore
+  // takes for one. It is not where a wallet address lives: `AccountsService.create`
+  // writes that in the clear on `Account.connectorMeta`, so both shapes of file already
+  // carry it and no passphrase adds it.
   await prisma.credential.create({
     data: {
       userId,

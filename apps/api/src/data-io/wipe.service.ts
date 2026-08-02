@@ -51,9 +51,10 @@ export interface WipeReport {
  * Gone. Every account and everything hanging off one, every security and its price
  * history, the categories and their rules, the daily net-worth points, the import
  * staging tables and the mapping profiles. `Credential` too, and that one is the whole
- * point: those rows are encrypted exchange keys and wallet addresses, the most
- * sensitive lines in this database, and an erasure that leaves an exchange key behind
- * is not an erasure. `DeletedTransaction` too, for the mirror reason: it is the
+ * point: those rows are the encrypted provider API keys, the most sensitive lines in
+ * this database, and an erasure that leaves an API key behind is not an erasure. A
+ * wallet address is not one of them and needs no separate mention: it rides in the clear
+ * on `Account.connectorMeta` and goes when the account does. `DeletedTransaction` too, for the mirror reason: it is the
  * tombstone table of import deduplication, so leaving it leaves a register of what the
  * reader used to hold.
  *

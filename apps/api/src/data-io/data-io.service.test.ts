@@ -1586,7 +1586,12 @@ describe('DataIoService, the sealed backup', () => {
     expect(JSON.parse(text)).toEqual(plain);
   });
 
-  it('carries the wallet address and the provider key when a passphrase is given', async () => {
+  // `btc_address` is a provider name this build never writes: `CREDENTIAL_PROVIDERS`
+  // refuses it, and a real wallet address lives on `Account.connectorMeta`, not here.
+  // It is in the fixture to exercise the foreign-provider path a restore has to honour.
+  // Reading it as "wallet addresses live in Credential" is the misreading that put a
+  // false sentence on the export screen.
+  it('carries the stored provider keys when a passphrase is given', async () => {
     const { service } = makeService();
     const sealed = await service.exportFile(MINE, 'personal', PASSPHRASE);
     if (!isEncryptedBackup(sealed)) throw new Error('expected a sealed file');
