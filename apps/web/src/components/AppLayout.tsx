@@ -100,11 +100,6 @@ const SECTIONS: NavSection[] = [
   },
 ];
 
-/**
- * The navigation list, shared by the desktop sidebar and the mobile drawer.
- * `collapsed` is only ever true on desktop; the drawer always renders expanded.
- * `onNavigate` lets the drawer close itself when a link is tapped.
- */
 /** Demo marker, as a chip right-aligned in the account button, just left of the
  * caret: one word is enough, and it sits on the account it describes, in the
  * same spot on desktop and in the mobile drawer. Explained by a native `title`
@@ -173,6 +168,17 @@ function AddAction({
   );
 }
 
+/**
+ * The navigation list, shared by the desktop sidebar and the mobile drawer.
+ * `collapsed` is only ever true on desktop; the drawer always renders expanded.
+ * `onNavigate` lets the drawer close itself when a link is tapped.
+ *
+ * Each prop therefore comes from exactly one of the two call sites, and neither
+ * site passes both: the aside passes `collapsed` off the `sidebarCollapsed`
+ * preference and no `onNavigate`, since a desktop link has no drawer to close;
+ * the drawer passes `onNavigate` and no `collapsed`, so the default `false` is
+ * what makes "always expanded" true rather than anything inside this function.
+ */
 function NavList({
   collapsed = false,
   onNavigate,
