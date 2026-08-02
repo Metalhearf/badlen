@@ -53,7 +53,18 @@ interface PositionRow {
   weight: number; // percent of total positions value
   gainAbs: number | null;
   gainPct: number | null;
-  feesTotal: number | null; // cumulative cost of ownership (TER + fees), informational
+  /**
+   * The cumulative fees the reader typed on this line, in euros; null when they typed
+   * nothing. Brokerage cost only: the fund's ongoing charges are the `ter` field above,
+   * a percentage of the Asset, and the two are filled in through two distinct fields of
+   * the repair form ("Frais payés" and "Frais courants (TER, %)"). This is not "TER +
+   * fees", as this said: nothing adds a TER into it, here or at the write, and the fees
+   * page proves it by reading `feesTotal` and `ter` off this same row as disjoint
+   * quantities, one summed into the fees already paid, the other multiplied by `value`
+   * into a forward annual cost. Informational, in that no other figure of the row is
+   * computed from it.
+   */
+  feesTotal: number | null;
   spark: number[]; // quantity*price since acquisition, downsampled, oldest -> newest
   /**
    * What the correction form prefills with: the stored values, as the strings they are

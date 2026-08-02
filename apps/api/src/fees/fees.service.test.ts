@@ -271,3 +271,37 @@ describe('FeesService: quand le taux par defaut entre dans la projection', () =>
     expect(r.projected).toEqual({ years: 20, ter: 0.2, amount: 400 });
   });
 });
+
+/**
+ * `feesTotal` and `ter` are disjoint on the row they arrive on.
+ *
+ * Three comments used to present the euro figure of a line as the cost of ownership with
+ * the TER folded in (positions.service.ts on the row itself, analytics dto and service on
+ * the sum of them). This page is where the two are consumed side by side, so it is where
+ * the folding would show as a double count: what the reader has paid comes from
+ * `feesTotal` alone, and what the fund charges is `value` times `ter`, forward-looking.
+ * No case above puts both on one line, which is exactly the case that tells them apart.
+ */
+describe('FeesService: les deux chiffres de frais dune meme ligne', () => {
+  it('somme les frais saisis et projette le TER, sans que lun entre dans lautre', async () => {
+    const r = await makeService(
+      [pos({ id: 'h1', value: 30000, ter: 0.2, feesTotal: 12 })],
+      [{ fee: '3', tax: '1', date: new Date('2025-02-01'), account: acc('a') }],
+    ).build('u');
+
+    // Paid, and typed by hand: the 12 of brokerage plus the 4 of the operation.
+    expect(r.holdingsFees).toBe(12);
+    expect(r.totalPaid).toBe(16);
+    // 30 000 at 0.20 % is 60 a year of charges, and they are not in the total above:
+    // 72 and 76 are what a `feesTotal` that carried the TER would have produced.
+    expect(r.funds[0]!.annualCost).toBe(60);
+    expect(r.holdingsFees).not.toBe(72);
+    expect(r.totalPaid).not.toBe(76);
+    // Charges already paid would be part of what the page calls paid, and would not be
+    // projected again; they are only projected, over the twenty years ahead.
+    expect(r.avgTer).toBe(0.2);
+    expect(r.projected).toEqual({ years: 20, ter: 0.2, amount: 1200 });
+    // Which is the share of the invested value the reader has paid so far, on the 16.
+    expect(r.pctOfInvested).toBeCloseTo(0.05, 6);
+  });
+});

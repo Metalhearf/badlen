@@ -130,7 +130,11 @@ interface PerformanceSummary {
   ttwr: number | null; // time-weighted return, annualized %
   volatility: number | null; // stdev of monthly TWR * sqrt(12), %
   sharpe: number | null; // (annualized TWR - riskFree) / volatility
-  feesTotal: number; // cost of ownership on invested lines (Holding.feesTotal, TER incl.)
+  // Sum of the hand-entered Holding.feesTotal of the invested lines: brokerage fees the
+  // reader typed, in euros. The ongoing charges of a fund are NOT in here (they live as a
+  // percentage on the Asset and only ever become euros in the forward projection of the
+  // fees page), so this is a floor on what holding the book has cost, not the total.
+  feesTotal: number;
 }
 
 export interface MonthlyPerfRow {

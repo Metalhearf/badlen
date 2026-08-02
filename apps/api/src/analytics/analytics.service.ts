@@ -209,7 +209,18 @@ export class AnalyticsService {
       (h) => ACCOUNT_CATEGORY[h.account.type] === 'investissement',
     );
     const heldAssetIds = new Set(invested.map((h) => h.assetId));
-    // Real cost of ownership on the invested lines (per-line feesTotal, TER included).
+    // The hand-entered fees of the invested lines, and nothing else. Holding.feesTotal is
+    // the cumulative brokerage cost the reader typed on the line ("Frais payés" in the
+    // repair form); the fund's ongoing charges are a percentage on the Asset, filled in
+    // through a second, separate field of that same form ("Frais courants (TER, %)"), and
+    // this select does not even read it. Saying "TER included", as this did, invited the
+    // reader to take this euro figure for the whole cost of holding: an ETF worth 30000 at
+    // 0.20% has cost around 60 a year in charges that never appear here, while a line whose
+    // owner typed nothing contributes 0 rather than its charges. Nothing in the repository
+    // turns a TER into a euro amount already paid; the one place a TER becomes euros is the
+    // forward-looking projection of FeesService, and that service reads feesTotal and ter as
+    // two disjoint quantities off the same position row, which it could not do if one
+    // contained the other.
     const feesTotal = invested.reduce((s, h) => s + (h.feesTotal ? Number(h.feesTotal) : 0), 0);
 
     // What the flows below actually rest on. A line with no dated lot contributes its

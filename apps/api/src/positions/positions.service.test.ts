@@ -269,3 +269,60 @@ describe('PositionsService.computeForUser', () => {
     expect(typed.summary.total).toBeNull();
   });
 });
+
+/**
+ * The row carries two fee figures and they measure two different things. `feesTotal` is
+ * the cumulative brokerage cost the reader typed on the line, in euros; `ter` is the
+ * fund's ongoing charges, an annual percentage stored on the Asset. The comment on
+ * `feesTotal` called it "cumulative cost of ownership (TER + fees)", which told a reader
+ * the euro figure already carried the charges, and the fees page reads the two off this
+ * same row as disjoint quantities. These pin the disjunction from the side that produces
+ * the row: one line where both are set, with values chosen so any folding of one into the
+ * other lands on a number no assertion here allows.
+ */
+describe('the two fee figures of a position row', () => {
+  const withBoth = () => ({
+    holdings: [
+      {
+        id: 'h-etf',
+        assetId: 'a-etf',
+        quantity: new Decimal('200'),
+        costBasis: new Decimal('28000'),
+        feesTotal: new Decimal('12.00'),
+        asset: { name: 'ETF', ticker: 'E', isin: null, kind: 'etf', ter: new Decimal('0.2') },
+        account: { name: 'PEA', type: 'pea' },
+      },
+    ],
+    prices: [{ assetId: 'a-etf', price: new Decimal('150'), date: new Date('2026-07-20') }],
+  });
+
+  it('reports the typed fees and the fund charges as two separate figures', async () => {
+    const row = (await makeService(withBoth()).svc.computeForUser('u1')).positions[0]!;
+
+    // 200 x 150 = 30 000 of value, 0.2% of which is 60 a year of charges nobody typed.
+    expect(row.value).toBe(30000);
+    expect(row.feesTotal).toBe(12);
+    expect(row.ter).toBe(0.2);
+    // What a row that really carried "TER + fees" would have answered: the charges of one
+    // year on top of the typed fees, or the charges alone on a line with nothing typed.
+    expect(row.feesTotal).not.toBe(72);
+    expect(row.feesTotal).not.toBe(60);
+    // The correction form prefills two fields from two columns, and neither is derived
+    // from the other: 12 stays a euro amount and 0.2 stays a percentage.
+    expect(row.editable.feesTotal).toBe('12');
+    expect(row.editable.ter).toBe('0.2');
+  });
+
+  it('leaves the euro figure null on a line whose only fee fact is the fund charge', async () => {
+    const f = withBoth();
+    const holding = { ...(f.holdings[0] as Record<string, unknown>), feesTotal: null };
+    const row = (await makeService({ ...f, holdings: [holding] }).svc.computeForUser('u1'))
+      .positions[0]!;
+
+    // Null, not 60, and not 0 either: the reader typed no brokerage fee, and the 0.2%
+    // the fund charges has never been turned into euros already paid anywhere.
+    expect(row.feesTotal).toBeNull();
+    expect(row.ter).toBe(0.2);
+    expect(row.value).toBe(30000);
+  });
+});

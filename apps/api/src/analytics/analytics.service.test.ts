@@ -596,4 +596,53 @@ describe('AnalyticsService.performance', () => {
     expect(b.indexReturnPct).toBeCloseTo(21, 1);
     expect(b.portfolioReturnPct).toBeCloseTo(16.83, 1);
   });
+
+  /**
+   * What summary.feesTotal is made of. The line above it, and the field comment in dto.ts,
+   * used to call it the real cost of ownership "TER included". It is the sum of the
+   * hand-entered Holding.feesTotal of the invested lines and nothing else: the fund's
+   * ongoing charges are a percentage on the Asset, which this query does not even select,
+   * and no code anywhere turns one into euros already paid. The first case gives the
+   * holding double a nested asset carrying a TER, so a reducer that read it would show;
+   * the second reads the query itself, since a figure cannot include a column it never
+   * asked for.
+   */
+  describe('what the cost-of-ownership figure is made of', () => {
+    // A 30 000 line charging 0.20 % a year, on which the reader typed 12 of brokerage.
+    const heldWithTer = [
+      {
+        assetId: 'a1',
+        feesTotal: new Decimal(12),
+        account: { type: 'pea' },
+        asset: { ter: new Decimal('0.2'), currency: 'EUR' },
+      },
+    ];
+
+    it('sums the typed fees only, leaving the fund charges out', async () => {
+      const { snapshots, trades } = perfFixtures();
+      const res = await makePerfService(snapshots, trades, [], heldWithTer).performance('user-1');
+
+      expect(res.summary.feesTotal).toBe(12);
+      // 2 300 of invested value at 0.20 % is 4.60 a year of charges. A figure that really
+      // had the TER in it would answer one of these, depending on how it counted years.
+      expect(res.summary.feesTotal).not.toBe(16.6);
+      expect(res.summary.feesTotal).not.toBe(4.6);
+    });
+
+    it('never asks the database for the TER it is said to include', async () => {
+      const { snapshots, trades } = perfFixtures();
+      const prisma = {
+        netWorthSnapshot: { findMany: vi.fn().mockResolvedValue(snapshots) },
+        trade: { findMany: vi.fn().mockResolvedValue(trades) },
+        transaction: { findMany: vi.fn().mockResolvedValue([]) },
+        holding: { findMany: vi.fn().mockResolvedValue(heldWithTer) },
+      };
+      await new AnalyticsService(prisma as never).performance('user-1');
+
+      const select = prisma.holding.findMany.mock.calls[0]![0].select as Record<string, unknown>;
+      // The three things the sum and the coverage need, and no route to the Asset.
+      expect(Object.keys(select).sort()).toEqual(['account', 'assetId', 'feesTotal']);
+      expect(select.asset).toBeUndefined();
+    });
+  });
 });
