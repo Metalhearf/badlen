@@ -2,7 +2,7 @@ import { Navigate, useLocation, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { windowLabelsLong } from '../lib/windows';
 import { useAuth } from '../auth/AuthProvider';
-import { TabsBar } from '../components/ui';
+import { TabsRail } from '../components/ui';
 import {
   ProfileCard,
   PasswordCard,
@@ -104,40 +104,51 @@ export function Settings() {
         <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
       </div>
 
-      <TabsBar
-        items={tabs.map(({ id, segment }) => ({
-          key: id,
-          label: t(`tabs.${id}`),
-          to: href(segment),
-          // Every other tab hangs off /reglages, so the landing one only counts as
-          // selected when the path is exactly it.
-          end: segment === '',
-        }))}
-      />
+      {/* The rail beside the content, and above it on a phone. `min-w-0` on the
+          panel because a grid of API keys and a table of users are both wider than
+          they look, and a flex child that will not shrink pushes the page sideways. */}
+      <div className="flex gap-6 max-sm:flex-col max-sm:gap-4">
+        <TabsRail
+          items={tabs.map(({ id, segment }) => ({
+            key: id,
+            label: t(`tabs.${id}`),
+            to: href(segment),
+            // Every other tab hangs off /reglages, so the landing one only counts as
+            // selected when the path is exactly it.
+            end: segment === '',
+          }))}
+        />
 
-      {tab === 'you' && (
-        <div className="flex flex-col gap-4">
-          <ProfileCard />
-          <ProfileTab />
+        <div
+          role="tabpanel"
+          aria-labelledby={`tab-${tab}`}
+          className="flex min-w-0 flex-1 flex-col gap-4"
+        >
+          {tab === 'you' && (
+            <>
+              <ProfileCard />
+              <ProfileTab />
+            </>
+          )}
+          {tab === 'appearance' && <PreferencesCard windowLabels={windowLabelsLong()} />}
+          {tab === 'security' && (
+            <>
+              <PasswordCard />
+              <SecurityTab />
+              <CredentialsTab />
+            </>
+          )}
+          {tab === 'data' && (
+            <>
+              <DataCard />
+              <ProgressResetCard />
+              <DangerZoneCard />
+            </>
+          )}
+          {tab === 'about' && <AboutCard />}
+          {tab === 'administration' && isAdmin && <AdminTab />}
         </div>
-      )}
-      {tab === 'appearance' && <PreferencesCard windowLabels={windowLabelsLong()} />}
-      {tab === 'security' && (
-        <div className="flex flex-col gap-4">
-          <PasswordCard />
-          <SecurityTab />
-          <CredentialsTab />
-        </div>
-      )}
-      {tab === 'data' && (
-        <div className="flex flex-col gap-4">
-          <DataCard />
-          <ProgressResetCard />
-          <DangerZoneCard />
-        </div>
-      )}
-      {tab === 'about' && <AboutCard />}
-      {tab === 'administration' && isAdmin && <AdminTab />}
+      </div>
     </div>
   );
 }

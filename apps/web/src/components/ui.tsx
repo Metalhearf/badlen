@@ -5,7 +5,9 @@ import {
   useState,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
+  type KeyboardEvent,
   type ReactNode,
+  type Ref,
 } from 'react';
 import { NavLink, useMatch } from 'react-router';
 import { Money } from '../lib/privacy';
@@ -100,6 +102,105 @@ export function TabsBar<T extends string>({
 }
 
 /**
+ * A column of tabs beside the content, rather than a strip above it.
+ *
+ * A separate component from TabsBar rather than an `orientation` prop on it, and
+ * deliberately: nothing they draw is shared. The folder look is horizontal to the
+ * bone (rounded top corners, a transparent bottom border, `-mb-px` covering a base
+ * line held by an outer wrapper whose whole documented reason is a scrollport that
+ * has no meaning here) and a column wants none of it. One prop would have made
+ * TabsBar two components stitched together with ternaries, with a comment true of
+ * one branch only. They share what actually is shared: `TabItem` and `TabLink`.
+ *
+ * What the column buys is that the overflow question stops existing. A column
+ * lengthens, it never overflows, so no scrollbar can appear beside entries that fit.
+ *
+ * Under `sm` it becomes a two-column grid above the content. A column of six
+ * full-width entries would push the first setting some 250px down a 390px screen,
+ * which is the one thing a reader on a phone cannot afford; the grid halves that
+ * while keeping both properties that matter, every entry visible and no horizontal
+ * scrolling, with targets still around 180px wide.
+ *
+ * Arrow-key navigation is implemented here, and it is new: the ARIA tab pattern
+ * calls for it and this project's tab bars never had it (checked in a browser, both
+ * before and after the scrollbar fix: ArrowRight moves no focus in the horizontal
+ * bar). A vertical list of six is exactly where it pays, and this is a new component
+ * rather than an existing one being disturbed. Up/Down as the orientation asks, plus
+ * Left/Right for the grid the same list becomes on a phone, Home and End, wrapping
+ * at both ends. Focus moves without following the link: activation stays manual
+ * because each entry is a route, and automatic activation would push a history
+ * entry per arrow press. The tab order holds one stop for the whole rail, which is
+ * what a roving tabindex is for.
+ */
+export function TabsRail<T extends string>({
+  items,
+  className,
+}: {
+  items: TabItem<T>[];
+  className?: string;
+}) {
+  const links = useRef<(HTMLAnchorElement | null)[]>([]);
+
+  function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    const at = links.current.findIndex((el) => el === document.activeElement);
+    if (at < 0) return;
+    const last = items.length - 1;
+    const step =
+      e.key === 'ArrowDown' || e.key === 'ArrowRight'
+        ? 1
+        : e.key === 'ArrowUp' || e.key === 'ArrowLeft'
+          ? -1
+          : 0;
+    const to =
+      step !== 0
+        ? (at + step + items.length) % items.length
+        : e.key === 'Home'
+          ? 0
+          : e.key === 'End'
+            ? last
+            : -1;
+    if (to < 0) return;
+    e.preventDefault();
+    links.current[to]?.focus();
+  }
+
+  return (
+    <div
+      role="tablist"
+      aria-orientation="vertical"
+      onKeyDown={onKeyDown}
+      className={clsx(
+        'grid shrink-0 grid-cols-2 gap-1 sm:flex sm:w-44 sm:flex-col sm:gap-0.5',
+        className,
+      )}
+    >
+      {items.map((it, i) => (
+        <TabLink
+          key={it.key}
+          item={it}
+          styleFor={railTab}
+          // So the panel beside the rail can name the entry it belongs to.
+          id={`tab-${it.key}`}
+          ref={(el) => {
+            links.current[i] = el;
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The same shape as the app's own sidebar entry, because it is the same kind of
+ * thing: a list of places, one of them the one you are on.
+ */
+const railTab = (isActive: boolean) =>
+  clsx(
+    'rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors',
+    isActive ? 'bg-brand-soft font-medium text-brand' : 'text-ink-soft hover:bg-surface-2',
+  );
+
+/**
  * One URL-driven tab. Split out of the bars above for one reason: `aria-selected`
  * is what a `role="tab"` says about itself, and `NavLink` only offers its active
  * state to `className` and to a child function, neither of which can put an
@@ -109,17 +210,29 @@ export function TabsBar<T extends string>({
 function TabLink<T extends string>({
   item,
   styleFor,
+  id,
+  ref,
 }: {
   item: TabItem<T>;
   styleFor: (isActive: boolean) => string;
+  id?: string;
+  /**
+   * Set by the rail, which needs the anchors to move focus between them. The bar
+   * passes nothing, and then the roving tabindex below stays out of the way: every
+   * tab keeps its natural stop in the tab order.
+   */
+  ref?: Ref<HTMLAnchorElement>;
 }) {
-  const match = useMatch({ path: item.to!, end: item.end ?? false });
+  const selected = useMatch({ path: item.to!, end: item.end ?? false }) != null;
   return (
     <NavLink
+      ref={ref}
+      id={id}
       to={item.to!}
       end={item.end}
       role="tab"
-      aria-selected={match != null}
+      aria-selected={selected}
+      tabIndex={ref && !selected ? -1 : undefined}
       className={({ isActive }) => styleFor(isActive)}
     >
       {item.label}
