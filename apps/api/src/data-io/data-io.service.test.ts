@@ -321,6 +321,15 @@ const PRICES = [
     price: new Dec('82.9000'),
     currency: 'EUR',
   },
+  // Filed in pence, the way Yahoo quotes London. No total reads it, because every
+  // statement that values something filters on VALUATION_CURRENCY; the export is the one
+  // read that does not, so this row has to come back in the file all the same.
+  {
+    assetId: 'asset-etf',
+    date: new Date('2024-03-02T00:00:00.000Z'),
+    price: new Dec('7053.0000'),
+    currency: 'GBp',
+  },
   {
     assetId: 'asset-btc',
     date: new Date('2024-03-01T00:00:00.000Z'),
@@ -437,8 +446,18 @@ function makeService() {
       ),
     },
     priceHistory: {
-      findMany: vi.fn(({ where }: { where: { assetId: { in: string[] } } }) =>
-        Promise.resolve(PRICES.filter((p) => where.assetId.in.includes(p.assetId))),
+      // The `currency` filter is honoured rather than ignored, even though the export
+      // never sends one: a fake that dropped it on the floor would keep the pence row in
+      // the answer on the day somebody narrows exportPrices to euros, and the test that
+      // says the backup carries every currency would stay green through the regression.
+      findMany: vi.fn(({ where }: { where: { assetId: { in: string[] }; currency?: string } }) =>
+        Promise.resolve(
+          PRICES.filter(
+            (p) =>
+              where.assetId.in.includes(p.assetId) &&
+              (where.currency === undefined || p.currency === where.currency),
+          ),
+        ),
       ),
     },
     credential: {
@@ -611,7 +630,27 @@ describe('DataIoService.export', () => {
     expect(out.prices!.find((p) => p.asset.ticker === 'IWDA')!.points).toEqual([
       { date: '2024-03-01', price: '82.4100', currency: 'EUR' },
       { date: '2024-03-02', price: '82.9000', currency: 'EUR' },
+      { date: '2024-03-02', price: '7053.0000', currency: 'GBp' },
     ]);
+  });
+
+  it('carries a price filed in a currency no total reads, and says which one', async () => {
+    const { service, prisma } = makeService();
+    const out = await service.export(MINE, 'full');
+
+    // The query asks for assets, never for a currency. Every other read of the table
+    // names VALUATION_CURRENCY; this one is the exception valuation-currency.ts records,
+    // because a backup that dropped a pence row would lose a figure no source can be
+    // asked for again once the line is gone.
+    expect(prisma.priceHistory.findMany.mock.calls[0]![0].where).not.toHaveProperty('currency');
+
+    const points = out.prices!.find((p) => p.asset.ticker === 'IWDA')!.points;
+    expect(points.filter((p) => p.currency !== 'EUR')).toEqual([
+      { date: '2024-03-02', price: '7053.0000', currency: 'GBp' },
+    ]);
+    // Written as the source stated it: upper-casing "GBp" to "GBP" would turn pence into
+    // pounds, so the file keeps the case and the restore does not touch it either.
+    expect(JSON.stringify(out)).toContain('"GBp"');
   });
 
   it("never lets another user's rows into the payload", async () => {
@@ -977,7 +1016,7 @@ describe('DataIoService.import, what it restores', () => {
         trades: 2,
         tombstones: 2,
         snapshots: 1,
-        prices: 3,
+        prices: 4,
         achievements: 1,
       },
     });
@@ -1064,8 +1103,17 @@ describe('DataIoService.import, what it restores', () => {
     const full = fakeDb();
     const fullReport = await restore(full.service, await exportedFile('full'));
     expect(full.rows.netWorthSnapshot).toHaveLength(1);
-    expect(full.rows.priceHistory).toHaveLength(3);
+    expect(full.rows.priceHistory).toHaveLength(4);
     expect(full.rows.userAchievement).toHaveLength(1);
+    // The fourth is the pence row, put back with the currency it left with rather than
+    // normalised to euros on the way in: the restore writes `p.currency` verbatim and
+    // nothing validates it, so a roundtrip loses neither the figure nor its unit.
+    expect(full.rows.priceHistory.map((p) => p.currency).sort()).toEqual([
+      'EUR',
+      'EUR',
+      'EUR',
+      'GBp',
+    ]);
     expect(fullReport.skipped.map((s) => s.what)).toEqual([
       'apiKeys, mappingProfiles',
       'credentials',
