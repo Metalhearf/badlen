@@ -1,4 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { Decimal } from 'decimal.js';
 import { SnapshotsService } from './snapshots.service';
 
@@ -880,5 +882,86 @@ describe('SnapshotsService.rewriteFrom', () => {
       expect(january.net).toBe('500.00');
       expect(january.breakdown.pricing).toEqual({ unpricedHoldings: 1, asOf: null });
     });
+  });
+});
+
+/**
+ * A docblock left behind by an insertion.
+ *
+ * `storeEtfHistory` was added between the paragraph explaining why `storePrices` takes
+ * a currency and `storePrices` itself, so for months that paragraph opened the method
+ * that has no currency parameter at all: a reader taking it at its word would have
+ * looked for the caller that chooses the label of a Yahoo history, and there is none,
+ * because Yahoo states it. Nothing in a build, a lint or a type check notices, since
+ * a comment sits above whatever follows it and both blocks are valid syntax.
+ *
+ * Two guards, because the shape has two halves. The first anchors this paragraph to a
+ * signature that really declares the parameter it is about. The second looks for the
+ * shape itself everywhere in the API and in the shared package, since the way this one
+ * arrived (a method inserted above the one being documented) can happen in any file.
+ */
+describe('a docblock and the declaration it opens', () => {
+  const src = readFileSync(join(__dirname, 'snapshots.service.ts'), 'utf8');
+
+  it('keeps the currency paragraph on the method that takes a currency', () => {
+    const anchor = 'The currency is passed in rather than assumed';
+    expect(src).toContain(anchor);
+    const after = src.slice(src.indexOf(anchor));
+    const declaration = after.slice(after.indexOf('*/') + 2).trimStart();
+    // The parameter list runs to the paren that closes the one opening it, which is not
+    // the first '{' in the way: `Array<{ date: string; price: number }>` is a parameter.
+    let depth = 0;
+    let end = declaration.indexOf('(');
+    while (end < declaration.length) {
+      if (declaration[end] === '(') depth++;
+      if (declaration[end] === ')' && --depth === 0) break;
+      end++;
+    }
+    const signature = declaration.slice(0, end + 1);
+    expect(signature).toMatch(/\bstorePrices\s*\(/);
+    expect(signature).toMatch(/\bcurrency\s*:/);
+  });
+
+  it('leaves no docblock stacked on another one in the API or in shared', () => {
+    const roots = [join(__dirname, '..'), join(__dirname, '../../../../packages/shared/src')];
+    const sources: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir)) {
+        if (entry === 'generated' || entry === 'node_modules' || entry === 'dist') continue;
+        const full = join(dir, entry);
+        if (statSync(full).isDirectory()) walk(full);
+        else if (entry.endsWith('.ts')) sources.push(full);
+      }
+    };
+    roots.forEach(walk);
+
+    const orphans: string[] = [];
+    for (const file of sources) {
+      const lines = readFileSync(file, 'utf8').split('\n');
+      for (let i = 0; i + 1 < lines.length; i++) {
+        // A block closes on this line and the next one opens another. The one-line form
+        // `/** ... */` closes on the line it opens, so both ends are tested here rather
+        // than looking for a bare `*/`, which would miss half the pairs.
+        const closes = lines[i]!.trim().endsWith('*/');
+        if (!closes || !lines[i + 1]!.trim().startsWith('/**')) continue;
+        let open = i;
+        while (open >= 0 && !lines[open]!.trim().startsWith('/**')) open--;
+        if (open < 0) continue;
+        // Two shapes are stacked on purpose and neither is an orphan: a file-level
+        // block above the first symbol's own block, and a one-line tag block (@contract)
+        // under the prose it tags. Anything else means the upper block lost its subject.
+        const above = lines.slice(0, open).filter((l) => l.trim() !== '');
+        const isFileHeader = above.every((l) => /^\s*import\b/.test(l) || l.trim().endsWith(';'));
+        const isTagOnly = /^\s*\/\*\*\s*@\w/.test(lines[i + 1]!);
+        if (isFileHeader || isTagOnly) continue;
+        orphans.push(`${file.slice(file.lastIndexOf('/src/') + 1)}:${open + 1}`);
+      }
+    }
+    // One stacked pair is deliberate and stays: `throttling.ts` heads the (window, limit)
+    // pair with a one-line summary of the tier, then documents the window alone just above
+    // it, and the limit on the next line inherits the summary. Named rather than pattern-
+    // exempted, so a second pair claiming the same excuse still has to be looked at, and so
+    // this list goes red the day somebody tidies that one away.
+    expect(orphans).toEqual(['src/common/throttling.ts:45']);
   });
 });

@@ -179,16 +179,12 @@ export class SnapshotsService {
   }
 
   /**
-   * The currency is passed in rather than assumed. It used to be hard-coded to EUR,
-   * which mislabelled the history of anything not quoted in euros — and the
-   * valuation, which reads EUR rows, then took dollars or pence for euros. The
-   * daily-quote path stores the real currency, so the two disagreed about the very
-   * same asset, and the nightly backfill won.
-   */
-  /**
    * Yahoo history for one symbol. A history whose currency Yahoo did not state
    * is dropped rather than stored: the label used to default to EUR, and a
    * dollar close filed as a euro one is read as a euro one by the valuation.
+   *
+   * No caller chooses that label: this method takes a symbol and nothing else, reads
+   * the currency off Yahoo's own answer, and hands it down to `storePrices`.
    */
   private async storeEtfHistory(assetId: string, yahooSymbol: string) {
     const hist = await this.etfPrice.getHistory(yahooSymbol, 'max');
@@ -203,6 +199,18 @@ export class SnapshotsService {
     );
   }
 
+  /**
+   * The currency is passed in rather than assumed. It used to be hard-coded to EUR,
+   * which mislabelled the history of anything not quoted in euros — and the
+   * valuation, which reads EUR rows, then took dollars or pence for euros. The
+   * daily-quote path stores the real currency, so the two disagreed about the very
+   * same asset, and the nightly backfill won.
+   *
+   * The two callers say it two different ways, and both are inside this file: the
+   * crypto branch of `backfillForUser` names `VALUATION_CURRENCY` outright, because
+   * both of its sources are EUR pairs by construction, and `storeEtfHistory` forwards
+   * what Yahoo stated. Neither of them can reach this method without saying something.
+   */
   private async storePrices(
     assetId: string,
     points: Array<{ date: string; price: number }>,
