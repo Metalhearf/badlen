@@ -160,13 +160,18 @@ export class SnapshotsService {
    * are absent. So a reader who corrected an error kept seeing it, on the curve and in
    * every figure drawn from the curve, with nothing to tell them why.
    *
-   * The cost is a recomputation, measured in section 12 of the night report, and the
-   * loss of what a rewritten point used to record about the day it was taken. That
-   * loss is not blind: the rewritten point records the freshness of the *recomputation*
-   * instead, so a line the stored price history still cannot reach at that date keeps a
-   * mark, freshly earned and true, and one the history can now price loses it, which is
-   * the only honest outcome — a point recomputed from complete data is not a point
-   * taken during an outage, and drawing it as one would be a new lie.
+   * The first cost is the recomputation of every point from that day on, which is the
+   * same work as a backfill: one ordered pass over the price history rather than a
+   * rescan per date, so the time grows with the data and not with its square.
+   * `common/page-cost.test.ts` holds that shape in the ordinary suite without a
+   * database, and `common/page-cost.live.test.ts` measures it against a real one.
+   *
+   * The second is the loss of what a rewritten point used to record about the day it
+   * was taken. That loss is not blind: the rewritten point records the freshness of the
+   * *recomputation* instead, so a line the stored price history still cannot reach at
+   * that date keeps a mark, freshly earned and true, and one the history can now price
+   * loses it, which is the only honest outcome. A point recomputed from complete data
+   * is not a point taken during an outage, and drawing it as one would be a new lie.
    */
   async rewriteFrom(userId: string, from: Date): Promise<{ rewritten: number }> {
     const { rewritten } = await this.reconstruct(userId, startOfUtcDay(from));

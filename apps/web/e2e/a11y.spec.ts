@@ -41,10 +41,17 @@ const FAILING_IMPACTS = ['critical', 'serious'] as const;
  * Measured, printed, written to the report — and not gated.
  *
  * `color-contrast` is the whole list, and it is here for one reason: every one of
- * its nodes is a colour, the palette is a design decision, and this pass was not
- * allowed to repaint anything. The count is in the project notes with the question
- * left open, so nothing is being hidden; taking the rule out of the audit
- * altogether is what would hide it.
+ * its nodes is a colour, and repainting is a design decision that belongs to the
+ * owner of the palette, not to a gate. So the rule is run, counted per page and
+ * written to the report, and it never fails the run. Leaving it measured but
+ * unenforced is the opposite of hiding it: taking it out of the audit is what
+ * would hide it.
+ *
+ * What is left is not a badly tuned palette. Each ink token is compliant on the
+ * background it was tuned for and short on one it never was, so the remaining
+ * nodes cost either a new token defined across every palette or a change to the
+ * visual hierarchy that deliberately mutes those labels. Both are arbitrations,
+ * which is why the count is reported rather than acted on here.
  */
 const REPORTED_NOT_GATED = ['color-contrast'];
 

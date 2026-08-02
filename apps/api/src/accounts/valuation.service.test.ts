@@ -176,8 +176,11 @@ describe('ValuationService: cas limites et devises', () => {
   });
 
   // No FX conversion anywhere in the app: only EUR prices are read, so a line
-  // quoted in another currency is valued at zero rather than converted. The
-  // question of supporting other currencies is in the project notes.
+  // quoted in another currency is valued at zero rather than converted. That is a
+  // decision, not an oversight: converting a history needs *historical* rates, so a
+  // rate source, a cache and a fourth external dependency behind Yahoo, CoinGecko
+  // and OpenFIGI. Until that is worth paying for, a zero the reader can see beats a
+  // figure silently off by an exchange rate.
   it('ne lit que des prix en euros', async () => {
     const { svc, prisma } = makeService({
       accounts: [account({ holdings: [holding()] })],

@@ -302,8 +302,10 @@ const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> = {
       userId: IDENTITY,
       name:
         'Column mapping of a bank CSV. Not carried today, which costs the reader one ' +
-        're-mapping per bank after a restore, and the restore names it. See the open ' +
-        'question in the project notes.',
+        're-mapping per bank after a restore, and the restore names it. The cost is ' +
+        'theoretical for now: no code path writes this table, the import that exists ' +
+        'validates its transactions directly. Carrying it is left for the day an ' +
+        'import screen fills it.',
       institution: 'Follows the profile above.',
       mapping: 'Follows the profile above.',
       createdAt: CLOCK,

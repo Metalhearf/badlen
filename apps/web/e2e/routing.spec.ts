@@ -36,7 +36,7 @@ test.describe('routing', () => {
     // `exact`, so this stays pinned to the nav entry whatever the shell is renamed to.
     // The sidebar's main action was briefly named after the wealth page as well, and a
     // loose match on "Patrimoine" then reached both. "Ajouter un actif" no longer does,
-    // so the loose form would pass today — the guard is what caught it, so it stays.
+    // so the loose form would pass today, but the guard is what caught it, so it stays.
     await page.getByRole('link', { name: 'Patrimoine', exact: true }).click();
     await expect(page).toHaveURL('/patrimoine');
     await page.getByRole('link', { name: 'Budget' }).click();
