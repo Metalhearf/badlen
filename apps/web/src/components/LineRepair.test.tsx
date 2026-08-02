@@ -67,6 +67,10 @@ beforeAll(async () => {
  * strings they arrived as. The stored quantity has eighteen decimals available and the
  * displayed one is rounded, so a form prefilled from the display would round the line
  * every time somebody opened it and saved it back unchanged.
+ *
+ * Every case below is a line carrying no dated lot (`quantityFromLots={false}`), which is
+ * the state where the quantity is a field at all. What the form does on a line whose lots
+ * decide its quantity is the toggle, and it has its own file: lot-switch.test.tsx.
  */
 describe('Corriger une ligne detenue', () => {
   const editable = {
@@ -83,6 +87,8 @@ describe('Corriger une ligne detenue', () => {
       <HoldingRepairForm
         accountId="acc-1"
         holdingId="hold-1"
+        quantityFromLots={false}
+        heldQuantity="0,1235"
         editable={editable}
         onDone={() => {}}
       />,
@@ -98,6 +104,8 @@ describe('Corriger une ligne detenue', () => {
       <HoldingRepairForm
         accountId="acc-1"
         holdingId="hold-1"
+        quantityFromLots={false}
+        heldQuantity="0,1235"
         editable={editable}
         onDone={() => {}}
       />,
@@ -120,6 +128,8 @@ describe('Corriger une ligne detenue', () => {
       <HoldingRepairForm
         accountId="acc-1"
         holdingId="hold-1"
+        quantityFromLots={false}
+        heldQuantity="0,1235"
         editable={editable}
         onDone={() => {}}
       />,
@@ -134,6 +144,8 @@ describe('Corriger une ligne detenue', () => {
       <HoldingRepairForm
         accountId="acc-1"
         holdingId="hold-1"
+        quantityFromLots={false}
+        heldQuantity="0,1235"
         editable={editable}
         onDone={() => {}}
       />,
@@ -150,6 +162,8 @@ describe('Corriger une ligne detenue', () => {
       <HoldingRepairForm
         accountId="acc-1"
         holdingId="hold-1"
+        quantityFromLots={false}
+        heldQuantity="0,1235"
         editable={editable}
         onDone={() => {}}
       />,
@@ -170,6 +184,8 @@ describe('Corriger une ligne detenue', () => {
       <HoldingRepairForm
         accountId="acc-1"
         holdingId="hold-1"
+        quantityFromLots={false}
+        heldQuantity="0,1235"
         editable={editable}
         onDone={() => {}}
       />,
@@ -194,6 +210,8 @@ describe('Corriger une ligne detenue', () => {
       <HoldingRepairForm
         accountId="acc-1"
         holdingId="hold-1"
+        quantityFromLots={false}
+        heldQuantity="0,1235"
         editable={{ ...editable, worthlessAt: '2026-07-28' }}
         onDone={() => {}}
       />,
@@ -219,6 +237,8 @@ describe('Corriger une ligne detenue', () => {
       <HoldingRepairForm
         accountId="acc-1"
         holdingId="hold-1"
+        quantityFromLots={false}
+        heldQuantity="0,1235"
         editable={editable}
         onDone={() => {}}
       />,
@@ -233,6 +253,8 @@ describe('Corriger une ligne detenue', () => {
       <HoldingRepairForm
         accountId="acc-1"
         holdingId="hold-1"
+        quantityFromLots={false}
+        heldQuantity="0,1235"
         editable={{ ...editable, entryDate: '2015-03-15' }}
         onDone={() => {}}
       />,
@@ -246,6 +268,8 @@ describe('Corriger une ligne detenue', () => {
       <HoldingRepairForm
         accountId="acc-1"
         holdingId="hold-1"
+        quantityFromLots={false}
+        heldQuantity="0,1235"
         editable={{ ...editable, entryDate: '2015-03-15' }}
         onDone={() => {}}
       />,
@@ -265,6 +289,8 @@ describe('Corriger une ligne detenue', () => {
       <HoldingRepairForm
         accountId="acc-1"
         holdingId="hold-1"
+        quantityFromLots={false}
+        heldQuantity="0,1235"
         editable={editable}
         onDone={() => {}}
       />,
@@ -282,6 +308,8 @@ describe('Corriger une ligne detenue', () => {
       <HoldingRepairForm
         accountId="acc-1"
         holdingId="hold-1"
+        quantityFromLots={false}
+        heldQuantity="0,1235"
         editable={editable}
         onDone={onDone}
       />,
@@ -304,6 +332,8 @@ describe('Corriger une ligne detenue', () => {
       <HoldingRepairForm
         accountId="acc-1"
         holdingId="hold-1"
+        quantityFromLots={false}
+        heldQuantity="0,1235"
         editable={editable}
         onDone={() => {}}
       />,

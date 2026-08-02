@@ -34,11 +34,21 @@ export function HoldingRepairForm({
   accountId,
   holdingId,
   editable,
+  quantityFromLots,
+  heldQuantity,
   onDone,
 }: {
   accountId: string;
   holdingId: string;
   editable: EditableHolding;
+  /**
+   * True when the line carries dated lots, which are then what it is held in. The
+   * quantity is shown and not offered in that state: writing to it would land in a column
+   * nothing reads, so the API refuses it too, and the field would be a trap either way.
+   */
+  quantityFromLots: boolean;
+  /** The quantity the line is really held in, which is the lots' sum in that state. */
+  heldQuantity: string;
   onDone: () => void;
 }) {
   const { t } = useTranslation('wealth');
@@ -101,7 +111,10 @@ export function HoldingRepairForm({
     const tr = norm(ter);
     // Zero is caught here as a shape, not through Number(): the API refuses it too, and
     // its message says the same thing, that a line of nothing is a line to delete.
-    if (!QUANTITY.test(q) || /^0+(\.0+)?$/.test(q)) {
+    // Not checked at all on a line whose lots decide its quantity: the field is not
+    // offered there and the value below is not sent, so the box the reader last saw is
+    // not a reason to refuse a correction to the TER.
+    if (!quantityFromLots && (!QUANTITY.test(q) || /^0+(\.0+)?$/.test(q))) {
       return setError(t('positions.repair.badQuantity'));
     }
     if (cb !== '' && !AMOUNT.test(cb)) return setError(t('positions.repair.badAmount'));
@@ -111,7 +124,10 @@ export function HoldingRepairForm({
     const entryIso = entry === '' ? null : (frToIso(entry) ?? null);
     if (entry !== '' && entryIso === null) return setError(t('positions.repair.badEntryDate'));
     save.mutate({
-      quantity: q,
+      // Omitted, not sent empty, on a line whose lots decide its quantity: the API
+      // answers 400 to a quantity there, and it is right to — the reader has to see
+      // where that figure comes from rather than watch a correction do nothing.
+      ...(quantityFromLots ? {} : { quantity: q }),
       costBasis: cb === '' ? null : cb,
       feesTotal: ft === '' ? null : ft,
       ter: tr === '' ? null : tr,
@@ -130,13 +146,33 @@ export function HoldingRepairForm({
       <h3 className="font-display text-base tracking-tight">{t('positions.repair.title')}</h3>
       <p className="mt-1 text-xs text-ink-faint">{t('positions.repair.hint')}</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <TextField
-          id="repair-quantity"
-          label={t('positions.repair.quantity')}
-          inputMode="decimal"
-          value={quantity}
-          onChange={(e) => setQuantity(e.target.value)}
-        />
+        {/* The one field of this form that can stop being a field. As soon as the line
+            carries a dated lot the lots are what it is held in, so the quantity is shown
+            with where it comes from and what became of the figure that was typed, and the
+            box is gone: an editable box over a value nothing would read is the trap this
+            replaces. */}
+        {quantityFromLots ? (
+          <div>
+            <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
+              {t('positions.repair.quantity')}
+            </span>
+            <p className="tnum rounded-[var(--radius-sm)] border border-line bg-surface-2 px-3.5 py-2.5 text-sm">
+              {heldQuantity}
+            </p>
+            <p className="mt-1 text-xs text-ink-soft">{t('positions.repair.quantityFromLots')}</p>
+            <p className="mt-0.5 text-xs text-ink-faint">
+              {t('positions.repair.quantityStatedKept', { quantity: editable.quantity })}
+            </p>
+          </div>
+        ) : (
+          <TextField
+            id="repair-quantity"
+            label={t('positions.repair.quantity')}
+            inputMode="decimal"
+            value={quantity}
+            onChange={(e) => setQuantity(e.target.value)}
+          />
+        )}
         <TextField
           id="repair-costbasis"
           label={t('positions.repair.costBasis')}

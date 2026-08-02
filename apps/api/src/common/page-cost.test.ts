@@ -27,13 +27,14 @@ import { fakePriceHistory } from './fake-prices';
 
 /** How many statements each page is allowed to send, whatever the portfolio holds. */
 const STATEMENTS = {
-  // accounts + holdings, newest price date per asset, those price rows, snapshot series.
-  dashboard: 4,
-  // holdings + assets, price rows, first buy per asset, trades for realized gains,
-  // then the ten most recent orders the page lists under the table.
+  // accounts + holdings, newest price date per asset, those price rows, the dated lots
+  // that say what each line is held in, snapshot series.
+  dashboard: 5,
+  // holdings + assets, price rows, the dated lots (quantity per line and per drawn day),
+  // trades for realized gains, then the ten most recent orders listed under the table.
   positions: 5,
-  // the valuation's three reads, then the point written.
-  snapshot: 4,
+  // the valuation's four reads, then the point written.
+  snapshot: 5,
   // holdings, balances, prices, lots, the stale days, the two deletes, the days already
   // recorded, then the rebuilt rows in one write.
   rewrite: 9,
@@ -122,9 +123,13 @@ function portfolio(size: Size) {
       breakdown: { byCat: { placements: '1000.00' } },
     });
   }
-  // Two readers share this row: the realized-gain walk, which wants the amounts,
-  // and the recent-movements list, which wants the unit price and the two names.
+  // Three readers share this row: the realized-gain walk, which wants the amounts, the
+  // recent-movements list, which wants the unit price and the two names, and the quantity
+  // rule, which wants the account and the day. One lot of ten units per line, matching the
+  // quantity stated on the holding, so the lot path is the one every page below walks and
+  // the figures are the same either way.
   const trades = accounts.map((_, i) => ({
+    accountId: `acc-${i}`,
     assetId: `asset-${i}`,
     side: 'buy',
     quantity: new Decimal('10'),
@@ -145,12 +150,9 @@ function portfolio(size: Size) {
       groupBy: counted(priceReads.groupBy),
       findMany: counted(priceReads.findMany),
     },
-    trade: {
-      groupBy: counted(async () =>
-        accounts.map((_, i) => ({ assetId: `asset-${i}`, _min: { date: day('2025-01-01') } })),
-      ),
-      findMany: counted(async () => trades),
-    },
+    // No `groupBy`: the positions page used to aggregate the earliest buy per asset and
+    // reads the lots themselves now, because it needs the quantity at each drawn day.
+    trade: { findMany: counted(async () => trades) },
     netWorthSnapshot: {
       findMany: counted(async () => snapshots),
       upsert: counted(async () => ({})),

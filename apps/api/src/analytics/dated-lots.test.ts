@@ -51,7 +51,13 @@ type Handling =
    * count of zero in the report and nothing else, which is the one honest reading of an
    * absence here.
    */
-  | 'counted-only';
+  | 'counted-only'
+  /**
+   * Reads them to know how many units a line is held in. With none, the quantity the
+   * reader stated for the line stands, unchanged and untouched by anything here: that is
+   * the whole of the rule, and the screen names which of the two figures it shows.
+   */
+  | 'stated-quantity';
 
 interface LotReader {
   file: string;
@@ -68,7 +74,17 @@ const LOT_READERS: LotReader[] = [
   {
     file: 'positions/positions.service.ts',
     handling: 'null-and-say',
-    why: 'the realized gain and the total are null with no lot on file, and the lot list of a line is simply empty, which the detail panel already states',
+    why: 'the realized gain and the total are null with no lot on file, and the lot list of a line is simply empty, which the detail panel already states; a line with no lot keeps the quantity that was stated for it, and its curves are drawn at that quantity over the whole stored history, which the page names as the assumption it is',
+  },
+  {
+    file: 'accounts/valuation.service.ts',
+    handling: 'stated-quantity',
+    why: 'the account list, the dashboard and every stored snapshot are valued through this service, so it reads the same rule as the positions page: the lots when a line has them, the stated quantity when it has none, and never two answers on two screens',
+  },
+  {
+    file: 'accounts/accounts.service.ts',
+    handling: 'stated-quantity',
+    why: 'the repair route asks whether the line carries a lot before it lets a hand-typed quantity through: with none it writes it as it always did, with one it answers 400 and names the lot table as the place to correct it',
   },
   {
     file: 'accounts/snapshots.service.ts',

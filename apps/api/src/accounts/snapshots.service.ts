@@ -9,6 +9,7 @@ import { EtfPriceService } from '../integrations/etf-price.service';
 import { ACCOUNT_CATEGORY, isLiabilityAccount } from '@badlen/shared';
 import { ValuationService } from './valuation.service';
 import { startOfUtcDay, utcToday, ymd } from '../common/date-utc';
+import { lotAccumulator, lotKey, lotSeries } from '../common/lot-quantity';
 import { toJson } from '../common/json';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
 
@@ -248,6 +249,7 @@ export class SnapshotsService {
     const holdings = await this.prisma.holding.findMany({
       where: { account: { userId } },
       select: {
+        accountId: true,
         assetId: true,
         quantity: true,
         entryDate: true,
@@ -301,22 +303,24 @@ export class SnapshotsService {
       balSeries.set(b.accountId, entry);
     }
 
-    // Real quantity over time from dated lots (the Trade table). For assets with
-    // trades we hold qty(date) = cumulative signed lots up to that date, so history
-    // ramps up with purchases instead of assuming today's quantity was always held.
+    // Real quantity over time from dated lots (the Trade table). For a line with lots we
+    // hold qty(date) = cumulative signed lots up to that date, so history ramps up with
+    // purchases instead of assuming today's quantity was always held.
+    //
+    // Keyed by line — one account, one security — and not by security alone, which is
+    // what it was until the reader could type a lot. A fund held on a PEA and on a
+    // securities account is two lines, and the series of the security gave each of them
+    // the sum of both: two lines of ten shares each were drawn as two lines of twenty,
+    // and the rebuilt history of that fund read double for as long as the reader held it
+    // twice. Unreachable while lots only arrived by restore or with the demonstration
+    // seed, whose portfolio holds nothing twice; reachable the moment a reader types
+    // their own.
     const trades = await this.prisma.trade.findMany({
       where: { account: { userId }, assetId: { not: null } },
       orderBy: { date: 'asc' },
-      select: { assetId: true, date: true, side: true, quantity: true },
+      select: { accountId: true, assetId: true, date: true, side: true, quantity: true },
     });
-    const tradeSeries = new Map<string, Array<[number, Decimal]>>();
-    for (const tr of trades) {
-      if (!tr.assetId) continue;
-      const arr = tradeSeries.get(tr.assetId) ?? [];
-      const q = new Decimal(tr.quantity.toString());
-      arr.push([tr.date.getTime(), tr.side === 'sell' ? q.neg() : q]);
-      tradeSeries.set(tr.assetId, arr);
-    }
+    const tradeSeries = lotSeries(trades);
     // Where a line without dated lots is allowed to begin.
     //
     // The reconstruction has no idea when such a line was bought, and used to value
@@ -366,10 +370,10 @@ export class SnapshotsService {
       if (!w) balanceWalker.set(accountId, (w = walker(pts)));
       return w(t)?.[1] ?? null;
     };
-    /** Quantity held at `t`: the signed lots up to that date, added as the dates pass. */
-    const qtyAt = (assetId: string, t: number): Decimal => {
-      let w = qtyWalker.get(assetId);
-      if (!w) qtyWalker.set(assetId, (w = accumulator(tradeSeries.get(assetId) ?? [])));
+    /** Quantity of a line at `t`: the signed lots up to that date, added as the dates pass. */
+    const qtyAt = (key: string, t: number): Decimal => {
+      let w = qtyWalker.get(key);
+      if (!w) qtyWalker.set(key, (w = lotAccumulator(tradeSeries.get(key) ?? [])));
       return w(t);
     };
 
@@ -436,7 +440,8 @@ export class SnapshotsService {
       };
       for (const [i, h] of holdings.entries()) {
         const s = priceSeries.get(h.assetId);
-        const dated = tradeSeries.has(h.assetId);
+        const key = lotKey(h.accountId, h.assetId);
+        const dated = tradeSeries.has(key);
         // Before the line entered the portfolio there is nothing to value, and no
         // counter to increment: it did not weigh zero that day, it was not there.
         if (!dated && t < holdingStart[i]!) continue;
@@ -453,7 +458,7 @@ export class SnapshotsService {
         // contradict the total on the same screen.
         const end = holdingEnd[i]!;
         if (end !== null && t >= end) continue;
-        const qty = dated ? qtyAt(h.assetId, t) : new Decimal(h.quantity.toString());
+        const qty = dated ? qtyAt(key, t) : new Decimal(h.quantity.toString());
         // Nor is a line the lots say was not held yet, or was fully sold.
         if (!qty.gt(0)) continue;
         const known = s ? priceAt(h.assetId, s.pts, t) : null;
@@ -527,12 +532,6 @@ function walker(series: Array<[number, Decimal]>): Walk {
   };
 }
 
-/** The same walk, summing the values it passes: the quantity held at each date. */
-function accumulator(series: Array<[number, Decimal]>): (t: number) => Decimal {
-  let i = 0;
-  let sum = new Decimal(0);
-  return (t: number) => {
-    while (i < series.length && series[i]![0] <= t) sum = sum.plus(series[i++]![1]);
-    return sum;
-  };
-}
+/* The same walk over the lots of a line, summing what it passes, is `lotAccumulator` in
+ * common/lot-quantity.ts: the quantity a line is held in is one rule, and the rebuilt
+ * history and the live valuation read it from the same place. */

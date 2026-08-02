@@ -13,6 +13,7 @@ import {
 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-currency';
+import { heldQuantity, lotSeries, lotTotals } from '../common/lot-quantity';
 
 interface AccountValuation {
   id: string;
@@ -188,6 +189,12 @@ export class ValuationService {
     });
 
     const latestPrice = await this.latestPriceMap(userId);
+    // What the lots say each line is held in, which is the quantity as soon as a line
+    // carries one (see lot-quantity.ts). Read here as well as on the positions page
+    // because this service is what the account list, the dashboard and every stored
+    // snapshot are computed from: valuing a line at its stated quantity here and at its
+    // lots' sum there would put two different net worths on two screens of one app.
+    const lots = await this.lotTotals(userId);
 
     const positions: ValuedPosition[] = [];
     const accountValuations: AccountValuation[] = [];
@@ -233,7 +240,7 @@ export class ValuationService {
           if (!seen || known.date < seen) oldestPriceByKind.set(kind, known.date);
         }
         const price = known?.price ?? new Decimal(0);
-        const qty = new Decimal(holding.quantity.toString());
+        const qty = heldQuantity(holding, lots).quantity;
         const holdingValue = qty.mul(price);
         value = value.plus(holdingValue);
         positions.push({
@@ -377,5 +384,22 @@ export class ValuationService {
         map.set(r.assetId, { price: new Decimal(r.price.toString()), date: r.date });
     }
     return map;
+  }
+
+  /**
+   * What each line's dated lots add up to, keyed by line.
+   *
+   * One statement whatever the portfolio holds, like everything else this service reads:
+   * the lots of the whole reader come back at once and are folded per line in memory.
+   * `date` comes along because `lotSeries` is the one shape both this and the rebuilt
+   * history read, and the history needs the days.
+   */
+  private async lotTotals(userId: string): Promise<Map<string, Decimal>> {
+    const lots = await this.prisma.trade.findMany({
+      where: { account: { userId } },
+      orderBy: { date: 'asc' },
+      select: { accountId: true, assetId: true, date: true, side: true, quantity: true },
+    });
+    return lotTotals(lotSeries(lots));
   }
 }

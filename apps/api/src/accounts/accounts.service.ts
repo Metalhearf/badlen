@@ -344,6 +344,16 @@ export class AccountsService {
     if (dto.quantity !== undefined && new Decimal(dto.quantity).isZero()) {
       throw new BadRequestException(msg('holding.quantityZero'));
     }
+    // And a quantity typed on a line whose lots have taken it over is refused rather
+    // than stored: the lots are what that line is held in, so the value would land in a
+    // column nothing reads and the reader would watch their correction have no effect.
+    // The screen does not offer the field in that state; this is for every other caller,
+    // and it answers 400 with the sentence that says where to correct it instead. The
+    // stated quantity stays exactly as it was typed, which is what comes back the day
+    // the last lot is deleted.
+    if (dto.quantity !== undefined && (await this.hasLots(holding))) {
+      throw new BadRequestException(msg('holding.quantityFromLots'));
+    }
     if (dto.ter !== undefined) {
       await this.prisma.asset.update({
         where: { id: holding.assetId },
@@ -632,6 +642,19 @@ export class AccountsService {
     });
   }
 
+  /**
+   * Whether this line carries a dated lot, which is what decides whether its quantity is
+   * the stated one or the lots'. A count and not the lots themselves: the question is
+   * whether there is one, and the answer costs one indexed statement.
+   */
+  private async hasLots(holding: { accountId: string; assetId: string }): Promise<boolean> {
+    const found = await this.prisma.trade.findFirst({
+      where: { accountId: holding.accountId, assetId: holding.assetId },
+      select: { id: true },
+    });
+    return found !== null;
+  }
+
   private async ownedAccount(userId: string, id: string) {
     const account = await this.prisma.account.findFirst({ where: { id, userId } });
     if (!account) throw new NotFoundException(msg('account.notFound'));
@@ -649,7 +672,17 @@ export class AccountsService {
       where: { id: holdingId, accountId, account: { userId } },
       // The two dates come along because a repair to this line invalidates the stored
       // history from where the line's own history begins, and that is what they say.
-      select: { id: true, assetId: true, worthlessAt: true, entryDate: true, createdAt: true },
+      // `accountId` comes back rather than being taken from the path: it is what a lot is
+      // keyed on beside the asset, and reading it off the row that was checked keeps the
+      // two from ever naming different accounts.
+      select: {
+        id: true,
+        accountId: true,
+        assetId: true,
+        worthlessAt: true,
+        entryDate: true,
+        createdAt: true,
+      },
     });
     if (!holding) throw new NotFoundException(msg('holding.notFound'));
     return holding;

@@ -39,7 +39,11 @@ interface PositionRow {
   accountName: string;
   accountType: string;
   accountOpenedAt: string | null;
+  // How many units are held, and whether that figure is the signed sum of the line's
+  // dated lots or the quantity somebody typed. As soon as a lot exists the lots decide,
+  // and the screen has to say so rather than let the number change on its own.
   quantity: number;
+  quantityFromLots: boolean;
   costBasisUnit: number | null;
   // Null when no price is known for the security: the line cannot be valued, and
   // saying zero would read as a line that is worth nothing.
@@ -438,6 +442,7 @@ export function PositionsView() {
                 name={sel.name}
                 feesTotal={sel.feesTotal}
                 quantity={sel.quantity}
+                quantityFromLots={sel.quantityFromLots}
               />
               <HoldingRepairForm
                 accountId={sel.accountId}
@@ -446,6 +451,8 @@ export function PositionsView() {
                 // table reads it too, and sending it twice in the payload would be a
                 // second copy to keep in step for nothing.
                 editable={{ ...sel.editable, worthlessAt: sel.worthlessAt }}
+                quantityFromLots={sel.quantityFromLots}
+                heldQuantity={formatQty(sel.quantity)}
                 onDone={() => setExpanded(null)}
               />
             </div>
@@ -713,11 +720,13 @@ function PositionDetailPanel({
   name,
   feesTotal,
   quantity,
+  quantityFromLots,
 }: {
   id: string;
   name: string;
   feesTotal: number | null;
   quantity: number;
+  quantityFromLots: boolean;
 }) {
   const { t } = useTranslation('wealth');
   const pf = usePrivacyFormat();
@@ -828,30 +837,52 @@ function PositionDetailPanel({
               </span>
             </div>
           )}
-          <QuantityNote quantity={quantity} />
+          <QuantityNote quantity={quantity} fromLots={quantityFromLots} />
         </div>
       </div>
-      {data && <LotsEditor holdingId={id} lots={data.lots} />}
+      {data && (
+        <LotsEditor
+          holdingId={id}
+          lots={data.lots}
+          // The switch, said at the moment it is about to happen and not after. A reader
+          // typing their first lot has to know it before they save it: the quantity they
+          // typed stops being read, the lots answer instead, and the figure they see in
+          // every total changes. Only while there is no lot: once the lots decide, the
+          // note beside the curve and the repair form both say so already.
+          notice={
+            quantityFromLots ? null : (
+              <p className="mb-3 rounded-[var(--radius-sm)] border border-line bg-surface-2 px-3 py-2 text-xs text-ink-soft">
+                {t('positions.lotEdit.firstLotSwitch', { quantity: formatQty(quantity) })}
+              </p>
+            )
+          }
+        />
+      )}
       <CompositionSection id={id} />
     </div>
   );
 }
 
 /**
- * Where the quantity of this line comes from, said before the reader touches a lot.
+ * The quantity of the line, and which of the two possible answers it is.
  *
- * A placeholder in this commit: it states the quantity the table shows. The sentence that
- * tells the reader their quantity stops being typed the moment they save their first lot
- * belongs to the change that makes that true, and lands with it.
+ * Beside the curve rather than only inside the correction form, because it is the figure
+ * every other number on the row is computed from: a reader who has just saved their first
+ * lot and watched the value of the line move needs the reason in the same glance.
  */
-function QuantityNote({ quantity }: { quantity: number }) {
+function QuantityNote({ quantity, fromLots }: { quantity: number; fromLots: boolean }) {
   const { t } = useTranslation('wealth');
   return (
-    <div className="flex items-baseline justify-between rounded-[var(--radius-sm)] border border-line bg-surface-2 px-3 py-2">
-      <span className="text-xs uppercase tracking-wider text-ink-faint">
-        {t('positions.colQuantity')}
-      </span>
-      <span className="tnum text-sm font-semibold">{formatQty(quantity)}</span>
+    <div className="rounded-[var(--radius-sm)] border border-line bg-surface-2 px-3 py-2">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-xs uppercase tracking-wider text-ink-faint">
+          {t('positions.colQuantity')}
+        </span>
+        <span className="tnum text-sm font-semibold">{formatQty(quantity)}</span>
+      </div>
+      <p className="mt-0.5 text-xs text-ink-faint">
+        {fromLots ? t('positions.quantityFromLots') : t('positions.quantityStated')}
+      </p>
     </div>
   );
 }

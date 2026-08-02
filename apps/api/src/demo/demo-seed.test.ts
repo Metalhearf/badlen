@@ -113,9 +113,11 @@ describe('Trade.source, what the application writes into it', () => {
     // Not an empty guard: the seeding really lays lots down, and it is the only writer.
     expect(rows.trade!.length).toBeGreaterThan(10);
     expect([...new Set(rows.trade!.map((t) => t.source))]).toEqual(['demo']);
-    // The three names the schema comment used to give. None of them is ever written.
-    for (const stale of ['pp', 'boursedirect', 'manual']) {
-      expect(rows.trade!.some((t) => t.source === stale)).toBe(false);
+    // The other names the schema comment gives. `manual` is written, by LotsService when
+    // the reader types a lot, and never here: the seeding is not a reader typing. The
+    // other two arrived with the model and no code has ever written either.
+    for (const other of ['pp', 'boursedirect', 'manual']) {
+      expect(rows.trade!.some((t) => t.source === other)).toBe(false);
     }
   });
 
@@ -137,13 +139,13 @@ describe('Trade.source, what the application writes into it', () => {
         reads.push({ file: file.slice(API_SRC.length + 1), body: text.slice(m.index, i) });
       }
     }
-    // Not an empty guard: five readers, four of them naming their columns.
+    // Not an empty guard: several readers, all but one naming their columns.
     expect(reads.length).toBeGreaterThanOrEqual(5);
-    // A groupBy names its columns in `by` and its aggregates rather than in a `select`,
-    // so it is narrowed too, and this one asks for the asset and the earliest date.
-    const grouped = reads.filter((r) => r.body.includes('prisma.trade.groupBy'));
-    expect(grouped.map((r) => r.file)).toEqual(['positions/positions.service.ts']);
-    for (const g of grouped) expect(g.body).not.toMatch(/\bsource\b/);
+    // No aggregate on this table any more. The positions page used to group it to find the
+    // earliest buy per asset; it reads the lots themselves now, because it needs the
+    // quantity at each drawn day and not only the day the line began, and the group was
+    // keyed on the asset, which credited two lines of one security with each other's lots.
+    expect(reads.filter((r) => r.body.includes('prisma.trade.groupBy'))).toEqual([]);
     // A `count` brings back no column at all, so it is narrow by construction rather than
     // by naming its columns: the financial erasure counts the lots it is about to take and
     // could not read this one if it wanted to.
@@ -152,7 +154,7 @@ describe('Trade.source, what the application writes into it', () => {
     // Whole rows are read in one place only, the restore, which counts the lots the
     // account already holds and carries the column back in without ever looking at it.
     const wide = reads
-      .filter((r) => !grouped.includes(r) && !counted.includes(r) && !r.body.includes('select:'))
+      .filter((r) => !counted.includes(r) && !r.body.includes('select:'))
       .map((r) => r.file);
     expect([...new Set(wide)]).toEqual(['data-io/data-io.service.ts']);
     // And no query that names its columns asks for this one.

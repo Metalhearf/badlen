@@ -7,6 +7,7 @@ import {
 } from '../integrations/etf-composition.service';
 import { msg } from '../common/errors';
 import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-currency';
+import { heldQuantity, lotAccumulator, lotKey, lotSeries, lotTotals } from '../common/lot-quantity';
 
 // Composition is refreshed at most once a week (funds turn over slowly).
 const COMPOSITION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -26,7 +27,14 @@ interface PositionRow {
   accountType: string;
   accountOpenedAt: string | null;
   ter: number | null; // fund ongoing charges, annual %, user-entered
+  /**
+   * How many units are held, which is the signed sum of the line's dated lots as soon as
+   * it has one and the stated quantity while it has none. `quantityFromLots` says which,
+   * and the screen says it in words: a figure that stopped being the one somebody typed
+   * has to announce itself rather than be noticed changing.
+   */
   quantity: number;
+  quantityFromLots: boolean;
   costBasisUnit: number | null; // PRU = costBasis / quantity
   // Latest unit price ("cours") and the line's value, both null when no price is
   // known for the security. Null, not zero: a zero here would read as a line
@@ -73,6 +81,11 @@ interface PositionRow {
    * time somebody opened the form and saved it back unchanged.
    */
   editable: {
+    /**
+     * The stated quantity, always, even on a line whose lots have taken over: it is what
+     * comes back the day the last lot is deleted, and the screen shows it while the lots
+     * are in charge so the reader can see what they typed is still there.
+     */
     quantity: string;
     costBasis: string | null;
     feesTotal: string | null;
@@ -258,19 +271,23 @@ export class PositionsService {
       byAsset.set(r.assetId, arr);
     }
 
-    // First acquisition date per asset, so the sparkline can start when the
-    // holding was actually bought (dated buy lots from the Trade table). Assets
-    // held without any recorded trade (crypto/AV entered manually) keep the full
-    // price history we have.
-    const firstBuys = await this.prisma.trade.groupBy({
-      by: ['assetId'],
-      where: { userId, side: 'buy', assetId: { not: null } },
-      _min: { date: true },
+    // Every dated lot of the reader, per line, oldest first. Three things are read off
+    // it: the quantity each line is really held in (the lots decide, see lot-quantity.ts),
+    // the day the line was acquired, so its sparkline starts at the purchase and not at
+    // the first price ever stored, and the quantity at each of the drawn days, so the
+    // curve ramps up with the purchases instead of holding today's quantity over a past
+    // where the reader owned a fraction of it.
+    //
+    // One read where there used to be a groupBy on the first buy alone: the group was
+    // keyed on the asset, so a security held on two accounts gave both lines the same
+    // acquisition day, and it could not answer the quantity at a date at all.
+    const lots = await this.prisma.trade.findMany({
+      where: { account: { userId } },
+      orderBy: { date: 'asc' },
+      select: { accountId: true, assetId: true, date: true, side: true, quantity: true },
     });
-    const acquiredAt = new Map<string, Date>();
-    for (const b of firstBuys) {
-      if (b.assetId && b._min.date) acquiredAt.set(b.assetId, b._min.date);
-    }
+    const series = lotSeries(lots);
+    const totals = lotTotals(series);
 
     // First pass: value each holding.
     interface Computed extends PositionRow {
@@ -289,7 +306,10 @@ export class PositionsService {
       const prices = byAsset.get(h.assetId) ?? [];
       const latest = worthless ? undefined : prices[0]; // latest (rows are date desc)
       const price = latest ? new Decimal(latest.price.toString()) : new Decimal(0);
-      const qty = new Decimal(h.quantity.toString());
+      // The lots decide as soon as the line has one; short of that the stated quantity
+      // stands. `fromLots` travels to the screen so it can say which of the two the
+      // figure is, rather than leaving the reader to notice a number changing on its own.
+      const { quantity: qty, fromLots } = heldQuantity(h, totals);
       const value = qty.mul(price);
       totalValue = totalValue.plus(value);
 
@@ -306,20 +326,28 @@ export class PositionsService {
       const gainPct =
         gainBase && gainBase.gt(0) ? value.minus(gainBase).div(gainBase).mul(100).toNumber() : null;
 
-      // Sparkline: value (current quantity * historical unit price) from the
-      // acquisition date onward, oldest -> newest, downsampled to keep the row
-      // light. Falls back to the full history when the buy date is unknown.
+      // Sparkline: the value of the line at each of forty past days, oldest -> newest,
+      // downsampled to keep the row light.
+      //
+      // On a line with lots it is drawn from the first of them and valued at the quantity
+      // the lots say was held that day, so the curve rises with the purchases. On a line
+      // without any there is nothing to say when it was bought or in what quantity, so it
+      // keeps the whole stored history at today's quantity, which is an assumption and is
+      // named as one wherever it is drawn.
       //
       // The rows are picked before being valued, not after. `downsample` selects
       // positions in the array and the valuation is per row, so the two orders give
       // the very same forty numbers; doing it this way multiplies forty prices per
       // line instead of every price the line ever had.
-      const acq = acquiredAt.get(h.assetId);
-      const since = acq ? prices.filter((r) => r.date >= acq) : prices;
+      const line = series.get(lotKey(h.accountId, h.assetId));
+      const acq = line?.[0]?.[0];
+      const since = acq !== undefined ? prices.filter((r) => r.date.getTime() >= acq) : prices;
       const window = since.length ? since : prices;
-      const spark = downsample([...window].reverse(), SPARK_POINTS).map((r) =>
-        round2(qty.mul(new Decimal(r.price.toString()))),
-      );
+      const heldAt = line ? lotAccumulator(line) : null;
+      const spark = downsample([...window].reverse(), SPARK_POINTS).map((r) => {
+        const at = heldAt ? heldAt(r.date.getTime()) : qty;
+        return round2(at.mul(new Decimal(r.price.toString())));
+      });
       // A declared-dead line ends at zero. Its stored prices stop on the last day the
       // security still quoted, so without this the curve ends on the value it had
       // before it died, next to a row that says the line is worth nothing. The fall
@@ -338,6 +366,7 @@ export class PositionsService {
         accountOpenedAt: h.account.openedAt ? h.account.openedAt.toISOString().slice(0, 10) : null,
         ter: h.asset.ter != null ? Number(h.asset.ter) : null,
         quantity: qty.toNumber(),
+        quantityFromLots: fromLots,
         costBasisUnit: costBasisUnit ? round2(costBasisUnit) : null,
         price: latest ? round2(price) : null,
         value: latest || worthless ? round2(value) : null,
@@ -353,7 +382,11 @@ export class PositionsService {
         feesTotal: h.feesTotal != null ? round2(new Decimal(h.feesTotal.toString())) : null,
         spark,
         editable: {
-          quantity: qty.toString(),
+          // The stored column and never `qty`, which is the lots' answer on a line that
+          // has them: prefilling the correction form from the derived figure would write
+          // the lots' sum into the stated column the first time somebody saved the form,
+          // and the quantity the reader typed would be gone for good.
+          quantity: h.quantity.toString(),
           costBasis: costBasis ? costBasis.toString() : null,
           feesTotal: h.feesTotal != null ? h.feesTotal.toString() : null,
           ter: h.asset.ter != null ? h.asset.ter.toString() : null,
@@ -545,17 +578,6 @@ export class PositionsService {
       select: { date: true, price: true },
     });
 
-    // Value over time = current quantity * historical unit price, sampled at month-end
-    // (rows are asc so the last row of a month wins).
-    const qty = new Decimal(holding.quantity.toString());
-    const byMonth = new Map<string, { date: string; value: number }>();
-    for (const r of prices) {
-      const iso = r.date.toISOString().slice(0, 10);
-      const monthKey = iso.slice(0, 7);
-      byMonth.set(monthKey, { date: iso, value: round2(qty.mul(new Decimal(r.price.toString()))) });
-    }
-    const history = [...byMonth.values()];
-
     // Dated buy/sell lots from the Trade table (the "fil d'achats").
     // perfSince compares the lot unit price to the latest known price.
     //
@@ -578,6 +600,37 @@ export class PositionsService {
         fee: true,
       },
     });
+
+    // Value over time, sampled at month-end (rows are asc so the last row of a month
+    // wins).
+    //
+    // On a line with lots the curve begins at the first of them and each month is valued
+    // at the quantity the lots say was held then, which is what makes it start at the
+    // purchase instead of at the first price ever stored for the security. It used to
+    // multiply today's quantity by every price in the table, so a line bought last month
+    // was drawn back to the fund's inception at a quantity its owner never held: a rise
+    // of several hundred percent on a portfolio that did not exist.
+    //
+    // A line with no lot keeps that shape, because nothing says when it was bought. It is
+    // an assumption, and the page names it as one.
+    const points: Array<[number, Decimal]> = trades.map((t) => [
+      t.date.getTime(),
+      new Decimal(t.quantity.toString()).mul(t.side === 'sell' ? -1 : 1),
+    ]);
+    const heldAt = points.length ? lotAccumulator(points) : null;
+    const stated = new Decimal(holding.quantity.toString());
+    const from = points[0]?.[0];
+    const byMonth = new Map<string, { date: string; value: number }>();
+    for (const r of prices) {
+      if (from !== undefined && r.date.getTime() < from) continue;
+      const iso = r.date.toISOString().slice(0, 10);
+      const qty = heldAt ? heldAt(r.date.getTime()) : stated;
+      byMonth.set(iso.slice(0, 7), {
+        date: iso,
+        value: round2(qty.mul(new Decimal(r.price.toString()))),
+      });
+    }
+    const history = [...byMonth.values()];
     const lots: PositionLot[] = trades.map((t) => {
       const unit = new Decimal(t.unitPrice.toString());
       return {

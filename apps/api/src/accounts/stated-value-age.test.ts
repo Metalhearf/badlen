@@ -24,6 +24,9 @@ function valuationService(accounts: unknown[], prices: unknown[]) {
   const prisma = {
     account: { findMany: vi.fn().mockResolvedValue(accounts) },
     priceHistory: fakePriceHistory(prices),
+    // No dated lot anywhere in this file: every line below is held in the quantity that
+    // was stated, which is the state the cases here are about.
+    trade: { findMany: vi.fn().mockResolvedValue([]) },
   };
   return new ValuationService(prisma as never);
 }

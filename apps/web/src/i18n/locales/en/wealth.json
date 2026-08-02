@@ -242,7 +242,7 @@
     "sectorsTitle": "Sectors",
     "repair": {
       "title": "Repair this line",
-      "hint": "The four values entered by hand. Leaving a field empty means it is unknown.",
+      "hint": "The values typed by hand on this line. Leaving a field empty says it is unknown.",
       "quantity": "Quantity",
       "costBasis": "Amount invested",
       "feesTotal": "Fees paid",
@@ -261,7 +261,9 @@
       "worthlessDated": "The date used is the last known price date, so the curve falls when the security died rather than the day you wrote it down. With no price at all, it is the day you wrote it down. A declaration recorded before this rule keeps its date: untick, save, then tick again to recompute it.",
       "delete": "Delete this line",
       "deleteConfirm": "Delete this line? The price history and the dated lots are kept.",
-      "deleteYes": "Delete"
+      "deleteYes": "Delete",
+      "quantityFromLots": "Deduced from the dated lots of this line: it is no longer typed here. Correct the lot itself in the table above.",
+      "quantityStatedKept": "The quantity you typed ({{quantity}}) is kept: it becomes the truth again if you delete every lot."
     },
     "lotEdit": {
       "hint": "Every dated buy and sell of this line. This thread is what makes your realized gain computable, makes the line’s curve start at your purchase, and fills the performance page in.",
@@ -284,8 +286,11 @@
       "badFee": "An amount is expected, with two decimals at most",
       "page": "Page {{page}} of {{pages}}",
       "prev": "Previous",
-      "next": "Next"
-    }
+      "next": "Next",
+      "firstLotSwitch": "From your first lot on, the quantity of this line ({{quantity}}) stops being typed and is deduced from your lots: the lots decide. The quantity you typed is kept exactly as it is and becomes the truth again if you delete every lot."
+    },
+    "quantityFromLots": "Deduced from your dated lots.",
+    "quantityStated": "Typed by hand. It is deduced from your lots as soon as you enter one."
   },
   "allocation": {
     "title": "Allocation",

@@ -200,6 +200,9 @@ describe('la valorisation dit pourquoi la ligne manque, et pas seulement qu elle
     return new ValuationService({
       account: { findMany: vi.fn().mockResolvedValue(accounts) },
       priceHistory: fakePriceHistory(prices),
+      // No lot on any of these lines: the stated quantity stands, and what is under
+      // test is the currency of the price rather than the quantity.
+      trade: { findMany: vi.fn().mockResolvedValue([]) },
     } as never).computeForUser('u1');
   }
 

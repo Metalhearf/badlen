@@ -154,13 +154,16 @@ const holding = (db: FakePrisma, id: string) => db.rows('holding').find((h) => h
 const balance = (db: FakePrisma, id: string) => db.rows('manualBalance').find((b) => b.id === id)!;
 
 describe('Reparer une ligne detenue', () => {
+  // On the CTO line, which carries no dated lot. A quantity typed on a line that does is
+  // refused: the lots are what such a line is held in, and the toggle between the two has
+  // its own file (lot-quantity.test.ts).
   it('corrige une quantite sans toucher au reste de la ligne', async () => {
     const db = world();
-    await controller(db).api.patchHolding(me, 'acc-pea', 'hold-pea', { quantity: '12' });
-    expect(holding(db, 'hold-pea')).toMatchObject({
+    await controller(db).api.patchHolding(me, 'acc-cto', 'hold-cto', { quantity: '12' });
+    expect(holding(db, 'hold-cto')).toMatchObject({
       quantity: '12',
-      costBasis: '4000.00',
-      feesTotal: '12.50',
+      costBasis: '1200.00',
+      feesTotal: null,
     });
   });
 
@@ -323,7 +326,7 @@ describe('Reparer une ligne detenue', () => {
   it('reprend l instantane du jour apres chaque correction', async () => {
     const db = world();
     const { api, snapshots } = controller(db);
-    await api.patchHolding(me, 'acc-pea', 'hold-pea', { quantity: '11' });
+    await api.patchHolding(me, 'acc-cto', 'hold-cto', { quantity: '11' });
     expect(snapshots.runForUser).toHaveBeenCalledTimes(1);
     await api.removeHolding(me, 'acc-pea', 'hold-pea');
     expect(snapshots.runForUser).toHaveBeenCalledTimes(2);
@@ -338,7 +341,7 @@ describe('Reparer une ligne detenue', () => {
   it('reecrit l histoire depuis le debut de la ligne, pas seulement le jour', async () => {
     const db = world();
     const { api, snapshots } = controller(db);
-    await api.patchHolding(me, 'acc-pea', 'hold-pea', { quantity: '11' });
+    await api.patchHolding(me, 'acc-cto', 'hold-cto', { quantity: '11' });
     expect(snapshots.rewriteFrom).toHaveBeenCalledWith(USER, CREATED);
     await api.removeHolding(me, 'acc-pea', 'hold-pea');
     expect(snapshots.rewriteFrom).toHaveBeenLastCalledWith(USER, CREATED);

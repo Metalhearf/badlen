@@ -242,7 +242,7 @@
     "sectorsTitle": "Secteurs",
     "repair": {
       "title": "Corriger cette ligne",
-      "hint": "Les quatre valeurs saisies à la main. Laisser un champ vide revient à dire qu'il est inconnu.",
+      "hint": "Les valeurs saisies à la main sur cette ligne. Laisser un champ vide revient à dire qu'il est inconnu.",
       "quantity": "Quantité",
       "costBasis": "Montant investi",
       "feesTotal": "Frais payés",
@@ -261,7 +261,9 @@
       "worthlessDated": "La date retenue est celle du dernier cours connu, pour que la courbe tombe quand le titre est mort et non le jour de la saisie. À défaut de tout cours, c'est le jour de la saisie. Une déclaration enregistrée avant cette règle garde sa date : décochez, enregistrez, puis recochez pour la recalculer.",
       "delete": "Supprimer la ligne",
       "deleteConfirm": "Supprimer cette ligne ? L'historique de cours et les ordres datés sont conservés.",
-      "deleteYes": "Supprimer"
+      "deleteYes": "Supprimer",
+      "quantityFromLots": "Déduite des lots datés de cette ligne : elle ne se saisit plus ici. Corrigez le lot concerné dans le tableau ci-dessus.",
+      "quantityStatedKept": "Votre quantité saisie ({{quantity}}) est conservée : elle redevient la vérité si vous supprimez tous les lots."
     },
     "lotEdit": {
       "hint": "Chaque achat et chaque vente daté de cette ligne. C'est ce fil qui permet de calculer votre plus-value réalisée, de faire partir la courbe de la ligne à votre achat, et de remplir la page Performance.",
@@ -284,8 +286,11 @@
       "badFee": "Montant attendu, avec deux décimales au plus",
       "page": "Page {{page}} sur {{pages}}",
       "prev": "Précédent",
-      "next": "Suivant"
-    }
+      "next": "Suivant",
+      "firstLotSwitch": "Dès votre premier lot, la quantité de cette ligne ({{quantity}}) cesse d'être saisie et se déduit de vos lots : ce sont eux qui font foi. Votre quantité saisie est conservée telle quelle et redevient la vérité si vous supprimez tous les lots."
+    },
+    "quantityFromLots": "Déduite de vos lots datés.",
+    "quantityStated": "Saisie à la main. Elle se déduira de vos lots dès que vous en aurez saisi un."
   },
   "allocation": {
     "title": "Allocation",
