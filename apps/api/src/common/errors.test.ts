@@ -128,8 +128,8 @@ describe('what the request locale is really resolved from', () => {
     ]);
 
     // The declared ones: every exported class in the API holding a `lang` property.
-    // UpdatePreferencesDto is the body of PUT /auth/preferences, not a query, and is
-    // here so a fourth name showing up in this list is noticed.
+    // UpdatePreferencesDto is the body of PATCH /auth/me/preferences, not a query, and
+    // is here so a fourth name showing up in this list is noticed.
     const declared: string[] = [];
     for (const file of sources(API_SRC)) {
       for (const m of code(file).matchAll(/export class (\w+) \{([\s\S]*?)\n\}/g)) {
