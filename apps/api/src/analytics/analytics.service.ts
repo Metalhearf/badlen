@@ -40,12 +40,21 @@ const BENCHMARK_LABEL = 'MSCI World';
 const DEFAULT_RATE = 5;
 const DEFAULT_RISK_FREE = 2;
 
-// Contributions and gains are exact for the invested portfolio (PEA + AV, real
-// dated Trade lots). Crypto also has dated lots but lives in its own category,
-// excluded here so its flows don't sit without matching value in `titres`.
+// Contributions and gains are exact for the invested portfolio, which is every
+// account ACCOUNT_CATEGORY files under 'investissement': pea, av and cto alike.
+// A plain securities account is in, and it is in whole: its value is part of
+// `titres`, its dated lots are part of the contributions, its lines are counted
+// by lotCoverage and its feesTotal by the cost of ownership. The demonstration
+// portfolio ships one, with lots on it. Naming only the two French wrappers, as
+// this note did, told a reader holding a CTO that the figures on the page passed
+// over their brokerage account, when it is one of the accounts they are made of.
+// Crypto also has dated lots but lives in its own category, excluded here so its
+// flows don't sit without matching value in `titres`. The account types named
+// below are the ones accountTypeLabel gives for the three, so the sentence and
+// the picker in the app call them by the same name.
 const PERF_NOTE: Record<Locale, string> = {
-  fr: 'Performance du portefeuille investi (Actions & Fonds : PEA et assurance-vie, lots datés réels). La crypto est exclue de ce calcul (catégorie distincte).',
-  en: 'Performance of the invested portfolio (Stocks & Funds: PEA and life insurance, real dated lots). Crypto is excluded from this calculation (separate category).',
+  fr: 'Performance du portefeuille investi (Actions & Fonds : PEA, assurance-vie et CTO, lots datés réels). La crypto est exclue de ce calcul (catégorie distincte).',
+  en: 'Performance of the invested portfolio (Stocks & Funds: PEA, life insurance and securities account, real dated lots). Crypto is excluded from this calculation (separate category).',
 };
 
 // Minimal shape we read from a NetWorthSnapshot row.
@@ -162,8 +171,9 @@ export class AnalyticsService {
 
   // Portfolio performance metrics: money-weighted (TRI/IRR) and time-weighted
   // (TTWR) returns, volatility, Sharpe, a monthly TWR heatmap, an annual table
-  // and a drawdown on the performance index. See PERF_NOTE for the PEA-only
-  // accuracy caveat.
+  // and a drawdown on the performance index. See PERF_NOTE for which accounts
+  // these figures are made of (pea, av and cto, the whole 'investissement'
+  // bucket) and what stays out of them.
   async performance(
     userId: string,
     riskFreePct?: number,

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Decimal } from 'decimal.js';
+import { ACCOUNT_CATEGORY, ACCOUNT_TYPES, LOCALES, accountTypeLabel } from '@badlen/shared';
 import { AnalyticsService } from './analytics.service';
 
 /**
@@ -468,6 +469,88 @@ describe('AnalyticsService.performance', () => {
       expect(res.summary.contributionsNet).toBe(2000);
       expect(res.summary.unrealizedGain).toBe(300);
       expect(res.summary.ttwr).not.toBeNull();
+    });
+  });
+
+  describe('the accounts the note names against the accounts the figures count', () => {
+    // A PEA and a securities account, both held, both carrying dated buys. The two
+    // are one and the same to this page, because ACCOUNT_CATEGORY files pea and cto
+    // under the same 'investissement' bucket.
+    function ctoFixtures() {
+      const snap = (date: string, invest: number) => ({
+        date: new Date(`${date}T00:00:00.000Z`),
+        net: new Decimal(invest),
+        breakdown: { byCat: { investissement: invest.toFixed(2) } },
+      });
+      const snapshots = [
+        snap('2025-01-31', 1500),
+        snap('2025-02-28', 2600),
+        snap('2025-03-31', 3000),
+      ];
+      const buy = (date: string, amount: number, assetId: string) => ({
+        date: new Date(`${date}T00:00:00.000Z`),
+        side: 'buy',
+        amount: new Decimal(amount),
+        fee: new Decimal(5),
+        assetId,
+      });
+      const trades = [
+        buy('2025-01-15', 1000, 'a1'),
+        buy('2025-01-20', 500, 'b1'),
+        buy('2025-02-15', 1000, 'a1'),
+      ];
+      const held = [
+        { assetId: 'a1', feesTotal: null, account: { type: 'pea' } },
+        { assetId: 'b1', feesTotal: new Decimal(40), account: { type: 'cto' } },
+      ];
+      return { snapshots, trades, held };
+    }
+
+    it('counts a securities account exactly like a PEA, in flows, coverage and fees', async () => {
+      const { snapshots, trades, held } = ctoFixtures();
+      const res = await makePerfService(snapshots, trades, [], held).performance('user-1');
+
+      // The 500 bought on the CTO is money in, and the line is one of the lines the
+      // coverage waits for. A page that really covered the two French wrappers only
+      // would answer the figures on the right of each pair.
+      expect(res.summary.contributionsNet).toBe(2500);
+      expect(res.summary.contributionsNet).not.toBe(2000);
+      expect(res.lotCoverage).toEqual({ investedLines: 2, linesWithLots: 2, linesWithoutLots: 0 });
+      expect(res.summary.investedValue).toBe(3000);
+      expect(res.summary.unrealizedGain).toBe(500);
+      // The brokerage fees are part of the cost of ownership for the same reason.
+      expect(res.summary.feesTotal).toBe(40);
+      expect(res.summary.feesTotal).not.toBe(0);
+    });
+
+    it('names every account type of the invested bucket, and no other, in both languages', async () => {
+      const { snapshots, trades, held } = ctoFixtures();
+      const invested = ACCOUNT_TYPES.filter((t) => ACCOUNT_CATEGORY[t] === 'investissement');
+      // Spelled out rather than derived, so a fourth type joining the bucket reddens
+      // this line as well as the two loops below.
+      expect([...invested].sort()).toEqual(['av', 'cto', 'pea']);
+
+      for (const locale of LOCALES) {
+        const res = await makePerfService(snapshots, trades, [], held).performance(
+          'user-1',
+          undefined,
+          locale,
+        );
+        const note = res.note!.toLowerCase();
+        // Every account the figures are made of is named, by the label the account
+        // picker shows for it, so the reader can tell whether theirs is in.
+        for (const type of invested) {
+          expect(note, `${locale}/${type}`).toContain(accountTypeLabel(type, locale).toLowerCase());
+        }
+        // And no account the figures leave out is named as one of them.
+        for (const type of ACCOUNT_TYPES.filter((t) => ACCOUNT_CATEGORY[t] !== 'investissement')) {
+          expect(note, `${locale}/${type}`).not.toContain(
+            accountTypeLabel(type, locale).toLowerCase(),
+          );
+        }
+        // The one exclusion the note does state is the category, not an account type.
+        expect(note).toContain('crypto');
+      }
     });
   });
 
