@@ -163,12 +163,12 @@
     "administration": "Administration"
   },
   "admin": {
-    "registrationTitle": "Inscriptions",
-    "registrationDescription": "Autoriser la création de nouveaux comptes sur cette instance. Coupez-les une fois vos comptes créés.",
-    "registrationOn": "Ouvertes",
-    "registrationOff": "Fermées",
-    "demoTitle": "Mode démonstration",
-    "demoDescription": "Proposer un compte de démonstration en lecture seule sur l'écran de connexion. Le désactiver refuse la connexion démo et arrête la mise à jour nocturne, sans rien supprimer.",
+    "registrationTitle": "Autoriser n'importe qui à créer un compte",
+    "registrationDescription": "La page d'inscription est publique : tant que ceci est actif, tout visiteur qui atteint cette instance peut ouvrir son propre compte. Coupez-le dès que les comptes dont vous avez besoin existent.",
+    "registrationOn": "Autorisé",
+    "registrationOff": "Bloqué",
+    "demoTitle": "Proposer un compte de démonstration public",
+    "demoDescription": "Un compte en lecture seule rempli de données d'exemple, ouvert depuis l'écran de connexion en un clic et sans identifiants. Le désactiver refuse la connexion démo et arrête la mise à jour nocturne, sans rien supprimer.",
     "demoOn": "Activé",
     "demoOff": "Désactivé",
     "demoSeeding": "Création du compte de démonstration et de ses données, cela peut prendre un moment…",

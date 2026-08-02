@@ -79,11 +79,14 @@ export function AdminTab() {
       {/* Registration control */}
       <Card className="animate-rise">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
+          {/* Same treatment as demo mode below: the title is a sentence now, so the
+              text has to shrink rather than push the control onto its own line and
+              leave the two cards on this page reading differently. */}
+          <div className="min-w-0 flex-1">
             <h2 className="font-display text-lg tracking-tight">{t('admin.registrationTitle')}</h2>
             <p className="mt-1 text-sm text-ink-soft">{t('admin.registrationDescription')}</p>
           </div>
-          <label className="flex cursor-pointer items-center gap-2 text-sm">
+          <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm">
             <input
               type="checkbox"
               checked={regOn}

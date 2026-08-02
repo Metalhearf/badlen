@@ -163,12 +163,12 @@
     "administration": "Administration"
   },
   "admin": {
-    "registrationTitle": "Sign-ups",
-    "registrationDescription": "Allow new accounts to be created on this instance. Close them once your accounts exist.",
-    "registrationOn": "Open",
-    "registrationOff": "Closed",
-    "demoTitle": "Demonstration mode",
-    "demoDescription": "Offer a read-only demonstration account on the sign-in screen. Turning it off refuses the demo sign-in and stops the nightly refresh, without deleting anything.",
+    "registrationTitle": "Allow anyone to create an account",
+    "registrationDescription": "The sign-up page is public: while this is on, any visitor who reaches this instance can open an account of their own. Turn it off as soon as the accounts you need exist.",
+    "registrationOn": "Allowed",
+    "registrationOff": "Blocked",
+    "demoTitle": "Offer a public demonstration account",
+    "demoDescription": "A read-only account filled with sample data, opened from the sign-in screen in one click and without credentials. Turning it off refuses the demo sign-in and stops the nightly refresh, without deleting anything.",
     "demoOn": "On",
     "demoOff": "Off",
     "demoSeeding": "Creating the demonstration account and its data, this can take a moment…",
