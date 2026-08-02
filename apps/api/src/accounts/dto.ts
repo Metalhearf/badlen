@@ -151,9 +151,11 @@ export class AddBalanceDto {
  * it is neither cleared nor refused: the service reads only `true` and `false`, so a
  * null lands as a no-op and the declaration is taken back with `false` alone.
  *
- * Unlike the creation routes above, these refuse a JSON number outright rather than
- * accepting it and spelling it out: a repair exists to put an exact value back, and a
- * caller who sends a float here is asking for the very thing being repaired.
+ * Unlike the fields above that carry `@DecimalInput` (the two add routes, the balance,
+ * and the account's own three), these refuse a JSON number outright rather than
+ * accepting it and spelling it out: no caller of theirs ever sent one, so there is
+ * nothing to keep working, and a caller who sends a float to a repair is asking for the
+ * very thing being repaired.
  */
 export class PatchHoldingDto {
   // `@ValidateIf` rather than `@IsOptional`, which skips every validator on `null` as

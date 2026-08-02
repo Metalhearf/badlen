@@ -41,15 +41,15 @@ const DECIMALS = new Map<RegExp, number>([
 ]);
 
 /**
- * A money or quantity field on a route that creates a line.
+ * A money or quantity field that has to keep accepting a JSON number as well.
  *
  * Two forms arrive here and both are accepted. A decimal string is what a person
  * typed, and it lands in its Decimal column exactly as typed: a quantity of
  * 0.123456789012345678 coins survives, which it does not when it is read through
  * a float. A JSON number is the older form, still sent by any script written
- * against this API before today; it has already lost whatever a double loses, so
- * it is written out here as the decimal that double really is, quantized to what
- * the column keeps, instead of being handed to Prisma as a float.
+ * against this API before the string form arrived; it has already lost whatever a
+ * double loses, so it is written out here as the decimal that double really is,
+ * quantized to what the column keeps, instead of being handed to Prisma as a float.
  *
  * The two forms are not equal and are not meant to be: a string is refused when
  * it carries more decimals than the column keeps, because silently altering what
@@ -57,9 +57,17 @@ const DECIMALS = new Map<RegExp, number>([
  * number is quantized because that is already what happens to it today, only
  * further down where nothing can be seen.
  *
- * The repair routes (PatchHoldingDto, PatchBalanceDto, the transaction routes)
- * deliberately do NOT use this decorator: they accept the string form only, and
- * refusing a number there is a decision of its own, already tested.
+ * Which fields carry this decorator is a question of history, not of what the route
+ * does. The ten it decorates are exactly the ten that were declared `@IsNumber` until
+ * the string form arrived, and a script written against that shape has to keep
+ * working; three of them are on `PatchAccountDto` (`PATCH /accounts/:id`: `costBasis`,
+ * `loanOriginalPrincipal`, `loanRatePct`), which repairs an account already created.
+ * So "a creation route takes a number, a repair route refuses one" is not the rule and
+ * never was: `PatchHoldingDto`, `PatchBalanceDto` and both transaction routes,
+ * `CreateTransactionDto` included, take the string form only because no caller of
+ * theirs ever sent a number, not because of what they do. Refusing one there is a
+ * decision of its own, already tested; the ten fields are pinned by name in
+ * decimal-input.test.ts, so adding an eleventh is a line somebody has to write.
  */
 export function DecimalInput(shape: RegExp): PropertyDecorator {
   const decimals = DECIMALS.get(shape);

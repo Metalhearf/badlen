@@ -14,10 +14,12 @@ import {
 /**
  * What a route that CREATES a line accepts as an amount, and what reaches the column.
  *
- * The repair routes have been taking decimal strings since the night they were written
- * (line-repair.test.ts proves it); the routes that create the same lines were still
- * taking JSON numbers, so a quantity of coins lost its last digits on the way in and
- * the repair form existed to fix a line the add form had already rounded.
+ * The routes that repair a line have been taking decimal strings since the night they
+ * were written (line-repair.test.ts proves it); the routes that create the same lines
+ * were still taking JSON numbers, so a quantity of coins lost its last digits on the way
+ * in and the repair form existed to fix a line the add form had already rounded. The
+ * account's own three amounts sat on the wrong side of that too, on `PATCH /accounts/:id`,
+ * which repairs rather than creates, and they are held to the same rule below.
  *
  * Two forms are accepted here and they are not equal: a string is what somebody typed
  * and lands untouched, a number is the older form and is spelled out as the decimal
@@ -200,8 +202,11 @@ describe('Ce qu une route de creation accepte comme montant', () => {
   });
 
   it('laisse les routes de reparation refuser un nombre, elles', async () => {
-    // The decision of the night the repair routes were written, re-pinned here because
-    // the creation routes now accept what these refuse, and the difference is the point.
+    // The decision of the night this route was written, re-pinned here because the
+    // fields that used to arrive as JSON numbers now accept what it refuses, and the
+    // difference is the point. Not a creation-versus-repair rule, in either direction:
+    // the account edit route just above takes a number, and the route that creates an
+    // operation refuses one (decimal-input.test.ts pins the ten that tolerate one).
     expect(await accepted(PatchHoldingDto, { quantity: 12 })).toEqual(['quantity']);
   });
 });

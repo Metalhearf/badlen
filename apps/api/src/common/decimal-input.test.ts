@@ -7,15 +7,18 @@ import { describe, expect, it } from 'vitest';
  *
  * Money is stored as Decimal and never floats, and the one place that promise can be
  * broken without anybody noticing is a DTO: `@IsNumber() balance!: number` compiles,
- * validates, reads correctly and quietly hands Prisma a double. It happened on five
- * fields of the creation routes while the repair routes beside them were taking
- * decimal strings, and nothing in the build could tell the two apart.
+ * validates, reads correctly and quietly hands Prisma a double. It happened on ten
+ * fields across four DTOs, three of them on the account edit route, while the routes
+ * that repair a line and the transaction routes beside them were taking decimal
+ * strings, and nothing in the build could tell the two apart.
  *
  * So every field of every request body whose NAME says it carries money or a quantity
- * must accept the decimal-string form: through `@DecimalInput(...)` on a route that
- * creates, or through `@Matches(SHAPE)` on a route that repairs. Anything else has to
- * be declared below with the reason it is not money, which is a sentence somebody has
- * to write rather than a check somebody can forget.
+ * must accept the decimal-string form, through `@DecimalInput(...)` or through
+ * `@Matches(SHAPE)`. Which of the two is a question of whether that field ever arrived
+ * as a JSON number and not of what its route does (see decimal-input.ts), and the check
+ * below does not care; a case of its own pins the ten that tolerate a number by name.
+ * Anything else has to be declared below with the reason it is not money, which is a
+ * sentence somebody has to write rather than a check somebody can forget.
  */
 
 const DTO_DIR = join(import.meta.dirname, '..');
@@ -101,12 +104,38 @@ function fields(source: string, relative: string): Field[] {
  * called `amountsRounded` does not need an exemption either.
  */
 function moneyFields(): Field[] {
-  return dtoFiles(DTO_DIR).flatMap((file) =>
-    fields(readFileSync(file, 'utf8'), file.slice(DTO_DIR.length + 1)).filter(
-      (f) => SOUNDS_LIKE_MONEY.test(f.key.split('.').pop()!) && !/^boolean/.test(f.type),
-    ),
+  return everyField().filter(
+    (f) => SOUNDS_LIKE_MONEY.test(f.key.split('.').pop()!) && !/^boolean/.test(f.type),
   );
 }
+
+/** Every declared field of every DTO, money-sounding or not. */
+function everyField(): Field[] {
+  return dtoFiles(DTO_DIR).flatMap((file) =>
+    fields(readFileSync(file, 'utf8'), file.slice(DTO_DIR.length + 1)),
+  );
+}
+
+/**
+ * The fields that still accept a JSON number, by name.
+ *
+ * They are the ten that were declared `@IsNumber` until the decimal string arrived, and
+ * the list is here rather than described in prose because the sentence that described it
+ * was wrong for months: it read as "creation routes tolerate a number, repair routes
+ * refuse one", and three of these ten are on `PATCH /accounts/:id`, which repairs.
+ */
+const TOLERATES_A_JSON_NUMBER = [
+  'accounts/dto.ts:AddBalanceDto.balance',
+  'accounts/dto.ts:AddCryptoHoldingDto.costBasis',
+  'accounts/dto.ts:AddCryptoHoldingDto.quantity',
+  'accounts/dto.ts:AddHoldingDto.costBasis',
+  'accounts/dto.ts:AddHoldingDto.feesTotal',
+  'accounts/dto.ts:AddHoldingDto.quantity',
+  'accounts/dto.ts:AddHoldingDto.ter',
+  'accounts/dto.ts:PatchAccountDto.costBasis',
+  'accounts/dto.ts:PatchAccountDto.loanOriginalPrincipal',
+  'accounts/dto.ts:PatchAccountDto.loanRatePct',
+];
 
 const takesADecimalString = (decorators: string): boolean =>
   /@DecimalInput\(\s*(\w+)/.test(decorators)
@@ -130,6 +159,21 @@ describe('La garde : aucun montant n entre en nombre', () => {
       .filter((f) => !(f.key in NOT_MONEY_ON_THIS_SURFACE))
       .map((f) => f.key);
     expect(unguarded).toEqual([]);
+  });
+
+  it('n accepte un nombre JSON que sur les dix champs qui en acceptaient deja un', () => {
+    const tolerant = everyField()
+      .filter((f) => f.decorators.includes('@DecimalInput('))
+      .map((f) => f.key)
+      .sort();
+    expect(tolerant).toEqual(TOLERATES_A_JSON_NUMBER);
+    // Not a creation-versus-repair split, in either direction: three of the ten repair
+    // an account already created, and the route that creates an operation refuses one.
+    expect(tolerant.filter((key) => key.includes('PatchAccountDto.'))).toHaveLength(3);
+    const strings = moneyFields()
+      .filter((f) => !f.decorators.includes('@DecimalInput('))
+      .map((f) => f.key);
+    expect(strings).toContain('transactions/dto.ts:CreateTransactionDto.amount');
   });
 
   it('fait expirer une exemption dont le champ a disparu', () => {
