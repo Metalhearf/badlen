@@ -208,6 +208,7 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'wealth:balances.date',
     'wealth:positions.lotDate',
     'wealth:positions.lotType',
+    'wealth:positions.lotEdit.actions',
     'wealth:positions.diversTitle',
     'wealth:positions.composition',
     'wealth:positions.sector.communication_services',

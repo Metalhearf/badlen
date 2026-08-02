@@ -257,17 +257,19 @@ describe('Positions', () => {
   });
 
   /**
-   * The movements list. It is empty for almost everybody, so the empty state is
-   * what most readers will ever see of it and it has to carry its own reason.
+   * The movements list. It is empty for every reader who has typed no lot yet, so the
+   * empty state is what most of them will see of it first and it has to carry its own
+   * reason — which is no longer "nothing here can record one" but "here is where you
+   * record one", since the lot table of a line now takes them.
    */
-  it('dit pourquoi la liste des mouvements est vide, et ou sont les especes', async () => {
+  it('dit pourquoi la liste des mouvements est vide, ou les saisir et ou sont les especes', async () => {
     get.mockResolvedValue(payload({ unrealized: 500, realized: null, total: null }));
     renderPage();
     await screen.findByText('Derniers mouvements');
 
     expect(screen.getByText('Aucun mouvement enregistré.')).toBeTruthy();
-    // The reason, not a blank box: nothing here writes a lot.
-    expect(screen.getByText(/ne permet encore d'en saisir un/)).toBeTruthy();
+    // The reason, and the way out of it: a line of the table above, and its lots.
+    expect(screen.getByText(/ouvrez une ligne du tableau ci-dessus/)).toBeTruthy();
     // And the other notion, named rather than silently absent.
     expect(screen.getByText(/mouvements d'espèces sur un compte/)).toBeTruthy();
   });

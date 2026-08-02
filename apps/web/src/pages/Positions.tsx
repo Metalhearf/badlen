@@ -25,6 +25,7 @@ import { Money, usePrivacyFormat } from '../lib/privacy';
 import { dateLocale, readDateFormat, formatDate } from '../lib/prefs';
 import { IconArrowUp, IconArrowDown, IconClose } from '../components/icons';
 import { HoldingRepairForm, type EditableHolding } from '../components/HoldingRepairForm';
+import { LotsEditor, type PositionLot } from '../components/LotsEditor';
 import { PriceAgeMark, PriceFreshnessNote, type Pricing } from '../components/PriceFreshness';
 import { PriceRefreshButton } from '../components/PriceRefreshButton';
 
@@ -87,13 +88,7 @@ interface PositionsData {
 }
 interface PositionDetail {
   history: { date: string; value: number }[];
-  lots: {
-    date: string;
-    type: string;
-    quantity: number;
-    unitPrice: number;
-    perfSince: number | null;
-  }[];
+  lots: PositionLot[];
 }
 
 type SortKey =
@@ -417,8 +412,11 @@ export function PositionsView() {
             className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4"
             onClick={() => setExpanded(null)}
           >
+            {/* Wider than it was: the lot table under the curve carries seven columns
+                and an action per row, and at three columns of width it scrolled
+                sideways on a laptop. */}
             <div
-              className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
+              className="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="mb-5 flex items-start justify-between gap-3">
@@ -435,7 +433,12 @@ export function PositionsView() {
                   <IconClose width={18} height={18} />
                 </button>
               </div>
-              <PositionDetailPanel id={sel.id} name={sel.name} feesTotal={sel.feesTotal} />
+              <PositionDetailPanel
+                id={sel.id}
+                name={sel.name}
+                feesTotal={sel.feesTotal}
+                quantity={sel.quantity}
+              />
               <HoldingRepairForm
                 accountId={sel.accountId}
                 holdingId={sel.id}
@@ -709,14 +712,15 @@ function PositionDetailPanel({
   id,
   name,
   feesTotal,
+  quantity,
 }: {
   id: string;
   name: string;
   feesTotal: number | null;
+  quantity: number;
 }) {
   const { t } = useTranslation('wealth');
   const pf = usePrivacyFormat();
-  const [showAllLots, setShowAllLots] = useState(false);
   const { data, isLoading } = useQuery({
     queryKey: ['position', id],
     queryFn: () => api.get<PositionDetail>(`/positions/${id}`),
@@ -809,92 +813,45 @@ function PositionDetailPanel({
           )}
         </div>
 
-        {data && (
-          <div>
-            {feesTotal !== null && feesTotal > 0 && (
-              <div className="mb-3 flex items-baseline justify-between rounded-[var(--radius-sm)] border border-line bg-surface-2 px-3 py-2">
-                <span className="text-xs uppercase tracking-wider text-ink-faint">
-                  {t('positions.feesTotal')}
-                </span>
-                <span className="tnum text-sm font-semibold text-negative">
-                  −<Money>{formatEur(feesTotal)}</Money>
-                </span>
-              </div>
-            )}
-            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-faint">
-              {t('positions.lotsTitle')} {data.lots.length > 0 && `(${data.lots.length})`}
-            </p>
-            {data.lots.length === 0 ? (
-              <div className="rounded-[var(--radius-sm)] border border-dashed border-line px-4 py-6 text-sm text-ink-faint">
-                {t('positions.lotsEmpty')}
-              </div>
-            ) : (
-              (() => {
-                // Long DCA lines have dozens of lots; show the most recent, expandable.
-                const MAX_LOTS = 6;
-                const reversed = [...data.lots].reverse();
-                const recent = showAllLots ? reversed : reversed.slice(0, MAX_LOTS);
-                const older = data.lots.length - recent.length;
-                return (
-                  <div className="overflow-hidden rounded-[var(--radius-sm)] border border-line">
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
-                          <th className="py-2 pl-3 text-left font-medium">
-                            {t('positions.lotDate')}
-                          </th>
-                          <th className="py-2 text-left font-medium">{t('positions.lotType')}</th>
-                          <th className="py-2 text-right font-medium">
-                            {t('positions.lotQuantity')}
-                          </th>
-                          <th className="py-2 pr-3 text-right font-medium">
-                            {t('positions.lotUnitPrice')}
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {recent.map((l, i) => (
-                          <tr key={i} className="border-b border-line last:border-0">
-                            <td className="py-2 pl-3 tnum">{formatDate(l.date)}</td>
-                            <td className="py-2">
-                              <span
-                                className={clsx(
-                                  'rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wide',
-                                  l.type === 'sell'
-                                    ? 'bg-negative/10 text-negative'
-                                    : 'bg-brand-soft text-brand',
-                                )}
-                              >
-                                {l.type === 'sell' ? t('positions.lotSell') : t('positions.lotBuy')}
-                              </span>
-                            </td>
-                            <td className="py-2 text-right tnum">{formatQty(l.quantity)}</td>
-                            <td className="py-2 pr-3 text-right tnum">
-                              <Money>{formatEur(l.unitPrice)}</Money>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                    {(older > 0 || showAllLots) && (
-                      <button
-                        type="button"
-                        onClick={() => setShowAllLots((v) => !v)}
-                        className="w-full border-t border-line px-3 py-2 text-left text-xs text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink"
-                      >
-                        {showAllLots
-                          ? t('positions.lotsLess')
-                          : t('positions.lotsMore', { n: older })}
-                      </button>
-                    )}
-                  </div>
-                );
-              })()
-            )}
-          </div>
-        )}
+        {/* The two figures the line carries beside its curve: what holding it has cost
+            in brokerage, and how many lots say what it is made of. The lot table itself
+            is below, at the full width of the panel, because it is now a working
+            surface with seven columns and an action per row rather than a summary. */}
+        <div>
+          {feesTotal !== null && feesTotal > 0 && (
+            <div className="mb-3 flex items-baseline justify-between rounded-[var(--radius-sm)] border border-line bg-surface-2 px-3 py-2">
+              <span className="text-xs uppercase tracking-wider text-ink-faint">
+                {t('positions.feesTotal')}
+              </span>
+              <span className="tnum text-sm font-semibold text-negative">
+                −<Money>{formatEur(feesTotal)}</Money>
+              </span>
+            </div>
+          )}
+          <QuantityNote quantity={quantity} />
+        </div>
       </div>
+      {data && <LotsEditor holdingId={id} lots={data.lots} />}
       <CompositionSection id={id} />
+    </div>
+  );
+}
+
+/**
+ * Where the quantity of this line comes from, said before the reader touches a lot.
+ *
+ * A placeholder in this commit: it states the quantity the table shows. The sentence that
+ * tells the reader their quantity stops being typed the moment they save their first lot
+ * belongs to the change that makes that true, and lands with it.
+ */
+function QuantityNote({ quantity }: { quantity: number }) {
+  const { t } = useTranslation('wealth');
+  return (
+    <div className="flex items-baseline justify-between rounded-[var(--radius-sm)] border border-line bg-surface-2 px-3 py-2">
+      <span className="text-xs uppercase tracking-wider text-ink-faint">
+        {t('positions.colQuantity')}
+      </span>
+      <span className="tnum text-sm font-semibold">{formatQty(quantity)}</span>
     </div>
   );
 }
