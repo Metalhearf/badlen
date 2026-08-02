@@ -159,6 +159,17 @@
     "cancel": "Cancel",
     "confirmDelete": "Delete permanently"
   },
+  "wipe": {
+    "title": "Erase my financial data",
+    "description": "Erases every account, position, balance and transaction, your categories and their rules, your net-worth snapshots, your price history, your encrypted provider keys and your investor questionnaire (salary, fixed expenses, tax rate). This cannot be undone.",
+    "kept": "What stays: the account itself, your email, your password, your two-factor authentication, your open sessions, your API keys, your preferences and your achievements. You are not signed out.",
+    "action": "Erase my financial data",
+    "confirmTitle": "Permanently erase financial data",
+    "confirmBody": "Download a backup first if you want, then confirm with your password. Your account is not deleted: you will be able to sign in and restore that file.",
+    "confirmPrices": "The price history dies with the securities: years of daily quotes will have to be downloaded from the providers again, one day at a time. That is the real cost of this, and the backup above is the only thing that hands them straight back.",
+    "confirmAction": "Erase permanently",
+    "done": "Erased: {{accounts}} accounts, {{assets}} securities, {{holdings}} lines, {{balances}} balances, {{transactions}} transactions, {{tombstones}} deletions, {{trades}} lots, {{categories}} categories, {{categoryRules}} rules, {{snapshots}} snapshots, {{prices}} prices, {{credentials}} secrets. Your account, your credentials and your achievements are untouched."
+  },
   "tabs": {
     "administration": "Administration"
   },

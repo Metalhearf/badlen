@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -419,6 +420,189 @@ export function ProgressResetCard() {
         </p>
       )}
     </Card>
+  );
+}
+
+/** What DELETE /data/financial answers with: what went, table by table. */
+interface WipeReport {
+  deleted: Record<string, number>;
+}
+
+/**
+ * Erasing the figures and keeping the account, which is the thing that was missing
+ * between the two cards around it.
+ *
+ * Above it, the progress reset touches no figure. Below it, deleting the account takes
+ * the email, the password, the second factor and the API keys as well. Between them
+ * there was nothing, so a reader who botched a CSV import or typed test figures before
+ * the real ones had to destroy their identity and build it again.
+ *
+ * The confirmation is DangerZoneCard's, deliberately, down to the modal and the backup
+ * button inside it: the sequence is export then destroy, and the offer belongs at the
+ * moment of the gesture rather than only at the top of the tab. One step is left out,
+ * the typed username, and that is the whole difference in weight between the two: this
+ * one leaves the reader able to sign in and restore the file they just took. The
+ * password stays, because the act is not undoable and an unattended browser is the
+ * threat.
+ *
+ * What the confirmation has to say out loud is the price nothing on the screen shows:
+ * the price history dies with the securities, so years of daily quotes have to be
+ * downloaded again, one provider call at a time. That is the real cost of the button
+ * and the reason a reader may want to think twice.
+ *
+ * The one place it does not copy DangerZoneCard is where the modal is mounted, and that
+ * is not a preference either. `animate-rise` finishes on `transform: translateY(0)` and
+ * keeps it (`both`), and a non-none transform makes an element a stacking context: every
+ * `Card` on this tab is one, so `z-50` inside a card only ever means "on top within this
+ * card", and the DOM order decides the rest. DangerZoneCard's own modal works purely
+ * because that card is the last one on the tab, with nothing after it to win. This card
+ * has the danger zone below it, and a browser showed the consequence: the modal is
+ * painted and the card below intercepts every click on it, so the backup button and the
+ * confirm button cannot be pressed at all. A portal takes the dialog out of the card
+ * entirely, which is the fix that does not depend on where the card sits.
+ */
+export function FinancialWipeCard() {
+  const { t } = useTranslation('settings');
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const [backedUp, setBackedUp] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const isDemo = user?.isDemo ?? false;
+
+  // The same full-scope backup the card above offers, at the moment it is most wanted.
+  async function downloadBackup() {
+    setError(null);
+    try {
+      const data = await api.get<unknown>('/data/export?scope=full');
+      const stamp = new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-');
+      downloadBlob(
+        `badlen-backup-${stamp}.json`,
+        JSON.stringify(data, null, 2),
+        'application/json',
+      );
+      setBackedUp(true);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : t('common.failure'));
+    }
+  }
+
+  const wipe = useMutation({
+    mutationFn: () => api.del<WipeReport>('/data/financial', { password }),
+    onSuccess: (report) => {
+      setError(null);
+      setDone(t('wipe.done', report.deleted));
+      close();
+      // Every screen of the app is now looking at figures that are gone.
+      void qc.invalidateQueries();
+    },
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('common.failure')),
+  });
+
+  function close() {
+    setOpen(false);
+    setPassword('');
+    setError(null);
+  }
+
+  return (
+    <>
+      <Card className="animate-rise border-negative/40">
+        <h2 className="font-display text-lg tracking-tight text-negative">{t('wipe.title')}</h2>
+        <p className="mt-1 text-sm text-ink-soft">{t('wipe.description')}</p>
+        {/* Said on the card and not only in the modal: what stays is the reason somebody
+            picks this over deleting the account, so it is what they are looking for. */}
+        <p className="mt-2 text-sm text-ink-soft">{t('wipe.kept')}</p>
+        {isDemo ? (
+          <p className="mt-4 text-sm text-ink-faint">{t('danger.demoBlocked')}</p>
+        ) : (
+          <div className="mt-4">
+            <button
+              onClick={() => {
+                setDone(null);
+                setOpen(true);
+              }}
+              className="rounded-[var(--radius-sm)] border border-negative/50 px-4 py-2.5 text-sm font-medium text-negative hover:bg-negative/10"
+            >
+              {t('wipe.action')}
+            </button>
+          </div>
+        )}
+
+        {done && (
+          <p role="status" className="mt-3 text-sm text-positive">
+            {done}
+          </p>
+        )}
+        {!open && error && (
+          <p role="alert" className="mt-3 text-sm text-negative">
+            {error}
+          </p>
+        )}
+      </Card>
+
+      {/* On document.body, for the reason in the docblock: inside the card, the card
+          below this one takes every click on it. */}
+      {open &&
+        createPortal(
+          <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={close}>
+            <div
+              role="dialog"
+              aria-modal="true"
+              className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h2 className="font-display text-lg tracking-tight text-negative">
+                {t('wipe.confirmTitle')}
+              </h2>
+              <p className="mt-2 text-sm text-ink-soft">{t('wipe.confirmBody')}</p>
+              {/* The cost a reader cannot see anywhere else: the quotes have to come back
+                  down from the providers, day by day, and that is not a click. */}
+              <p className="mt-2 text-sm text-ink-soft">{t('wipe.confirmPrices')}</p>
+
+              <button
+                onClick={downloadBackup}
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-line-strong px-4 py-2.5 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"
+              >
+                {backedUp ? t('danger.backedUp') : t('danger.backup')}
+              </button>
+
+              <div className="mt-4">
+                <TextField
+                  id="wipe-pw"
+                  type="password"
+                  label={t('danger.passwordLabel')}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                />
+              </div>
+
+              {error && (
+                <p role="alert" className="mt-3 text-sm text-negative">
+                  {error}
+                </p>
+              )}
+
+              <div className="mt-5 flex justify-end gap-3">
+                <Button variant="outline" onClick={close} disabled={wipe.isPending}>
+                  {t('danger.cancel')}
+                </Button>
+                <button
+                  onClick={() => wipe.mutate()}
+                  disabled={password.length === 0 || wipe.isPending}
+                  className="rounded-[var(--radius-sm)] bg-negative px-4 py-2.5 text-sm font-medium text-paper hover:opacity-90 disabled:opacity-40"
+                >
+                  {wipe.isPending ? '…' : t('wipe.confirmAction')}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }
 

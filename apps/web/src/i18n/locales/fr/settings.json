@@ -159,6 +159,17 @@
     "cancel": "Annuler",
     "confirmDelete": "Supprimer définitivement"
   },
+  "wipe": {
+    "title": "Effacer mes données financières",
+    "description": "Efface tous vos comptes, vos positions, vos soldes, vos transactions, vos catégories et leurs règles, vos instantanés de patrimoine, votre historique de cours, vos clés de fournisseur chiffrées et votre questionnaire investisseur (salaire, dépenses fixes, taux d'imposition). Cette action est irréversible.",
+    "kept": "Ce qui reste : votre compte lui-même, votre email, votre mot de passe, votre double authentification, vos sessions ouvertes, vos clés d'API, vos préférences et vos succès. Vous n'êtes pas déconnecté.",
+    "action": "Effacer mes données financières",
+    "confirmTitle": "Effacer définitivement les données financières",
+    "confirmBody": "Téléchargez d'abord une sauvegarde si vous le souhaitez, puis confirmez avec votre mot de passe. Votre compte n'est pas supprimé : vous pourrez vous reconnecter et restaurer ce fichier.",
+    "confirmPrices": "L'historique de cours meurt avec les actifs : des années de cotations quotidiennes seront à retélécharger auprès des fournisseurs, jour par jour. C'est le coût réel de cette opération, et la sauvegarde ci-dessus est la seule chose qui vous les rende tout de suite.",
+    "confirmAction": "Effacer définitivement",
+    "done": "Effacé : {{accounts}} comptes, {{assets}} actifs, {{holdings}} lignes, {{balances}} soldes, {{transactions}} transactions, {{tombstones}} suppressions, {{trades}} ordres, {{categories}} catégories, {{categoryRules}} règles, {{snapshots}} instantanés, {{prices}} cours, {{credentials}} secrets. Votre compte, vos identifiants et vos succès sont intacts."
+  },
   "tabs": {
     "administration": "Administration"
   },

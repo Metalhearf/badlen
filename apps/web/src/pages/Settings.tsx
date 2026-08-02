@@ -8,6 +8,7 @@ import {
   PasswordCard,
   DataCard,
   ProgressResetCard,
+  FinancialWipeCard,
   DangerZoneCard,
 } from './settings/AccountTab';
 import { CredentialsTab } from './settings/AccessKeysTab';
@@ -29,9 +30,12 @@ import { AdminTab } from './settings/AdminTab';
  * What moved, and why: the name and email join the questionnaire under "You", since
  * both answer "who am I"; the password joins the second factor and the sessions
  * under "Security", where the provider secrets and API keys also belong, being
- * credentials; the backup, the progress reset and the deletion gather under "Data",
- * with the backup immediately above the deletion, because exporting before deleting
- * is the sequence and adjacency is what makes it obvious.
+ * credentials; the backup, the progress reset, the erasure and the deletion gather
+ * under "Data", with the backup at the top of them, because exporting before
+ * destroying is the sequence and reading down the tab is what makes it obvious. The
+ * four are in order of what they cost: nothing, the course progress, every figure, the
+ * account itself. Both destructive cards also offer the backup inside their own
+ * confirmation, where the offer is adjacent to the gesture rather than to the tab.
  *
  * "About" keeps a tab of its own as a still-open question rather than a settled
  * placement, so it stays one entry to move elsewhere later. "Administration" stays
@@ -142,6 +146,7 @@ export function Settings() {
             <>
               <DataCard />
               <ProgressResetCard />
+              <FinancialWipeCard />
               <DangerZoneCard />
             </>
           )}
