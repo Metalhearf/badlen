@@ -1,0 +1,144 @@
+# Self-hosting Badlen
+
+Everything needed to run an instance and keep it running: the first start, the variables that matter,
+what to read when the stack does not come up, and the one operation that is not a `docker compose up`.
+
+The [README](../README.md) has the three-command version. This page is the long one.
+
+## What it needs
+
+Docker with Docker Compose, and a few minutes for the first build. The stack is two containers,
+`badlen-db` and `badlen-app`; the application serves the compiled interface itself, so there is one
+image, one process and one origin to put behind your reverse proxy.
+
+```bash
+git clone https://github.com/Metalhearf/badlen.git
+cd badlen
+cp .env.example .env
+$EDITOR .env            # fill in the three secrets below
+docker compose up -d --build
+```
+
+## The three secrets
+
+Three values in `.env` ship empty and have to be set before the first start; the stack refuses to
+come up while any of them is missing:
+
+| Variable                | What to put in it                                                |
+| ----------------------- | ---------------------------------------------------------------- |
+| `POSTGRES_PASSWORD`     | `openssl rand -hex 24`, letters and digits only (see below)      |
+| `JWT_ACCESS_SECRET`     | `openssl rand -hex 32` (at least 16 characters)                  |
+| `SECRET_ENCRYPTION_KEY` | `openssl rand -base64 32`, which must decode to exactly 32 bytes |
+
+Two things about the database password. It is interpolated into the connection URL as written, so a
+`/`, a `?` or a `#` in it makes that URL unparsable and the application never starts. And it is read
+once and only once, when the database directory is created: changing it later locks the application
+out of its own database instead of changing anything.
+
+## The first start
+
+The first `up` builds the image and starts the two containers. The application applies the pending
+migrations itself before it accepts a single request, then serves the interface and its API from the
+same origin. The build takes a few minutes the first time; each start after that answers in about
+fifteen seconds.
+
+Then open **`http://localhost:8080`**. Change `WEB_PORT` if that port is taken, and keep `PUBLIC_URL`
+pointing at the same address: it is the origin the password reset link is built from, so a stale one
+sends you to a port that answers nothing. The port is published on every network interface by
+default, so another device on your LAN reaches the instance straight away; set
+`BIND_ADDRESS=127.0.0.1` to keep it on the machine instead.
+
+The first screen is the login page. Create your account there: the very first account created
+becomes the administrator. Once it exists, close sign-ups from **Settings → Administration**. That
+toggle is stored in the database and, from the first time it is used, it wins over
+`REGISTRATION_ENABLED` in `.env`: setting that variable to `false` afterwards leaves sign-ups open,
+so the administration screen is the place to check. The same screen switches on the read-only
+demonstration account with sample data, which is what the screenshots in the README show;
+`DEMO_SEED_ENABLED=true` turns it on from the start instead.
+
+There is no mail server, so **password reset** does not send anything: the link is written to the
+application log, and you read it with `docker compose logs app | grep "reset link"`.
+
+**Behind a reverse proxy.** Point your proxy at the published `WEB_PORT` and let it terminate HTTPS.
+Two variables must then follow: `PUBLIC_URL` is the public address you serve the app on, and
+`COOKIE_SECURE=true` marks the session cookie as HTTPS-only. Restart the stack after changing them.
+
+## When it does not come up
+
+The application container applies its migrations and then serves, and it takes itself down rather
+than answer against a schema or a configuration it does not match. Docker restarts it, so a stack
+that is misconfigured still looks alive: `docker compose ps` goes on reporting the app as `Up`, with
+its health check `starting`, because the container never lives long enough to fail one. The status is
+not the signal, the log is:
+
+```bash
+docker compose logs app | tail -30
+```
+
+Four lines account for most first starts:
+
+| What the log says                                        | What it means                                                                                |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `Invalid environment configuration:`                     | a variable is missing or malformed; the line under it names which one                        |
+| `SECRET_ENCRYPTION_KEY: must be 32 bytes base64-encoded` | `openssl rand -hex 32` decodes to 48 bytes, not 32; that key wants `openssl rand -base64 32` |
+| `P1013: The provided database string is invalid`         | `POSTGRES_PASSWORD` holds a `/`, a `?` or a `#`, which the connection URL reads as its own   |
+| `P1000: Authentication failed against database server`   | `POSTGRES_PASSWORD` was changed after the first start; the database still holds the old one  |
+
+Putting the old password back is the way out of that last one. Starting from an empty database
+instead is `docker compose down -v`, which deletes everything it holds.
+
+## Backing up
+
+Two copies, and they answer different questions. A JSON export, from Settings -> Account, holds one
+reader's data in a file you can read and re-import into any Badlen, including a newer one. A
+`pg_dump` holds the whole database and puts a machine back exactly as it was. Take both.
+
+The export takes an optional passphrase. Without one the file stays plain, readable and editable,
+and carries no secret; with one it also carries your wallet addresses and provider keys, and the
+whole file is encrypted. Losing that passphrase loses that backup, with no recourse.
+
+[backup.md](backup.md) has the exact steps for each, what an export never carries (the API keys, the
+import mapping profiles), and a drill for restoring into a throwaway instance so a backup is
+something you have tested rather than something you have.
+
+## Updating
+
+An ordinary update is `git pull && docker compose up -d --build`: the application applies its own new
+migrations before it serves.
+
+### Moving the database to a new PostgreSQL major
+
+When the `postgres` image changes major version, that is not enough. PostgreSQL refuses to start on a
+data directory written by an earlier major, so the data has to be dumped and reloaded. Since 18 the
+image also owns `/var/lib/postgresql` instead of `data` inside it, and it refuses to start on a volume
+laid out the old way rather than ignoring it, so a stack that has not been moved across fails visibly
+and changes nothing.
+
+From a stack still running on the old major:
+
+```bash
+export PGPASSWORD=$(grep -m1 '^POSTGRES_PASSWORD=' .env | cut -d= -f2-)
+docker compose stop app
+docker run --rm --network badlen_default -e PGPASSWORD postgres:18-alpine \
+  pg_dump -h badlen-db -U badlen -d badlen > badlen-dump.sql
+grep -c 'PostgreSQL database dump complete' badlen-dump.sql   # must print 1
+docker compose down
+docker volume rm badlen_pgdata
+docker compose up -d db
+docker run --rm -i --network badlen_default -e PGPASSWORD postgres:18-alpine \
+  psql -h badlen-db -U badlen -d badlen -v ON_ERROR_STOP=1 < badlen-dump.sql
+docker compose up -d app
+```
+
+`badlen` is the `POSTGRES_USER` from `.env`, and the app is stopped first so nothing writes during the
+dump. Both client containers run the new major on purpose: `pg_dump` should be at least as new as the
+server the file is reloaded into, and the file it writes uses psql meta-commands an older `psql` does
+not know. Once the volume is gone `badlen-dump.sql` is the only copy of the old database, so keep it
+until you have logged in and seen your figures.
+
+## Running from source
+
+Self-hosting does not need it, but a contributor does: [CONTRIBUTING.md](../CONTRIBUTING.md) has the
+local setup (Postgres on its own, `pnpm dev`, API on `:3001` and web on `:5173`), the monorepo layout,
+the quality gate and the end-to-end tests. [architecture.md](architecture.md) has the module map, the
+data model and the request flow.

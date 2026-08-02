@@ -21,7 +21,9 @@ Please also read the [code of conduct](./CODE_OF_CONDUCT.md). A security problem
 pnpm install                                          # install all workspace dependencies
 docker compose -f docker-compose.dev.yml up -d        # Postgres on :5432
 
-cp apps/api/.env.example apps/api/.env                # then fill in the secrets (see the file)
+cp apps/api/.env.example apps/api/.env                # then fill in the secrets (see the file);
+                                                      # without it the next line stops on an empty URL
+pnpm --filter @badlen/shared build                    # the API and the web app read its dist output
 pnpm --filter @badlen/api exec prisma migrate dev    # create the database schema
 
 pnpm dev                                              # API on :3001, web on :5173
