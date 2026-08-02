@@ -47,10 +47,16 @@ export function windowLabelLong(w: TimeWindow, locale: Locale = DEFAULT_LOCALE):
  * target month: a month before 31 March is 28 February, not 3 March.
  *
  * `setUTCMonth(m - 1)` on a 31st asks for a "31 February", which JavaScript rolls
- * forward into the next month. That pushed the start of the window 1 to 3 days
- * late on 12 days of the year — every 31st, the last three days of March for `1m`
- * and of May for `3m` — so a window labelled one month covered 28 days. Clamping
- * is the convention a reader expects (date-fns `subMonths`, Temporal `constrain`).
+ * forward into the next month. That pushed the start of the window 1 to 3 days late,
+ * so a window labelled one month covered 28 days, on nine days of an ordinary year
+ * and eight of a leap one. Not on every 31st, which is the natural guess and is
+ * wrong in both directions: 31 January steps back to a 31 December and 31 August to
+ * a 31 July, so neither ever overflowed, while 29 and 30 March overflow for `1m`
+ * without being a 31st at all. A leap year has fewer of them rather than more, since
+ * a 29 February exists for 29 March (`1m`) and 29 May (`3m`) to land on, and the one
+ * day it adds is 29 February itself, which has no counterpart a year back. The days
+ * are named one by one in perf.test.ts rather than counted here. Clamping is the
+ * convention a reader expects (date-fns `subMonths`, Temporal `constrain`).
  */
 function monthsBefore(now: Date, months: number): Date {
   const year = now.getUTCFullYear();

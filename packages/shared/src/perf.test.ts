@@ -69,9 +69,10 @@ describe('windowStart: cas limites', () => {
     );
   });
 
-  // The full set of days the overflow used to touch, walked one year at a time:
-  // every 31st for '1m', plus the last three days of March, and their '3m'
-  // counterparts in May and December. 12 days a year, 13 in a leap year.
+  // Walked one day at a time over a whole year, because the days the overflow used
+  // to touch are not the ones a reader guesses: not every 31st, and fewer of them in
+  // a leap year than in an ordinary one. This one only asserts the clamp holds on all
+  // 365; the test below names the days themselves.
   it('lands on the same day of the month for every day of a year', () => {
     for (const [w, months] of [
       ['1m', 1],
@@ -96,6 +97,61 @@ describe('windowStart: cas limites', () => {
         );
       }
     }
+  });
+
+  // The exact days the unclamped walk used to land late, replayed against the clamped
+  // one. Named rather than counted, and asserted as a whole list, so the claim fails in
+  // both directions: a day that stops overflowing drops out of it, and a day that starts
+  // joins it. The count in monthsBefore's docblock is this list's length.
+  it('names the days the unclamped walk landed late: nine in an ordinary year, eight in a leap one', () => {
+    // What `windowStart` used to do, kept alive only here: a day of the month that the
+    // target month does not have rolls forward into the month after it.
+    const rolledForward = (now: Date, months: number): Date => {
+      const d = new Date(now.getTime());
+      d.setUTCMonth(d.getUTCMonth() - months);
+      return d;
+    };
+    const daysLandingLate = (year: number): string[] => {
+      const days = new Set<string>();
+      for (let i = 0; ; i++) {
+        const now = new Date(Date.UTC(year, 0, 1 + i, 12));
+        if (now.getUTCFullYear() !== year) break;
+        for (const [w, months] of [
+          ['1m', 1],
+          ['3m', 3],
+          ['1y', 12],
+        ] as const) {
+          if (rolledForward(now, months).getTime() !== windowStart(now, w)!.getTime()) {
+            days.add(now.toISOString().slice(5, 10));
+          }
+        }
+      }
+      return [...days].sort();
+    };
+    // Not 31 January and not 31 August: both step back onto a month that has a 31st.
+    expect(daysLandingLate(2026)).toEqual([
+      '03-29',
+      '03-30',
+      '03-31',
+      '05-29',
+      '05-30',
+      '05-31',
+      '07-31',
+      '10-31',
+      '12-31',
+    ]);
+    // Fewer, not more: 29 February exists for 29 March and 29 May to land on, and the
+    // only day it adds is 29 February, which has no counterpart a year back.
+    expect(daysLandingLate(2028)).toEqual([
+      '02-29',
+      '03-30',
+      '03-31',
+      '05-30',
+      '05-31',
+      '07-31',
+      '10-31',
+      '12-31',
+    ]);
   });
 
   it('leaves the day-based and year-to-date windows alone', () => {
