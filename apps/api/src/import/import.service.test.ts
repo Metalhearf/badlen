@@ -3,14 +3,29 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ImportService } from './import.service';
+import { collectRoutes } from '../common/controller-routes';
 
 /**
- * The journey the night list asked for — create an account, enter a transaction,
- * check the totals follow — turns out to exist only here. The web app has no way to
- * create a transaction at all: no manual form, and nothing in `apps/web/src` calls
- * the `/api/import/*` routes. The one surface that ingests is the public API
- * (`POST /api/v1/import`, scope `transactions:write`), which delegates to
- * `importCanonical` and `reconcile` below. Neither had a test.
+ * What this file covers, and what covers the rest.
+ *
+ * The sentence that stood here said the web app had no way to create a transaction at
+ * all, no manual form, and that the one surface that ingests was the public API. Both
+ * halves were true on 31 July 2026, when it was written, and both stopped being true
+ * inside a day. The four import routes it contrasted itself with went that same evening
+ * (b5b85ce), so this module has no controller left for the browser to not call; and the
+ * next day `POST /transactions` arrived (4a26e76) with the form that calls it,
+ * `apps/web/src/components/TransactionDialog.tsx`, opened from the transactions page
+ * (dbba057).
+ *
+ * Three routes put an operation in the store today, and one pair of them reaches the
+ * service below. `POST /transactions` takes a single operation behind the reader's
+ * session: that is what the manual form sends, and `transactions/manual-entry.test.ts`
+ * holds it, together with what an edit and a deletion do to an import that comes after.
+ * `POST /v1/import` takes a batch behind an API key carrying `transactions:write`, and
+ * `POST /v1/import/reconcile` is its dry run; those two delegate to `importCanonical`
+ * and `reconcile` here, and this file is their test. `POST /data/import` restores an
+ * export, writing its operations with its own `createMany` and reading the same
+ * gravestones by its own `findMany`, so nothing of this service is on that path.
  *
  * The faux prisma holds rows in memory rather than asserting on calls, because the
  * numbers under test are differences the service reads back from the store:
@@ -80,9 +95,9 @@ function makeService(opts: { account?: { id: string; name: string } | null; rows
       return target[key as keyof typeof prisma];
     },
   });
-  const credentials = {};
-  const ai = {};
-  const svc = new ImportService(watched as never, credentials as never, ai as never);
+  // Prisma and nothing else: the credentials and extractor arguments this call used to
+  // carry went with the parser, and the arity is asserted at the foot of the file.
+  const svc = new ImportService(watched as never);
   return { svc, prisma, rows, touched };
 }
 
@@ -328,6 +343,57 @@ describe('the import surface, against the prose that describes it', () => {
       'docs/architecture.md', // the import section, and the MappingProfile bullet
       'docs/backup.md', // what an export never carries
       'packages/shared/src/canonical.ts', // whose job the normalising is
+    ]);
+  });
+});
+
+/**
+ * The three ways an operation gets into the store, held against the head of this file.
+ *
+ * The sentence corrected up there was not wrong about a number or a name: it was wrong
+ * about a whole surface, and it named the absence of one. An absence is the claim that
+ * rots in the most expensive direction, because a reader who believes it stops looking
+ * for the form, and there has been a form since the day after the sentence was written.
+ *
+ * So both directions are pinned. The browser side asserts the exact set of files that
+ * post a single operation, which empties if the form goes and lengthens if a second one
+ * appears; and the API side asserts the exact set of declared routes whose path names an
+ * import, which is what makes the head's `POST /data/import` and the two `/v1` routes a
+ * list rather than a recollection. `POST /transactions` is asserted on its own, because
+ * it is the one the sentence denied.
+ */
+describe('the routes an operation arrives by', () => {
+  const REPO = join(__dirname, '..', '..', '..', '..');
+
+  it('has one manual form in the web app, and it posts a single operation', () => {
+    const web = execFileSync('git', ['ls-files', '-z', 'apps/web/src'], {
+      cwd: REPO,
+      encoding: 'utf8',
+    })
+      .split('\0')
+      .filter((f) => f.endsWith('.tsx'));
+    // The walk is worthless if it reads nothing, and git returns an empty list rather
+    // than failing when the path moves.
+    expect(web.length).toBeGreaterThan(20);
+
+    const posting = web.filter((f) =>
+      /api\.post\(\s*'\/transactions'/.test(readFileSync(join(REPO, f), 'utf8')),
+    );
+    expect(posting).toEqual(['apps/web/src/components/TransactionDialog.tsx']);
+    // And it is reachable: the page renders the dialog rather than leaving it orphaned.
+    expect(readFileSync(join(REPO, 'apps/web/src/pages/Transactions.tsx'), 'utf8')).toContain(
+      '<TransactionDialog',
+    );
+  });
+
+  it('declares the single-operation route as well as the two that take a batch', () => {
+    const routes = collectRoutes();
+    expect(routes.length).toBeGreaterThan(50);
+    expect(routes).toContain('POST /transactions');
+    expect(routes.filter((r) => r.includes('/import')).sort()).toEqual([
+      'POST /data/import', // the restore, which writes its rows without this service
+      'POST /v1/import', // the batch the MCP tools push
+      'POST /v1/import/reconcile', // its dry run
     ]);
   });
 });
