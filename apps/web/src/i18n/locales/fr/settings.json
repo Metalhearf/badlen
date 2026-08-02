@@ -1,6 +1,6 @@
 {
   "title": "Réglages",
-  "subtitle": "Votre compte, vos clés d'accès et vos préférences. Les clés sont chiffrées (AES-256-GCM) et ne quittent jamais votre serveur.",
+  "subtitle": "Votre compte, et la façon dont Badlen se comporte pour vous.",
   "tabs.you": "Vous",
   "tabs.appearance": "Apparence",
   "tabs.security": "Sécurité",
@@ -85,6 +85,7 @@
   "preferences.defaultPeriod.help": "Fenêtre affichée à l'ouverture du tableau de bord et du patrimoine.",
   "preferences.skin.label": "Palette",
   "preferences.skin.help": "Les couleurs de l’interface. Le mode clair ou sombre se règle à part.",
+  "providers.encryption": "Vos clés de fournisseur sont chiffrées dans la base (AES-256-GCM) avec la clé de cette instance. Une sauvegarde avec phrase de passe les emporte, chiffrées par cette phrase.",
   "providers.moralis.name": "Clé API Moralis",
   "providers.moralis.help": "Active la détection des tokens ERC-20 sur vos adresses Ethereum.",
   "providers.coingecko.name": "Clé CoinGecko (optionnel)",

@@ -1,6 +1,6 @@
 {
   "title": "Settings",
-  "subtitle": "Your account, your access keys and your preferences. Keys are encrypted (AES-256-GCM) and never leave your server.",
+  "subtitle": "Your account, and how Badlen behaves for you.",
   "tabs.you": "You",
   "tabs.appearance": "Appearance",
   "tabs.security": "Security",
@@ -85,6 +85,7 @@
   "preferences.defaultPeriod.help": "Window shown when opening the dashboard and wealth pages.",
   "preferences.skin.label": "Palette",
   "preferences.skin.help": "The interface colours. Light or dark is a separate setting.",
+  "providers.encryption": "Your provider keys are encrypted in the database (AES-256-GCM) with this instance's key. A backup with a passphrase carries them out, encrypted under that passphrase.",
   "providers.moralis.name": "Moralis API key",
   "providers.moralis.help": "Enables detection of ERC-20 tokens on your Ethereum addresses.",
   "providers.coingecko.name": "CoinGecko key (optional)",

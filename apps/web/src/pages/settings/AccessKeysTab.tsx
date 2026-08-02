@@ -18,12 +18,18 @@ interface CredentialInfo {
 const PROVIDER_KEYS = ['moralis', 'coingecko', 'openfigi'] as const;
 
 export function CredentialsTab() {
+  const { t } = useTranslation('settings');
   const { data: creds } = useQuery({
     queryKey: ['credentials'],
     queryFn: () => api.get<CredentialInfo[]>('/credentials'),
   });
   return (
     <div className="flex flex-col gap-4">
+      {/* What used to be half of the whole screen's subtitle, said beside the keys it
+          describes and said true: `exportSecrets` in data-io.service.ts decrypts these
+          rows into a sealed backup, so "never leaves your server" was a promise the
+          export breaks by design. */}
+      <p className="text-sm text-ink-soft">{t('providers.encryption')}</p>
       {PROVIDER_KEYS.map((key) => (
         <CredentialCard
           key={key}
