@@ -28,8 +28,11 @@ Two-factor authentication is optional TOTP (otplib). The encrypted TOTP secret a
 code hashes are stored on the `User`; login becomes a two-step flow when 2FA is enabled.
 
 A global `JwtAuthGuard` protects every route by default; routes opt out with a `@Public()`
-decorator. A global `ThrottlerGuard` runs first for a generous per-IP rate limit (300 requests per
-minute), suitable for self-hosting and easy to tighten if exposed publicly. Secrets such as crypto
+decorator. A global `ThrottlerGuard` runs first for a generous rate limit of 300 requests per
+minute, counted per route per IP rather than across the whole API, suitable for self-hosting and
+easy to tighten if exposed publicly. Two tighter tiers override it on the authentication routes: 10
+per minute on the five that check a password, a TOTP code or a recovery code, and 10 per quarter of
+an hour on sign-up and the two ends of a password reset. Secrets such as crypto
 addresses and provider API keys are encrypted at rest with AES-256-GCM, keyed by
 `SECRET_ENCRYPTION_KEY`.
 

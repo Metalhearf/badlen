@@ -36,9 +36,14 @@ import { AchievementsModule } from './achievements/achievements.module';
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
     ScheduleModule.forRoot(),
-    // Generous global rate limit per IP, kept as-is so ordinary reads never hit a
-    // wall. The routes that check a secret carry a far stricter limit of their own;
-    // both tiers, and why there is no per-account lockout, live in common/throttling.
+    // The generous global budget, kept as-is so ordinary reads never hit a wall. It is
+    // counted per route and per caller address, not 300 requests across the whole API:
+    // @nestjs/throttler keys its counter on the handler as well as the address, so two
+    // routes never eat into each other's budget. Two tighter tiers override it, applied
+    // route by route in auth.controller.ts: ten a minute on the five routes that check
+    // a password, a 2FA code or a recovery code, and ten a quarter of an hour on the
+    // three that make or reset an account, only one of which checks a secret. All
+    // three tiers, and why there is no per-account lockout, live in common/throttling.
     ThrottlerModule.forRoot(THROTTLER_OPTIONS),
     PrismaModule,
     CryptoModule,

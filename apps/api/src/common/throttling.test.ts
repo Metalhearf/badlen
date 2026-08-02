@@ -52,6 +52,13 @@ class ProbeController {
   read() {
     return { ok: true };
   }
+
+  // A second ordinary read, used only to prove the global budget is not shared: it is
+  // never exhausted, so the route that exhausts `read` cannot borrow from it.
+  @Get('read-elsewhere')
+  readElsewhere() {
+    return { ok: true };
+  }
 }
 
 let app: NestExpressApplication;
@@ -118,7 +125,7 @@ describe('rate limiting the routes that check a secret', () => {
     );
   });
 
-  it('leaves ordinary reads the generous global budget', async () => {
+  it('leaves ordinary reads the generous global budget, one budget per route', async () => {
     // Ten requests is already over the credential limit: a read must not be measured
     // against it. Then the global budget still ends, with the general wording.
     const statuses = await fire('/api/probe/read', GLOBAL_LIMIT);
@@ -128,6 +135,13 @@ describe('rate limiting the routes that check a secret', () => {
     expect(blocked.status).toBe(429);
     const body = (await blocked.json()) as { message?: string };
     expect(body.message).toBe('Trop de requêtes. Réessayez dans 1 minute.');
+
+    // app.module.ts and docs/architecture.md both say the 300 is per route per caller
+    // address rather than 300 across the API. Same address, same second, a route that
+    // has spent nothing: it answers. If the counter were keyed on the address alone,
+    // this request would be the 302nd and would come back 429 like the one above.
+    const elsewhere = await fetch(`${base}/api/probe/read-elsewhere`);
+    expect(elsewhere.status).toBe(200);
   });
 });
 
@@ -202,6 +216,40 @@ describe('the real authentication routes carry the strict limits', () => {
       expect(Reflect.getMetadata(CREDENTIAL_ROUTE, handler)).toBe(true);
     });
   }
+
+  it('splits them five and three, with no ninth route on either', () => {
+    // The counts app.module.ts and docs/architecture.md quote. The list above names
+    // eight routes but would not notice a ninth joining; this reads every handler of
+    // the controller instead, so a new decorated route fails here until both prose
+    // sites are corrected, and an undecorated one fails too.
+    //
+    // The window, not the limit, is what tells the two tiers apart: both allow 10, and
+    // it is only ACCOUNT_TTL_MS being fifteen times longer that makes the second one a
+    // separate tier at all.
+    const overridden = Object.getOwnPropertyNames(AuthController.prototype)
+      .filter((name) => name !== 'constructor')
+      .map((name) => {
+        const handler = AuthController.prototype[name as keyof AuthController] as unknown as object;
+        return { name, ttl: Reflect.getMetadata(TTL_KEY, handler) as number | undefined };
+      })
+      .filter((r) => r.ttl !== undefined);
+    const named = (ttl: number) =>
+      overridden
+        .filter((r) => r.ttl === ttl)
+        .map((r) => r.name)
+        .sort();
+    expect(named(CREDENTIAL_TTL_MS)).toEqual([
+      'changePassword',
+      'deleteAccount',
+      'disableTotp',
+      'enableTotp',
+      'login',
+    ]);
+    expect(named(ACCOUNT_TTL_MS)).toEqual(['forgotPassword', 'register', 'resetPassword']);
+    // Eight in total, so a route given some third window would not slip between the
+    // two lists above unnoticed.
+    expect(overridden).toHaveLength(cases.length);
+  });
 
   it('leaves the ordinary reads of the auth controller on the global budget', () => {
     for (const route of ['me', 'authConfig', 'sessions', 'totpStatus', 'refresh'] as const) {
