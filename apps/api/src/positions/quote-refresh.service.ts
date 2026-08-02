@@ -37,7 +37,11 @@ export interface QuoteRefreshResult {
   priceDate: string | null;
   /** The currency the quote came back in, when it is not the one totals are read in. */
   quoteCurrency: string | null;
-  /** Seconds until this security may be refreshed by hand again. */
+  /**
+   * Seconds until this security may be refreshed by hand again, and zero when no wait
+   * was started because no source was asked. Zero is the honest answer there rather
+   * than the cooldown's length: the browser starts its countdown from this number.
+   */
   cooldownSeconds: number;
 }
 
@@ -94,8 +98,10 @@ export class QuoteRefreshService {
    *
    * The line is read on its owner first, so another reader's line is a 404 before any
    * network call is made, and the cooldown is checked next, so a click during the wait
-   * costs nothing at all. The wait is only started when the fetch was actually made:
-   * a call refused for being too soon must not push its own deadline further away.
+   * costs nothing at all. The wait is only started when the fetch was actually made,
+   * and there are three ways it is not: a call refused for being too soon must not push
+   * its own deadline further away, a source that did not answer leaves nothing to wait
+   * for, and a line no source can price never reached one to begin with.
    */
   async refreshForHolding(userId: string, holdingId: string): Promise<QuoteRefreshResult> {
     const holding = await this.prisma.holding.findFirst({
@@ -109,8 +115,15 @@ export class QuoteRefreshService {
 
     const asset = holding.asset;
     let quote: { price: number; currency: string } | null = null;
+    // Whether a source was asked at all, which is not the same question as whether a
+    // price came back. A line nothing here can price reaches neither branch below: a
+    // fund held by its ISIN alone has no ticker to give Yahoo and no CoinGecko id, and
+    // the demo data ships one. Its row is exactly where the button appears, next to "no
+    // price", so it is a row readers do click.
+    let asked = false;
     try {
       if (asset.kind === 'crypto' && asset.coingeckoId) {
+        asked = true;
         const prices = await this.price.getCryptoPricesEur([asset.coingeckoId]);
         const found = prices[asset.coingeckoId];
         // CoinGecko is asked for euros and answers in euros, so a coin priced here is
@@ -118,7 +131,10 @@ export class QuoteRefreshService {
         if (found !== undefined) quote = { price: found, currency: VALUATION_CURRENCY };
       } else {
         const symbol = this.yahooSymbol(asset);
-        if (symbol) quote = await this.etfPrice.getQuote(symbol);
+        if (symbol) {
+          asked = true;
+          quote = await this.etfPrice.getQuote(symbol);
+        }
       }
     } catch (err) {
       if (!(err instanceof SourceUnavailableError)) throw err;
@@ -129,7 +145,7 @@ export class QuoteRefreshService {
       throw new ServiceUnavailableException(msgWith('source.unavailable', err.source));
     }
 
-    this.lastRefresh.set(asset.id, Date.now());
+    if (asked) this.lastRefresh.set(asset.id, Date.now());
 
     if (quote) {
       const today = utcToday();
@@ -162,7 +178,7 @@ export class QuoteRefreshService {
       price: latest ? Number(latest.price.toString()) : null,
       priceDate: latest ? latest.date.toISOString().slice(0, 10) : null,
       quoteCurrency: quote && !isValuationCurrency(quote.currency) ? quote.currency : null,
-      cooldownSeconds: Math.ceil(QUOTE_REFRESH_COOLDOWN_MS / 1000),
+      cooldownSeconds: asked ? Math.ceil(QUOTE_REFRESH_COOLDOWN_MS / 1000) : 0,
     };
   }
 

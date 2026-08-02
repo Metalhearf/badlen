@@ -42,10 +42,24 @@ function world() {
       name: 'Bitcoin',
       currency: 'EUR',
     },
+    // A line nothing here can price: a fund held by its ISIN alone, with no ticker to
+    // ask Yahoo for. The demo data ships exactly this one, and its row is where the
+    // refresh button appears next to "no price".
+    {
+      id: 'asset-fund',
+      userId: ALICE,
+      kind: 'fund',
+      isin: 'FR0010135103',
+      ticker: null,
+      coingeckoId: null,
+      name: 'Fonds Multisupport Prudent',
+      currency: 'EUR',
+    },
   ]);
   db.seed('holding', [
     { id: 'hold-etf', accountId: 'acc', assetId: 'asset-etf', quantity: '10' },
     { id: 'hold-btc', accountId: 'acc', assetId: 'asset-btc', quantity: '0.5' },
+    { id: 'hold-fund', accountId: 'acc', assetId: 'asset-fund', quantity: '3' },
   ]);
   return db;
 }
@@ -194,6 +208,26 @@ describe('refreshing one price from its row', () => {
     down = false;
     // Nothing was fetched, so there is nothing to wait for: the reader may click again.
     await expect(refresh(svc, 'hold-etf')).resolves.toMatchObject({ price: 512.4 });
+  });
+
+  it('starts no wait on a line no source can price, and says so', async () => {
+    const db = world();
+    const { svc, etfPrice, price } = service(db, () =>
+      Promise.resolve({ price: 512.4, currency: 'EUR' }),
+    );
+
+    const res = await refresh(svc, 'hold-fund');
+
+    // Nothing was asked of anybody: no ticker to give Yahoo, no CoinGecko id.
+    expect(etfPrice.getQuote).not.toHaveBeenCalled();
+    expect(price.getCryptoPricesEur).not.toHaveBeenCalled();
+    // So there is no wait, and the answer says zero rather than sending the browser
+    // into a two-minute countdown for a call that never left the process.
+    expect(res.cooldownSeconds).toBe(0);
+
+    // And the next click is not refused. It used to come back 429 "This price was just
+    // refreshed", which was untrue twice over: nothing was refreshed and nothing was hit.
+    await expect(refresh(svc, 'hold-fund')).resolves.toMatchObject({ cooldownSeconds: 0 });
   });
 
   it('refuses a line that is not the reader own, before any network call', async () => {
