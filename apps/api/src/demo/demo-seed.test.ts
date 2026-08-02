@@ -155,6 +155,36 @@ describe('Trade.source, what the application writes into it', () => {
   });
 });
 
+/**
+ * Which accounts of the sample portfolio really carry dated lots. AnalyticsService used to
+ * explain the crypto side's absence from its return math by "they have no Trade lots", and
+ * this is the counter-example: the coins are the second-best covered accounts of the only
+ * portfolio the product ever lays lots into. Their absence is a matter of which breakdown
+ * bucket their value sits in, which analytics.service.test.ts holds from the other end.
+ */
+describe('the accounts the seeded lots land on', () => {
+  it('gives the two coins three dated buys each, and the crowdlending line none', async () => {
+    const rows = await seed();
+    const typeOf = new Map(rows.account!.map((a) => [a.id as string, a.type as string]));
+    const lotsByType = new Map<string, number>();
+    for (const t of rows.trade!) {
+      const type = typeOf.get(t.accountId as string)!;
+      lotsByType.set(type, (lotsByType.get(type) ?? 0) + 1);
+    }
+
+    // A type joining the lots or leaving them fails here, crypto_wallet included.
+    expect([...lotsByType.keys()].sort()).toEqual(['av', 'crypto_wallet', 'cto', 'pea']);
+    // Three buys a coin, two coins, spread over the cycles by demo-model.ts.
+    expect(lotsByType.get('crypto_wallet')).toBe(6);
+    // The account that really has no lot, and it is not a crypto one: it is valued by a
+    // manual balance, holds no line, and is excluded from the return math all the same.
+    expect(rows.account!.some((a) => a.type === 'crowdlending')).toBe(true);
+    expect(lotsByType.get('crowdlending')).toBeUndefined();
+    // Every lot names the account it was bought on, so the mapping above hides nothing.
+    expect(rows.trade!.every((t) => typeOf.has(t.accountId as string))).toBe(true);
+  });
+});
+
 describe('Transaction.source, what the application writes into it', () => {
   it('leaves every operation of the demonstration portfolio without a provenance', async () => {
     const rows = await seed();

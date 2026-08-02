@@ -317,8 +317,9 @@ describe('AnalyticsService.performance', () => {
   });
 
   /**
-   * A reader who typed their holdings by hand has no dated lot: nothing in the
-   * product writes one. Read as zero money in, the whole value of their portfolio
+   * A reader who typed their holdings by hand has no dated lot: no route creates
+   * one, and the only two writers of the table are the demonstration seeding and a
+   * restore. Read as zero money in, the whole value of their portfolio
    * became an unrealized gain, the annual table booked every euro they deposited as
    * a market gain, and the volatility tile read a confident 0.0 %.
    */
@@ -394,6 +395,79 @@ describe('AnalyticsService.performance', () => {
       // Two month ends chain one: nothing to measure.
       const single = await makePerfService(snapshots.slice(0, 2), trades).performance('user-1');
       expect(single.summary.volatility).toBeNull();
+    });
+  });
+
+  /**
+   * Why the crypto side of a portfolio is out of these figures. The comment on `titres`
+   * used to answer "they have no Trade lots", and the annual table used to call crypto a
+   * "non-equity move that lacks dated lots". Both are the wrong reason and, for crypto,
+   * the wrong fact: the only portfolio in the product that carries lots at all gives its
+   * two coins three dated buys each. The real reason is the bucket the value sits in,
+   * `crypto` rather than `investissement`, and the contributions are scoped to the same
+   * bucket so that flows and value always describe the same accounts.
+   */
+  describe('what keeps the crypto side out of the return math', () => {
+    // A pea line and a crypto line, both held, both carrying dated buys, with the coins
+    // worth more than the securities so a leak cannot hide inside a rounding.
+    function mixedFixtures(cryptoLots = true) {
+      const snap = (date: string, invest: number, crypto: number) => ({
+        date: new Date(`${date}T00:00:00.000Z`),
+        net: new Decimal(invest + crypto),
+        breakdown: { byCat: { investissement: invest.toFixed(2), crypto: crypto.toFixed(2) } },
+      });
+      const snapshots = [
+        snap('2025-01-31', 1000, 2000),
+        snap('2025-02-28', 2100, 3000),
+        snap('2025-03-31', 2300, 5000),
+      ];
+      const buy = (date: string, amount: number, assetId: string) => ({
+        date: new Date(`${date}T00:00:00.000Z`),
+        side: 'buy',
+        amount: new Decimal(amount),
+        fee: new Decimal(5),
+        assetId,
+      });
+      const trades = [
+        buy('2025-01-15', 1000, 'a1'),
+        buy('2025-02-15', 1000, 'a1'),
+        ...(cryptoLots ? [buy('2025-01-20', 4000, 'c1'), buy('2025-02-20', 1000, 'c1')] : []),
+      ];
+      const held = [
+        { assetId: 'a1', feesTotal: null, account: { type: 'pea' } },
+        { assetId: 'c1', feesTotal: new Decimal(30), account: { type: 'crypto_wallet' } },
+      ];
+      return { snapshots, trades, held };
+    }
+
+    it('scopes value, flows and fees to the invested bucket, lots or no lots', async () => {
+      const { snapshots, trades, held } = mixedFixtures();
+      const res = await makePerfService(snapshots, trades, [], held).performance('user-1');
+
+      // The coins are worth more than the securities on the last month end, and none of
+      // their 5 000 of dated buys is money in as far as this page is concerned.
+      expect(res.summary.investedValue).toBe(2300);
+      expect(res.summary.investedValue).not.toBe(7300); // the whole net worth
+      expect(res.summary.contributionsNet).toBe(2000);
+      expect(res.summary.contributionsNet).not.toBe(7000); // every dated buy on file
+      expect(res.summary.unrealizedGain).toBe(300);
+      // The crypto line is held and carries lots, and it is still not an invested line.
+      expect(res.lotCoverage).toEqual({ investedLines: 1, linesWithLots: 1, linesWithoutLots: 0 });
+      // Its fees are outside the cost of ownership for the same reason.
+      expect(res.summary.feesTotal).toBe(0);
+      expect(res.summary.feesTotal).not.toBe(30);
+    });
+
+    it('does not blank the page over a crypto line with no lot of its own', async () => {
+      const { snapshots, trades, held } = mixedFixtures(false);
+      const res = await makePerfService(snapshots, trades, [], held).performance('user-1');
+
+      // Were the coins judged on their lots rather than on their bucket, this lotless
+      // line would count as an invested line without lots, which silences every figure.
+      expect(res.lotCoverage).toEqual({ investedLines: 1, linesWithLots: 1, linesWithoutLots: 0 });
+      expect(res.summary.contributionsNet).toBe(2000);
+      expect(res.summary.unrealizedGain).toBe(300);
+      expect(res.summary.ttwr).not.toBeNull();
     });
   });
 

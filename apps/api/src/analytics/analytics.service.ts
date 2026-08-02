@@ -242,9 +242,16 @@ export class AnalyticsService {
         date: s.date,
         monthKey,
         net: Number(s.net.toString()),
-        // Equity/funds value (PEA/AV/CTO). Crypto and crowdlending are excluded from
-        // the return math: they have no Trade lots, so their constant-quantity
-        // reconstruction would distort returns and volatility.
+        // The invested bucket of the breakdown, and nothing else: the accounts
+        // ACCOUNT_CATEGORY maps to 'investissement' (pea, av, cto). Crypto and
+        // crowdlending are out of every figure derived from this line because each has
+        // a bucket of its own, which is exactly the scoping the contributions above
+        // use, so flows and value always describe the same accounts.
+        // Not for want of dated lots, which is what this said before: the crypto lines
+        // of the demonstration portfolio carry three dated buys a coin (demo-seed.test.ts
+        // pins that), and positions() reads them for the first-acquisition date with no
+        // category filter at all. A crypto buy is left out here because its value is
+        // counted under `crypto`, not because nothing records when it happened.
         titres: byCat.investissement ?? 0,
         contrib: contribByMonth.get(monthKey) ?? 0,
       };
@@ -362,8 +369,9 @@ export class AnalyticsService {
 
     // Annual whole-portfolio table over the FULL history. start/end = net worth.
     // gainEur = equity market gain (change in invested value minus that year's
-    // investment contributions). apports = the rest of the net-worth change (household
-    // savings, plus non-equity moves like crypto that lack dated lots). perfPct =
+    // investment contributions). apports = the rest of the net-worth change: household
+    // savings, and every move outside the invested bucket, crypto included, since its
+    // value never enters startTit/endTit whether it carries dated lots or not. perfPct =
     // organic equity gain over the starting net worth.
     const yearEndNet = new Map<number, number>();
     const yearFirstNet = new Map<number, number>();
