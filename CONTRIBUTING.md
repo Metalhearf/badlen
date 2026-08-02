@@ -77,6 +77,15 @@ A few ordering notes that mirror CI:
 Formatting is handled by Prettier: `pnpm format` to write, `pnpm format:check` to verify. The whole
 tree is formatted, and CI checks it, so run it before you push.
 
+The four commands above do not cover everything CI runs. The `*.live.test.ts` files need a real
+PostgreSQL and guard themselves with `describe.skipIf(!LIVE_DB_URL)`, so `pnpm -r test` reports them
+as 53 skipped and says nothing further; one of them was red for 81 commits that way. CI runs them on
+every push, in the `Against a real database` job, which asserts that 54 of them really ran rather
+than reading the count. If a change touches the API's data access, running them yourself first is
+cheaper than finding out from the run: each file's own header names the container to start and the
+command to use, and `.github/workflows/ci.yml` shows the arrangement CI uses — one server, a fresh
+database per phase, and the roundtrip file invoked twice because its two phases cannot share one.
+
 End-to-end tests (Playwright) are not part of the gate, because they need a running instance with
 data. They drive a local dev server against the seeded demonstration account:
 
