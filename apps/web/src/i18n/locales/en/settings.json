@@ -9,7 +9,7 @@
   "common.failure": "Failed",
   "about.title": "About",
   "about.application": "Application",
-  "about.applicationValue": "Badlen, wealth manager",
+  "about.applicationValue": "Badlen · {{tagline}}",
   "about.version": "Version",
   "about.license": "License",
   "about.source": "Source code",

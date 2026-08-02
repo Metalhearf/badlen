@@ -9,7 +9,7 @@
   "common.failure": "Échec",
   "about.title": "À propos",
   "about.application": "Application",
-  "about.applicationValue": "Badlen, gestionnaire de patrimoine",
+  "about.applicationValue": "Badlen · {{tagline}}",
   "about.version": "Version",
   "about.license": "Licence",
   "about.source": "Code source",

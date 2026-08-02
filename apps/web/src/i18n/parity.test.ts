@@ -162,6 +162,9 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'realEstate:sheet.garages',
     'realEstate:sheet.type.parking',
     'settings:about.application',
+    // Not a sentence any more but the frame around one: the words come from
+    // common:app.tagline, which is translated, so the frame is the same on both sides.
+    'settings:about.applicationValue',
     'settings:about.version',
     'settings:profile.email',
     'settings:tabs.administration',
