@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '../prisma/prisma.service';
 import { ACHIEVEMENTS, SIGNAL_KEYS, TIERS, type Facts, type Tier } from './registry';
 import { msg, msgWith } from '../common/errors';
+import { DEFAULT_SUB_CATEGORY_NAMES } from '../categories/default-taxonomy';
 
 interface AchievementState {
   key: string;
@@ -227,7 +228,14 @@ export class AchievementsService {
       this.prisma.transaction.count({ where: { account: { userId } } }),
       this.prisma.transaction.count({ where: { account: { userId }, categoryId: { not: null } } }),
       this.prisma.categoryRule.count({ where: { userId } }),
-      this.prisma.category.count({ where: { userId, parentId: { not: null } } }),
+      // Sub-categories the reader made, which is what the badge asks for. Counting
+      // every one of them was the same question while the defaults were ten flat
+      // names; the tree hands out eighty-six on the first visit, so the badge was
+      // won before the account had a transaction in it. A name the seeding never
+      // wrote is one the reader typed, including a default one they renamed.
+      this.prisma.category.count({
+        where: { userId, parentId: { not: null }, name: { notIn: DEFAULT_SUB_CATEGORY_NAMES } },
+      }),
       this.prisma.netWorthSnapshot.aggregate({
         where: { userId },
         _min: { date: true },

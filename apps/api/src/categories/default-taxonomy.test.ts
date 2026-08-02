@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TAXONOMY, seedDefaultCategories } from './default-taxonomy';
+import {
+  DEFAULT_SUB_CATEGORY_NAMES,
+  DEFAULT_TAXONOMY,
+  seedDefaultCategories,
+} from './default-taxonomy';
 
 /**
  * The shape the tree has to keep, and the two ways a written-out list of a hundred
@@ -80,6 +84,17 @@ describe('seeding the default tree', () => {
         expect([child, written.map((r) => r.parentId)]).toEqual([child, [idByName.get(node.name)]]);
       }
     }
+  });
+
+  it('leaves no sub-category the badge would read as one the reader made', async () => {
+    // The badge counts children whose name the seeding never wrote. If this list and
+    // the tree ever drift apart, a name the seeding does write falls outside it and
+    // the badge is handed to an account that has done nothing to earn it.
+    const cat = recordingCategory();
+    await seedDefaultCategories(cat, 'u1');
+    const written = cat.rows.filter((r) => r.parentId).map((r) => r.name);
+    expect(written.filter((n) => !DEFAULT_SUB_CATEGORY_NAMES.includes(n))).toEqual([]);
+    expect(written.length).toBe(DEFAULT_SUB_CATEGORY_NAMES.length);
   });
 
   it('writes every name of the tree and nothing else', async () => {

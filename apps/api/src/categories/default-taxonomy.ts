@@ -185,6 +185,14 @@ export const DEFAULT_TAXONOMY: TaxonomyNode[] = [
 ];
 
 /**
+ * Every name the tree hands out on the second level, in one flat list.
+ *
+ * Read by the `sub_category` achievement, which rewards making one and can only
+ * tell a made one from a given one by its name.
+ */
+export const DEFAULT_SUB_CATEGORY_NAMES = DEFAULT_TAXONOMY.flatMap((n) => n.children ?? []);
+
+/**
  * Enough of Prisma to write the tree, so the two callers that seed it, a fresh
  * account and the demonstration one, lay down the same categories from the same
  * list rather than each carrying its own copy of it.
