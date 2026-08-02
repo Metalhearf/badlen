@@ -6,6 +6,7 @@ import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 import { api, ApiError } from '../lib/api';
 import { Button, Card, Chip, Select, TextField, type SelectOption } from '../components/ui';
 import { formatEur } from '../lib/format';
+import { categoryOptions, groupCategories } from '../lib/categoryTree';
 import { Money } from '../lib/privacy';
 import { IconTrash, IconPlus } from '../components/icons';
 
@@ -48,20 +49,6 @@ const PALETTE = [
   '#8a5c6f',
   '#6f8a5c',
 ];
-
-/** Top-level categories, each with its resolved children (by parentId). */
-function groupCategories(categories: Category[]) {
-  const parents = categories.filter((c) => !c.parentId);
-  const childrenOf = new Map<string, Category[]>();
-  for (const c of categories) {
-    if (c.parentId) {
-      const list = childrenOf.get(c.parentId) ?? [];
-      list.push(c);
-      childrenOf.set(c.parentId, list);
-    }
-  }
-  return parents.map((p) => ({ parent: p, children: childrenOf.get(p.id) ?? [] }));
-}
 
 // Expense window for the categories breakdown (classic 1/3/6 months, 1/2/5 years).
 const CAT_WINDOWS: { key: string; months: number | null }[] = [
@@ -143,16 +130,7 @@ export function Categories() {
     ];
   }, [summary, t]);
   const grouped = useMemo(() => groupCategories(categories ?? []), [categories]);
-  const catOptions = useMemo<SelectOption<string>[]>(() => {
-    const opts: SelectOption<string>[] = [];
-    for (const { parent, children } of grouped) {
-      opts.push({ value: parent.id, label: parent.name });
-      for (const child of children) {
-        opts.push({ value: child.id, label: `${parent.name} > ${child.name}` });
-      }
-    }
-    return opts;
-  }, [grouped]);
+  const catOptions = useMemo(() => categoryOptions(categories ?? []), [categories]);
 
   const summaryRows = summary ?? [];
 

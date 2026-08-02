@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { TRANSACTION_TYPES } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
+import { categoryOptions } from '../lib/categoryTree';
 import { Button, DateField, Select, TextField } from './ui';
 
 /** One operation as GET /transactions returns it, and as the form below reads it. */
@@ -27,6 +28,7 @@ interface AccountChoice {
 interface CategoryChoice {
   id: string;
   name: string;
+  parentId: string | null;
 }
 
 /**
@@ -205,7 +207,10 @@ export function TransactionDialog({
               ariaLabel={t('transactions.form.category')}
               options={[
                 { value: '', label: t('transactions.uncategorized') },
-                ...categories.map((c) => ({ value: c.id, label: c.name })),
+                // Named after its parent: `Assurance` and `Eau` say nothing on
+                // their own, and the list is alphabetical, so a child sorted far
+                // from its family is otherwise offered with no family at all.
+                ...categoryOptions(categories),
               ]}
             />
           </label>

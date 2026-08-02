@@ -11,6 +11,7 @@ import { Money } from '../lib/privacy';
 interface Category {
   id: string;
   name: string;
+  parentId: string | null;
 }
 interface AccountChoice {
   id: string;
