@@ -52,6 +52,197 @@ jobs:
       - name: Build
         run: pnpm -r build
 
+  # The 54 tests `check` cannot run, because they need a PostgreSQL and `check` has
+  # none. They guard themselves with `describe.skipIf(!LIVE_DB_URL)`, nothing in the
+  # repository ever set that variable, and a skipped test says nothing: one of these
+  # files was red for 81 commits and no run ever mentioned it.
+  #
+  # A job of its own rather than six lines added to `check`, for three reasons:
+  #
+  #   - `check` is deliberately database-free, and vitest.setup.ts argues that at
+  #     length. Hanging a real DATABASE_URL on it would make that comment false and
+  #     would put a reachable cluster behind the placeholder the unit suite relies on.
+  #   - `pnpm -r test` cannot run these six as they are. One of them asserts against a
+  #     database its own earlier phase filled, so it needs two invocations with a fresh
+  #     database between them, which a single `-r test` has no way to express.
+  #   - It runs beside `check` instead of after it, so the wall clock of a run is
+  #     unchanged: this job finishes well inside the time `check` spends on lint,
+  #     typecheck, the unit suites and the build.
+  #
+  # No `if:` and no label: the point of the exercise is that they run on every commit,
+  # since drift is only ever caught by the run that happens to be the first one after
+  # it.
+  live:
+    name: Against a real database
+    runs-on: ubuntu-latest
+    services:
+      # The same major the self-hosted stack ships, as in the two jobs below.
+      db:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: badlen
+          POSTGRES_PASSWORD: badlen
+          POSTGRES_DB: badlen
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U badlen"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # One server, three databases. `prisma migrate deploy` creates the database it is
+      # pointed at when it does not exist, so a virgin one costs a `migrate deploy` and
+      # not a second container: measured at 4s against 5s to start and health-check
+      # another postgres, and it needs no client tool on the runner to wipe anything.
+      #
+      # Three, not one, because of the roundtrip file. `?schema=` in the URL would have
+      # been cheaper still and does not work: @prisma/adapter-pg ignores it and every
+      # write lands in `public` whatever the URL says, which was checked rather than
+      # assumed.
+      SUITES_DB_URL: postgresql://badlen:badlen@localhost:5432/live_suites?schema=public
+      SEED_DB_URL: postgresql://badlen:badlen@localhost:5432/live_roundtrip_seed?schema=public
+      RESTORE_DB_URL: postgresql://badlen:badlen@localhost:5432/live_roundtrip_restore?schema=public
+      # LIVE_DUMP_DIR is set on the two roundtrip steps rather than here: it wants
+      # `runner.temp`, and the runner context is not one of the few a job-level `env`
+      # can see. Spelled at job level it expands to the empty string, and the phase that
+      # writes the exports would try to create a directory at the filesystem root.
+      #
+      # DATABASE_URL is deliberately absent from this job's environment and passed only
+      # to the `migrate deploy` steps. The suites open LIVE_DB_URL themselves; what
+      # DATABASE_URL names for them is vitest.setup.ts's unreachable placeholder, and
+      # it should stay unreachable here too.
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared package
+        run: pnpm --filter @badlen/shared build
+
+      # Five of the six share one database and one invocation. Their headers each
+      # describe a container of their own, but every one of them scopes its rows to a
+      # username it owns and clears them by that same username, so they do not collide;
+      # five containers would buy nothing.
+      #
+      # --no-file-parallelism, though: two of these files hold wall-clock budgets, and
+      # the runner has two cores. The budgets have room (the slowest page measured 1.9s
+      # against 30s) and that room is exactly what four other files hammering the same
+      # cluster would spend. Serial costs 4s here and removes a class of flake this
+      # repository has paid for before.
+      - name: Prepare the database the five share
+        run: pnpm --filter @badlen/api exec prisma migrate deploy
+        env:
+          DATABASE_URL: ${{ env.SUITES_DB_URL }}
+
+      - name: The five suites that share a database
+        run: |
+          pnpm --filter @badlen/api exec vitest run --no-file-parallelism \
+            --reporter=default --reporter=json \
+            --outputFile.json="$RUNNER_TEMP/live-suites.json" \
+            src/accounts/decimal-columns.live.test.ts \
+            src/accounts/reconstruction-bound.live.test.ts \
+            src/achievements/signals.live.test.ts \
+            src/common/page-cost.live.test.ts \
+            src/common/tenant-isolation.live.test.ts
+        env:
+          LIVE_DB_URL: ${{ env.SUITES_DB_URL }}
+
+      # The roundtrip file is the one that needed work of its own, and the reason is in
+      # the rows: its seeding phase creates roundtrip@example.test, and its restoring
+      # phase creates roundtrip@example.test again, on an instance that is supposed
+      # never to have seen it. User.email is unique, so the second phase cannot run on
+      # the database the first one filled -- it fails on the constraint, which is what
+      # happens if you give it one database and one invocation. Two phases, two
+      # databases, and the export files carry what crosses between them.
+      - name: Prepare the database the roundtrip is seeded into
+        run: pnpm --filter @badlen/api exec prisma migrate deploy
+        env:
+          DATABASE_URL: ${{ env.SEED_DB_URL }}
+
+      - name: The roundtrip, filling an account and taking both exports
+        run: |
+          pnpm --filter @badlen/api exec vitest run \
+            --reporter=default --reporter=json \
+            --outputFile.json="$RUNNER_TEMP/live-roundtrip-seed.json" \
+            src/data-io/roundtrip.live.test.ts
+        env:
+          LIVE_DB_URL: ${{ env.SEED_DB_URL }}
+          LIVE_PHASE: seed
+          # The two export files and the row-by-row snapshot the restoring phase below
+          # reads back. Both steps must name the same directory.
+          LIVE_DUMP_DIR: ${{ runner.temp }}/badlen-roundtrip
+
+      - name: Prepare the empty database the roundtrip restores into
+        run: pnpm --filter @badlen/api exec prisma migrate deploy
+        env:
+          DATABASE_URL: ${{ env.RESTORE_DB_URL }}
+
+      - name: The roundtrip, restoring both exports and comparing every column
+        run: |
+          pnpm --filter @badlen/api exec vitest run \
+            --reporter=default --reporter=json \
+            --outputFile.json="$RUNNER_TEMP/live-roundtrip-restore.json" \
+            src/data-io/roundtrip.live.test.ts
+        env:
+          LIVE_DB_URL: ${{ env.RESTORE_DB_URL }}
+          LIVE_DUMP_DIR: ${{ runner.temp }}/badlen-roundtrip
+
+      # The step this job exists for. vitest exits 0 on a suite it skipped entirely, so
+      # every step above would be green against no database at all, and the family of
+      # defect being closed here is precisely "nobody noticed it was not running". The
+      # counts are therefore asserted, not read.
+      #
+      # 54 is the whole content of the six files. The three skips are the roundtrip's
+      # two phases seeing each other's tests: one invocation runs 1 of its 3, the other
+      # runs the remaining 2, and each reports the rest as pending. Nothing else in the
+      # six may skip.
+      #
+      # `fileRuns` is 7 for six files, the roundtrip being loaded once per phase. It is
+      # asserted alongside the tests because dropping a path from a step above would
+      # otherwise only lower the test count, and a lowered count reads like a test that
+      # was deleted rather than a file that stopped being run.
+      #
+      # When a live test is added or removed, these numbers move and this step is what
+      # says so. Change them here, on purpose, in the same commit.
+      #
+      # node rather than jq, which would read better: setup-node ran six steps above, so
+      # node is provably on this runner, and whether jq is depends on the image rather
+      # than on anything this file says. A step whose job is to catch a silent skip is
+      # the wrong place to leave a tool it might not find.
+      - name: Every one of the 54 ran
+        run: |
+          node -e '
+            const { readFileSync } = require("node:fs");
+            const reports = ["live-suites", "live-roundtrip-seed", "live-roundtrip-restore"]
+              .map((n) => JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/" + n + ".json", "utf8")));
+            const sum = (f) => reports.reduce((n, r) => n + f(r), 0);
+            const tally = {
+              passed: sum((r) => r.numPassedTests),
+              skipped: sum((r) => r.numPendingTests),
+              failed: sum((r) => r.numFailedTests),
+              fileRuns: sum((r) => r.testResults.length),
+            };
+            console.log(tally);
+            const want = { passed: 54, skipped: 3, failed: 0, fileRuns: 7 };
+            const off = Object.keys(want).filter((k) => tally[k] !== want[k]);
+            if (off.length > 0) {
+              for (const k of off) {
+                console.log(`::error::the live suites did not run the way this job claims: ${k} was ${tally[k]}, expected ${want[k]}`);
+              }
+              process.exit(1);
+            }
+            console.log("54 tests ran against a real PostgreSQL");
+          '
+
   # The two jobs below are what nobody could see from `check`: whether the app still
   # works when it runs. A UI change once removed three user-visible strings, passed
   # every step above and landed, and only broke when the end-to-end suite was next
