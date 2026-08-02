@@ -120,8 +120,18 @@ describe('the export button takes the whole backup', () => {
     );
   }
 
-  /** La case entiere, note comprise: chacune est un groupe nomme par son titre. */
-  const boxOf = (title: string) => screen.getByRole('group', { name: title });
+  /** Le bouton radio d'une option, qui est aussi le controle et pas seulement un mot. */
+  const optionOf = (title: string) =>
+    screen.getByRole('radio', { name: title }) as HTMLInputElement;
+
+  /**
+   * La case entiere: le cadre qui porte la bordure, la description et, du cote scelle,
+   * le champ de phrase de passe. `data-shape` plutot qu'un role: depuis que la case est
+   * un radio dans une etiquette, il n'y a plus de groupe nomme a interroger, et le
+   * cadre n'est pas l'element que le lecteur d'ecran atteint.
+   */
+  const boxOf = (shape: 'backup-plain' | 'backup-sealed') =>
+    document.querySelector(`[data-shape="${shape}"]`) as HTMLElement;
 
   it('asks for the full scope, through a body and not a query string', async () => {
     post.mockResolvedValue({ scope: 'full' });
@@ -154,7 +164,7 @@ describe('the export button takes the whole backup', () => {
         await i18n.changeLanguage(lng);
       });
       card();
-      const box = boxOf(i18n.t('settings:data.plainTitle'));
+      const box = boxOf('backup-plain');
       // The three the old sentence hid behind "no secret".
       for (const key of ['data.plainHas1', 'data.plainHas2', 'data.plainHas3']) {
         expect(box.textContent, `${lng} ${key}`).toContain(i18n.t(`settings:${key}`));
@@ -171,8 +181,7 @@ describe('the export button takes the whole backup', () => {
     // decrypted inside it and stop depending on this instance's key. The old
     // paragraph never said it, and it is the only argument that answers "why bother".
     card();
-    const box = boxOf(i18n.t('settings:data.sealedTitle'));
-    expect(box.textContent).toContain(i18n.t('settings:data.sealedHas3'));
+    expect(boxOf('backup-sealed').textContent).toContain(i18n.t('settings:data.sealedHas3'));
   });
 
   it('marks present and absent without borrowing a verdict from the palette', () => {
@@ -181,10 +190,7 @@ describe('the export button takes the whole backup', () => {
     // at once: the plain box's absence is a protection, the sealed box's presence is
     // an exposure. So neither box may reach for either token.
     const { container } = card();
-    const boxes = [i18n.t('settings:data.plainTitle'), i18n.t('settings:data.sealedTitle')].map(
-      boxOf,
-    );
-    for (const box of boxes) {
+    for (const box of [boxOf('backup-plain'), boxOf('backup-sealed')]) {
       expect(box.className).not.toMatch(/positive|negative/);
       for (const el of box.querySelectorAll('*')) {
         expect(el.className, el.textContent ?? '').not.toMatch(/positive|negative/);
@@ -207,10 +213,10 @@ describe('the export button takes the whole backup', () => {
     expect(new Set(signs.map((s) => s.className)).size).toBe(1);
   });
 
-  /** Allume le chiffrement et rend la main une fois le champ revele. */
+  /** Choisit la case scellee, qui est le controle et non plus sa description. */
   async function turnEncryptionOn() {
     await act(async () => {
-      screen.getByRole('switch', { name: i18n.t('settings:data.encryptTitle') }).click();
+      optionOf(i18n.t('settings:data.sealedTitle')).click();
     });
   }
 
@@ -221,13 +227,13 @@ describe('the export button takes the whole backup', () => {
    * Le piege, et la raison d'etre de tout ce changement.
    *
    * Le champ etait toujours affiche et le laisser vide produisait un fichier en clair:
-   * le mode n'etait jamais choisi, il etait deduit d'une inaction. Avec l'interrupteur
-   * le lecteur choisit, et c'est precisement la que le silence devient dangereux:
-   * quelqu'un qui allume, ne tape rien par distraction et telecharge croirait tenir une
+   * le mode n'etait jamais choisi, il etait deduit d'une inaction. Depuis que le lecteur
+   * choisit, c'est precisement la que le silence devient dangereux: quelqu'un qui prend
+   * l'option scellee, ne tape rien par distraction et telecharge croirait tenir une
    * sauvegarde chiffree et n'aurait qu'un fichier nu portant son salaire, sa date de
    * naissance et tous ses comptes. L'export doit refuser, et dire quoi faire.
    */
-  it("refuse d'exporter quand le chiffrement est allume et la phrase vide", async () => {
+  it("refuse d'exporter quand la case scellee est choisie et la phrase vide", async () => {
     post.mockResolvedValue({ scope: 'full' });
     card();
     await turnEncryptionOn();
@@ -265,21 +271,81 @@ describe('the export button takes the whole backup', () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it('ne montre aucun champ tant que le chiffrement est eteint', () => {
+  /**
+   * Le choix par defaut, et il reste le fichier clair.
+   *
+   * Personne ne doit se retrouver devant une phrase de passe obligatoire sans l'avoir
+   * demandee: la case claire est cochee au premier rendu, et le champ n'existe pas.
+   */
+  it('part sur le fichier clair, sans champ a remplir', () => {
     card();
-    expect(
-      screen.getByRole('switch', { name: i18n.t('settings:data.encryptTitle') }),
-    ).toHaveProperty('ariaChecked', 'false');
+    expect(optionOf(i18n.t('settings:data.plainTitle')).checked).toBe(true);
+    expect(optionOf(i18n.t('settings:data.sealedTitle')).checked).toBe(false);
     expect(passphraseField()).toBeNull();
   });
 
-  it('revele le champ et y emmene le clavier', async () => {
+  /**
+   * Les deux cases sont un groupe de boutons radio, et pas deux zones cliquables.
+   *
+   * C'est de la structure que sortent les quatre choses qu'il faudrait sinon ecrire a
+   * la main et qu'on perd une par une: un seul arret de tabulation pour la paire, les
+   * fleches qui passent de l'une a l'autre, l'espace qui choisit, et le « 1 sur 2 »
+   * annonce avec l'intitule et l'etat. Ce test tient la structure, puisque c'est elle
+   * qui donne le reste; le parcours au clavier lui-meme a ete verifie dans Chromium,
+   * ou jsdom n'implemente ni les fleches d'un groupe radio ni le focus visible.
+   */
+  it('est un groupe de boutons radio nomme, et non deux zones cliquables', () => {
+    card();
+    const groupe = screen.getByRole('radiogroup', { name: i18n.t('settings:data.shapeLegend') });
+    const options = [
+      optionOf(i18n.t('settings:data.plainTitle')),
+      optionOf(i18n.t('settings:data.sealedTitle')),
+    ];
+    // Deux radios du meme groupe: c'est `name` qui fait les fleches et l'exclusion
+    // mutuelle, et sans lui il n'y a que deux cases a cocher cote a cote.
+    expect(new Set(options.map((o) => o.name)).size).toBe(1);
+    for (const option of options) {
+      expect(groupe.contains(option)).toBe(true);
+      // Masque a l'oeil et jamais a l'arbre: `hidden` ou l'absence emporteraient le
+      // clavier avec l'apparence.
+      expect(option.className).toContain('sr-only');
+      // Le detail de la case suit l'intitule en description, plutot que d'etre
+      // annonce en entier avant « selectionne, 1 sur 2 ».
+      expect(option.getAttribute('aria-describedby')).toMatch(/-lists .*-note$/);
+    }
+  });
+
+  it('revele le champ dans la case scellee, et non sous les deux', async () => {
     card();
     await turnEncryptionOn();
     const champ = passphraseField();
     expect(champ).not.toBeNull();
-    // Reveler un champ sans y emmener le lecteur au clavier est une demi-mesure.
-    expect(document.activeElement).toBe(champ);
+    // Le champ appartient a l'option: le mettre dedans est ce qui rend le lien
+    // evident sans qu'aucune fleche ne l'explique.
+    expect(boxOf('backup-sealed').contains(champ)).toBe(true);
+    expect(boxOf('backup-plain').contains(champ)).toBe(false);
+  });
+
+  /**
+   * Ce que le champ ne doit surtout pas faire, et qu'il faisait du temps de
+   * l'interrupteur.
+   *
+   * Reveler un champ loin de son controle sans y emmener le clavier etait une
+   * demi-mesure, donc l'ancien code y deplacait le focus. Ici ce serait une faute:
+   * dans un groupe radio les fleches passent d'une option a l'autre, et voler le focus
+   * en arrivant sur la case scellee enfermerait le lecteur dans un champ texte d'ou
+   * aucune fleche ne ramene vers la case claire. Le champ est desormais l'arret de
+   * tabulation suivant, ce qui est exactement la raison de l'avoir mis la.
+   */
+  it('ne vole pas le focus, pour que les fleches continuent de fonctionner', async () => {
+    card();
+    const scellee = optionOf(i18n.t('settings:data.sealedTitle'));
+    await act(async () => {
+      scellee.focus();
+      scellee.click();
+    });
+    expect(passphraseField()).not.toBeNull();
+    expect(document.activeElement).toBe(scellee);
   });
 
   it('ne garde pas une phrase de passe que le lecteur a rangee', async () => {
@@ -290,7 +356,7 @@ describe('the export button takes the whole backup', () => {
     await turnEncryptionOn();
     typeInto(passphraseField()!, 'moules-frites-a-quai-1867');
     await act(async () => {
-      screen.getByRole('switch', { name: i18n.t('settings:data.encryptTitle') }).click();
+      optionOf(i18n.t('settings:data.plainTitle')).click();
     });
     expect(passphraseField()).toBeNull();
 
@@ -300,32 +366,38 @@ describe('the export button takes the whole backup', () => {
     expect(post).toHaveBeenCalledWith('/data/export', { scope: 'full', passphrase: undefined });
   });
 
-  it('designe celle des deux cases qui decrit le fichier a venir', async () => {
+  it('met en avant celle des deux cases qui decrit le fichier a venir', async () => {
     card();
-    // Eteint, c'est la case claire qui decrit ce que le bouton produira.
-    expect(boxOf(i18n.t('settings:data.plainTitle')).getAttribute('aria-current')).toBe('true');
-    expect(boxOf(i18n.t('settings:data.sealedTitle')).getAttribute('aria-current')).toBeNull();
+    const claire = () => boxOf('backup-plain');
+    const scellee = () => boxOf('backup-sealed');
+
     // Le mot le dit, et pas seulement la couleur.
-    expect(boxOf(i18n.t('settings:data.plainTitle')).textContent).toContain(
-      i18n.t('settings:data.boxActive'),
-    );
+    expect(claire().textContent).toContain(i18n.t('settings:data.boxActive'));
+    expect(scellee().textContent).not.toContain(i18n.t('settings:data.boxActive'));
 
     // Et la bordure distingue vraiment les deux. Posee sur l'element, parce que
     // index.css se termine par un `* { border-color: var(--line) }` hors couche qui bat
     // tout le layered: avec la classe `border-brand`, les deux cases sortaient de la
     // meme couleur dans Chromium et la mise en avant n'existait pas.
-    expect(boxOf(i18n.t('settings:data.plainTitle')).style.borderColor).toBe('var(--brand)');
-    expect(boxOf(i18n.t('settings:data.sealedTitle')).style.borderColor).toBe('');
+    expect(claire().style.borderColor).toBe('var(--brand)');
+    expect(scellee().style.borderColor).toBe('');
+    // Le second pixel, et c'est lui qui porte le choix la ou la teinte ne peut pas:
+    // en high-contrast, --brand et --line sont le meme noir (1.03:1, mesure dans
+    // backupChoiceContrast.test.ts), donc seule l'epaisseur reste. Un anneau plutot
+    // qu'une bordure de 2px: changer d'avis ne doit pas decaler la mise en page.
+    expect(claire().style.boxShadow).toBe('0 0 0 1px var(--brand)');
+    expect(scellee().style.boxShadow).toBe('');
 
     await turnEncryptionOn();
-    expect(boxOf(i18n.t('settings:data.sealedTitle')).style.borderColor).toBe('var(--brand)');
-    expect(boxOf(i18n.t('settings:data.plainTitle')).style.borderColor).toBe('');
-    expect(boxOf(i18n.t('settings:data.sealedTitle')).getAttribute('aria-current')).toBe('true');
-    expect(boxOf(i18n.t('settings:data.plainTitle')).getAttribute('aria-current')).toBeNull();
-    // L'autre reste lue, la comparaison est le propos.
-    expect(boxOf(i18n.t('settings:data.plainTitle')).textContent).toContain(
-      i18n.t('settings:data.plainHas2'),
-    );
+    expect(scellee().style.borderColor).toBe('var(--brand)');
+    expect(scellee().style.boxShadow).toBe('0 0 0 1px var(--brand)');
+    expect(claire().style.borderColor).toBe('');
+    expect(claire().style.boxShadow).toBe('');
+    expect(scellee().textContent).toContain(i18n.t('settings:data.boxActive'));
+    // L'autre reste lue et non grisee, la comparaison est le propos: son texte est
+    // toujours la, et rien ne l'eteint.
+    expect(claire().textContent).toContain(i18n.t('settings:data.plainHas2'));
+    expect(claire().className).not.toMatch(/opacity|grayscale/);
   });
 
   /**
@@ -500,7 +572,7 @@ describe('le nom du fichier de sauvegarde', () => {
     post.mockResolvedValue({ badlenEncryptedBackup: 1 });
     dataCard();
     await act(async () => {
-      screen.getByRole('switch', { name: i18n.t('settings:data.encryptTitle') }).click();
+      screen.getByRole('radio', { name: i18n.t('settings:data.sealedTitle') }).click();
     });
     typeInto(
       screen.getByLabelText(i18n.t('settings:data.passphraseLabel')),

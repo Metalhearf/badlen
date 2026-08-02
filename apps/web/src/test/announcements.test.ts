@@ -58,8 +58,8 @@ const ANNOUNCED = /\brole=(?:"|')(?:alert|status)(?:"|')|\baria-live=/;
 const NOT_AN_OUTCOME: Record<string, string> = {
   'pages/settings/SecurityTab.tsx:143':
     'marque la session en cours dans la liste, un état permanent et non le résultat d’un geste',
-  'pages/settings/AccountTab.tsx:271':
-    'désigne celle des deux cases que l’interrupteur sélectionne, un état et non le résultat d’un geste ; la case le dit déjà par aria-current et l’interrupteur par aria-checked, donc l’annoncer une troisième fois ferait entendre trois fois la même bascule',
+  'pages/settings/AccountTab.tsx:320':
+    'désigne celle des deux cases que le lecteur a choisie, un état et non le résultat d’un geste ; le bouton radio de la case le dit déjà par checked, que le lecteur d’écran annonce avec « 1 sur 2 », donc l’annoncer une deuxième fois ferait entendre deux fois le même choix',
 };
 
 describe('every outcome message is announced', () => {

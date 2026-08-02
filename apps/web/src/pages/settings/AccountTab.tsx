@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useState, type ChangeEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { clsx } from 'clsx';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,7 +10,7 @@ import { downloadBlob } from '../../lib/download';
 import { backupFileName } from '../../lib/backup';
 import { resetAchievements } from '../../lib/achievements';
 import { resetCourseProgress } from '../../lib/courseProgress';
-import { Button, Card, Switch, TextField } from '../../components/ui';
+import { Button, Card, TextField } from '../../components/ui';
 
 export function ProfileCard() {
   const { t } = useTranslation('settings');
@@ -178,8 +178,22 @@ function isSealed(file: unknown): boolean {
 }
 
 /**
- * One side of the choice a passphrase makes: what the file it produces holds, and
- * what it does not.
+ * One side of the choice a passphrase makes, and the control that makes it: what the
+ * file this option produces holds, what it does not, and the radio that picks it.
+ *
+ * The description and the control used to be two objects. A switch above decided, and
+ * these boxes described what it had decided, so the reader clicked beside the thing
+ * they were choosing: one decision scattered over two widgets, and a box that could be
+ * read but not picked. The box is the control now.
+ *
+ * It is a real radio inside a real label, and not a div with an onClick, because the
+ * whole keyboard contract falls out of that structure and has to be hand-written the
+ * other way: one tab stop for the pair, arrows moving between them, Space and Enter
+ * choosing, and "1 of 2" plus the option's name and state announced. Written by hand,
+ * those are four things to get right and four things to lose.
+ *
+ * The radio is `sr-only` rather than `hidden` or absent: only a focusable control
+ * carries that contract, so it stays in the tree and the box is drawn around it.
  *
  * The `+` and the `-` mean present and absent, and nothing else. They are drawn
  * identically on purpose, same chip, same ink, only the glyph differing, because the
@@ -192,15 +206,17 @@ function isSealed(file: unknown): boolean {
  * reaches, and the glyph is left out of the accessible tree because "plus" read aloud
  * before every line is noise where "Contains" is already said.
  */
-function BackupBox({
+function BackupChoice({
   id,
   title,
   has,
   lacks,
   note,
-  active,
+  selected,
+  onSelect,
+  children,
 }: {
-  /** Names the group and its heading, so each box is one findable, labelled thing. */
+  /** Names the option and every part of it, so the radio can point at each by id. */
   id: string;
   title: string;
   has: string[];
@@ -208,12 +224,17 @@ function BackupBox({
   note: string;
   /**
    * Whether this is the file the export button would produce right now. Promoting the
-   * live one rather than dimming the other is deliberate: the comparison is the whole
-   * point, so the box that does not apply has to stay as readable as it was. It is put
-   * in retreat by the other being lifted, and by its title stepping back to --ink-soft,
-   * never by an opacity that would take its contrast with it.
+   * picked one rather than dimming the other is deliberate: the comparison is the whole
+   * point, so the option that was not taken has to stay as readable as it was. It is
+   * put in retreat by the other being lifted, never by an opacity or a grey that would
+   * take its contrast with it. Its title steps back to --ink-soft, which is the body
+   * ink of this app and clears 4.5:1 against --surface in all twenty-four palettes
+   * (worst: solarized dark at 4.60).
    */
-  active: boolean;
+  selected: boolean;
+  onSelect: () => void;
+  /** What belongs to this option and to no other. The passphrase field, for one. */
+  children?: ReactNode;
 }) {
   const { t } = useTranslation('settings');
   const list = (sign: '+' | '-', heading: string, items: string[]) => (
@@ -236,47 +257,84 @@ function BackupBox({
   );
   return (
     <div
-      // A named group and not an anonymous div: the box is a set of statements that
-      // only mean anything under its title, and a reader moving by landmark should be
-      // able to take one box at a time rather than one flat list of ten lines.
-      role="group"
-      aria-labelledby={`${id}-title`}
-      // Said in the accessible tree too, and not only in the border: this is the one
-      // of the two the switch above currently selects.
-      aria-current={active ? 'true' : undefined}
-      // Set here rather than by a `border-brand` class, for the same reason the
-      // switch's knob sets its ring: index.css closes with an unlayered
-      // `* { border-color: var(--line) }`, and unlayered CSS beats every layered rule
-      // whatever its specificity. The class version drew --line on both boxes, so the
-      // live one and the other were the same measured colour in Chromium. Undefined
-      // leaves that global rule to supply --line, which is what the quiet box wants.
-      style={{ borderColor: active ? 'var(--brand)' : undefined }}
-      className="flex min-w-0 flex-col rounded-[var(--radius-sm)] border p-4 transition-colors duration-[160ms] motion-reduce:transition-none"
+      data-shape={id}
+      style={{
+        // Set here rather than by a `border-brand` class, for the same reason the
+        // Switch's knob sets its ring: index.css closes with an unlayered
+        // `* { border-color: var(--line) }`, and unlayered CSS beats every layered
+        // rule whatever its specificity. The class version drew --line on both boxes,
+        // so the picked one and the other were the same measured colour in Chromium.
+        // Undefined leaves that global rule to supply --line, which is what the quiet
+        // option wants.
+        borderColor: selected ? 'var(--brand)' : undefined,
+        // The second pixel, and it is what actually carries the choice. --brand clears
+        // 3:1 against --surface everywhere (worst: ayu light at 4.51), so the picked
+        // border is visibly *there*; but --brand against --line, which is the whole
+        // difference between the two borders, falls to 1.03:1 in high-contrast light,
+        // where both tokens are black. In that palette a hue-only highlight does not
+        // exist at all, in colour or in greyscale. A ring hugging the border doubles
+        // its thickness instead, which is a difference of form and survives the
+        // palette that has no hues to spend. Not a wider `border-2`, which would
+        // reflow the box by a pixel every time the reader changes their mind; a shadow
+        // takes no space. Measured in backupChoiceContrast.test.ts.
+        boxShadow: selected ? '0 0 0 1px var(--brand)' : undefined,
+      }}
+      className={clsx(
+        'flex min-w-0 flex-col rounded-[var(--radius-sm)] border',
+        'transition-[border-color,box-shadow] duration-[160ms] motion-reduce:transition-none',
+        // The focus ring belongs to the box, because the control it is drawn for is
+        // one pixel wide and invisible. `:has` is what lets the box wear it.
+        'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand',
+      )}
     >
-      {/* The lists take the slack, so the two notes end up on the same line whatever
-          the lists above them weigh. They are the sentence the reader compares. */}
-      <div className="grow">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h3
-            id={`${id}-title`}
-            className={clsx(
-              'font-display text-sm font-medium tracking-tight',
-              active ? 'text-ink' : 'text-ink-soft',
+      <label className="flex grow cursor-pointer flex-col p-4">
+        <input
+          type="radio"
+          name="backup-shape"
+          className="sr-only"
+          checked={selected}
+          onChange={onSelect}
+          // The name is the title alone, and not everything the label wraps: the
+          // label is ten lines of comparison, and a radio that announces all of it
+          // before saying "selected, 1 of 2" is unusable. aria-labelledby outranks
+          // the wrapping label, and the detail follows as the description, which a
+          // reader can take or skip.
+          aria-labelledby={`${id}-title`}
+          aria-describedby={`${id}-lists ${id}-note`}
+        />
+        {/* The lists take the slack, so the two notes end up on the same line whatever
+            the lists above them weigh. They are the sentence the reader compares. */}
+        <div className="grow">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <h3
+              id={`${id}-title`}
+              className={clsx(
+                'font-display text-sm tracking-tight',
+                selected ? 'font-semibold text-ink' : 'font-medium text-ink-soft',
+              )}
+            >
+              {title}
+            </h3>
+            {/* The word, so which option is picked does not rest on a border alone. */}
+            {selected && (
+              <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">
+                {t('data.boxActive')}
+              </span>
             )}
-          >
-            {title}
-          </h3>
-          {/* The word, so which box is live does not rest on a border colour. */}
-          {active && (
-            <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">
-              {t('data.boxActive')}
-            </span>
-          )}
+          </div>
+          <div id={`${id}-lists`}>
+            {list('+', t('data.boxHas'), has)}
+            {list('-', t('data.boxLacks'), lacks)}
+          </div>
         </div>
-        {list('+', t('data.boxHas'), has)}
-        {list('-', t('data.boxLacks'), lacks)}
-      </div>
-      <p className="mt-3 border-t border-line pt-3 text-xs text-ink-soft">{note}</p>
+        <p id={`${id}-note`} className="mt-3 border-t border-line pt-3 text-xs text-ink-soft">
+          {note}
+        </p>
+      </label>
+      {/* Outside the label and not inside it: a label may wrap exactly one labelable
+          control, and the passphrase field is a second one. Inside the box all the
+          same, which is the point of putting it here. */}
+      {children}
     </div>
   );
 }
@@ -284,14 +342,13 @@ function BackupBox({
 /**
  * The ids the passphrase controls point at each other with.
  *
- * Fixed rather than generated because they are wiring, not decoration: the switch has
- * to name the region it reveals, the field has to name the sentence that refused it,
- * and the focus move has to find the field from outside React. One DataCard is on
- * screen at a time, so fixed ids collide with nothing.
+ * Fixed rather than generated because they are wiring, not decoration: the field has
+ * to name the sentence that refused it, and the focus move that refusal performs has
+ * to find the field from outside React. One DataCard is on screen at a time, so fixed
+ * ids collide with nothing.
  */
-const ENCRYPT_TITLE_ID = 'data-encrypt-title';
-const ENCRYPT_HELP_ID = 'data-encrypt-help';
-const PASSPHRASE_REGION_ID = 'data-passphrase-region';
+const SHAPE_LEGEND_ID = 'data-shape-legend';
+const SHAPE_HELP_ID = 'data-shape-help';
 const PASSPHRASE_ID = 'data-passphrase';
 const PASSPHRASE_ERROR_ID = 'data-passphrase-error';
 
@@ -307,9 +364,10 @@ export function DataCard() {
    *
    * The passphrase field used to stand there always, and leaving it empty produced a
    * plain file. So the mode was never picked by the reader: it was deduced from their
-   * inaction, and the two boxes below described a choice that no control made. This
-   * switch is that control. It starts off, which is the behaviour that shipped, so
-   * nobody meets a mandatory passphrase they never asked for.
+   * inaction. Then a switch made the choice, and the two boxes below still only
+   * described it. Now the boxes are the choice. It starts on the plain file, which is
+   * the behaviour that shipped, so nobody meets a mandatory passphrase they never
+   * asked for.
    */
   const [encrypt, setEncrypt] = useState(false);
   /** Set when the refusal below is about the passphrase, so it can be said beside it. */
@@ -322,39 +380,43 @@ export function DataCard() {
   const [openWith, setOpenWith] = useState('');
 
   /**
-   * Turning it on reveals the field; turning it off takes the field and its contents
-   * away together.
+   * Picking the sealed option reveals the field; picking the plain one takes the field
+   * and its contents away together.
    *
-   * The clearing is not tidiness. A passphrase left in state while the switch says
+   * The clearing is not tidiness. A passphrase left in state while the screen says
    * plain is a value the reader believes they put away, and the one thing this whole
    * change exists to remove is a mode that disagrees with what the screen says.
+   *
+   * What deliberately does *not* happen here is a focus move into the revealed field.
+   * It used to, back when a switch made this choice and the field appeared elsewhere
+   * on the card, and it was right there: revealing a field far from the control is
+   * half a gesture. It is wrong here. These are two radios in one group, so a reader
+   * on the keyboard reaches the pair with one Tab and moves between them with the
+   * arrows; stealing the focus on the way to the sealed option would drop them into a
+   * text field from which no arrow can bring them back to the plain one. The keyboard
+   * contract of a radio group is worth more than the head start. The field now sits
+   * inside the option it belongs to and is the very next Tab stop, which is the whole
+   * reason it was moved there.
    */
-  function toggleEncrypt(next: boolean) {
+  function chooseShape(next: boolean) {
     setEncrypt(next);
     setError(null);
     setRefusedPassphrase(false);
     if (!next) setPassphrase('');
   }
 
-  // Revealing a field without taking the keyboard to it is half a gesture. Only on the
-  // way up, and never on the first render, where nothing was revealed.
-  const wasEncrypting = useRef(false);
-  useEffect(() => {
-    if (encrypt && !wasEncrypting.current) document.getElementById(PASSPHRASE_ID)?.focus();
-    wasEncrypting.current = encrypt;
-  }, [encrypt]);
-
   async function exportData() {
     setError(null);
     setRefusedPassphrase(false);
     /*
-      The trap this switch opens, and the reason it is closed here rather than left to
+      The trap this choice opens, and the reason it is closed here rather than left to
       the server.
 
-      Switched on, an empty field must never produce a plain file. Someone who turns
-      encryption on, types nothing because they were interrupted, and downloads would
-      hold a file they believe is sealed and which is in fact naked JSON carrying their
-      salary, their birth date and every account they have. The server cannot catch it:
+      With the sealed option picked, an empty field must never produce a plain file.
+      Someone who picks encryption, types nothing because they were interrupted, and
+      downloads would hold a file they believe is sealed and which is in fact naked JSON
+      carrying their salary, their birth date and every account they have. The server
+      cannot catch it:
       an absent passphrase is a legitimate request for a plain export, and that is
       exactly what it would return, with a 200 and a download. So the disagreement
       between what the screen says and what the file is has to be refused here.
@@ -381,13 +443,13 @@ export function DataCard() {
       //
       // Through a body and never a query string: a passphrase in a URL is a passphrase
       // in the access log and in the browser history.
-      // Read off the switch and never off the field: the switch is the decision, and
-      // the field only exists while it is on.
+      // Read off the chosen option and never off the field: the option is the
+      // decision, and the field only exists while the sealed one is picked.
       const data = await api.post<unknown>('/data/export', {
         scope: 'full',
         passphrase: encrypt ? passphrase : undefined,
       });
-      // Named off the same switch the request is read from, so what the file holds and
+      // Named off the same choice the request is read from, so what the file holds and
       // what its name says can never part: a sealed file is the only one whose lost
       // passphrase has no recourse, and it announces itself in the folder.
       downloadBlob(
@@ -440,37 +502,14 @@ export function DataCard() {
       <h2 className="font-display text-lg tracking-tight">{t('data.title')}</h2>
       <p className="mt-1 text-sm text-ink-soft">{t('data.description')}</p>
       {/*
-        The decision, made rather than deduced.
+        The decision, made rather than deduced, and made on the thing being chosen.
 
-        There was no control here: a field that was always shown, and an empty one
-        meant plain. The reader chose the mode by not touching something, which is the
-        one way of choosing that leaves no trace of having chosen. The switch turns
-        that into an answer, and the field only exists once the answer is yes.
-      */}
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <h3 id={ENCRYPT_TITLE_ID} className="font-display text-sm font-medium tracking-tight">
-            {t('data.encryptTitle')}
-          </h3>
-          <p id={ENCRYPT_HELP_ID} className="mt-1 text-sm text-ink-soft">
-            {t('data.encryptHelp')}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2 text-sm">
-          <Switch
-            checked={encrypt}
-            onChange={toggleEncrypt}
-            labelledBy={ENCRYPT_TITLE_ID}
-            describedBy={ENCRYPT_HELP_ID}
-            controls={PASSPHRASE_REGION_ID}
-          />
-          <span aria-hidden className={encrypt ? 'font-medium text-brand' : 'text-ink-soft'}>
-            {encrypt ? t('data.encryptOn') : t('data.encryptOff')}
-          </span>
-        </div>
-      </div>
-      {/*
-        What the switch above decides, in the two files it decides between.
+        There was no control at all here once: a field that was always shown, and an
+        empty one meant plain, so the reader chose the mode by not touching something.
+        Then a switch made the choice while the two boxes below merely described it,
+        which put the click beside the thing it picked. The boxes are the control now,
+        and one radio group is all of it.
+
         Contents shown rather than folded behind an (i), and that is the decision the
         two boxes replace a paragraph to make. The paragraph said a plain file "carries
         no secret", which is true of provider keys and false of everything a reader
@@ -482,60 +521,85 @@ export function DataCard() {
         every reader who does not hover. Two lists of four and two lines are not the
         density that warrants folding; the run-on sentence they replace was.
       */}
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <BackupBox
-          id="backup-plain"
-          title={t('data.plainTitle')}
-          has={[t('data.plainHas1'), t('data.plainHas2'), t('data.plainHas3'), t('data.plainHas4')]}
-          lacks={[t('data.plainLacks1'), t('data.plainLacks2')]}
-          note={t('data.plainNote')}
-          active={!encrypt}
-        />
-        {/* The argument the old paragraph left out, and the one thing a passphrase is
-            actually bought for: the secrets travel decrypted inside the envelope, so
-            they depend on the passphrase and never on this instance's
-            SECRET_ENCRYPTION_KEY. A plain copy of those columns would only ever open
-            on the machine that wrote them. */}
-        <BackupBox
-          id="backup-sealed"
-          title={t('data.sealedTitle')}
-          has={[t('data.sealedHas1'), t('data.sealedHas2'), t('data.sealedHas3')]}
-          lacks={[t('data.sealedLacks1')]}
-          note={t('data.sealedNote')}
-          active={encrypt}
-        />
-      </div>
-      {/* The region the switch names through aria-controls. It stays in the tree while
-          empty, so the link the switch declares always points at something. */}
-      <div id={PASSPHRASE_REGION_ID}>
-        {encrypt && (
-          <div className="mt-4 max-w-md">
-            <TextField
-              id={PASSPHRASE_ID}
-              label={t('data.passphraseLabel')}
-              type="password"
-              autoComplete="new-password"
-              value={passphrase}
-              aria-invalid={refusedPassphrase ? true : undefined}
-              aria-describedby={refusedPassphrase ? PASSPHRASE_ERROR_ID : undefined}
-              onChange={(e) => {
-                setPassphrase(e.target.value);
-                if (refusedPassphrase) {
-                  setRefusedPassphrase(false);
-                  setError(null);
-                }
-              }}
-            />
-            {/* Said beside the field it is about, rather than at the foot of the card
-                where the reader was just sent away from. */}
-            {refusedPassphrase && error && (
-              <p id={PASSPHRASE_ERROR_ID} role="alert" className="mt-1.5 text-sm text-negative">
-                {error}
-              </p>
+      <fieldset
+        // The role and the name are spelled out rather than left to the fieldset: a
+        // bare fieldset maps to a plain group, and `radiogroup` is what makes an
+        // assistive technology treat the pair as one choice. Saying the role means
+        // the legend no longer names it on its own, hence aria-labelledby.
+        role="radiogroup"
+        aria-labelledby={SHAPE_LEGEND_ID}
+        aria-describedby={SHAPE_HELP_ID}
+        className="mt-4 min-w-0"
+      >
+        <legend id={SHAPE_LEGEND_ID} className="font-display text-sm font-medium tracking-tight">
+          {t('data.shapeLegend')}
+        </legend>
+        <p id={SHAPE_HELP_ID} className="mt-1 text-sm text-ink-soft">
+          {t('data.shapeHelp')}
+        </p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <BackupChoice
+            id="backup-plain"
+            title={t('data.plainTitle')}
+            has={[
+              t('data.plainHas1'),
+              t('data.plainHas2'),
+              t('data.plainHas3'),
+              t('data.plainHas4'),
+            ]}
+            lacks={[t('data.plainLacks1'), t('data.plainLacks2')]}
+            note={t('data.plainNote')}
+            selected={!encrypt}
+            onSelect={() => chooseShape(false)}
+          />
+          {/* The argument the old paragraph left out, and the one thing a passphrase is
+              actually bought for: the secrets travel decrypted inside the envelope, so
+              they depend on the passphrase and never on this instance's
+              SECRET_ENCRYPTION_KEY. A plain copy of those columns would only ever open
+              on the machine that wrote them. */}
+          <BackupChoice
+            id="backup-sealed"
+            title={t('data.sealedTitle')}
+            has={[t('data.sealedHas1'), t('data.sealedHas2'), t('data.sealedHas3')]}
+            lacks={[t('data.sealedLacks1')]}
+            note={t('data.sealedNote')}
+            selected={encrypt}
+            onSelect={() => chooseShape(true)}
+          >
+            {/* Inside the option and not under the pair, which is the second half of
+                merging the two objects: the passphrase belongs to this file and to no
+                other, and a field sitting below both boxes needed an arrow drawn
+                between them to say so. Here nothing has to say it. */}
+            {encrypt && (
+              <div className="border-t border-line p-4 pt-3">
+                <TextField
+                  id={PASSPHRASE_ID}
+                  label={t('data.passphraseLabel')}
+                  type="password"
+                  autoComplete="new-password"
+                  value={passphrase}
+                  aria-invalid={refusedPassphrase ? true : undefined}
+                  aria-describedby={refusedPassphrase ? PASSPHRASE_ERROR_ID : undefined}
+                  onChange={(e) => {
+                    setPassphrase(e.target.value);
+                    if (refusedPassphrase) {
+                      setRefusedPassphrase(false);
+                      setError(null);
+                    }
+                  }}
+                />
+                {/* Said beside the field it is about, rather than at the foot of the
+                    card where the reader was just sent away from. */}
+                {refusedPassphrase && error && (
+                  <p id={PASSPHRASE_ERROR_ID} role="alert" className="mt-1.5 text-sm text-negative">
+                    {error}
+                  </p>
+                )}
+              </div>
             )}
-          </div>
-        )}
-      </div>
+          </BackupChoice>
+        </div>
+      </fieldset>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Button onClick={exportData}>{t('data.export')}</Button>
         <label className="cursor-pointer text-sm text-ink-soft">
