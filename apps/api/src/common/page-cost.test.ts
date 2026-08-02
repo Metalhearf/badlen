@@ -7,16 +7,22 @@ import { PositionsService } from '../positions/positions.service';
 import { fakePriceHistory } from './fake-prices';
 
 /**
- * The guard for the cost of the three heavy pages: their statement count is a property
- * of the page, not of how much the reader owns.
+ * The guard for the cost of the three heavy pages, and of the rewrite a correction
+ * triggers: their statement count is a property of the work, not of how much the reader
+ * owns.
  *
  * A query repeated per row is the defect this exists to catch, and it is the one a test
  * suite normally cannot see: on a fixture with two accounts, one statement per account
- * is two statements, fast and indistinguishable from the right shape. So each page is
+ * is two statements, fast and indistinguishable from the right shape. So each one is
  * run twice, once on a small portfolio and once on a portfolio twenty-five times bigger,
  * and the two statement counts must be equal. The measured wall-clock cost against a real
  * PostgreSQL is in page-cost.live.test.ts, which needs a database and is skipped here;
- * this one runs everywhere and holds the shape.
+ * this one runs everywhere and holds the count.
+ *
+ * What it does not hold, and what no test without a database can: whether the walk inside
+ * the reconstruction reads each series once or rescans it per date. Both send the same
+ * statements, and only a wall clock over years of daily prices tells them apart, which is
+ * what the live file is for.
  */
 
 /** How many statements each page is allowed to send, whatever the portfolio holds. */
@@ -27,6 +33,9 @@ const STATEMENTS = {
   positions: 4,
   // the valuation's three reads, then the point written.
   snapshot: 4,
+  // holdings, balances, prices, lots, the stale days, the two deletes, the days already
+  // recorded, then the rebuilt rows in one write.
+  rewrite: 9,
 };
 
 interface Size {
@@ -45,6 +54,8 @@ const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
  */
 function portfolio(size: Size) {
   let statements = 0;
+  /** Rows the reconstruction wrote back, so a guard can tell work from a no-op. */
+  let written = 0;
   const counted =
     <A extends unknown[], R>(fn: (...args: A) => Promise<R>) =>
     (...args: A) => {
@@ -64,6 +75,8 @@ function portfolio(size: Size) {
       quantity: new Decimal('10'),
       costBasis: new Decimal('1000'),
       feesTotal: new Decimal('1.5'),
+      entryDate: null,
+      createdAt: day('2020-01-01'),
       asset: { name: `Titre ${i}`, ticker: `T${i}`, isin: null, kind: 'etf', ter: null },
     };
     const account = {
@@ -91,7 +104,15 @@ function portfolio(size: Size) {
       });
     }
   }
-  const snapshots = [];
+  // One dated balance per account, the shape the reconstruction reads them in: flat
+  // rows carrying their account's type, not the nested list the dashboard asks for.
+  const balances = accounts.map((a) => ({
+    accountId: a.id,
+    date: day('2026-01-01'),
+    balance: new Decimal('100'),
+    account: { type: a.type },
+  }));
+  let snapshots = [];
   for (let s = 0; s < size.snapshots; s++) {
     snapshots.push({
       date: new Date(day('2026-01-01').getTime() + s * 86_400_000),
@@ -112,6 +133,7 @@ function portfolio(size: Size) {
   const prisma = {
     account: { findMany: counted(async () => accounts) },
     holding: { findMany: counted(async () => holdings) },
+    manualBalance: { findMany: counted(async () => balances) },
     priceHistory: {
       groupBy: counted(priceReads.groupBy),
       findMany: counted(priceReads.findMany),
@@ -125,13 +147,28 @@ function portfolio(size: Size) {
     netWorthSnapshot: {
       findMany: counted(async () => snapshots),
       upsert: counted(async () => ({})),
+      // The delete really empties the list, so the days it removed are walked again on
+      // the read that follows rather than skipped as already recorded.
+      deleteMany: counted(async () => {
+        const count = snapshots.length;
+        snapshots = [];
+        return { count };
+      }),
+      createMany: counted(async ({ data }: { data: unknown[] }) => {
+        written += data.length;
+        return { count: data.length };
+      }),
     },
   };
-  return { prisma, statements: () => statements };
+  return { prisma, statements: () => statements, written: () => written };
 }
 
 const SMALL: Size = { accounts: 1, pricesPerAsset: 2, snapshots: 2 };
 const LARGE: Size = { accounts: 25, pricesPerAsset: 60, snapshots: 400 };
+
+/** The same two sizes for the rewrite, whose dimension is the length of the history. */
+const REWRITE_SMALL: Size = { accounts: 1, pricesPerAsset: 4, snapshots: 2 };
+const REWRITE_LARGE: Size = { accounts: 25, pricesPerAsset: 400, snapshots: 2 };
 
 /** Runs one page on both sizes and returns what each cost. */
 async function bothSizes(page: (prisma: unknown) => Promise<unknown>) {
@@ -169,6 +206,34 @@ describe('the heavy pages send a fixed number of statements', () => {
     });
     expect(cost.small).toBe(STATEMENTS.snapshot);
     expect(cost.large).toBe(cost.small);
+  });
+
+  // Not a page: the rewrite a corrected balance triggers, which walks the whole price
+  // history rather than a page of it. Its statement count is the half of its cost that
+  // survives without a database, and the half a fixture would hide, since a read per
+  // date is instant on four dates.
+  it('la reecriture d une histoire corrigee ne lit pas une ligne par jour', async () => {
+    const rewrite = async (prisma: unknown) => {
+      const valuation = new ValuationService(prisma as never);
+      return new SnapshotsService(prisma as never, valuation, {} as never, {} as never).rewriteFrom(
+        'u1',
+        day('2026-01-01'),
+      );
+    };
+    const small = portfolio(REWRITE_SMALL);
+    const smallOut = await rewrite(small.prisma);
+    const large = portfolio(REWRITE_LARGE);
+    const largeOut = await rewrite(large.prisma);
+
+    expect(small.statements()).toBe(STATEMENTS.rewrite);
+    expect(large.statements()).toBe(small.statements());
+    // And it did the work rather than giving up early: the stale days were counted, and
+    // a hundred times the price history rebuilt a hundred times the points, from the
+    // same nine statements.
+    expect(smallOut.rewritten).toBe(REWRITE_SMALL.snapshots);
+    expect(largeOut.rewritten).toBe(REWRITE_LARGE.snapshots);
+    expect(small.written()).toBe(REWRITE_SMALL.pricesPerAsset);
+    expect(large.written()).toBe(REWRITE_LARGE.pricesPerAsset);
   });
 
   it('le tableau de bord ne lit que le dernier cours de chaque titre', async () => {

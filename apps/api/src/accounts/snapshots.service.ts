@@ -162,9 +162,13 @@ export class SnapshotsService {
    *
    * The first cost is the recomputation of every point from that day on, which is the
    * same work as a backfill: one ordered pass over the price history rather than a
-   * rescan per date, so the time grows with the data and not with its square.
-   * `common/page-cost.test.ts` holds that shape in the ordinary suite without a
-   * database, and `common/page-cost.live.test.ts` measures it against a real one.
+   * rescan per date, so the time grows with the data and not with its square. That half
+   * is held by `common/page-cost.live.test.ts` alone, on a wall clock over years of
+   * daily prices, because a rescan sends exactly the statements a walk sends and is
+   * instant on anything smaller. What `common/page-cost.test.ts` holds of this path,
+   * without a database, is the other half of the same cost: the rewrite sends nine
+   * statements whatever the length of the history it walks, so a read added per date
+   * reddens the ordinary suite instead of waiting for somebody to run the live file.
    *
    * The second is the loss of what a rewritten point used to record about the day it
    * was taken. That loss is not blind: the rewritten point records the freshness of the
