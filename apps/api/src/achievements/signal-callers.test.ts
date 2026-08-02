@@ -162,6 +162,42 @@ describe('les signaux ont tous un appelant', () => {
     }
   });
 
+  it('la progression du cours ne nourrit que quatre criteres', () => {
+    // `apps/web/src/lib/courseProgress.ts` counts the achievements read off that store,
+    // and the count is what tells the next reader how much a browser cleared without the
+    // server mirror would cost. It said eight, in a docblock that arrived in the same
+    // commit as the four course keys, so it was never true. Any browser source that
+    // imports the store and reports a signal is a reader of it, which makes the union
+    // below the count itself: a fifth criterion built on ticked sections joins it, and one
+    // of the four leaving drops out.
+    const readers = sources(WEB_SRC).filter((file) =>
+      /from '[^']*courseProgress'/.test(readFileSync(file, 'utf8')),
+    );
+    const fromStore = new Set<string>();
+    for (const file of readers) {
+      for (const m of readFileSync(file, 'utf8').matchAll(/signalAchievement\(\s*'([^']+)'/g)) {
+        fromStore.add(m[1]!);
+      }
+    }
+    expect([...fromStore].sort()).toEqual([
+      'course_chapter_1',
+      'course_chapters_4',
+      'course_done',
+      'course_first_section',
+    ]);
+    // The other direction: no key named after the course is reported from somewhere that
+    // does not read the store, which would make the two lists agree by accident.
+    expect([...SIGNAL_KEYS].filter((key) => key.startsWith('course_')).sort()).toEqual(
+      [...fromStore].sort(),
+    );
+    // And the count cannot grow on the server side unnoticed: a derived criterion reading
+    // the CourseProgress row would be a fifth reader that no browser scan can see.
+    const inAchievements = sources(join(API_SRC, 'achievements'))
+      .filter((file) => readFileSync(file, 'utf8').includes('courseProgress'))
+      .map((file) => file.slice(REPO.length + 1).replaceAll('\\', '/'));
+    expect(inAchievements).toEqual([]);
+  });
+
   it('chaque condition est ecrite, et aucune ne reste vide', () => {
     for (const caller of CALLERS) {
       expect(caller.when.length, caller.key).toBeGreaterThan(20);

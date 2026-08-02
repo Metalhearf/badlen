@@ -6,8 +6,11 @@ import { useAuth } from '../auth/AuthProvider';
  * Course progress: which sections the reader ticked off and which quiz option they
  * picked. The store lives in the browser (localStorage, so ticking stays instant
  * and works offline) and mirrors to the API, which is the source of truth across
- * devices: eight of the achievements read this progress, so losing it with a
- * cleared browser would take badges with it.
+ * devices: four of the achievements are read off this progress and no others
+ * (course_first_section, course_chapter_1, course_chapters_4, course_done, all four
+ * reported from `components/learn/CourseView.tsx`), so without that mirror a cleared
+ * browser would take those four badges with it. The count is pinned in
+ * apps/api/src/achievements/signal-callers.test.ts.
  *
  * A tiny store with subscribers keeps the chapter reader and the contents page in
  * sync within the same tab.
