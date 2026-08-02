@@ -181,34 +181,6 @@ export function PositionsView() {
         <SummaryCard title={t('positions.summaryTotal')} value={data.summary.total} tone />
       </div>
 
-      {(() => {
-        const top = [...data.positions].sort((a, b) => b.weight - a.weight)[0];
-        if (!top) return null;
-        return (
-          <Card className="animate-rise">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h2 className="font-display text-lg tracking-tight">
-                  {t('positions.diversTitle')}
-                </h2>
-                <p className="mt-1 text-sm text-ink-soft">{t('positions.diversNote')}</p>
-              </div>
-              <div className="text-right">
-                <p className="text-xs uppercase tracking-wider text-ink-faint">
-                  {t('positions.diversTop')}
-                </p>
-                <p className="tnum font-display text-2xl tracking-tight">
-                  {formatWeight(top.weight)}
-                </p>
-                <p className="text-xs text-ink-faint">{top.name}</p>
-              </div>
-            </div>
-          </Card>
-        );
-      })()}
-
-      <FiscalCard positions={data.positions} />
-
       <Card className="animate-rise overflow-hidden !p-0">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <div>
@@ -393,6 +365,28 @@ export function PositionsView() {
         )}
       </Card>
 
+      {/* The two commentaries, under the table the reader came for and beside each
+          other rather than stacked: they are remarks about the figures above, not
+          the way in to them, and two full-width cards cost a screen height each.
+          Either can be absent (no line at all, no positive gain to tax), so the
+          row only splits in two when there really are two. */}
+      {(() => {
+        const top = [...data.positions].sort((a, b) => b.weight - a.weight)[0] ?? null;
+        const fiscal = fiscalEstimate(data.positions);
+        if (!top && !fiscal) return null;
+        return (
+          <div
+            className={clsx(
+              'grid gap-5 max-md:grid-cols-1',
+              top && fiscal ? 'grid-cols-2' : 'grid-cols-1',
+            )}
+          >
+            {top && <DiversificationCard top={top} />}
+            {fiscal && <FiscalCard estimate={fiscal} />}
+          </div>
+        );
+      })()}
+
       {/* Position detail opens in a modal so it stays fully visible on long lists. */}
       {(() => {
         const sel = sorted.find((p) => p.id === expanded);
@@ -438,10 +432,35 @@ export function PositionsView() {
   );
 }
 
-/* Rough tax on positive unrealized gains, and the incentive to hold to the
- * PEA (5y) / AV (8y) maturity where only social charges remain. */
-function FiscalCard({ positions }: { positions: PositionRow[] }) {
+/* The biggest line, as a share of the whole. Reads top to bottom — heading, the
+ * figure, then the remark about it — because the card is half the page wide now
+ * and a figure set beside a three-line note would drop under it anyway. */
+function DiversificationCard({ top }: { top: PositionRow }) {
   const { t } = useTranslation('wealth');
+  return (
+    <Card className="animate-rise">
+      <h2 className="font-display text-lg tracking-tight">{t('positions.diversTitle')}</h2>
+      <p className="mt-4 text-xs uppercase tracking-wider text-ink-faint">
+        {t('positions.diversTop')}
+      </p>
+      <p className="tnum font-display text-2xl tracking-tight">{formatWeight(top.weight)}</p>
+      {/* The name of a fund runs long and the column is narrow: let it wrap on a
+          word rather than push the card past its track. */}
+      <p className="break-words text-xs text-ink-faint">{top.name}</p>
+      <p className="mt-4 text-sm text-ink-soft">{t('positions.diversNote')}</p>
+    </Card>
+  );
+}
+
+/**
+ * Rough tax on positive unrealized gains, and the incentive to hold to the
+ * PEA (5y) / AV (8y) maturity where only social charges remain.
+ *
+ * Null when no line shows a positive gain: there is no tax to estimate, and the
+ * caller needs to know that before it lays the row out, since a lone card in a
+ * two-column grid would sit at half width with a hole beside it.
+ */
+function fiscalEstimate(positions: PositionRow[]): { taxNow: number; taxMatured: number } | null {
   // Since 2026 social charges split by asset: 18.6 % on securities, crypto and
   // the PEA, 17.2 % kept on life insurance. Income tax on gains stays at 12.8 %.
   const IR = 0.128;
@@ -469,10 +488,15 @@ function FiscalCard({ positions }: { positions: PositionRow[] }) {
     taxNow += p.gainAbs * (isWrapper && isMatured(p) ? social : social + IR);
     taxMatured += p.gainAbs * (isWrapper ? social : social + IR);
   }
-  if (!any) return null;
+  return any ? { taxNow, taxMatured } : null;
+}
+
+function FiscalCard({ estimate }: { estimate: { taxNow: number; taxMatured: number } }) {
+  const { t } = useTranslation('wealth');
+  const { taxNow, taxMatured } = estimate;
   return (
     <Card className="animate-rise">
-      <div className="mb-4 flex items-baseline justify-between">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 className="font-display text-lg tracking-tight">{t('positions.fiscalTitle')}</h2>
         <span className="text-xs uppercase tracking-wider text-ink-faint">
           {t('positions.fiscalSubtitle')}
