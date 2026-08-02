@@ -102,7 +102,7 @@ export const CHAPTER_SLUGS = Object.values(COURSE_CHAPTERS).map((c) => c.slug);
 
 /** ?tab= slugs of the settings page, French on purpose: they are user-visible URL. */
 /** @contract One of the four route lists that build APP_ROUTES below, which both suites walk. */
-export const SETTINGS_TABS = ['profil', 'compte', 'cles', 'preferences', 'securite', 'apropos'];
+export const SETTINGS_TABS = ['vous', 'apparence', 'securite', 'donnees', 'apropos'];
 
 /** Reachable without a session. The reset route needs a token to render its form. */
 export const PUBLIC_ROUTES = [

@@ -88,8 +88,10 @@ test.describe('routing', () => {
       'aria-selected',
       'true',
     );
+    // A slug of the seven-tab layout still opens something: the tab its content
+    // moved to. Preferences became Appearance.
     await page.goto('/reglages?tab=preferences');
-    await expect(page.getByRole('tab', { name: 'Préférences' })).toHaveAttribute(
+    await expect(page.getByRole('tab', { name: 'Apparence' })).toHaveAttribute(
       'aria-selected',
       'true',
     );

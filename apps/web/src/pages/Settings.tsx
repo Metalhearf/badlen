@@ -19,19 +19,46 @@ import { ProfileTab } from './settings/ProfileTab';
 import { AdminTab } from './settings/AdminTab';
 
 /**
- * Tabs carry an English `id` and the French `slug` that appears in ?tab=. The
- * slugs are user-visible URL (bookmarked, linked from the user menu), so they
- * stay French on purpose: do not "fix" a slug to match its id.
+ * Six tabs, one subject each, so a reader looking for something has one place to
+ * look rather than a guess between two.
+ *
+ * The word "Profile" is deliberately absent, as a tab name and as a section title:
+ * it used to mean two unrelated things at once, the investor questionnaire on its
+ * own tab and the name/email card inside "Account". Grouping by subject is what
+ * resolves that, so nothing here may reintroduce it under another heading.
+ *
+ * What moved, and why: the name and email join the questionnaire under "You", since
+ * both answer "who am I"; the password joins the second factor and the sessions
+ * under "Security", where the provider secrets and API keys also belong, being
+ * credentials; the backup, the progress reset and the deletion gather under "Data",
+ * with the backup immediately above the deletion, because exporting before deleting
+ * is the sequence and adjacency is what makes it obvious.
+ *
+ * "About" keeps a tab of its own as a still-open question rather than a settled
+ * placement, so it stays one entry to move elsewhere later. "Administration" stays
+ * inside the settings for the reason recorded in AppLayout.tsx; the account menu
+ * entry is only a shortcut to it.
  */
 const TABS = [
-  { id: 'profile', slug: 'profil' },
-  { id: 'account', slug: 'compte' },
-  { id: 'keys', slug: 'cles' },
-  { id: 'preferences', slug: 'preferences' },
+  { id: 'you', slug: 'vous' },
+  { id: 'appearance', slug: 'apparence' },
   { id: 'security', slug: 'securite' },
+  { id: 'data', slug: 'donnees' },
   { id: 'about', slug: 'apropos' },
   { id: 'administration', slug: 'administration' },
 ] as const;
+
+/**
+ * Where the ?tab= slugs of the seven-tab layout land now. They are user-visible URL
+ * that sit in bookmarks and in the account menu, so every one of them still opens
+ * something, and it opens the tab their content moved to.
+ */
+const MOVED: Record<string, (typeof TABS)[number]['id']> = {
+  profil: 'you',
+  compte: 'you',
+  cles: 'security',
+  preferences: 'appearance',
+};
 
 export function Settings() {
   const { t } = useTranslation('settings');
@@ -39,13 +66,15 @@ export function Settings() {
   const isAdmin = user?.role === 'admin';
   const tabs = TABS.filter((x) => x.id !== 'administration' || isAdmin);
   const [params] = useSearchParams();
-  const [tab, setTab] = useState<string>('profile');
+  const [tab, setTab] = useState<string>('you');
 
   // Deep link, e.g. /reglages?tab=administration from the user menu.
   useEffect(() => {
     const slug = params.get('tab');
+    if (!slug) return;
     const match = TABS.find((x) => x.slug === slug);
     if (match) setTab(match.id);
+    else if (MOVED[slug]) setTab(MOVED[slug]);
   }, [params]);
 
   return (
@@ -61,19 +90,27 @@ export function Settings() {
         onSelect={setTab}
       />
 
-      {tab === 'profile' && <ProfileTab />}
-      {tab === 'account' && (
+      {tab === 'you' && (
         <div className="flex flex-col gap-4">
           <ProfileCard />
+          <ProfileTab />
+        </div>
+      )}
+      {tab === 'appearance' && <PreferencesCard windowLabels={windowLabelsLong()} />}
+      {tab === 'security' && (
+        <div className="flex flex-col gap-4">
           <PasswordCard />
+          <SecurityTab />
+          <CredentialsTab />
+        </div>
+      )}
+      {tab === 'data' && (
+        <div className="flex flex-col gap-4">
           <DataCard />
           <ProgressResetCard />
           <DangerZoneCard />
         </div>
       )}
-      {tab === 'keys' && <CredentialsTab />}
-      {tab === 'preferences' && <PreferencesCard windowLabels={windowLabelsLong()} />}
-      {tab === 'security' && <SecurityTab />}
       {tab === 'about' && <AboutCard />}
       {tab === 'administration' && isAdmin && <AdminTab />}
     </div>
