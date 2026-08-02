@@ -95,7 +95,7 @@
     },
     "tracked_3m": {
       "label": "Trois mois d'historique",
-      "help": "Rien à cliquer : depuis ton inscription, ou depuis le plus ancien point que tu as importé."
+      "help": "Rien à cliquer : depuis ton inscription, ou depuis le plus ancien point de ta courbe si elle remonte plus loin."
     },
     "course_chapter_1": {
       "label": "Terminer un chapitre du cours",

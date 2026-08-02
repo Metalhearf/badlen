@@ -5,9 +5,17 @@
 // PEA"), and never by a financial outcome (no "hold three months of expenses"),
 // which cannot be met on demand and would read as a reproach inside an
 // all-or-nothing tier. The history milestones measure the span the evolution chart
-// can actually draw, whichever is longer between time since sign-up and the oldest
-// point imported: someone who takes the trouble to import ten years of statements
-// really does have ten years to look at.
+// can actually draw: whichever is longer between the time since sign-up and the
+// distance from the oldest recorded net-worth point to the newest.
+//
+// Importing statements does not move that span. An import writes operations and
+// nothing else, and no operation is ever read when the curve is built. What reaches
+// back is `SnapshotsService`: it backfills price history for the lines a source can
+// price (a ticker, or a CoinGecko id on crypto), then values those lines at every
+// past date it holds a price for, from the day the line entered the portfolio
+// (`entryDate`, or the dated lots on a line that has them). So ten years to look at
+// comes from an old entry date on a line whose prices go back that far, and a decade
+// of statements on a current account leaves these two counting from sign-up.
 //
 // A criterion is either DERIVED (recomputed from the user's own data on every
 // read, so it can never drift) or a SIGNAL: a fact only the browser knows (theme
@@ -34,8 +42,8 @@ export interface Facts {
   subCategories: number;
   hasInvestorProfile: boolean;
   totpEnabled: boolean;
-  /** Days of net-worth history available, sign-up or oldest snapshot, whichever
-   * reaches further back. */
+  /** Days of net-worth history available: the time since sign-up, or the span from
+   * the oldest recorded point to the newest, whichever of the two is longer. */
   daysTracked: number;
 }
 

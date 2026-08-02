@@ -225,8 +225,9 @@ export class AchievementsService {
     ]);
 
     const profile = user.investorProfile;
-    // History available to the evolution chart: the snapshot span when statements
-    // reach back further than the account itself.
+    // History available to the evolution chart: the span of the recorded points when
+    // the reconstruction reaches back further than the account itself. Operations
+    // play no part here, imported or typed; only a recorded point does.
     const from = snapshotSpan._min.date;
     const to = snapshotSpan._max.date;
     const spanDays = from && to ? Math.floor((to.getTime() - from.getTime()) / DAY_MS) : 0;

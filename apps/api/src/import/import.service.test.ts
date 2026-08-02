@@ -67,10 +67,20 @@ function makeService(opts: { account?: { id: string; name: string } | null; rows
     // where the deletion that writes it and the imports that read it share one store.
     deletedTransaction: { findMany: vi.fn(() => Promise.resolve([])) },
   };
+  // Every model the service reaches for, recorded on the way through. What an import
+  // does *not* touch is a guarantee the achievement history milestones rest on, and
+  // the only way to hold a negative like that is to watch the whole surface.
+  const touched = new Set<string>();
+  const watched = new Proxy(prisma, {
+    get(target, key: string) {
+      touched.add(key);
+      return target[key as keyof typeof prisma];
+    },
+  });
   const credentials = {};
   const ai = {};
-  const svc = new ImportService(prisma as never, credentials as never, ai as never);
-  return { svc, prisma, rows };
+  const svc = new ImportService(watched as never, credentials as never, ai as never);
+  return { svc, prisma, rows, touched };
 }
 
 const tx = (date: string, amount: string, label: string) => ({ date, amount, label });
@@ -124,6 +134,26 @@ describe("ImportService : le parcours d'ingestion", () => {
       svc.importCanonical('u1', 'acc-1', [{ date: '01/07/2026', amount: 'douze', label: '' }]),
     ).rejects.toThrow();
     expect(rows).toHaveLength(0);
+  });
+
+  it('n ecrit aucun point d historique, meme sur dix ans de releves', async () => {
+    // The achievement catalogue used to say that importing ten years of statements
+    // gave the reader ten years of curve to look at. It does not: the evolution chart
+    // is drawn from NetWorthSnapshot, whose past is reconstructed from PriceHistory,
+    // ManualBalance and Trade, and an import reaches none of the four. Ten yearly
+    // statements here, and the models touched are still only the three below.
+    const { svc, rows, touched } = makeService();
+    const decade = Array.from({ length: 10 }, (_, i) =>
+      tx(`${2016 + i}-03-15`, '-42.50', `Releve ${2016 + i}`),
+    );
+    const res = await svc.importCanonical('u1', 'acc-1', decade);
+
+    expect(res.imported).toBe(10);
+    expect(rows).toHaveLength(10);
+    expect([...touched].sort()).toEqual(['account', 'deletedTransaction', 'transaction']);
+    for (const model of ['netWorthSnapshot', 'priceHistory', 'manualBalance', 'trade']) {
+      expect(touched.has(model)).toBe(false);
+    }
   });
 });
 

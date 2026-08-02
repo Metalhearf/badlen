@@ -129,9 +129,10 @@ describe('AchievementsService', () => {
     expect(find(res, 'categorized_80')).toMatchObject({ current: 0, done: false });
   });
 
-  it('counts imported history, not just time since sign-up', async () => {
-    // Five years of statements imported on day one: that history is real, and the
-    // milestones acknowledge it.
+  it('counts reconstructed history, not just time since sign-up', async () => {
+    // Five years of net-worth points on record on day one, which is what the
+    // reconstruction produces for a line dated five years back: that history is
+    // real, the chart draws it, and the milestones acknowledge it.
     const { service } = makeService({
       daysOld: 1,
       historyFrom: new Date(Date.now() - 5 * 365 * DAY_MS),
@@ -141,6 +142,22 @@ describe('AchievementsService', () => {
 
     expect(find(res, 'tracked_3m').done).toBe(true);
     expect(find(res, 'tracked_6m').done).toBe(true);
+  });
+
+  it('counts no history for imported operations, only for recorded points', async () => {
+    // Ten years of statements pushed into a current account on day two. They write
+    // operations, an operation is not a point on the curve, and nothing in the
+    // reconstruction reads one, so both milestones still count from sign-up.
+    // `import/import.service.test.ts` holds the other half: an import touches no
+    // model the chart is drawn from.
+    const { service } = makeService({
+      counts: { accounts: 1, transactions: 4_000, categorizedTransactions: 4_000 },
+      daysOld: 2,
+    });
+    const res = await service.build('u1');
+
+    expect(find(res, 'tracked_3m')).toMatchObject({ current: 2, target: 90, done: false });
+    expect(find(res, 'tracked_6m')).toMatchObject({ current: 2, target: 180, done: false });
   });
 
   it('asks for an opening date on open accounts only, and hides the bar when there are none', async () => {

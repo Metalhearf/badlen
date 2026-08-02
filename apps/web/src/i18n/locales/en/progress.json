@@ -95,7 +95,7 @@
     },
     "tracked_3m": {
       "label": "Three months of history",
-      "help": "Nothing to click: counted from sign-up, or from the oldest point you imported."
+      "help": "Nothing to click: counted from sign-up, or from the oldest point on your curve if it reaches further back."
     },
     "course_chapter_1": {
       "label": "Finish one chapter of the course",
