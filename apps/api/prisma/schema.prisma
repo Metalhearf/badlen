@@ -467,12 +467,28 @@ model Credential {
   @@index([userId])
 }
 
+// Declared, migrated, and never written. Both models arrived with the initial schema on
+// 20 July 2026 and no commit since has created a row: `prisma.importBatch` and
+// `prisma.stagedTransaction` appear in no file of apps or packages, tests included, so
+// the two-step import they are shaped for (stage a file, look at what it would do row by
+// row, then commit the batch or throw it away) has never been offered by any route. The
+// four import routes that might have filled them were deleted on 31 July 2026 for having
+// no caller, and they did not write these tables either.
+// What exists instead is one step: POST /v1/import takes canonical transactions and
+// writes them into Transaction straight away, and POST /v1/import/reconcile is its dry
+// run, which answers what would happen and stores nothing. Nothing is kept between the
+// two calls, which is precisely what a staging area would be for.
+// They are still here because dropping a table is a migration rather than a comment fix.
+// import/import.service.test.ts holds them dead, and data-io/backup-coverage.test.ts
+// records every column below as left out of an export.
 model ImportBatch {
   id        String   @id @default(cuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   source    String
-  status    String   @default("staged") // staged|committed|discarded
+  // The default no row has ever taken. 'staged', 'committed' and 'discarded' name the
+  // three states of the lifecycle above; no code path sets this column, or reads it.
+  status    String   @default("staged")
   createdAt DateTime @default(now())
 
   staged StagedTransaction[]
@@ -480,6 +496,10 @@ model ImportBatch {
   @@index([userId])
 }
 
+// The rows of a batch above, and equally never written. `isDuplicate` and `include` are
+// shaped for a review screen that would tick lines off before a commit; the web app has
+// no such screen, and the reconcile route reports its duplicates in its answer rather
+// than parking them here.
 model StagedTransaction {
   id              String  @id @default(cuid())
   batchId         String

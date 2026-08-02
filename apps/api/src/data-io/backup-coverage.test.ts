@@ -30,8 +30,10 @@ const CLOCK = 'Row bookkeeping, written by the database on the way in.';
 const ISSUED_ONCE =
   'A key is issued once and shown once; a restored hash names a secret nobody holds.';
 const STAGING =
-  'Part of an import staging area: a batch is committed or discarded within the session ' +
-  'that made it, and never outlives it.';
+  'A column of the two import staging tables, which no code path has ever written: there ' +
+  'has never been a row here to carry, and the reason is not a lifecycle. The two-step ' +
+  'import these tables are shaped for was never offered by any route; the import that ' +
+  'exists writes its operations straight away and its dry run keeps nothing.';
 const IDENTITY =
   'Belongs to the account that receives the restore, not to the data being restored: ' +
   'a restore merges into a signed-in reader and must never rewrite who they are.';

@@ -79,8 +79,14 @@ entity through cascading relations.
   actually receive come from `COINGECKO_DEMO_KEY` and `OPENFIGI_API_KEY` in the environment. A
   wallet address is not a credential and is not stored here: it sits in the clear on
   `Account.connectorMeta`.
-- **ImportBatch** and **StagedTransaction**: the import preview staging area (staged, committed or
-  discarded), where each staged row carries an `isDuplicate` flag and an `include` toggle.
+- **ImportBatch** and **StagedTransaction**: two tables no code path has ever written. They came
+  with the initial schema and are shaped for a two-step import, where a batch is staged, reviewed
+  row by row (`isDuplicate`, `include`) and then committed or discarded. No route has ever offered
+  that: the import that exists writes in one step, `POST /v1/import` taking canonical transactions
+  and storing them straight away, with `POST /v1/import/reconcile` as a dry run that reports what
+  would happen and keeps nothing. So the `staged`, `committed` and `discarded` statuses name a
+  lifecycle nothing runs, and an export leaves these columns out for want of a row rather than on
+  purpose.
 - **MappingProfile**: column mappings per institution for a CSV import. No code path writes this
   table and the API has no CSV route: the import that exists takes canonical transactions and
   validates them directly. The table outlived the four import routes deleted for having no caller,

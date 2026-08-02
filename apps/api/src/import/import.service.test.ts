@@ -397,3 +397,104 @@ describe('the routes an operation arrives by', () => {
     ]);
   });
 });
+
+/**
+ * The staging tables, held against the prose that gave them a life.
+ *
+ * `ImportBatch` and `StagedTransaction` came with the initial schema on 20 July 2026 and
+ * no commit has ever written a row into either. Three sentences said otherwise, and none
+ * of them was ever true: the architecture doc called them "the import preview staging
+ * area (staged, committed or discarded)", the schema offered those three statuses as an
+ * enumeration of a column's values, and `data-io/backup-coverage.test.ts` justified
+ * leaving their columns out of an export by a lifecycle, "a batch is committed or
+ * discarded within the session that made it". A reader who trusted any of the three
+ * would look for a preview screen, for the route that discards a batch, and for the
+ * moment their staged rows are dropped. There is none of it: the import that exists
+ * writes in one step, and its dry run keeps nothing between the two calls.
+ *
+ * A table that is never written is the one claim that never breaks on its own, so the
+ * guard is the sweep the sentences would have failed: the models the schema declares that
+ * nothing in the tree reaches. It is asserted twice over, on sources alone and on sources
+ * with the tests, because the difference is itself the finding. `MappingProfile` is dead
+ * in the product and alive in a test that proves it dead (iteration of `data-io`), while
+ * these two are absent from both, which is as dead as a model gets here.
+ */
+describe('the staging tables the schema still declares', () => {
+  const REPO = join(__dirname, '..', '..', '..', '..');
+  const SELF = 'apps/api/src/import/import.service.test.ts';
+
+  const tracked = (...paths: string[]) =>
+    execFileSync('git', ['ls-files', '-z', ...paths], { cwd: REPO, encoding: 'utf8' })
+      .split('\0')
+      .filter(Boolean);
+
+  const read = (f: string) => readFileSync(join(REPO, f), 'utf8');
+
+  /** The models the schema declares, in declaration order. */
+  const models = [...read('apps/api/prisma/schema.prisma').matchAll(/^model (\w+) \{/gm)].map(
+    (m) => m[1]!,
+  );
+
+  /**
+   * A model is reached when its Prisma client accessor appears as a property: `.account`,
+   * `.priceHistory`, and so on. The two names this file is about are spelled nowhere with
+   * their leading dot, here or in its prose, or the sweep would find itself. The receiver
+   * is deliberately not required, since the client is
+   * reached as `this.prisma`, as a transaction handle and as a bare `prisma` in tests. A
+   * property of that name on some other object counts as a reach, which can only make a
+   * model look alive; the claim under test is that these two look dead, so the loose
+   * match works against the assertion rather than for it.
+   */
+  const unreached = (files: string[]) => {
+    const blob = files.map(read).join('\n');
+    return models
+      .filter((m) => !new RegExp(`\\.${m[0]!.toLowerCase()}${m.slice(1)}\\b`).test(blob))
+      .sort();
+  };
+
+  it('is reached by nothing the product runs, and by nothing the suite runs either', () => {
+    const code = tracked('apps', 'packages').filter((f) => /\.(ts|tsx|mjs)$/.test(f));
+    expect(code.length).toBeGreaterThan(200);
+    expect(models.length).toBeGreaterThan(15);
+
+    // The product alone. MappingProfile joins the two here: no route fills it either,
+    // which is what the restore message and its bullet in the architecture doc say.
+    expect(unreached(code.filter((f) => !f.includes('.test.')))).toEqual([
+      'ImportBatch',
+      'MappingProfile',
+      'StagedTransaction',
+    ]);
+
+    // With the tests. MappingProfile drops out, because data-io.service.test.ts names it
+    // to prove it unwritten; these two are named by no test that runs a line of them.
+    expect(unreached(code)).toEqual(['ImportBatch', 'StagedTransaction']);
+  });
+
+  it('is named only where it is declared, denied or inventoried', () => {
+    const named = tracked()
+      .filter((f) => /\.(ts|tsx|mjs|js|json|md|yml|yaml|prisma|sql)$/.test(f) && f !== SELF)
+      .filter((f) => /ImportBatch|StagedTransaction|importBatch|stagedTransaction/.test(read(f)));
+    expect(named.sort()).toEqual([
+      'apps/api/prisma/migrations/20260720131117_init/migration.sql', // where they were created
+      'apps/api/prisma/schema.prisma', // the two models, and why they are still here
+      'apps/api/src/common/repairability.test.ts', // no route creates, edits or deletes one
+      'apps/api/src/data-io/backup-coverage.test.ts', // every column, left out for want of a row
+      'docs/architecture.md', // the bullet that used to describe a preview
+    ]);
+  });
+
+  it('is described as dead by both prose sites, in the words a reader needs', () => {
+    const schema = read('apps/api/prisma/schema.prisma');
+    const doc = read('docs/architecture.md');
+    // Each says the tables are unwritten, and each says what the import really does, so
+    // neither can be read as describing a step that happens before a commit.
+    expect(schema).toMatch(/never written/i);
+    expect(schema).toMatch(/POST \/v1\/import\/reconcile/);
+    expect(doc).toMatch(/no code path has ever written/i);
+    expect(doc).toMatch(/POST \/v1\/import\/reconcile/);
+    // And the two framings that were false are gone: a staging area presented as a live
+    // thing, and the three statuses offered as the values a column takes.
+    expect(schema).not.toMatch(/staged\|committed\|discarded/);
+    expect(doc).not.toMatch(/the import preview staging area/i);
+  });
+});
