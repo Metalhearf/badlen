@@ -193,8 +193,18 @@ const PREVIEW_LOSS = -1.8;
  *
  * No labels: this is a swatch, not a card. Everything in it is there because a colour
  * needs somewhere to land: ink for the figure, the positive and negative tokens for the
- * pair, the equities hue for the curve, four asset hues for the strip. A word that does
+ * pair, the brand accent for the curve, four asset hues for the strip. A word that does
  * not help judge one of those has nothing to do in 104 pixels.
+ *
+ * The curve is `--brand`, which is the token `NetWorthChartCard` draws its own curve and
+ * its own gradient with. This box is that card in miniature — a total, its variation, the
+ * curve under them — so the accent is what it has to show. It used to be `--c-equities`,
+ * an asset-class hue whose home is the strip below and the Evolution chart, and which the
+ * headline card never draws: the swatch was promising a green curve on twelve palettes
+ * that would go on to draw the accent. That token also sank under 3:1 against its own
+ * surface in ayu, catppuccin and solarized light (2.42, 2.75, 2.97), where `--brand`
+ * clears it in all twenty-four combinations, 4.51 at its worst. `skinPreviewContrast.test.ts`
+ * measures that against the stylesheet and fails under the floor.
  *
  * Every colour comes from `index.css`, none from this file. The box carries `data-skin`
  * and the reader's own `data-theme`, so the palette's block for the appearance they are
@@ -238,8 +248,8 @@ function SkinPreview() {
       <svg viewBox="0 0 104 30" preserveAspectRatio="none" className="min-h-0 flex-1">
         <defs>
           <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" style={{ stopColor: 'var(--c-equities)', stopOpacity: 0.32 }} />
-            <stop offset="100%" style={{ stopColor: 'var(--c-equities)', stopOpacity: 0 }} />
+            <stop offset="0%" style={{ stopColor: 'var(--brand)', stopOpacity: 0.32 }} />
+            <stop offset="100%" style={{ stopColor: 'var(--brand)', stopOpacity: 0 }} />
           </linearGradient>
         </defs>
         <polygon points={`0,30 ${PREVIEW_CURVE} 104,30`} fill={`url(#${gradient})`} />
@@ -250,7 +260,7 @@ function SkinPreview() {
           strokeLinecap="round"
           strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"
-          style={{ stroke: 'var(--c-equities)' }}
+          style={{ stroke: 'var(--brand)' }}
         />
       </svg>
       <div className="flex h-1">

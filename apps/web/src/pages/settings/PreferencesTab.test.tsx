@@ -170,6 +170,10 @@ describe('PreferencesCard : l apercu de la palette', () => {
       encoding: 'utf8',
     });
     expect(source).not.toMatch(/#[0-9a-f]{3,8}\b/i);
-    expect(source).toContain("style={{ stroke: 'var(--c-equities)' }}");
+    // The curve draws with the accent, the token `NetWorthChartCard` draws its own with,
+    // since this box is that card in miniature. Which token it is, and whether it clears
+    // 3:1 on every palette, is measured in `skinPreviewContrast.test.ts` rather than
+    // pinned here: this assertion only says the colour is asked of the stylesheet.
+    expect(source).toContain("style={{ stroke: 'var(--brand)' }}");
   });
 });
