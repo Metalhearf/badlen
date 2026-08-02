@@ -29,8 +29,9 @@ import { fakePriceHistory } from './fake-prices';
 const STATEMENTS = {
   // accounts + holdings, newest price date per asset, those price rows, snapshot series.
   dashboard: 4,
-  // holdings + assets, price rows, first buy per asset, trades for realized gains.
-  positions: 4,
+  // holdings + assets, price rows, first buy per asset, trades for realized gains,
+  // then the ten most recent orders the page lists under the table.
+  positions: 5,
   // the valuation's three reads, then the point written.
   snapshot: 4,
   // holdings, balances, prices, lots, the stale days, the two deletes, the days already
@@ -121,11 +122,17 @@ function portfolio(size: Size) {
       breakdown: { byCat: { placements: '1000.00' } },
     });
   }
+  // Two readers share this row: the realized-gain walk, which wants the amounts,
+  // and the recent-movements list, which wants the unit price and the two names.
   const trades = accounts.map((_, i) => ({
     assetId: `asset-${i}`,
     side: 'buy',
     quantity: new Decimal('10'),
+    unitPrice: new Decimal('100'),
     amount: new Decimal('1000'),
+    securityName: null,
+    asset: { name: `Asset ${i}` },
+    account: { name: `Compte ${i}` },
     date: day('2025-01-01'),
   }));
 

@@ -11,7 +11,22 @@ function makeService(fixtures: { holdings: unknown[]; prices: unknown[]; trades?
     holding: { findMany: vi.fn().mockResolvedValue(fixtures.holdings) },
     priceHistory: { findMany: vi.fn().mockResolvedValue(fixtures.prices) },
     trade: {
-      findMany: vi.fn().mockResolvedValue(fixtures.trades ?? []),
+      // Two readers share this table: the realized-gain walk, which asks for every
+      // lot in date order, and the recent-movements list, which asks for the last
+      // ten with their asset and their account joined. One fixture serves both, so
+      // the double fills in what the second one selects and each test writes only
+      // the columns its own assertion is about. `take` is honoured because the cap
+      // is part of what the movements list promises.
+      findMany: vi.fn(async (args?: { take?: number }) => {
+        const rows = (fixtures.trades ?? []).map((t) => ({
+          unitPrice: new Decimal('0'),
+          securityName: null,
+          asset: { name: 'Ligne' },
+          account: { name: 'Compte' },
+          ...(t as object),
+        }));
+        return args?.take === undefined ? rows : rows.slice(0, args.take);
+      }),
       groupBy: vi.fn().mockResolvedValue([]),
     },
   };
@@ -267,6 +282,85 @@ describe('PositionsService.computeForUser', () => {
     const typed = await makeService(fixtures()).svc.computeForUser('u1');
     expect(typed.summary.realized).toBeNull();
     expect(typed.summary.total).toBeNull();
+  });
+
+  /**
+   * The list under the table. A movement here is a dated order on a security, the
+   * same row the lot history of a position shows; a deposit or a withdrawal is a
+   * Transaction and is not read by this service at all.
+   */
+  it('rend les dix derniers ordres, du plus recent au plus ancien', async () => {
+    // Twelve monthly buys, oldest first: the answer must be the ten newest, and
+    // it must be turned round. `take` is asserted through the count, so a service
+    // that fetched everything and sliced in JavaScript would still pass — the cost
+    // of that shape is what page-cost.test.ts holds, not this file.
+    const trades = Array.from({ length: 12 }, (_, i) => ({
+      assetId: 'a-etf',
+      side: 'buy',
+      quantity: new Decimal('1'),
+      unitPrice: new Decimal(`${100 + i}`),
+      amount: new Decimal(`${100 + i}`),
+      date: new Date(`2026-${String(i + 1).padStart(2, '0')}-01`),
+      asset: { name: 'Amundi MSCI World' },
+      account: { name: 'PEA' },
+    }));
+    // Newest first is the order the query asks Postgres for, so the double is
+    // handed the rows already reversed.
+    const { svc } = makeService({ holdings: [], prices: [], trades: [...trades].reverse() });
+    const res = await svc.computeForUser('u1');
+
+    expect(res.movements).toHaveLength(10);
+    expect(res.movements[0]).toEqual({
+      date: '2026-12-01',
+      side: 'buy',
+      name: 'Amundi MSCI World',
+      accountName: 'PEA',
+      quantity: 1,
+      unitPrice: 111,
+      amount: 111,
+    });
+    expect(res.movements.at(-1)?.date).toBe('2026-03-01');
+  });
+
+  it('nomme un lot par son libelle stocke quand il ne pointe sur aucun actif', async () => {
+    // A restored file can carry a lot whose security never resolved. It is still a
+    // movement, and dropping it would make the list disagree with the realized gain
+    // walked from the same table.
+    const { svc } = makeService({
+      holdings: [],
+      prices: [],
+      trades: [
+        {
+          assetId: null,
+          side: 'sell',
+          quantity: new Decimal('2'),
+          unitPrice: new Decimal('50'),
+          amount: new Decimal('100'),
+          date: new Date('2026-05-04'),
+          asset: null,
+          securityName: 'ORPEA',
+          account: { name: 'CTO' },
+        },
+      ],
+    });
+    const res = await svc.computeForUser('u1');
+    expect(res.movements).toEqual([
+      {
+        date: '2026-05-04',
+        side: 'sell',
+        name: 'ORPEA',
+        accountName: 'CTO',
+        quantity: 2,
+        unitPrice: 50,
+        amount: 100,
+      },
+    ]);
+  });
+
+  it('rend une liste vide quand aucun lot nest enregistre', async () => {
+    // The state most readers are in: nothing in the product writes a Trade.
+    const res = await makeService(fixtures()).svc.computeForUser('u1');
+    expect(res.movements).toEqual([]);
   });
 });
 

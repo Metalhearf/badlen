@@ -43,9 +43,21 @@ interface FixtureRow {
   };
 }
 
+/** A dated order, as the answer carries it. Not a cash transaction. */
+interface FixtureMovement {
+  date: string;
+  side: 'buy' | 'sell';
+  name: string | null;
+  accountName: string;
+  quantity: number;
+  unitPrice: number;
+  amount: number;
+}
+
 interface Fixture {
   summary: { unrealized: number; realized: number | null; total: number | null };
   positions: FixtureRow[];
+  movements: FixtureMovement[];
   pricing: {
     pricedHoldings: number;
     unpricedHoldings: number;
@@ -89,6 +101,9 @@ function payload(summary: {
         editable: { quantity: '10', costBasis: '1000', feesTotal: null, ter: null },
       },
     ],
+    // Empty by default, which is the state most readers are in: nothing in the
+    // product writes a lot. The two tests about the list say otherwise explicitly.
+    movements: [],
     pricing: { pricedHoldings: 1, unpricedHoldings: 0, asOf: '2026-07-31', foreignCurrency: [] },
   };
 }
@@ -239,6 +254,57 @@ describe('Positions', () => {
     expect(row.textContent?.replace(/\s/g, ' ')).toContain('0,00 €');
     // And nothing tells the reader the total is incomplete, because it is not.
     expect(screen.queryByText(/n'est pas comptée dans ce total/)).toBeNull();
+  });
+
+  /**
+   * The movements list. It is empty for almost everybody, so the empty state is
+   * what most readers will ever see of it and it has to carry its own reason.
+   */
+  it('dit pourquoi la liste des mouvements est vide, et ou sont les especes', async () => {
+    get.mockResolvedValue(payload({ unrealized: 500, realized: null, total: null }));
+    renderPage();
+    await screen.findByText('Derniers mouvements');
+
+    expect(screen.getByText('Aucun mouvement enregistré.')).toBeTruthy();
+    // The reason, not a blank box: nothing here writes a lot.
+    expect(screen.getByText(/ne permet encore d'en saisir un/)).toBeTruthy();
+    // And the other notion, named rather than silently absent.
+    expect(screen.getByText(/mouvements d'espèces sur un compte/)).toBeTruthy();
+  });
+
+  it('liste les ordres dates avec leur sens, leur ligne et leur compte', async () => {
+    const data = payload({ unrealized: 500, realized: 0, total: 500 });
+    data.movements = [
+      {
+        date: '2026-07-15',
+        side: 'sell',
+        name: 'Air Liquide',
+        accountName: 'PEA',
+        quantity: 3,
+        unitPrice: 150,
+        amount: 450,
+      },
+      {
+        date: '2026-06-01',
+        side: 'buy',
+        name: null,
+        accountName: 'CTO',
+        quantity: 2,
+        unitPrice: 100,
+        amount: 200,
+      },
+    ];
+    get.mockResolvedValue(data);
+    renderPage();
+    await screen.findByText('Derniers mouvements');
+
+    const sell = screen.getByText('Air Liquide').closest('tr')!;
+    expect(sell.textContent?.replace(/\s/g, ' ')).toContain('Vente');
+    expect(sell.textContent?.replace(/\s/g, ' ')).toContain('PEA');
+    expect(sell.textContent?.replace(/\s/g, ' ')).toContain('450,00 €');
+    // A lot that resolved to no security is still a movement, and it is named.
+    expect(screen.getByText('Ligne non identifiée')).toBeTruthy();
+    expect(screen.queryByText('Aucun mouvement enregistré.')).toBeNull();
   });
 
   it('dit la valeur nulle declaree en anglais aussi', async () => {

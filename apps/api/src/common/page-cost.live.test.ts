@@ -180,8 +180,11 @@ describe.skipIf(!LIVE_DB_URL)('cost of the heavy pages', () => {
     );
     const out = await measure('GET /positions', () => positions.computeForUser(userId));
     expect(out.positions).toHaveLength(SHAPE.assets);
+    // The list of recent movements is the ninth: it is bounded by `take` and does not
+    // grow with the portfolio, which is the property this ceiling is here to hold.
+    expect(out.movements.length).toBeLessThanOrEqual(10);
     const last = measures.at(-1)!;
-    expect(last.queries).toBeLessThanOrEqual(8);
+    expect(last.queries).toBeLessThanOrEqual(9);
     expect(last.ms).toBeLessThan(3_000 * SCALE);
   }, 120_000);
 

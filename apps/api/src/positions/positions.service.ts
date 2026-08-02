@@ -87,6 +87,33 @@ interface PositionRow {
   };
 }
 
+/**
+ * One dated order on a security: the Trade table, which is also what the lot list
+ * of a position's detail shows and what the realized gain is walked from.
+ *
+ * Deliberately not the Transaction table. A transaction is a signed amount of cash
+ * on an account — a deposit, a withdrawal, a dividend, a fee — and it belongs to
+ * the Transactions page. The two are different quantities: `amount` here is the
+ * gross cost or the gross proceeds of an order, always positive, with the
+ * direction carried by `side`. Put in one list they would be added up by eye, and
+ * the sum would mean nothing.
+ */
+export interface Movement {
+  date: string;
+  side: 'buy' | 'sell';
+  /**
+   * The security the order is on: the asset's name, or the name the lot carried
+   * when it never resolved to one. Null when it carried neither, which a restored
+   * file can produce.
+   */
+  name: string | null;
+  accountName: string;
+  quantity: number;
+  unitPrice: number;
+  /** Gross cost (buy) or gross proceeds (sell), in the account's currency. */
+  amount: number;
+}
+
 export interface PositionsResponse {
   /**
    * `realized` and `total` are null when the reader has no dated lot at all: nothing
@@ -96,6 +123,13 @@ export interface PositionsResponse {
    */
   summary: { unrealized: number; realized: number | null; total: number | null };
   positions: PositionRow[];
+  /**
+   * The most recent dated orders, newest first, capped at MOVEMENTS_SHOWN. Empty
+   * for most readers: nothing in the product writes a Trade, so they arrive only
+   * with the demonstration seed or a restored backup. The same fact is why
+   * `summary.realized` is null.
+   */
+  movements: Movement[];
   /** What the totals rest on: how many lines are priced, how many are not, the
    * oldest price date involved, and the currencies some of the unpriced lines are
    * quoted in. */
@@ -124,6 +158,9 @@ export interface PositionDetail {
 }
 
 const SPARK_POINTS = 40;
+
+/** How many dated orders the page lists under the table. */
+const MOVEMENTS_SHOWN = 10;
 
 /**
  * A stored price row as the client hands it over. The amount keeps whatever Decimal it
@@ -324,6 +361,7 @@ export class PositionsService {
     // Realized gains from dated sell lots, computed with average cost. Null when
     // there is no lot to walk: unknown, not zero.
     const realized = await this.computeRealized(userId);
+    const movements = await this.recentMovements(userId);
     // Oldest price date across the priced lines: the summary is that old in part.
     // Also per kind, because five days on a fund and five days on a coin are not
     // the same fact, and only the reader's side is in a position to say so.
@@ -342,6 +380,7 @@ export class PositionsService {
         total: realized === null ? null : round2(unrealized.plus(realized)),
       },
       positions,
+      movements,
       pricing: {
         pricedHoldings: positions.filter((p) => p.priceDate !== null).length,
         // A declared-dead line has no price date either, and it is not a hole: the
@@ -365,6 +404,47 @@ export class PositionsService {
         ].sort(),
       },
     };
+  }
+
+  /**
+   * The last MOVEMENTS_SHOWN dated orders, newest first.
+   *
+   * Its own statement rather than a slice of the walk computeRealized already does:
+   * that one reads every lot the reader has, and hanging two joins on it to spell
+   * out ten rows would make the expensive read more expensive. This one is bounded
+   * by `take` and lands on the userId index, so it costs the same on a portfolio of
+   * three lots and on one of three thousand.
+   *
+   * `createdAt` breaks the tie so a day carrying several orders comes back in one
+   * order and not in whichever one the planner felt like.
+   */
+  private async recentMovements(userId: string): Promise<Movement[]> {
+    const trades = await this.prisma.trade.findMany({
+      where: { userId },
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+      take: MOVEMENTS_SHOWN,
+      select: {
+        date: true,
+        side: true,
+        quantity: true,
+        unitPrice: true,
+        amount: true,
+        securityName: true,
+        asset: { select: { name: true } },
+        account: { select: { name: true } },
+      },
+    });
+    return trades.map((t) => ({
+      date: t.date.toISOString().slice(0, 10),
+      side: t.side === 'sell' ? ('sell' as const) : ('buy' as const),
+      // The asset first: a lot that resolved to one is named the way the table
+      // above names it, so the two lists say the same word about the same line.
+      name: t.asset?.name ?? t.securityName ?? null,
+      accountName: t.account.name,
+      quantity: Number(t.quantity.toString()),
+      unitPrice: round2(new Decimal(t.unitPrice.toString())),
+      amount: round2(new Decimal(t.amount.toString())),
+    }));
   }
 
   /**

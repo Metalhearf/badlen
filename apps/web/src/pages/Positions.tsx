@@ -60,10 +60,29 @@ interface PositionRow {
   // The stored values the correction form starts from, never the rounded ones above.
   editable: EditableHolding;
 }
+/**
+ * A dated order on a security: a buy or a sell lot, the same row the lot history
+ * of a line shows. Not a cash movement — a deposit, a withdrawal, a dividend are
+ * transactions on an account, with a signed euro amount, and they are the
+ * Transactions page. `amount` below is the gross cost or the gross proceeds of an
+ * order, always positive, with the direction in `side`.
+ */
+interface Movement {
+  date: string;
+  side: 'buy' | 'sell';
+  /** Null when the lot named no security at all, which a restored file can do. */
+  name: string | null;
+  accountName: string;
+  quantity: number;
+  unitPrice: number;
+  amount: number;
+}
 interface PositionsData {
   // realized and total are null when no dated lot is on file: unknown, not zero.
   summary: { unrealized: number; realized: number | null; total: number | null };
   positions: PositionRow[];
+  /** The ten most recent orders, newest first. Empty for most readers. */
+  movements: Movement[];
   pricing: Pricing;
 }
 interface PositionDetail {
@@ -387,6 +406,8 @@ export function PositionsView() {
         );
       })()}
 
+      <MovementsCard movements={data.movements} />
+
       {/* Position detail opens in a modal so it stays fully visible on long lists. */}
       {(() => {
         const sel = sorted.find((p) => p.id === expanded);
@@ -429,6 +450,85 @@ export function PositionsView() {
         );
       })()}
     </>
+  );
+}
+
+/**
+ * The last dated orders, under everything else.
+ *
+ * The list is empty for most readers and that is the state worth designing: no
+ * screen in this product writes a Trade, so lots arrive only with the
+ * demonstration seed or a restored backup. A blank card would read as a bug, so
+ * the empty state says what a movement is, why the reader has none, and where
+ * their deposits and withdrawals actually are — those are cash on an account,
+ * a different quantity, and mixing the two into one column would invite a sum
+ * that means nothing.
+ */
+function MovementsCard({ movements }: { movements: Movement[] }) {
+  const { t } = useTranslation('wealth');
+  return (
+    <Card className="animate-rise overflow-hidden !p-0">
+      <div className="border-b border-line px-5 py-4">
+        <h2 className="font-display text-lg tracking-tight">{t('positions.movementsTitle')}</h2>
+        <p className="text-xs text-ink-faint">{t('positions.movementsSubtitle')}</p>
+      </div>
+
+      {movements.length === 0 ? (
+        <div className="px-5 py-6">
+          <p className="text-sm font-medium">{t('positions.movementsEmpty')}</p>
+          <p className="mt-2 max-w-2xl text-sm text-ink-soft">{t('positions.movementsEmptyWhy')}</p>
+          <p className="mt-2 max-w-2xl text-sm text-ink-faint">
+            {t('positions.movementsEmptyCash')}
+          </p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[40rem] text-sm">
+            <thead>
+              <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
+                <th className="py-2.5 pl-5 text-left font-medium">{t('positions.lotDate')}</th>
+                <th className="py-2.5 text-left font-medium">{t('positions.lotType')}</th>
+                <th className="py-2.5 text-left font-medium">{t('positions.movName')}</th>
+                <th className="py-2.5 text-left font-medium">{t('positions.movAccount')}</th>
+                <th className="py-2.5 text-right font-medium">{t('positions.lotQuantity')}</th>
+                <th className="py-2.5 text-right font-medium">{t('positions.lotUnitPrice')}</th>
+                <th className="py-2.5 pr-5 text-right font-medium">{t('positions.movAmount')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {movements.map((m, i) => (
+                <tr key={`${m.date}-${i}`} className="border-b border-line last:border-0">
+                  <td className="py-3 pl-5 tnum">{formatDate(m.date)}</td>
+                  <td className="py-3">
+                    <span
+                      className={clsx(
+                        'rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wide',
+                        m.side === 'sell'
+                          ? 'bg-negative/10 text-negative'
+                          : 'bg-brand-soft text-brand',
+                      )}
+                    >
+                      {m.side === 'sell' ? t('positions.lotSell') : t('positions.lotBuy')}
+                    </span>
+                  </td>
+                  <td className="py-3">
+                    {m.name ?? <span className="text-ink-faint">{t('positions.movUnnamed')}</span>}
+                  </td>
+                  <td className="py-3 text-ink-soft">{m.accountName}</td>
+                  <td className="py-3 text-right tnum">{formatQty(m.quantity)}</td>
+                  <td className="py-3 text-right tnum">
+                    <Money>{formatEur(m.unitPrice)}</Money>
+                  </td>
+                  <td className="py-3 pr-5 text-right tnum font-medium">
+                    <Money>{formatEur(m.amount)}</Money>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
   );
 }
 
