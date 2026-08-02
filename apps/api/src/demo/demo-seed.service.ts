@@ -5,6 +5,7 @@ import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService, DEMO_KEY } from '../settings/settings.service';
 import type { AppConfig } from '../config/configuration';
+import { seedDefaultCategories } from '../categories/default-taxonomy';
 import {
   buildDemoModel,
   AV_AGE,
@@ -186,21 +187,21 @@ export class DemoSeedService implements OnApplicationBootstrap {
     const { monthDate } = m;
 
     // --- categories (the defaults a new account gets) ---
-    const catNames = [
-      'Alimentation',
-      'Logement',
-      'Transport',
-      'Loisirs',
-      'Santé',
-      'Abonnements',
-      'Revenus',
-      'Impôts & taxes',
-      'Épargne & investissement',
-      'Autre',
-    ];
-    await this.prisma.category.createMany({ data: catNames.map((name) => ({ userId, name })) });
+    await seedDefaultCategories(this.prisma.category, userId);
     const cats = await this.prisma.category.findMany({ where: { userId } });
-    const catId = (name: string) => cats.find((c) => c.name === name)?.id ?? null;
+    /**
+     * A category by its path. A sub-category is looked up under its parent rather
+     * than by name alone, since the tree has several children carrying a name a
+     * sibling elsewhere also carries: `Assurance` sits under `Auto et moto` and
+     * `Hébergement` under `Voyages et transports`, and a lookup by name only would
+     * pick whichever came back first.
+     */
+    const catId = (parent: string, child?: string) => {
+      const top = cats.find((c) => c.name === parent && !c.parentId);
+      if (!top) return null;
+      if (!child) return top.id;
+      return cats.find((c) => c.name === child && c.parentId === top.id)?.id ?? null;
+    };
 
     // --- assets ---
     const asset = (kind: string, name: string, extra: Record<string, unknown>) =>
@@ -415,33 +416,50 @@ export class DemoSeedService implements OnApplicationBootstrap {
       dedupHash: string;
     }[] = [];
     let n = 0;
-    const line = (age: number, day: number, amount: number, label: string, category: string) => {
+    const line = (
+      age: number,
+      day: number,
+      amount: number,
+      label: string,
+      parent: string,
+      child?: string,
+    ) => {
       tx.push({
         accountId: checking.id,
         date: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - age, day)),
         amount: amount.toFixed(2),
         label,
-        categoryId: catId(category),
+        categoryId: catId(parent, child),
         dedupHash: `demo-${n++}`,
       });
     };
+    // Filed down to the sub-category wherever the operation names one, so the
+    // demonstration exercises the two levels rather than describing them: the
+    // breakdown, the budget and the donut all have to fold these back up.
     for (let age = 0; age < TX_MONTHS; age++) {
-      line(age, 2, 2600, 'Virement salaire', 'Revenus');
-      line(age, 3, 480, 'Loyer studio', 'Revenus');
+      line(age, 2, 2600, 'Virement salaire', 'Revenus', 'Salaire');
+      line(age, 3, 480, 'Loyer studio', 'Revenus du patrimoine', 'Loyers perçus');
       // The instalments are the ones the amortization schedules actually charge.
-      line(age, 4, -Math.round(m.house.payment), 'Prêt immobilier', 'Logement');
-      line(age, 5, -Math.round(m.studio.payment), 'Prêt studio', 'Logement');
-      line(age, 6, -PEA_MONTHLY, 'Versement PEA', 'Épargne & investissement');
-      line(age, 12, -420, 'Courses Carrefour', 'Alimentation');
-      line(age, 18, -95, 'Restaurant', 'Loisirs');
-      line(age, 20, -35, 'Abonnement streaming', 'Abonnements');
-      line(age, 22, -75, 'Carburant', 'Transport');
-      line(age, 24, -200, 'Virement Livret A', 'Épargne & investissement');
-      if (age % 3 === 0) line(age, 15, -60, 'Pharmacie', 'Santé');
+      line(
+        age,
+        4,
+        -Math.round(m.house.payment),
+        'Prêt immobilier',
+        'Logement',
+        'Emprunt immobilier',
+      );
+      line(age, 5, -Math.round(m.studio.payment), 'Prêt studio', 'Logement', 'Emprunt immobilier');
+      line(age, 6, -PEA_MONTHLY, 'Versement PEA', 'Épargne et placements', 'Placements boursiers');
+      line(age, 12, -420, 'Courses Carrefour', 'Vie quotidienne', 'Alimentation');
+      line(age, 18, -95, 'Restaurant', 'Loisirs et sorties', 'Restaurants et bars');
+      line(age, 20, -35, 'Abonnement streaming', 'Numérique', 'Contenus en ligne');
+      line(age, 22, -75, 'Carburant', 'Auto et moto', 'Carburant');
+      line(age, 24, -200, 'Virement Livret A', 'Épargne et placements', 'Épargne bancaire');
+      if (age % 3 === 0) line(age, 15, -60, 'Pharmacie', 'Santé', 'Pharmacie et laboratoire');
     }
-    line(6, 8, -900, 'Voyage', 'Loisirs');
-    line(3, 14, -640, 'Assurance auto', 'Transport');
-    line(10, 9, -520, 'Électroménager', 'Autre');
+    line(6, 8, -900, 'Voyage', 'Voyages et transports');
+    line(3, 14, -640, 'Assurance auto', 'Auto et moto', 'Assurance');
+    line(10, 9, -520, 'Électroménager', 'Vie quotidienne', 'Mobilier et électroménager');
     await this.prisma.transaction.createMany({ data: tx });
 
     // --- net-worth history ---

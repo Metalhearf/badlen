@@ -7,23 +7,21 @@ import {
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
 import { msg } from '../common/errors';
-
-const DEFAULT_CATEGORIES = [
-  'Alimentation',
-  'Logement',
-  'Transport',
-  'Loisirs',
-  'Santé',
-  'Abonnements',
-  'Revenus',
-  'Impôts & taxes',
-  'Épargne & investissement',
-  'Autre',
-];
+import { seedDefaultCategories } from './default-taxonomy';
 
 // Money-movement categories that are not consumption: excluded from the Dépenses
 // view so it reflects actual spending, not transfers between your own accounts.
-export const NON_EXPENSE_CATEGORIES = new Set(['Virements internes', 'Épargne & investissement']);
+//
+// The two names on the second line are the ones the flat ten used, and they stay:
+// an account created before the taxonomy below has thousands of operations filed
+// under them, and dropping the names from this set would move every one of those
+// into its owner's spending overnight.
+export const NON_EXPENSE_CATEGORIES = new Set([
+  'Épargne et placements',
+  'Mouvements internes',
+  'Virements internes',
+  'Épargne & investissement',
+]);
 
 export interface CategorySummaryRow {
   categoryId: string | null;
@@ -236,12 +234,16 @@ export class CategoriesService {
       .sort((a, b) => new Decimal(b.total).comparedTo(new Decimal(a.total)));
   }
 
+  /**
+   * The default tree, given once to an account that has no category at all.
+   *
+   * The count is the whole guard on purpose: an account that already carries
+   * categories is left exactly as it is, whichever list it was seeded from, so the
+   * older flat names survive this one arriving.
+   */
   private async ensureDefaults(userId: string): Promise<void> {
     const count = await this.prisma.category.count({ where: { userId } });
     if (count > 0) return;
-    await this.prisma.category.createMany({
-      data: DEFAULT_CATEGORIES.map((name) => ({ userId, name })),
-      skipDuplicates: true,
-    });
+    await seedDefaultCategories(this.prisma.category, userId);
   }
 }
