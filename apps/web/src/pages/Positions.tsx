@@ -488,7 +488,9 @@ function MovementsCard({ movements }: { movements: Movement[] }) {
               <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
                 <th className="py-2.5 pl-5 text-left font-medium">{t('positions.lotDate')}</th>
                 <th className="py-2.5 text-left font-medium">{t('positions.lotType')}</th>
-                <th className="py-2.5 text-left font-medium">{t('positions.movName')}</th>
+                {/* The same word the table above uses for the same thing, from the
+                    same key: the two lists name one notion. */}
+                <th className="py-2.5 text-left font-medium">{t('positions.colName')}</th>
                 <th className="py-2.5 text-left font-medium">{t('positions.movAccount')}</th>
                 <th className="py-2.5 text-right font-medium">{t('positions.lotQuantity')}</th>
                 <th className="py-2.5 text-right font-medium">{t('positions.lotUnitPrice')}</th>

@@ -139,7 +139,7 @@ describe('Positions', () => {
   it('montre un tiret et sa raison quand aucun lot date nest enregistre', async () => {
     get.mockResolvedValue(payload({ unrealized: 500, realized: null, total: null }));
     renderPage();
-    await screen.findByText('Vos titres');
+    await screen.findByText('Vos lignes');
 
     // The latent gain is measured from the cost basis and stays a figure.
     expect(tile('Plus-value latente')).toContain('+500,00 €');
@@ -154,7 +154,7 @@ describe('Positions', () => {
   it('annonce un vrai zero quand les lots existent et ne disent aucune vente', async () => {
     get.mockResolvedValue(payload({ unrealized: 500, realized: 0, total: 500 }));
     renderPage();
-    await screen.findByText('Vos titres');
+    await screen.findByText('Vos lignes');
 
     expect(tile('Plus-value réalisée')).toContain('+0,00 €');
     expect(tile('Plus-value réalisée')).toContain('Depuis les ventes datées (coût moyen).');
@@ -166,7 +166,7 @@ describe('Positions', () => {
     await i18n.changeLanguage('en');
     get.mockResolvedValue(payload({ unrealized: 500, realized: null, total: null }));
     renderPage();
-    await screen.findByText('Your securities');
+    await screen.findByText('Your holdings');
     expect(screen.getByText(/No dated buy or sell lot is on file/)).toBeTruthy();
     await i18n.changeLanguage('fr');
   });
@@ -192,7 +192,7 @@ describe('Positions', () => {
     data.pricing = { pricedHoldings: 0, unpricedHoldings: 1, asOf: null, foreignCurrency: ['USD'] };
     get.mockResolvedValue(data);
     renderPage();
-    await screen.findByText('Vos titres');
+    await screen.findByText('Vos lignes');
 
     expect(screen.getByText('Coté en USD, non converti')).toBeTruthy();
     expect(screen.queryByText('Cours indisponible')).toBeNull();
@@ -216,7 +216,7 @@ describe('Positions', () => {
     data.pricing = { pricedHoldings: 0, unpricedHoldings: 1, asOf: null, foreignCurrency: [] };
     get.mockResolvedValue(data);
     renderPage();
-    await screen.findByText('Vos titres');
+    await screen.findByText('Vos lignes');
 
     expect(screen.getByText('Cours indisponible')).toBeTruthy();
     expect(screen.queryByText(/non converti/)).toBeNull();
@@ -245,7 +245,7 @@ describe('Positions', () => {
     data.pricing = { pricedHoldings: 0, unpricedHoldings: 0, asOf: null, foreignCurrency: [] };
     get.mockResolvedValue(data);
     renderPage();
-    await screen.findByText('Vos titres');
+    await screen.findByText('Vos lignes');
 
     expect(screen.getByText('Sans valeur, déclaré')).toBeTruthy();
     expect(screen.queryByText('Cours indisponible')).toBeNull();
@@ -321,7 +321,7 @@ describe('Positions', () => {
     };
     get.mockResolvedValue(data);
     renderPage();
-    await screen.findByText('Your securities');
+    await screen.findByText('Your holdings');
     expect(screen.getByText('Worth nothing, declared')).toBeTruthy();
     await i18n.changeLanguage('fr');
   });
