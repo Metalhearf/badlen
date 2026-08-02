@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import * as argon2 from 'argon2';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -21,6 +22,8 @@ import { AuthController } from '../auth/auth.controller';
 import { AuthService } from '../auth/auth.service';
 import { AdminService } from '../admin/admin.service';
 import { PublicApiController } from '../api-keys/public-api.controller';
+import { DataIoController } from '../data-io/data-io.controller';
+import { WipeService } from '../data-io/wipe.service';
 
 /**
  * Le cloisonnement entre comptes, rejoué contre un vrai PostgreSQL.
@@ -37,6 +40,11 @@ import { PublicApiController } from '../api-keys/public-api.controller';
  * Ce fichier prend donc les trois : les mêmes gestes que le double, contre la vraie base ;
  * ce que les suppressions emportent vraiment ; et ce que deux lecteurs peuvent créer sans
  * se gêner.
+ *
+ * Le dernier bloc est de la même famille pour la même raison : `DELETE /data/financial`
+ * vide quinze tables d'un coup, dont sept par cascade, et une cascade n'existe pas dans un
+ * double. Il relève l'état complet de deux lecteurs, efface le premier, et compare les
+ * deux, ligne pour ligne.
  *
  * Ignoré tant que `LIVE_DB_URL` n'est pas posé, puisqu'il lui faut une base à lui dans
  * laquelle il écrit. Depuis la racine du dépôt, avec un port libre et un nom de conteneur
@@ -645,6 +653,407 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
         2,
       );
     });
+  });
+});
+
+/**
+ * DELETE /data/financial contre une vraie base.
+ *
+ * The route with no identifier in its path and the widest reach of any in this API: one
+ * call, fifteen tables emptied. `tenant-isolation.test.ts` proves against the double that
+ * every `where` it writes carries the reader, and that is the half a double can prove.
+ * Three things it cannot, and they are the three this block exists for:
+ *
+ *   - the cascades. Seven of the fifteen tables go because the schema says
+ *     `onDelete: Cascade`, and a referential action does not exist in any double: against
+ *     the double those rows are still standing after the erasure. Here they have to be
+ *     gone.
+ *   - the one it must not overshoot. `Holding.asset` is `onDelete: Restrict`, so the
+ *     order of the deletions is load-bearing rather than tidy: deleting the securities
+ *     before the accounts is refused by PostgreSQL and by nothing else.
+ *   - that the reader can still sign in afterwards. That is the whole difference between
+ *     this route and deleting the account, and no count of rows says it. So the password
+ *     is verified through AuthService the way a login does it, against the hash the
+ *     erasure left behind.
+ *
+ * And the assertion the maintainer asked for above all the others: erasing one reader's data
+ * touches nothing of another's, compared row by row and not table count by table count.
+ */
+describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', () => {
+  const PASSWORD_ALICE = 'saumon-quai-1867-bd';
+  const PASSWORD_BOB = 'chicoree-phare-2044-xz';
+  let hashAlice: string;
+  let hashBob: string;
+
+  beforeAll(async () => {
+    prisma ??= new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL! }) });
+    // Argon2 is deliberately expensive, so both hashes are computed once for the block.
+    [hashAlice, hashBob] = await Promise.all([
+      argon2.hash(PASSWORD_ALICE, { type: argon2.argon2id }),
+      argon2.hash(PASSWORD_BOB, { type: argon2.argon2id }),
+    ]);
+  });
+
+  afterAll(async () => {
+    for (const id of createdUsers) {
+      await prisma.user.delete({ where: { id } }).catch(() => undefined);
+    }
+    await prisma.$disconnect();
+  });
+
+  /**
+   * One reader with a row in every table a reader can own, financial and not. Short and
+   * fast on purpose: this is not a realistic portfolio, it is a fingerprint to compare.
+   * Both readers get the same shape, because a table where the neighbour owns nothing
+   * cannot show a `deleteMany` that forgot its `where`.
+   */
+  async function lecteur(nom: string, hash: string) {
+    const n = ++seq;
+    const user = await prisma.user.create({
+      data: {
+        email: `wipe-${nom}${n}@example.test`,
+        username: `wipe${nom}${n}`,
+        passwordHash: hash,
+        // Where the salary lives, which is why the erasure clears this column and no
+        // other of this row.
+        investorProfile: { salary: 3000 + n, fixedExpenses: 1200, taxRate: 30 },
+        preferences: { skin: 'ocean', themeMode: 'dark' },
+        totpEnabled: false,
+      },
+    });
+    createdUsers.push(user.id);
+
+    const pea = await prisma.account.create({
+      data: { userId: user.id, name: `PEA ${nom}`, type: 'pea', currency: 'EUR' },
+    });
+    const livret = await prisma.account.create({
+      data: { userId: user.id, name: `Livret ${nom}`, type: 'savings', currency: 'EUR' },
+    });
+    const asset = await prisma.asset.create({
+      data: { userId: user.id, kind: 'etf', name: `MSCI World ${nom}`, isin: 'FR0010315770' },
+    });
+    const holding = await prisma.holding.create({
+      data: { accountId: pea.id, assetId: asset.id, quantity: '10', costBasis: '4000' },
+    });
+    await prisma.priceHistory.createMany({
+      data: [
+        { assetId: asset.id, date: new Date('2026-01-02'), price: '412.50', currency: 'EUR' },
+        { assetId: asset.id, date: new Date('2026-01-03'), price: '415.10', currency: 'EUR' },
+      ],
+    });
+    await prisma.manualBalance.create({
+      data: { accountId: livret.id, date: new Date('2026-01-31'), balance: `${12000 + n}` },
+    });
+    // A parent and a child, so the erasure has to walk the SetNull on Category.parent.
+    const parente = await prisma.category.create({ data: { userId: user.id, name: 'Courses' } });
+    const enfant = await prisma.category.create({
+      data: { userId: user.id, name: 'Alimentation', parentId: parente.id },
+    });
+    await prisma.categoryRule.create({
+      data: { userId: user.id, pattern: `FRANPRIX${n}`, categoryId: enfant.id, priority: 5 },
+    });
+    await prisma.transaction.create({
+      data: {
+        accountId: pea.id,
+        date: new Date('2026-01-05'),
+        amount: '-42.50',
+        label: `CB FRANPRIX ${nom}`,
+        categoryId: enfant.id,
+        source: 'manual',
+        dedupHash: `manual:${nom}:${n}`,
+      },
+    });
+    await prisma.transaction.create({
+      data: {
+        accountId: livret.id,
+        date: new Date('2026-01-15'),
+        amount: '250.00',
+        label: `Virement ${nom}`,
+        source: 'import',
+        dedupHash: `import:${nom}:${n}`,
+      },
+    });
+    // The tombstone table: a register of what the reader used to hold, so it goes too.
+    await prisma.deletedTransaction.create({
+      data: { accountId: pea.id, dedupHash: `import:${nom}:partie:${n}` },
+    });
+    await prisma.trade.create({
+      data: {
+        userId: user.id,
+        accountId: pea.id,
+        assetId: asset.id,
+        date: new Date('2025-06-10'),
+        side: 'buy',
+        quantity: '10',
+        unitPrice: '400',
+        amount: '4000',
+        currency: 'EUR',
+      },
+    });
+    await prisma.netWorthSnapshot.create({
+      data: {
+        userId: user.id,
+        date: new Date('2026-01-31'),
+        gross: `${16000 + n}`,
+        liabilities: '0',
+        net: `${16000 + n}`,
+      },
+    });
+    // The sharpest line in this database: an encrypted provider key.
+    await prisma.credential.create({
+      data: {
+        userId: user.id,
+        provider: 'moralis',
+        label: nom,
+        ciphertext: `c${n}`,
+        iv: `i${n}`,
+        authTag: `t${n}`,
+      },
+    });
+    const batch = await prisma.importBatch.create({
+      data: { userId: user.id, source: 'csv', status: 'staged' },
+    });
+    await prisma.stagedTransaction.create({
+      data: {
+        batchId: batch.id,
+        date: new Date('2026-02-01'),
+        amount: '-10',
+        label: `en attente ${nom}`,
+        dedupHash: `staged:${nom}:${n}`,
+      },
+    });
+    await prisma.mappingProfile.create({
+      data: { userId: user.id, name: `mapping ${nom}`, mapping: { date: 0, amount: 1 } },
+    });
+
+    // And what has to survive, which is not financial data.
+    await prisma.courseProgress.create({
+      data: { userId: user.id, read: { 'les-bases': [0, 1, 2] }, quiz: {} },
+    });
+    await prisma.userAchievement.create({
+      data: { userId: user.id, key: 'first_account', unlockedAt: new Date('2026-01-04') },
+    });
+    await prisma.apiKey.create({
+      data: {
+        userId: user.id,
+        name: `MCP ${nom}`,
+        keyHash: `wipe-hash-${nom}-${n}`,
+        prefix: `sk_${n}`,
+        scopes: ['accounts:read'],
+      },
+    });
+    await prisma.refreshToken.create({
+      data: {
+        userId: user.id,
+        tokenHash: `wipe-token-${nom}-${n}`,
+        expiresAt: new Date('2099-01-01'),
+      },
+    });
+
+    return { id: user.id, username: user.username, holdingId: holding.id, assetId: asset.id };
+  }
+
+  /**
+   * The complete state of one reader, table by table, as the rows themselves rather than
+   * as counts: a count that happens to match proves nothing about a row that was rewritten
+   * on the way past. This is the fingerprint the two comparisons below are made of.
+   */
+  async function etat(userId: string) {
+    const owned = { account: { userId } };
+    const [
+      user,
+      accounts,
+      assets,
+      holdings,
+      balances,
+      transactions,
+      tombstones,
+      trades,
+      categories,
+      rules,
+      prices,
+      snapshots,
+      credentials,
+      batches,
+      staged,
+      mappings,
+      course,
+      achievements,
+      keys,
+      sessions,
+    ] = await Promise.all([
+      prisma.user.findUniqueOrThrow({ where: { id: userId } }),
+      prisma.account.findMany({ where: { userId }, orderBy: { name: 'asc' } }),
+      prisma.asset.findMany({ where: { userId }, orderBy: { name: 'asc' } }),
+      prisma.holding.findMany({ where: owned, orderBy: { id: 'asc' } }),
+      prisma.manualBalance.findMany({ where: owned, orderBy: { id: 'asc' } }),
+      prisma.transaction.findMany({ where: owned, orderBy: { date: 'asc' } }),
+      prisma.deletedTransaction.findMany({ where: owned, orderBy: { id: 'asc' } }),
+      prisma.trade.findMany({ where: { userId }, orderBy: { id: 'asc' } }),
+      prisma.category.findMany({ where: { userId }, orderBy: { name: 'asc' } }),
+      prisma.categoryRule.findMany({ where: { userId }, orderBy: { pattern: 'asc' } }),
+      prisma.priceHistory.findMany({ where: { asset: { userId } }, orderBy: { date: 'asc' } }),
+      prisma.netWorthSnapshot.findMany({ where: { userId }, orderBy: { date: 'asc' } }),
+      prisma.credential.findMany({ where: { userId }, orderBy: { provider: 'asc' } }),
+      prisma.importBatch.findMany({ where: { userId }, orderBy: { id: 'asc' } }),
+      prisma.stagedTransaction.findMany({ where: { batch: { userId } }, orderBy: { id: 'asc' } }),
+      prisma.mappingProfile.findMany({ where: { userId }, orderBy: { name: 'asc' } }),
+      prisma.courseProgress.findUnique({ where: { userId } }),
+      prisma.userAchievement.findMany({ where: { userId }, orderBy: { key: 'asc' } }),
+      prisma.apiKey.findMany({ where: { userId }, orderBy: { name: 'asc' } }),
+      prisma.refreshToken.findMany({ where: { userId }, orderBy: { tokenHash: 'asc' } }),
+    ]);
+    return {
+      // The financial half, which has to be empty afterwards for the one who asked.
+      financier: {
+        accounts,
+        assets,
+        holdings,
+        balances,
+        transactions,
+        tombstones,
+        trades,
+        categories,
+        rules,
+        prices,
+        snapshots,
+        credentials,
+        batches,
+        staged,
+        mappings,
+      },
+      // And the half that has to be untouched, the identity included column by column.
+      garde: {
+        email: user.email,
+        username: user.username,
+        passwordHash: user.passwordHash,
+        role: user.role,
+        totpSecret: user.totpSecret,
+        totpEnabled: user.totpEnabled,
+        recoveryCodes: user.recoveryCodes,
+        preferences: user.preferences,
+        course,
+        achievements,
+        keys,
+        sessions,
+      },
+      investorProfile: user.investorProfile,
+    };
+  }
+
+  /** Row counts, flattened, so a failure names the table rather than a wall of objects. */
+  const compteurs = (financier: Record<string, unknown[]>) =>
+    Object.fromEntries(Object.entries(financier).map(([table, rows]) => [table, rows.length]));
+
+  const controller = (db: PrismaService) =>
+    new DataIoController(unreachable, new WipeService(db), unreachable);
+
+  it('vide les tables financieres du lecteur, cascades comprises, et laisse tout du voisin', async () => {
+    const db = prisma as unknown as PrismaService;
+    const [alice, bob] = await Promise.all([lecteur('alice', hashAlice), lecteur('bob', hashBob)]);
+
+    const avantAlice = await etat(alice.id);
+    const avantBob = await etat(bob.id);
+    // The fingerprint is symmetric before the erasure: every table of both readers holds
+    // something, so an emptied table below is a fact and not an empty table that always was.
+    expect(compteurs(avantAlice.financier)).toEqual(compteurs(avantBob.financier));
+    for (const [table, rows] of Object.entries(avantAlice.financier)) {
+      expect(rows.length, table).toBeGreaterThan(0);
+    }
+
+    const report = await controller(db).wipeFinancial({ id: alice.id } as never, {
+      password: PASSWORD_ALICE,
+    });
+
+    const apresAlice = await etat(alice.id);
+    const apresBob = await etat(bob.id);
+
+    // 1. Every financial table of the one who asked is empty. The seven that go by
+    //    cascade are in here, and they are what the double could not say.
+    expect(compteurs(apresAlice.financier)).toEqual({
+      accounts: 0,
+      assets: 0,
+      holdings: 0,
+      balances: 0,
+      transactions: 0,
+      tombstones: 0,
+      trades: 0,
+      categories: 0,
+      rules: 0,
+      prices: 0,
+      snapshots: 0,
+      credentials: 0,
+      batches: 0,
+      staged: 0,
+      mappings: 0,
+    });
+    // The answer says the same thing the database does, which is what the reader is shown.
+    expect(report.deleted.accounts).toBe(avantAlice.financier.accounts.length);
+    expect(report.deleted.prices).toBe(avantAlice.financier.prices.length);
+    expect(report.deleted.credentials).toBe(avantAlice.financier.credentials.length);
+    expect(report.deleted.investorProfile).toBe(1);
+
+    // 2. What she keeps is intact and not merely present: the same hash, the same
+    //    preferences, the same sessions and keys, byte for byte.
+    expect(apresAlice.garde).toEqual(avantAlice.garde);
+    // And the one column of the row that had to go: a real NULL, not a sentinel.
+    expect(avantAlice.investorProfile).not.toBe(null);
+    expect(apresAlice.investorProfile).toBe(null);
+
+    // 3. Everything of the neighbour, row for row. This is the assertion the whole file
+    //    is written for, and the one that says an erasure is not contagious.
+    expect(apresBob).toEqual(avantBob);
+  });
+
+  /**
+   * The proof that separates this route from deleting the account, and the only one that
+   * can: the password she had before the erasure still opens a session afterwards. Asked
+   * of AuthService.validateUser, which is what POST /auth/login calls, so the hash is
+   * verified rather than merely compared to itself.
+   */
+  it('le lecteur efface peut encore se connecter', async () => {
+    const db = prisma as unknown as PrismaService;
+    const alice = await lecteur('login', hashAlice);
+    const auth = new AuthService(db, unreachable, unreachable, secrets);
+
+    await controller(db).wipeFinancial({ id: alice.id } as never, { password: PASSWORD_ALICE });
+
+    const me = await auth.validateUser({ identifier: alice.username, password: PASSWORD_ALICE });
+    expect(me.id).toBe(alice.id);
+    expect(me.username).toBe(alice.username);
+    // The preferences ride on the same payload every page reads, so the palette she
+    // chose is still there when she comes back to an empty account.
+    expect(me.preferences).toEqual({ skin: 'ocean', themeMode: 'dark' });
+    // And the wrong password is still refused, so the hash was not blanked into
+    // something that accepts anything.
+    await expect(
+      auth.validateUser({ identifier: alice.username, password: 'pas-le-bon' }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  /**
+   * The order of the deletions, which the schema makes load-bearing: `Holding.asset` is
+   * `onDelete: Restrict`, so a security still held cannot be deleted. Nothing outside a
+   * real database refuses that, which is why it is asserted here and nowhere else.
+   */
+  it('refuse de supprimer un actif encore detenu, ce qui est pourquoi l ordre compte', async () => {
+    const alice = await lecteur('ordre', hashAlice);
+    await expect(prisma.asset.delete({ where: { id: alice.assetId } })).rejects.toThrow();
+    // And once the account has taken the line away, the same delete goes through, which
+    // is exactly the sequence the service writes.
+    await prisma.account.deleteMany({ where: { userId: alice.id } });
+    await prisma.asset.delete({ where: { id: alice.assetId } });
+    expect(await prisma.asset.count({ where: { id: alice.assetId } })).toBe(0);
+  });
+
+  it('refuse un mot de passe faux et n enleve pas une ligne', async () => {
+    const db = prisma as unknown as PrismaService;
+    const alice = await lecteur('refus', hashAlice);
+    const avant = await etat(alice.id);
+    await expect(
+      controller(db).wipeFinancial({ id: alice.id } as never, { password: 'pas-le-bon' }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(await etat(alice.id)).toEqual(avant);
   });
 });
 

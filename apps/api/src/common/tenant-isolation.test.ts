@@ -1,6 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import * as argon2 from 'argon2';
+import { Prisma } from '../generated/prisma/client';
 import { collectRoutes } from './controller-routes';
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { FakePrisma } from './fake-prisma';
 import { AccountsController } from '../accounts/accounts.controller';
 import { AccountsService } from '../accounts/accounts.service';
@@ -17,6 +19,8 @@ import { CredentialsController } from '../credentials/credentials.controller';
 import { CredentialsService } from '../credentials/credentials.service';
 import { AuthController } from '../auth/auth.controller';
 import { AuthService } from '../auth/auth.service';
+import { DataIoController } from '../data-io/data-io.controller';
+import { WipeService } from '../data-io/wipe.service';
 
 /**
  * Cloisonnement entre comptes, route par route.
@@ -75,8 +79,22 @@ const BOB = 'user-bob';
 function world() {
   const db = new FakePrisma();
   db.seed('user', [
-    { id: ALICE, email: 'alice@example.test', role: 'user' },
-    { id: BOB, email: 'bob@example.test', role: 'user' },
+    // The questionnaire is on the row because that is where the salary is kept, and the
+    // erasure has to clear it while leaving every other column of the row alone.
+    {
+      id: ALICE,
+      email: 'alice@example.test',
+      role: 'user',
+      investorProfile: { salary: 3000, fixedExpenses: 1200, taxRate: 30 },
+      preferences: { skin: 'ocean' },
+    },
+    {
+      id: BOB,
+      email: 'bob@example.test',
+      role: 'user',
+      investorProfile: { salary: 2500, fixedExpenses: 900, taxRate: 11 },
+      preferences: { skin: 'forest' },
+    },
   ]);
   db.seed('account', [
     { id: 'acc-alice', userId: ALICE, name: 'PEA Alice', type: 'pea', currency: 'EUR' },
@@ -251,6 +269,33 @@ function world() {
       meta: { hint: '1234' },
       updatedAt: new Date('2026-01-01'),
     },
+  ]);
+  // The six tables no per-row route reads, and which the financial erasure names. One
+  // each, for both readers, so a `where` that forgot the reader empties the wrong rows
+  // and the assertion sees it.
+  db.seed('netWorthSnapshot', [
+    { id: 'snap-alice', userId: ALICE, date: new Date('2026-01-31'), net: '12000' },
+    { id: 'snap-bob', userId: BOB, date: new Date('2026-01-31'), net: '900' },
+  ]);
+  db.seed('importBatch', [
+    { id: 'batch-alice', userId: ALICE, source: 'csv', status: 'staged' },
+    { id: 'batch-bob', userId: BOB, source: 'csv', status: 'staged' },
+  ]);
+  db.seed('stagedTransaction', [
+    { id: 'staged-alice', batchId: 'batch-alice', amount: '-10', label: 'En attente' },
+    { id: 'staged-bob', batchId: 'batch-bob', amount: '-20', label: 'En attente' },
+  ]);
+  db.seed('mappingProfile', [
+    { id: 'map-alice', userId: ALICE, name: 'BNP', mapping: {} },
+    { id: 'map-bob', userId: BOB, name: 'SG', mapping: {} },
+  ]);
+  db.seed('courseProgress', [
+    { id: 'course-alice', userId: ALICE, read: { bases: [0, 1] }, quiz: {} },
+    { id: 'course-bob', userId: BOB, read: { bases: [0] }, quiz: {} },
+  ]);
+  db.seed('userAchievement', [
+    { id: 'ach-alice', userId: ALICE, key: 'first_account', seenAt: null },
+    { id: 'ach-bob', userId: BOB, key: 'first_account', seenAt: null },
   ]);
   return db;
 }
@@ -670,6 +715,247 @@ describe('Cloisonnement: /auth/sessions', () => {
     const req = { cookies: {} } as never;
     const rows = await controller(db).sessions(bob, req);
     expect(rows.map((r) => r.id)).toEqual(['sess-bob']);
+  });
+});
+
+/**
+ * Cloisonnement: DELETE /data/financial.
+ *
+ * The route with no identifier in its path and the widest reach of any in this API: one
+ * call, fifteen tables emptied. Every other test of this file proves that a reader
+ * cannot name somebody else's row; this one proves that a reader erasing their own data
+ * does not reach a row they never named.
+ *
+ * What the double can say, and it is the half that matters here: every `where` the
+ * service writes carries the reader. A missing `userId` on any one of them empties both
+ * columns of the fixture and the assertion below sees it, which is exactly the defect a
+ * mocked Prisma would hide.
+ *
+ * What it cannot say: the cascades. `Holding`, `ManualBalance`, `Transaction`,
+ * `DeletedTransaction`, `Trade`, `PriceHistory` and `StagedTransaction` go because the
+ * schema says `onDelete: Cascade`, and a referential action does not exist in a double,
+ * so here their rows are still standing afterwards. That whole half is proved against a
+ * real PostgreSQL in tenant-isolation.live.test.ts, which is the same division of labour
+ * as the rest of this pair.
+ */
+describe('Cloisonnement: DELETE /data/financial', () => {
+  /**
+   * Argon2 is deliberately expensive, so the hash is computed once for the file rather
+   * than per test, and both readers share it: what is being proved is the reach of the
+   * erasure, not that two hashes differ.
+   */
+  const PASSWORD = 'saumon-quai-1867-bd';
+  let hash: string;
+
+  beforeAll(async () => {
+    hash = await argon2.hash(PASSWORD, { type: argon2.argon2id });
+  });
+
+  /**
+   * The fixture, with a password both readers can be asked for, and with the three tables
+   * the shared `world()` only gives Alice. Bob needs one of everything here, and that is
+   * not a detail: a `deleteMany` that forgot its `userId` is invisible on a table where
+   * the neighbour owns nothing, which is how a mutation test found this file lying about
+   * the credentials the first time it was run.
+   */
+  function ready() {
+    const db = world();
+    for (const row of db.rows('user')) {
+      db.client().user.update({
+        where: { id: row.id },
+        data: { passwordHash: hash, isDemo: false },
+      });
+    }
+    db.seed('credential', [
+      {
+        id: 'cred-bob',
+        userId: BOB,
+        provider: 'coingecko',
+        label: 'Bob',
+        ciphertext: 'c',
+        iv: 'i',
+        authTag: 't',
+      },
+    ]);
+    db.seed('deletedTransaction', [
+      { id: 'tomb-alice', accountId: 'acc-alice', dedupHash: 'h-partie-alice' },
+      { id: 'tomb-bob', accountId: 'acc-bob', dedupHash: 'h-partie-bob' },
+    ]);
+    db.seed('trade', [
+      {
+        id: 'lot-alice',
+        userId: ALICE,
+        accountId: 'acc-alice',
+        assetId: 'asset-alice',
+        side: 'buy',
+      },
+      { id: 'lot-bob', userId: BOB, accountId: 'acc-bob', assetId: 'asset-bob', side: 'buy' },
+    ]);
+    return db;
+  }
+
+  const service = (db: FakePrisma) => new WipeService(db.client());
+  const controller = (db: FakePrisma) =>
+    new DataIoController(unreachable, service(db), unreachable);
+
+  /** Every table of the fixture, as the ids each reader owns. Bob's must not move. */
+  const bobsRows = (db: FakePrisma) => ({
+    accounts: db
+      .rows('account')
+      .filter((r) => r.userId === BOB)
+      .map((r) => r.id),
+    assets: db
+      .rows('asset')
+      .filter((r) => r.userId === BOB)
+      .map((r) => r.id),
+    categories: db
+      .rows('category')
+      .filter((r) => r.userId === BOB)
+      .map((r) => r.id),
+    rules: db
+      .rows('categoryRule')
+      .filter((r) => r.userId === BOB)
+      .map((r) => r.id),
+    snapshots: db
+      .rows('netWorthSnapshot')
+      .filter((r) => r.userId === BOB)
+      .map((r) => r.id),
+    batches: db
+      .rows('importBatch')
+      .filter((r) => r.userId === BOB)
+      .map((r) => r.id),
+    mappings: db
+      .rows('mappingProfile')
+      .filter((r) => r.userId === BOB)
+      .map((r) => r.id),
+    credentials: db
+      .rows('credential')
+      .filter((r) => r.userId === BOB)
+      .map((r) => r.id),
+    tombstones: db
+      .rows('deletedTransaction')
+      .filter((r) => r.accountId === 'acc-bob')
+      .map((r) => r.id),
+    trades: db
+      .rows('trade')
+      .filter((r) => r.userId === BOB)
+      .map((r) => r.id),
+    keys: db
+      .rows('apiKey')
+      .filter((r) => r.userId === BOB)
+      .map((r) => r.id),
+    sessions: db
+      .rows('refreshToken')
+      .filter((r) => r.userId === BOB)
+      .map((r) => r.id),
+    course: db
+      .rows('courseProgress')
+      .filter((r) => r.userId === BOB)
+      .map((r) => r.id),
+    achievements: db
+      .rows('userAchievement')
+      .filter((r) => r.userId === BOB)
+      .map((r) => r.id),
+    user: db.rows('user').find((r) => r.id === BOB),
+  });
+
+  it('efface les tables du lecteur et pas une ligne du voisin', async () => {
+    const db = ready();
+    const before = bobsRows(db);
+
+    await controller(db).wipeFinancial(alice, { password: PASSWORD });
+
+    // Alice's own, table by table, on the ones the service names itself.
+    expect(db.rows('account').filter((r) => r.userId === ALICE)).toEqual([]);
+    expect(db.rows('asset').filter((r) => r.userId === ALICE)).toEqual([]);
+    expect(db.rows('category').filter((r) => r.userId === ALICE)).toEqual([]);
+    expect(db.rows('categoryRule').filter((r) => r.userId === ALICE)).toEqual([]);
+    expect(db.rows('netWorthSnapshot').filter((r) => r.userId === ALICE)).toEqual([]);
+    expect(db.rows('importBatch').filter((r) => r.userId === ALICE)).toEqual([]);
+    expect(db.rows('mappingProfile').filter((r) => r.userId === ALICE)).toEqual([]);
+    expect(db.rows('credential').filter((r) => r.userId === ALICE)).toEqual([]);
+    // And Bob's credential is still there, which is the assertion that catches a
+    // `deleteMany` written without its `where`.
+    expect(db.rows('credential').map((r) => r.id)).toEqual(['cred-bob']);
+
+    // And Bob, ligne pour ligne. This is the assertion the whole file is written for.
+    expect(bobsRows(db)).toEqual(before);
+  });
+
+  it('laisse intact ce qui n est pas financier chez celui qui a demande l effacement', async () => {
+    const db = ready();
+    await controller(db).wipeFinancial(alice, { password: PASSWORD });
+
+    // The row itself, and the columns that say who she is. The password above all: it is
+    // what makes this different from deleting the account.
+    const alicesRow = db.rows('user').find((r) => r.id === ALICE)!;
+    expect(alicesRow.passwordHash).toBe(hash);
+    expect(alicesRow.email).toBe('alice@example.test');
+    expect(alicesRow.preferences).toEqual({ skin: 'ocean' });
+    // Cleared, and it is the one column of User that is: the questionnaire holds the
+    // salary, the fixed expenses and the tax rate. The double stores the Prisma sentinel
+    // verbatim where the database writes a real NULL, so what is asserted here is that
+    // the service wrote the value that empties a nullable Json column; that it lands as
+    // NULL is proved against PostgreSQL in tenant-isolation.live.test.ts.
+    expect(alicesRow.investorProfile).toBe(Prisma.DbNull);
+
+    expect(db.rows('apiKey').map((r) => r.id)).toContain('key-alice');
+    expect(db.rows('refreshToken').map((r) => r.id)).toContain('sess-alice');
+    expect(db.rows('courseProgress').map((r) => r.id)).toContain('course-alice');
+    expect(db.rows('userAchievement').map((r) => r.id)).toContain('ach-alice');
+  });
+
+  it('refuse un mot de passe faux, et n efface rien du tout', async () => {
+    const db = ready();
+    await expect(
+      controller(db).wipeFinancial(alice, { password: 'pas-le-bon' }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(
+      db
+        .rows('account')
+        .map((r) => r.id)
+        .sort(),
+    ).toEqual(['acc-alice', 'acc-bob']);
+    expect(
+      db
+        .rows('credential')
+        .map((r) => r.id)
+        .sort(),
+    ).toEqual(['cred-alice', 'cred-bob']);
+  });
+
+  it('refuse le compte de demonstration, meme avec le bon mot de passe', async () => {
+    const db = ready();
+    db.client().user.update({ where: { id: ALICE }, data: { isDemo: true } });
+    await expect(
+      controller(db).wipeFinancial(alice, { password: PASSWORD }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(db.rows('account').map((r) => r.id)).toContain('acc-alice');
+  });
+
+  it('compte ce qu il a enleve, y compris ce qui part par cascade', async () => {
+    const db = ready();
+    const report = await controller(db).wipeFinancial(alice, { password: PASSWORD });
+    // The counts are read before the deletions, so they cover the cascaded tables too,
+    // which is the only way the reader learns how many price points they just lost.
+    expect(report.deleted).toMatchObject({
+      accounts: 1,
+      assets: 1,
+      holdings: 1,
+      balances: 1,
+      transactions: 1,
+      tombstones: 1,
+      trades: 1,
+      categories: 1,
+      categoryRules: 1,
+      snapshots: 1,
+      prices: 1,
+      credentials: 1,
+      importBatches: 1,
+      stagedTransactions: 1,
+      mappingProfiles: 1,
+      investorProfile: 1,
+    });
   });
 });
 

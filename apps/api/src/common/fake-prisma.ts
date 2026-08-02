@@ -14,6 +14,12 @@
  * `AND`/`OR`, and a nested relation object such as `{ account: { userId } }`, which is
  * the shape most of the ownership guards in this codebase are written in. Everything
  * else is out of scope on purpose; this is a filter, not a database.
+ *
+ * What is deliberately absent is the referential actions: `Cascade`, `Restrict` and
+ * `SetNull` live in the schema and are enforced by PostgreSQL, so a deletion that reaches
+ * too far or not far enough cannot be seen here at all. That half is proved in
+ * tenant-isolation.live.test.ts against a real database, and a test written against this
+ * double must not claim it.
  */
 
 type Row = Record<string, any>;
@@ -42,6 +48,12 @@ const RELATIONS: Record<string, Record<string, { model: string; from: string }>>
     user: { model: 'user', from: 'userId' },
     asset: { model: 'asset', from: 'assetId' },
   },
+  netWorthSnapshot: { user: { model: 'user', from: 'userId' } },
+  importBatch: { user: { model: 'user', from: 'userId' } },
+  stagedTransaction: { batch: { model: 'importBatch', from: 'batchId' } },
+  mappingProfile: { user: { model: 'user', from: 'userId' } },
+  courseProgress: { user: { model: 'user', from: 'userId' } },
+  userAchievement: { user: { model: 'user', from: 'userId' } },
 };
 
 /** Models the double knows about. A table is created empty on first use. */
@@ -60,6 +72,14 @@ const MODELS = [
   'apiKey',
   'refreshToken',
   'credential',
+  // The tables the financial erasure names, which nothing else in this codebase reads
+  // per row: what it has to be asked is whether each `where` carries the reader.
+  'netWorthSnapshot',
+  'importBatch',
+  'stagedTransaction',
+  'mappingProfile',
+  'courseProgress',
+  'userAchievement',
 ] as const;
 
 type ModelName = (typeof MODELS)[number];
@@ -209,6 +229,12 @@ export class FakePrisma {
       findUnique: async (args: Row = {}) => {
         const row = this.table(model).find((r) => this.matches(model, r, this.flatten(args.where)));
         return row ? this.hydrate(model, row, args.include) : null;
+      },
+      /** Prisma throws P2025 when nothing matches; the message is what a log would show. */
+      findUniqueOrThrow: async (args: Row = {}) => {
+        const row = this.table(model).find((r) => this.matches(model, r, this.flatten(args.where)));
+        if (!row) throw new Error(`fake-prisma: no ${model} matches the unique filter`);
+        return this.hydrate(model, row, args.include);
       },
       findMany: async (args: Row = {}) => {
         const rows = find(args);
