@@ -28,11 +28,20 @@ installLocalStorage();
 installMatchMedia();
 
 const post = vi.fn((_path: string, _body?: unknown) => Promise.resolve({ ok: true }));
+// The course progress the API holds for this reader. Empty by default, since most of
+// these tests tick their sections here in the browser; a test that fills it is asking
+// what a browser holding nothing of its own does with progress that outlived it.
+let storedCourse: { read: Record<string, number[]>; quiz: Record<string, unknown> } = {
+  read: {},
+  quiz: {},
+};
 // The account under test has done nothing yet: exactly the payload a fresh reader's
 // first `/achievements` read returns.
-const get = vi.fn((path: string) =>
-  Promise.resolve(path.startsWith('/achievements') ? achievementsFixture([]) : {}),
-);
+const get = vi.fn((path: string) => {
+  if (path.startsWith('/achievements')) return Promise.resolve(achievementsFixture([]));
+  if (path === '/course/progress') return Promise.resolve(storedCourse);
+  return Promise.resolve({});
+});
 const del = vi.fn((_path: string) => Promise.resolve({}));
 
 vi.mock('./api', async () => {
@@ -89,6 +98,7 @@ beforeAll(async () => {
 beforeEach(() => {
   post.mockClear();
   localStorage.clear();
+  storedCourse = { read: {}, quiz: {} };
 });
 
 afterEach(() => {
@@ -311,6 +321,34 @@ describe('les quatre criteres du cours', () => {
     });
     await act(async () => void mountCourse(CourseIndex));
     expect(signalled()).toContain('course_done');
+  });
+
+  /**
+   * The state a browser is in after `DELETE /achievements`: the unlocks are gone, the
+   * course progress is not, because nothing deletes the two together. The four criteria
+   * therefore come back by themselves on the next visit, which is why the reset docblock
+   * in apps/api/src/achievements/achievements.service.ts keeps them out of what it says
+   * goes to zero for good.
+   */
+  it('rapporte les quatre criteres depuis la progression du serveur, sans une section a recocher', async () => {
+    const all = chapters();
+    storedCourse = {
+      read: Object.fromEntries(
+        all.map((c) => [c.slug, Array.from({ length: c.total }, (_, i) => i)]),
+      ),
+      quiz: {},
+    };
+    const { CourseIndex } = await freshModules();
+    // Ce navigateur n'a rien coche: tout vient de la ligne restee cote serveur.
+    expect(localStorage.getItem('badlen:course:read')).toBeNull();
+
+    await act(async () => void mountCourse(CourseIndex));
+    expect(signalled().sort()).toEqual([
+      'course_chapter_1',
+      'course_chapters_4',
+      'course_done',
+      'course_first_section',
+    ]);
   });
 
   it('un chapitre a moitie lu ne rapporte pas de chapitre termine', async () => {

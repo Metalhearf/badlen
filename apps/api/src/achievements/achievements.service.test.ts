@@ -309,6 +309,34 @@ describe('un accomplissement gagné ne se perd pas', () => {
     expect(find(res, 'first_account').done).toBe(false);
     expect(find(res, 'account_created').done).toBe(true);
   });
+
+  // Ce que la remise à zéro laisse debout est aussi une promesse: les quatre critères
+  // du cours sont des signaux, mais la progression qui les a fait rapporter vit dans sa
+  // propre ligne, que seul DELETE /course/progress vide. Tenir ce négatif demande de
+  // regarder toute la surface Prisma, pas seulement l'appel qu'on attend.
+  it('efface les déverrouillages et rien d’autre, surtout pas la progression du cours', async () => {
+    const touched = new Set<string>();
+    const deleteMany = vi.fn().mockResolvedValue({ count: 7 });
+    // La ligne du cours est servie, et pas seulement absente: si un jour cette méthode
+    // la vide aussi, l'échec doit nommer le modèle touché plutôt que buter sur un
+    // undefined.
+    const prisma = {
+      userAchievement: { deleteMany },
+      courseProgress: { deleteMany: vi.fn().mockResolvedValue({ count: 1 }) },
+    };
+    const watched = new Proxy(prisma, {
+      get(target, key: string) {
+        touched.add(key);
+        return target[key as keyof typeof prisma];
+      },
+    });
+    const service = new AchievementsService(watched as never);
+
+    expect(await service.reset('u1')).toEqual({ cleared: 7 });
+    expect(deleteMany).toHaveBeenCalledWith({ where: { userId: 'u1' } });
+    // courseProgress est absent de cette liste, et c'est tout le sujet.
+    expect([...touched].sort()).toEqual(['userAchievement']);
+  });
 });
 
 describe('registry', () => {

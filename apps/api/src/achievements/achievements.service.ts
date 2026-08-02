@@ -160,12 +160,23 @@ export class AchievementsService {
    *
    * A criterion the user's own data still satisfies is re-earned on the very next read
    * (its date restarts, that is all), so there is no way to end up owing a step that
-   * cannot be redone: "create your account" comes back ticked by itself. What goes back
-   * to zero for good is everything else: the reported facts (theme picked, privacy
-   * tried, pages visited, simulator opened, course progress, data exported) and the
-   * criteria that were true once and are not any more.
+   * cannot be redone: "create your account" comes back ticked by itself.
    *
-   * That second half is why this is a deliberate gesture behind a confirmation rather
+   * The four course criteria come back too, although they are signals and not derived,
+   * and they are the exception worth naming: this deletes the unlocks and never the
+   * progress they were reported from, which lives in its own row that this deletion
+   * never joins. Emptying it is a separate gesture, `DELETE /course/progress`, and a
+   * restore can overwrite it. The browser reports `course_first_section`,
+   * `course_chapter_1`, `course_chapters_4` and `course_done` again from that stored
+   * progress the next time the reader lands on the course, with no section to tick a
+   * second time.
+   *
+   * What goes back to zero for good is the rest of the reported facts (theme picked,
+   * privacy tried, pages visited, simulator opened, data exported), each of which waits
+   * for its own gesture to be made again, and the criteria that were true once and are
+   * not any more.
+   *
+   * That last part is why this is a deliberate gesture behind a confirmation rather
    * than something the application does on its own: nothing else takes a line back.
    */
   async reset(userId: string): Promise<{ cleared: number }> {
