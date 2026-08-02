@@ -212,3 +212,62 @@ describe('FeesService: cas limites', () => {
     expect(r.funds[0]!.annualCost).toBe(0);
   });
 });
+
+/**
+ * The 0.2 % default is a whole-portfolio fallback, not a per-line substitution.
+ *
+ * These pin the condition under which DEFAULT_TER_PCT is read at all, in both
+ * directions: one declared rate anywhere is enough to keep the default out, whether it
+ * sits under it or far above it, and the rate that then applies to the undeclared lines
+ * is the average of the declared ones. Each case states the figure a per-line
+ * substitution would have produced, so a change of side is visible rather than a
+ * changed number.
+ */
+describe('FeesService: quand le taux par defaut entre dans la projection', () => {
+  it('projette les lignes sans TER au taux moyen, pas au taux par defaut', async () => {
+    const r = await makeService(
+      [pos({ id: 'h1', value: 10000, ter: 0.1 }), pos({ id: 'h2', value: 30000, ter: null })],
+      [],
+    ).build('u');
+    // The average is weighted over the 10 000 that declares a rate, and the rate then
+    // covers the 30 000 that declares none.
+    expect(r.avgTer).toBe(0.1);
+    expect(r.investedValue).toBe(40000);
+    expect(r.projected).toEqual({ years: 20, ter: 0.1, amount: 800 });
+    // 10 000 at 0.10 % plus 30 000 at the assumed 0.20 %, over twenty years.
+    expect(r.projected.amount).not.toBe(1400);
+  });
+
+  it('garde le taux moyen meme quand il depasse largement le taux par defaut', async () => {
+    const r = await makeService(
+      [pos({ id: 'h1', value: 10000, ter: 1.5 }), pos({ id: 'h2', value: 30000, ter: null })],
+      [],
+    ).build('u');
+    expect(r.projected).toEqual({ years: 20, ter: 1.5, amount: 12000 });
+    // The per-line reading, 150 + 60 a year, would have been 4 200.
+    expect(r.projected.amount).not.toBe(4200);
+  });
+
+  it('n applique le taux par defaut que si aucune ligne ne declare de TER', async () => {
+    const r = await makeService(
+      [pos({ id: 'h1', value: 10000, ter: null }), pos({ id: 'h2', value: 30000, ter: null })],
+      [],
+    ).build('u');
+    expect(r.avgTer).toBeNull();
+    expect(r.projected).toEqual({ years: 20, ter: 0.2, amount: 1600 });
+  });
+
+  it('ne devine que la projection: tout le reste est ce qui a ete saisi', async () => {
+    const r = await makeService(
+      [pos({ id: 'h1', value: 10000, ter: null, feesTotal: 12 })],
+      [{ fee: '3', tax: '1', date: new Date('2025-02-01'), account: acc('a') }],
+    ).build('u');
+    expect(r.holdingsFees).toBe(12);
+    expect(r.transactionFees).toBe(4);
+    expect(r.totalPaid).toBe(16);
+    expect(r.avgTer).toBeNull();
+    expect(r.funds[0]!.annualCost).toBeNull();
+    // The one figure nothing in the reader's data supports.
+    expect(r.projected).toEqual({ years: 20, ter: 0.2, amount: 400 });
+  });
+});

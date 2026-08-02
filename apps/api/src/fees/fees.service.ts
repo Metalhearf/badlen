@@ -5,8 +5,25 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PositionsService } from '../positions/positions.service';
 import { round2 } from '../common/num';
 
-// Assumed TER when a fund line has no user-entered value, only for the long-term
-// projection (a conservative broad-ETF ongoing charge).
+// The rate the long-term projection falls back to (a conservative broad-ETF ongoing
+// charge), and the only number this service invents.
+//
+// It is a whole-portfolio fallback, not a per-line one, and the difference is worth
+// stating because it is the opposite of what a substitution rate usually means. This
+// constant is read at exactly one place, `avgTer ?? DEFAULT_TER_PCT`, and `avgTer` is
+// null only when the invested lines that declare a TER add up to no value at all:
+// either none declares one, or the only ones that do have no price or are worth zero.
+// The moment one priced line declares a rate, the projection runs at the value-weighted
+// average of the lines that declare one and multiplies every invested euro by it,
+// including the euros sitting on lines that declare nothing. A reader holding 10 000 at
+// 0.10 % and 30 000 with no TER entered is projected at 0.10 % over the whole 40 000,
+// not at 0.10 % on one line and 0.20 % on the other, so a single cheap line pulls the
+// projection of an entire undeclared portfolio down with it.
+//
+// The web copy branches on the same condition and says the same thing: fees.json's
+// kpi.projectedNoteDefault ("Aucun frais courant saisi", no ongoing charge entered at
+// all) is what the reader sees when avgTer is null, and kpi.projectedNote ("aux frais
+// courants moyens") when it is not.
 const DEFAULT_TER_PCT = 0.2;
 const PROJECTION_YEARS = 20;
 
@@ -35,8 +52,22 @@ export interface FeesResponse {
   }[];
 }
 
-/** Fees "journal": consolidates what we already know (declared per-line fees,
- * transaction fees/taxes, fund TER) into one view. Nothing is guessed. */
+/**
+ * Fees "journal": consolidates what we already know (declared per-line fees,
+ * transaction fees/taxes, fund TER) into one view.
+ *
+ * `totalPaid`, `holdingsFees`, `transactionFees`, `investedValue`, `pctOfInvested`,
+ * `avgTer`, `byAccount`, `byYear` and each fund's `annualCost` guess nothing: every one
+ * of them is a sum or a ratio of figures the reader entered or a source filled in, and
+ * a line that misses one of them contributes nothing rather than a zero.
+ *
+ * `projected` is the exception, and it is the whole point of the page rather than an
+ * oversight. It takes today's invested value, holds it flat for PROJECTION_YEARS, and
+ * multiplies it by a rate that is either the value-weighted average TER or, when
+ * nothing declares one, DEFAULT_TER_PCT. That rate is applied to lines that declare no
+ * TER as well, and lines with no price are outside the base entirely. It is an order of
+ * magnitude, not a total anyone will pay.
+ */
 @Injectable()
 export class FeesService {
   constructor(
