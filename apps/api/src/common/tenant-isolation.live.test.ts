@@ -811,7 +811,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
       },
     });
     const batch = await prisma.importBatch.create({
-      data: { userId: user.id, source: 'csv', status: 'staged' },
+      data: { userId: user.id, source: 'import', status: 'staged' },
     });
     await prisma.stagedTransaction.create({
       data: {

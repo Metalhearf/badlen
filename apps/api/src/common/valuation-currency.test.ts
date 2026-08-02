@@ -108,6 +108,11 @@ const UNFILTERED_REASON: Record<string, string> = {
     'exportPrices carries every row of the assets a reader reaches, whatever its currency, ' +
     'and writes the currency onto each point. A backup that dropped them would lose data ' +
     'no source can be asked for again.',
+  'data-io/wipe.service.ts':
+    'the financial erasure counts the points it is about to take, and naming the constant ' +
+    'here would be the defect rather than the fix: a reader told that everything went ' +
+    'would be shown a count short of the truth, and their dollar-quoted series would ' +
+    'still be standing behind it. It values nothing, so no foreign row can reach a total.',
 };
 
 describe('who reads a price filed in another currency', () => {
@@ -120,13 +125,14 @@ describe('who reads a price filed in another currency', () => {
       { file: 'accounts/valuation.service.ts', verb: 'findMany', filters: false },
       { file: 'api-keys/public-api.controller.ts', verb: 'findMany', filters: true },
       { file: 'data-io/data-io.service.ts', verb: 'findMany', filters: false },
+      { file: 'data-io/wipe.service.ts', verb: 'count', filters: false },
       { file: 'positions/positions.service.ts', verb: 'findMany', filters: true },
       { file: 'positions/positions.service.ts', verb: 'findMany', filters: true },
       { file: 'positions/quote-refresh.service.ts', verb: 'findFirst', filters: true },
     ]);
 
-    // Six of the eight statements the docblock counts. The other two are the two the
-    // reasons below explain, and neither of them can put a foreign row into a total.
+    // Six of the nine statements narrow on the constant. The other three are the ones the
+    // reasons below explain, and none of them can put a foreign row into a total.
     expect(reads.filter((r) => r.filters)).toHaveLength(6);
     for (const read of reads.filter((r) => !r.filters)) {
       expect(UNFILTERED_REASON[read.file]).toBeTruthy();

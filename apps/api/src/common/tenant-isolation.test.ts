@@ -278,8 +278,8 @@ function world() {
     { id: 'snap-bob', userId: BOB, date: new Date('2026-01-31'), net: '900' },
   ]);
   db.seed('importBatch', [
-    { id: 'batch-alice', userId: ALICE, source: 'csv', status: 'staged' },
-    { id: 'batch-bob', userId: BOB, source: 'csv', status: 'staged' },
+    { id: 'batch-alice', userId: ALICE, source: 'import', status: 'staged' },
+    { id: 'batch-bob', userId: BOB, source: 'import', status: 'staged' },
   ]);
   db.seed('stagedTransaction', [
     { id: 'staged-alice', batchId: 'batch-alice', amount: '-10', label: 'En attente' },

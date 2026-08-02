@@ -522,6 +522,12 @@ const SNAPSHOT_READERS: ReaderDecision[] = [
     assumption: 'debt',
     why: 'the year-change card would need every breakdown loaded for one sentence; measured cost first, question 66',
   },
+  {
+    file: 'data-io/wipe.service.ts',
+    handling: 'no-figure',
+    assumption: 'no-figure',
+    why: 'the financial erasure counts the points it is about to take so the reader is told how many went, and reads no value out of any of them: there is no figure here a missing price or an assumed quantity could understate',
+  },
 ];
 
 /** Source files (tests excluded) that touch the stored net-worth history. */

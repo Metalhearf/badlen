@@ -418,6 +418,18 @@ describe('the routes an operation arrives by', () => {
  * with the tests, because the difference is itself the finding. `MappingProfile` is dead
  * in the product and alive in a test that proves it dead (iteration of `data-io`), while
  * these two are absent from both, which is as dead as a model gets here.
+ *
+ * The financial erasure reaches all three now, and takes nothing away from the claim: it
+ * counts these tables and empties them. Sweeping a table an erasure can never fill is not
+ * a lifecycle and offers a reader no preview screen, so the sources sweep excludes that
+ * one file by name and asserts it is the only exclusion.
+ *
+ * The sweep over the tests went with it, and deliberately: the erasure's own tests seed a
+ * row in each of the three to prove it goes, which is a real reach and not a loophole. So
+ * the claim is asserted on the verbs instead, which is where it always belonged: nothing
+ * the product runs creates, edits or upserts a row in any of the three. That is what the
+ * three false sentences promised and could not keep, and no amount of counting rows can
+ * make it look true when it is not.
  */
 describe('the staging tables the schema still declares', () => {
   const REPO = join(__dirname, '..', '..', '..', '..');
@@ -452,22 +464,46 @@ describe('the staging tables the schema still declares', () => {
       .sort();
   };
 
+  /**
+   * The one file that sweeps these tables without ever filling one. Excluded by name
+   * rather than by a pattern, so a second file cannot slip in beside it.
+   */
+  const ERASURE = 'apps/api/src/data-io/wipe.service.ts';
+
   it('is reached by nothing the product runs, and by nothing the suite runs either', () => {
     const code = tracked('apps', 'packages').filter((f) => /\.(ts|tsx|mjs)$/.test(f));
     expect(code.length).toBeGreaterThan(200);
     expect(models.length).toBeGreaterThan(15);
+    // The exclusion is one file, and it is this one: with it in the sweep all three models
+    // look alive, which is exactly the reading this block exists to prevent.
+    expect(code).toContain(ERASURE);
+    const swept = code.filter((f) => f !== ERASURE);
 
     // The product alone. MappingProfile joins the two here: no route fills it either,
     // which is what the restore message and its bullet in the architecture doc say.
-    expect(unreached(code.filter((f) => !f.includes('.test.')))).toEqual([
+    expect(unreached(swept.filter((f) => !f.includes('.test.')))).toEqual([
       'ImportBatch',
       'MappingProfile',
       'StagedTransaction',
     ]);
 
-    // With the tests. MappingProfile drops out, because data-io.service.test.ts names it
-    // to prove it unwritten; these two are named by no test that runs a line of them.
-    expect(unreached(code)).toEqual(['ImportBatch', 'StagedTransaction']);
+    // With the tests, the sweep says something different since the erasure arrived, and
+    // the difference is worth stating rather than hiding behind an exclusion: the
+    // erasure's own tests seed a row in each of the three so they can prove it goes, and
+    // a fixture that writes a row is a genuine reach. What has to stay true is narrower
+    // and stronger, so it is asserted directly on the verbs: nothing the product runs
+    // creates, edits or upserts a row in any of the three. That is the promise the false
+    // sentences broke, and it does not depend on who counts rows.
+    const product = tracked('apps', 'packages').filter(
+      (f) => /\.(ts|tsx|mjs)$/.test(f) && !f.includes('.test.'),
+    );
+    const filling = 'create|createMany|update|updateMany|upsert';
+    for (const model of ['importBatch', 'stagedTransaction', 'mappingProfile']) {
+      const writers = product.filter((f) =>
+        new RegExp(`\\.${model}\\.(${filling})\\b`).test(read(f)),
+      );
+      expect(writers, model).toEqual([]);
+    }
   });
 
   it('is named only where it is declared, denied or inventoried', () => {
@@ -477,8 +513,13 @@ describe('the staging tables the schema still declares', () => {
     expect(named.sort()).toEqual([
       'apps/api/prisma/migrations/20260720131117_init/migration.sql', // where they were created
       'apps/api/prisma/schema.prisma', // the two models, and why they are still here
+      'apps/api/src/common/fake-prisma.ts', // a table the double knows, for the erasure's sake
       'apps/api/src/common/repairability.test.ts', // no route creates, edits or deletes one
+      'apps/api/src/common/tenant-isolation.live.test.ts', // a row of each, erased against SQL
+      'apps/api/src/common/tenant-isolation.test.ts', // a row of each, and whose it stays
       'apps/api/src/data-io/backup-coverage.test.ts', // every column, left out for want of a row
+      'apps/api/src/data-io/wipe-coverage.test.ts', // which side of the erasure each falls on
+      ERASURE, // the one file that empties them, and fills neither
       'docs/architecture.md', // the bullet that used to describe a preview
     ]);
   });

@@ -35,7 +35,13 @@ type Handling =
   /** Falls back to a stated approximation that does not pretend to be a lot. */
   | 'documented-fallback'
   /** Copies the lots as rows, so an empty table is an empty list and nothing else. */
-  | 'rows-only';
+  | 'rows-only'
+  /**
+   * Counts the rows and takes them away, deriving no figure at all. An empty table is a
+   * count of zero in the report and nothing else, which is the one honest reading of an
+   * absence here.
+   */
+  | 'counted-only';
 
 interface LotReader {
   file: string;
@@ -73,6 +79,11 @@ const LOT_READERS: LotReader[] = [
     file: 'demo/demo-seed.service.ts',
     handling: 'rows-only',
     why: 'writes the sample lots the demo holdings were computed from; it is the only writer in the product',
+  },
+  {
+    file: 'data-io/wipe.service.ts',
+    handling: 'counted-only',
+    why: 'the financial erasure counts the lots so it can say how many it took, and lets them go with their account; no figure is built on them, so an empty table simply reports zero',
   },
 ];
 

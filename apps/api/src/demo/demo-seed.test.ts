@@ -144,10 +144,15 @@ describe('Trade.source, what the application writes into it', () => {
     const grouped = reads.filter((r) => r.body.includes('prisma.trade.groupBy'));
     expect(grouped.map((r) => r.file)).toEqual(['positions/positions.service.ts']);
     for (const g of grouped) expect(g.body).not.toMatch(/\bsource\b/);
+    // A `count` brings back no column at all, so it is narrow by construction rather than
+    // by naming its columns: the financial erasure counts the lots it is about to take and
+    // could not read this one if it wanted to.
+    const counted = reads.filter((r) => r.body.includes('prisma.trade.count'));
+    expect(counted.map((r) => r.file)).toEqual(['data-io/wipe.service.ts']);
     // Whole rows are read in one place only, the restore, which counts the lots the
     // account already holds and carries the column back in without ever looking at it.
     const wide = reads
-      .filter((r) => !grouped.includes(r) && !r.body.includes('select:'))
+      .filter((r) => !grouped.includes(r) && !counted.includes(r) && !r.body.includes('select:'))
       .map((r) => r.file);
     expect([...new Set(wide)]).toEqual(['data-io/data-io.service.ts']);
     // And no query that names its columns asks for this one.

@@ -434,8 +434,8 @@ interface WipeReport {
  *
  * Above it, the progress reset touches no figure. Below it, deleting the account takes
  * the email, the password, the second factor and the API keys as well. Between them
- * there was nothing, so a reader who botched a CSV import or typed test figures before
- * the real ones had to destroy their identity and build it again.
+ * there was nothing, so a reader who botched an import or typed test figures before the
+ * real ones had to destroy their identity and build it again.
  *
  * The confirmation is DangerZoneCard's, deliberately, down to the modal and the backup
  * button inside it: the sequence is export then destroy, and the offer belongs at the

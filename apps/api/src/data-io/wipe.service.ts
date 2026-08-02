@@ -40,9 +40,9 @@ export interface WipeReport {
  *
  * The application had two extremes and nothing in between: reset the course progress,
  * which touches no figure, or delete the account, which takes the email, the password,
- * the second factor and the API keys with it. So a reader who botched a CSV import, or
- * typed test figures before the real ones, or simply wants to stop keeping their money
- * here, had to destroy their identity and build it again.
+ * the second factor and the API keys with it. So a reader who botched an import, or typed
+ * test figures before the real ones, or simply wants to stop keeping their money here, had
+ * to destroy their identity and build it again.
  *
  * The line this service draws, and each side of it is a decision rather than a
  * convenience:

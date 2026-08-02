@@ -340,7 +340,13 @@ type Decision =
   /** Writes rows in the currency the source stated, never a supposed one. */
   | 'writes-source-currency'
   /** Copies rows across without reading a figure out of them. */
-  | 'carried';
+  | 'carried'
+  /**
+   * Removes rows without looking at the currency at all, which for a deletion is the
+   * only right answer: a wipe that narrowed to `VALUATION_CURRENCY` would leave a
+   * reader's dollar-quoted series standing after they asked for everything to go.
+   */
+  | 'deleted-regardless';
 
 interface FileDecision {
   file: string;
@@ -388,6 +394,11 @@ const PRICE_FILES: FileDecision[] = [
     file: 'demo/demo-seed.service.ts',
     decisions: ['writes-source-currency'],
     why: 'the frozen sample history, written in euros because that is what the sample is quoted in',
+  },
+  {
+    file: 'data-io/wipe.service.ts',
+    decisions: ['deleted-regardless'],
+    why: 'the financial erasure counts the rows it is about to take and lets them go with their asset, naming no currency: filtering on one here would leave a foreign series behind after a reader asked for everything to go',
   },
 ];
 
@@ -438,5 +449,17 @@ describe('chaque fichier qui touche un cours a repondu sur sa devise', () => {
       .filter((f) => /currency:\s*'[A-Za-z]{3}'/.test(f.source))
       .map((f) => f.file);
     expect(offenders).toEqual([]);
+  });
+
+  /**
+   * The mirror of the test above, for the one decision where naming a currency would be
+   * the defect rather than the fix: an erasure has to take the dollar rows too.
+   */
+  it('l effacement ne nomme aucune devise, sinon il laisserait une serie derriere lui', () => {
+    const root = join(__dirname, '..');
+    for (const f of PRICE_FILES.filter((x) => x.decisions.includes('deleted-regardless'))) {
+      const source = readFileSync(join(root, f.file), 'utf8');
+      expect(source, f.file).not.toMatch(/currency/);
+    }
   });
 });
