@@ -251,7 +251,8 @@
       "badEntryDate": "A date is expected, as DD/MM/YYYY",
       "worthless": "This line is worth nothing any more",
       "worthlessHint": "A delisted share, a wound-up fund, a dead token. The line values at zero instead of staying at its last price before the fall, and the loss keeps counting: that is what deleting it would erase.",
-      "worthlessSince": "Declared worth nothing on {{date}}.",
+      "worthlessSince": "Worth nothing since {{date}}.",
+      "worthlessDated": "The date used is the last known price date, so the curve falls when the security died rather than the day you wrote it down. With no price at all, it is the day you wrote it down. A declaration recorded before this rule keeps its date: untick, save, then tick again to recompute it.",
       "delete": "Delete this line",
       "deleteConfirm": "Delete this line? The price history and the dated lots are kept.",
       "deleteYes": "Delete"
@@ -418,7 +419,7 @@
     "foreignCurrency_other": "Including {{count}} lines quoted in {{list}}: no currency conversion happens here, so their prices are known but unusable, and no refresh will change that.",
     "quotedIn": "Quoted in {{currency}}, not converted",
     "worthless": "Worth nothing, declared",
-    "worthlessOn": "Declared worth nothing on {{date}}: the line values at zero and the loss keeps counting.",
+    "worthlessOn": "Worth nothing since {{date}}: the line values at zero from that day, and the loss keeps counting.",
     "outageLegend": "Dashed line and hollow point: recorded during a source outage",
     "outagePoint": "Recorded while at least one line had no price: this figure is understated.",
     "gap_one": "{{count}} point on this curve was recorded on {{from}} while at least one line had no price: it is understated, and the dip it shows may never have happened.",

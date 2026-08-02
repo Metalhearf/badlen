@@ -195,6 +195,16 @@ export function HoldingRepairForm({
               {t('positions.repair.worthlessSince', { date: formatDate(editable.worthlessAt) })}
             </span>
           )}
+          {/* Where that date comes from, said only while the box is ticked, which is
+              when the question arises. It also names what happens to a declaration
+              made before the rule existed: the stored day is left exactly as it was
+              rather than silently recomputed, and the reader is told how to recompute
+              it themselves. */}
+          {worthless && (
+            <span className="mt-0.5 block text-xs text-ink-faint">
+              {t('positions.repair.worthlessDated')}
+            </span>
+          )}
         </span>
       </label>
       {error && (

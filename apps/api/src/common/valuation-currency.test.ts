@@ -100,6 +100,12 @@ function callArgument(source: string, from: number): string {
 
 /** Why a read does not name the constant in its own argument. */
 const UNFILTERED_REASON: Record<string, string> = {
+  'accounts/accounts.service.ts':
+    'deathDayOf looks for the last day a quote of any kind exists, to date a line the ' +
+    'reader declares worth nothing. It reads a date and never a price, and the currency ' +
+    'is precisely what must not narrow it: an American share delisted in March last ' +
+    'quoted in March, in dollars, and that day is the answer. Filtering on EUR would ' +
+    'date the death of every foreign line to today instead.',
   'accounts/valuation.service.ts':
     'latestPriceMap narrows on an OR list of {assetId, date, currency} triples, and the ' +
     'groupBy three lines above builds them with VALUATION_CURRENCY, so a foreign-currency ' +
@@ -120,6 +126,7 @@ describe('who reads a price filed in another currency', () => {
     const reads = priceHistoryReads();
 
     expect(reads).toEqual([
+      { file: 'accounts/accounts.service.ts', verb: 'findFirst', filters: false },
       { file: 'accounts/snapshots.service.ts', verb: 'findMany', filters: true },
       { file: 'accounts/valuation.service.ts', verb: 'groupBy', filters: true },
       { file: 'accounts/valuation.service.ts', verb: 'findMany', filters: false },
@@ -131,7 +138,7 @@ describe('who reads a price filed in another currency', () => {
       { file: 'positions/quote-refresh.service.ts', verb: 'findFirst', filters: true },
     ]);
 
-    // Six of the nine statements narrow on the constant. The other three are the ones the
+    // Six of the ten statements narrow on the constant. The other four are the ones the
     // reasons below explain, and none of them can put a foreign row into a total.
     expect(reads.filter((r) => r.filters)).toHaveLength(6);
     for (const read of reads.filter((r) => !r.filters)) {

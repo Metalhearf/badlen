@@ -199,7 +199,12 @@ describe('Corriger une ligne detenue', () => {
       />,
     );
     expect(field(/ne vaut plus rien/i).checked).toBe(true);
-    expect(screen.getByText(/Déclaré sans valeur le 28 juil. 2026/)).toBeTruthy();
+    expect(screen.getByText(/Sans valeur depuis le 28 juil. 2026/)).toBeTruthy();
+    // Where that date comes from, and what happens to one written before the rule
+    // existed: the stored day is not recomputed behind the reader's back, so the
+    // form has to say so and say how to redo it.
+    expect(screen.getByText(/dernier cours connu/)).toBeTruthy();
+    expect(screen.getByText(/garde sa date/)).toBeTruthy();
   });
 
   /**

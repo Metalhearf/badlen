@@ -886,6 +886,118 @@ describe('SnapshotsService.rewriteFrom', () => {
 });
 
 /**
+ * The history of a line the reader declared worth nothing.
+ *
+ * Today's value was never in question: the valuation and the positions page have both
+ * zeroed a declared line since the state existed. What was wrong is everything before
+ * today. The stored prices of a dead security stop on the last day it traded, and the
+ * walk answers the last price at or before each date, so the rebuilt curve held that
+ * final price flat for every day after it. A share that fell to nothing in March kept
+ * weighing its pre-crash value through the spring, and the drop appeared in August,
+ * on the day the reader got round to saying so.
+ *
+ * That is the whole reason the line is kept rather than deleted, so it is what the
+ * tests below take a snapshot of: not the figure of today, but the figures of the days
+ * in between.
+ */
+describe('la courbe reconstruite d une ligne declaree sans valeur', () => {
+  const day = (d: string) => new Date(`${d}T00:00:00.000Z`);
+  const DIED = day('2026-03-10');
+
+  const price = (assetId: string, date: string, amount: string) => ({
+    assetId,
+    date: day(date),
+    price: new Decimal(amount),
+  });
+
+  /**
+   * A dead share and a live ETF, side by side. The live one goes on quoting after the
+   * other stopped, which is what gives the walk dates to visit in April and May: on
+   * its own, a dead line stops producing dates and the whole question disappears.
+   */
+  const portfolio = (worthlessAt: Date | null) => ({
+    valuation: mortgageValuation,
+    holdings: [
+      {
+        assetId: 'a-dead',
+        quantity: new Decimal('20'),
+        createdAt: CREATED,
+        worthlessAt,
+        account: { type: 'cto' },
+      },
+      {
+        assetId: 'a-live',
+        quantity: new Decimal('10'),
+        createdAt: CREATED,
+        worthlessAt: null,
+        account: { type: 'cto' },
+      },
+    ],
+    balances: [],
+    prices: [
+      price('a-dead', '2026-03-09', '40'),
+      price('a-dead', '2026-03-10', '40'),
+      price('a-live', '2026-03-09', '100'),
+      price('a-live', '2026-03-10', '100'),
+      price('a-live', '2026-04-15', '110'),
+      price('a-live', '2026-05-20', '120'),
+    ],
+  });
+
+  const rowsOf = (prisma: ReturnType<typeof makeService>['prisma']) =>
+    prisma.netWorthSnapshot.createMany.mock.calls[0]![0].data as Array<{
+      date: Date;
+      gross: string;
+      breakdown: { pricing: { unpricedHoldings: number } };
+    }>;
+
+  const on = (prisma: ReturnType<typeof makeService>['prisma'], date: string) =>
+    rowsOf(prisma).find((r) => r.date.getTime() === day(date).getTime())!;
+
+  it('cesse de valoriser la ligne des le jour de sa mort, pas le jour de la declaration', async () => {
+    const { svc, prisma } = makeService(portfolio(DIED));
+    await svc.backfillForUser('u1');
+
+    // 9 March: both lines alive, 20 x 40 + 10 x 100 = 1800.
+    expect(on(prisma, '2026-03-09').gross).toBe('1800.00');
+    // April and May: the ETF alone. Without the bound each of these would carry the
+    // 800 EUR the dead share was worth the day before it stopped quoting, and the
+    // curve would fall in August, five months after the fall it is meant to show.
+    expect(on(prisma, '2026-04-15').gross).toBe('1100.00');
+    expect(on(prisma, '2026-05-20').gross).toBe('1200.00');
+  });
+
+  it('tient le meme zero que la valorisation du jour, des la date portee', async () => {
+    // The stated day itself is already zero rather than the day after, because the
+    // live valuation zeroes a declared line the moment the declaration exists: any
+    // other rule would let a rewritten point of today contradict the total shown
+    // beside it on the same screen.
+    const { svc, prisma } = makeService(portfolio(DIED));
+    await svc.backfillForUser('u1');
+    expect(on(prisma, '2026-03-10').gross).toBe('1000.00');
+  });
+
+  it('appelle cela un zero et jamais un cours manquant', async () => {
+    // The two zeros mean opposite things, here as in every other total: an unpriced
+    // line is a hole that understates the point and earns it the outage mark, a
+    // declared one is the point being right. Marking these days would put a caveat
+    // on months of history that nothing could ever clear.
+    const { svc, prisma } = makeService(portfolio(DIED));
+    await svc.backfillForUser('u1');
+    expect(on(prisma, '2026-04-15').breakdown.pricing.unpricedHoldings).toBe(0);
+    expect(on(prisma, '2026-05-20').breakdown.pricing.unpricedHoldings).toBe(0);
+  });
+
+  it('laisse la ligne peser tant qu elle n est pas declaree', async () => {
+    // The same fixture without the declaration, which is what the old behaviour was
+    // on every line: the last quote held flat for ever.
+    const { svc, prisma } = makeService(portfolio(null));
+    await svc.backfillForUser('u1');
+    expect(on(prisma, '2026-04-15').gross).toBe('1900.00');
+  });
+});
+
+/**
  * A docblock left behind by an insertion.
  *
  * `storeEtfHistory` was added between the paragraph explaining why `storePrices` takes

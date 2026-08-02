@@ -252,6 +252,7 @@ export class SnapshotsService {
         quantity: true,
         entryDate: true,
         createdAt: true,
+        worthlessAt: true,
         account: { select: { type: true } },
       },
     });
@@ -331,6 +332,16 @@ export class SnapshotsService {
     // `createdAt` is the day of the restore, which would throw away the very history
     // the lots prove.
     const holdingStart = holdings.map((h) => startOfUtcDay(h.entryDate ?? h.createdAt).getTime());
+    // And where it stops being worth anything, which is the other end of the same
+    // bound. The stored prices of a dead security end on the last day it traded, and
+    // the walk below answers the last price at or before each date: without this it
+    // holds that final price for every date after it, so a share that fell to nothing
+    // in March draws a flat line at its pre-crash value until today. The valuation of
+    // the day gets this right and always has; the rebuilt history did not, and the
+    // history is the only reason the line was kept rather than deleted.
+    const holdingEnd = holdings.map((h) =>
+      h.worthlessAt ? startOfUtcDay(h.worthlessAt).getTime() : null,
+    );
 
     const dates = [...new Set(prices.map((p) => p.date.getTime()))].sort((a, b) => a - b);
 
@@ -429,6 +440,19 @@ export class SnapshotsService {
         // Before the line entered the portfolio there is nothing to value, and no
         // counter to increment: it did not weigh zero that day, it was not there.
         if (!dated && t < holdingStart[i]!) continue;
+        // From the day it died it is worth zero, and that zero is a fact rather than a
+        // hole: no `unpricedHoldings`, exactly as the live valuation counts it apart
+        // from the lines it could not price. Read before the price, so no stored quote
+        // can contradict the declaration, and dated lots change nothing about it: a
+        // security that stopped existing stopped existing for every lot of it.
+        //
+        // The stated day itself is already zero, rather than the day after it. That
+        // costs the last day the share still quoted, and it buys the one thing worth
+        // more: the live valuation zeroes a declared line the moment the declaration
+        // exists, so any other rule here would have a rewritten point of today
+        // contradict the total on the same screen.
+        const end = holdingEnd[i]!;
+        if (end !== null && t >= end) continue;
         const qty = dated ? qtyAt(h.assetId, t) : new Decimal(h.quantity.toString());
         // Nor is a line the lots say was not held yet, or was fully sold.
         if (!qty.gt(0)) continue;

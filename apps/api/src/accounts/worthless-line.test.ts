@@ -8,6 +8,7 @@ import { AccountsService } from './accounts.service';
 import { PatchHoldingDto } from './dto';
 import { ValuationService } from './valuation.service';
 import { PositionsService } from '../positions/positions.service';
+import { utcToday } from '../common/date-utc';
 
 /**
  * The asset that is genuinely worth nothing.
@@ -258,11 +259,31 @@ describe('La route qui declare, et celle qui revient dessus', () => {
   const USER = 'user-1';
   const unreachable = null as never;
 
-  function world() {
+  /**
+   * A share that stopped quoting in March, in a world where today is August. The
+   * gap between the two is the whole subject: the reader is about to declare in
+   * August something that happened in March.
+   */
+  const LAST_QUOTE = new Date('2026-03-10T00:00:00.000Z');
+
+  function world(
+    prices: Date[] = [LAST_QUOTE, new Date('2026-03-09T00:00:00.000Z')],
+    declaredAt: Date | null = null,
+  ) {
     const db = new FakePrisma();
     db.seed('user', [{ id: USER, email: 'a@example.test', role: 'user' }]);
     db.seed('account', [{ id: 'acc-cto', userId: USER, name: 'CTO', type: 'cto' }]);
     db.seed('asset', [{ id: 'asset-x', userId: USER, name: 'Wirecard', kind: 'stock' }]);
+    db.seed(
+      'priceHistory',
+      prices.map((date, i) => ({
+        id: `price-${i}`,
+        assetId: 'asset-x',
+        date,
+        price: '40',
+        currency: 'EUR',
+      })),
+    );
     db.seed('holding', [
       {
         id: 'hold-x',
@@ -271,7 +292,7 @@ describe('La route qui declare, et celle qui revient dessus', () => {
         quantity: '20',
         costBasis: '3000.00',
         feesTotal: null,
-        worthlessAt: null,
+        worthlessAt: declaredAt,
         entryDate: null,
         createdAt: new Date('2026-01-05T00:00:00.000Z'),
       },
@@ -292,17 +313,71 @@ describe('La route qui declare, et celle qui revient dessus', () => {
     );
   const row = (db: FakePrisma) => db.rows('holding').find((h) => h.id === 'hold-x')!;
 
-  it('ecrit le jour de la declaration, et ne le bouge plus a la sauvegarde suivante', async () => {
+  it('date la declaration du dernier cours connu, pas du jour de la saisie', async () => {
+    const db = world();
+    const svc = service(db);
+    await svc.updateHolding(USER, 'acc-cto', 'hold-x', { worthless: true });
+    // Declared in August, dated March: the day the reader said so is not the day the
+    // share died, and the second one is the one the history needs.
+    expect(row(db).worthlessAt).toEqual(LAST_QUOTE);
+  });
+
+  it('ne bouge plus la date a la sauvegarde suivante', async () => {
     const db = world();
     const svc = service(db);
     await svc.updateHolding(USER, 'acc-cto', 'hold-x', { worthless: true });
     const first = row(db).worthlessAt as Date;
-    expect(first).toBeInstanceOf(Date);
 
-    // Re-saving the same form must not move the date: it records when the reader said
-    // so, not when they last pressed save.
+    // Re-saving the same form must not move the date, and must not go looking for a
+    // fresher quote either: the declaration was already dated once.
     await svc.updateHolding(USER, 'acc-cto', 'hold-x', { quantity: '20', worthless: true });
     expect(row(db).worthlessAt).toBe(first);
+  });
+
+  it('prend le plus recent des cours connus, pas le premier venu', async () => {
+    const db = world([
+      new Date('2026-01-20T00:00:00.000Z'),
+      LAST_QUOTE,
+      new Date('2026-02-11T00:00:00.000Z'),
+    ]);
+    const svc = service(db);
+    await svc.updateHolding(USER, 'acc-cto', 'hold-x', { worthless: true });
+    expect(row(db).worthlessAt).toEqual(LAST_QUOTE);
+  });
+
+  it('retombe sur aujourd hui quand la ligne n a jamais eu le moindre cours', async () => {
+    // A line entered by hand that no source ever answered for has no last quote, and
+    // there is nothing to deduce from. Today is not a guess: the reader really did
+    // say so today. Inventing a plausible past date would be the one thing worse
+    // than the date being late.
+    const db = world([]);
+    const svc = service(db);
+    const before = utcToday();
+    await svc.updateHolding(USER, 'acc-cto', 'hold-x', { worthless: true });
+    expect(row(db).worthlessAt).toEqual(before);
+  });
+
+  it('laisse tranquille une declaration deja enregistree', async () => {
+    // A declaration written before this rule carries the day it was written, and
+    // nothing here goes back over it: rewriting stored days behind the reader would
+    // move curves they never asked to move, and the day they wrote is at least a
+    // day something really happened on.
+    const WRITTEN = new Date('2026-08-01T09:12:00.000Z');
+    const db = world(undefined, WRITTEN);
+    const svc = service(db);
+    await svc.updateHolding(USER, 'acc-cto', 'hold-x', { quantity: '25', worthless: true });
+    expect(row(db).worthlessAt).toEqual(WRITTEN);
+  });
+
+  it('recale la date quand le lecteur reprend sa declaration', async () => {
+    // Which is the way out for one of those: taking the declaration back and making
+    // it again recomputes the day from the prices. The form says exactly that next
+    // to the box.
+    const db = world(undefined, new Date('2026-08-01T09:12:00.000Z'));
+    const svc = service(db);
+    await svc.updateHolding(USER, 'acc-cto', 'hold-x', { worthless: false });
+    await svc.updateHolding(USER, 'acc-cto', 'hold-x', { worthless: true });
+    expect(row(db).worthlessAt).toEqual(LAST_QUOTE);
   });
 
   it('revient sur la declaration quand le lecteur decoche', async () => {

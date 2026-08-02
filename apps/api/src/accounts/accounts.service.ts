@@ -354,9 +354,12 @@ export class AccountsService {
     if (dto.quantity !== undefined) data.quantity = dto.quantity;
     if (dto.costBasis !== undefined) data.costBasis = dto.costBasis;
     if (dto.feesTotal !== undefined) data.feesTotal = dto.feesTotal;
-    // Declaring a line dead a second time keeps the day it was first declared: the
-    // date is when the reader said so, and re-saving the same form must not move it.
-    if (dto.worthless === true && !holding.worthlessAt) data.worthlessAt = new Date();
+    // Declaring a line dead a second time keeps the date already stored: re-saving
+    // the same form must not move it, and the reader who wants it recomputed takes
+    // the declaration back and makes it again.
+    if (dto.worthless === true && !holding.worthlessAt) {
+      data.worthlessAt = await this.deathDayOf(holding.assetId);
+    }
     if (dto.worthless === false) data.worthlessAt = null;
     // An absent key leaves the statement alone; `null` takes it back and the rebuilt
     // history falls back to the day the line was created.
@@ -650,6 +653,39 @@ export class AccountsService {
     });
     if (!holding) throw new NotFoundException(msg('holding.notFound'));
     return holding;
+  }
+
+  /**
+   * The day a line stopped being worth anything, deduced rather than asked for.
+   *
+   * The declaration used to carry the moment the reader wrote it, and that moment is
+   * almost never the one the security died: a share delisted in March and declared in
+   * August dropped the curve in August, five months after the fall. Today's value was
+   * right either way; the history was wrong, and the history is the whole reason the
+   * line was kept instead of deleted.
+   *
+   * The last day a quote exists for is the closest thing the product knows to that
+   * day, and it errs in the right direction: a source stops answering when the
+   * security stops trading, so the last stored price sits within days of the end.
+   * Every currency counts, not only the one totals are read in: an American share
+   * delisted in March last quoted in March, in dollars, and that day is the answer.
+   *
+   * A line with no stored price at all has no such day, and inventing one would be a
+   * fabrication rather than a deduction: it takes today, the one day that is a fact —
+   * the reader really did say so today — and the same day the column used to hold for
+   * everybody. At UTC midnight like every deduced day, because the reconstruction
+   * compares it against price days stored at UTC midnight.
+   */
+  private async deathDayOf(assetId: string): Promise<Date> {
+    // One row read on the leading edge of `@@unique([assetId, date, currency])`,
+    // rather than a max over the whole series: a line held since 2015 has thousands
+    // of rows and this route answers a click.
+    const last = await this.prisma.priceHistory.findFirst({
+      where: { assetId },
+      orderBy: { date: 'desc' },
+      select: { date: true },
+    });
+    return last?.date ?? utcToday();
   }
 
   /** A dated balance, checked on both identifiers of its path, like a held line. */
