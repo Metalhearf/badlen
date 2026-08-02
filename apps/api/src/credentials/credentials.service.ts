@@ -4,8 +4,27 @@ import { SecretCryptoService } from '../crypto/secret-crypto.service';
 import { toJson } from '../common/json';
 import { msg, msgWith } from '../common/errors';
 
-// Providers whose secrets the app knows how to use.
-/** @contract The providers this service accepts; the union type below is derived from it. */
+// The three providers the settings screen offers a key field for, and the whole of what
+// `set` accepts: any other name comes back a 400 that quotes it. The union type below is
+// derived from this list, so the two can never drift apart.
+//
+// Only `moralis` is ever read back. AccountsService.userKey reopens that row on a wallet
+// sync and hands the key to EthService, which is what buys ERC-20 token detection on an
+// Ethereum address. The `coingecko` and `openfigi` rows are sealed, stored, and opened by
+// nobody: the keys those two APIs really receive are COINGECKO_DEMO_KEY and
+// OPENFIGI_API_KEY, read once from the environment in the constructors of PriceService
+// and OpenFigiService, and no method of either takes a per-user key. A reader who pastes
+// a CoinGecko key into the settings screen therefore has it encrypted with
+// SECRET_ENCRYPTION_KEY and sent to nobody, while the help text beside the field promises
+// it raises their rate limits.
+//
+// That is a gap rather than a rule, and it is written down rather than smoothed over,
+// because this list used to be introduced as the providers the app knows how to use, and
+// the paragraph below states the rule that made `claude` leave. Two of the three break
+// that rule today. Nothing structural stands in the way of closing it: both services are
+// reached from per-user paths, the 2am walk in SnapshotsService.runForAll included, since
+// that one iterates users one at a time. It simply was never wired.
+//
 // `claude` was here for the statement extraction, which had no caller and went with the
 // import surface. A provider nobody reads is an invitation to paste a key for nothing, so
 // it left too; it comes back with the extraction if imports ever ship.

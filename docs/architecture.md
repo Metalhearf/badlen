@@ -73,8 +73,12 @@ entity through cascading relations.
 - **PriceHistory**: dated prices per asset and currency, unique per asset, date and currency.
 - **NetWorthSnapshot**: a daily point of gross, liabilities and net worth with a JSON `breakdown`,
   unique per user and date; it powers the evolution charts.
-- **Credential**: encrypted provider secrets (crypto addresses, CoinGecko, Moralis, Alchemy, Claude
-  and so on), storing `ciphertext`, `iv` and `authTag`.
+- **Credential**: a per-user provider key stored as `ciphertext`, `iv` and `authTag`. The settings
+  screen offers three: Moralis, CoinGecko and OpenFIGI. Only the Moralis one is read back, on a
+  wallet sync; the other two are stored and never opened, because the keys CoinGecko and OpenFIGI
+  actually receive come from `COINGECKO_DEMO_KEY` and `OPENFIGI_API_KEY` in the environment. A
+  wallet address is not a credential and is not stored here: it sits in the clear on
+  `Account.connectorMeta`.
 - **ImportBatch** and **StagedTransaction**: the import preview staging area (staged, committed or
   discarded), where each staged row carries an `isDuplicate` flag and an `include` toggle.
 - **MappingProfile**: saved column mappings per institution for CSV import.

@@ -1,0 +1,174 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { randomBytes } from 'node:crypto';
+import { ConfigService } from '@nestjs/config';
+import { CREDENTIAL_PROVIDERS } from './credentials.service';
+import { AccountsService } from '../accounts/accounts.service';
+import { PriceService } from '../integrations/price.service';
+import { OpenFigiService } from '../integrations/openfigi.service';
+import { SecretCryptoService } from '../crypto/secret-crypto.service';
+import { FakePrisma } from '../common/fake-prisma';
+
+function makeSecrets(): SecretCryptoService {
+  const key = randomBytes(32).toString('base64');
+  const config = { get: () => key, getOrThrow: () => key } as unknown as ConfigService;
+  return new SecretCryptoService(config as never);
+}
+
+/** A user owning an Ethereum wallet, with a stored key for each provider on the list. */
+function seedWalletWithEveryKey(db: FakePrisma, secrets: SecretCryptoService): void {
+  db.seed('user', [{ id: 'u1', email: 'a@b.test', role: 'user' }]);
+  db.seed('account', [
+    {
+      id: 'acc-eth',
+      userId: 'u1',
+      name: 'Ledger',
+      type: 'crypto_wallet',
+      currency: 'EUR',
+      connectorMeta: { chain: 'ETH', address: '0xabc' },
+    },
+  ]);
+  db.seed(
+    'credential',
+    CREDENTIAL_PROVIDERS.map((provider) => ({
+      id: `cred-${provider}`,
+      userId: 'u1',
+      provider,
+      label: null,
+      meta: null,
+      ...secrets.encrypt(`secret-for-${provider}`),
+    })),
+  );
+}
+
+/** An AccountsService with only the collaborators a wallet sync reaches. */
+function makeAccounts(
+  db: FakePrisma,
+  secrets: SecretCryptoService,
+  eth: { getBalance: (address: string, opts: { moralisKey?: string }) => Promise<unknown> },
+): AccountsService {
+  return new AccountsService(
+    db.client(),
+    secrets,
+    undefined as never,
+    eth as never,
+    { getCryptoPricesEur: async () => ({}) } as never,
+    undefined as never,
+    undefined as never,
+    undefined as never,
+  );
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+/**
+ * Which of the three stored provider keys the app actually reads.
+ *
+ * The list used to be introduced as the providers "the app knows how to use", two lines
+ * above a paragraph giving the rule that made `claude` leave: a provider nobody reads is
+ * an invitation to paste a key for nothing. Two of the three break that rule. Only the
+ * Moralis row is ever reopened; the keys CoinGecko and OpenFIGI really receive come from
+ * the environment, and no method of either service takes a per-user key, so a CoinGecko
+ * key pasted into the settings screen is encrypted, stored and sent to nobody.
+ *
+ * The comment now says so, which makes it a claim worth holding down from both ends: the
+ * one read that exists is watched end to end, and the two that do not exist are pinned by
+ * showing where the key those APIs receive really comes from. A twin case for each half
+ * keeps the pair from passing on an empty sync.
+ */
+describe('the provider keys this service stores, against the ones something reads', () => {
+  it('reopens the Moralis row and hands the key to the chain client', async () => {
+    const secrets = makeSecrets();
+    const db = new FakePrisma();
+    seedWalletWithEveryKey(db, secrets);
+
+    const seen: Array<{ address: string; opts: { moralisKey?: string } }> = [];
+    const eth = {
+      getBalance: async (address: string, opts: { moralisKey?: string }) => {
+        seen.push({ address, opts });
+        return { chain: 'ETH', address, source: 'moralis', balances: [] };
+      },
+    };
+
+    await makeAccounts(db, secrets, eth).sync('u1', 'acc-eth');
+
+    // The stored ciphertext, not the provider name, is what reaches EthService.
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.opts.moralisKey).toBe('secret-for-moralis');
+  });
+
+  it('opens that one row and no other, with all three stored', async () => {
+    const secrets = makeSecrets();
+    const decrypt = vi.spyOn(secrets, 'decrypt');
+    const db = new FakePrisma();
+    seedWalletWithEveryKey(db, secrets);
+
+    const eth = {
+      getBalance: async (address: string) => ({
+        chain: 'ETH',
+        address,
+        source: 'moralis',
+        balances: [],
+      }),
+    };
+
+    await makeAccounts(db, secrets, eth).sync('u1', 'acc-eth');
+
+    // Three rows are there for the taking and exactly one is opened. Without the twin
+    // case above this could pass on a sync that opened nothing at all.
+    expect(db.rows('credential')).toHaveLength(3);
+    expect(decrypt).toHaveBeenCalledTimes(1);
+    expect(decrypt.mock.results[0]!.value).toBe('secret-for-moralis');
+  });
+
+  it('sends CoinGecko the environment key, and has no way to send a stored one', async () => {
+    const calls: Array<Record<string, string>> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation((_url: string, init: RequestInit) => {
+        calls.push(init.headers as Record<string, string>);
+        return Promise.resolve({ ok: true, status: 200, json: async () => ({}) });
+      }),
+    );
+
+    const withKey = new PriceService({
+      get: () => 'env-coingecko-key',
+    } as unknown as ConfigService as never);
+    await withKey.getCryptoPricesEur(['bitcoin']);
+    expect(calls[0]!['x-cg-demo-api-key']).toBe('env-coingecko-key');
+
+    // Nothing else can put a key on that request: the method takes coin ids and the
+    // service is constructed from the config alone, with no user and no Prisma client.
+    const withoutKey = new PriceService({
+      get: () => undefined,
+    } as unknown as ConfigService as never);
+    await withoutKey.getCryptoPricesEur(['bitcoin']);
+    expect(calls[1]!['x-cg-demo-api-key']).toBeUndefined();
+  });
+
+  it('sends OpenFIGI the environment key, and has no way to send a stored one', async () => {
+    const calls: Array<Record<string, string>> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation((_url: string, init: RequestInit) => {
+        calls.push(init.headers as Record<string, string>);
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => [{ data: [{ ticker: 'CW8', exchCode: 'FP' }] }],
+        });
+      }),
+    );
+
+    const withKey = new OpenFigiService({
+      get: () => 'env-openfigi-key',
+    } as unknown as ConfigService as never);
+    await withKey.resolveIsin('LU1681043599');
+    expect(calls[0]!['X-OPENFIGI-APIKEY']).toBe('env-openfigi-key');
+
+    const withoutKey = new OpenFigiService({
+      get: () => undefined,
+    } as unknown as ConfigService as never);
+    await withoutKey.resolveIsin('LU1681043599');
+    expect(calls[1]!['X-OPENFIGI-APIKEY']).toBeUndefined();
+  });
+});
