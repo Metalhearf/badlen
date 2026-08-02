@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { TRANSACTIONS_PAGE_SIZE } from '@badlen/shared';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
 import { Button, Card } from '../components/ui';
 import { IconEdit, IconPlus, IconTrash } from '../components/icons';
@@ -25,6 +24,11 @@ interface AutoCategorizeResult {
   categorized: number;
   byCategory: Record<string, number>;
 }
+/** What `GET /transactions` answers: one page, and the size of the set it came from. */
+interface TransactionPage {
+  rows: TxRow[];
+  total: number;
+}
 
 /** Transactions is where operations are read, categorized, entered, edited and deleted.
  * There is no Import page and no route to one: batch ingestion left the browser with the
@@ -46,7 +50,8 @@ interface AutoCategorizeResult {
  *   three biggest expenses, where three is the card.
  *
  * So the truncation never made a money figure wrong. What it did make wrong was this
- * page's own count, which is why the count now names what it counts. */
+ * page's own count, which is why the count says both numbers and the reader can ask for
+ * the rest. */
 export function Transactions() {
   const { t } = useTranslation('pages');
   const qc = useQueryClient();
@@ -56,10 +61,30 @@ export function Transactions() {
     queryFn: () => api.get<Category[]>('/categories'),
   });
   const catOptions = useMemo(() => categoryOptions(categories ?? []), [categories]);
-  const { data: txs } = useQuery({
+  /**
+   * The list, a page at a time, oldest end open.
+   *
+   * Progressive rather than numbered on purpose: on a run of operations a reader looks for
+   * something recent and goes down until they find it, and nobody knows which numbered
+   * page holds the payment they are after. So the next page is asked for behind the last
+   * row already shown, and `total` is what says whether there is one.
+   */
+  const list = useInfiniteQuery({
     queryKey: ['transactions'],
-    queryFn: () => api.get<TxRow[]>('/transactions'),
+    queryFn: ({ pageParam }) =>
+      api.get<TransactionPage>(`/transactions${pageParam ? `?after=${pageParam}` : ''}`),
+    initialPageParam: '',
+    // The id of the last row of the last page, or nothing left to ask for. Both stops
+    // matter: `total` closes the button once everything is in, and an empty page closes it
+    // if the count and the rows ever disagree, so no click can come back empty forever.
+    getNextPageParam: (last, pages) => {
+      const loaded = pages.reduce((n, p) => n + p.rows.length, 0);
+      if (loaded >= last.total || last.rows.length === 0) return undefined;
+      return last.rows[last.rows.length - 1]!.id;
+    },
   });
+  const txs = list.data?.pages.flatMap((p) => p.rows);
+  const total = list.data?.pages[list.data.pages.length - 1]?.total ?? 0;
   const { data: accounts } = useQuery({
     queryKey: ['accounts'],
     queryFn: () => api.get<AccountChoice[]>('/accounts'),
@@ -160,9 +185,12 @@ export function Transactions() {
               {/* The number used to stand here bare, and a bare number beside a title
                 reads as the size of the thing the title names. It was the size of the
                 slice: a reader holding 5304 operations was shown "200" and had nothing on
-                screen telling them the two differed. It now says what it counts. */}
+                screen telling them the two differed. Two numbers while a page is missing,
+                one when the list is whole, and never one number standing for both. */}
               <span className="text-xs text-ink-faint">
-                {t('transactions.loadedCount', { n: txs.length })}
+                {txs.length < total
+                  ? t('transactions.countOf', { loaded: txs.length, total })
+                  : t('transactions.loadedCount', { n: txs.length })}
               </span>
             </div>
           </div>
@@ -251,14 +279,27 @@ export function Transactions() {
               </tbody>
             </table>
           </div>
-          {/* A slice that came back exactly as long as the cap is a slice standing on the
-            cap, so more rows almost certainly exist. Said outside the scrolling area, where
-            it stays in view: a reader who scrolls to the last row is precisely the reader
-            who needs to know the list did not end there. */}
-          {txs.length >= TRANSACTIONS_PAGE_SIZE && (
-            <p className="border-t border-line px-5 py-3 text-xs text-ink-faint">
-              {t('transactions.truncated', { n: TRANSACTIONS_PAGE_SIZE })}
-            </p>
+          {/* Outside the scrolling area, so it stays in view: the reader who reached the
+            last row is exactly the reader who needs to know the list did not end there and
+            what to do about it. The count above says how many are missing; this is where
+            they get asked for. */}
+          {list.hasNextPage && (
+            <div className="border-t border-line px-5 py-3">
+              <Button
+                variant="outline"
+                onClick={() => void list.fetchNextPage()}
+                disabled={list.isFetchingNextPage}
+              >
+                {list.isFetchingNextPage
+                  ? t('transactions.loadingMore')
+                  : t('transactions.loadMore', { n: total - txs.length })}
+              </Button>
+              {list.isError && (
+                <p role="alert" className="mt-2 text-xs text-negative">
+                  {t('transactions.loadMoreError')}
+                </p>
+              )}
+            </div>
           )}
         </Card>
       ) : (

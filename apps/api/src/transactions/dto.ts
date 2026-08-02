@@ -1,14 +1,50 @@
+import { Type } from 'class-transformer';
 import {
   IsIn,
+  IsInt,
   IsOptional,
   IsString,
   Matches,
+  Max,
   MaxLength,
+  Min,
   MinLength,
   ValidateIf,
 } from 'class-validator';
-import { TRANSACTION_TYPES, type TransactionType } from '@badlen/shared';
+import {
+  TRANSACTION_TYPES,
+  TRANSACTIONS_MAX_PAGE_SIZE,
+  type TransactionType,
+} from '@badlen/shared';
 import { AMOUNT, ISO_DAY, POSITIVE_AMOUNT } from '../common/decimal-input';
+
+/**
+ * What `GET /transactions` accepts. Two of the three are new, and they are the two the
+ * route was missing: it read 200 rows, took no way to ask for more, and said nothing about
+ * how many it had left behind.
+ *
+ * `limit` is declared here rather than left to a default nobody could see, and it is
+ * bounded: the answer stays a page. `after` is the row the caller already reached, so the
+ * next page resumes behind it.
+ */
+export class ListTransactionsQueryDto {
+  @IsOptional()
+  @IsString()
+  accountId?: string;
+
+  // Arrives as a string on the URL, so the conversion is declared rather than left to
+  // implicit coercion, which the global pipe does not enable.
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(TRANSACTIONS_MAX_PAGE_SIZE)
+  limit?: number;
+
+  @IsOptional()
+  @IsString()
+  after?: string;
+}
 
 /**
  * Amounts travel as decimal strings and land in a Decimal(38,2) column untouched.

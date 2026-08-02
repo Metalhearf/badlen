@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestj
 import { IsBoolean, IsOptional } from 'class-validator';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { TransactionsService } from './transactions.service';
-import { CreateTransactionDto, PatchTransactionDto } from './dto';
+import { CreateTransactionDto, ListTransactionsQueryDto, PatchTransactionDto } from './dto';
 
 class AutoCategorizeDto {
   @IsOptional()
@@ -14,9 +14,17 @@ class AutoCategorizeDto {
 export class TransactionsController {
   constructor(private readonly transactions: TransactionsService) {}
 
+  /**
+   * A page of operations, and how many there are.
+   *
+   * The answer is an object and no longer a bare array, because a bare array could not
+   * carry the second number and the page printed the first one as if it were both: 200
+   * shown to a reader holding 5304. The public route keeps its array shape, on purpose;
+   * see `PublicApiController.recentTransactions`.
+   */
   @Get()
-  list(@CurrentUser() user: AuthUser, @Query('accountId') accountId?: string) {
-    return this.transactions.list(user.id, accountId);
+  list(@CurrentUser() user: AuthUser, @Query() query: ListTransactionsQueryDto) {
+    return this.transactions.page(user.id, query);
   }
 
   @Post()

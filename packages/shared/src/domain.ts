@@ -50,6 +50,15 @@ export type TransactionType = (typeof TRANSACTION_TYPES)[number];
  */
 export const TRANSACTIONS_PAGE_SIZE = 200;
 
+/**
+ * The most rows one request is ever allowed to return, whatever it asks for.
+ *
+ * A reader with 5304 operations reads them a page at a time on purpose: the point of the
+ * repair was never to remove the bound, it was to stop the bound from being silent and
+ * inescapable. This is what a caller naming a larger number gets instead.
+ */
+export const TRANSACTIONS_MAX_PAGE_SIZE = 1000;
+
 /** Buckets used for the allocation pie chart. */
 export const ASSET_CLASSES = [
   'cash',

@@ -616,14 +616,19 @@ describe('Cloisonnement: /transactions', () => {
     expect(db.rows('deletedTransaction')).toHaveLength(0);
   });
 
-  it('GET /transactions ne rend que les operations du lecteur', async () => {
-    const rows = await controller(world()).list(bob);
-    expect(rows.map((r) => r.id)).toEqual(['tx-bob']);
+  // The route answers `{ rows, total }`, so the count is cloistered too: a total drawn
+  // from the whole table would tell Bob how many operations Alice holds, and it would tell
+  // his own screen a number his own list can never reach.
+  it('GET /transactions ne rend que les operations du lecteur, et ne compte que les siennes', async () => {
+    const page = await controller(world()).list(bob, {});
+    expect(page.rows.map((r) => r.id)).toEqual(['tx-bob']);
+    expect(page.total).toBe(1);
   });
 
   it('GET /transactions?accountId= sur un compte etranger rend une liste vide', async () => {
-    const rows = await controller(world()).list(bob, 'acc-alice');
-    expect(rows).toEqual([]);
+    const page = await controller(world()).list(bob, { accountId: 'acc-alice' });
+    expect(page.rows).toEqual([]);
+    expect(page.total).toBe(0);
   });
 
   it('POST /transactions refuse le compte d un autre', async () => {

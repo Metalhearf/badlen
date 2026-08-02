@@ -126,6 +126,17 @@ export class PublicApiController {
     return this.insights.build(user.id, toLocale(lang));
   }
 
+  /**
+   * The most recent operations, as a bare array, which is what this route has always
+   * answered and what it keeps answering.
+   *
+   * The app's own route now returns `{ rows, total }` instead, because the screen printing
+   * a slice's length as a total was lying to a reader. Nothing forces the same change
+   * here: this is a documented shape held by API keys outside the repository, `limit` was
+   * already a parameter a caller could raise, and `TransactionsService.list` still cuts
+   * the same slice it always did. Should this route ever need to say how many there are,
+   * `page` is the method that knows.
+   */
   @Get('transactions')
   @Scopes('transactions:read')
   recentTransactions(

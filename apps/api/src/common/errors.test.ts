@@ -6,6 +6,7 @@ import { msg, msgWith } from './errors';
 import { currentLocale, localeContext, runWithLocale } from './request-locale';
 import { AnalyticsQueryDto, PerformanceQueryDto } from '../analytics/dto';
 import { BudgetQueryDto, BudgetSeriesQueryDto } from '../budget/dto';
+import { ListTransactionsQueryDto } from '../transactions/dto';
 
 describe('user-facing messages', () => {
   it('falls back to French outside a request', () => {
@@ -152,10 +153,14 @@ describe('what the request locale is really resolved from', () => {
     expect([...calls].sort()).toEqual(['/analytics', '/analytics/performance', '/insights']);
   });
 
-  it('refuses the parameter on the two bound queries that do not declare it', async () => {
-    // Four routes bind their query to a DTO, and they are the only places the pipe has
+  it('refuses the parameter on the three bound queries that do not declare it', async () => {
+    // Five routes bind their query to a DTO, and they are the only places the pipe has
     // a class to validate against. Everywhere else `?lang=` is nobody's business to
     // refuse and the middleware simply reads it.
+    //
+    // The fifth is `GET /transactions`, which bound its query when it gained a limit and
+    // a cursor. It is not a route the browser ever puts `?lang=` on: it answers rows, not
+    // sentences.
     const bound: string[] = [];
     for (const file of sources(API_SRC).filter((f) => f.endsWith('.controller.ts'))) {
       const source = code(file);
@@ -167,6 +172,7 @@ describe('what the request locale is really resolved from', () => {
       'analytics:PerformanceQueryDto',
       'budget:BudgetQueryDto',
       'budget:BudgetSeriesQueryDto',
+      'transactions:ListTransactionsQueryDto',
     ]);
 
     const refuse = async (metatype: new () => object, query: Record<string, unknown>) => {
@@ -184,11 +190,13 @@ describe('what the request locale is really resolved from', () => {
       return refused;
     };
 
-    // The two that declare it take it, the two that do not name it back.
+    // The two that declare it take it, the three that do not name it back.
     expect(await refuse(AnalyticsQueryDto, { lang: 'en' })).toEqual([]);
     expect(await refuse(PerformanceQueryDto, { lang: 'en' })).toEqual([]);
     expect(await refuse(BudgetQueryDto, { lang: 'en' })).toEqual(['lang']);
     expect(await refuse(BudgetSeriesQueryDto, { lang: 'en' })).toEqual(['lang']);
+    expect(await refuse(ListTransactionsQueryDto, { lang: 'en' })).toEqual(['lang']);
     expect(await refuse(BudgetQueryDto, { window: '3m' })).toEqual([]);
+    expect(await refuse(ListTransactionsQueryDto, { limit: '50', after: 'tx1' })).toEqual([]);
   });
 });

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { TRANSACTIONS_PAGE_SIZE } from '@badlen/shared';
+import { TRANSACTIONS_MAX_PAGE_SIZE, TRANSACTIONS_PAGE_SIZE } from '@badlen/shared';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { matchCategory, normalizeLabel, type CategoryTarget } from './auto-categorize';
@@ -53,6 +53,43 @@ export interface TransactionRow {
   categoryName: string | null;
 }
 
+/** One slice of the list, and the size of the set it was cut from. */
+export interface TransactionPage {
+  rows: TransactionRow[];
+  /**
+   * Every operation the filter matches, cursor or not. This is the number the page puts
+   * beside its count, and the reason the route stopped answering with a bare array: a
+   * slice alone cannot tell a reader whether it is the whole table or the first 200 rows
+   * of it, and the browser used to print its length as though it were the table.
+   */
+  total: number;
+}
+
+/** What one page asks for. Everything is optional; the defaults are the whole first page. */
+export interface TransactionPageQuery {
+  accountId?: string;
+  limit?: number;
+  /**
+   * The row the caller already reached. The page resumes strictly behind it in the order
+   * below, so it is a keyset and not an offset: rows written while a reader pages through
+   * their history shift no window and duplicate no line.
+   */
+  after?: string;
+}
+
+/**
+ * Newest first, and total. `id` last is what makes it total, and it is not decoration:
+ * `date` alone ties on every operation of the same day and `createdAt` ties across a whole
+ * `createMany`, which is how imported and seeded rows arrive. An order with ties leaves
+ * Postgres free to return the tied rows in any order it likes, so paging through them
+ * could show one line twice and never show another. The third key removes the ties.
+ */
+const LIST_ORDER: Prisma.TransactionOrderByWithRelationInput[] = [
+  { date: 'desc' },
+  { createdAt: 'desc' },
+  { id: 'desc' },
+];
+
 /** The joins `toRow` reads. Every method that returns a row asks for exactly these. */
 const ROW_INCLUDE = {
   category: { select: { id: true, name: true } },
@@ -79,6 +116,39 @@ interface PersistedRow {
   account: { id: string; name: string };
 }
 
+/** The three ordering keys of the row a cursor names. */
+interface CursorRow {
+  id: string;
+  date: Date;
+  createdAt: Date;
+}
+
+/**
+ * How many rows one page really reads: what the caller asked for, held between one and the
+ * ceiling. A caller asking for 5304 gets `TRANSACTIONS_MAX_PAGE_SIZE`, not 5304, and a
+ * caller asking for nonsense gets one row rather than a query with a negative `take`.
+ */
+function pageSize(limit?: number): number {
+  if (!limit || !Number.isFinite(limit)) return TRANSACTIONS_PAGE_SIZE;
+  return Math.min(Math.max(Math.trunc(limit), 1), TRANSACTIONS_MAX_PAGE_SIZE);
+}
+
+/**
+ * Strictly behind `at` in `LIST_ORDER`: an older day, or the same day earlier, or the same
+ * instant with a smaller id. Written out as three alternatives because that is what a
+ * lexicographic comparison on three descending keys is, and Prisma has no tuple
+ * comparison to say it in one line.
+ */
+function behind(at: CursorRow): Prisma.TransactionWhereInput {
+  return {
+    OR: [
+      { date: { lt: at.date } },
+      { date: at.date, createdAt: { lt: at.createdAt } },
+      { date: at.date, createdAt: at.createdAt, id: { lt: at.id } },
+    ],
+  };
+}
+
 function toRow(t: PersistedRow): TransactionRow {
   return {
     id: t.id,
@@ -100,6 +170,55 @@ function toRow(t: PersistedRow): TransactionRow {
 export class TransactionsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * One page of the list, with the size of the whole set alongside it.
+   *
+   * The limit stays: a reader with 5304 operations gets them a page at a time and not in
+   * one answer. What the limit stopped being is silent, and that is the whole change.
+   * `total` says how many there are, `after` asks for the next slice, and a caller that
+   * passes neither gets exactly what this route has always returned, wrapped.
+   */
+  async page(userId: string, query: TransactionPageQuery = {}): Promise<TransactionPage> {
+    const where: Prisma.TransactionWhereInput = {
+      account: { userId },
+      ...(query.accountId ? { accountId: query.accountId } : {}),
+    };
+    const cursor = query.after ? await this.cursor(userId, query.after) : null;
+    const [rows, total] = await Promise.all([
+      this.prisma.transaction.findMany({
+        where: cursor ? { AND: [where, behind(cursor)] } : where,
+        orderBy: LIST_ORDER,
+        take: pageSize(query.limit),
+        include: ROW_INCLUDE,
+      }),
+      // Counted on every page rather than once, so a reader whose import lands mid-read
+      // sees the new figure on their next click instead of a stale one they cannot refresh.
+      this.prisma.transaction.count({ where }),
+    ]);
+    return { rows: rows.map((t) => toRow(t)), total };
+  }
+
+  /**
+   * Where the caller stopped, read off the row they name.
+   *
+   * The cursor travels as that row's id and the ordering keys are looked up here, so the
+   * client never has to carry an opaque token or keep the three values in step with the
+   * order this file chooses.
+   *
+   * An id nobody can find is a refusal and not an empty answer: ignoring it would return
+   * the first page a second time, which a client appending pages turns into every row
+   * shown twice. A row deleted between two pages lands here too, and the browser answers
+   * it the way it answers any deletion, by refetching the list from the start.
+   */
+  private async cursor(userId: string, id: string): Promise<CursorRow> {
+    const row = await this.prisma.transaction.findFirst({
+      where: { id, account: { userId } },
+      select: { id: true, date: true, createdAt: true },
+    });
+    if (!row) throw new NotFoundException(msg('transaction.notFound'));
+    return row;
+  }
+
   async list(
     userId: string,
     accountId?: string,
@@ -107,8 +226,8 @@ export class TransactionsService {
   ): Promise<TransactionRow[]> {
     const txs = await this.prisma.transaction.findMany({
       where: { account: { userId }, ...(accountId ? { accountId } : {}) },
-      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
-      take: Math.min(limit, 1000),
+      orderBy: LIST_ORDER,
+      take: pageSize(limit),
       include: ROW_INCLUDE,
     });
     return txs.map((t) => toRow(t));
