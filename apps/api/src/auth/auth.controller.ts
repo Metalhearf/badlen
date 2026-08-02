@@ -223,7 +223,10 @@ export class AuthController {
     @Body() dto: DeleteAccountDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    await this.auth.deleteAccount(user.id, dto.password);
+    await this.auth.deleteAccount(user.id, dto.password, {
+      code: dto.code,
+      recoveryCode: dto.recoveryCode,
+    });
     res.clearCookie(ACCESS_COOKIE, this.baseCookie());
     res.clearCookie(REFRESH_COOKIE, this.baseCookie());
     return { ok: true };

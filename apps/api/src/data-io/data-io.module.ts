@@ -1,12 +1,15 @@
 import { Module } from '@nestjs/common';
 import { AchievementsModule } from '../achievements/achievements.module';
+import { AuthModule } from '../auth/auth.module';
 import { BackupCryptoService } from '../crypto/backup-crypto.service';
 import { DataIoService } from './data-io.service';
 import { DataIoController } from './data-io.controller';
 import { WipeService } from './wipe.service';
 
 @Module({
-  imports: [AchievementsModule],
+  // AuthModule for the second factor the erasure asks for: the same check the account
+  // deletion runs, borrowed rather than reimplemented beside it.
+  imports: [AchievementsModule, AuthModule],
   controllers: [DataIoController],
   providers: [DataIoService, WipeService, BackupCryptoService],
 })

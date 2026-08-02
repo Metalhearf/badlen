@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable, Logger, UnauthorizedException } from '@
 import * as argon2 from 'argon2';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuthService, type SecondFactorProof } from '../auth/auth.service';
 import { msg } from '../common/errors';
 
 /**
@@ -79,15 +80,28 @@ export interface WipeReport {
 export class WipeService {
   private readonly logger = new Logger(WipeService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auth: AuthService,
+  ) {}
 
   /**
    * The password is asked for the way `DELETE /auth/me` asks for it, and for the same
    * reason: an unattended browser is the threat, and this is not undoable. It is one
    * step lighter than deleting the account, which also wants the username typed out,
    * because this one leaves the reader able to sign in and restore a backup.
+   *
+   * The second factor is asked for the same way too, through `AuthService`, and that is
+   * the point of borrowing it rather than writing one here: the erasure and the deletion
+   * are the same class of act, so they must not be provable in two different ways. An
+   * account without 2FA is asked for nothing beyond the password, exactly as before.
+   * `requireSecondFactor` explains the rest of the reasoning.
    */
-  async wipeFinancialData(userId: string, password: string): Promise<WipeReport> {
+  async wipeFinancialData(
+    userId: string,
+    password: string,
+    proof: SecondFactorProof = {},
+  ): Promise<WipeReport> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     // ReadOnlyGuard already refuses every mutation from the demonstration account, so
     // this line is the second lock rather than the first: it keeps the refusal true
@@ -95,6 +109,10 @@ export class WipeService {
     if (user.isDemo) throw new ForbiddenException(msg('auth.demoReadOnly'));
     const ok = await argon2.verify(user.passwordHash, password).catch(() => false);
     if (!ok) throw new UnauthorizedException(msg('auth.wrongPassword'));
+    // After the password, so a wrong password never spends one of the reader's recovery
+    // codes, and before every count and every delete below, so a refused code leaves the
+    // database exactly as it found it.
+    await this.auth.requireSecondFactor(user, proof);
 
     // Counted before the deletions rather than inside them: the numbers are a report
     // for a person, and a report one row out has no consequence, whereas an erasure

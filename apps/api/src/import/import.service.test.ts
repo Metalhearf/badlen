@@ -513,6 +513,7 @@ describe('the staging tables the schema still declares', () => {
     expect(named.sort()).toEqual([
       'apps/api/prisma/migrations/20260720131117_init/migration.sql', // where they were created
       'apps/api/prisma/schema.prisma', // the two models, and why they are still here
+      'apps/api/src/auth/second-factor.test.ts', // counted, so a refused code can be shown to have emptied nothing
       'apps/api/src/common/fake-prisma.ts', // a table the double knows, for the erasure's sake
       'apps/api/src/common/repairability.test.ts', // no route creates, edits or deletes one
       'apps/api/src/common/tenant-isolation.live.test.ts', // a row of each, erased against SQL

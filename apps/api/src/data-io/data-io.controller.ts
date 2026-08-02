@@ -89,6 +89,9 @@ export class DataIoController {
     @CurrentUser() user: AuthUser,
     @Body() dto: WipeFinancialDataDto,
   ): Promise<WipeReport> {
-    return this.wipe.wipeFinancialData(user.id, dto.password);
+    return this.wipe.wipeFinancialData(user.id, dto.password, {
+      code: dto.code,
+      recoveryCode: dto.recoveryCode,
+    });
   }
 }

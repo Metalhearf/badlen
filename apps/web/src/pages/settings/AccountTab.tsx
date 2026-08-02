@@ -11,6 +11,7 @@ import { backupFileName } from '../../lib/backup';
 import { resetAchievements } from '../../lib/achievements';
 import { resetCourseProgress } from '../../lib/courseProgress';
 import { Button, Card, TextField } from '../../components/ui';
+import { SecondFactorFields, useSecondFactor } from './SecondFactor';
 
 export function ProfileCard() {
   const { t } = useTranslation('settings');
@@ -805,6 +806,9 @@ export function FinancialWipeCard() {
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const isDemo = user?.isDemo ?? false;
+  // The second factor, for the accounts that carry one. Nothing appears and nothing is
+  // sent for the accounts that do not.
+  const factor = useSecondFactor();
 
   // The same full-scope backup the card above offers, at the moment it is most wanted,
   // and so under the same name: the bytes are the same, and the name says what the file
@@ -821,7 +825,7 @@ export function FinancialWipeCard() {
   }
 
   const wipe = useMutation({
-    mutationFn: () => api.del<WipeReport>('/data/financial', { password }),
+    mutationFn: () => api.del<WipeReport>('/data/financial', { password, ...factor.proof }),
     onSuccess: (report) => {
       setError(null);
       setDone(t('wipe.done', report.deleted));
@@ -836,6 +840,7 @@ export function FinancialWipeCard() {
     setOpen(false);
     setPassword('');
     setError(null);
+    factor.reset();
   }
 
   return (
@@ -909,6 +914,10 @@ export function FinancialWipeCard() {
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
                 />
+                {/* In the same box as the password, not in a step after it: an extra
+                    screen gets clicked through, a field where somebody is already
+                    thinking gets read. */}
+                <SecondFactorFields id="wipe" state={factor} />
               </div>
 
               {error && (
@@ -923,7 +932,7 @@ export function FinancialWipeCard() {
                 </Button>
                 <button
                   onClick={() => wipe.mutate()}
-                  disabled={password.length === 0 || wipe.isPending}
+                  disabled={password.length === 0 || !factor.ready || wipe.isPending}
                   className="rounded-[var(--radius-sm)] bg-negative px-4 py-2.5 text-sm font-medium text-paper hover:opacity-90 disabled:opacity-40"
                 >
                   {wipe.isPending ? '…' : t('wipe.confirmAction')}
@@ -945,8 +954,9 @@ interface AccountDeletion {
 }
 
 // Danger zone: permanently delete the account. Guarded by a backup prompt, the
-// password and a typed username confirmation. Disabled for the demo account, and
-// for the last administrator of an instance other people still use.
+// password, a typed username confirmation and, when the account carries one, the
+// second factor. Disabled for the demo account, and for the last administrator of an
+// instance other people still use.
 export function DangerZoneCard() {
   const { t } = useTranslation('settings');
   const { user, logout } = useAuth();
@@ -957,6 +967,10 @@ export function DangerZoneCard() {
   const [backedUp, setBackedUp] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isDemo = user?.isDemo ?? false;
+  // The same second factor the erasure above asks for. Keeping the smaller act behind a
+  // code and leaving the larger one behind a password alone would be an inconsistency a
+  // reader can see, since the two cards follow one another on this tab.
+  const factor = useSecondFactor();
 
   // Asked here rather than discovered on submit: whether this account may go is a
   // question about the whole instance, which the session alone cannot answer.
@@ -980,7 +994,7 @@ export function DangerZoneCard() {
   }
 
   const del = useMutation({
-    mutationFn: () => api.del('/auth/me', { password }),
+    mutationFn: () => api.del('/auth/me', { password, ...factor.proof }),
     onSuccess: async () => {
       await logout();
       navigate('/connexion', { replace: true });
@@ -988,13 +1002,15 @@ export function DangerZoneCard() {
     onError: (e) => setError(e instanceof ApiError ? e.message : t('common.failure')),
   });
 
-  const canDelete = password.length > 0 && confirmName === user?.username && !del.isPending;
+  const canDelete =
+    password.length > 0 && confirmName === user?.username && factor.ready && !del.isPending;
 
   function close() {
     setOpen(false);
     setPassword('');
     setConfirmName('');
     setError(null);
+    factor.reset();
   }
 
   return (
@@ -1046,7 +1062,7 @@ export function DangerZoneCard() {
               {backedUp ? t('danger.backedUp') : t('danger.backup')}
             </button>
 
-            {/* Step 2: password + typed username. */}
+            {/* Step 2: password, typed username, and the code for accounts with 2FA. */}
             <div className="mt-4 flex flex-col gap-3">
               <TextField
                 id="del-pw"
@@ -1064,6 +1080,9 @@ export function DangerZoneCard() {
                 spellCheck={false}
                 autoComplete="off"
               />
+              {/* Step 3, and only for the accounts that have one: the password says
+                  somebody knew a secret once, the code says somebody is here now. */}
+              <SecondFactorFields id="del" state={factor} />
             </div>
 
             {error && (

@@ -1,5 +1,6 @@
 import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { BACKUP_PASSPHRASE_MAX, BACKUP_PASSPHRASE_MIN } from '../crypto/backup-crypto.service';
+import { SecondFactorDto } from '../auth/dto';
 
 /**
  * What `POST /data/export` takes.
@@ -22,12 +23,13 @@ export class ExportRequestDto {
 }
 
 /**
- * What `DELETE /data/financial` takes, and it is the same field `DELETE /auth/me`
+ * What `DELETE /data/financial` takes, and it is the same set of fields `DELETE /auth/me`
  * takes: the password, because the act is not undoable and the threat is an
- * unattended browser. Shaped like DeleteAccountDto rather than like something new,
- * since the two gestures differ in what they destroy and not in how they are proved.
+ * unattended browser, and the second factor beside it when the account carries one.
+ * It extends the same base class rather than restating it, since the two gestures differ
+ * in what they destroy and not in how they are proved.
  */
-export class WipeFinancialDataDto {
+export class WipeFinancialDataDto extends SecondFactorDto {
   @IsString()
   password!: string;
 }

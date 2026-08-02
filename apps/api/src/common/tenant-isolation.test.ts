@@ -794,7 +794,11 @@ describe('Cloisonnement: DELETE /data/financial', () => {
     return db;
   }
 
-  const service = (db: FakePrisma) => new WipeService(db.client());
+  // A real AuthService on the same fake database: the erasure asks it for the second
+  // factor, and these readers have none, so it answers by letting them through. The
+  // second factor has its own file; what is under test here is whose rows go.
+  const service = (db: FakePrisma) =>
+    new WipeService(db.client(), new AuthService(db.client(), unreachable, unreachable, secrets));
   const controller = (db: FakePrisma) =>
     new DataIoController(unreachable, service(db), unreachable);
 

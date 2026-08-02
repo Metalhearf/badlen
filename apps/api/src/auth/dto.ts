@@ -98,7 +98,31 @@ export class UpdateProfileDto {
   lastName?: string;
 }
 
-export class DeleteAccountDto {
+/**
+ * The two fields an irreversible act accepts beside the password, and the shape both
+ * `DELETE /auth/me` and `DELETE /data/financial` take: the same act deserves the same
+ * proof, so the schema is written once and extended rather than copied.
+ *
+ * Both optional, always. An account without 2FA sends neither and is asked for neither;
+ * the requirement lives in `requireSecondFactor`, where it can read `totpEnabled`, and
+ * not in a decorator that cannot.
+ */
+export class SecondFactorDto {
+  // The authenticator code. Same six digits, same message as the sign-in screen.
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{6}$/, says('auth.codeFormat'))
+  code?: string;
+
+  // The one-time recovery code, for the reader whose phone is gone. Format like
+  // "abcd-2345"; dashes and case are normalized server side.
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  recoveryCode?: string;
+}
+
+export class DeleteAccountDto extends SecondFactorDto {
   @IsString()
   password!: string;
 }

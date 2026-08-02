@@ -53,6 +53,18 @@ export interface PublicUser {
 }
 
 /**
+ * What may be put in front of an irreversible act, beside the password.
+ *
+ * Two fields and not one, the way the sign-in screen already asks: the authenticator
+ * code, and the one-time recovery code that stands in for it when the phone is gone.
+ * Both optional, because an account without 2FA is asked for neither.
+ */
+export interface SecondFactorProof {
+  code?: string;
+  recoveryCode?: string;
+}
+
+/**
  * The answer to "may I delete my own account?", asked before the confirmation
  * dialog rather than discovered after the password was typed.
  */
@@ -291,6 +303,61 @@ export class AuthService {
     return true;
   }
 
+  /**
+   * Refuse unless the account's second factor is satisfied, and ask nothing at all of an
+   * account that has none. Consumes the recovery code when one is what proved it.
+   *
+   * A password proves somebody knew a secret once. It may have been read over a shoulder,
+   * reused on a site since breached, or sitting in a dump for months. A second factor
+   * proves somebody is here now, which is the only thing worth proving in front of an act
+   * that cannot be undone: the loss has no recourse, so the check has to be about the
+   * present rather than about the past. That is what this guards, and why it guards the
+   * erasure and the account deletion and not, say, a rename.
+   *
+   * Three decisions, each of which could reasonably have gone the other way.
+   *
+   * **Nothing is asked of an account without 2FA.** A self-hosted instance often holds one
+   * person who never turned the second factor on, and refusing them the erasure of their
+   * own data would be a defect wearing the costume of a precaution. So this returns
+   * silently when `totpEnabled` is false and those readers meet exactly the password they
+   * met before. The protection is worth what the reader chose to make it worth.
+   *
+   * **Recovery codes count.** A lost phone must not lock somebody out of their own data,
+   * and the alternative is a reader who cannot erase an account they no longer want. It is
+   * `consumeRecoveryCode`, the sign-in screen's own path, so there is one story about what
+   * a recovery code is and not two.
+   *
+   * **The refusals are told apart, and here is where this departs from the sign-in
+   * screen.** `validateUser` answers a missing and an invalid code identically on purpose:
+   * there, whoever is typing may hold a stolen password and nothing else, and every
+   * distinction handed back is one they can search. Here they already hold a valid session
+   * and have already been told the password was right, so a single "failed" buys no
+   * secrecy and costs the honest reader the ability to know what to retype. Wrong
+   * password, wrong code and a recovery code that no longer exists therefore say three
+   * different things.
+   */
+  async requireSecondFactor(
+    user: { id: string; totpEnabled: boolean; totpSecret: string | null },
+    proof: SecondFactorProof,
+  ): Promise<void> {
+    if (!user.totpEnabled) return;
+
+    if (proof.code) {
+      if (this.checkUserTotp(user.totpSecret, proof.code)) return;
+      throw new UnauthorizedException(msg('auth.invalidCode'));
+    }
+
+    if (proof.recoveryCode) {
+      if (await this.consumeRecoveryCode(user.id, proof.recoveryCode)) return;
+      // Spent and never-issued get the same sentence, and honestly so: only the hashes of
+      // the codes still standing are kept, so a used one leaves nothing behind to be
+      // recognised by. The message says both rather than picking one and being wrong.
+      throw new UnauthorizedException(msg('auth.recoveryCodeSpent'));
+    }
+
+    throw new UnauthorizedException(msg('auth.codeRequired'));
+  }
+
   /** Decrypt the stored secret (JSON EncryptedSecret) and verify a code against it. */
   private checkUserTotp(storedSecret: string | null, code: string): boolean {
     if (!storedSecret) return false;
@@ -366,8 +433,19 @@ export class AuthService {
     return { allowed: true, lastRealUser: false };
   }
 
-  /** Permanently delete the account and all its data after verifying the password. */
-  async deleteAccount(userId: string, password: string): Promise<void> {
+  /**
+   * Permanently delete the account and all its data after verifying the password and,
+   * when the account carries one, the second factor.
+   *
+   * The password is checked before the code and that order is not stylistic: a recovery
+   * code is spent by being checked, so checking it under a wrong password would burn one
+   * of the reader's ten codes on somebody else's failed attempt.
+   */
+  async deleteAccount(
+    userId: string,
+    password: string,
+    proof: SecondFactorProof = {},
+  ): Promise<void> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     // Refused before the password is even looked at: asking someone to type their
     // password and only then telling them no is an insult to the decision.
@@ -381,6 +459,7 @@ export class AuthService {
     }
     const ok = await argon2.verify(user.passwordHash, password).catch(() => false);
     if (!ok) throw new UnauthorizedException(msg('auth.wrongPassword'));
+    await this.requireSecondFactor(user, proof);
     // Every user-scoped relation cascades on delete.
     await this.prisma.user.delete({ where: { id: userId } });
   }

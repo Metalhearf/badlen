@@ -945,8 +945,15 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
   const compteurs = (financier: Record<string, unknown[]>) =>
     Object.fromEntries(Object.entries(financier).map(([table, rows]) => [table, rows.length]));
 
+  // A real AuthService on the same connection: the erasure asks it for the second factor,
+  // and these readers have none, so it answers by letting them through. What is under
+  // test here is whose rows go.
   const controller = (db: PrismaService) =>
-    new DataIoController(unreachable, new WipeService(db), unreachable);
+    new DataIoController(
+      unreachable,
+      new WipeService(db, new AuthService(db, unreachable, unreachable, secrets)),
+      unreachable,
+    );
 
   it('vide les tables financieres du lecteur, cascades comprises, et laisse tout du voisin', async () => {
     const db = prisma as unknown as PrismaService;

@@ -32,6 +32,9 @@ const FR = {
   'auth.totpNotEnabled': "2FA n'est pas active",
   'auth.invalidCode': 'Code invalide',
   'auth.codeRequired': 'Code requis',
+  // Said in one sentence because the two cases cannot be told apart: only the hashes of
+  // the codes still standing are kept, so a spent code leaves nothing to recognise it by.
+  'auth.recoveryCodeSpent': 'Code de récupération inconnu ou déjà utilisé',
   'auth.sessionNotFound': 'Session introuvable',
 
   // What the sign-up and password forms refuse, and why. These are the only
@@ -169,6 +172,7 @@ const EN: Record<keyof typeof FR, string> = {
   'auth.totpNotEnabled': 'Two-factor authentication is not on',
   'auth.invalidCode': 'Invalid code',
   'auth.codeRequired': 'Code required',
+  'auth.recoveryCodeSpent': 'Unknown or already-used recovery code',
   'auth.sessionNotFound': 'Session not found',
 
   'auth.emailInvalid': 'Invalid email address',
