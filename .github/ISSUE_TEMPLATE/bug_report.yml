@@ -37,7 +37,7 @@ body:
       options:
         - Web app (interface)
         - API
-        - Import (CSV, AI, JSON)
+        - Import (MCP transactions, JSON export and restore)
         - Prices and integrations (ETF, crypto, on-chain)
         - Auth, 2FA or sessions
         - Deployment (Docker, migrations)

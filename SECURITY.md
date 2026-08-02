@@ -32,8 +32,9 @@ In scope, on a default install:
 - the static file serving the API does for the compiled app: path traversal out of the served
   directory, or a request under `/api` answered with the app shell instead of reaching the API;
 - secrets at rest: the AES-256-GCM encrypted credentials and TOTP secrets;
-- parsing of untrusted input (CSV and AI import, JSON data import) leading to injection or
-  server-side crashes;
+- parsing of untrusted input leading to injection or server-side crashes: the JSON restore, and the
+  canonical transactions `POST /v1/import` and `POST /v1/import/reconcile` take (the server parses no
+  CSV and no statement, and has done neither since July 2026);
 - XSS, CSRF and cookie handling in the web app.
 
 Out of scope:

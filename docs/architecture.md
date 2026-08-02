@@ -177,12 +177,21 @@ External providers are keyless where possible, with optional keys to raise rate 
 
 ## Import pipeline
 
-Import runs in two stages, preview then commit. The deterministic CSV parser auto-detects the
-delimiter and columns, maps rows to the canonical schema (zod) from `packages/shared` and flags
-duplicates both within the file and against the database. An optional AI extract path uses the
-user's own Claude API key to pull transactions from statements and feeds the same staging, dedup and
-commit flow. On commit, rows are inserted with `createMany` and `skipDuplicates` against the unique
-`(accountId, dedupHash)` constraint, so re-importing the same file is safe.
+Nothing in the API reads a file. Import takes canonical transactions the caller has already
+extracted, and the only surface that offers it is the scoped `/api/v1` below: `POST
+/v1/import/reconcile` is a dry run that writes nothing and reports what a batch would do, `POST
+/v1/import` writes it. Both validate the payload against the canonical schema (zod) from
+`packages/shared` and flag duplicates within the batch and against the database; `reconcile` also
+names relabeled near-duplicates and the questions a caller should put to the reader first. On
+commit, rows are inserted with `createMany` and `skipDuplicates` against the unique
+`(accountId, dedupHash)` constraint, so sending the same batch twice is safe, and a line the reader
+deleted after an earlier import is held back by its gravestone rather than written again.
+
+The deterministic CSV parser and the AI extraction path that used the reader's own Claude API key
+are gone: they went on 31 July 2026 (`b5b85ce`) with the four routes that exposed them, none of
+which had a caller anywhere in the repository. The reading is the MCP client's job now. Your Claude
+client parses the statements on your own subscription and calls the two routes above, so no key for
+it is configured in Badlen, and `ImportService` injects nothing but Prisma.
 
 ## The /v1 API
 

@@ -3,9 +3,12 @@ import { Decimal } from 'decimal.js';
 import { TRANSACTION_TYPES } from './domain.js';
 
 /**
- * Canonical import schema: the versioned internal contract every raw bank/broker file
- * (CSV, PDF, Excel) is normalised into, whether by a deterministic parser or the AI adapter.
- * Documented here so others can target it directly or contribute mapping profiles.
+ * Canonical import schema: the shape a batch of transactions has to be in before the API takes
+ * it. `POST /v1/import` and `POST /v1/import/reconcile` parse their payload against this and
+ * against nothing else, so it is the whole of what an MCP client, a script or anyone else has to
+ * target. Turning a raw bank or broker file into it is the caller's work, not this server's: the
+ * deterministic CSV parser and the AI adapter that used to feed this schema went on 31 July 2026
+ * with the routes that were their only callers, and nothing here reads a file any more.
  *
  * This is the only module of the package that pulls in zod, and it belongs to the
  * server: importing it from the web app would carry zod into the browser bundle, where
@@ -26,7 +29,7 @@ export const canonicalTransactionSchema = z.object({
   currency: z.string().length(3).default('EUR'),
   label: z.string().min(1),
   type: z.enum(TRANSACTION_TYPES).optional(),
-  /** Optional category suggestion (from a parser rule or the AI). */
+  /** Optional category suggestion from whoever extracted the batch. */
   category: z.string().optional(),
   /** Optional counterparty / merchant, when the source distinguishes it from the label. */
   counterparty: z.string().optional(),
@@ -55,7 +58,7 @@ export type CanonicalTransaction = z.infer<typeof canonicalTransactionSchema>;
 export function dedupKey(tx: Pick<CanonicalTransaction, 'date' | 'amount' | 'label'>): string {
   const normLabel = tx.label.trim().toLowerCase().replace(/\s+/g, ' ');
   // Normalise the amount so "-750.00", "-750", "-750.0" all hash identically
-  // (Prisma Decimal.toString() drops trailing zeros, CSV input keeps them).
+  // (Prisma Decimal.toString() drops trailing zeros, a source that pads to the cent keeps them).
   const normAmount = new Decimal(tx.amount).toString();
   return `${tx.date}|${normAmount}|${normLabel}`;
 }

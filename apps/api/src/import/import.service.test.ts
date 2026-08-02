@@ -1,4 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { ImportService } from './import.service';
 
 /**
@@ -233,5 +236,98 @@ describe('ImportService.reconcile : la revue avant ecriture', () => {
     const res = await svc.reconcile('u1', 'acc-1', []);
     expect(res.totals).toEqual({ inflow: '0.00', outflow: '0.00', net: '0.00' });
     expect(res.range).toEqual({ from: null, to: null });
+  });
+});
+
+/**
+ * What this module is, held against what the repository says it is.
+ *
+ * The bank-CSV parser and the extractor that read statements with the reader's own
+ * Claude API key were deleted on 31 July 2026, with the four routes that were their
+ * only callers. The prose did not follow. A year of a reader's trust was resting on
+ * sentences that still described a two-stage pipeline with delimiter detection and an
+ * AI path: the architecture doc's whole import section, the README's feature table and
+ * its promise about what leaves the machine, SECURITY.md's in-scope list (which invited
+ * a researcher to go looking for a parser that is not there), CONTRIBUTING's adapter
+ * list (which named a file that no longer exists), the canonical schema's own docblock
+ * in the shared package, the body-limit comment in main.ts, the Transactions page's
+ * pointer to an Import page with no route, and the bug template's area picker.
+ *
+ * A deletion is exactly the change that leaves this kind of wreckage, because nothing
+ * it removed is left to contradict the sentence. So the guard is on the absence: the
+ * names of the deleted pieces, and every remaining mention of a CSV, held as an exact
+ * list rather than a count. A new claim joins the list and fails; a denial that is
+ * dropped leaves it and fails too, which is the direction a plain grep never covers.
+ *
+ * This file is excluded from both scans, since it has to spell the words it hunts for.
+ * A false sentence written here escapes, and that is the one hole, stated rather than
+ * hidden.
+ */
+describe('the import surface, against the prose that describes it', () => {
+  const REPO = join(__dirname, '..', '..', '..', '..');
+  const SELF = 'apps/api/src/import/import.service.test.ts';
+  const TEXT = /\.(ts|tsx|mjs|js|json|md|yml|yaml|prisma|css|html)$/;
+
+  /**
+   * Tracked text files, not the working directory: a run of this mission leaves large
+   * untracked notes at the root quoting the old prose as it discusses it. The lockfile
+   * is dropped because base64 integrity hashes hit any short word by accident.
+   */
+  const scanned = execFileSync('git', ['ls-files', '-z'], { cwd: REPO, encoding: 'utf8' })
+    .split('\0')
+    .filter((f) => f && f !== SELF && TEXT.test(f) && !f.endsWith('pnpm-lock.yaml'));
+
+  const matching = (re: RegExp) =>
+    scanned.filter((f) => re.test(readFileSync(join(REPO, f), 'utf8'))).sort();
+
+  it('reads no file, takes only Prisma, and offers the three methods the /v1 routes call', () => {
+    // The code half of the claim. A parser coming back would land here first, as a
+    // fourth public method or as a second constructor argument.
+    expect(Object.getOwnPropertyNames(ImportService.prototype)).toEqual([
+      'constructor',
+      'commit',
+      'importCanonical',
+      'reconcile',
+      'buildItems',
+      'buriedHashes',
+      'ownedAccount',
+    ]);
+    expect(ImportService.length).toBe(1);
+  });
+
+  it('names the deleted parser and extractor in one place, which says they are gone', () => {
+    expect(scanned.length).toBeGreaterThan(200);
+    // `@anthropic-ai` is in the sweep because the extractor's dependency left apps/api
+    // with it: a manifest that takes it back is the surest sign the claim is live again.
+    const deleted = [
+      'csv' + '-parser',
+      'ai' + '-extract',
+      'AiExtract' + 'Service',
+      'parse' + 'Csv',
+    ];
+    expect(matching(new RegExp([...deleted, '@anthropic' + '-ai'].join('|'), 'i'))).toEqual([
+      // The adapter list, where the file name is now spelled out as deleted rather than
+      // offered as somewhere to put provider logic.
+      'CONTRIBUTING.md',
+    ]);
+  });
+
+  it('mentions a CSV nowhere but where it is denied, inventoried or a fixture name', () => {
+    expect(matching(/\bcsv\b/i)).toEqual([
+      'SECURITY.md', // what a researcher may report: the JSON restore, no parser
+      'apps/api/prisma/schema.prisma', // Transaction.source: no parser id was ever written
+      'apps/api/src/data-io/backup-coverage.test.ts', // MappingProfile, column by column
+      'apps/api/src/data-io/data-io.service.test.ts', // the restore message, both languages
+      'apps/api/src/data-io/data-io.service.ts', // why the message must not say "re-enter"
+      'apps/api/src/data-io/roundtrip.live.test.ts', // an account named "CM CSV" in a fixture
+      'apps/api/src/import/dto.ts', // the DTOs that went with the routes
+      'apps/api/src/import/import.module.ts', // the four routes, and why they went
+      'apps/api/src/main.ts', // what the 25 MB body limit is really for
+      'apps/web/src/i18n/locales/en/wealth.json', // the hub note: through MCP, not the web
+      'apps/web/src/i18n/locales/fr/wealth.json',
+      'docs/architecture.md', // the import section, and the MappingProfile bullet
+      'docs/backup.md', // what an export never carries
+      'packages/shared/src/canonical.ts', // whose job the normalising is
+    ]);
   });
 });

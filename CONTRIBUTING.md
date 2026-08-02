@@ -200,7 +200,12 @@ External data providers are isolated as adapters under `apps/api/src/integration
 - `eth.service.ts`: native ETH via a public RPC, with optional Moralis for ERC-20 tokens.
 - `openfigi.service.ts` and `etf-price.service.ts`: ISIN to ticker resolution then Yahoo quotes.
 - `price.service.ts`: crypto prices in euros via CoinGecko.
-- `ai-extract.service.ts`: optional transaction extraction using the user's own Claude API key.
+- `etf-composition.service.ts`: what a fund holds, for the exposure breakdown.
+- `http.ts`: the shared fetch wrapper every adapter above goes through.
+
+There is no adapter for a language model. `ai-extract.service.ts` was deleted on 31 July 2026 with
+the import routes that were its only caller; the extraction happens in the reader's own Claude
+client now, through `packages/mcp`, and this process never talks to it.
 
 Keep provider-specific logic in these adapters and depend on them from the domain modules, so a
 provider can be swapped without touching business logic.

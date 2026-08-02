@@ -130,7 +130,9 @@ you can simply run again is the cheaper guarantee, and the one that does not fai
 
 - **API keys.** A key is shown once when it is issued; a restored hash would name a secret
   nobody holds. Issue new ones.
-- **Import mapping profiles.** The column mapping of a bank CSV is re-made on the next import.
+- **Import mapping profiles.** Nothing is lost with them: no code path has ever written that table,
+  and the API has no CSV route to make a mapping for. It is named because the restore lists every
+  table it does not carry, not because a reader can have one.
 
 And, in an **unencrypted** file only:
 

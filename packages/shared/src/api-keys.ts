@@ -11,8 +11,11 @@
  * wrong thing about what revoking a key is for.
  *
  * What is still true, and is the rule rather than the accident: never a credentials
- * scope. The Claude and Moralis keys stay off the programmatic surface entirely,
- * because a key that can read the other keys turns one leak into all of them.
+ * scope. The three provider keys the settings screen stores (Moralis, CoinGecko,
+ * OpenFIGI) stay off the programmatic surface entirely, because a key that can read
+ * the other keys turns one leak into all of them. There is no Claude key among them
+ * any more: that provider left with the statement extraction, and the reading is done
+ * by the client that calls these scopes rather than by anything holding a key here.
  *
  * Shared so the API validates against the same list the web UI offers.
  */

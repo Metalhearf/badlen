@@ -49,7 +49,9 @@ async function bootstrap(): Promise<void> {
   // and the 400 went out bare.
   app.use(securityHeaders());
 
-  // Raise body limit for CSV/AI imports and data export/import.
+  // Raise body limit for the JSON restore and the batches POST /v1/import takes. No file is
+  // parsed here: the CSV and statement paths that once justified this limit are gone, and what
+  // is left large is a whole export coming back in and a long batch of canonical transactions.
   app.useBodyParser('json', { limit: '25mb' });
   app.useBodyParser('urlencoded', { limit: '25mb', extended: true });
 

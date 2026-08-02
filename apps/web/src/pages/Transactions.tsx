@@ -24,8 +24,10 @@ interface AutoCategorizeResult {
 }
 
 /** Transactions is where operations are read, categorized, entered, edited and deleted.
- * Batch ingestion (CSV/PDF/AI) lives on the Import page, reachable from the "Complete my
- * wealth" hub; this page owns the one-line gestures. */
+ * There is no Import page and no route to one: batch ingestion left the browser with the
+ * import routes nobody called, and the "Complete my wealth" hub now says so in as many words
+ * (`add.importNote` in wealth.json). It goes through the MCP server and `POST /v1/import`
+ * instead, so this page owns every gesture a reader has on an operation. */
 export function Transactions() {
   const { t } = useTranslation('pages');
   const qc = useQueryClient();
