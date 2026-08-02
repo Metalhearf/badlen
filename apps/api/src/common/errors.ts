@@ -25,6 +25,8 @@ const FR = {
   'auth.demoDisabled': 'La démonstration est désactivée',
   'auth.demoReadOnly': 'Compte de démonstration en lecture seule',
   'auth.demoCannotBeDeleted': 'Le compte de démonstration ne peut pas être supprimé',
+  'auth.lastAdminSelfDelete':
+    "Vous êtes le dernier administrateur : promouvez un autre utilisateur depuis l'onglet Administration avant de supprimer votre compte.",
   'auth.totpAlreadyEnabled': '2FA déjà active',
   'auth.totpNoPendingSetup': 'Aucune configuration 2FA en attente',
   'auth.totpNotEnabled': "2FA n'est pas active",
@@ -160,6 +162,8 @@ const EN: Record<keyof typeof FR, string> = {
   'auth.demoDisabled': 'The demonstration is disabled',
   'auth.demoReadOnly': 'The demonstration account is read-only',
   'auth.demoCannotBeDeleted': 'The demonstration account cannot be deleted',
+  'auth.lastAdminSelfDelete':
+    'You are the last administrator: promote another user from the Administration tab before deleting your account.',
   'auth.totpAlreadyEnabled': 'Two-factor authentication is already on',
   'auth.totpNoPendingSetup': 'No two-factor setup pending',
   'auth.totpNotEnabled': 'Two-factor authentication is not on',

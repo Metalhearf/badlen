@@ -52,6 +52,18 @@ export interface PublicUser {
   preferences: UserPreferences;
 }
 
+/**
+ * The answer to "may I delete my own account?", asked before the confirmation
+ * dialog rather than discovered after the password was typed.
+ */
+export interface AccountDeletion {
+  allowed: boolean;
+  /** Which rule refused, when one did. */
+  blockedBy?: 'demo' | 'lastAdmin';
+  /** Allowed, but this is the instance's only real account: it will be left empty. */
+  lastRealUser: boolean;
+}
+
 export interface TotpSetup {
   otpauthUrl: string;
   secret: string;
@@ -325,10 +337,48 @@ export class AuthService {
     return this.toPublic(user);
   }
 
+  /**
+   * Whether this account may delete itself, and what the reader should be told.
+   *
+   * The last administrator is refused while other real people still use the
+   * instance, because the loss falls on *their* access and not on the one
+   * clicking: they would be left with no administration at all until someone
+   * restarted the API, and then with an administrator promoted behind their back.
+   * A warning is the honest answer only when the person deciding is the only one
+   * harmed, which is exactly the case of the sole real account: nobody is left
+   * behind and emptying one's own instance is one's own business.
+   *
+   * The demonstration account is not a real user anywhere in this count, the same
+   * convention the promotion at boot already follows.
+   */
+  async accountDeletion(userId: string): Promise<AccountDeletion> {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { role: true, isDemo: true },
+    });
+    if (user.isDemo) return { allowed: false, blockedBy: 'demo', lastRealUser: false };
+    const others = await this.prisma.user.count({ where: { isDemo: false, id: { not: userId } } });
+    if (others === 0) return { allowed: true, lastRealUser: true };
+    if (user.role === 'admin') {
+      const admins = await this.prisma.user.count({ where: { role: 'admin', isDemo: false } });
+      if (admins <= 1) return { allowed: false, blockedBy: 'lastAdmin', lastRealUser: false };
+    }
+    return { allowed: true, lastRealUser: false };
+  }
+
   /** Permanently delete the account and all its data after verifying the password. */
   async deleteAccount(userId: string, password: string): Promise<void> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
-    if (user.isDemo) throw new ForbiddenException(msg('auth.demoCannotBeDeleted'));
+    // Refused before the password is even looked at: asking someone to type their
+    // password and only then telling them no is an insult to the decision.
+    const deletion = await this.accountDeletion(userId);
+    if (!deletion.allowed) {
+      throw new ForbiddenException(
+        msg(
+          deletion.blockedBy === 'demo' ? 'auth.demoCannotBeDeleted' : 'auth.lastAdminSelfDelete',
+        ),
+      );
+    }
     const ok = await argon2.verify(user.passwordHash, password).catch(() => false);
     if (!ok) throw new UnauthorizedException(msg('auth.wrongPassword'));
     // Every user-scoped relation cascades on delete.

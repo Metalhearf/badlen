@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { api, ApiError } from '../../lib/api';
@@ -414,8 +414,16 @@ export function ProgressResetCard() {
   );
 }
 
+/** The server's answer to whether this account may delete itself. */
+interface AccountDeletion {
+  allowed: boolean;
+  blockedBy?: 'demo' | 'lastAdmin';
+  lastRealUser: boolean;
+}
+
 // Danger zone: permanently delete the account. Guarded by a backup prompt, the
-// password and a typed username confirmation. Disabled for the demo account.
+// password and a typed username confirmation. Disabled for the demo account, and
+// for the last administrator of an instance other people still use.
 export function DangerZoneCard() {
   const { t } = useTranslation('settings');
   const { user, logout } = useAuth();
@@ -426,6 +434,16 @@ export function DangerZoneCard() {
   const [backedUp, setBackedUp] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isDemo = user?.isDemo ?? false;
+
+  // Asked here rather than discovered on submit: whether this account may go is a
+  // question about the whole instance, which the session alone cannot answer.
+  const deletion = useQuery({
+    queryKey: ['account-deletion'],
+    queryFn: () => api.get<AccountDeletion>('/auth/me/deletion'),
+    enabled: !isDemo,
+  });
+  const blocked = deletion.data?.allowed === false;
+  const lastRealUser = deletion.data?.lastRealUser ?? false;
 
   async function downloadBackup() {
     setError(null);
@@ -467,11 +485,14 @@ export function DangerZoneCard() {
       <p className="mt-1 text-sm text-ink-soft">{t('danger.description')}</p>
       {isDemo ? (
         <p className="mt-4 text-sm text-ink-faint">{t('danger.demoBlocked')}</p>
+      ) : blocked ? (
+        <p className="mt-4 text-sm text-ink-faint">{t('danger.lastAdminBlocked')}</p>
       ) : (
         <div className="mt-4">
           <button
             onClick={() => setOpen(true)}
-            className="rounded-[var(--radius-sm)] border border-negative/50 px-4 py-2.5 text-sm font-medium text-negative hover:bg-negative/10"
+            disabled={deletion.isPending}
+            className="rounded-[var(--radius-sm)] border border-negative/50 px-4 py-2.5 text-sm font-medium text-negative hover:bg-negative/10 disabled:opacity-40"
           >
             {t('danger.delete')}
           </button>
@@ -488,6 +509,16 @@ export function DangerZoneCard() {
               {t('danger.confirmTitle')}
             </h2>
             <p className="mt-2 text-sm text-ink-soft">{t('danger.confirmBody')}</p>
+            {/* Nobody else to strand, so this one is warned rather than refused.
+                Announced: it is the one sentence of this dialog that must be heard. */}
+            {lastRealUser && (
+              <p
+                role="alert"
+                className="mt-3 rounded-[var(--radius-sm)] border border-negative/40 bg-negative/5 p-3 text-sm text-negative"
+              >
+                {t('danger.lastUserWarning')}
+              </p>
+            )}
 
             {/* Step 1: offer a full backup first. */}
             <button

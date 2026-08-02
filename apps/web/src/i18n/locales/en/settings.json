@@ -147,6 +147,8 @@
     "title": "Danger zone",
     "description": "Deleting your account permanently erases all your data (accounts, positions, transactions, history). This cannot be undone.",
     "demoBlocked": "The demo account cannot be deleted.",
+    "lastAdminBlocked": "You are the last administrator of this instance, and other people hold an account on it. Leaving them with no administration at all is not your call: promote another user from the Administration tab, then come back here.",
+    "lastUserWarning": "You are the only account on this instance. Deleting it leaves the instance empty, with no administrator and no data.",
     "delete": "Delete my account",
     "confirmTitle": "Permanently delete account",
     "confirmBody": "Download a backup first if you want, then confirm with your password.",

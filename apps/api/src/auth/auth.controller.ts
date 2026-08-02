@@ -207,6 +207,13 @@ export class AuthController {
     return this.auth.updatePreferences(user.id, dto);
   }
 
+  // What the delete below would answer, asked before the confirmation dialog opens,
+  // so a refusal is read instead of a password being typed for nothing.
+  @Get('me/deletion')
+  accountDeletion(@CurrentUser() user: AuthUser) {
+    return this.auth.accountDeletion(user.id);
+  }
+
   // Both of these verify the current password before acting, so they check a secret
   // too, and both are reachable with nothing but a stolen session cookie.
   @ThrottleCredentials()
