@@ -104,7 +104,7 @@ test.describe('content security policy', () => {
     const violations = await collectViolations(page);
 
     await loginDemo(page);
-    await visit(page, '/reglages?tab=securite');
+    await visit(page, '/reglages/securite');
     // The same mechanism the enrolment QR uses (a PNG data URL loaded into an Image),
     // exercised without asking the API to mint a real secret for the demo account.
     const width = await page.evaluate(async () => {

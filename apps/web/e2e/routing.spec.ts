@@ -78,23 +78,41 @@ test.describe('routing', () => {
     await expect(page).not.toHaveURL('/apprendre/cours');
   });
 
-  test('useSearchParams still reads the query string on a deep link', async ({ page }) => {
+  test('each settings tab opens from its own address', async ({ page }) => {
     await loginDemo(page);
-    // Réglages picks its opening tab from ?tab=, so the query string has to
-    // survive the full page load, not just an in-app click.
-    await page.goto('/reglages?tab=securite');
-    await expect(page).toHaveURL('/reglages?tab=securite');
-    await expect(page.getByRole('tab', { name: 'Sécurité' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    // A slug of the seven-tab layout still opens something: the tab its content
-    // moved to. Preferences became Appearance.
-    await page.goto('/reglages?tab=preferences');
-    await expect(page.getByRole('tab', { name: 'Apparence' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    // Typed in, not clicked: the tab has to come out of the path on a full page
+    // load, the way a bookmark arrives.
+    for (const [path, label] of [
+      ['/reglages', 'Vous'],
+      ['/reglages/apparence', 'Apparence'],
+      ['/reglages/securite', 'Sécurité'],
+      ['/reglages/donnees', 'Données'],
+      ['/reglages/apropos', 'À propos'],
+    ] as const) {
+      await page.goto(path);
+      await expect(page).toHaveURL(path);
+      await expect(page.getByRole('tab', { name: label })).toHaveAttribute('aria-selected', 'true');
+    }
+  });
+
+  test('the ?tab= links of the old layout still land somewhere', async ({ page }) => {
+    await loginDemo(page);
+    // Those URL are in bookmarks, and ?tab=administration was the account menu's
+    // own link. Every one of them reaches the tab its content moved to.
+    for (const [from, to] of [
+      ['/reglages?tab=profil', '/reglages'],
+      ['/reglages?tab=compte', '/reglages'],
+      ['/reglages?tab=cles', '/reglages/securite'],
+      ['/reglages?tab=preferences', '/reglages/apparence'],
+      ['/reglages?tab=securite', '/reglages/securite'],
+      ['/reglages?tab=apropos', '/reglages/apropos'],
+    ] as const) {
+      await page.goto(from);
+      await expect(page).toHaveURL(to);
+    }
+    // replace: true, so the query string is not a history entry to fall back into.
+    await page.goBack();
+    await expect(page).not.toHaveURL(/\?tab=/);
   });
 
   test('useParams drives the course reader from the URL', async ({ page }) => {

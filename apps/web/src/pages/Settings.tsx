@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Navigate, useLocation, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { windowLabelsLong } from '../lib/windows';
 import { useAuth } from '../auth/AuthProvider';
@@ -38,44 +37,65 @@ import { AdminTab } from './settings/AdminTab';
  * placement, so it stays one entry to move elsewhere later. "Administration" stays
  * inside the settings for the reason recorded in AppLayout.tsx; the account menu
  * entry is only a shortcut to it.
+ *
+ * Each one is a real route, `/reglages/<segment>`, the way the learning space
+ * already does it with /apprendre/concepts and its siblings, rather than a ?tab=
+ * query the page reads back into state. The segments stay French: they are
+ * user-visible URL. "You" is the landing tab, so it is /reglages itself and its
+ * segment is empty. App.tsx mounts one route per line below; adding a tab means
+ * adding both.
  */
 const TABS = [
-  { id: 'you', slug: 'vous' },
-  { id: 'appearance', slug: 'apparence' },
-  { id: 'security', slug: 'securite' },
-  { id: 'data', slug: 'donnees' },
-  { id: 'about', slug: 'apropos' },
-  { id: 'administration', slug: 'administration' },
+  { id: 'you', segment: '' },
+  { id: 'appearance', segment: 'apparence' },
+  { id: 'security', segment: 'securite' },
+  { id: 'data', segment: 'donnees' },
+  { id: 'about', segment: 'apropos' },
+  { id: 'administration', segment: 'administration' },
 ] as const;
 
+const href = (segment: string) => (segment ? `/reglages/${segment}` : '/reglages');
+
 /**
- * Where the ?tab= slugs of the seven-tab layout land now. They are user-visible URL
- * that sit in bookmarks and in the account menu, so every one of them still opens
- * something, and it opens the tab their content moved to.
+ * Where a ?tab= slug of the seven-tab layout lands now.
+ *
+ * The five `Navigate` redirects in App.tsx cannot carry these: they match paths,
+ * and this is a query on a path that still exists. So it is caught here instead,
+ * on the way in, and only on /reglages itself, which is the only place ?tab= was
+ * ever written. Those URL are in bookmarks and one of them, ?tab=administration,
+ * was the account menu's own link until this change.
  */
-const MOVED: Record<string, (typeof TABS)[number]['id']> = {
-  profil: 'you',
-  compte: 'you',
-  cles: 'security',
-  preferences: 'appearance',
+const MOVED: Record<string, string> = {
+  profil: '/reglages',
+  compte: '/reglages',
+  cles: '/reglages/securite',
+  preferences: '/reglages/apparence',
+  securite: '/reglages/securite',
+  apropos: '/reglages/apropos',
+  administration: '/reglages/administration',
 };
 
 export function Settings() {
   const { t } = useTranslation('settings');
   const { user } = useAuth();
+  const { pathname } = useLocation();
+  const [params] = useSearchParams();
   const isAdmin = user?.role === 'admin';
   const tabs = TABS.filter((x) => x.id !== 'administration' || isAdmin);
-  const [params] = useSearchParams();
-  const [tab, setTab] = useState<string>('you');
 
-  // Deep link, e.g. /reglages?tab=administration from the user menu.
-  useEffect(() => {
-    const slug = params.get('tab');
-    if (!slug) return;
-    const match = TABS.find((x) => x.slug === slug);
-    if (match) setTab(match.id);
-    else if (MOVED[slug]) setTab(MOVED[slug]);
-  }, [params]);
+  // The path segments stay French while the tab ids they map to are English. Do not
+  // "fix" one side to match the other.
+  const tab = TABS.find((x) => x.segment && pathname.endsWith(`/${x.segment}`))?.id ?? 'you';
+
+  const legacy = tab === 'you' ? MOVED[params.get('tab') ?? ''] : undefined;
+  if (legacy != null) return <Navigate to={legacy} replace />;
+
+  // The admin route exists for everyone now that it is a path, so a reader without
+  // the role is sent to the landing tab rather than shown a page with no content and
+  // no tab to leave by. `user` is null for the instant before AuthProvider answers,
+  // and redirecting then would bounce an admin off their own bookmark.
+  if (tab === 'administration' && user != null && !isAdmin)
+    return <Navigate to="/reglages" replace />;
 
   return (
     <div className="flex flex-col gap-6">
@@ -85,9 +105,14 @@ export function Settings() {
       </div>
 
       <TabsBar
-        items={tabs.map(({ id }) => ({ key: id, label: t(`tabs.${id}`) }))}
-        active={tab}
-        onSelect={setTab}
+        items={tabs.map(({ id, segment }) => ({
+          key: id,
+          label: t(`tabs.${id}`),
+          to: href(segment),
+          // Every other tab hangs off /reglages, so the landing one only counts as
+          // selected when the path is exactly it.
+          end: segment === '',
+        }))}
       />
 
       {tab === 'you' && (

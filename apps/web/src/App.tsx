@@ -118,7 +118,15 @@ export function App() {
                     <Route path="apprendre/glossaire" element={<Learn />} />
                     <Route path="apprendre/pyramide" element={<Learn />} />
                     <Route path="progression" element={<Progression />} />
+                    {/* One route per settings tab, the way /apprendre/* already
+                      works. The segments are listed in pages/Settings.tsx; adding
+                      a tab means adding a line here too. */}
                     <Route path="reglages" element={<Settings />} />
+                    <Route path="reglages/apparence" element={<Settings />} />
+                    <Route path="reglages/securite" element={<Settings />} />
+                    <Route path="reglages/donnees" element={<Settings />} />
+                    <Route path="reglages/apropos" element={<Settings />} />
+                    <Route path="reglages/administration" element={<Settings />} />
                     {/* Unknown paths: 404 inside the shell (unauthed users are sent
                       to /connexion by ProtectedRoute before reaching here). */}
                     <Route path="*" element={<NotFound />} />

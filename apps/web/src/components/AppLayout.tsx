@@ -385,11 +385,11 @@ function UserMenu({
             </button>
             <div className="my-1 border-t border-line" />
             {/* Below the divider, with Settings rather than with Add: this link goes to
-                `/reglages?tab=administration`, so it is a Settings tab and belongs beside
+                `/reglages/administration`, so it is a Settings tab and belongs beside
                 the entry that opens the others. Admins only. */}
             {user?.role === 'admin' && (
               <NavLink
-                to="/reglages?tab=administration"
+                to="/reglages/administration"
                 onClick={() => {
                   setMenuOpen(false);
                   onNavigate?.();

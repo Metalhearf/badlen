@@ -100,9 +100,12 @@ export const COURSE_CHAPTERS = (
 /** @contract One of the four route lists that build APP_ROUTES below, which both suites walk. */
 export const CHAPTER_SLUGS = Object.values(COURSE_CHAPTERS).map((c) => c.slug);
 
-/** ?tab= slugs of the settings page, French on purpose: they are user-visible URL. */
+/**
+ * The settings tabs, one route each, French on purpose: they are user-visible URL.
+ * The landing tab is /reglages itself and so carries no segment.
+ */
 /** @contract One of the four route lists that build APP_ROUTES below, which both suites walk. */
-export const SETTINGS_TABS = ['vous', 'apparence', 'securite', 'donnees', 'apropos'];
+export const SETTINGS_TABS = ['', 'apparence', 'securite', 'donnees', 'apropos'];
 
 /** Reachable without a session. The reset route needs a token to render its form. */
 export const PUBLIC_ROUTES = [
@@ -136,6 +139,6 @@ export const APP_ROUTES = [
   '/apprendre/pyramide',
   ...CHAPTER_SLUGS.map((s) => `/apprendre/cours/${s}`),
   '/progression',
-  ...SETTINGS_TABS.map((t) => `/reglages?tab=${t}`),
+  ...SETTINGS_TABS.map((t) => (t ? `/reglages/${t}` : '/reglages')),
   '/pas-une-route',
 ];

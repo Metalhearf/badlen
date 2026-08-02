@@ -180,8 +180,8 @@ export async function resetAchievements(): Promise<void> {
  * hand, get no link.
  */
 export const ACHIEVEMENT_LINKS: Record<string, string> = {
-  theme_picked: '/reglages?tab=preferences',
-  profile_filled: '/reglages?tab=profil',
+  theme_picked: '/reglages/apparence',
+  profile_filled: '/reglages',
   first_account: '/ajouter',
   account_valued: '/patrimoine',
   course_first_section: '/apprendre',
@@ -191,7 +191,7 @@ export const ACHIEVEMENT_LINKS: Record<string, string> = {
   concept_read: '/apprendre/concepts',
   tool_used: '/outils',
   course_chapter_1: '/apprendre',
-  totp_enabled: '/reglages?tab=securite',
+  totp_enabled: '/reglages/securite',
   category_rule: '/categories',
   sub_category: '/categories',
   categorized_80: '/transactions',
@@ -199,5 +199,5 @@ export const ACHIEVEMENT_LINKS: Record<string, string> = {
   course_chapters_4: '/apprendre',
   course_done: '/apprendre',
   categorized_95: '/transactions',
-  data_exported: '/reglages?tab=compte',
+  data_exported: '/reglages/donnees',
 };

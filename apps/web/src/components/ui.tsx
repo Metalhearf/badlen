@@ -7,7 +7,7 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
 } from 'react';
-import { NavLink } from 'react-router';
+import { NavLink, useMatch } from 'react-router';
 import { Money } from '../lib/privacy';
 import { isoToFr, frToIso } from '../lib/date';
 import { IconCaretUp, IconCheck, IconEye, IconEyeOff } from './icons';
@@ -80,15 +80,7 @@ export function TabsBar<T extends string>({
       <div role="tablist" className="-mb-px flex gap-1 overflow-x-auto">
         {items.map((it) =>
           it.to != null ? (
-            <NavLink
-              key={it.key}
-              to={it.to}
-              end={it.end}
-              role="tab"
-              className={({ isActive }) => folderTab(isActive)}
-            >
-              {it.label}
-            </NavLink>
+            <TabLink key={it.key} item={it} styleFor={folderTab} />
           ) : (
             <button
               key={it.key}
@@ -104,6 +96,34 @@ export function TabsBar<T extends string>({
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * One URL-driven tab. Split out of the bars above for one reason: `aria-selected`
+ * is what a `role="tab"` says about itself, and `NavLink` only offers its active
+ * state to `className` and to a child function, neither of which can put an
+ * attribute on the anchor. `useMatch` is the same matcher NavLink runs, given the
+ * same `end`, so the attribute and the styling cannot disagree.
+ */
+function TabLink<T extends string>({
+  item,
+  styleFor,
+}: {
+  item: TabItem<T>;
+  styleFor: (isActive: boolean) => string;
+}) {
+  const match = useMatch({ path: item.to!, end: item.end ?? false });
+  return (
+    <NavLink
+      to={item.to!}
+      end={item.end}
+      role="tab"
+      aria-selected={match != null}
+      className={({ isActive }) => styleFor(isActive)}
+    >
+      {item.label}
+    </NavLink>
   );
 }
 
