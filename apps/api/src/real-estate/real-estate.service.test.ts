@@ -7,6 +7,12 @@ function makeService(accounts: unknown[]) {
 }
 
 const dec = (v: string) => ({ toString: () => v });
+// The stored rows always carry the day the figure was stated, and the payload now
+// hands that day on: a fixture without one is not a balance this service can meet.
+const stated = (v: string, date = '2026-06-30') => ({
+  balance: dec(v),
+  date: new Date(`${date}T00:00:00.000Z`),
+});
 
 describe('RealEstateService.computeForUser', () => {
   it('amortizes a fixed-rate loan (payment, total interest, payoff, zero balance)', async () => {
@@ -21,7 +27,7 @@ describe('RealEstateService.computeForUser', () => {
         loanRatePct: dec('2.4'),
         loanTermMonths: 240,
         linkedAccountId: null,
-        manualBalances: [{ balance: dec('120000') }],
+        manualBalances: [stated('120000')],
       },
     ]);
     const res = await svc.computeForUser('u1');
@@ -54,7 +60,7 @@ describe('RealEstateService.computeForUser', () => {
         loanRatePct: null,
         loanTermMonths: null,
         linkedAccountId: null,
-        manualBalances: [{ balance: dec('300000') }],
+        manualBalances: [stated('300000', '2021-04-18')],
       },
       {
         id: 'loan1',
@@ -66,7 +72,7 @@ describe('RealEstateService.computeForUser', () => {
         loanRatePct: dec('2.4'),
         loanTermMonths: 240,
         linkedAccountId: 'house',
-        manualBalances: [{ balance: dec('120000') }],
+        manualBalances: [stated('120000')],
       },
     ]);
     const res = await svc.computeForUser('u1');
@@ -92,7 +98,7 @@ describe('RealEstateService.computeForUser', () => {
         loanRatePct: null,
         loanTermMonths: null,
         linkedAccountId: null,
-        manualBalances: [{ balance: dec('5000') }],
+        manualBalances: [stated('5000')],
       },
     ]);
     const res = await svc.computeForUser('u1');

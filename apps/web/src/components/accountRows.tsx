@@ -7,6 +7,7 @@ import { Money } from '../lib/privacy';
 import { accountTypeLabel, CATEGORY_COLOR } from '../lib/assetClasses';
 import { AccountColorDot, ArchivedBadge, accountCategory } from './accountsTable';
 import { PriceFreshnessMark, type Pricing } from './PriceFreshness';
+import { ValueAgeMark } from './ValueAge';
 import {
   IconRefresh,
   IconArchive,
@@ -95,6 +96,15 @@ export function AccountTableRow({
             foreignCurrency: a.foreignCurrency,
           }}
         />
+        {/* And the other half of the same question, for the accounts the marks above
+            can say nothing about: a value nobody quotes and somebody typed. On its
+            own line rather than beside the figure, because it is shown on every such
+            account and always will be, so it must not push the amount around. */}
+        {a.balanceAsOf && (
+          <div>
+            <ValueAgeMark date={a.balanceAsOf} />
+          </div>
+        )}
       </td>
       <td
         className={`py-3 text-right tnum ${a.gainPct !== null ? signClass(a.gainPct) : 'text-ink-faint'}`}

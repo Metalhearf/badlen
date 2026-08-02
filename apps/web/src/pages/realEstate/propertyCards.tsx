@@ -6,6 +6,7 @@ import { formatEur } from '../../lib/format';
 import { Money } from '../../lib/privacy';
 import { DPE_COLOR, DPE_INK, type PropertyRow, type RealEstateDetails } from '../../lib/realEstate';
 import { LoanBlock } from './LoanBlock';
+import { ValueAgeMark } from '../../components/ValueAge';
 
 // Collapsible property: the header (name, value, equity, financing bar) stays
 // visible so every property is seen at a glance; the long amortization detail opens
@@ -67,6 +68,9 @@ export function PropertyCard({
               <div className="text-sm text-positive tabular-nums">
                 {t('prop.equity')} <Money>{formatEur(p.equity)}</Money>
               </div>
+              {/* A flat is worth what it was last valued at, and nothing refreshes
+                  that on its own. The age of the figure belongs beside it. */}
+              <ValueAgeMark date={p.balanceAsOf} className="text-xs" />
             </div>
             {canEdit && <EditButton onClick={onEdit} label={t('edit.button')} />}
             <Chevron open={open} />
@@ -137,6 +141,7 @@ export function PaperCard({
       <div className="mt-3 font-display text-2xl tabular-nums">
         <Money>{formatEur(p.value)}</Money>
       </div>
+      <ValueAgeMark date={p.balanceAsOf} className="text-xs" />
     </Card>
   );
 }

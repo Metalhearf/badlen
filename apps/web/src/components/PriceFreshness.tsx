@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import type { AssetKind } from '@badlen/shared';
 import { formatDate } from '../lib/prefs';
+import { ageDays } from '../lib/date';
 
 /** What a total rests on, as the API reports it alongside every valued figure. */
 export interface Pricing {
@@ -64,13 +65,6 @@ export const PRICE_STALE_AFTER_DAYS_DEFAULT = 5;
 export function staleAfterDays(kind?: string | null): number {
   const known = kind ? PRICE_STALE_AFTER_DAYS[kind as AssetKind] : undefined;
   return known ?? PRICE_STALE_AFTER_DAYS_DEFAULT;
-}
-
-/** Whole days between a YYYY-MM-DD price date and today. */
-export function priceAgeDays(asOf: string, now: Date = new Date()): number {
-  const then = new Date(`${asOf}T00:00:00Z`).getTime();
-  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  return Math.max(0, Math.round((today - then) / 86_400_000));
 }
 
 /** What one account reports about the prices its own value rests on. */
@@ -142,25 +136,25 @@ export function stalestQuote(pricing: Pricing, now: Date = new Date()): StaleQuo
   let worst: StaleQuote | null = null;
   for (const [kind, date] of entries) {
     const threshold = staleAfterDays(kind);
-    const ageDays = priceAgeDays(date, now);
-    if (ageDays < threshold) continue;
-    const lateness = ageDays - threshold;
+    const age = ageDays(date, now);
+    if (age < threshold) continue;
+    const lateness = age - threshold;
     const worseThanWorst =
       !worst ||
       lateness > worst.ageDays - worst.threshold ||
       (lateness === worst.ageDays - worst.threshold && date < worst.date);
-    if (worseThanWorst) worst = { kind: kind as AssetKind, date, ageDays, threshold };
+    if (worseThanWorst) worst = { kind: kind as AssetKind, date, ageDays: age, threshold };
   }
   if (worst) return worst;
   // The breakdown covers every priced line, so once it has spoken and found
   // nothing late, there is nothing `asOf` could add.
   if (entries.length > 0 || !pricing.asOf) return null;
-  const ageDays = priceAgeDays(pricing.asOf, now);
-  if (ageDays < PRICE_STALE_AFTER_DAYS_DEFAULT) return null;
+  const age = ageDays(pricing.asOf, now);
+  if (age < PRICE_STALE_AFTER_DAYS_DEFAULT) return null;
   return {
     kind: null,
     date: pricing.asOf,
-    ageDays,
+    ageDays: age,
     threshold: PRICE_STALE_AFTER_DAYS_DEFAULT,
   };
 }
@@ -195,7 +189,7 @@ function InlineMark({
  */
 export function PriceAgeMark({ date, kind }: { date: string | null; kind?: string | null }) {
   const { t } = useTranslation('wealth');
-  if (!date || priceAgeDays(date) < staleAfterDays(kind)) return null;
+  if (!date || ageDays(date) < staleAfterDays(kind)) return null;
   const shown = formatDate(date);
   return (
     <InlineMark

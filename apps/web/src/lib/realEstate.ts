@@ -112,6 +112,10 @@ export interface PropertyRow {
   address: string | null;
   builtYear: number | null;
   value: number;
+  /** Day that value was stated (YYYY-MM-DD), null when the property carries no
+   * balance at all. Nothing refreshes an estimate, so the figure is exactly as
+   * old as this. */
+  balanceAsOf: string | null;
   loan: LoanAmortization | null;
   equity: number;
   ltv: number | null;

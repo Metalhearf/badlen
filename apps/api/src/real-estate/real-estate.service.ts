@@ -37,6 +37,11 @@ export class RealEstateService {
       const b = acc?.manualBalances[0];
       return b ? Number(b.balance.toString()) : 0;
     };
+    /** The day that balance was stated, which is how old the value below is. */
+    const latestBalanceDay = (id: string): string | null => {
+      const b = accounts.find((a) => a.id === id)?.manualBalances[0];
+      return b ? ymd(b.date) : null;
+    };
 
     const now = new Date();
     const loanAccounts = accounts.filter((a) => a.type === 'loan');
@@ -67,6 +72,7 @@ export class RealEstateService {
           builtYear: p.builtYear,
           details: (p.details as Record<string, unknown> | null) ?? null,
           value,
+          balanceAsOf: latestBalanceDay(p.id),
           loan: loan ?? null,
           equity: round2(value - outstanding),
           ltv: value > 0 ? round2((outstanding / value) * 100) : null,

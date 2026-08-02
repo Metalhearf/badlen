@@ -5,7 +5,6 @@ import {
   aggregatePricing,
   PriceFreshnessMark,
   PriceFreshnessNote,
-  priceAgeDays,
   PRICE_STALE_AFTER_DAYS,
   PRICE_STALE_AFTER_DAYS_DEFAULT,
   SeriesGapNote,
@@ -145,17 +144,7 @@ describe('PriceFreshnessNote', () => {
   });
 });
 
-describe('priceAgeDays', () => {
-  it('compte des jours entiers, sans se laisser decaler par l heure', () => {
-    expect(priceAgeDays('2026-08-01', TODAY)).toBe(0);
-    expect(priceAgeDays('2026-07-31', TODAY)).toBe(1);
-    expect(priceAgeDays('2026-07-27', TODAY)).toBe(5);
-  });
-
-  it('ne rend jamais un age negatif pour un cours date de demain', () => {
-    expect(priceAgeDays('2026-08-02', TODAY)).toBe(0);
-  });
-
+describe('les seuils de fraicheur', () => {
   it('le seuil des titres laisse passer un long week-end', () => {
     // Four days would fire every Tuesday after a Monday bank holiday, and a
     // caveat that fires for nothing is one the reader stops seeing.

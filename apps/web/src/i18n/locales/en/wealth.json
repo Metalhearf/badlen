@@ -386,6 +386,16 @@
       "hint": "Estimated value entered by hand, update it whenever you like."
     }
   },
+  "valueAge": {
+    "today": "today",
+    "day_one": "{{count}} day ago",
+    "day_other": "{{count}} days ago",
+    "month_one": "{{count}} month ago",
+    "month_other": "{{count}} months ago",
+    "year_one": "{{count}} year ago",
+    "year_other": "{{count}} years ago",
+    "title": "Value stated on {{date}} ({{age}})."
+  },
   "freshness": {
     "unpriced_one": "{{count}} line has no known price and is left out of this total.",
     "unpriced_other": "{{count}} lines have no known price and are left out of this total.",

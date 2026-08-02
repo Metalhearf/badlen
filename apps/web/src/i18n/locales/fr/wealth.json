@@ -386,6 +386,16 @@
       "hint": "Valeur estimée saisie à la main, à mettre à jour quand vous le souhaitez."
     }
   },
+  "valueAge": {
+    "today": "aujourd'hui",
+    "day_one": "il y a {{count}} jour",
+    "day_other": "il y a {{count}} jours",
+    "month_one": "il y a {{count}} mois",
+    "month_other": "il y a {{count}} mois",
+    "year_one": "il y a {{count}} an",
+    "year_other": "il y a {{count}} ans",
+    "title": "Valeur saisie le {{date}} ({{age}})."
+  },
   "freshness": {
     "unpriced_one": "{{count}} ligne sans cours connu n'est pas comptée dans ce total.",
     "unpriced_other": "{{count}} lignes sans cours connu ne sont pas comptées dans ce total.",

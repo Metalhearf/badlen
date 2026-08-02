@@ -44,6 +44,18 @@ interface AccountValuation {
    * reader who sees it.
    */
   priceAsOfByKind: Record<string, string>;
+  /**
+   * Day of the manual balance this account's value rests on (YYYY-MM-DD), null
+   * when it carries no balance at all.
+   *
+   * The dates above answer for what a source quoted; this one answers for what a
+   * person typed, and nothing else in the payload does. A flat, a share of a
+   * property fund or a loan is worth what its last stated balance says, whenever
+   * that was stated, and the figure reads exactly like a quote refreshed this
+   * morning. It is a fact and stays one here: how old is too old is not decided,
+   * because a flat has no refresh cadence to be late against.
+   */
+  balanceAsOf: string | null;
   /** Lines with no known price at all: they weigh zero in `valueEur`, which
    * therefore understates the account by an unknown amount. */
   unpricedHoldings: number;
@@ -298,6 +310,10 @@ export class ValuationService {
         priceAsOfByKind: Object.fromEntries(
           [...oldestPriceByKind].map(([kind, date]) => [kind, isoDay(date)!]),
         ),
+        // The day of the balance that was actually used above, which is the newest
+        // one: the older rows of the same account are its history and answer for no
+        // part of the figure.
+        balanceAsOf: isoDay(balance?.date ?? null),
         unpricedHoldings,
         pricedHoldings: account.holdings.length - unpricedHoldings - worthlessHoldings,
         worthlessHoldings,

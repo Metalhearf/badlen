@@ -37,6 +37,11 @@ export interface PropertyRow {
   builtYear: number | null;
   details: Record<string, unknown> | null; // rich real-estate sheet
   value: number;
+  // Day the value above was stated (YYYY-MM-DD), null when the property carries no
+  // balance at all. A property is worth what it was last valued at, and a valuation
+  // written three years ago weighs in the net worth exactly like a quote taken this
+  // morning: the day travels with the figure so the reader can see which they have.
+  balanceAsOf: string | null;
   loan: LoanAmortization | null; // financing loan, if linked
   equity: number; // value - outstanding loan balance
   ltv: number | null; // loan-to-value: remaining balance / value * 100
