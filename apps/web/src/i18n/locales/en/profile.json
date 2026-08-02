@@ -18,7 +18,6 @@
   },
   "situation": {
     "title": "My situation",
-    "hint": "This stays on your device (never sent to the server).",
     "serverHint": "Saved to your account (synced across your devices).",
     "birthDate": "Date of birth",
     "age": "{{age}} years old",

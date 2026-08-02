@@ -18,7 +18,6 @@
   },
   "situation": {
     "title": "Ma situation",
-    "hint": "Ces informations restent sur votre appareil (jamais envoyées au serveur).",
     "serverHint": "Enregistré sur votre compte (synchronisé entre vos appareils).",
     "birthDate": "Date de naissance",
     "age": "{{age}} ans",
