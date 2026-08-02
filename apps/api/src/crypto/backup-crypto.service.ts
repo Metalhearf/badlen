@@ -167,7 +167,19 @@ export class BackupCryptoService {
    *
    * GCM is what makes the refusal honest: the tag is verified before a single byte of
    * plaintext is handed back, so a wrong passphrase cannot produce a half-plausible file
-   * to restore from. It fails, and it says which of the two things it was.
+   * to restore from. It fails, and nothing was written.
+   *
+   * What it cannot do is say which of the two it was. A tag that does not verify is one
+   * single event whether the passphrase was mistyped or a byte of the file rotted, and
+   * there is no second signal to break the tie, so `backup.wrongPassphrase` names both
+   * possibilities in one sentence rather than guessing at one of them. The comment on
+   * the catch below says the same thing from the other side.
+   *
+   * The refusals that do not come from the tag are the ones a reader can act on, and
+   * they carry their own sentence: `backup.passphraseRequired` when nothing was typed,
+   * and `backup.unreadableEnvelope` when the file does not declare a derivation this
+   * build can redo, which is also where the bounds `LIMITS` puts on an attacker-supplied
+   * `kdf` land, and where a plaintext that verified but is not JSON lands too.
    */
   async open(file: EncryptedBackup, passphrase: string | undefined): Promise<unknown> {
     if (typeof passphrase !== 'string' || passphrase.length === 0) {
