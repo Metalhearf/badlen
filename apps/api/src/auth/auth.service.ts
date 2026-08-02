@@ -429,11 +429,21 @@ export class AuthService {
    * Merge preferences into whatever is stored, rather than replacing: the client sends
    * the one key that changed, and a second tab that changed another key must not have its
    * choice dropped on the next write.
+   *
+   * The keys the caller did not send are dropped before merging, and that is the whole
+   * point: the global pipe runs with `transform: true`, so the body goes through
+   * `plainToInstance`, which materialises every optional field the DTO declares as a
+   * property holding `undefined`. Those properties are present, so a plain spread
+   * overwrites the stored value with nothing, and the JSON column then loses the key
+   * altogether since `JSON.stringify` drops it. `{ themeMode: 'dark' }` used to wipe
+   * every other preference. Filtering here rather than at the pipe keeps the guarantee
+   * with the method that promises it, whatever calls it and however the body arrived.
    */
   async updatePreferences(userId: string, patch: UserPreferences): Promise<PublicUser> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     const current = (user.preferences as UserPreferences | null) ?? {};
-    const merged = { ...current, ...patch };
+    const sent = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
+    const merged = { ...current, ...sent };
     const updated = await this.prisma.user.update({
       where: { id: userId },
       data: { preferences: merged as object },
