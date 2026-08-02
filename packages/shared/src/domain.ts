@@ -59,6 +59,16 @@ export const TRANSACTIONS_PAGE_SIZE = 200;
  */
 export const TRANSACTIONS_MAX_PAGE_SIZE = 1000;
 
+/**
+ * How long an operation's note may be.
+ *
+ * Room for a sentence or three, which is what the field is for: who the dinner was with,
+ * which invoice a transfer settles, why an amount looks wrong. Shared so the box on screen
+ * and the rule that guards the column agree on the number, rather than the reader
+ * discovering it as a refusal after typing.
+ */
+export const TRANSACTION_NOTE_MAX_LENGTH = 1000;
+
 /** Buckets used for the allocation pie chart. */
 export const ASSET_CLASSES = [
   'cash',

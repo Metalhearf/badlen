@@ -167,6 +167,8 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'settings:preferences.skin.label',
     'pages:transactions.title',
     'pages:transactions.form.date',
+    // The label on the free-text field of an operation. Same word in both languages.
+    'pages:transactions.form.note',
     'pages:categories.table.action',
     'pages:budget.title',
     'pages:categories.window.1m',

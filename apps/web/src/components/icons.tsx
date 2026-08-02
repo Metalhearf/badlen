@@ -50,6 +50,7 @@ import {
   GitFork,
   ShieldCheck,
   ShieldOff,
+  StickyNote,
   type LucideProps,
 } from 'lucide-react';
 
@@ -136,3 +137,9 @@ export const IconGitFork = make(GitFork);
  */
 export const IconShieldCheck = make(ShieldCheck);
 export const IconShieldOff = make(ShieldOff);
+
+/**
+ * The annotation a reader writes on one operation. A sheet with a folded corner, which is
+ * the one shape in the set that says "something added by hand" rather than "a field".
+ */
+export const IconNote = make(StickyNote);

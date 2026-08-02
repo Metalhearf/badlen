@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { TRANSACTION_TYPES } from '@badlen/shared';
+import { TRANSACTION_NOTE_MAX_LENGTH, TRANSACTION_TYPES } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
 import { categoryOptions } from '../lib/categoryTree';
 import { Button, DateField, Select, TextField } from './ui';
@@ -18,6 +18,8 @@ export interface TxRow {
   categoryId: string | null;
   fee?: string | null;
   tax?: string | null;
+  /** The reader's own annotation on the row, or null when they wrote none. */
+  note?: string | null;
 }
 
 interface AccountChoice {
@@ -78,6 +80,7 @@ export function TransactionDialog({
   const [fee, setFee] = useState(tx?.fee ?? '');
   const [tax, setTax] = useState(tx?.tax ?? '');
   const [categoryId, setCategoryId] = useState(tx?.categoryId ?? '');
+  const [note, setNote] = useState(tx?.note ?? '');
   const [error, setError] = useState<string | null>(null);
 
   const save = useMutation({
@@ -101,6 +104,7 @@ export function TransactionDialog({
         fee: feeValue,
         tax: taxValue,
         categoryId: categoryId === '' ? null : categoryId,
+        note: note.trim() === '' ? null : note.trim(),
       };
       if (editing) await api.patch(`/transactions/${tx.id}`, body);
       else await api.post('/transactions', { accountId, ...body });
@@ -212,6 +216,22 @@ export function TransactionDialog({
                 // from its family is otherwise offered with no family at all.
                 ...categoryOptions(categories),
               ]}
+            />
+          </label>
+          {/* The row's one free-text field, and the only one nothing but a person can
+            fill. Here as well as in the list because this form states every column of the
+            row, and a form that showed all of them but this one would read as though the
+            note were not one. */}
+          <label className="flex flex-col gap-1.5 text-sm" htmlFor="tx-note">
+            <span className="text-ink-soft">{t('transactions.form.note')}</span>
+            <textarea
+              id="tx-note"
+              rows={2}
+              maxLength={TRANSACTION_NOTE_MAX_LENGTH}
+              placeholder={t('transactions.notePlaceholder')}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              className="rounded-[var(--radius-sm)] border border-line bg-surface px-3 py-2 text-sm text-ink"
             />
           </label>
         </div>

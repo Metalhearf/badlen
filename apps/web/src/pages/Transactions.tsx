@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { TRANSACTION_NOTE_MAX_LENGTH } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
 import { Button, Card } from '../components/ui';
-import { IconEdit, IconPlus, IconTrash } from '../components/icons';
+import { IconEdit, IconNote, IconPlus, IconTrash } from '../components/icons';
 import { TransactionDialog, type TxRow } from '../components/TransactionDialog';
 import { formatEur, signClass } from '../lib/format';
 import { Money } from '../lib/privacy';
@@ -116,6 +117,8 @@ export function Transactions() {
   // Null means "no dialog"; a row means edit, and `NEW` means enter a fresh one.
   const NEW = 'new' as const;
   const [dialog, setDialog] = useState<TxRow | typeof NEW | null>(null);
+  /** The row whose note is open for writing, or null when none is. One at a time. */
+  const [noting, setNoting] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<TxRow | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const remove = useMutation({
@@ -216,6 +219,26 @@ export function Transactions() {
                           )}
                         </div>
                       )}
+                      {/* An occasional annotation, so it takes room only when there is one
+                        to show: no empty box, no placeholder line, nothing added to the
+                        5303 rows that carry no note. Under the label because that is where
+                        the row already says the things the amount does not. */}
+                      {noting === tx.id ? (
+                        <NoteEditor
+                          tx={tx}
+                          onClose={() => setNoting(null)}
+                          onSaved={() => {
+                            setNoting(null);
+                            invalidate();
+                          }}
+                        />
+                      ) : (
+                        tx.note && (
+                          <p className="mt-0.5 text-xs whitespace-pre-line text-ink-soft">
+                            {tx.note}
+                          </p>
+                        )
+                      )}
                     </td>
                     <td className="py-2.5">
                       <select
@@ -253,6 +276,25 @@ export function Transactions() {
                         above: two identical "Edit" buttons per row, repeated 189 times,
                         name nothing a screen reader can tell apart. */}
                       <div className="flex justify-end gap-0.5">
+                        {/* The way in, for a row that has no note to click on yet. It sits
+                          in the group of buttons the row already had rather than in a
+                          column of its own, so nothing widens and no row grows a box it
+                          will never be given anything to hold. The label says which of the
+                          two gestures it is, because "write" and "correct" are not the
+                          same thing to someone hearing the row read out. */}
+                        <button
+                          aria-label={t(
+                            tx.note ? 'transactions.noteEditOf' : 'transactions.noteAddOf',
+                            { label: tx.label },
+                          )}
+                          title={t(tx.note ? 'transactions.noteEdit' : 'transactions.noteAdd')}
+                          onClick={() => setNoting(tx.id)}
+                          className={`rounded p-2 transition-colors hover:bg-surface-2 hover:text-ink ${
+                            tx.note ? 'text-ink' : 'text-ink-soft'
+                          }`}
+                        >
+                          <IconNote width={16} height={16} />
+                        </button>
                         <button
                           aria-label={t('transactions.editOf', { label: tx.label })}
                           title={t('transactions.edit')}
@@ -328,6 +370,83 @@ export function Transactions() {
           onCancel={() => setToDelete(null)}
           onConfirm={() => remove.mutate(toDelete.id)}
         />
+      )}
+    </div>
+  );
+}
+
+/**
+ * Writing the note of one operation, in the row itself.
+ *
+ * In place rather than in a dialog because this is the lightest gesture the page has: a
+ * reader remembers who the dinner was with and writes it down. It opens where the note will
+ * be read, it saves on Enter, and it closes on Escape without writing anything.
+ *
+ * Emptying the box deletes the note. That is the only way to delete one, and it is why the
+ * save is offered on an unchanged-looking empty box too: clearing the text is an edit.
+ */
+function NoteEditor({
+  tx,
+  onClose,
+  onSaved,
+}: {
+  tx: TxRow;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const { t } = useTranslation('pages');
+  const [text, setText] = useState(tx.note ?? '');
+  const save = useMutation({
+    // Sent as typed; the API trims it and stores blank text as no note at all, so the
+    // browser never has to decide which of "" and null means empty.
+    mutationFn: () => api.patch(`/transactions/${tx.id}`, { note: text }),
+    onSuccess: onSaved,
+  });
+
+  return (
+    // Stacked, not side by side: the label cell of a table row is as narrow as the table
+    // makes it, and buttons placed beside the box spilled over the category next to them.
+    <div className="mt-1 flex flex-col items-start gap-1">
+      <textarea
+        // Named after the operation, like every other control in these rows: without it a
+        // screen reader meets an unlabelled text box.
+        aria-label={t('transactions.noteOf', { label: tx.label })}
+        autoFocus
+        rows={2}
+        maxLength={TRANSACTION_NOTE_MAX_LENGTH}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') onClose();
+          // Enter saves, Shift+Enter breaks the line: a note is usually one sentence, and
+          // the reader who wants a second one still has a way to say so.
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            save.mutate();
+          }
+        }}
+        placeholder={t('transactions.notePlaceholder')}
+        className="w-full min-w-0 rounded-[var(--radius-sm)] border border-line bg-surface px-2 py-1 text-xs text-ink"
+      />
+      <div className="flex gap-1">
+        <button
+          onClick={() => save.mutate()}
+          disabled={save.isPending}
+          className="rounded-[var(--radius-sm)] bg-ink px-2 py-1 text-xs text-paper disabled:opacity-50"
+        >
+          {save.isPending ? t('transactions.form.saving') : t('transactions.form.save')}
+        </button>
+        <button
+          onClick={onClose}
+          className="rounded-[var(--radius-sm)] px-2 py-1 text-xs text-ink-soft hover:bg-surface-2"
+        >
+          {t('transactions.form.cancel')}
+        </button>
+      </div>
+      {save.isError && (
+        <p role="alert" className="text-xs text-negative">
+          {t('transactions.form.error')}
+        </p>
       )}
     </div>
   );

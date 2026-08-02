@@ -12,6 +12,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 import {
+  TRANSACTION_NOTE_MAX_LENGTH,
   TRANSACTION_TYPES,
   TRANSACTIONS_MAX_PAGE_SIZE,
   type TransactionType,
@@ -90,13 +91,18 @@ export class CreateTransactionDto {
   @IsOptional()
   @IsString()
   categoryId?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(TRANSACTION_NOTE_MAX_LENGTH)
+  note?: string | null;
 }
 
 /**
- * Seven of an operation's columns, imported or not, and every one of them optional: an
- * absent key leaves the column alone. A null clears the four columns the schema lets
- * stand empty (`type`, `fee`, `tax`, `categoryId`); it is refused on `date`, `amount`
- * and `label`, which are NOT NULL and without which the row is not an operation.
+ * Eight of an operation's columns, imported or not, and every one of them optional: an
+ * absent key leaves the column alone. A null clears the five columns the schema lets
+ * stand empty (`type`, `fee`, `tax`, `categoryId`, `note`); it is refused on `date`,
+ * `amount` and `label`, which are NOT NULL and without which the row is not an operation.
  *
  * Four columns a caller can otherwise write are absent from this class, and absent here
  * means refused, not ignored: the pipe runs with `forbidNonWhitelisted`, so a body
@@ -143,4 +149,12 @@ export class PatchTransactionDto {
   @IsOptional()
   @IsString()
   categoryId?: string | null;
+
+  // The one field on this form nothing but a person can fill. It takes a null, which is
+  // how a reader deletes a note they wrote; the service also reads blank text as null, so
+  // clearing the box and sending null land on the same column value.
+  @IsOptional()
+  @IsString()
+  @MaxLength(TRANSACTION_NOTE_MAX_LENGTH)
+  note?: string | null;
 }

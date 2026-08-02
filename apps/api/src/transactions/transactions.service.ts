@@ -51,6 +51,8 @@ export interface TransactionRow {
   accountName: string;
   categoryId: string | null;
   categoryName: string | null;
+  /** The reader's own annotation, or null when they wrote none. Never an empty string. */
+  note: string | null;
 }
 
 /** One slice of the list, and the size of the set it was cut from. */
@@ -114,6 +116,7 @@ interface PersistedRow {
   categoryId: string | null;
   category: { id: string; name: string } | null;
   account: { id: string; name: string };
+  note: string | null;
 }
 
 /** The three ordering keys of the row a cursor names. */
@@ -149,6 +152,12 @@ function behind(at: CursorRow): Prisma.TransactionWhereInput {
   };
 }
 
+/** A note as the column holds it: the text without its edges, or null when there is none. */
+function trimmedNote(note: string | null | undefined): string | null {
+  const text = note?.trim() ?? '';
+  return text === '' ? null : text;
+}
+
 function toRow(t: PersistedRow): TransactionRow {
   return {
     id: t.id,
@@ -163,6 +172,7 @@ function toRow(t: PersistedRow): TransactionRow {
     accountName: t.account.name,
     categoryId: t.categoryId,
     categoryName: t.category?.name ?? null,
+    note: t.note,
   };
 }
 
@@ -267,6 +277,7 @@ export class TransactionsService {
         fee: input.fee ?? null,
         tax: input.tax ?? null,
         categoryId: input.categoryId ?? null,
+        note: trimmedNote(input.note),
         source: 'manual',
         dedupHash: manualDedupKey(),
       },
@@ -328,6 +339,10 @@ export class TransactionsService {
     if (patch.type !== undefined) data.type = patch.type;
     if (patch.fee !== undefined) data.fee = patch.fee;
     if (patch.tax !== undefined) data.tax = patch.tax;
+    // Blank in, null out: a reader clearing the box means "no note", and there is one way
+    // to store that. Otherwise the row would carry an empty string, which reads as a note
+    // to every `!== null` in the codebase and prints as a blank line on screen.
+    if (patch.note !== undefined) data.note = trimmedNote(patch.note);
     if (patch.categoryId !== undefined) {
       data.category = patch.categoryId
         ? { connect: { id: patch.categoryId } }

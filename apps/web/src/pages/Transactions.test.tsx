@@ -6,6 +6,7 @@ import { installLocalStorage } from '../test/localStorage';
 installLocalStorage();
 
 const get = vi.fn();
+const patch = vi.fn();
 
 class FakeApiError extends Error {
   constructor(
@@ -20,7 +21,7 @@ vi.mock('../lib/api', () => ({
   api: {
     get: (path: string) => get(path),
     post: vi.fn(),
-    patch: vi.fn(),
+    patch: (path: string, body?: unknown) => patch(path, body),
     del: vi.fn(),
   },
   ApiError: FakeApiError,
@@ -41,9 +42,10 @@ const i18n = (await import('../i18n')).default;
 const PAGE = 25;
 
 /** `n` operations, dated backwards from a fixed day so nothing here reads a clock. */
-function rows(n: number) {
+function rows(n: number, notes: Record<number, string> = {}) {
   return Array.from({ length: n }, (_, i) => ({
     id: `t${i}`,
+    note: notes[i] ?? null,
     date: `2026-07-${String((i % 28) + 1).padStart(2, '0')}`,
     amount: '-12.00',
     currency: 'EUR',
@@ -59,8 +61,8 @@ function rows(n: number) {
 }
 
 /** The route, paging the way the real one does: each page resumes behind the id it names. */
-function answer(total: number) {
-  const all = rows(total);
+function answer(total: number, notes: Record<number, string> = {}) {
+  const all = rows(total, notes);
   get.mockImplementation((path: string) => {
     if (path === '/categories') return Promise.resolve([]);
     if (path === '/accounts') return Promise.resolve([]);
@@ -172,5 +174,91 @@ describe('le chargement progressif', () => {
     expect(count()).toBe('60 chargées');
     expect(screen.getAllByRole('row')).toHaveLength(60);
     expect(get).toHaveBeenCalledTimes(5);
+  });
+});
+
+/**
+ * The annotation a reader writes on one line. It is the only thing on the row a bank never
+ * supplies, and the whole point of it is that it costs nothing when there is none: no empty
+ * box, no placeholder line, nothing added to the rows that carry no note.
+ */
+describe('la note libre', () => {
+  const noted = () => screen.getByText('Diner avec Camille');
+
+  it("n'occupe rien du tout sur les lignes qui n'en portent pas", async () => {
+    answer(5);
+    await renderPage();
+
+    expect(screen.queryAllByRole('textbox')).toEqual([]);
+    // One button per row opens a note, and it lives in the group the row already had.
+    expect(screen.getAllByRole('button', { name: /^Ajouter une note à/ })).toHaveLength(5);
+  });
+
+  it('se lit dans la ligne quand elle existe', async () => {
+    answer(5, { 2: 'Diner avec Camille' });
+    await renderPage();
+
+    expect(noted()).toBeTruthy();
+    // And the row that carries one offers to correct it rather than to start one.
+    expect(screen.getAllByRole('button', { name: /^Ajouter une note à/ })).toHaveLength(4);
+    expect(screen.getAllByRole('button', { name: /^Modifier la note de/ })).toHaveLength(1);
+  });
+
+  it("s'ecrit sans quitter la page, et repart vers la bonne operation", async () => {
+    answer(5);
+    patch.mockResolvedValue({});
+    await renderPage();
+
+    await act(async () => {
+      screen.getAllByRole('button', { name: /^Ajouter une note à/ })[1]!.click();
+    });
+    const box = screen.getByRole('textbox', { name: /^Note de / });
+    await act(async () => {
+      const { fireEvent } = await import('@testing-library/react');
+      fireEvent.change(box, { target: { value: 'Facture 2026-114' } });
+    });
+    await act(async () => {
+      screen.getByRole('button', { name: 'Enregistrer' }).click();
+    });
+
+    expect(patch).toHaveBeenCalledWith('/transactions/t1', { note: 'Facture 2026-114' });
+  });
+
+  it('se ferme sur Echap sans rien ecrire', async () => {
+    answer(5);
+    await renderPage();
+
+    await act(async () => {
+      screen.getAllByRole('button', { name: /^Ajouter une note à/ })[0]!.click();
+    });
+    const { fireEvent } = await import('@testing-library/react');
+    await act(async () => {
+      fireEvent.keyDown(screen.getByRole('textbox', { name: /^Note de / }), { key: 'Escape' });
+    });
+
+    expect(screen.queryAllByRole('textbox')).toEqual([]);
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it('enregistre sur Entree, et va a la ligne sur Maj+Entree', async () => {
+    answer(5);
+    patch.mockResolvedValue({});
+    await renderPage();
+    const { fireEvent } = await import('@testing-library/react');
+
+    await act(async () => {
+      screen.getAllByRole('button', { name: /^Ajouter une note à/ })[0]!.click();
+    });
+    const box = screen.getByRole('textbox', { name: /^Note de / });
+    await act(async () => {
+      fireEvent.change(box, { target: { value: 'Une ligne' } });
+      fireEvent.keyDown(box, { key: 'Enter', shiftKey: true });
+    });
+    expect(patch).not.toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.keyDown(box, { key: 'Enter' });
+    });
+    expect(patch).toHaveBeenCalledWith('/transactions/t0', { note: 'Une ligne' });
   });
 });

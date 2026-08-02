@@ -358,6 +358,13 @@ model Transaction {
   tax        Decimal?  @db.Decimal(38, 2) // tax withheld (CSG/CRDS, impots, etc.), positive amount
   categoryId String?
   category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  // What the reader knows and their bank does not: who the dinner was with, which invoice
+  // the transfer settles, why an amount looks wrong. The only free text on the row that a
+  // person writes rather than a statement supplies, so it is the only one nothing can ever
+  // recompute or refetch: it goes into the backup for the same reason a TER and a lot date
+  // do. `null` and never an empty string, so "no note" is one value and not two, and so an
+  // absent note costs nothing on screen.
+  note       String?
   // Where the row came from. The product writes three things here and the enumeration
   // this comment used to give named none of them: 'import', by ImportService.commit;
   // 'manual', by TransactionsService.create; and null, which is what every operation of
