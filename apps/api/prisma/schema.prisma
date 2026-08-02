@@ -358,9 +358,19 @@ model Transaction {
   tax        Decimal?  @db.Decimal(38, 2) // tax withheld (CSG/CRDS, impots, etc.), positive amount
   categoryId String?
   category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  // Where the row came from: a parser / mapping profile id, 'import', or 'manual' for a
-  // row entered by hand. Provenance, so an edit never rewrites it: a corrected line
-  // still came from the import it came from.
+  // Where the row came from. The product writes three things here and the enumeration
+  // this comment used to give named none of them: 'import', by ImportService.commit;
+  // 'manual', by TransactionsService.create; and null, which is what every operation of
+  // the demonstration portfolio carries, DemoSeedService leaving the column out of its
+  // createMany entirely. A restore adds a fourth shape, since it puts back whatever
+  // label the file names, verbatim and unvalidated, so any string can arrive that way.
+  // No parser id and no mapping profile id ever has: the bank-CSV parser that left with
+  // the four uncalled import routes never set this column, and MappingProfile has no
+  // writer anywhere in the repository.
+  // Provenance, so an edit never rewrites it: PatchTransactionDto does not declare the
+  // column, so a body naming it comes back 400, and the two updateMany of the automatic
+  // categorization set categoryId alone. The export is the only reader that keeps the
+  // value; `toRow` drops it, so it never reaches the browser.
   source     String?
   // Set once, at birth, and never recomputed. On an imported row it is the content
   // fingerprint (see dedupKey); on a hand-entered one it is a unique value that hashes

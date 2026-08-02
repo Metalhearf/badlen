@@ -8,14 +8,22 @@ import type { SettingsService } from '../settings/settings.service';
 import type { AppConfig } from '../config/configuration';
 
 /**
- * What the `Trade.source` column really carries.
+ * What the two `source` columns really carry, `Trade.source` and `Transaction.source`.
  *
- * The schema comment named `pp|boursedirect|manual` from the day the model arrived, and
- * no code outside a test fixture has ever written any of the three. The seeding below is
- * the only thing in the product that fills the column, and it writes `demo`, so a reader
- * who trusted the enumeration would have branched on values the database never holds and
- * would have missed the only one it does. The first case pins what is written, the second
- * pins the other half of the corrected comment: that nothing reads it.
+ * Both schema comments enumerated values the product never writes, and the seeding below
+ * is the counter-example each time: it is the only writer of the first, and it is the
+ * writer the second forgot.
+ *
+ * `Trade.source` was given as `pp|boursedirect|manual` from the day the model arrived, and
+ * no code outside a test fixture has ever written any of the three. The seeding writes
+ * `demo`, so a reader who trusted the enumeration would have branched on values the
+ * database never holds and would have missed the only one it does.
+ *
+ * `Transaction.source` was given as "a parser / mapping profile id, 'import', or 'manual'".
+ * The parser id never existed, and the seeding leaves the column out of its `createMany`
+ * altogether, so every operation of the demonstration portfolio, the largest set of rows
+ * the product ever writes into that table, carries null: the shape the enumeration did not
+ * mention at all.
  */
 
 const API_SRC = join(__dirname, '..');
@@ -144,5 +152,57 @@ describe('Trade.source, what the application writes into it', () => {
     expect([...new Set(wide)]).toEqual(['data-io/data-io.service.ts']);
     // And no query that names its columns asks for this one.
     for (const read of reads) expect(read.body).not.toMatch(/\bsource:\s*true\b/);
+  });
+});
+
+describe('Transaction.source, what the application writes into it', () => {
+  it('leaves every operation of the demonstration portfolio without a provenance', async () => {
+    const rows = await seed();
+    // Not an empty guard: eighteen months of a checking account, laid down in one call.
+    expect(rows.transaction!.length).toBeGreaterThan(150);
+    // The column is not set to null, it is absent from the payload, which is the reason
+    // the enumeration never had a chance to name the value the rows end up carrying.
+    expect(rows.transaction!.every((t) => !('source' in t))).toBe(true);
+    // In particular not the two labels the enumeration did give, and not the one the
+    // same seeding writes onto the lots twenty lines higher.
+    for (const label of ['import', 'manual', 'demo']) {
+      expect(rows.transaction!.some((t) => t.source === label)).toBe(false);
+    }
+  });
+
+  it('is written from four places, and only two of them name a label', () => {
+    const writes = /prisma\.transaction\.(create|createMany|update|updateMany|upsert)\(/;
+    // A quoted literal handed to a `source` key, comments stripped first so the corrected
+    // schema comment and the prose of a service cannot be counted as code.
+    const literals = (code: string) =>
+      [...code.matchAll(/\bsource:\s*'([^']*)'/g)].map((m) => m[1]);
+    const stripComments = (text: string) =>
+      text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
+
+    const byFile = new Map<string, string[]>();
+    for (const file of sources(API_SRC)) {
+      const code = stripComments(readFileSync(file, 'utf8'));
+      if (writes.test(code)) byFile.set(file.slice(API_SRC.length + 1), literals(code));
+    }
+
+    // A fifth writer joining the table fails here, and one leaving fails too.
+    expect([...byFile.keys()].sort()).toEqual([
+      'data-io/data-io.service.ts',
+      'demo/demo-seed.service.ts',
+      'import/import.service.ts',
+      'transactions/transactions.service.ts',
+    ]);
+    // The two labels the product really writes, each from one place.
+    expect(byFile.get('import/import.service.ts')).toEqual(['import']);
+    expect(byFile.get('transactions/transactions.service.ts')).toEqual(['manual']);
+    // The seeding names one label in the whole file, and the case above proves it lands
+    // on the lots and never on the operations.
+    expect(byFile.get('demo/demo-seed.service.ts')).toEqual(['demo']);
+    // The restore names none: it carries back whatever the file said, unvalidated, which
+    // is why the column can hold a string no writer in this repository produces.
+    expect(byFile.get('data-io/data-io.service.ts')).toEqual([]);
+    // And no writer anywhere hands the column a parser or mapping-profile id. That
+    // MappingProfile has no writer at all is held in data-io.service.ts's own suite.
+    expect([...byFile.values()].flat().sort()).toEqual(['demo', 'import', 'manual']);
   });
 });

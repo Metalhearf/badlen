@@ -261,6 +261,9 @@ describe('TransactionsService.create : la saisie a la main', () => {
       accountName: 'Compte courant',
     });
     expect(txs[0]!.source).toBe('manual');
+    // The column is stored and not handed back: `toRow` leaves it out, so the provenance
+    // the schema comment describes never reaches the browser and only the export keeps it.
+    expect(row).not.toHaveProperty('source');
     // Not a content hash: nothing of the date, the amount or the label is in it.
     expect(txs[0]!.dedupHash.startsWith('manual:')).toBe(true);
     expect(txs[0]!.dedupHash).not.toContain('2026-07-15');
