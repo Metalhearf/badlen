@@ -70,7 +70,9 @@
   },
   "archived": {
     "inTotal_one": "This total includes {{count}} archived account, {{amount}}: archiving does not remove its value.",
-    "inTotal_other": "This total includes {{count}} archived accounts, {{amount}}: archiving does not remove their value."
+    "inTotal_other": "This total includes {{count}} archived accounts, {{amount}}: archiving does not remove their value.",
+    "inTotalAndSubtotals_one": "This total and every category subtotal include {{count}} archived account, {{amount}}: archiving does not remove its value, so a subtotal can exceed the rows listed under it.",
+    "inTotalAndSubtotals_other": "This total and every category subtotal include {{count}} archived accounts, {{amount}}: archiving does not remove their value, so a subtotal can exceed the rows listed under it."
   },
   "manager": {
     "title": "Your accounts",

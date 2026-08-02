@@ -29,16 +29,25 @@ interface ArchivableRow {
  * subtracted from the net one and absent from the gross one, so the amount named
  * has to follow the figure rather than the accounts.
  *
+ * `subtotals` is for a table that breaks the figure down by category. Those
+ * subtotals count the archived accounts too, so that they never contradict the
+ * figure above them, and the price of that is a subtotal larger than the rows
+ * drawn beneath it. This note is where the table admits it, once: the same reserve
+ * repeated on each of six category headers is noise, and would drown the one
+ * sentence that carries it.
+ *
  * In the quiet ink, like the freshness note it sits beside: the total is complete
  * and correct, so this is a caveat about where to look, never an alarm.
  */
 export function ArchivedTotalNote({
   accounts,
   basis = 'net',
+  subtotals = false,
   className,
 }: {
   accounts: ArchivableRow[];
   basis?: 'net' | 'gross';
+  subtotals?: boolean;
   className?: string;
 }) {
   const { t } = useTranslation('wealth');
@@ -48,7 +57,10 @@ export function ArchivedTotalNote({
   return (
     <p role="status" className={clsx('mt-2 text-xs text-ink-soft', className)}>
       <MoneyText>
-        {t('archived.inTotal', { count: share.count, amount: formatEur(amount) })}
+        {t(subtotals ? 'archived.inTotalAndSubtotals' : 'archived.inTotal', {
+          count: share.count,
+          amount: formatEur(amount),
+        })}
       </MoneyText>
     </p>
   );

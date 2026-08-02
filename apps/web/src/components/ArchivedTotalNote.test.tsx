@@ -68,6 +68,21 @@ describe('ArchivedTotalNote', () => {
     expect(screen.getByRole('status').textContent).toMatch(/3\s000,00\s€/);
   });
 
+  // A table that breaks the figure down counts the archived accounts in each of its
+  // subtotals, so one of them can exceed the rows drawn beneath it. Said here, once
+  // for the table, rather than on each of six category headers.
+  it('etend la reserve aux sous-totaux, et en nomme le prix, quand on le lui demande', () => {
+    const accounts = [acc(false, '1000'), acc(true, '2500.50')];
+    const { unmount } = render(<ArchivedTotalNote accounts={accounts} />);
+    expect(screen.getByRole('status').textContent).not.toContain('sous-total');
+    unmount();
+    render(<ArchivedTotalNote accounts={accounts} subtotals />);
+    const note = screen.getByRole('status');
+    expect(note.textContent).toContain('chaque sous-total par catégorie');
+    expect(note.textContent).toContain('dépasser les lignes affichées');
+    expect(note.textContent).toMatch(/2\s500,50\s€/);
+  });
+
   it('le dit en anglais', async () => {
     await i18n.changeLanguage('en');
     render(<ArchivedTotalNote accounts={[acc(true, '400'), acc(true, '600')]} />);

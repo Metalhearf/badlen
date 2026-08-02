@@ -64,10 +64,11 @@ export function AccountsManager() {
   // freshness is rolled up over that same set and not over the visible rows.
   const pricing = aggregatePricing(accounts ?? []);
 
-  const sorted = useMemo(() => {
-    const list = showArchived ? (accounts ?? []) : (accounts ?? []).filter((a) => !a.archived);
-    return sortAccounts(list);
-  }, [accounts, sortAccounts, showArchived]);
+  const sortedAll = useMemo(() => sortAccounts(accounts ?? []), [accounts, sortAccounts]);
+  const sorted = useMemo(
+    () => (showArchived ? sortedAll : sortedAll.filter((a) => !a.archived)),
+    [sortedAll, showArchived],
+  );
 
   const [grouped, setGrouped] = usePersistentState('badlen:accounts:grouped', true);
   // Per-category collapse state in the grouped view (persisted).
@@ -77,24 +78,30 @@ export function AccountsManager() {
   );
 
   // Groups by account category (for the grouped view + the category donut).
+  //
+  // Built from every account and not from the rows on screen. A subtotal made of the
+  // visible rows moved each time the reader pressed "show archived" while the figure
+  // above it, which counts everything, did not: a table whose head and body disagree.
+  // The donut went with it, redistributing its shares on a display filter. What is
+  // filtered is which rows are listed under a category, never what its total counts.
   const groups = useMemo(() => {
-    const map = new Map<string, AccountGroup>();
-    for (const a of sorted) {
-      const { key, label } = accountCategory(a.type);
-      const g = map.get(key) ?? {
-        key,
-        label,
-        total: 0,
-        accounts: [],
-        pricing: { pricedHoldings: 0, unpricedHoldings: 0, asOf: null },
-      };
-      g.total += Number(a.valueEur);
-      g.accounts.push(a);
-      map.set(key, g);
+    const byCategory = new Map<string, AccountRow[]>();
+    for (const a of sortedAll) {
+      const { key } = accountCategory(a.type);
+      const rows = byCategory.get(key);
+      if (rows) rows.push(a);
+      else byCategory.set(key, [a]);
     }
-    for (const g of map.values()) g.pricing = aggregatePricing(g.accounts);
-    return [...map.values()].sort((x, y) => y.total - x.total);
-  }, [sorted]);
+    return [...byCategory.values()]
+      .map<AccountGroup>((all) => ({
+        ...accountCategory(all[0]!.type),
+        total: all.reduce((s, a) => s + Number(a.valueEur), 0),
+        accounts: showArchived ? all : all.filter((a) => !a.archived),
+        // Rolled up over the set the subtotal counts, like the header's own note.
+        pricing: aggregatePricing(all),
+      }))
+      .sort((x, y) => y.total - x.total);
+  }, [sortedAll, showArchived]);
   // Share denominator = positive (asset) categories only; debts are shown but not shared.
   const assetTotal = groups.reduce((s, g) => s + Math.max(0, g.total), 0);
 
@@ -121,8 +128,10 @@ export function AccountsManager() {
             <p className="text-xs text-ink-faint">{t('manager.subtitle')}</p>
             <PriceFreshnessNote pricing={pricing} className="mt-1" />
             {/* The header figure sums the archived accounts the list leaves out, so
-                the part of it that answers for no row on screen is named here. */}
-            <ArchivedTotalNote accounts={accounts ?? []} className="mt-1" />
+                the part of it that answers for no row on screen is named here. The
+                category subtotals count the same set, and the grouped view says so
+                once for the whole table rather than six times, once per category. */}
+            <ArchivedTotalNote accounts={accounts ?? []} subtotals={grouped} className="mt-1" />
           </div>
           <div className="flex items-center gap-4">
             {archivedCount > 0 && (

@@ -21,9 +21,11 @@ import {
 export interface AccountGroup {
   key: string;
   label: string;
+  /** Every account of the category, archived ones included, like the figure in the head. */
   total: number;
+  /** The rows the list is currently showing, which the filter can leave shorter than the total. */
   accounts: AccountRow[];
-  /** What the group's total rests on, rolled up from its accounts. */
+  /** What the group's total rests on, rolled up over the same set it counts. */
   pricing: Pricing;
 }
 
@@ -173,18 +175,26 @@ export function AccountGroupRow({
 }) {
   const share = assetTotal > 0 && g.total > 0 ? (g.total / assetTotal) * 100 : null;
   const color = CATEGORY_COLOR[g.key] ?? 'var(--c-other)';
+  // A category whose every account is archived keeps its header and its total, since
+  // both are in the figure above, but it has nothing to fold: no caret, no click.
+  const foldable = g.accounts.length > 0;
   return (
-    <tr className="cursor-pointer border-b border-line hover:bg-surface-2" onClick={onToggle}>
+    <tr
+      className={`border-b border-line ${foldable ? 'cursor-pointer hover:bg-surface-2' : ''}`}
+      onClick={foldable ? onToggle : undefined}
+    >
       <td colSpan={2} className="py-2.5 pl-5">
         <div className="flex items-center gap-3">
           <CategoryRing pct={share} color={color} />
           <span className="font-medium">{g.label}</span>
-          <IconCaretUp
-            width={13}
-            height={13}
-            className={`text-ink-faint transition-transform ${open ? '' : 'rotate-180'}`}
-          />
-          {!open && <span className="text-xs text-ink-faint">{g.accounts.length}</span>}
+          {foldable && (
+            <IconCaretUp
+              width={13}
+              height={13}
+              className={`text-ink-faint transition-transform ${open ? '' : 'rotate-180'}`}
+            />
+          )}
+          {foldable && !open && <span className="text-xs text-ink-faint">{g.accounts.length}</span>}
         </div>
       </td>
       <td />

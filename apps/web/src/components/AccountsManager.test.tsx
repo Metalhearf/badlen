@@ -274,3 +274,129 @@ describe('La part du total portee par des comptes archives', () => {
     expect(screen.getByText(/compte archivé/).textContent).toMatch(/4\s200,50\s€/);
   });
 });
+
+/**
+ * The category subtotals, and the button that used to move them.
+ *
+ * The header figure counts every account, archived ones included, and says so. The
+ * subtotals were built from the rows on screen instead, so "show archived" moved
+ * them while the figure above them stayed put: a table whose head and body
+ * disagreed, and category rings that redistributed on a display filter.
+ *
+ * They now count the same set as the head. The price is stated once, in the note
+ * under the figure, and never repeated per category: a subtotal can exceed the rows
+ * drawn beneath it.
+ */
+describe('Les sous-totaux par categorie et les comptes archives', () => {
+  function account(over: Record<string, unknown>) {
+    return {
+      id: 'acc-1',
+      name: 'Mon CTO',
+      type: 'cto',
+      institution: null,
+      assetClass: 'equity',
+      valueEur: '18500',
+      gainAbs: null,
+      gainPct: null,
+      costBasis: null,
+      archived: false,
+      openedAt: null,
+      realEstateKind: null,
+      areaSqm: null,
+      address: null,
+      builtYear: null,
+      priceAsOf: null,
+      unpricedHoldings: 0,
+      pricedHoldings: 0,
+      ...over,
+    };
+  }
+
+  // Head 31 700,50 = Actions & Fonds 22 700,50 (of which 4 200,50 archived) + Livrets 9 000,00.
+  const jeu = [
+    account({}),
+    account({ id: 'acc-2', name: 'Vieux PEA', type: 'pea', valueEur: '4200.50', archived: true }),
+    account({ id: 'acc-3', name: 'Livret A', type: 'savings', valueEur: '9000' }),
+  ];
+
+  /** The category header row, read whole: its ring percentage and its subtotal. */
+  const groupRow = (label: string) => screen.getByText(label).closest('tr')!.textContent ?? '';
+
+  beforeAll(async () => {
+    await i18n.changeLanguage('fr');
+  });
+
+  it('ne bouge plus quand le lecteur bascule le filtre d affichage', async () => {
+    get.mockResolvedValue(jeu);
+    renderManager();
+
+    await screen.findByText('Mon CTO');
+    const masque = groupRow('Actions & Fonds');
+    expect(screen.queryByText('Vieux PEA')).toBeNull();
+
+    const toggle = screen.getByRole('button', { name: /Afficher les archivés/ });
+    await act(async () => {
+      toggle.click();
+    });
+    expect(screen.getByText('Vieux PEA')).toBeTruthy();
+
+    // The one assertion the decision rests on: same header row, byte for byte,
+    // with the hidden row shown and hidden again.
+    expect(groupRow('Actions & Fonds')).toBe(masque);
+    expect(groupRow('Livrets')).toBe(groupRow('Livrets'));
+  });
+
+  it('compte l archive dans le sous-total comme la tete le compte dans le total', async () => {
+    get.mockResolvedValue(jeu);
+    renderManager();
+
+    await screen.findByText('Mon CTO');
+    // 18 500 on screen, 22 700,50 counted: the difference is the hidden row.
+    expect(groupRow('Actions & Fonds')).toMatch(/22\s700,50\s€/);
+    expect(groupRow('Livrets')).toMatch(/9\s000,00\s€/);
+  });
+
+  it('garde la part du camembert de categories fixe sur les deux etats du filtre', async () => {
+    get.mockResolvedValue(jeu);
+    renderManager();
+
+    await screen.findByText('Mon CTO');
+    // 22 700,50 / 31 700,50 = 72 %, and not 18 500 / 27 500 = 67 % with the rows hidden.
+    expect(groupRow('Actions & Fonds')).toMatch(/(^|\D)72(\D|$)/);
+
+    await act(async () => {
+      screen.getByRole('button', { name: /Afficher les archivés/ }).click();
+    });
+    expect(groupRow('Actions & Fonds')).toMatch(/(^|\D)72(\D|$)/);
+  });
+
+  it('garde la categorie dont tout est archive, sans pretendre la replier', async () => {
+    // Its total is in the figure above, so dropping the header would put the head and
+    // the body back at odds. There is simply nothing to fold under it.
+    get.mockResolvedValue([
+      account({}),
+      account({ id: 'acc-3', name: 'Livret A', type: 'savings', archived: true, valueEur: '9000' }),
+    ]);
+    renderManager();
+
+    await screen.findByText('Mon CTO');
+    expect(screen.queryByText('Livret A')).toBeNull();
+    const livrets = screen.getByText('Livrets').closest('tr')!;
+    expect(livrets.textContent).toMatch(/9\s000,00\s€/);
+    expect(livrets.className).not.toContain('cursor-pointer');
+    expect(livrets.querySelector('svg')).toBeNull();
+  });
+
+  it('dit une fois pour le tableau que les sous-totaux comptent les archives', async () => {
+    get.mockResolvedValue(jeu);
+    renderManager();
+
+    await screen.findByText('Mon CTO');
+    // One sentence for the table, under the figure it qualifies, and not one per
+    // category: six copies of the same reserve is the noise this avoids.
+    const notes = screen.getAllByText(/sous-total/);
+    expect(notes).toHaveLength(1);
+    expect(notes[0]!.textContent).toContain('1 compte archivé');
+    expect(notes[0]!.textContent).toMatch(/4\s200,50\s€/);
+  });
+});

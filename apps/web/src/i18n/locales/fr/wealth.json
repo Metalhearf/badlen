@@ -70,7 +70,9 @@
   },
   "archived": {
     "inTotal_one": "Ce total comprend {{count}} compte archivé, soit {{amount}} : archiver ne retire pas sa valeur.",
-    "inTotal_other": "Ce total comprend {{count}} comptes archivés, soit {{amount}} : archiver ne retire pas leur valeur."
+    "inTotal_other": "Ce total comprend {{count}} comptes archivés, soit {{amount}} : archiver ne retire pas leur valeur.",
+    "inTotalAndSubtotals_one": "Ce total et chaque sous-total par catégorie comprennent {{count}} compte archivé, soit {{amount}} : archiver ne retire pas sa valeur, et un sous-total peut donc dépasser les lignes affichées sous lui.",
+    "inTotalAndSubtotals_other": "Ce total et chaque sous-total par catégorie comprennent {{count}} comptes archivés, soit {{amount}} : archiver ne retire pas leur valeur, et un sous-total peut donc dépasser les lignes affichées sous lui."
   },
   "manager": {
     "title": "Vos comptes",
