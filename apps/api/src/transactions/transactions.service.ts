@@ -152,13 +152,15 @@ export class TransactionsService {
   }
 
   /**
-   * Edit any field of any operation, imported or not. An absent key leaves its column
-   * alone; an explicit null clears the columns that are allowed to stand empty. On
-   * `date`, `amount` and `label` a null never arrives here: the form refuses it (see
-   * PatchTransactionDto), because those three are NOT NULL and the two ways a null
-   * used to end were a 500 from the column and, for `date`, a silent move to the epoch.
+   * Edit an operation, imported or not, through the seven columns PatchTransactionDto
+   * carries. An absent key leaves its column alone; an explicit null clears the columns
+   * that are allowed to stand empty. On `date`, `amount` and `label` a null never
+   * arrives here: the form refuses it (see PatchTransactionDto), because those three are
+   * NOT NULL and the two ways a null used to end were a 500 from the column and, for
+   * `date`, a silent move to the epoch.
    *
-   * Two columns are missing from what this can reach, and this is where that rule lives.
+   * Four columns are missing from what this can reach. Three of them are rules, and this
+   * is where those rules live; the fourth is not a rule and is named at the end.
    *
    * `dedupHash` is never recomputed. It was built from date, amount and label, so an
    * edit to any of the three would move it, and the next import of the same bank
@@ -169,6 +171,21 @@ export class TransactionsService {
    *
    * `source` is never rewritten either. It records where the row came from, and an
    * imported line that a reader later corrected still came from that import.
+   *
+   * `accountId` is frozen for the same reason the fingerprint is, one level up: both the
+   * unique index and every dedup lookup are the pair `(accountId, dedupHash)`, and the
+   * gravestone a deletion leaves is keyed on that same pair. Move a row to another
+   * account and the fingerprint it kept answers to nothing where it used to live, so the
+   * next import of the statement it came from writes it a second time. The web form says
+   * the same thing in its own words: moving an operation between accounts is a different
+   * gesture, and it is not offered.
+   *
+   * `currency` is the fourth, and it is the one with no reason behind it. `create` takes
+   * a currency and falls back to the account's, so a row can be born in one that this
+   * method cannot change afterwards; the only correction available is to delete the row
+   * and enter it again. That is a gap, not a rule: nothing here depends on the column
+   * standing still, and it is written down so the next reader does not mistake the
+   * silence for a decision.
    */
   async update(userId: string, id: string, patch: PatchTransactionDto): Promise<TransactionRow> {
     const tx = await this.prisma.transaction.findFirst({

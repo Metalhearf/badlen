@@ -326,7 +326,7 @@ async function refusedFields(payload: object): Promise<string[]> {
 }
 
 describe("TransactionsService.update : l'edition d'une ligne importee", () => {
-  it('modifie tous les champs sans deplacer l empreinte ni la provenance', async () => {
+  it('modifie les sept colonnes joignables sans toucher aux quatre autres', async () => {
     const { transactions, imports, txs } = makeStore();
     await imports.importCanonical('u1', 'acc-1', [line('2026-07-01', '-42.50', 'Boulangerie')]);
     const before = { ...txs[0]! };
@@ -350,10 +350,13 @@ describe("TransactionsService.update : l'edition d'une ligne importee", () => {
       tax: '0.15',
       categoryId: 'cat-1',
     });
-    // The two columns the edit must not reach.
+    // The four columns the edit does not reach, all four still where they started.
     expect(txs[0]!.dedupHash).toBe(before.dedupHash);
     expect(txs[0]!.dedupHash).toBe('2026-07-01|-42.5|boulangerie');
     expect(txs[0]!.source).toBe('import');
+    expect(txs[0]!.accountId).toBe('acc-1');
+    expect(before.currency).toBe('EUR');
+    expect(txs[0]!.currency).toBe('EUR');
   });
 
   it('un re-import du meme releve apres edition ne cree pas de doublon', async () => {
@@ -426,6 +429,36 @@ describe("TransactionsService.update : l'edition d'une ligne importee", () => {
     await expect(
       pipe.transform({ date: '2026-07-15' }, { type: 'body', metatype: PatchTransactionDto }),
     ).resolves.toEqual({ date: '2026-07-15' });
+  });
+
+  /**
+   * The count the docblocks used to give was two, and it named `dedupHash` and `source`.
+   * Two others are just as unreachable and were not mentioned: `accountId`, frozen
+   * because every dedup lookup and every gravestone is the pair `(accountId, dedupHash)`,
+   * and `currency`, which `create` accepts and nothing here can correct afterwards.
+   *
+   * Unreachable here means refused, not dropped, because the pipe runs with
+   * `forbidNonWhitelisted`: a body naming one of the four comes back a 400. That is what
+   * makes the list checkable, and what makes this test fail if a fifth column joins the
+   * DTO or one of these four leaves it.
+   */
+  it('refuse les quatre colonnes que l edition ne joint pas, une par une', async () => {
+    expect(await refusedFields({ dedupHash: 'force' })).toEqual(['dedupHash']);
+    expect(await refusedFields({ source: 'manual' })).toEqual(['source']);
+    expect(await refusedFields({ accountId: 'acc-2' })).toEqual(['accountId']);
+    expect(await refusedFields({ currency: 'USD' })).toEqual(['currency']);
+    // And the seven it does join, all at once, still pass.
+    expect(
+      await refusedFields({
+        date: '2026-07-15',
+        amount: '-5.00',
+        label: 'Cafe',
+        type: 'debit',
+        fee: '0.50',
+        tax: '0.10',
+        categoryId: 'cat-1',
+      }),
+    ).toEqual([]);
   });
 
   it("refuse l'operation d'un autre utilisateur", async () => {

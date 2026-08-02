@@ -57,12 +57,18 @@ export class CreateTransactionDto {
 }
 
 /**
- * Every field of an operation, imported or not, and every one of them optional: an
+ * Seven of an operation's columns, imported or not, and every one of them optional: an
  * absent key leaves the column alone. A null clears the four columns the schema lets
  * stand empty (`type`, `fee`, `tax`, `categoryId`); it is refused on `date`, `amount`
  * and `label`, which are NOT NULL and without which the row is not an operation.
- * `dedupHash` and `source` are absent by design and cannot be reached from here, see
- * TransactionsService.update.
+ *
+ * Four columns a caller can otherwise write are absent from this class, and absent here
+ * means refused, not ignored: the pipe runs with `forbidNonWhitelisted`, so a body
+ * naming one of them comes back a 400 saying the property should not exist. Three of the
+ * four are deliberate and their reasons live at TransactionsService.update: `dedupHash`,
+ * `source` and `accountId`. The fourth, `currency`, is a gap rather than a rule.
+ * CreateTransactionDto takes it, so a row can be born in a currency that no edit can
+ * then correct; nothing anywhere states that as intended.
  */
 export class PatchTransactionDto {
   // `@ValidateIf` rather than `@IsOptional` on the three columns that cannot be emptied,
