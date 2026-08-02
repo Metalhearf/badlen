@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma/client';
 import { DataIoService } from './data-io.service';
+import { SecretCryptoService } from '../crypto/secret-crypto.service';
+import { BackupCryptoService } from '../crypto/backup-crypto.service';
 import type { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -12,7 +14,7 @@ import type { PrismaService } from '../prisma/prisma.service';
  * Skipped unless `LIVE_DB_URL` is set, because it needs a database it is allowed to
  * destroy. Everything else in this repo's suites runs against a fake Prisma, which can
  * only ever prove that the code does what the fake was told to expect. This one fills a
- * real cluster, takes a real export, watches the volume be deleted, restores into an
+ * real cluster, takes real exports, watches the volume be deleted, restores into an
  * empty database and compares the two, column by column.
  *
  * It runs in two phases, because destroying the volume happens between them and no test
@@ -34,15 +36,52 @@ import type { PrismaService } from '../prisma/prisma.service';
  *   docker rm -f badlen-db-roundtrip && docker volume rm badlen-roundtrip-pgdata
  *
  * The second phase is the one that asserts. It fails on any column that came back
- * different, and on any column that came back at all when it should not have.
+ * different, and on any column that came back at all when it should not have. It also
+ * restores twice, so it is not idempotent: rerunning it without wiping the volume and
+ * reseeding restores onto a database that already holds the result.
+ *
+ * There are two files to prove, not one, because a backup no longer has a single
+ * content: a plain export carries no secret, and a passphrase adds them and seals the
+ * whole thing. Both are taken in the seed phase and both are restored in the second, into
+ * a reader of their own, so "what a backup contains" is asserted for each shape rather
+ * than for whichever one the test happened to take.
  */
 
 const LIVE_DB_URL = process.env.LIVE_DB_URL;
 const SEEDING = process.env.LIVE_PHASE === 'seed';
 const DUMPS = process.env.LIVE_DUMP_DIR ?? '/tmp/badlen-roundtrip';
 
-/** The three tables an export never carries. Named here so the diff below can expect them. */
-const NEVER_CARRIED = ['credentials', 'mappingProfiles', 'apiKeys'] as const;
+/** The passphrase the sealed file is taken under, and opened with again after the wipe. */
+const PASSPHRASE = 'correct horse battery staple';
+
+/** The one secret in the fixture, and what the sealed file has to give back. */
+const WALLET_ADDRESS = 'bc1qroundtripwalletaddressexample';
+
+/**
+ * The instance key, fixed here rather than read from the environment.
+ *
+ * A restore re-encrypts under the key of the instance it lands on, so a roundtrip that
+ * borrowed the developer's key would prove nothing about a restore onto a different
+ * machine, which is the case a sealed backup exists for. Both phases use this one, and it
+ * is not the key of any instance.
+ */
+const secretCrypto = new SecretCryptoService({
+  getOrThrow: () => Buffer.alloc(32, 7).toString('base64'),
+} as never);
+const backupCrypto = new BackupCryptoService();
+
+/**
+ * The two tables no export carries, in any shape. Named here so the diff below can
+ * expect them.
+ *
+ * Credentials used to be the third. They are not any more: they travel inside a sealed
+ * file, so their absence is a property of the plain file rather than of the format, and
+ * each shape below states its own expectation.
+ */
+const NEVER_CARRIED = ['mappingProfiles', 'apiKeys'] as const;
+
+/** Tables the plain file leaves behind, on top of the two above. */
+const PLAIN_LEAVES_BEHIND = [...NEVER_CARRIED, 'credentials'] as const;
 
 type Row = Record<string, unknown>;
 const str = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
@@ -248,7 +287,7 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
  * operations, a fund with a TER, a line with fees, a loan pointing at the property it
  * funds, an archived account, a category tree, a gravestone.
  */
-async function garnish(prisma: PrismaClient): Promise<string> {
+async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Promise<string> {
   const { id: userId } = await prisma.user.create({
     data: {
       email: 'roundtrip@example.test',
@@ -500,16 +539,19 @@ async function garnish(prisma: PrismaClient): Promise<string> {
     ],
   });
 
-  // The three tables an export never carries, filled so their absence is proven and not
+  // The tables the plain file leaves behind, filled so their absence is proven and not
   // merely unobserved.
+  //
+  // The wallet address is written through the real cipher rather than as the word
+  // "ciphertext", because the sealed export decrypts this column to put the address in
+  // the file. A stand-in string would be counted `unreadable` and the sealed file would
+  // prove nothing about what it carries.
   await prisma.credential.create({
     data: {
       userId,
       provider: 'btc_address',
       label: 'Ledger',
-      ciphertext: 'ciphertext',
-      iv: 'iv',
-      authTag: 'tag',
+      ...secrets.encrypt(WALLET_ADDRESS),
       meta: { chain: 'btc' },
     },
   });
@@ -531,15 +573,24 @@ async function garnish(prisma: PrismaClient): Promise<string> {
 describe.skipIf(!LIVE_DB_URL)('the backup, against a real database', () => {
   const open = () => new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL }) });
 
+  const build = (prisma: PrismaClient) =>
+    new DataIoService(prisma as unknown as PrismaService, secretCrypto, backupCrypto);
+
   it.skipIf(!SEEDING)('fills an account and takes the export', { timeout: 120_000 }, async () => {
     const prisma = open();
     try {
-      const service = new DataIoService(prisma as unknown as PrismaService);
-      const userId = await garnish(prisma);
+      const service = build(prisma);
+      const userId = await garnish(prisma, secretCrypto);
       mkdirSync(DUMPS, { recursive: true });
+      // Both shapes of the same account, taken one after the other so the only
+      // difference between the two files is the passphrase.
       writeFileSync(
         join(DUMPS, 'export.json'),
-        JSON.stringify(await service.export(userId, 'full'), null, 2),
+        JSON.stringify(await service.exportFile(userId, 'full'), null, 2),
+      );
+      writeFileSync(
+        join(DUMPS, 'sealed.json'),
+        JSON.stringify(await service.exportFile(userId, 'full', PASSPHRASE), null, 2),
       );
       writeFileSync(
         join(DUMPS, 'before.json'),
@@ -556,7 +607,7 @@ describe.skipIf(!LIVE_DB_URL)('the backup, against a real database', () => {
     async () => {
       const prisma = open();
       try {
-        const service = new DataIoService(prisma as unknown as PrismaService);
+        const service = build(prisma);
         const file = JSON.parse(readFileSync(join(DUMPS, 'export.json'), 'utf8'));
         const before = JSON.parse(readFileSync(join(DUMPS, 'before.json'), 'utf8')) as Row;
 
@@ -570,24 +621,83 @@ describe.skipIf(!LIVE_DB_URL)('the backup, against a real database', () => {
         });
         const report = await service.import(userId, file);
         const after = await ownedBy(prisma, userId);
+        expect(report.encryption).toBe('none');
 
         // Column by column, everything the export carries came back the way it left.
         for (const table of Object.keys(before)) {
-          if ((NEVER_CARRIED as readonly string[]).includes(table)) continue;
+          if ((PLAIN_LEAVES_BEHIND as readonly string[]).includes(table)) continue;
           expect(after[table], table).toEqual(before[table]);
         }
-        // And the three it never carries came back empty rather than half-filled.
-        for (const table of NEVER_CARRIED) {
+        // And the ones it leaves behind came back empty rather than half-filled.
+        for (const table of PLAIN_LEAVES_BEHIND) {
           expect(before[table], table).not.toEqual([]);
           expect(after[table], table).toEqual([]);
         }
-        expect(report.skipped.map((s) => s.what)).toContain(
-          'credentials, apiKeys, mappingProfiles',
-        );
+        // Two sentences, not one: the two tables no file carries, and the secrets this
+        // file left out for being in the clear.
+        expect(report.skipped.map((s) => s.what).sort()).toEqual([
+          'apiKeys, mappingProfiles',
+          'credentials',
+        ]);
 
         // The stronger statement: exporting the restored account gives the same file.
         const again = await service.export(userId, 'full');
         expect({ ...again, exportedAt: '' }).toEqual({ ...file, exportedAt: '' });
+      } finally {
+        await prisma.$disconnect();
+      }
+    },
+  );
+
+  /**
+   * The same wipe, restored from the sealed file instead.
+   *
+   * This is the half the plain file cannot prove: the secrets are in there, they come out
+   * readable, and they are re-encrypted under the key of the instance that received them,
+   * which here is deliberately not the key that wrote them.
+   */
+  it.skipIf(SEEDING)(
+    'brings the secrets back out of the sealed file',
+    { timeout: 120_000 },
+    async () => {
+      const prisma = open();
+      try {
+        const service = build(prisma);
+        const sealed = JSON.parse(readFileSync(join(DUMPS, 'sealed.json'), 'utf8'));
+        const before = JSON.parse(readFileSync(join(DUMPS, 'before.json'), 'utf8')) as Row;
+
+        // Nothing of the payload is legible in the file itself.
+        expect(sealed.badlenEncryptedBackup).toBe(1);
+        expect(JSON.stringify(sealed)).not.toContain(WALLET_ADDRESS);
+
+        const { id: userId } = await prisma.user.create({
+          data: {
+            email: 'roundtrip-sealed@example.test',
+            username: 'roundtrip-sealed',
+            passwordHash: 'not-a-real-hash',
+          },
+        });
+        const report = await service.import(userId, { ...sealed, passphrase: PASSPHRASE });
+        const after = await ownedBy(prisma, userId);
+        expect(report.encryption).toBe('passphrase');
+
+        for (const table of Object.keys(before)) {
+          if ((NEVER_CARRIED as readonly string[]).includes(table)) continue;
+          expect(after[table], table).toEqual(before[table]);
+        }
+        for (const table of NEVER_CARRIED) {
+          expect(after[table], table).toEqual([]);
+        }
+        // The two tables are still skipped, and the credentials are not: they arrived.
+        expect(report.skipped.map((s) => s.what)).toEqual(['apiKeys, mappingProfiles']);
+        expect(report.restored.credentials).toBe(1);
+
+        // The address itself, not merely a row bearing its provider: read back out of the
+        // column the restore wrote, through the key the restore encrypted it with.
+        const row = await prisma.credential.findFirstOrThrow({
+          where: { userId, provider: 'btc_address' },
+        });
+        expect(secretCrypto.decrypt(row)).toBe(WALLET_ADDRESS);
       } finally {
         await prisma.$disconnect();
       }
