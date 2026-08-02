@@ -27,9 +27,30 @@ export function runWithLocale<T>(locale: Locale, fn: () => T): T {
 }
 
 /**
- * Resolves the locale from the explicit `lang` query parameter first (the web app
- * sends it, and it reflects the preference the reader chose) then from
- * `Accept-Language` (the browser's own guess).
+ * Resolves the locale from the explicit `lang` query parameter first, then from
+ * `Accept-Language`, then from the default.
+ *
+ * Which of the two sources carries the reader's own language is the opposite of what
+ * their names suggest.
+ *
+ * `?lang=` is not what the web app sends. It goes out on three calls, `/analytics`,
+ * `/analytics/performance` and `/insights`, and on nothing else, and it could not go
+ * out everywhere: four routes bind their query to a DTO, and the global pipe runs with
+ * whitelist and forbidNonWhitelisted (`main.ts`), so on the two whose DTO does not
+ * declare `lang` the request is answered 400 naming the property rather than served,
+ * which is what `budget.controller.ts` says in as many words. On every other route
+ * nothing validates the query string, so the parameter is honoured here whether or not
+ * the handler itself reads one. Five handlers do: GET /analytics and GET
+ * /analytics/performance off their DTO, GET /insights, GET /recommendations and GET
+ * /v1/insights off a bare `@Query('lang')`.
+ *
+ * `Accept-Language` is therefore what carries the language on every other call from
+ * the app, and it is not the browser's own guess: `apps/web/src/lib/api.ts` sets the
+ * header from the stored language preference on every request, deliberately, because
+ * the language on screen beats whatever the browser was configured with. A guess is
+ * what arrives from a caller that is not the app (a script, an MCP client, a bare
+ * browser request), and that is the case the explicit parameter is still read first
+ * for.
  */
 export function localeContext() {
   return (req: Request, _res: Response, next: NextFunction): void => {

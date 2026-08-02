@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+import { BadRequestException, ValidationPipe, type ValidationError } from '@nestjs/common';
 import { msg, msgWith } from './errors';
 import { currentLocale, localeContext, runWithLocale } from './request-locale';
+import { AnalyticsQueryDto, PerformanceQueryDto } from '../analytics/dto';
+import { BudgetQueryDto, BudgetSeriesQueryDto } from '../budget/dto';
 
 describe('user-facing messages', () => {
   it('falls back to French outside a request', () => {
@@ -53,5 +58,137 @@ describe('locale middleware', () => {
     expect(run({}, { 'accept-language': 'en-GB,en;q=0.9' })).toBe('en');
     expect(run({}, { 'accept-language': 'de-DE' })).toBe('fr');
     expect(run({})).toBe('fr');
+  });
+});
+
+/**
+ * Where each of the middleware's two sources really comes from.
+ *
+ * The docblock on `localeContext` used to call the query parameter what the web app
+ * sends and `Accept-Language` the browser's own guess, which is the wrong way round in
+ * both halves: the app sends `?lang=` on three calls and could not send it on the two
+ * whose query DTO does not declare it, and it sets the header itself, on every request,
+ * from the language the reader picked. These cases hold the corrected sentence to the
+ * sources it names.
+ */
+describe('what the request locale is really resolved from', () => {
+  const REPO = join(__dirname, '..', '..', '..', '..');
+  const WEB_SRC = join(REPO, 'apps', 'web', 'src');
+  const API_SRC = join(__dirname, '..');
+
+  const sources = (root: string): string[] => {
+    const out: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (entry.name !== 'generated' && entry.name !== 'node_modules') walk(full);
+        } else if (
+          (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) &&
+          !entry.name.includes('.test.')
+        ) {
+          out.push(full);
+        }
+      }
+    };
+    walk(root);
+    return out.sort();
+  };
+
+  // Comments are stripped before any of the scans below: this very file and the
+  // docblock they hold to account both quote the shapes being counted.
+  const code = (file: string): string =>
+    readFileSync(file, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\/\/[^\n]*/g, '');
+
+  it('carries the readers own choice in the header, not the browsers setting', () => {
+    // One place sets it, and it sets it from the stored preference rather than from
+    // anything the browser decided. A second setter would make the claim conditional.
+    const setters = sources(WEB_SRC).filter((f) => /Accept-Language/i.test(code(f)));
+    expect(setters.map((f) => relative(WEB_SRC, f).split(sep).join('/'))).toEqual(['lib/api.ts']);
+    const api = code(join(WEB_SRC, 'lib', 'api.ts'));
+    expect(api).toMatch(/'Accept-Language':\s*readLangPref\(\)/);
+
+    const prefs = code(join(WEB_SRC, 'lib', 'prefs.ts'));
+    const readLangPref = /export function readLangPref\(\)[^}]*}/.exec(prefs)?.[0] ?? '';
+    expect(readLangPref).toContain('PREF_LANG_KEY');
+    expect(readLangPref).not.toContain('navigator');
+  });
+
+  it('takes the query parameter on five handlers, three of which the app calls with it', () => {
+    // The bare bindings: a route reading `lang` off the query string by name.
+    const bare = sources(API_SRC)
+      .filter((f) => code(f).includes("@Query('lang')"))
+      .map((f) => relative(API_SRC, f).split(sep).join('/'));
+    expect(bare).toEqual([
+      'api-keys/public-api.controller.ts',
+      'insights/insights.controller.ts',
+      'recommendations/recommendations.controller.ts',
+    ]);
+
+    // The declared ones: every exported class in the API holding a `lang` property.
+    // UpdatePreferencesDto is the body of PUT /auth/preferences, not a query, and is
+    // here so a fourth name showing up in this list is noticed.
+    const declared: string[] = [];
+    for (const file of sources(API_SRC)) {
+      for (const m of code(file).matchAll(/export class (\w+) \{([\s\S]*?)\n\}/g)) {
+        if (/^\s+(?:@[^\n]*\s)?lang\?:/m.test(m[2]!)) declared.push(m[1]!);
+      }
+    }
+    expect(declared.sort()).toEqual([
+      'AnalyticsQueryDto',
+      'PerformanceQueryDto',
+      'UpdatePreferencesDto',
+    ]);
+
+    // And what the browser puts it on: three calls, all of them handlers above.
+    const calls = new Set<string>();
+    for (const file of sources(WEB_SRC)) {
+      for (const m of code(file).matchAll(/['"`](\/[A-Za-z0-9\-/]*)\?lang=/g)) {
+        calls.add(m[1]!);
+      }
+    }
+    expect([...calls].sort()).toEqual(['/analytics', '/analytics/performance', '/insights']);
+  });
+
+  it('refuses the parameter on the two bound queries that do not declare it', async () => {
+    // Four routes bind their query to a DTO, and they are the only places the pipe has
+    // a class to validate against. Everywhere else `?lang=` is nobody's business to
+    // refuse and the middleware simply reads it.
+    const bound: string[] = [];
+    for (const file of sources(API_SRC).filter((f) => f.endsWith('.controller.ts'))) {
+      const source = code(file);
+      const base = /@Controller\('([^']*)'\)/.exec(source)?.[1] ?? '';
+      for (const m of source.matchAll(/@Query\(\)\s+\w+:\s*(\w+)/g)) bound.push(`${base}:${m[1]!}`);
+    }
+    expect(bound.sort()).toEqual([
+      'analytics:AnalyticsQueryDto',
+      'analytics:PerformanceQueryDto',
+      'budget:BudgetQueryDto',
+      'budget:BudgetSeriesQueryDto',
+    ]);
+
+    const refuse = async (metatype: new () => object, query: Record<string, unknown>) => {
+      let refused: string[] = [];
+      const pipe = new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+        exceptionFactory: (errors: ValidationError[]) => {
+          refused = errors.map((e) => e.property).sort();
+          return new BadRequestException(refused);
+        },
+      });
+      await pipe.transform(query, { type: 'query', metatype }).catch(() => null);
+      return refused;
+    };
+
+    // The two that declare it take it, the two that do not name it back.
+    expect(await refuse(AnalyticsQueryDto, { lang: 'en' })).toEqual([]);
+    expect(await refuse(PerformanceQueryDto, { lang: 'en' })).toEqual([]);
+    expect(await refuse(BudgetQueryDto, { lang: 'en' })).toEqual(['lang']);
+    expect(await refuse(BudgetSeriesQueryDto, { lang: 'en' })).toEqual(['lang']);
+    expect(await refuse(BudgetQueryDto, { window: '3m' })).toEqual([]);
   });
 });
