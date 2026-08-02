@@ -118,13 +118,8 @@ describe('the export button takes the whole backup', () => {
     );
   }
 
-  /**
-   * La case entiere, note comprise. Le titre et les deux listes vivent dans le bloc
-   * qui prend la hauteur restante, pour que les deux notes s'alignent en bas: la case
-   * est donc un cran au-dessus du titre.
-   */
-  const boxOf = (title: string) =>
-    screen.getByRole('heading', { name: title }).parentElement!.parentElement!;
+  /** La case entiere, note comprise: chacune est un groupe nomme par son titre. */
+  const boxOf = (title: string) => screen.getByRole('group', { name: title });
 
   it('asks for the full scope, through a body and not a query string', async () => {
     post.mockResolvedValue({ scope: 'full' });
@@ -210,13 +205,165 @@ describe('the export button takes the whole backup', () => {
     expect(new Set(signs.map((s) => s.className)).size).toBe(1);
   });
 
+  /** Allume le chiffrement et rend la main une fois le champ revele. */
+  async function turnEncryptionOn() {
+    await act(async () => {
+      screen.getByRole('switch', { name: i18n.t('settings:data.encryptTitle') }).click();
+    });
+  }
+
+  const passphraseField = () =>
+    screen.queryByLabelText(i18n.t('settings:data.passphraseLabel')) as HTMLInputElement | null;
+
+  /**
+   * Le piege, et la raison d'etre de tout ce changement.
+   *
+   * Le champ etait toujours affiche et le laisser vide produisait un fichier en clair:
+   * le mode n'etait jamais choisi, il etait deduit d'une inaction. Avec l'interrupteur
+   * le lecteur choisit, et c'est precisement la que le silence devient dangereux:
+   * quelqu'un qui allume, ne tape rien par distraction et telecharge croirait tenir une
+   * sauvegarde chiffree et n'aurait qu'un fichier nu portant son salaire, sa date de
+   * naissance et tous ses comptes. L'export doit refuser, et dire quoi faire.
+   */
+  it("refuse d'exporter quand le chiffrement est allume et la phrase vide", async () => {
+    post.mockResolvedValue({ scope: 'full' });
+    card();
+    await turnEncryptionOn();
+
+    await act(async () => {
+      screen.getByRole('button', { name: i18n.t('settings:data.export') }).click();
+    });
+
+    // Rien n'est parti, et rien n'est descendu sur le disque.
+    expect(post).not.toHaveBeenCalled();
+    expect(downloaded).not.toHaveBeenCalled();
+    // Et le refus dit quoi faire, plutot que de constater.
+    expect(screen.getByRole('alert').textContent).toBe(i18n.t('settings:data.passphraseRequired'));
+  });
+
+  it("emmene le lecteur dans le champ refuse, pour qu'il ait quelque chose a faire", async () => {
+    post.mockResolvedValue({ scope: 'full' });
+    card();
+    await turnEncryptionOn();
+    await act(async () => {
+      screen.getByRole('button', { name: i18n.t('settings:data.export') }).click();
+    });
+    expect(document.activeElement).toBe(passphraseField());
+    expect(passphraseField()!.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('des blancs seuls ne valent pas une phrase de passe', async () => {
+    post.mockResolvedValue({ scope: 'full' });
+    card();
+    await turnEncryptionOn();
+    typeInto(passphraseField()!, '          ');
+    await act(async () => {
+      screen.getByRole('button', { name: i18n.t('settings:data.export') }).click();
+    });
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('ne montre aucun champ tant que le chiffrement est eteint', () => {
+    card();
+    expect(
+      screen.getByRole('switch', { name: i18n.t('settings:data.encryptTitle') }),
+    ).toHaveProperty('ariaChecked', 'false');
+    expect(passphraseField()).toBeNull();
+  });
+
+  it('revele le champ et y emmene le clavier', async () => {
+    card();
+    await turnEncryptionOn();
+    const champ = passphraseField();
+    expect(champ).not.toBeNull();
+    // Reveler un champ sans y emmener le lecteur au clavier est une demi-mesure.
+    expect(document.activeElement).toBe(champ);
+  });
+
+  it('ne garde pas une phrase de passe que le lecteur a rangee', async () => {
+    // Eteindre puis exporter doit donner un fichier clair, sans qu'une valeur restee
+    // dans l'etat parte quand meme au serveur.
+    post.mockResolvedValue({ scope: 'full' });
+    card();
+    await turnEncryptionOn();
+    typeInto(passphraseField()!, 'moules-frites-a-quai-1867');
+    await act(async () => {
+      screen.getByRole('switch', { name: i18n.t('settings:data.encryptTitle') }).click();
+    });
+    expect(passphraseField()).toBeNull();
+
+    await act(async () => {
+      screen.getByRole('button', { name: i18n.t('settings:data.export') }).click();
+    });
+    expect(post).toHaveBeenCalledWith('/data/export', { scope: 'full', passphrase: undefined });
+  });
+
+  it('designe celle des deux cases qui decrit le fichier a venir', async () => {
+    card();
+    // Eteint, c'est la case claire qui decrit ce que le bouton produira.
+    expect(boxOf(i18n.t('settings:data.plainTitle')).getAttribute('aria-current')).toBe('true');
+    expect(boxOf(i18n.t('settings:data.sealedTitle')).getAttribute('aria-current')).toBeNull();
+    // Le mot le dit, et pas seulement la couleur.
+    expect(boxOf(i18n.t('settings:data.plainTitle')).textContent).toContain(
+      i18n.t('settings:data.boxActive'),
+    );
+
+    // Et la bordure distingue vraiment les deux. Posee sur l'element, parce que
+    // index.css se termine par un `* { border-color: var(--line) }` hors couche qui bat
+    // tout le layered: avec la classe `border-brand`, les deux cases sortaient de la
+    // meme couleur dans Chromium et la mise en avant n'existait pas.
+    expect(boxOf(i18n.t('settings:data.plainTitle')).style.borderColor).toBe('var(--brand)');
+    expect(boxOf(i18n.t('settings:data.sealedTitle')).style.borderColor).toBe('');
+
+    await turnEncryptionOn();
+    expect(boxOf(i18n.t('settings:data.sealedTitle')).style.borderColor).toBe('var(--brand)');
+    expect(boxOf(i18n.t('settings:data.plainTitle')).style.borderColor).toBe('');
+    expect(boxOf(i18n.t('settings:data.sealedTitle')).getAttribute('aria-current')).toBe('true');
+    expect(boxOf(i18n.t('settings:data.plainTitle')).getAttribute('aria-current')).toBeNull();
+    // L'autre reste lue, la comparaison est le propos.
+    expect(boxOf(i18n.t('settings:data.plainTitle')).textContent).toContain(
+      i18n.t('settings:data.plainHas2'),
+    );
+  });
+
+  /**
+   * Le jumeau, cherche et non trouve.
+   *
+   * La restauration lit un fichier scelle et reclame la phrase de passe, donc on peut
+   * craindre le meme flou qu'a l'export. Il n'y est pas, et pour une raison de forme:
+   * a l'export, un champ vide etait une demande *legitime* de fichier clair, que le
+   * serveur honorait avec un 200 et un telechargement, si bien que le silence produisait
+   * un mauvais fichier. A la restauration, une phrase vide ne produit rien du tout: le
+   * bouton ne part pas. Le pire cas y est un bouton inerte sans explication, ce qui est
+   * une gene et non une sauvegarde qu'on croit chiffree. Ce test tient cette propriete,
+   * puisque c'est elle qui rend le cas sans danger.
+   */
+  it('ne restaure jamais un fichier scelle avec une phrase de passe vide', async () => {
+    card();
+    const fichier = screen.getByLabelText(i18n.t('settings:data.import'), {
+      selector: 'input[type=file]',
+    }) as HTMLInputElement;
+    await act(async () => {
+      Object.defineProperty(fichier, 'files', {
+        configurable: true,
+        value: [new File([JSON.stringify({ badlenEncryptedBackup: 1 })], 'b.json')],
+      });
+      fichier.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    const ouvrir = screen.getByRole('button', { name: i18n.t('settings:data.openAndRestore') });
+    expect((ouvrir as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => {
+      ouvrir.click();
+    });
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it('carries the passphrase the reader typed, and never in the path', async () => {
     post.mockResolvedValue({ badlenEncryptedBackup: 1 });
     card();
-    typeInto(
-      screen.getByLabelText(i18n.t('settings:data.passphraseLabel')),
-      'moules-frites-a-quai-1867',
-    );
+    await turnEncryptionOn();
+    typeInto(passphraseField()!, 'moules-frites-a-quai-1867');
     await act(async () => {
       screen.getByRole('button', { name: i18n.t('settings:data.export') }).click();
     });

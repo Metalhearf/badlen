@@ -675,6 +675,7 @@ export function Switch({
   label,
   labelledBy,
   describedBy,
+  controls,
   className,
 }: {
   checked: boolean;
@@ -685,6 +686,12 @@ export function Switch({
   /** Id of the visible heading that names the setting. Preferred over `label`. */
   labelledBy?: string;
   describedBy?: string;
+  /**
+   * Id of the region this switch brings into being, when it commands one. A switch
+   * that only writes a setting leaves this alone; one that reveals a field owes the
+   * reader the link between the two.
+   */
+  controls?: string;
   className?: string;
 }) {
   return (
@@ -695,6 +702,7 @@ export function Switch({
       aria-label={label}
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
+      aria-controls={controls}
       aria-disabled={disabled || undefined}
       onClick={() => {
         if (disabled) return;
