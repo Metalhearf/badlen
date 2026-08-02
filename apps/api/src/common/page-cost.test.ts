@@ -30,9 +30,11 @@ const STATEMENTS = {
   // accounts + holdings, newest price date per asset, those price rows, the dated lots
   // that say what each line is held in, snapshot series.
   dashboard: 5,
-  // holdings + assets, price rows, the dated lots (quantity per line and per drawn day),
-  // trades for realized gains, then the ten most recent orders listed under the table.
-  positions: 5,
+  // holdings + assets, price rows, the dated lots (one read answers the quantity per line,
+  // its cost, the realized gain and the quantity at each drawn day), then the ten most
+  // recent orders listed under the table. One statement fewer than before the lots decided
+  // what a line is made of: the realized gain used to be a second walk of the same table.
+  positions: 4,
   // the valuation's four reads, then the point written.
   snapshot: 5,
   // holdings, balances, prices, lots, the stale days, the two deletes, the days already

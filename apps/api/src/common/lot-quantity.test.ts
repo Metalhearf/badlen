@@ -7,6 +7,7 @@ import { ValuationService } from '../accounts/valuation.service';
 import { PositionsController } from '../positions/positions.controller';
 import { PositionsService } from '../positions/positions.service';
 import { LotsService } from '../positions/lots.service';
+import { AnalyticsService } from '../analytics/analytics.service';
 
 /**
  * Which of the two quantities a held line is worth counting.
@@ -212,14 +213,33 @@ describe('Des qu un lot existe, la quantite se deduit des lots', () => {
     expect(db.rows('holding')[0]!.quantity).toBe('10');
   });
 
-  it('mais les autres champs de la ligne se corrigent toujours', async () => {
-    // The refusal is about the one field the lots took over. A reader correcting what they
-    // paid, or the fund's charges, on a line that carries lots is not corrected by a 400.
+  it('le montant investi saisi est refuse lui aussi', async () => {
+    // The rule is not about the quantity alone: everything a purchase history produces
+    // comes from the lots, the cost of the held units included, so the amount typed by hand
+    // stops being read and stops being accepted.
     const db = world();
     const { positions, accounts } = screens(db);
     await twelveInLots(positions);
-    await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { costBasis: '4500.00', ter: '0.20' });
-    expect(db.rows('holding')[0]!.costBasis).toBe('4500.00');
+    await expect(
+      accounts.patchHolding(me, 'acc-pea', 'hold-pea', { costBasis: '4500.00' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(db.rows('holding')[0]!.costBasis).toBe('4000.00');
+  });
+
+  it('mais les champs qui ne viennent pas d un historique d achats se corrigent', async () => {
+    // Four fields are not derived from a purchase history and stay editable whatever the
+    // lots say: the fees paid, the fund's own charges, the entry date, and the declaration
+    // that the line is worth nothing. A reader correcting a TER is not answered a 400.
+    const db = world();
+    const { positions, accounts } = screens(db);
+    await twelveInLots(positions);
+    await accounts.patchHolding(me, 'acc-pea', 'hold-pea', {
+      feesTotal: '9.90',
+      ter: '0.20',
+      entryDate: '2025-01-15',
+    });
+    expect(db.rows('holding')[0]!.feesTotal).toBe('9.90');
+    expect(db.rows('asset')[0]!.ter).toBe('0.20');
   });
 
   it('une ligne que les lots disent soldee vaut zero, jamais moins', async () => {
@@ -349,5 +369,89 @@ describe('Les lots d une ligne ne comptent que pour elle', () => {
     const byId = new Map((await positions.list(me)).positions.map((r) => [r.id, r]));
     expect(byId.get('hold-cto')!.quantity).toBe(3);
     expect(byId.get('hold-cto')!.quantityFromLots).toBe(false);
+  });
+});
+
+/**
+ * The two pages, on the same figure.
+ *
+ * Positions subtracts a cost from a value, line by line, and shows the gain still latent
+ * beside the gain already realized. Performance subtracts the money that went in from the
+ * value it became. Those are the same arithmetic seen from two ends, and they agree only if
+ * both read the same purchase history: while the cost of a line came from a form and the
+ * money-in came from the lots, the two pages answered figures with no relation — measured
+ * at -15 712,00 EUR against +2 708,05 EUR on one line of the proof account.
+ *
+ * The identity is that the *total* of the positions page equals the performance page's
+ * figure: a sale takes its proceeds out of the money-in, and takes only its cost out of the
+ * book, so the difference between the two is exactly what the sale realized. Holding it
+ * here is what keeps the two derivations from drifting apart again.
+ */
+describe('Positions et Performance disent le meme chiffre', () => {
+  /** The month-end snapshot the valuation writes for this fixture: one invested line. */
+  const snapshot = (invested: string) => ({
+    id: 'snap-1',
+    userId: USER,
+    date: day('2026-05-31'),
+    net: invested,
+    gross: invested,
+    liabilities: '0.00',
+    breakdown: { byCat: { investissement: invested }, quantities: { assumed: 0, dated: 1 } },
+  });
+
+  async function bothPages(db: FakePrisma, invested: string) {
+    db.seed('netWorthSnapshot', [snapshot(invested)]);
+    const positions = await screens(db).positions.list(me);
+    const perf = await new AnalyticsService(db.client()).performance(USER);
+    return { positions: positions.summary, perf: perf.summary, coverage: perf.lotCoverage };
+  }
+
+  it('sur des achats seuls', async () => {
+    const db = world();
+    await twelveInLots(screens(db).positions);
+    // Twelve units at 500: the value the valuation would have written that day.
+    const { positions, perf, coverage } = await bothPages(db, '6000.00');
+    expect(coverage.linesWithoutLots).toBe(0);
+    // 6000 of value against 4680 paid in.
+    expect(positions.unrealized).toBe(1320);
+    expect(positions.realized).toBe(0);
+    expect(positions.total).toBe(1320);
+    expect(perf.contributionsNet).toBe(4680);
+    expect(perf.unrealizedGain).toBe(1320);
+    expect(perf.unrealizedGain).toBe(positions.total);
+  });
+
+  it('et apres une vente, ou la difference entre les deux est exactement le realise', async () => {
+    const db = world();
+    const { positions: api } = screens(db);
+    await twelveInLots(api);
+    await api.addLot(me, 'hold-pea', {
+      date: '2026-04-02',
+      side: 'sell',
+      quantity: '4',
+      unitPrice: '460',
+    });
+    // Eight units left at 500.
+    const { positions, perf } = await bothPages(db, '4000.00');
+    // Average cost of 390 a unit: the sale realized 4 x 70, and the book keeps 8 x 390.
+    expect(positions.realized).toBe(280);
+    expect(positions.unrealized).toBe(880);
+    expect(positions.total).toBe(1160);
+    // The money-in lost the proceeds of the sale, not its cost: 4680 - 1840.
+    expect(perf.contributionsNet).toBe(2840);
+    expect(perf.unrealizedGain).toBe(1160);
+    expect(perf.unrealizedGain).toBe(positions.total);
+    // And the gap between the page's own figure and the latent half is the realized half.
+    expect(perf.unrealizedGain! - positions.unrealized).toBe(positions.realized);
+  });
+
+  it('tant qu aucun lot n existe, les deux se taisent au lieu de se contredire', async () => {
+    const db = world();
+    const { positions, perf, coverage } = await bothPages(db, '5000.00');
+    expect(coverage.linesWithoutLots).toBe(1);
+    expect(positions.realized).toBeNull();
+    expect(positions.total).toBeNull();
+    expect(perf.contributionsNet).toBeNull();
+    expect(perf.unrealizedGain).toBeNull();
   });
 });

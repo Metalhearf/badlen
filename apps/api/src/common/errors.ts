@@ -61,11 +61,13 @@ const FR = {
   'account.notSyncableWallet': "Ce compte n'est pas un portefeuille crypto synchronisable",
   'holding.notFound': 'Position introuvable',
   'holding.quantityZero': 'Une quantité nulle ne se garde pas : supprimez la ligne',
-  // Dès qu'une ligne porte un lot, sa quantité est la somme de ses lots : accepter une
-  // quantité saisie ici la rangerait dans une colonne que plus rien ne lit, et le
-  // lecteur verrait sa correction n'avoir aucun effet.
+  // Dès qu'une ligne porte un lot, sa quantité et son prix de revient sont ceux de ses
+  // lots : accepter l'une ou l'autre valeur saisie ici la rangerait dans une colonne que
+  // plus rien ne lit, et le lecteur verrait sa correction n'avoir aucun effet.
   'holding.quantityFromLots':
     'La quantité de cette ligne se déduit de ses lots datés : corrigez le lot concerné.',
+  'holding.costBasisFromLots':
+    'Le montant investi de cette ligne se déduit de ses lots datés : corrigez le lot concerné.',
   'lot.notFound': 'Lot introuvable',
   'lot.quantityZero': "Un lot de quantité nulle n'enregistre rien : indiquez une quantité",
   'lot.oversold':
@@ -205,6 +207,8 @@ const EN: Record<keyof typeof FR, string> = {
   'holding.quantityZero': 'A quantity of zero is not kept: delete the line instead',
   'holding.quantityFromLots':
     'The quantity of this line is the sum of its dated lots: correct the lot instead.',
+  'holding.costBasisFromLots':
+    'The amount invested in this line comes from its dated lots: correct the lot instead.',
   'lot.notFound': 'Lot not found',
   'lot.quantityZero': 'A lot of zero units records nothing: state a quantity',
   'lot.oversold':

@@ -6,6 +6,36 @@ import { frToIso, isoToFr } from '../lib/date';
 import { formatDate } from '../lib/prefs';
 import { Button, TextField } from './ui';
 
+/**
+ * A figure the lots answer, where a field used to be: the value, why it is not typed here,
+ * and what became of the one that was. The last sentence is the whole reason this reads as
+ * information rather than as a loss.
+ */
+function DerivedValue({
+  label,
+  value,
+  why,
+  kept,
+}: {
+  label: string;
+  value: string;
+  why: string;
+  kept: string | null;
+}) {
+  return (
+    <div>
+      <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
+        {label}
+      </span>
+      <p className="tnum rounded-[var(--radius-sm)] border border-line bg-surface-2 px-3.5 py-2.5 text-sm">
+        {value}
+      </p>
+      <p className="mt-1 text-xs text-ink-soft">{why}</p>
+      {kept && <p className="mt-0.5 text-xs text-ink-faint">{kept}</p>}
+    </div>
+  );
+}
+
 /** The stored values of a held line, as the positions route hands them over. */
 export interface EditableHolding {
   quantity: string;
@@ -34,21 +64,23 @@ export function HoldingRepairForm({
   accountId,
   holdingId,
   editable,
-  quantityFromLots,
+  fromLots,
   heldQuantity,
+  heldCostBasis,
   onDone,
 }: {
   accountId: string;
   holdingId: string;
   editable: EditableHolding;
   /**
-   * True when the line carries dated lots, which are then what it is held in. The
-   * quantity is shown and not offered in that state: writing to it would land in a column
-   * nothing reads, so the API refuses it too, and the field would be a trap either way.
+   * True when the line carries dated lots, which are then what it holds and what it cost.
+   * Those two are shown and not offered in that state: writing to either would land in a
+   * column nothing reads, so the API refuses both, and the fields would be traps either way.
    */
-  quantityFromLots: boolean;
-  /** The quantity the line is really held in, which is the lots' sum in that state. */
+  fromLots: boolean;
+  /** The quantity and the amount the lots answer, ready to display. */
   heldQuantity: string;
+  heldCostBasis: string;
   onDone: () => void;
 }) {
   const { t } = useTranslation('wealth');
@@ -114,21 +146,22 @@ export function HoldingRepairForm({
     // Not checked at all on a line whose lots decide its quantity: the field is not
     // offered there and the value below is not sent, so the box the reader last saw is
     // not a reason to refuse a correction to the TER.
-    if (!quantityFromLots && (!QUANTITY.test(q) || /^0+(\.0+)?$/.test(q))) {
+    if (!fromLots && (!QUANTITY.test(q) || /^0+(\.0+)?$/.test(q))) {
       return setError(t('positions.repair.badQuantity'));
     }
-    if (cb !== '' && !AMOUNT.test(cb)) return setError(t('positions.repair.badAmount'));
+    if (!fromLots && cb !== '' && !AMOUNT.test(cb)) {
+      return setError(t('positions.repair.badAmount'));
+    }
     if (ft !== '' && !AMOUNT.test(ft)) return setError(t('positions.repair.badAmount'));
     if (tr !== '' && !PERCENT.test(tr)) return setError(t('positions.repair.badTer'));
     const entry = entryText.trim();
     const entryIso = entry === '' ? null : (frToIso(entry) ?? null);
     if (entry !== '' && entryIso === null) return setError(t('positions.repair.badEntryDate'));
     save.mutate({
-      // Omitted, not sent empty, on a line whose lots decide its quantity: the API
-      // answers 400 to a quantity there, and it is right to — the reader has to see
-      // where that figure comes from rather than watch a correction do nothing.
-      ...(quantityFromLots ? {} : { quantity: q }),
-      costBasis: cb === '' ? null : cb,
+      // Omitted, not sent empty, on a line whose lots decide them: the API answers 400 to
+      // either there, and it is right to — the reader has to see where those figures come
+      // from rather than watch a correction do nothing.
+      ...(fromLots ? {} : { quantity: q, costBasis: cb === '' ? null : cb }),
       feesTotal: ft === '' ? null : ft,
       ter: tr === '' ? null : tr,
       // Sent in both states, like `worthless` below: an emptied box is how the reader
@@ -146,41 +179,52 @@ export function HoldingRepairForm({
       <h3 className="font-display text-base tracking-tight">{t('positions.repair.title')}</h3>
       <p className="mt-1 text-xs text-ink-faint">{t('positions.repair.hint')}</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        {/* The one field of this form that can stop being a field. As soon as the line
-            carries a dated lot the lots are what it is held in, so the quantity is shown
-            with where it comes from and what became of the figure that was typed, and the
-            box is gone: an editable box over a value nothing would read is the trap this
-            replaces. */}
-        {quantityFromLots ? (
-          <div>
-            <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
-              {t('positions.repair.quantity')}
-            </span>
-            <p className="tnum rounded-[var(--radius-sm)] border border-line bg-surface-2 px-3.5 py-2.5 text-sm">
-              {heldQuantity}
-            </p>
-            <p className="mt-1 text-xs text-ink-soft">{t('positions.repair.quantityFromLots')}</p>
-            <p className="mt-0.5 text-xs text-ink-faint">
-              {t('positions.repair.quantityStatedKept', { quantity: editable.quantity })}
-            </p>
-          </div>
+        {/* The two fields of this form that can stop being fields. As soon as the line
+            carries a dated lot, the lots are what it holds and what it cost, so both are
+            shown with where they come from and what became of the figures that were typed,
+            and the boxes are gone: an editable box over a value nothing would read is the
+            trap this replaces. The four below are not derived from a purchase history and
+            stay fields whatever the lots say. */}
+        {fromLots ? (
+          <>
+            <DerivedValue
+              label={t('positions.repair.quantity')}
+              value={heldQuantity}
+              why={t('positions.repair.quantityFromLots')}
+              kept={t('positions.repair.quantityStatedKept', { quantity: editable.quantity })}
+            />
+            <DerivedValue
+              label={t('positions.repair.costBasis')}
+              value={heldCostBasis}
+              why={t('positions.repair.costBasisFromLots')}
+              // A line whose amount was never typed has nothing to hand back, and saying
+              // "your figure is kept" about an empty box would be a promise about nothing.
+              kept={
+                editable.costBasis === null
+                  ? null
+                  : t('positions.repair.costBasisStatedKept', { amount: editable.costBasis })
+              }
+            />
+          </>
         ) : (
-          <TextField
-            id="repair-quantity"
-            label={t('positions.repair.quantity')}
-            inputMode="decimal"
-            value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
-          />
+          <>
+            <TextField
+              id="repair-quantity"
+              label={t('positions.repair.quantity')}
+              inputMode="decimal"
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+            />
+            <TextField
+              id="repair-costbasis"
+              label={t('positions.repair.costBasis')}
+              inputMode="decimal"
+              placeholder={t('positions.repair.emptyMeansUnknown')}
+              value={costBasis}
+              onChange={(e) => setCostBasis(e.target.value)}
+            />
+          </>
         )}
-        <TextField
-          id="repair-costbasis"
-          label={t('positions.repair.costBasis')}
-          inputMode="decimal"
-          placeholder={t('positions.repair.emptyMeansUnknown')}
-          value={costBasis}
-          onChange={(e) => setCostBasis(e.target.value)}
-        />
         <TextField
           id="repair-fees"
           label={t('positions.repair.feesTotal')}

@@ -13,7 +13,7 @@ import {
 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-currency';
-import { heldQuantity, lotSeries, lotTotals } from '../common/lot-quantity';
+import { heldPosition, lotBooks, type LotBook } from '../common/lot-quantity';
 
 interface AccountValuation {
   id: string;
@@ -189,12 +189,12 @@ export class ValuationService {
     });
 
     const latestPrice = await this.latestPriceMap(userId);
-    // What the lots say each line is held in, which is the quantity as soon as a line
-    // carries one (see lot-quantity.ts). Read here as well as on the positions page
-    // because this service is what the account list, the dashboard and every stored
-    // snapshot are computed from: valuing a line at its stated quantity here and at its
-    // lots' sum there would put two different net worths on two screens of one app.
-    const lots = await this.lotTotals(userId);
+    // What the lots say each line holds and what it cost, which is what a line carrying one
+    // is made of (see lot-quantity.ts). Read here as well as on the positions page because
+    // this service is what the account list, the dashboard and every stored snapshot are
+    // computed from: valuing a line at its stated figures here and at its lots' there would
+    // put two different net worths, and two different gains, on two screens of one app.
+    const books = await this.lotBooks(userId);
 
     const positions: ValuedPosition[] = [];
     const accountValuations: AccountValuation[] = [];
@@ -240,7 +240,8 @@ export class ValuationService {
           if (!seen || known.date < seen) oldestPriceByKind.set(kind, known.date);
         }
         const price = known?.price ?? new Decimal(0);
-        const qty = heldQuantity(holding, lots).quantity;
+        const held = heldPosition(holding, books);
+        const qty = held.quantity;
         const holdingValue = qty.mul(price);
         value = value.plus(holdingValue);
         positions.push({
@@ -253,9 +254,12 @@ export class ValuationService {
         // the positions page: the value and the cost must describe the same lines.
         // A declared-worthless line does weigh its real value, so its cost comes
         // along and the whole of it shows as the loss it is.
-        if ((known || declaredWorthless) && holding.costBasis !== null) {
+        // And it brings the cost the lots say it still carries, on a line that has them:
+        // the same average-cost walk the positions page reads, so the gain of an account
+        // and the gain of its lines can never be two different subtractions.
+        if ((known || declaredWorthless) && held.costBasis !== null) {
           hasCostBasis = true;
-          costBasis = costBasis.plus(new Decimal(holding.costBasis.toString()));
+          costBasis = costBasis.plus(held.costBasis);
         }
       }
 
@@ -387,19 +391,26 @@ export class ValuationService {
   }
 
   /**
-   * What each line's dated lots add up to, keyed by line.
+   * The average-cost book of each line, keyed by line.
    *
    * One statement whatever the portfolio holds, like everything else this service reads:
-   * the lots of the whole reader come back at once and are folded per line in memory.
-   * `date` comes along because `lotSeries` is the one shape both this and the rebuilt
-   * history read, and the history needs the days.
+   * the lots of the whole reader come back at once and are walked per line in memory.
+   * Ordered by date because an average cost depends on what came before it, and
+   * `createdAt` breaks the tie so two lots on one day are always walked in one order.
    */
-  private async lotTotals(userId: string): Promise<Map<string, Decimal>> {
+  private async lotBooks(userId: string): Promise<Map<string, LotBook>> {
     const lots = await this.prisma.trade.findMany({
       where: { account: { userId } },
-      orderBy: { date: 'asc' },
-      select: { accountId: true, assetId: true, date: true, side: true, quantity: true },
+      orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
+      select: {
+        accountId: true,
+        assetId: true,
+        date: true,
+        side: true,
+        quantity: true,
+        amount: true,
+      },
     });
-    return lotTotals(lotSeries(lots));
+    return lotBooks(lots);
   }
 }

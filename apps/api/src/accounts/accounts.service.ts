@@ -344,15 +344,25 @@ export class AccountsService {
     if (dto.quantity !== undefined && new Decimal(dto.quantity).isZero()) {
       throw new BadRequestException(msg('holding.quantityZero'));
     }
-    // And a quantity typed on a line whose lots have taken it over is refused rather
-    // than stored: the lots are what that line is held in, so the value would land in a
-    // column nothing reads and the reader would watch their correction have no effect.
-    // The screen does not offer the field in that state; this is for every other caller,
-    // and it answers 400 with the sentence that says where to correct it instead. The
-    // stated quantity stays exactly as it was typed, which is what comes back the day
-    // the last lot is deleted.
-    if (dto.quantity !== undefined && (await this.hasLots(holding))) {
-      throw new BadRequestException(msg('holding.quantityFromLots'));
+    // And on a line whose lots have taken over, neither the quantity nor the amount
+    // invested is accepted: both are what the lots say, so either value would land in a
+    // column nothing reads and the reader would watch their correction have no effect. The
+    // screen does not offer those two fields in that state; this is for every other caller,
+    // and it answers 400 with the sentence that says where to correct them instead. Both
+    // stated columns stay exactly as they were typed, which is what comes back the day the
+    // last lot is deleted.
+    //
+    // The other four fields are not derived from a purchase history and stay editable: the
+    // fees paid, the fund's own charges, the day the line entered the portfolio, and the
+    // declaration that it is worth nothing.
+    if (dto.quantity !== undefined || dto.costBasis !== undefined) {
+      if (await this.hasLots(holding)) {
+        throw new BadRequestException(
+          msg(
+            dto.quantity !== undefined ? 'holding.quantityFromLots' : 'holding.costBasisFromLots',
+          ),
+        );
+      }
     }
     if (dto.ter !== undefined) {
       await this.prisma.asset.update({

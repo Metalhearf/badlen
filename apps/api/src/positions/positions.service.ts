@@ -7,7 +7,7 @@ import {
 } from '../integrations/etf-composition.service';
 import { msg } from '../common/errors';
 import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-currency';
-import { heldQuantity, lotAccumulator, lotKey, lotSeries, lotTotals } from '../common/lot-quantity';
+import { heldPosition, lotAccumulator, lotBooks, lotKey, lotSeries } from '../common/lot-quantity';
 
 // Composition is refreshed at most once a week (funds turn over slowly).
 const COMPOSITION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -28,13 +28,24 @@ interface PositionRow {
   accountOpenedAt: string | null;
   ter: number | null; // fund ongoing charges, annual %, user-entered
   /**
-   * How many units are held, which is the signed sum of the line's dated lots as soon as
-   * it has one and the stated quantity while it has none. `quantityFromLots` says which,
-   * and the screen says it in words: a figure that stopped being the one somebody typed
-   * has to announce itself rather than be noticed changing.
+   * How many units are held and what one of them cost, both answered by the line's dated
+   * lots as soon as it carries one and by what was typed while it carries none.
+   * `quantityFromLots` says which of the two the row is made of, and the screen says it in
+   * words: figures that stopped being the ones somebody typed have to announce themselves
+   * rather than be noticed changing.
+   *
+   * The two travel together on purpose. A quantity taken from the lots beside a cost taken
+   * from the form gives a unit cost that describes neither, and a gain computed from it is
+   * wrong by whatever the two disagree about.
    */
   quantity: number;
   quantityFromLots: boolean;
+  /**
+   * What the held units cost in total, and what one of them cost. The total is what the
+   * correction form shows where its box used to be, so it is sent rather than reconstructed
+   * from the rounded unit cost: a product of two rounded figures is not the figure.
+   */
+  costBasis: number | null;
   costBasisUnit: number | null; // PRU = costBasis / quantity
   // Latest unit price ("cours") and the line's value, both null when no price is
   // known for the security. Null, not zero: a zero here would read as a line
@@ -271,23 +282,32 @@ export class PositionsService {
       byAsset.set(r.assetId, arr);
     }
 
-    // Every dated lot of the reader, per line, oldest first. Three things are read off
-    // it: the quantity each line is really held in (the lots decide, see lot-quantity.ts),
-    // the day the line was acquired, so its sparkline starts at the purchase and not at
-    // the first price ever stored, and the quantity at each of the drawn days, so the
-    // curve ramps up with the purchases instead of holding today's quantity over a past
-    // where the reader owned a fraction of it.
+    // Every dated lot of the reader, per line, oldest first. Everything a purchase history
+    // can answer is read off this one statement (see lot-quantity.ts): how many units each
+    // line holds, what those units cost, what selling has already realized, the day the
+    // line was acquired — so its sparkline starts at the purchase and not at the first
+    // price ever stored — and the quantity at each of the drawn days, so the curve ramps up
+    // with the purchases instead of holding today's quantity over a past where the reader
+    // owned a fraction of it.
     //
-    // One read where there used to be a groupBy on the first buy alone: the group was
-    // keyed on the asset, so a security held on two accounts gave both lines the same
-    // acquisition day, and it could not answer the quantity at a date at all.
+    // One read where there used to be three: a groupBy on the first buy per asset, a
+    // second pass for the realized gain, and this one. All three were keyed on the asset
+    // rather than on the line, so a security held on two accounts gave both lines the same
+    // acquisition day and matched a sale on one against purchases made on the other.
     const lots = await this.prisma.trade.findMany({
       where: { account: { userId } },
-      orderBy: { date: 'asc' },
-      select: { accountId: true, assetId: true, date: true, side: true, quantity: true },
+      orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
+      select: {
+        accountId: true,
+        assetId: true,
+        date: true,
+        side: true,
+        quantity: true,
+        amount: true,
+      },
     });
     const series = lotSeries(lots);
-    const totals = lotTotals(series);
+    const books = lotBooks(lots);
 
     // First pass: value each holding.
     interface Computed extends PositionRow {
@@ -306,14 +326,14 @@ export class PositionsService {
       const prices = byAsset.get(h.assetId) ?? [];
       const latest = worthless ? undefined : prices[0]; // latest (rows are date desc)
       const price = latest ? new Decimal(latest.price.toString()) : new Decimal(0);
-      // The lots decide as soon as the line has one; short of that the stated quantity
-      // stands. `fromLots` travels to the screen so it can say which of the two the
-      // figure is, rather than leaving the reader to notice a number changing on its own.
-      const { quantity: qty, fromLots } = heldQuantity(h, totals);
+      // The lots decide as soon as the line has one, and they decide both figures: the
+      // quantity and what it cost. Short of that the stated pair stands. `fromLots` travels
+      // to the screen so it can say which of the two the row is made of, rather than leaving
+      // the reader to notice numbers changing on their own.
+      const { quantity: qty, costBasis, fromLots } = heldPosition(h, books);
       const value = qty.mul(price);
       totalValue = totalValue.plus(value);
 
-      const costBasis = h.costBasis !== null ? new Decimal(h.costBasis.toString()) : null;
       const costBasisUnit = costBasis && qty.gt(0) ? costBasis.div(qty) : null;
       // Without a price there is no gain to state. Computing it against a zero
       // value would report the whole cost basis as a loss, which is a made-up
@@ -367,6 +387,7 @@ export class PositionsService {
         ter: h.asset.ter != null ? Number(h.asset.ter) : null,
         quantity: qty.toNumber(),
         quantityFromLots: fromLots,
+        costBasis: costBasis ? round2(costBasis) : null,
         costBasisUnit: costBasisUnit ? round2(costBasisUnit) : null,
         price: latest ? round2(price) : null,
         value: latest || worthless ? round2(value) : null,
@@ -382,12 +403,12 @@ export class PositionsService {
         feesTotal: h.feesTotal != null ? round2(new Decimal(h.feesTotal.toString())) : null,
         spark,
         editable: {
-          // The stored column and never `qty`, which is the lots' answer on a line that
-          // has them: prefilling the correction form from the derived figure would write
-          // the lots' sum into the stated column the first time somebody saved the form,
-          // and the quantity the reader typed would be gone for good.
+          // The stored columns and never the derived pair above, on a line whose lots
+          // answer: prefilling the correction form from the derivation would write the
+          // lots' own figures into the stated columns the first time somebody saved the
+          // form, and what the reader typed would be gone for good.
           quantity: h.quantity.toString(),
-          costBasis: costBasis ? costBasis.toString() : null,
+          costBasis: h.costBasis === null ? null : h.costBasis.toString(),
           feesTotal: h.feesTotal != null ? h.feesTotal.toString() : null,
           ter: h.asset.ter != null ? h.asset.ter.toString() : null,
           entryDate: h.entryDate ? h.entryDate.toISOString().slice(0, 10) : null,
@@ -407,9 +428,13 @@ export class PositionsService {
       .sort((a, b) => b.valueDec.comparedTo(a.valueDec))
       .map(({ valueDec: _valueDec, ...rest }) => rest);
 
-    // Realized gains from dated sell lots, computed with average cost. Null when
-    // there is no lot to walk: unknown, not zero.
-    const realized = await this.computeRealized(userId);
+    // Realized gains from dated sell lots, read off the very books the cost basis of each
+    // line came from: one average-cost walk answers both, so the gain already taken and
+    // the cost still held can never describe two different histories. Null when there is
+    // no lot at all to walk: unknown, not zero.
+    const realized = lots.length
+      ? [...books.values()].reduce((sum, b) => sum.plus(b.realized), new Decimal(0))
+      : null;
     const movements = await this.recentMovements(userId);
     // Oldest price date across the priced lines: the summary is that old in part.
     // Also per kind, because five days on a fund and five days on a coin are not
@@ -458,11 +483,11 @@ export class PositionsService {
   /**
    * The last MOVEMENTS_SHOWN dated orders, newest first.
    *
-   * Its own statement rather than a slice of the walk computeRealized already does:
-   * that one reads every lot the reader has, and hanging two joins on it to spell
-   * out ten rows would make the expensive read more expensive. This one is bounded
-   * by `take` and lands on the userId index, so it costs the same on a portfolio of
-   * three lots and on one of three thousand.
+   * Its own statement rather than a slice of the walk the books above already do: that one
+   * reads every lot the reader has, and hanging two joins on it to spell out ten rows would
+   * make the expensive read more expensive. This one is bounded by `take` and lands on the
+   * userId index, so it costs the same on a portfolio of three lots and on one of three
+   * thousand.
    *
    * `createdAt` breaks the tie so a day carrying several orders comes back in one
    * order and not in whichever one the planner felt like.
@@ -496,74 +521,14 @@ export class PositionsService {
     }));
   }
 
-  /**
-   * Realized profit/loss from dated trades, using average cost per asset.
-   * For each asset, trades are walked in date order while keeping a running
-   * quantity and total cost. A buy adds to both. A sell books
-   * sellProceeds - avgCost * soldQty (avgCost = totalCost / quantity before the
-   * sell) then reduces quantity and cost proportionally. Sells with no prior
-   * position (quantity <= 0) contribute nothing and are skipped.
-   *
-   * Answers null when there is no lot on file at all. Nothing in the product writes
-   * one today (they arrive with a restored backup or the demo seed), so a reader who
-   * typed their holdings by hand would otherwise be told their realized gain is
-   * exactly zero, which is a statement about sells that were never recorded.
+  /* The realized gain used to be walked here, in a second read of the lot table keyed on
+   * the asset. It is `lotBooks` in common/lot-quantity.ts now, keyed on the line, and it is
+   * the same walk that answers what each line still holds and what it cost: a cost basis
+   * derived one way and a gain derived another would be the two-answers problem again, one
+   * level below the one this work removed. The `where` was on `userId` and the key on
+   * `assetId`, so a sale on a PEA was matched against purchases made on a CTO whenever the
+   * same fund was held twice, and the two lines shared one average cost.
    */
-  private async computeRealized(userId: string): Promise<Decimal | null> {
-    const trades = await this.prisma.trade.findMany({
-      where: { userId },
-      orderBy: { date: 'asc' },
-      select: { assetId: true, side: true, quantity: true, amount: true, date: true },
-    });
-    if (trades.length === 0) return null;
-
-    // Running average-cost state per asset (assetId null -> unresolved security, skipped).
-    interface Book {
-      qty: Decimal;
-      cost: Decimal;
-    }
-    const books = new Map<string, Book>();
-    let realized = new Decimal(0);
-
-    for (const t of trades) {
-      if (!t.assetId) continue; // no asset to attach the lot to
-      const qty = new Decimal(t.quantity.toString());
-      const amount = new Decimal(t.amount.toString()); // gross proceeds (sell) / cost (buy)
-      const book = books.get(t.assetId) ?? { qty: new Decimal(0), cost: new Decimal(0) };
-
-      if (t.side === 'sell') {
-        // No prior position to sell against -> nothing realized.
-        if (book.qty.lte(0)) {
-          books.set(t.assetId, book);
-          continue;
-        }
-        // Cap the sold quantity at what is held (defensive against noisy data).
-        const soldQty = Decimal.min(qty, book.qty);
-        if (soldQty.lte(0)) {
-          books.set(t.assetId, book);
-          continue;
-        }
-        const avgCost = book.cost.div(book.qty); // safe: book.qty > 0 here
-        // Prorate the proceeds if the sold quantity was capped below the trade quantity.
-        const proceeds = soldQty.equals(qty) ? amount : amount.div(qty).mul(soldQty);
-        realized = realized.plus(proceeds.minus(avgCost.mul(soldQty)));
-        // Reduce quantity and cost proportionally.
-        book.cost = book.cost.minus(avgCost.mul(soldQty));
-        book.qty = book.qty.minus(soldQty);
-        if (book.qty.lte(0)) {
-          book.qty = new Decimal(0);
-          book.cost = new Decimal(0);
-        }
-      } else {
-        // Buy: add quantity and the lot cost.
-        book.qty = book.qty.plus(qty);
-        book.cost = book.cost.plus(amount);
-      }
-      books.set(t.assetId, book);
-    }
-
-    return realized;
-  }
 
   async getPosition(userId: string, holdingId: string): Promise<PositionDetail> {
     const holding = await this.prisma.holding.findFirst({

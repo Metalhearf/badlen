@@ -176,15 +176,17 @@ describe('Reparer une ligne detenue', () => {
     expect(holding(db, 'hold-btc').quantity).toBe(exact);
   });
 
+  // On the CTO line again: the amount invested follows the same rule as the quantity, so a
+  // line carrying a lot does not take one by hand either (lot-quantity.test.ts).
   it('corrige un prix de revient et des frais, et les efface sur un null', async () => {
     const db = world();
     const { api } = controller(db);
-    await api.patchHolding(me, 'acc-pea', 'hold-pea', { costBasis: '4321.99', feesTotal: '30.00' });
-    expect(holding(db, 'hold-pea')).toMatchObject({ costBasis: '4321.99', feesTotal: '30.00' });
-    await api.patchHolding(me, 'acc-pea', 'hold-pea', { costBasis: null, feesTotal: null });
-    expect(holding(db, 'hold-pea')).toMatchObject({ costBasis: null, feesTotal: null });
+    await api.patchHolding(me, 'acc-cto', 'hold-cto', { costBasis: '4321.99', feesTotal: '30.00' });
+    expect(holding(db, 'hold-cto')).toMatchObject({ costBasis: '4321.99', feesTotal: '30.00' });
+    await api.patchHolding(me, 'acc-cto', 'hold-cto', { costBasis: null, feesTotal: null });
+    expect(holding(db, 'hold-cto')).toMatchObject({ costBasis: null, feesTotal: null });
     // Clearing the cost basis is not clearing the line.
-    expect(holding(db, 'hold-pea').quantity).toBe('10');
+    expect(holding(db, 'hold-cto').quantity).toBe('3');
   });
 
   it('ecrit le TER sur le fonds, donc sur les deux lignes qui le detiennent', async () => {
@@ -209,15 +211,15 @@ describe('Reparer une ligne detenue', () => {
   it('vide les quatre colonnes effaçables en un seul corps, et pas une de plus', async () => {
     const db = world();
     const { api } = controller(db);
-    await api.patchHolding(me, 'acc-pea', 'hold-pea', { entryDate: '2024-06-01', ter: '0.25' });
-    expect(holding(db, 'hold-pea').entryDate).toEqual(new Date('2024-06-01T00:00:00.000Z'));
-    await api.patchHolding(me, 'acc-pea', 'hold-pea', {
+    await api.patchHolding(me, 'acc-cto', 'hold-cto', { entryDate: '2024-06-01', ter: '0.25' });
+    expect(holding(db, 'hold-cto').entryDate).toEqual(new Date('2024-06-01T00:00:00.000Z'));
+    await api.patchHolding(me, 'acc-cto', 'hold-cto', {
       costBasis: null,
       feesTotal: null,
       ter: null,
       entryDate: null,
     });
-    expect(holding(db, 'hold-pea')).toMatchObject({
+    expect(holding(db, 'hold-cto')).toMatchObject({
       costBasis: null,
       feesTotal: null,
       entryDate: null,
@@ -225,8 +227,8 @@ describe('Reparer une ligne detenue', () => {
     expect(db.rows('asset').find((a) => a.id === 'asset-cw8')!.ter).toBeNull();
     // The two the same body cannot empty: the quantity stands, and the line is not
     // declared dead by a correction that never mentioned the declaration.
-    expect(holding(db, 'hold-pea').quantity).toBe('10');
-    expect(holding(db, 'hold-pea').worthlessAt ?? null).toBeNull();
+    expect(holding(db, 'hold-cto').quantity).toBe('3');
+    expect(holding(db, 'hold-cto').worthlessAt ?? null).toBeNull();
   });
 
   // A null on `worthless` is not a fifth erasable column: the validator lets it through,

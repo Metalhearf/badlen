@@ -25,8 +25,9 @@ interface FixtureRow {
   kind: string;
   account: string;
   quantity: number;
-  /** Whether that quantity is the sum of the line's dated lots or the one that was typed. */
+  /** Whether the two figures below come from the line's dated lots or from the form. */
   quantityFromLots: boolean;
+  costBasis: number | null;
   costBasisUnit: number | null;
   price: number | null;
   priceDate: string | null;
@@ -91,6 +92,7 @@ function payload(summary: {
         account: 'PEA',
         quantity: 10,
         quantityFromLots: false,
+        costBasis: 1000,
         costBasisUnit: 100,
         price: 150,
         priceDate: '2026-07-31',

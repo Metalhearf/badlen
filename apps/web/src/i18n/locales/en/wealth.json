@@ -263,7 +263,9 @@
       "deleteConfirm": "Delete this line? The price history and the dated lots are kept.",
       "deleteYes": "Delete",
       "quantityFromLots": "Deduced from the dated lots of this line: it is no longer typed here. Correct the lot itself in the table above.",
-      "quantityStatedKept": "The quantity you typed ({{quantity}}) is kept: it becomes the truth again if you delete every lot."
+      "quantityStatedKept": "The quantity you typed ({{quantity}}) is kept: it becomes the truth again if you delete every lot.",
+      "costBasisFromLots": "Deduced from the dated lots of this line: the average cost of the units still held. It is no longer typed here.",
+      "costBasisStatedKept": "The amount you typed ({{amount}}) is kept: it becomes the truth again if you delete every lot."
     },
     "lotEdit": {
       "hint": "Every dated buy and sell of this line. This thread is what makes your realized gain computable, makes the line’s curve start at your purchase, and fills the performance page in.",
@@ -287,10 +289,10 @@
       "page": "Page {{page}} of {{pages}}",
       "prev": "Previous",
       "next": "Next",
-      "firstLotSwitch": "From your first lot on, the quantity of this line ({{quantity}}) stops being typed and is deduced from your lots: the lots decide. The quantity you typed is kept exactly as it is and becomes the truth again if you delete every lot."
+      "firstLotSwitch": "From your first lot on, the quantity of this line ({{quantity}}) and the amount invested in it stop being typed and are deduced from your lots: the lots decide. The values you typed are kept exactly as they are and become the truth again if you delete every lot."
     },
-    "quantityFromLots": "Deduced from your dated lots.",
-    "quantityStated": "Typed by hand. It is deduced from your lots as soon as you enter one."
+    "quantityFromLots": "Quantity and amount invested deduced from your dated lots.",
+    "quantityStated": "Typed by hand. They are deduced from your lots as soon as you enter one."
   },
   "allocation": {
     "title": "Allocation",

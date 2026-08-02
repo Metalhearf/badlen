@@ -365,6 +365,46 @@ describe('Ce que les lots saisis debloquent', () => {
     expect(after.summary.total).toBe(after.summary.unrealized + 140);
   });
 
+  it('le prix de revient et le PRU viennent des lots, et le gain avec eux', async () => {
+    const db = world();
+    const api = controller(db).api;
+    // Typed by hand: ten units for 4000, so a unit cost of 400 against a price of 500.
+    let row = (await api.list(me)).positions[0]!;
+    expect(row.quantityFromLots).toBe(false);
+    expect(row.costBasis).toBe(4000);
+    expect(row.costBasisUnit).toBe(400);
+
+    await threeLots(db);
+    row = (await api.list(me)).positions[0]!;
+    // Twelve units bought for 4680, so 390 each; the sale of two takes 780 of cost out and
+    // leaves ten units at 390. Nothing of the 4000 typed by hand is read any more.
+    expect(row.quantityFromLots).toBe(true);
+    expect(row.quantity).toBe(10);
+    expect(row.costBasis).toBe(3900);
+    expect(row.costBasisUnit).toBe(390);
+    // And the gain is the value of those ten units against what those ten units cost.
+    expect(row.gainAbs).toBe(5000 - 3900);
+    // The amount typed is untouched underneath, ready to come back.
+    expect(row.editable.costBasis).toBe('4000.00');
+  });
+
+  it('rend la ligne a son montant saisi quand le dernier lot part', async () => {
+    const db = world();
+    const api = controller(db).api;
+    await threeLots(db);
+    const lots = (await api.detail(me, 'hold-pea')).lots;
+    // Sells first: taking a buy away while a sell still stands on the line would leave it
+    // selling units it never bought, and that is refused. Emptying a line is therefore not
+    // an operation in any order, and the message says which lot is in the way.
+    const order = [...lots].sort((a, b) => (a.type === b.type ? 0 : a.type === 'sell' ? -1 : 1));
+    for (const lot of order) await api.removeLot(me, 'hold-pea', lot.id);
+    const row = (await api.list(me)).positions[0]!;
+    expect(row.quantityFromLots).toBe(false);
+    expect(row.quantity).toBe(10);
+    expect(row.costBasis).toBe(4000);
+    expect(row.costBasisUnit).toBe(400);
+  });
+
   it('la courbe de la ligne part de son premier achat, pas du premier cours connu', async () => {
     const db = world();
     const api = controller(db).api;

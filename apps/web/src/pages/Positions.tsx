@@ -44,6 +44,8 @@ interface PositionRow {
   // and the screen has to say so rather than let the number change on its own.
   quantity: number;
   quantityFromLots: boolean;
+  /** What the held units cost in total, and per unit. Both from the lots when there are any. */
+  costBasis: number | null;
   costBasisUnit: number | null;
   // Null when no price is known for the security: the line cannot be valued, and
   // saying zero would read as a line that is worth nothing.
@@ -451,8 +453,9 @@ export function PositionsView() {
                 // table reads it too, and sending it twice in the payload would be a
                 // second copy to keep in step for nothing.
                 editable={{ ...sel.editable, worthlessAt: sel.worthlessAt }}
-                quantityFromLots={sel.quantityFromLots}
+                fromLots={sel.quantityFromLots}
                 heldQuantity={formatQty(sel.quantity)}
+                heldCostBasis={sel.costBasis === null ? '—' : formatEur(sel.costBasis)}
                 onDone={() => setExpanded(null)}
               />
             </div>

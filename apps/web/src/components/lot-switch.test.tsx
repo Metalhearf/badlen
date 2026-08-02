@@ -60,14 +60,15 @@ const editable = {
   entryDate: null,
 };
 
-function form(quantityFromLots: boolean) {
+function form(fromLots: boolean) {
   return wrap(
     <HoldingRepairForm
       accountId="acc-1"
       holdingId="hold-1"
       editable={editable}
-      quantityFromLots={quantityFromLots}
+      fromLots={fromLots}
       heldQuantity="12"
+      heldCostBasis="22 978,36 €"
       onDone={() => {}}
     />,
   );
@@ -87,7 +88,7 @@ function form(quantityFromLots: boolean) {
  * question is where that number comes from and what became of the one that was typed.
  */
 describe('Avant le premier lot, l ecran annonce la bascule', () => {
-  it('previent que la quantite cessera d etre saisie', () => {
+  it('previent que la quantite et le montant cesseront d etre saisis', () => {
     wrap(
       <LotsEditor
         holdingId="hold-1"
@@ -97,6 +98,7 @@ describe('Avant le premier lot, l ecran annonce la bascule', () => {
     );
     const said = screen.getByText(/Dès votre premier lot/);
     expect(said.textContent).toContain('10');
+    expect(said.textContent).toMatch(/montant investi/);
     // And what happens to what they typed, in the same breath: it is kept, and it comes
     // back. Without that sentence the warning reads as a threat to their data.
     expect(said.textContent).toMatch(/conservée/);
@@ -118,21 +120,26 @@ describe('Avant le premier lot, l ecran annonce la bascule', () => {
 });
 
 describe('Des qu un lot existe, l ecran dit d ou vient la quantite', () => {
-  it('montre la quantite deduite au lieu d offrir une case', () => {
+  it('montre les deux valeurs deduites au lieu d offrir des cases', () => {
     form(true);
-    // No box: writing in it would land in a column nothing reads, and the API refuses it
-    // for that reason. A field over a value that has no effect is the trap this replaces.
+    // No boxes: writing in either would land in a column nothing reads, and the API refuses
+    // both for that reason. A field over a value that has no effect is the trap this replaces.
     expect(screen.queryByLabelText(/quantité/i)).toBeNull();
+    expect(screen.queryByLabelText(/montant investi/i)).toBeNull();
     expect(screen.getByText('12')).toBeTruthy();
+    expect(screen.getByText('22 978,36 €')).toBeTruthy();
     expect(screen.getByText(/Déduite des lots datés de cette ligne/)).toBeTruthy();
-    expect(screen.getByText(/Corrigez le lot concerné/)).toBeTruthy();
+    expect(screen.getByText(/coût moyen des unités encore détenues/)).toBeTruthy();
   });
 
-  it('montre la quantite saisie, conservee, et dit quand elle reviendra', () => {
+  it('montre les valeurs saisies, conservees, et dit quand elles reviendront', () => {
     form(true);
-    const kept = screen.getByText(/Votre quantité saisie/);
-    expect(kept.textContent).toContain('10');
-    expect(kept.textContent).toMatch(/si vous supprimez tous les lots/);
+    const keptQty = screen.getByText(/Votre quantité saisie/);
+    expect(keptQty.textContent).toContain('10');
+    expect(keptQty.textContent).toMatch(/si vous supprimez tous les lots/);
+    const keptAmount = screen.getByText(/Votre montant saisi/);
+    expect(keptAmount.textContent).toContain('4000.00');
+    expect(keptAmount.textContent).toMatch(/si vous supprimez tous les lots/);
   });
 
   it('n envoie plus de quantite, et laisse corriger le reste de la ligne', async () => {
@@ -141,16 +148,17 @@ describe('Des qu un lot existe, l ecran dit d ou vient la quantite', () => {
     await click(/enregistrer/i);
     expect(patch).toHaveBeenCalledTimes(1);
     const body = patch.mock.calls[0]![1] as Record<string, unknown>;
-    // Omitted rather than sent: the API answers 400 to a quantity on such a line, and a
-    // reader correcting the amount invested must not be stopped by a field they never saw.
+    // Both omitted rather than sent: the API answers 400 to either on such a line, and a
+    // reader correcting the fund's charges must not be stopped by fields they never saw.
     expect('quantity' in body).toBe(false);
-    expect(body.costBasis).toBe('4000.00');
+    expect('costBasis' in body).toBe(false);
+    expect(body.ter).toBeNull();
   });
 
   it('ne refuse pas la sauvegarde a cause de la quantite qu il n affiche plus', async () => {
-    // The client-side shape check on the quantity used to run whatever the state: on a
-    // line whose lots decide it, the box is gone and there is nothing to check, so a
-    // correction to the TER alone has to go through.
+    // The client-side shape checks used to run whatever the state: on a line whose lots
+    // decide those two figures the boxes are gone and there is nothing to check, so a
+    // correction to the fees alone has to go through.
     patch.mockResolvedValue({});
     form(true);
     await click(/enregistrer/i);
