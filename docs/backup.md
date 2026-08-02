@@ -56,11 +56,17 @@ The export field above the button takes a **passphrase, and leaving it empty is 
 a step you skipped.**
 
 Leave it empty and you get exactly the file described above: plain JSON, readable, editable by
-hand, carrying no secret of any kind.
+hand, carrying no provider API key.
 
-Type one and two things change at once. The file additionally carries your **wallet addresses and
-your provider API keys**, which nothing else in a backup has ever carried, and the whole file is
-encrypted, so it is no longer readable or editable. You are choosing which of the two properties
+It does carry your **wallet addresses**, and that is worth knowing before you decide where the file
+goes. An address is not a stored secret and never was: it sits in the clear on
+`Account.connectorMeta` and travels with the account it belongs to, in both shapes of file. A plain
+export is therefore a file that ties you to a public, permanent on-chain balance, which is the one
+thing in it that stays true after you delete the file.
+
+Type a passphrase and two things change at once. The file additionally carries your **provider API
+keys**, which nothing else in a backup has ever carried, and the whole file is encrypted, so it is
+no longer readable or editable, addresses included. You are choosing which of the two properties
 you want on this copy; taking one of each is a perfectly reasonable habit.
 
 The key is derived from your passphrase with **argon2id**, salted per file, 64 MiB of memory and
@@ -144,8 +150,10 @@ you can simply run again is the cheaper guarantee, and the one that does not fai
 
 And, in an **unencrypted** file only:
 
-- **Your secrets** (wallet addresses, provider API keys). A plain file carries none, on purpose: it
-  is a file anybody who finds it can read. Export with a passphrase to carry them.
+- **Your provider API keys** (Moralis, CoinGecko, OpenFIGI). A plain file carries none, on purpose:
+  it is a file anybody who finds it can read. Export with a passphrase to carry them. Wallet
+  addresses are not on this list and never were: they are not credentials, they ride in the clear
+  on `connectorMeta` and both shapes of file have them.
 
 The restore names all of these every time, so this is not something to remember.
 

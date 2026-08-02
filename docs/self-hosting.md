@@ -94,8 +94,10 @@ reader's data in a file you can read and re-import into any Badlen, including a 
 `pg_dump` holds the whole database and puts a machine back exactly as it was. Take both.
 
 The export takes an optional passphrase. Without one the file stays plain, readable and editable,
-and carries no secret; with one it also carries your wallet addresses and provider keys, and the
-whole file is encrypted. Losing that passphrase loses that backup, with no recourse.
+and carries no provider API key; it does carry your wallet addresses, which are not credentials and
+travel in the clear with the accounts they belong to. With a passphrase it also carries the provider
+keys, and the whole file is encrypted, addresses included. Losing that passphrase loses that backup,
+with no recourse.
 
 [backup.md](backup.md) has the exact steps for each, what an export never carries (the API keys, the
 import mapping profiles), and a drill for restoring into a throwaway instance so a backup is
