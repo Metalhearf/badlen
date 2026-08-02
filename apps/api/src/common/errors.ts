@@ -94,8 +94,9 @@ const FR = {
     "de correspondance d'import ne sont pas portés non plus, mais rien dans l'application " +
     "n'en crée: il n'y en a aucun à perdre.",
   'restore.plainFileNoSecrets':
-    "Fichier non chiffré: il ne porte donc aucun secret (adresses de portefeuille, clés d'API " +
-    'des fournisseurs). Un export chiffré par phrase de passe les porte, et lui seul.',
+    "Fichier non chiffré: il ne porte donc aucune clé d'API de fournisseur. Un export chiffré " +
+    'par phrase de passe les porte, et lui seul. Vos adresses de portefeuille, elles, ne sont ' +
+    'pas des secrets stockés: elles voyagent en clair avec vos comptes, dans les deux fichiers.',
   'restore.secretUnreadableAtExport':
     "Secret que l'instance d'origine ne savait plus déchiffrer au moment de l'export, sa " +
     'SECRET_ENCRYPTION_KEY ayant changé depuis: le fichier ne le porte pas.',
@@ -223,8 +224,9 @@ const EN: Record<keyof typeof FR, string> = {
     'profiles are not carried either, but nothing in the app creates one, so there is ' +
     'none to lose.',
   'restore.plainFileNoSecrets':
-    'An unencrypted file, so it carries no secrets (wallet addresses, provider API keys). A ' +
-    'passphrase-encrypted export carries them, and nothing else does.',
+    'An unencrypted file, so it carries no provider API key. A passphrase-encrypted export ' +
+    'carries them, and nothing else does. Your wallet addresses are not stored secrets: they ' +
+    'travel in the clear with your accounts, in both files.',
   'restore.secretUnreadableAtExport':
     'A secret the original instance could no longer decrypt when the export was taken, its ' +
     'SECRET_ENCRYPTION_KEY having changed since: the file does not carry it.',

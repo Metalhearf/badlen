@@ -542,11 +542,17 @@ export function DataCard() {
           <BackupChoice
             id="backup-plain"
             title={t('data.plainTitle')}
+            // The wallet addresses lead the list, and they are not there to be
+            // complete: `connectorMeta` travels in `accounts` (data-io.service.ts:516),
+            // so a plain file carries them, and an address is the one thing in it that
+            // cannot be revoked once it is seen. It used to sit under "does not
+            // contain", where it read as a reason not to worry.
             has={[
               t('data.plainHas1'),
               t('data.plainHas2'),
               t('data.plainHas3'),
               t('data.plainHas4'),
+              t('data.plainHas5'),
             ]}
             lacks={[t('data.plainLacks1'), t('data.plainLacks2')]}
             note={t('data.plainNote')}

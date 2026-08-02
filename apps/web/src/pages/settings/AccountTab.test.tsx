@@ -165,10 +165,59 @@ describe('the export button takes the whole backup', () => {
       });
       card();
       const box = boxOf('backup-plain');
-      // The three the old sentence hid behind "no secret".
-      for (const key of ['data.plainHas1', 'data.plainHas2', 'data.plainHas3']) {
+      // The four the old sentence hid behind "no secret", and the wallet addresses
+      // that a later rewrite filed under "does not contain" while accounts.service.ts
+      // was writing them in the clear and data-io.service.ts was exporting them.
+      for (const key of ['data.plainHas1', 'data.plainHas2', 'data.plainHas3', 'data.plainHas4']) {
         expect(box.textContent, `${lng} ${key}`).toContain(i18n.t(`settings:${key}`));
       }
+      cleanup();
+    }
+    await act(async () => {
+      await i18n.changeLanguage('fr');
+    });
+  });
+
+  /**
+   * The regression this card has now made twice, and the second time in the direction
+   * that costs the most.
+   *
+   * A wallet address is not a stored secret. `AccountsService.create` writes it in the
+   * clear on `Account.connectorMeta` (accounts.service.ts:118), secret-crypto.service.ts
+   * says so above the list of what it does encrypt, and `export()` copies the column
+   * into `accounts` (data-io.service.ts:516) for both shapes of file. So the plain file
+   * holds it, and the card said the opposite: "does not contain: your wallet addresses".
+   * Somebody reading that mails the file to themselves, and an address ties them to a
+   * public balance that no passphrase taken later can take back.
+   *
+   * The passphrase buys the `secrets` block and nothing else, which today is the
+   * `Credential` table: moralis, coingecko, openfigi.
+   */
+  it('puts the wallet addresses in the plain box and keeps them out of what a passphrase adds', async () => {
+    for (const lng of ['fr', 'en']) {
+      await act(async () => {
+        await i18n.changeLanguage(lng);
+      });
+      card();
+      const plain = boxOf('backup-plain');
+      const sealed = boxOf('backup-sealed');
+      const addresses = i18n.t('settings:data.plainHas1');
+
+      // In the plain box, and under "contains" rather than under "does not contain".
+      const has = [...plain.querySelectorAll('li')].filter(
+        (li) => li.querySelector('span[aria-hidden]')?.textContent === '+',
+      );
+      expect(
+        has.map((li) => li.textContent ?? ''),
+        `${lng}`,
+      ).toSatisfy((items: string[]) => items.some((x) => x.includes(addresses)));
+      expect(i18n.t('settings:data.plainLacks1'), lng).not.toMatch(/portefeuille|wallet/i);
+      expect(i18n.t('settings:data.plainLacks2'), lng).not.toMatch(/portefeuille|wallet/i);
+
+      // The sealed box may say the addresses are in there too, because they are, but
+      // never as something the passphrase adds: that line is the provider keys.
+      expect(i18n.t('settings:data.sealedHas2'), lng).not.toMatch(/portefeuille|wallet/i);
+      expect(sealed.textContent, lng).toContain(i18n.t('settings:data.sealedHas1'));
       cleanup();
     }
     await act(async () => {
@@ -187,8 +236,9 @@ describe('the export button takes the whole backup', () => {
   it('marks present and absent without borrowing a verdict from the palette', () => {
     // The + and the - say present and absent. Colouring them --positive/--negative
     // would read as good and bad, and the mapping would be a lie in both directions
-    // at once: the plain box's absence is a protection, the sealed box's presence is
-    // an exposure. So neither box may reach for either token.
+    // at once: the plain box's first "+" is its wallet addresses, which is the worst
+    // thing on the card, and the sealed box's "-" is a passphrase nobody can recover.
+    // So neither box may reach for either token.
     const { container } = card();
     for (const box of [boxOf('backup-plain'), boxOf('backup-sealed')]) {
       expect(box.className).not.toMatch(/positive|negative/);
@@ -199,12 +249,15 @@ describe('the export button takes the whole backup', () => {
     // And the signs themselves are drawn the same way, so only the glyph differs.
     const signs = [...container.querySelectorAll('li > span[aria-hidden]')];
     expect(signs.map((s) => s.textContent)).toEqual([
+      // Plain: five things it holds, two it does not.
+      '+',
       '+',
       '+',
       '+',
       '+',
       '-',
       '-',
+      // Sealed: three it holds, one it does not.
       '+',
       '+',
       '+',

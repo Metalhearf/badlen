@@ -1663,8 +1663,52 @@ describe('DataIoService, the sealed backup', () => {
     expect(report.encryption).toBe('none');
     expect(db.rows.credential).toHaveLength(0);
     const line = report.skipped.find((s) => s.what === 'credentials')!;
-    expect(line.reason).toMatch(/no secrets/i);
+    expect(line.reason).toMatch(/no provider API key/i);
     expect(line.reason).toMatch(/passphrase/i);
+    // What it costs is the provider keys and nothing wider. The sentence used to call
+    // a wallet address one of the secrets a plain file leaves behind, and a plain file
+    // carries every one of them: `connectorMeta` travels in `accounts`, which the next
+    // test measures on a real export rather than on this wording.
+    expect(line.reason).toMatch(/in the clear with your accounts/i);
+  });
+
+  /**
+   * The plain file carries the wallet addresses, and no sentence anywhere may say
+   * otherwise.
+   *
+   * They are not a stored secret to begin with: `AccountsService.create` writes
+   * `connectorMeta` in the clear (accounts.service.ts:118) and `secret-crypto.service.ts`
+   * lists them out of what it encrypts. So `export()` copies the column like any other,
+   * and asking for a passphrase adds the `secrets` block on top rather than the
+   * addresses. A card that said the plain file did not contain them sent readers to
+   * mail themselves a file tying them to a permanent public balance.
+   */
+  it('carries the wallet addresses in the plain file, passphrase or not', async () => {
+    const ADDRESS = 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq';
+    const plain = await exportedFile('personal');
+
+    // The column an on-chain wallet's address lives in is exported like any other, and
+    // a file with no passphrase has no `secrets` block to put anything anywhere else.
+    expect(plain.accounts.every((a) => 'connectorMeta' in a)).toBe(true);
+    expect(plain).not.toHaveProperty('secrets');
+
+    // So an address in that column is in the plain file in the clear, and comes back
+    // out of it without a passphrase ever being typed.
+    const onChain = {
+      ...plain,
+      accounts: plain.accounts.map((a, i) =>
+        i === 0
+          ? { ...a, syncMode: 'connector', connectorMeta: { chain: 'BTC', address: ADDRESS } }
+          : a,
+      ),
+    };
+    expect(JSON.stringify(onChain)).toContain(ADDRESS);
+
+    const db = fakeDb();
+    await restore(db.service, onChain);
+    expect(
+      db.rows.account.map((a) => (a.connectorMeta as { address?: string } | null)?.address),
+    ).toContain(ADDRESS);
   });
 
   it('refuses a wrong passphrase clearly, and writes nothing', async () => {
