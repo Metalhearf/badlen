@@ -119,19 +119,39 @@ describe('PreferencesCard : la liste des palettes', () => {
 });
 
 describe('PreferencesCard : l apercu de la palette', () => {
-  it('suit la selection, et montre toujours le mode clair de la palette', () => {
+  it('suit la selection', () => {
     mount();
     fireEvent.change(picker(), { target: { value: 'gruvbox' } });
     expect(preview().getAttribute('data-skin')).toBe('gruvbox');
 
     fireEvent.change(picker(), { target: { value: 'nord' } });
     expect(preview().getAttribute('data-skin')).toBe('nord');
+  });
 
-    // The appearance the reader is in is their own; what the preview shows is the
-    // palette's light mode, so twelve of them can be compared on the same terms.
+  it('suit le clair / sombre en cours, dans les deux sens', () => {
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Clair' }));
+    expect(preview().getAttribute('data-theme')).toBe('light');
+
+    // The point of the preview is to show what the reader is about to see, and a
+    // reader in dark saw twelve white boxes. Both attributes on the box, so the
+    // palette's block for the appearance in force paints it.
     fireEvent.click(screen.getByRole('button', { name: 'Sombre' }));
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(preview().getAttribute('data-theme')).toBe('dark');
+
+    // And back, without leaving the page.
+    fireEvent.click(screen.getByRole('button', { name: 'Clair' }));
     expect(preview().getAttribute('data-theme')).toBe('light');
+  });
+
+  it('montre la paire de polarite : un gain et une perte', () => {
+    mount();
+    // The red is the colour a palette gets wrong, so the preview carries one. No
+    // label beside either: the sign and the token say everything a swatch can.
+    const loss = preview().querySelector('.text-negative');
+    expect(loss?.textContent).toMatch(/^-1,8/);
+    expect(preview().querySelector('.text-positive')?.textContent).toMatch(/^\+7,4/);
   });
 
   it('n ajoute rien a ce qui est annonce : le select reste le seul controle', () => {

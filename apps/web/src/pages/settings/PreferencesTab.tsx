@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TIME_WINDOWS, type TimeWindow } from '@badlen/shared';
 import { useTheme, type ThemeMode } from '../../theme/ThemeProvider';
-import { SKINS, type SkinId } from '../../theme/skins';
+import { SKINS } from '../../theme/skins';
 import { usePreference } from '../../lib/preferences';
 import { formatDate, type DateFormat } from '../../lib/prefs';
 import { formatEur, formatPct } from '../../lib/format';
@@ -69,7 +69,7 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
           help={t('preferences.skin.help')}
         >
           <div className="flex items-center gap-2">
-            <SkinPreview skin={skin} />
+            <SkinPreview />
             <select
               id="pref-skin"
               value={skin}
@@ -172,30 +172,47 @@ const PREVIEW_ALLOCATION = [
   { token: '--c-crypto', share: 1 },
 ];
 
-/** An illustrative figure, the same in every palette. */
+/**
+ * Three illustrative figures, the same in every palette: a total, a gain and a loss.
+ * The total is drawn compact: the digits of an invented fortune say nothing about a
+ * palette, and the width they took is what the loss needed to sit on the same line.
+ *
+ * The loss is the reason the pair is here at all. A palette's red is the hardest colour
+ * to place: it has to carry polarity against a surface that is sometimes paper and
+ * sometimes near-black, and it is the one that has gone wrong most often. Seeing it next
+ * to the gain, small, before choosing, is worth more than any label around it.
+ */
 const PREVIEW_TOTAL = 184_320;
-const PREVIEW_CHANGE = 7.4;
+const PREVIEW_GAIN = 7.4;
+const PREVIEW_LOSS = -1.8;
 
 /**
- * A palette, drawn small: the wealth figure and its change, the curve under them, and
- * the allocation strip below. 104px against the list's 210, so the control still has the
+ * A palette, drawn small: a figure and its two variations, the curve under them, and the
+ * allocation strip below. 104px against the list's 210, so the control still has the
  * width, and the reason the row is 58px rather than 38.
  *
- * Every colour in here comes from `index.css`, none from this file. The box carries
- * `data-skin` and `data-theme='light'`, so the skin's own token block applies to it and
- * the tokens below resolve to that palette's light values whatever the reader's theme
- * is: the same cascade that paints the application, asked for one box. A table of hex
- * values copied out of the stylesheet would have been the easy way and would have gone
- * stale at the first touch of a palette; this cannot.
+ * No labels: this is a swatch, not a card. Everything in it is there because a colour
+ * needs somewhere to land: ink for the figure, the positive and negative tokens for the
+ * pair, the equities hue for the curve, four asset hues for the strip. A word that does
+ * not help judge one of those has nothing to do in 104 pixels.
  *
- * It shows what a name cannot: whether a palette's curve holds up against its own
- * surface. Some do that better than others, and seeing it before choosing is the point.
+ * Every colour comes from `index.css`, none from this file. The box carries `data-skin`
+ * and the reader's own `data-theme`, so the palette's block for the appearance they are
+ * actually in applies to it: those are attribute selectors, so a `[data-skin='<id>']`
+ * pair of blocks paints one box the same way it paints the document. Showing the light
+ * variant to a reader in dark was the previous shape, and it meant twelve white boxes
+ * that matched nothing they would go on to see. The theme comes from the provider rather
+ * than from the DOM, so flipping the appearance repaints the preview in the same render.
+ *
+ * It shows what a name cannot: whether a palette's curve and its red hold up against its
+ * own surface. Some do that better than others, and seeing it before choosing is the point.
  *
  * Decorative, and marked so. The `select` next to it is the control, it carries the
  * whole meaning of the row, and a screen reader has nothing to gain from a drawing of
  * colours it cannot convey.
  */
-function SkinPreview({ skin }: { skin: SkinId }) {
+function SkinPreview() {
+  const { skin, theme } = useTheme();
   // Two previews on one page would otherwise share a gradient id, and the second would
   // paint with the first one's colours.
   const gradient = useId();
@@ -204,15 +221,19 @@ function SkinPreview({ skin }: { skin: SkinId }) {
     <div
       aria-hidden="true"
       data-skin={skin}
-      data-theme="light"
+      data-theme={theme}
       data-testid="skin-preview"
       className="flex h-[58px] w-[104px] shrink-0 flex-col overflow-hidden rounded-[6px] border border-line bg-surface"
     >
-      <div className="flex items-baseline justify-between gap-1 px-[5px] pt-[3px] text-[10px] leading-tight text-ink">
-        <span className="text-[11px] font-medium tracking-tight">
-          {formatEur(PREVIEW_TOTAL, { decimals: 0 })}
+      {/* `nowrap` on all three: the percent sign is separated by an ordinary space in
+          both locales, so 104px will break "+7,4 %" across two lines given the chance,
+          and a swatch two lines tall stops being a swatch. */}
+      <div className="flex items-baseline justify-between gap-[2px] whitespace-nowrap px-[4px] pt-[3px] text-[8px] leading-tight">
+        <span className="text-[10px] font-medium tracking-tight text-ink">
+          {formatEur(PREVIEW_TOTAL, { compact: true, decimals: 0 })}
         </span>
-        <span className="text-brand">{formatPct(PREVIEW_CHANGE)}</span>
+        <span className="text-positive">{formatPct(PREVIEW_GAIN)}</span>
+        <span className="text-negative">{formatPct(PREVIEW_LOSS)}</span>
       </div>
       <svg viewBox="0 0 104 30" preserveAspectRatio="none" className="min-h-0 flex-1">
         <defs>

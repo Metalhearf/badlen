@@ -12,11 +12,12 @@
  * The skins below are attribute selectors, so any element carrying
  * `data-skin='<id>'` gets that palette's tokens, not just the document. The
  * palette preview in Settings leans on exactly that: a box marked with a skin
- * and `data-theme='light'` draws itself in that skin's light tokens whatever
- * the reader's own theme is. `badlen` needs the second selector here to join
- * that game, since without it the default is only reachable through `:root`
- * and a preview box would inherit the reader's dark tokens instead. One list,
- * two selectors: nothing is duplicated, and the cascade is unchanged because
+ * and the reader's own `data-theme` draws itself in that skin's tokens for the
+ * appearance they are in, whichever palette the document is wearing. `badlen`
+ * needs the second selector here to join that game, since without it the
+ * default is only reachable through `:root` and a preview box asking for it
+ * would keep the tokens of the skin around it. One list, two selectors:
+ * nothing is duplicated, and the cascade is unchanged because
  * `[data-theme='dark']` below still wins by source order.
  */
 :root,
