@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+  ValidationPipe,
+} from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { FakePrisma } from '../common/fake-prisma';
@@ -465,11 +470,43 @@ describe('La forme de ce que les deux formulaires acceptent', () => {
     expect(await refusedFields(PatchHoldingDto, { ter: '100' })).toEqual([]);
   });
 
-  it('accepte un null sur les trois colonnes effaçables, et rien d autre', async () => {
+  it('accepte un null sur les quatre colonnes effaçables, et rien d autre', async () => {
     expect(
-      await refusedFields(PatchHoldingDto, { costBasis: null, feesTotal: null, ter: null }),
+      await refusedFields(PatchHoldingDto, {
+        costBasis: null,
+        feesTotal: null,
+        ter: null,
+        entryDate: null,
+      }),
     ).toEqual([]);
     expect(await refusedFields(PatchHoldingDto, { assetId: 'asset-autre' })).toEqual(['assetId']);
+  });
+
+  // `quantity` is the one field of this form that cannot be emptied, and a null used to
+  // slip past the validator (`@IsOptional` ignores every rule on a null) and reach
+  // `new Decimal(null)` in the service, which threw and answered 500. A body that names
+  // a column and hands it nothing is a bad request, and now reads as one.
+  it('refuse un null sur la quantite, qui n est pas une colonne effaçable', async () => {
+    expect(await refusedFields(PatchHoldingDto, { quantity: null })).toEqual(['quantity']);
+    expect(await refusedFields(PatchHoldingDto, { quantity: '2.5' })).toEqual([]);
+    expect(await refusedFields(PatchHoldingDto, {})).toEqual([]);
+  });
+
+  // Through the pipe the server actually installs, because that is where the answer's
+  // status is decided: a refusal here is the 400 the caller reads, and the value never
+  // reaches the service that used to throw on it.
+  it('rend un 400 sur ce null plutot que de laisser passer un 500', async () => {
+    const pipe = new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    });
+    await expect(
+      pipe.transform({ quantity: null }, { type: 'body', metatype: PatchHoldingDto }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      pipe.transform({ quantity: '2.5' }, { type: 'body', metatype: PatchHoldingDto }),
+    ).resolves.toEqual({ quantity: '2.5' });
   });
 
   it('accepte un solde negatif mais pas une date approximative', async () => {

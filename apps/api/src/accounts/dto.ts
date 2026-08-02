@@ -10,6 +10,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 import { ACCOUNT_TYPES, type AccountType } from '@badlen/shared';
 import {
@@ -140,14 +141,22 @@ export class AddBalanceDto {
  * Amounts and quantities travel as decimal strings, like the transaction routes do and
  * for the same reason: this is the surface a person types into, and a quantity read
  * through a float loses its last digits exactly where a crypto line keeps them. Every
- * field is optional; an absent key leaves the column alone, `null` clears it.
+ * field is optional, and an absent key leaves the column alone. `null` clears the four
+ * fields that are allowed to be empty (`costBasis`, `feesTotal`, `ter`, `entryDate`);
+ * it is refused on `quantity`, because a held line without a quantity is not a line,
+ * which is the same reason a quantity of zero is refused in the service.
  *
  * Unlike the creation routes above, these refuse a JSON number outright rather than
  * accepting it and spelling it out: a repair exists to put an exact value back, and a
  * caller who sends a float here is asking for the very thing being repaired.
  */
 export class PatchHoldingDto {
-  @IsOptional()
+  // `@ValidateIf` rather than `@IsOptional`, which skips every validator on `null` as
+  // well as on an absent key. That let `{"quantity": null}` through to the service,
+  // where `new Decimal(null)` threw and the caller was answered 500 for what is plainly
+  // a bad request. This runs the pattern whenever the key is present, so `null` is the
+  // 400 it always should have been.
+  @ValidateIf((o: PatchHoldingDto) => o.quantity !== undefined)
   @Matches(QUANTITY)
   quantity?: string;
 
