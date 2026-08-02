@@ -38,6 +38,18 @@ export const TRANSACTION_TYPES = [
 ] as const;
 export type TransactionType = (typeof TRANSACTION_TYPES)[number];
 
+/**
+ * How many operations one request for the transaction list brings back.
+ *
+ * Shared rather than repeated because both ends need the same number for a different
+ * reason: the API stops reading at it, and the browser recognises a list that came back
+ * exactly this long as a list standing on the cap rather than a list that ended. Without
+ * that second reading the page had no way to tell "you own 200 operations" from "you own
+ * more than we sent", and it showed the first sentence to a reader in the second
+ * situation.
+ */
+export const TRANSACTIONS_PAGE_SIZE = 200;
+
 /** Buckets used for the allocation pie chart. */
 export const ASSET_CLASSES = [
   'cash',

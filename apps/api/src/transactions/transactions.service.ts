@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { TRANSACTIONS_PAGE_SIZE } from '@badlen/shared';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { matchCategory, normalizeLabel, type CategoryTarget } from './auto-categorize';
@@ -99,7 +100,11 @@ function toRow(t: PersistedRow): TransactionRow {
 export class TransactionsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(userId: string, accountId?: string, limit = 200): Promise<TransactionRow[]> {
+  async list(
+    userId: string,
+    accountId?: string,
+    limit = TRANSACTIONS_PAGE_SIZE,
+  ): Promise<TransactionRow[]> {
     const txs = await this.prisma.transaction.findMany({
       where: { account: { userId }, ...(accountId ? { accountId } : {}) },
       orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { TRANSACTIONS_PAGE_SIZE } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
 import { Button, Card } from '../components/ui';
 import { IconEdit, IconPlus, IconTrash } from '../components/icons';
@@ -29,7 +30,23 @@ interface AutoCategorizeResult {
  * There is no Import page and no route to one: batch ingestion left the browser with the
  * import routes nobody called, and the "Complete my wealth" hub now says so in as many words
  * (`add.importNote` in wealth.json). It goes through the MCP server and `POST /v1/import`
- * instead, so this page owns every gesture a reader has on an operation. */
+ * instead, so this page owns every gesture a reader has on an operation.
+ *
+ * The list this page holds is a slice, never the whole table: `GET /transactions` reads
+ * `TRANSACTIONS_PAGE_SIZE` rows at a time. That slice reaches nothing but this screen, and
+ * it was checked one caller at a time rather than assumed:
+ *
+ * - Nothing else in the browser fetches `/transactions`. Categories.tsx only invalidates
+ *   the query key; achievements.ts only links to the route.
+ * - Every figure that sums operations asks the database for it and never this array. The
+ *   category totals go through `transaction.groupBy`, the budget and the fees page each
+ *   run their own `findMany` over the window they cover, the dashboard reads no
+ *   transaction at all, and the two categorization ratios (insights, achievements) are
+ *   `transaction.count`. The one `take` among them is the insights card that shows the
+ *   three biggest expenses, where three is the card.
+ *
+ * So the truncation never made a money figure wrong. What it did make wrong was this
+ * page's own count, which is why the count now names what it counts. */
 export function Transactions() {
   const { t } = useTranslation('pages');
   const qc = useQueryClient();
@@ -140,7 +157,13 @@ export function Transactions() {
                   ? t('transactions.categorizing')
                   : t('transactions.autoCategorize')}
               </Button>
-              <span className="text-xs text-ink-faint">{txs.length}</span>
+              {/* The number used to stand here bare, and a bare number beside a title
+                reads as the size of the thing the title names. It was the size of the
+                slice: a reader holding 5304 operations was shown "200" and had nothing on
+                screen telling them the two differed. It now says what it counts. */}
+              <span className="text-xs text-ink-faint">
+                {t('transactions.loadedCount', { n: txs.length })}
+              </span>
             </div>
           </div>
           <div className="max-h-[32rem] overflow-auto">
@@ -228,6 +251,15 @@ export function Transactions() {
               </tbody>
             </table>
           </div>
+          {/* A slice that came back exactly as long as the cap is a slice standing on the
+            cap, so more rows almost certainly exist. Said outside the scrolling area, where
+            it stays in view: a reader who scrolls to the last row is precisely the reader
+            who needs to know the list did not end there. */}
+          {txs.length >= TRANSACTIONS_PAGE_SIZE && (
+            <p className="border-t border-line px-5 py-3 text-xs text-ink-faint">
+              {t('transactions.truncated', { n: TRANSACTIONS_PAGE_SIZE })}
+            </p>
+          )}
         </Card>
       ) : (
         <Card className="animate-rise">

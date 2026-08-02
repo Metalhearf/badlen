@@ -4,6 +4,8 @@
   "transactions.fee": "frais {{amount}}",
   "transactions.tax": "impôt {{amount}}",
   "transactions.operations": "Opérations",
+  "transactions.loadedCount": "{{n}} chargées",
+  "transactions.truncated": "Seules les {{n}} opérations les plus récentes sont chargées. Vous en avez probablement d'autres, plus anciennes, qui ne sont pas dans cette liste.",
   "transactions.categorizeError": "Échec de la catégorisation",
   "transactions.categorizing": "Catégorisation…",
   "transactions.autoCategorize": "Catégoriser automatiquement",

@@ -4,6 +4,8 @@
   "transactions.fee": "fee {{amount}}",
   "transactions.tax": "tax {{amount}}",
   "transactions.operations": "Operations",
+  "transactions.loadedCount": "{{n}} loaded",
+  "transactions.truncated": "Only the {{n}} most recent operations are loaded. You probably have older ones that this list does not hold.",
   "transactions.categorizeError": "Categorization failed",
   "transactions.categorizing": "Categorizing…",
   "transactions.autoCategorize": "Categorize automatically",
