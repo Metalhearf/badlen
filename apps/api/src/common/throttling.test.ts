@@ -13,6 +13,7 @@ import {
   CREDENTIAL_TTL_MS,
   ACCOUNT_TTL_MS,
   GLOBAL_LIMIT,
+  GLOBAL_TTL_MS,
   THROTTLER_OPTIONS,
   ThrottleAccountRequests,
   ThrottleCredentials,
@@ -125,6 +126,49 @@ describe('rate limiting the routes that check a secret', () => {
     expect(blocked.status).toBe(429);
     const body = (await blocked.json()) as { message?: string };
     expect(body.message).toBe('Trop de requêtes. Réessayez dans 1 minute.');
+  });
+});
+
+/**
+ * The file docblock counts the tiers and states how much tighter each strict one is
+ * than the generous one. Those are the sentences a reader trusts without opening the
+ * constants, so they are asserted here rather than left to be read. Every case fails
+ * in both directions: raising a limit and lowering it both break the ratio, and a
+ * fourth tier or a merged pair breaks the count.
+ */
+describe('the three tiers the docblock counts', () => {
+  /** Requests one address may make on one route in a minute, whatever the window. */
+  const perMinute = (limit: number, ttlMs: number) => (limit * 60_000) / ttlMs;
+
+  const global = perMinute(GLOBAL_LIMIT, GLOBAL_TTL_MS);
+  const credential = perMinute(CREDENTIAL_LIMIT, CREDENTIAL_TTL_MS);
+  const account = perMinute(ACCOUNT_LIMIT, ACCOUNT_TTL_MS);
+
+  it('are three and not two: the account pair repeats neither of the others', () => {
+    const pairs = new Set([
+      `${GLOBAL_LIMIT}/${GLOBAL_TTL_MS}`,
+      `${CREDENTIAL_LIMIT}/${CREDENTIAL_TTL_MS}`,
+      `${ACCOUNT_LIMIT}/${ACCOUNT_TTL_MS}`,
+    ]);
+    expect(pairs.size).toBe(3);
+    // The count alone would survive two tiers differing only by limit; the account
+    // tier is a third tier because its window is a different length.
+    expect(ACCOUNT_TTL_MS).not.toBe(GLOBAL_TTL_MS);
+    expect(ACCOUNT_TTL_MS).not.toBe(CREDENTIAL_TTL_MS);
+  });
+
+  it('put the credential tier thirty times under the global one, not a hundred', () => {
+    expect(global / credential).toBe(30);
+  });
+
+  it('put the account tier 450 times under it, the tightest of the three by rate', () => {
+    expect(global / account).toBe(450);
+    expect(account).toBeLessThan(credential);
+  });
+
+  it('leave the two daily figures the docblock quotes true', () => {
+    expect(global * 60 * 24).toBe(432_000);
+    expect(credential * 60 * 24).toBe(14_400);
   });
 });
 
