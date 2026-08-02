@@ -203,10 +203,19 @@ type ExportedAccount = DataExport['accounts'][number];
 /**
  * What the restore reads.
  *
- * A version 2 export is one of these, and so is a version 1 file: the shape before
- * last night's widening is exactly this one minus the keys added since, which is why
- * everything past the version is optional here. Nothing validates a file beyond its
- * version, so this type says what may be in it, never what is.
+ * Three shapes are one of these, and `READABLE_VERSIONS` below is the authority on
+ * which: a version 3 file, which is what the export writes today, and the version 1 and
+ * version 2 files still sitting in readers' backup folders. An older file is this shape
+ * minus the keys added since, which is why everything past the version is optional
+ * here: a version 1 file carries neither `investorProfile` nor `preferences`, and a
+ * version 2 one neither `categoryRules` nor `courseProgress`.
+ *
+ * That optionality only covers the gaps that sit at this level, and most of what
+ * version 3 added does not: the TER of an asset, `feesTotal` on a holding, `fee`, `tax`
+ * and `dedupHash` on an operation are all missing keys inside `accounts` rather than
+ * next to it. Which is the same point as the last sentence, one level down. Nothing
+ * validates a file beyond its version, so this type says what may be in it, never what
+ * is.
  */
 export interface ImportableExport {
   schemaVersion?: unknown;

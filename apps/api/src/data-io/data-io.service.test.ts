@@ -1,11 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { BadRequestException, ValidationPipe, type ValidationError } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { dedupKey } from '@badlen/shared';
 import { runWithLocale } from '../common/request-locale';
 import { DataIoController } from './data-io.controller';
 import { ExportRequestDto } from './dto';
-import { DataIoService, type DataExport } from './data-io.service';
+import { DataIoService, READABLE_VERSIONS, type DataExport } from './data-io.service';
 import { BackupCryptoService, isEncryptedBackup } from '../crypto/backup-crypto.service';
 import type { SecretCryptoService } from '../crypto/secret-crypto.service';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -915,7 +917,8 @@ describe('DataIoService.import, the version', () => {
 
   it('reads a version 1 file, and says what that format never carried', async () => {
     const { service, rows } = fakeDb();
-    // The shape as it was before last night: the same keys, minus the ones added since.
+    // The oldest shape the build still reads, two widenings back: the same keys as a
+    // version 3 export, minus every one added since.
     const two = await exportedFile('personal');
     const file = {
       schemaVersion: 1,
@@ -1378,6 +1381,45 @@ describe('DataIoService, the columns a round trip used to lose', () => {
     expect(rows.transaction[0]!.dedupHash).toBe('2024-03-02|-500|versement');
     // And the reason the counts are short is stated rather than left to be noticed.
     expect(report.skipped.find((s) => s.what === 'file')!.reason).toMatch(/version 2/i);
+  });
+});
+
+/**
+ * The docblock over `ImportableExport` enumerates the file versions the restore reads,
+ * and it spent the whole of version 3 naming versions 1 and 2 only, which read as "the
+ * current export is a version 2 file". An enumeration next to the list it enumerates is
+ * the cheapest kind of claim to hold down, so it is held down here rather than trusted
+ * to the next reader of `READABLE_VERSIONS`.
+ */
+describe('the type the restore reads, against the versions it really reads', () => {
+  /** The docblock itself, unwrapped into one line so a sentence can be picked out of it. */
+  function importableExportDoc(): string {
+    const source = readFileSync(join(__dirname, 'data-io.service.ts'), 'utf8');
+    const before = source.slice(0, source.indexOf('export interface ImportableExport'));
+    return before
+      .slice(before.lastIndexOf('/**'))
+      .replace(/^\s*\/?\*+\/?/gm, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  it('names every version the build reads, and not one it refuses', () => {
+    const named = [...importableExportDoc().matchAll(/version (\d+)/g)].map((m) => Number(m[1]));
+    // Both directions: a version added to READABLE_VERSIONS and left unnamed fails here,
+    // and so does a version named in the prose that the build would turn away.
+    expect([...new Set(named)].sort()).toEqual([...READABLE_VERSIONS].sort());
+  });
+
+  it('says which of them the export writes today, and gets that one right', async () => {
+    const written = (await exportedFile('personal')).schemaVersion;
+    // The export always writes the newest readable shape; anything else would mean this
+    // build cannot restore its own backups.
+    expect(written).toBe(Math.max(...READABLE_VERSIONS));
+    const sentence = importableExportDoc()
+      .split(/(?<=\.) /)
+      .find((s) => s.includes('the export writes today'));
+    expect(sentence).toBeDefined();
+    expect(sentence).toMatch(new RegExp(`version ${written}\\b`));
   });
 });
 
