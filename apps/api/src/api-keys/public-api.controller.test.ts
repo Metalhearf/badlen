@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import 'reflect-metadata';
-import { RequestMethod } from '@nestjs/common';
+import { BadRequestException, RequestMethod, ValidationPipe } from '@nestjs/common';
 import { API_KEY_SCOPES } from '@badlen/shared';
 import { PublicApiController } from './public-api.controller';
 import { SCOPES_KEY } from './scopes.decorator';
+import { V1ImportDto } from './dto';
 
 /**
  * Guards the /v1 surface: every route must delegate to the existing services scoped
@@ -129,5 +130,46 @@ describe('PublicApiController phase-2 routes', () => {
       { name: 'analytics.performance', args: ['u1', undefined] },
       { name: 'analytics.build', args: ['u1', undefined] },
     ]);
+  });
+});
+
+/**
+ * Where the global ValidationPipe reaches on this controller, and where it does not.
+ *
+ * `parseRate` used to justify itself with "no ValidationPipe here", which is false:
+ * `main.ts` installs one globally and it covers /v1 like everything else. A reader who
+ * trusted that sentence would think the five POST bodies arrive unchecked, and would
+ * also think declaring `rate` as a `number` was all it took to be rid of the hand-parse.
+ * These cases run the real pipe, with the real options, on both sides of that line.
+ */
+describe('PublicApiController against the pipe main.ts really installs', () => {
+  const pipe = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true });
+  const body = { type: 'body', metatype: V1ImportDto, data: undefined } as const;
+
+  it('refuses an unknown key in a POST body, so the pipe is very much here', async () => {
+    await expect(
+      pipe.transform({ accountId: 'a1', transactions: [], notes: 'x' }, body),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(pipe.transform({ accountId: 'a1', transactions: [] }, body)).resolves.toEqual({
+      accountId: 'a1',
+      transactions: [],
+    });
+  });
+
+  it('hands a rate query string over untouched, which is why parseRate exists', async () => {
+    // String is one of the natives the pipe declines to validate; with transform on it
+    // re-stringifies and returns. Nothing between express and parseRate looks at this.
+    const asString = { type: 'query', metatype: String, data: 'rate' } as const;
+    await expect(pipe.transform('not-a-number', asString)).resolves.toBe('not-a-number');
+    await expect(pipe.transform('3.5', asString)).resolves.toBe('3.5');
+  });
+
+  it('would coerce a number-declared rate to NaN rather than refuse it', async () => {
+    // The reason the docblock gives for not declaring `rate?: number`: on a query param
+    // the pipe coerces with +value, so garbage arrives as NaN instead of as a 400 and
+    // reaches the service's arithmetic. Fails the day @nestjs/common starts refusing it.
+    const asNumber = { type: 'query', metatype: Number, data: 'rate' } as const;
+    await expect(pipe.transform('not-a-number', asNumber)).resolves.toBeNaN();
+    await expect(pipe.transform('3.5', asNumber)).resolves.toBe(3.5);
   });
 });

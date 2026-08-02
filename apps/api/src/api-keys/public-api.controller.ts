@@ -192,8 +192,21 @@ export class PublicApiController {
 
 /**
  * Parse an optional rate query param to a finite number, mirroring how this
- * controller parses other raw query strings by hand (no ValidationPipe here).
- * Returns undefined when absent or invalid so the service applies its default.
+ * controller parses its other raw query strings by hand.
+ *
+ * Not because the controller sits outside the ValidationPipe: `main.ts` installs one
+ * globally, with `whitelist` and `forbidNonWhitelisted`, and it is what answers 400 on
+ * an unknown key in any of the five POST bodies above. The pipe simply has nothing to
+ * check a query string against. `rate` is declared `string`, and String is one of the
+ * native types the pipe never validates; with `transform` on it only re-stringifies the
+ * value and hands it over as it came.
+ *
+ * Declaring it `number` would not move the check into the pipe either, it would only
+ * make the failure quieter: on a query param the pipe coerces with `+value`, so
+ * `?rate=abc` would arrive as NaN and travel on into the service's arithmetic rather
+ * than being refused. The finiteness test below is the whole of the validation this
+ * param gets, and returning undefined on a bad one is what lets the service apply its
+ * own default instead. `public-api.controller.test.ts` pins both halves.
  */
 function parseRate(rate?: string): number | undefined {
   if (rate === undefined) return undefined;
