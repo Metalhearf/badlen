@@ -34,8 +34,15 @@ export class DataIoController {
    * The same export, asked for with a body, which is the only reason this route exists
    * beside the GET above: a passphrase in a query string is a passphrase in the access
    * log, in the browser history and in every proxy on the way. Without a passphrase this
-   * answers exactly what the GET answers, byte for byte, and it takes the scope the same
-   * way round: `full` unless `personal` is asked for by name.
+   * answers exactly what the GET answers, and it defaults the same way round: `full`
+   * unless `personal` is asked for by name, an absent scope and a `null` one included.
+   *
+   * The one place the two routes part is the misspelt scope, and deliberately. The GET
+   * lands it on `full`, because a query string has no schema and refusing it would cost
+   * the reader their backup over a typo it cannot describe. Here `scope` goes through
+   * ExportRequestDto, whose `@IsIn(['personal', 'full'])` answers 400 and names the
+   * property: with a body there is somebody on the other end who can be told, and told
+   * beats guessed. Nothing is lost either way, which is the point both halves share.
    */
   @Post('export')
   async exportWithPassphrase(@CurrentUser() user: AuthUser, @Body() dto: ExportRequestDto) {

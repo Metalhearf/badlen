@@ -68,8 +68,11 @@ opening the day you regenerated it, which is the failure this design exists to a
 The button sends its request as `POST /api/data/export` with `{"scope": "full", "passphrase": "..."}`
 rather than through the `GET` above, and that is the only reason the two exist side by side: a
 passphrase in a query string is a passphrase in your access log and in your browser history. The
-`POST` takes the scope the same way round, `full` unless `personal` is asked for by name, and with
-no passphrase it answers byte for byte what the `GET` answers.
+`POST` defaults the scope the same way round, `full` unless `personal` is asked for by name, and with
+no passphrase it answers byte for byte what the `GET` answers. The two routes part on one point: a
+misspelt scope lands on `full` in the `GET`, which has no schema to check it against, and is refused
+with a `400` naming `scope` in the `POST`, which does. Send `"full"` or `"personal"` exactly, or send
+nothing and take `full`.
 
 > **Losing the passphrase loses the backup. There is no recourse, and none can be added.**
 > Nobody can reset it, there is no recovery code, and no support address helps. The instance that

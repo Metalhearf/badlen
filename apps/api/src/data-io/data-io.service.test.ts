@@ -1,8 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
+import { BadRequestException, ValidationPipe, type ValidationError } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { dedupKey } from '@badlen/shared';
 import { runWithLocale } from '../common/request-locale';
 import { DataIoController } from './data-io.controller';
+import { ExportRequestDto } from './dto';
 import { DataIoService, type DataExport } from './data-io.service';
 import { BackupCryptoService, isEncryptedBackup } from '../crypto/backup-crypto.service';
 import type { SecretCryptoService } from '../crypto/secret-crypto.service';
@@ -670,6 +672,78 @@ describe('DataIoController.export', () => {
     const { controller, achievements } = makeController();
     await controller.export(user, 'full');
     expect(achievements.record).toHaveBeenCalledWith(MINE, 'data_exported');
+  });
+});
+
+/**
+ * The POST takes its scope through a DTO where the GET takes it raw off the query string,
+ * and the two therefore cannot answer a misspelt one the same way. The docblock on
+ * `exportWithPassphrase` and the paragraph in docs/backup.md both say so; these cases are
+ * what stops either of them from drifting back to "the same way round", which is what they
+ * said while `@IsIn(['personal', 'full'])` was already refusing what the GET waves through.
+ *
+ * The pipe is the one main.ts installs, options and all, so what is refused here is what a
+ * request is refused, not what a hand-rolled validator would have refused.
+ */
+describe('DataIoController.exportWithPassphrase, the scope', () => {
+  async function throughPipe(payload: object) {
+    let refused: string[] = [];
+    const pipe = new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      exceptionFactory: (errors: ValidationError[]) => {
+        refused = errors.map((e) => e.property).sort();
+        return new BadRequestException(refused);
+      },
+    });
+    const body = (await pipe
+      .transform(payload, { type: 'body', metatype: ExportRequestDto })
+      .catch(() => null)) as ExportRequestDto | null;
+    return { refused, body };
+  }
+
+  const user = { id: MINE } as AuthUser;
+
+  // Every one of these lands on `full` on the GET, asserted twenty lines above.
+  it.each(['', 'FULL', 'PERSONAL', 'everything', 'personal ', '1'])(
+    'refuses scope=%p rather than falling back to full',
+    async (scope) => {
+      const { refused, body } = await throughPipe({ scope });
+      expect(refused).toEqual(['scope']);
+      expect(body).toBeNull();
+    },
+  );
+
+  it.each([{}, { scope: null }])(
+    'takes an unspoken scope the way the GET takes it, on full: %p',
+    async (payload) => {
+      const { service } = makeService();
+      const achievements = { record: vi.fn().mockResolvedValue(undefined) };
+      const controller = new DataIoController(
+        service,
+        achievements as unknown as AchievementsService,
+      );
+      const { refused, body } = await throughPipe(payload);
+      expect(refused).toEqual([]);
+      const out = (await controller.exportWithPassphrase(user, body!)) as DataExport;
+      expect(out.scope).toBe('full');
+    },
+  );
+
+  it('takes personal by its name, and full by its own', async () => {
+    const { service } = makeService();
+    const achievements = { record: vi.fn().mockResolvedValue(undefined) };
+    const controller = new DataIoController(
+      service,
+      achievements as unknown as AchievementsService,
+    );
+    for (const scope of ['personal', 'full'] as const) {
+      const { refused, body } = await throughPipe({ scope });
+      expect(refused).toEqual([]);
+      const out = (await controller.exportWithPassphrase(user, body!)) as DataExport;
+      expect(out.scope).toBe(scope);
+    }
   });
 });
 
