@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { matchCategory, normalizeLabel } from './auto-categorize';
+import { matchCategory, normalizeLabel, type CategoryTarget } from './auto-categorize';
 import { msg } from '../common/errors';
 import type { CreateTransactionDto, PatchTransactionDto } from './dto';
 
@@ -300,6 +300,7 @@ export class TransactionsService {
     // category name resolved (and created if needed) afterwards.
     const idsByCategoryId = new Map<string, string[]>();
     const idsByCategoryName = new Map<string, string[]>();
+    const targetByKey = new Map<string, CategoryTarget>();
     for (const tx of txs) {
       const normalized = normalizeLabel(tx.label);
       const rule = personalRules.find((r) => normalized.includes(r.needle));
@@ -309,19 +310,22 @@ export class TransactionsService {
         else idsByCategoryId.set(rule.categoryId, [tx.id]);
         continue;
       }
-      const name = matchCategory(tx.label);
-      if (!name) continue;
-      const list = idsByCategoryName.get(name);
+      const target = matchCategory(tx.label);
+      if (!target) continue;
+      // Keyed by the path, since two parents can carry a child of the same name.
+      const key = target.child ? `${target.parent} > ${target.child}` : target.parent;
+      targetByKey.set(key, target);
+      const list = idsByCategoryName.get(key);
       if (list) list.push(tx.id);
-      else idsByCategoryName.set(name, [tx.id]);
+      else idsByCategoryName.set(key, [tx.id]);
     }
 
     const byCategory: Record<string, number> = {};
     let categorized = 0;
 
-    // Generic ruleset: resolve names to (existing or created) top-level ids.
+    // Generic ruleset: resolve paths to (existing or created) ids.
     if (idsByCategoryName.size > 0) {
-      const categoryIdByName = await this.resolveCategoryIds(userId, [...idsByCategoryName.keys()]);
+      const categoryIdByName = await this.resolveCategoryIds(userId, [...targetByKey.entries()]);
       for (const [name, ids] of idsByCategoryName) {
         const categoryId = categoryIdByName.get(name);
         if (!categoryId) continue;
@@ -334,13 +338,17 @@ export class TransactionsService {
       }
     }
 
-    // Personal rules: look up names for reporting (byCategory is keyed by name).
+    // Personal rules: look up names for reporting. Keyed by the same path the
+    // generic branch reports, parent included, so a count under `Alimentation` says
+    // which `Alimentation` it counted.
     if (idsByCategoryId.size > 0) {
       const cats = await this.prisma.category.findMany({
         where: { userId, id: { in: [...idsByCategoryId.keys()] } },
-        select: { id: true, name: true },
+        select: { id: true, name: true, parent: { select: { name: true } } },
       });
-      const nameById = new Map(cats.map((c) => [c.id, c.name]));
+      const nameById = new Map(
+        cats.map((c) => [c.id, c.parent ? `${c.parent.name} > ${c.name}` : c.name]),
+      );
       for (const [categoryId, ids] of idsByCategoryId) {
         const res = await this.prisma.transaction.updateMany({
           where: { id: { in: ids } },
@@ -355,22 +363,64 @@ export class TransactionsService {
     return { scanned: txs.length, categorized, byCategory };
   }
 
-  /** Resolves (or creates) top-level categories by name, scoped to the user. */
-  private async resolveCategoryIds(userId: string, names: string[]): Promise<Map<string, string>> {
-    const existing = await this.prisma.category.findMany({
-      where: { userId, name: { in: names }, parentId: null },
-      select: { id: true, name: true },
-    });
-    const byName = new Map(existing.map((c) => [c.name, c.id]));
+  /**
+   * Resolves (or creates) the categories a rule names, scoped to the user, and
+   * answers the id of each by the path it was asked for.
+   *
+   * A parent is looked up among the top-level categories and a child among that
+   * parent's own children, never by name alone: the default tree has `Assurance`
+   * under the car and `Alimentation` under everyday life, and a lookup that ignored
+   * the parent would file a fuel bill under whichever `Assurance` came back first.
+   *
+   * It creates what is missing, which is how a reader who deleted a category still
+   * gets their operations filed, and it changes nothing about the ones already
+   * there: an account that carries the older flat names keeps every one of them,
+   * with everything filed under them still filed under them.
+   */
+  private async resolveCategoryIds(
+    userId: string,
+    targets: [string, CategoryTarget][],
+  ): Promise<Map<string, string>> {
+    const byPath = new Map<string, string>();
+    const parentIds = new Map<string, string>();
 
-    const missing = names.filter((n) => !byName.has(n));
-    for (const name of missing) {
-      const created = await this.prisma.category.create({
-        data: { userId, name, parentId: null },
-        select: { id: true, name: true },
+    const parentId = async (name: string): Promise<string> => {
+      const known = parentIds.get(name);
+      if (known) return known;
+      const existing = await this.prisma.category.findFirst({
+        where: { userId, name, parentId: null },
+        select: { id: true },
       });
-      byName.set(created.name, created.id);
+      const id =
+        existing?.id ??
+        (
+          await this.prisma.category.create({
+            data: { userId, name, parentId: null },
+            select: { id: true },
+          })
+        ).id;
+      parentIds.set(name, id);
+      return id;
+    };
+
+    for (const [path, target] of targets) {
+      const top = await parentId(target.parent);
+      if (!target.child) {
+        byPath.set(path, top);
+        continue;
+      }
+      const existing = await this.prisma.category.findFirst({
+        where: { userId, name: target.child, parentId: top },
+        select: { id: true },
+      });
+      const child =
+        existing ??
+        (await this.prisma.category.create({
+          data: { userId, name: target.child, parentId: top },
+          select: { id: true },
+        }));
+      byPath.set(path, child.id);
     }
-    return byName;
+    return byPath;
   }
 }

@@ -9,6 +9,7 @@ interface TxRow {
 interface CatRow {
   id: string;
   name: string;
+  parentId?: string | null;
 }
 interface RuleRow {
   pattern: string;
@@ -18,12 +19,16 @@ interface RuleRow {
 /**
  * Fake PrismaService: transaction.findMany applies the categoryId filter (like
  * the database would) to stay faithful to the behavior, updateMany returns the
- * number of targeted ids, and category.findMany/create simulate resolving the
- * categories. category.findMany handles both the generic name lookup and the
- * personal-rule id lookup. categoryRule.findMany returns the user's rules.
- * matchCategory is the real ruleset (integration of both).
+ * number of targeted ids, and category.findFirst/findMany/create simulate resolving
+ * the categories. `findFirst` answers the two lookups the resolver makes, a parent
+ * by name among the top-level rows and a child by name under a given parent, both of
+ * which read `parentId`: a fake that ignored it would let a child match a parent's
+ * name and hide the very confusion the resolver exists to prevent.
+ * categoryRule.findMany returns the user's rules, and matchCategory is the real
+ * ruleset (integration of both).
  */
-function makeService(txRows: TxRow[], existing: CatRow[], rules: RuleRow[] = []) {
+function makeService(txRows: TxRow[], seedCats: CatRow[], rules: RuleRow[] = []) {
+  const existing: CatRow[] = [...seedCats];
   let seq = 0;
   const created: CatRow[] = [];
   const prisma = {
@@ -38,15 +43,23 @@ function makeService(txRows: TxRow[], existing: CatRow[], rules: RuleRow[] = [])
       })),
     },
     category: {
-      findMany: vi.fn(
-        async ({ where }: { where: { name?: { in: string[] }; id?: { in: string[] } } }) => {
-          if (where.id) return existing.filter((c) => where.id!.in.includes(c.id));
-          return existing.filter((c) => where.name!.in.includes(c.name));
-        },
+      findFirst: vi.fn(
+        async ({ where }: { where: { name: string; parentId: string | null } }) =>
+          existing.find((c) => c.name === where.name && (c.parentId ?? null) === where.parentId) ??
+          null,
       ),
-      create: vi.fn(async ({ data }: { data: { name: string } }) => {
-        const row = { id: `new-${++seq}`, name: data.name };
+      findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) =>
+        existing
+          .filter((c) => where.id.in.includes(c.id))
+          .map((c) => ({
+            ...c,
+            parent: c.parentId ? { name: existing.find((p) => p.id === c.parentId)!.name } : null,
+          })),
+      ),
+      create: vi.fn(async ({ data }: { data: { name: string; parentId: string | null } }) => {
+        const row = { id: `new-${++seq}`, name: data.name, parentId: data.parentId };
         created.push(row);
+        existing.push(row);
         return row;
       }),
     },
@@ -58,10 +71,14 @@ function makeService(txRows: TxRow[], existing: CatRow[], rules: RuleRow[] = [])
 }
 
 describe('TransactionsService.autoCategorize', () => {
+  // The tree as the rules now name it: three parents and the children under them.
   const allCats: CatRow[] = [
-    { id: 'c-alim', name: 'Alimentation' },
-    { id: 'c-resto', name: 'Restauration' },
-    { id: 'c-retrait', name: 'Retraits' },
+    { id: 'c-daily', name: 'Vie quotidienne', parentId: null },
+    { id: 'c-alim', name: 'Alimentation', parentId: 'c-daily' },
+    { id: 'c-out', name: 'Loisirs et sorties', parentId: null },
+    { id: 'c-resto', name: 'Restaurants et bars', parentId: 'c-out' },
+    { id: 'c-moves', name: 'Mouvements internes', parentId: null },
+    { id: 'c-cash', name: "Retrait d'espèces", parentId: 'c-moves' },
   ];
 
   it('regroupe par categorie et totalise les operations affectees', async () => {
@@ -76,7 +93,11 @@ describe('TransactionsService.autoCategorize', () => {
     const res = await svc.autoCategorize('u1');
 
     expect(res.scanned).toBe(5);
-    expect(res.byCategory).toEqual({ Alimentation: 2, Restauration: 1, Retraits: 1 });
+    expect(res.byCategory).toEqual({
+      'Vie quotidienne > Alimentation': 2,
+      'Loisirs et sorties > Restaurants et bars': 1,
+      "Mouvements internes > Retrait d'espèces": 1,
+    });
     expect(res.categorized).toBe(4);
     // The total matches the sum of the groups.
     const sum = Object.values(res.byCategory).reduce((a, b) => a + b, 0);
@@ -113,29 +134,32 @@ describe('TransactionsService.autoCategorize', () => {
     expect(where).toMatchObject({ account: { userId: 'u1' } });
     // Both operations are scanned and recategorized.
     expect(res.scanned).toBe(2);
-    expect(res.byCategory).toEqual({ Alimentation: 2 });
+    expect(res.byCategory).toEqual({ 'Vie quotidienne > Alimentation': 2 });
     expect(res.categorized).toBe(2);
   });
 
-  it('cree a la volee les categories manquantes dans resolveCategoryIds', async () => {
+  it('cree a la volee la categorie manquante, et son parent avec elle', async () => {
     const txRows: TxRow[] = [
-      { id: 't1', label: 'CB FRANPRIX', categoryId: null }, // Alimentation (exists)
-      { id: 't2', label: 'CB UBER *EATS', categoryId: null }, // Restauration (missing)
-      { id: 't3', label: 'RETRAIT DAB', categoryId: null }, // Retraits (missing)
+      { id: 't1', label: 'CB FRANPRIX', categoryId: null }, // the child exists
+      { id: 't2', label: 'CB UBER *EATS', categoryId: null }, // neither level exists
     ];
-    // Only Alimentation already exists.
-    const { svc, prisma, created } = makeService(txRows, [{ id: 'c-alim', name: 'Alimentation' }]);
+    // Everyday life and its Alimentation are there; the outings parent is not.
+    const { svc, prisma, created } = makeService(txRows, [
+      { id: 'c-daily', name: 'Vie quotidienne', parentId: null },
+      { id: 'c-alim', name: 'Alimentation', parentId: 'c-daily' },
+    ]);
     const res = await svc.autoCategorize('u1');
 
-    // findMany returns fewer names than requested -> create for the missing ones.
+    // Two rows for one missing leaf: a child cannot be created without its parent.
     expect(prisma.category.create).toHaveBeenCalledTimes(2);
-    expect(created.map((c) => c.name).sort()).toEqual(['Restauration', 'Retraits']);
-    expect(prisma.category.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ parentId: null, userId: 'u1' }) }),
-    );
+    expect(created.map((c) => c.name)).toEqual(['Loisirs et sorties', 'Restaurants et bars']);
+    expect(created[1]!.parentId).toBe(created[0]!.id);
     // The created categories are indeed used for the updates.
-    expect(res.byCategory).toEqual({ Alimentation: 1, Restauration: 1, Retraits: 1 });
-    expect(res.categorized).toBe(3);
+    expect(res.byCategory).toEqual({
+      'Vie quotidienne > Alimentation': 1,
+      'Loisirs et sorties > Restaurants et bars': 1,
+    });
+    expect(res.categorized).toBe(2);
   });
 
   it('applique une regle personnelle AVANT le ruleset generique', async () => {
@@ -146,8 +170,9 @@ describe('TransactionsService.autoCategorize', () => {
       { id: 't2', label: 'CB FRANPRIX 1024', categoryId: null },
     ];
     const cats: CatRow[] = [
-      { id: 'c-alim', name: 'Alimentation' },
-      { id: 'c-perso', name: 'Courses de proximité' },
+      { id: 'c-daily', name: 'Vie quotidienne', parentId: null },
+      { id: 'c-alim', name: 'Alimentation', parentId: 'c-daily' },
+      { id: 'c-perso', name: 'Courses de proximité', parentId: null },
     ];
     const rules: RuleRow[] = [{ pattern: 'monoprix', categoryId: 'c-perso' }];
     const { svc, prisma } = makeService(txRows, cats, rules);
@@ -156,7 +181,10 @@ describe('TransactionsService.autoCategorize', () => {
     expect(res.scanned).toBe(2);
     expect(res.categorized).toBe(2);
     // t1 assigned by the personal rule (by name of its category), t2 by generic.
-    expect(res.byCategory).toEqual({ Alimentation: 1, 'Courses de proximité': 1 });
+    expect(res.byCategory).toEqual({
+      'Vie quotidienne > Alimentation': 1,
+      'Courses de proximité': 1,
+    });
     // The personal update targets t1 -> c-perso.
     const personalUpdate = prisma.transaction.updateMany.mock.calls.find(
       (c) => c[0].data.categoryId === 'c-perso',
@@ -169,7 +197,7 @@ describe('TransactionsService.autoCategorize', () => {
       { id: 't1', label: 'VIR SEPA Chez Léa Café', categoryId: null },
       { id: 't2', label: 'CB AUTRE COMMERCE', categoryId: null },
     ];
-    const cats: CatRow[] = [{ id: 'c-perso', name: 'Bars' }];
+    const cats: CatRow[] = [{ id: 'c-perso', name: 'Bars', parentId: null }];
     // Accented, lowercase pattern must still match "LEA CAFE" in the normalized label.
     const rules: RuleRow[] = [{ pattern: 'léa café', categoryId: 'c-perso' }];
     const { svc } = makeService(txRows, cats, rules);
