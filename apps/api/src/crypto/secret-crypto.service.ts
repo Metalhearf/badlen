@@ -10,7 +10,22 @@ export interface EncryptedSecret {
 }
 
 /**
- * AES-256-GCM encryption for secrets at rest (crypto addresses, provider API keys, Claude key).
+ * AES-256-GCM encryption for the two things this build keeps encrypted at rest.
+ *
+ * The TOTP secret on `User.totpSecret`, written by `AuthService.setupTotp` and opened
+ * again on every code check, and the value of a `Credential` row, which today is one
+ * of `CREDENTIAL_PROVIDERS` (moralis, coingecko, openfigi) or whatever provider name a
+ * restored export happens to carry. That is the whole list, and it is worth keeping
+ * exact, because it is also the answer to what a leaked `SECRET_ENCRYPTION_KEY`
+ * exposes; the 2FA secret is the expensive half of it and used to go unmentioned here.
+ *
+ * A crypto wallet's chain and address are not on the list. They are written in the
+ * clear on `Account.connectorMeta` by `AccountsService.create`, because an address is
+ * public by construction, the sync reads it on every run, and `Account.connectorId`,
+ * the column that would point at a `Credential` holding one, is written by nothing in
+ * the application. Neither is a Claude key: the `claude` provider left with the statement
+ * extraction, as credentials.service.ts says above the list it left.
+ *
  * The 32-byte master key comes from SECRET_ENCRYPTION_KEY (base64) in the environment.
  */
 @Injectable()

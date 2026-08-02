@@ -150,7 +150,10 @@ model Account {
   institution   String?
   currency      String   @default("EUR")
   syncMode      String   @default("manual") // manual|connector
-  connectorId   String? // FK-ish to a Credential (e.g. a crypto address), nullable
+  // A surrogate id for a Credential row, nullable, and written by nothing in the
+  // application: a wallet carries its own chain and address in connectorMeta, in the
+  // clear, and that is what the sync reads.
+  connectorId   String?
   connectorMeta Json?
   archivedAt    DateTime? // closed/archived account: greyed in UI, still counts for history
   openedAt      DateTime? // account opening / first payment date (drives PEA 5y & AV 8y tax maturity); loan start date
@@ -410,12 +413,14 @@ model NetWorthSnapshot {
   @@index([userId])
 }
 
-// Encrypted secrets: crypto addresses, provider API keys, Claude key.
+// Provider API keys, encrypted at rest with SECRET_ENCRYPTION_KEY. Not crypto addresses:
+// a wallet carries its own chain and address in Account.connectorMeta, in the clear. The
+// only other thing that key protects is User.totpSecret, which is not a row here.
 model Credential {
   id         String   @id @default(cuid())
   userId     String
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  provider   String // btc_address|eth_address|coingecko|moralis|alchemy|claude|...
+  provider   String // moralis|coingecko|openfigi (CREDENTIAL_PROVIDERS); a restore can carry others
   label      String?
   ciphertext String
   iv         String

@@ -32,9 +32,10 @@ decorator. A global `ThrottlerGuard` runs first for a generous rate limit of 300
 minute, counted per route per IP rather than across the whole API, suitable for self-hosting and
 easy to tighten if exposed publicly. Two tighter tiers override it on the authentication routes: 10
 per minute on the five that check a password, a TOTP code or a recovery code, and 10 per quarter of
-an hour on sign-up and the two ends of a password reset. Secrets such as crypto
-addresses and provider API keys are encrypted at rest with AES-256-GCM, keyed by
-`SECRET_ENCRYPTION_KEY`.
+an hour on sign-up and the two ends of a password reset. Two things are encrypted at rest
+with AES-256-GCM, keyed by `SECRET_ENCRYPTION_KEY`: the TOTP secret of an account with 2FA
+on, and the provider API keys a reader pastes in the settings screen. A crypto wallet
+address is not one of them; it is public by construction and is stored in the clear.
 
 ## Data model
 
@@ -50,8 +51,9 @@ entity through cascading relations.
   write ones the MCP import tools need. Only the SHA-256 hash and a
   display prefix are stored, alongside `scopes`, `expiresAt`, `lastUsedAt` and `revokedAt`.
 - **Account**: a financial account with a `type` (checking, savings, cto, pea, av, crypto_wallet,
-  crowdlending, real_estate, loan, other), a `syncMode` (manual or connector), an optional
-  `connectorId` and `connectorMeta` (for example a crypto address), `openedAt` (drives PEA 5-year
+  crowdlending, real_estate, loan, other), a `syncMode` (manual or connector), a
+  `connectorMeta` carrying the chain and address of a wallet in the clear (and a
+  `connectorId` nothing writes), `openedAt` (drives PEA 5-year
   and AV 8-year tax maturity), `archivedAt` (closed accounts stay in history) and an optional
   account-level `costBasis`.
 - **Asset**: a security or coin (`kind` of etf, fund, stock or crypto) with optional `isin`,
