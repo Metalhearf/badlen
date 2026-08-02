@@ -79,9 +79,15 @@ export function AdminTab() {
       {/* Registration control */}
       <Card className="animate-rise">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          {/* Same treatment as demo mode below: the title is a sentence now, so the
-              text has to shrink rather than push the control onto its own line and
-              leave the two cards on this page reading differently. */}
+          {/* Same treatment as demo mode below: the text shrinks rather than pushing
+              the control onto its own line, which would leave the two cards on this
+              page reading differently.
+
+              The title names the thing and stops there. It used to carry the verb too
+              ("Allow anyone to create an account"), which was how a checkbox got read
+              at all; a switch says whether it is true, so a verb in the title said the
+              same thing twice. The sentence under it keeps the consequence, and is now
+              what explains. */}
           <div className="min-w-0 flex-1">
             <h2 id="admin-registration" className="font-display text-lg tracking-tight">
               {t('admin.registrationTitle')}
@@ -108,7 +114,8 @@ export function AdminTab() {
       {/* Demo mode */}
       <Card className="animate-rise">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          {/* The longer description shrinks rather than pushing the toggle to its own line. */}
+          {/* The longer description shrinks rather than pushing the switch to its own
+              line. Same naming rule as above: the title is the state, not the act. */}
           <div className="min-w-0 flex-1">
             <h2 id="admin-demo" className="font-display text-lg tracking-tight">
               {t('admin.demoTitle')}

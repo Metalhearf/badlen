@@ -195,11 +195,11 @@
     "administration": "Administration"
   },
   "admin": {
-    "registrationTitle": "Autoriser n'importe qui à créer un compte",
+    "registrationTitle": "Inscriptions ouvertes",
     "registrationDescription": "La page d'inscription est publique : tant que ceci est actif, tout visiteur qui atteint cette instance peut ouvrir son propre compte. Coupez-le dès que les comptes dont vous avez besoin existent.",
     "registrationOn": "Autorisé",
     "registrationOff": "Bloqué",
-    "demoTitle": "Proposer un compte de démonstration public",
+    "demoTitle": "Mode démonstration",
     "demoDescription": "Un compte en lecture seule rempli de données d'exemple, ouvert depuis l'écran de connexion en un clic et sans identifiants. Le désactiver refuse la connexion démo et arrête la mise à jour nocturne, sans rien supprimer.",
     "demoOn": "Activé",
     "demoOff": "Désactivé",
