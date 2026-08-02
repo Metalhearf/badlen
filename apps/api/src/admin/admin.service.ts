@@ -115,7 +115,10 @@ export class AdminService implements OnApplicationBootstrap {
     });
     if (!target) throw new NotFoundException(msg('user.notFound'));
     if (target.role === 'admin') {
-      const admins = await this.prisma.user.count({ where: { role: 'admin' } });
+      // Counted the same way the promotion at boot counts, with `isDemo: false`:
+      // the demonstration account is read-only, so an administrator badge on it
+      // administers nothing and must not stand in for the last real one.
+      const admins = await this.prisma.user.count({ where: { role: 'admin', isDemo: false } });
       if (admins <= 1) throw new ForbiddenException(msg('admin.lastAdmin'));
     }
     await this.prisma.user.delete({ where: { id: targetId } });
