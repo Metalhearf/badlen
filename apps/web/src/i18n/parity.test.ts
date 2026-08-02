@@ -146,9 +146,9 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'course:chapters.7.slug',
     'learn:tabs.concepts',
     'learn:glossary.list.25.term',
-    // "Palette {{name}}", the entries of the theme dropdown. Same word in both
-    // languages, and what follows it is a proper noun the app never translates.
-    'settings:preferences.skin.option',
+    // The label on the palette row. Same word in both languages, and the entries
+    // under it are proper nouns the app never translates, so they carry no key.
+    'settings:preferences.skin.label',
     'pages:transactions.title',
     'pages:transactions.form.date',
     'pages:categories.table.action',

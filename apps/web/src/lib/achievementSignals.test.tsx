@@ -107,7 +107,7 @@ describe('theme_picked : choisir une palette', () => {
 
     const other = SKINS.find((s) => s.id !== 'badlen')!;
     await act(async () => {
-      fireEvent.change(screen.getByLabelText('Thème'), { target: { value: other.id } });
+      fireEvent.change(screen.getByLabelText('Palette'), { target: { value: other.id } });
     });
     expect(signalled()).toEqual(['theme_picked']);
   });

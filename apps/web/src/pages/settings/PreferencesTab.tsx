@@ -1,10 +1,11 @@
-import { type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TIME_WINDOWS, type TimeWindow } from '@badlen/shared';
 import { useTheme, type ThemeMode } from '../../theme/ThemeProvider';
-import { SKINS } from '../../theme/skins';
+import { SKINS, type SkinId } from '../../theme/skins';
 import { usePreference } from '../../lib/preferences';
 import { formatDate, type DateFormat } from '../../lib/prefs';
+import { formatEur, formatPct } from '../../lib/format';
 import { Card, Chip, Select } from '../../components/ui';
 import { signalAchievement } from '../../lib/achievements';
 import i18n from '../../i18n';
@@ -48,51 +49,52 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
     <Card className="animate-rise">
       <h2 className="mb-4 font-display text-lg tracking-tight">{t('preferences.title')}</h2>
       <div className="flex flex-col gap-6">
-        {/* The twelve palettes as one labelled dropdown, each entry reading "Palette
-            <Name>". This gives up the one thing the swatch row it replaces had, which is
-            seeing the colours: a native select can only show the names. That is the
-            trade-off, and it is worth stating rather than hiding, because what pays for
-            it is that choosing applies the palette at once — the whole interface repaints
-            behind the open list, so the preview is the application itself rather than a
-            28px approximation of it. The help line says so, so the reader knows to just
-            try one.
+        {/* The twelve palettes as one labelled dropdown, with the selected one drawn
+            next to it. The row reads Palette [preview] [list], left to right, and the
+            preview sits beside the control rather than under it so the setting stays one
+            line: 58px instead of 38px, and that is the whole cost.
 
             Native <select> rather than the hand-rolled Select used by the rows below, and
             deliberately so: this project carries no component library, and a native
             control brings keyboard handling, the platform picker on a phone and screen
             reader support with it, where a hand-rolled listbox asks for every one of
-            those back. Its cost is that the open list is drawn by the browser and so does
-            not follow the palette, which is a fair price for a control most readers touch
-            once. */}
+            those back. Its cost is that the open list is drawn by the browser and so
+            cannot carry the colours, which is what the preview beside it is for. The
+            entries are the proper nouns alone: the row's own label already says which
+            kind of thing is being picked, so repeating "Palette" twelve times only
+            widens the list. */}
         <Pref
           htmlFor="pref-skin"
           label={t('preferences.skin.label')}
           help={t('preferences.skin.help')}
         >
-          <select
-            id="pref-skin"
-            value={skin}
-            onChange={(e) => {
-              // Looked up rather than cast: a select can only hand back one of its own
-              // option values, and going through the catalogue is what makes that a fact
-              // the compiler checks instead of an assumption.
-              const next = SKINS.find((s) => s.id === e.target.value);
-              if (!next) return;
-              // Picking a palette is a tier-1 achievement: a feature many users never
-              // find, and one choice to try.
-              signalAchievement('theme_picked');
-              setSkin(next.id);
-            }}
-            className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
-          >
-            {SKINS.map((s) => (
-              // `label` is a proper noun the app never translates; only the word in front
-              // of it is worded, so a new palette adds no string to either locale.
-              <option key={s.id} value={s.id}>
-                {t('preferences.skin.option', { name: s.label })}
-              </option>
-            ))}
-          </select>
+          <div className="flex items-center gap-2">
+            <SkinPreview skin={skin} />
+            <select
+              id="pref-skin"
+              value={skin}
+              onChange={(e) => {
+                // Looked up rather than cast: a select can only hand back one of its own
+                // option values, and going through the catalogue is what makes that a fact
+                // the compiler checks instead of an assumption.
+                const next = SKINS.find((s) => s.id === e.target.value);
+                if (!next) return;
+                // Picking a palette is a tier-1 achievement: a feature many users never
+                // find, and one choice to try.
+                signalAchievement('theme_picked');
+                setSkin(next.id);
+              }}
+              className="w-[210px] max-w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+            >
+              {SKINS.map((s) => (
+                // `label` is a proper noun the app never translates, in either locale, so
+                // a new palette adds no string to either file.
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </Pref>
         <Pref label={t('preferences.appearance.label')} help={t('preferences.appearance.help')}>
           <div className="flex gap-1 rounded-full border border-line p-1">
@@ -149,6 +151,93 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
         </Pref>
       </div>
     </Card>
+  );
+}
+
+/**
+ * The same curve for every palette, so what is being compared is the colours and not
+ * the shape. Drawn in a 104x30 box the SVG stretches to fill; the stroke is pinned to
+ * 2px through `vector-effect` so the stretch does not thicken it.
+ */
+const PREVIEW_CURVE = '0,24 13,21 26,23 39,16 52,18 65,11 78,13 91,6 104,3';
+
+/**
+ * The allocation strip: four asset-class hues, in the proportions of a portfolio that
+ * leans on equities. Enough to show the four apart, which is what it is there to say.
+ */
+const PREVIEW_ALLOCATION = [
+  { token: '--c-equities', share: 5 },
+  { token: '--c-cash', share: 3 },
+  { token: '--c-bonds', share: 2 },
+  { token: '--c-crypto', share: 1 },
+];
+
+/** An illustrative figure, the same in every palette. */
+const PREVIEW_TOTAL = 184_320;
+const PREVIEW_CHANGE = 7.4;
+
+/**
+ * A palette, drawn small: the wealth figure and its change, the curve under them, and
+ * the allocation strip below. 104px against the list's 210, so the control still has the
+ * width, and the reason the row is 58px rather than 38.
+ *
+ * Every colour in here comes from `index.css`, none from this file. The box carries
+ * `data-skin` and `data-theme='light'`, so the skin's own token block applies to it and
+ * the tokens below resolve to that palette's light values whatever the reader's theme
+ * is: the same cascade that paints the application, asked for one box. A table of hex
+ * values copied out of the stylesheet would have been the easy way and would have gone
+ * stale at the first touch of a palette; this cannot.
+ *
+ * It shows what a name cannot: whether a palette's curve holds up against its own
+ * surface. Some do that better than others, and seeing it before choosing is the point.
+ *
+ * Decorative, and marked so. The `select` next to it is the control, it carries the
+ * whole meaning of the row, and a screen reader has nothing to gain from a drawing of
+ * colours it cannot convey.
+ */
+function SkinPreview({ skin }: { skin: SkinId }) {
+  // Two previews on one page would otherwise share a gradient id, and the second would
+  // paint with the first one's colours.
+  const gradient = useId();
+
+  return (
+    <div
+      aria-hidden="true"
+      data-skin={skin}
+      data-theme="light"
+      data-testid="skin-preview"
+      className="flex h-[58px] w-[104px] shrink-0 flex-col overflow-hidden rounded-[6px] border border-line bg-surface"
+    >
+      <div className="flex items-baseline justify-between gap-1 px-[5px] pt-[3px] text-[10px] leading-tight text-ink">
+        <span className="text-[11px] font-medium tracking-tight">
+          {formatEur(PREVIEW_TOTAL, { decimals: 0 })}
+        </span>
+        <span className="text-brand">{formatPct(PREVIEW_CHANGE)}</span>
+      </div>
+      <svg viewBox="0 0 104 30" preserveAspectRatio="none" className="min-h-0 flex-1">
+        <defs>
+          <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" style={{ stopColor: 'var(--c-equities)', stopOpacity: 0.32 }} />
+            <stop offset="100%" style={{ stopColor: 'var(--c-equities)', stopOpacity: 0 }} />
+          </linearGradient>
+        </defs>
+        <polygon points={`0,30 ${PREVIEW_CURVE} 104,30`} fill={`url(#${gradient})`} />
+        <polyline
+          points={PREVIEW_CURVE}
+          fill="none"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+          style={{ stroke: 'var(--c-equities)' }}
+        />
+      </svg>
+      <div className="flex h-1">
+        {PREVIEW_ALLOCATION.map(({ token, share }) => (
+          <span key={token} style={{ background: `var(${token})`, flex: share }} />
+        ))}
+      </div>
+    </div>
   );
 }
 

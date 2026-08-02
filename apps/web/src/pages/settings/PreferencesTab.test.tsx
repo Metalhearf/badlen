@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { beforeAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import i18n from '../../i18n';
@@ -11,12 +13,15 @@ installLocalStorage();
 installMatchMedia();
 
 /**
- * The palette picker. Twelve labelled cards became twelve swatches, and now one labelled
- * dropdown whose entries read "Palette <Name>". A native select cannot show the colours,
- * which is the accepted cost: choosing applies the palette at once, so the preview is
- * the application itself. What the tests hold onto is that every palette is reachable by
- * its name, that the appearance (light / dark) stays a separate control, and that the
- * choice is written to the preferences store that follows the account.
+ * The palette picker: the row reads Palette [preview] [list], left to right. The list
+ * stays a native select, because keyboard, the platform picker on a phone and screen
+ * reader support all come free with it, and the colours it cannot show are drawn beside it.
+ *
+ * What the tests hold onto is that every palette is reachable by its proper noun alone,
+ * that the preview follows the selection and asks the stylesheet for its colours rather
+ * than carrying any, that it stays out of the accessibility tree, that the appearance
+ * (light / dark) stays a separate control, and that the choice is written to the
+ * preferences store that follows the account.
  */
 const windowLabels = {
   '24h': '24h',
@@ -35,7 +40,8 @@ const mount = () =>
     </ThemeProvider>,
   );
 
-const picker = () => screen.getByLabelText('Thème') as HTMLSelectElement;
+const picker = () => screen.getByLabelText('Palette') as HTMLSelectElement;
+const preview = () => screen.getByTestId('skin-preview');
 
 beforeAll(async () => {
   await i18n.changeLanguage('fr');
@@ -54,17 +60,20 @@ describe('PreferencesCard : la liste des palettes', () => {
     expect(select.tagName).toBe('SELECT');
     // The visible label is the accessible name, so clicking the text focuses the
     // control rather than the label being decoration next to it.
-    expect(document.querySelector(`label[for="${select.id}"]`)?.textContent).toBe('Thème');
+    expect(document.querySelector(`label[for="${select.id}"]`)?.textContent).toBe('Palette');
   });
 
-  it('offre une entree par habillage, chacune lue « Palette <Nom> »', () => {
+  it('offre une entree par habillage, nommee par son seul nom propre', () => {
     mount();
     const select = picker();
     expect(select.options).toHaveLength(SKINS.length);
     expect(SKINS).toHaveLength(12);
     for (const s of SKINS) {
-      expect(screen.getByRole('option', { name: `Palette ${s.label}` })).toBeTruthy();
+      // The row's label already says these are palettes; the word in front of each
+      // name only repeated it twelve times.
+      expect(screen.getByRole('option', { name: s.label })).toBeTruthy();
     }
+    expect(screen.queryByRole('option', { name: /^Palette / })).toBeNull();
   });
 
   it('affiche l habillage courant comme valeur choisie', () => {
@@ -73,12 +82,12 @@ describe('PreferencesCard : la liste des palettes', () => {
     expect(document.documentElement.getAttribute('data-skin')).toBe('badlen');
   });
 
-  it('applique la palette aussitot choisie, ce qui remplace l apercu', () => {
+  it('applique la palette aussitot choisie', () => {
     mount();
     fireEvent.change(picker(), { target: { value: 'gruvbox' } });
 
     expect(picker().value).toBe('gruvbox');
-    // Applied on the document, which is what makes a colourless list acceptable.
+    // Applied on the document, so the whole interface repaints behind the list.
     expect(document.documentElement.getAttribute('data-skin')).toBe('gruvbox');
     // And cached under the key the preferences store syncs to the account.
     expect(localStorage.getItem('badlen-skin')).toBe('gruvbox');
@@ -102,8 +111,45 @@ describe('PreferencesCard : la liste des palettes', () => {
   it('nomme les entrees en anglais aussi', async () => {
     await i18n.changeLanguage('en');
     mount();
-    expect(screen.getByLabelText('Theme')).toBeTruthy();
-    expect(screen.getByRole('option', { name: 'Palette Tokyo Night' })).toBeTruthy();
+    expect(screen.getByLabelText('Palette')).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Tokyo Night' })).toBeTruthy();
+    expect(screen.queryByRole('option', { name: /^Palette / })).toBeNull();
     await i18n.changeLanguage('fr');
+  });
+});
+
+describe('PreferencesCard : l apercu de la palette', () => {
+  it('suit la selection, et montre toujours le mode clair de la palette', () => {
+    mount();
+    fireEvent.change(picker(), { target: { value: 'gruvbox' } });
+    expect(preview().getAttribute('data-skin')).toBe('gruvbox');
+
+    fireEvent.change(picker(), { target: { value: 'nord' } });
+    expect(preview().getAttribute('data-skin')).toBe('nord');
+
+    // The appearance the reader is in is their own; what the preview shows is the
+    // palette's light mode, so twelve of them can be compared on the same terms.
+    fireEvent.click(screen.getByRole('button', { name: 'Sombre' }));
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(preview().getAttribute('data-theme')).toBe('light');
+  });
+
+  it('n ajoute rien a ce qui est annonce : le select reste le seul controle', () => {
+    mount();
+    expect(preview().getAttribute('aria-hidden')).toBe('true');
+    // One control on the row, and it is the list. A drawing of colours has nothing
+    // to say to a reader who cannot see it.
+    expect(preview().querySelector('button, a, [role]')).toBeNull();
+  });
+
+  it('demande ses couleurs a la feuille de style, et n en porte aucune', () => {
+    // The defect this closes: a table of hex values copied out of index.css, which
+    // goes stale the first time a palette is touched. Every colour in the preview is
+    // a token read through the cascade, so there is nothing here to drift.
+    const source = readFileSync(resolve(process.cwd(), 'src/pages/settings/PreferencesTab.tsx'), {
+      encoding: 'utf8',
+    });
+    expect(source).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+    expect(source).toContain("style={{ stroke: 'var(--c-equities)' }}");
   });
 });

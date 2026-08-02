@@ -203,9 +203,8 @@
   },
   "preferences": {
     "skin": {
-      "label": "Theme",
-      "help": "The app’s colour palette. Each choice applies at once.",
-      "option": "Palette {{name}}"
+      "label": "Palette",
+      "help": "The interface colours. Light or dark is a separate setting."
     },
     "appearance": {
       "label": "Appearance",

@@ -83,25 +83,34 @@ const NON_TEXT = 3;
 // environment hands modules an http:// url, which readFileSync will not take.
 const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
 
-/** Every token block of index.css, as selector -> declarations. */
+/** One selector a token block can be written under. */
+const SELECTOR = String.raw`(?::root|\[data-theme='dark'\]|\[data-skin='[a-z-]+'\](?:\[data-theme='dark'\])?)`;
+
+/**
+ * Every token block of index.css, as selector -> declarations.
+ *
+ * A block can carry a comma-separated list of selectors, since the default palette is
+ * written under `:root, [data-skin='badlen']` so that a preview box can ask for it by
+ * name, and each of them is recorded against the same declarations.
+ */
 function tokenBlocks(): Map<string, Record<string, string>> {
   const blocks = new Map<string, Record<string, string>>();
   const rules = css.matchAll(
-    /(:root|\[data-theme='dark'\]|\[data-skin='[a-z-]+'\](?:\[data-theme='dark'\])?)\s*\{([^}]*)\}/g,
+    new RegExp(`((?:${SELECTOR},\\s*)*${SELECTOR})\\s*\\{([^}]*)\\}`, 'g'),
   );
-  for (const [, selector, body] of rules) {
+  for (const [, selectors, body] of rules) {
     const declarations: Record<string, string> = {};
     for (const [, name, value] of body!.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g))
       declarations[name!] = value!.trim();
-    blocks.set(selector!, declarations);
+    for (const selector of selectors!.split(/,\s*/)) blocks.set(selector, declarations);
   }
   return blocks;
 }
 
 /**
  * The 24 palettes a reader can be in: every skin in both appearances, resolved the
- * way the cascade resolves them (later block wins). `badlen` is the default skin
- * and has no `[data-skin]` block of its own.
+ * way the cascade resolves them (later block wins). `badlen` is the default skin:
+ * its block is the `:root` one, so the chain starts and ends there.
  */
 function palettes(): { name: string; tokens: Record<string, string> }[] {
   const blocks = tokenBlocks();

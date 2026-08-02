@@ -203,9 +203,8 @@
   },
   "preferences": {
     "skin": {
-      "label": "Thème",
-      "help": "La palette de couleurs de l’application. Chaque choix s’applique aussitôt.",
-      "option": "Palette {{name}}"
+      "label": "Palette",
+      "help": "Les couleurs de l’interface. Le mode clair ou sombre se règle à part."
     },
     "appearance": {
       "label": "Apparence",
