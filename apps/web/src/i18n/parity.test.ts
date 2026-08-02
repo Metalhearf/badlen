@@ -57,6 +57,22 @@ describe('locale files', () => {
     expect(fr.filter((k) => !en.includes(k))).toEqual([]);
   });
 
+  /**
+   * A file may write a key flat, `"a.b": "…"`, or nested, `"a": { "b": "…" }`, and
+   * both reach i18next as `a.b`. Writing the same key both ways in one file gives it
+   * two values, and the nested one wins in silence: settings.json carried an English
+   * `preferences.appearance.help` twice, with two different sentences, and the flat
+   * one was dead on screen for as long as nobody compared them. The tests above
+   * cannot see it, because flattening then building an object drops the loser.
+   */
+  it.each(NS)('%s writes each key once, flat or nested but not both', (ns) => {
+    for (const lng of ['fr', 'en']) {
+      const keys = flatten(read(lng, ns)).map(([k]) => k);
+      const twice = keys.filter((k, i) => keys.indexOf(k) !== i);
+      expect(`${lng}/${ns}: ${twice.join(', ')}`).toBe(`${lng}/${ns}: `);
+    }
+  });
+
   it.each(NS)('%s keeps the same interpolation slots and shapes', (ns) => {
     const fr = Object.fromEntries(flatten(read('fr', ns)));
     const en = Object.fromEntries(flatten(read('en', ns)));
