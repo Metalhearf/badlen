@@ -5,7 +5,7 @@ import { CourseService } from './course.service';
 
 // The two maps are shaped by the course itself (chapter slugs, section indexes),
 // so they are validated as free-form objects here and sanitized in the service.
-class PutProgressDto {
+export class PutProgressDto {
   @IsOptional()
   @IsObject()
   read?: Record<string, unknown>;

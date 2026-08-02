@@ -21,8 +21,24 @@ const MAX_INDEX = 999;
 const isIndex = (v: unknown): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= MAX_INDEX;
 
-/** Keeps only what the shape allows: unknown keys, floats and oversized lists are
- * dropped rather than rejected, so a stale client can never lock the reader out. */
+/**
+ * Keeps only what the shape allows, and drops rather than refuses, so a client sending
+ * something this version does not understand still gets its place stored: a value that
+ * is not a list goes and takes its key with it, an index that is not a whole number in
+ * `[0, MAX_INDEX]` goes, a repeated index goes, and anything past the caps above is cut
+ * off at them.
+ *
+ * The chapter slug itself is not among what is checked, and cannot be: the course text
+ * and its section counts live in the web bundle rather than here (see
+ * `achievements/registry.ts`, which is why the course criteria are signals), so this
+ * process holds no list to measure a slug against. A slug nobody ever published is
+ * stored and handed straight back on the next read, up to `MAX_CHAPTERS` of them. The
+ * one key this file does drop is a quiz section, which has to read as a whole number.
+ *
+ * And the tolerance stops at the sanitizer: the body goes through the global pipe with
+ * `forbidNonWhitelisted`, so a third map next to `read` and `quiz` is a 400 naming it,
+ * not a key quietly left behind. Both halves are pinned in `course.service.test.ts`.
+ */
 function sanitizeRead(input: unknown): ReadState {
   if (!input || typeof input !== 'object') return {};
   const out: ReadState = {};
