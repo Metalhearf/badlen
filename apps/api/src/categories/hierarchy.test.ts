@@ -7,7 +7,7 @@ import { CategoriesService, EXCLUDE_NON_EXPENSE } from './categories.service';
  *
  * The model has carried `parentId` since it arrived and nothing ever wrote into it,
  * so every reader of a category was written, and passed, against a flat list. The
- * default tree puts eighty-six sub-categories in front of them at once, and these
+ * default tree puts eighty-seven sub-categories in front of them at once, and these
  * are the two things that answered wrongly the moment it did: a parent's spending
  * scattered across its children, and a move excused from the expense count by a name
  * its parent carries rather than itself.
@@ -48,7 +48,7 @@ describe('the spending breakdown, once categories have children', () => {
     const rows = await new CategoriesService(prisma).summary('u1');
 
     // Two rows, not four: the parent is the level the reader budgets in, and the
-    // donut on the categories screen carries ten colours, not eighty-six.
+    // donut on the categories screen carries ten colours, not eighty-seven.
     expect(rows).toEqual([
       { categoryId: 'daily', name: 'Vie quotidienne', total: '500.00' },
       { categoryId: 'car', name: 'Auto et moto', total: '100.00' },

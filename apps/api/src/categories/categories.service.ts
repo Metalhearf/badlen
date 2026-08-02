@@ -237,7 +237,7 @@ export class CategoriesService {
    *
    * The grouping folds a sub-category into its parent, which is what the budget has
    * always done and what this had never done. Left as it was, the tree turned the
-   * one reading of the reader's spending into a list of leaves: eighty-six possible
+   * one reading of the reader's spending into a list of leaves: eighty-seven possible
    * rows where the donut has ten colours, `Carburant` and `Péages` counted apart
    * instead of as the car they both are, and, worse than untidy, `Placements
    * boursiers` counted as an expense because the name the exclusion set knows sits

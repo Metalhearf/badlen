@@ -369,8 +369,8 @@ export const CATEGORY_RULES: CategoryRule[] = [
   },
 
   // Savings & investment: a move, not spending, which is why the parent is one of
-  // NON_EXPENSE_CATEGORIES. The exchanges stop at the parent because the tree has
-  // no home for crypto.
+  // NON_EXPENSE_CATEGORIES. An exchange buys a holding, so it belongs here rather
+  // than under `Numérique`, which covers games and hosting.
   {
     parent: 'Épargne et placements',
     child: 'Placements boursiers',
@@ -388,6 +388,7 @@ export const CATEGORY_RULES: CategoryRule[] = [
   },
   {
     parent: 'Épargne et placements',
+    child: 'Cryptoactifs',
     patterns: [/KRAKEN/, /COINBASE/, /BINANCE/],
   },
 ];

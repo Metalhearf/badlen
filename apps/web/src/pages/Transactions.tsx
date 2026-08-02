@@ -184,7 +184,7 @@ export function Transactions() {
                         <option value="">{t('transactions.uncategorized')}</option>
                         {/* Each child named after its parent, as the dialog and the
                           rules dropdown do. Listed by their own names, the tree's
-                          eighty-six children reach this box as one alphabetical run
+                          eighty-seven children reach this box as one alphabetical run
                           where `Assurance`, `Eau` and `Hébergement` say nothing and
                           sit pages away from the family that gives them meaning. */}
                         {catOptions.map((o) => (

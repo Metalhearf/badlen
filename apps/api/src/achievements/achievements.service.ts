@@ -230,7 +230,7 @@ export class AchievementsService {
       this.prisma.categoryRule.count({ where: { userId } }),
       // Sub-categories the reader made, which is what the badge asks for. Counting
       // every one of them was the same question while the defaults were ten flat
-      // names; the tree hands out eighty-six on the first visit, so the badge was
+      // names; the tree hands out eighty-seven on the first visit, so the badge was
       // won before the account had a transaction in it. A name the seeding never
       // wrote is one the reader typed, including a default one they renamed.
       this.prisma.category.count({

@@ -53,6 +53,8 @@ const CATEGORY_EMOJI: Record<string, string> = {
   Remboursements: '↩️',
   'Épargne et placements': '📈',
   'Mouvements internes': '🔁',
+  // Not a category of the tree: the breakdown names the operations filed nowhere
+  // under this, and nothing is ever seeded under it.
   'Non catégorisé': '📦',
   // The ten flat names, and the four the categorization used to invent.
   Alimentation: '🛒',

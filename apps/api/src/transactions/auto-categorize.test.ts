@@ -78,8 +78,8 @@ describe('matchCategory', () => {
     // Revenus (trusted sources)
     ['VIR SEPA POLE EMPLOI DR PDL ALL', 'Revenus > Allocations et aides'],
     ['VIR SEPA CAF DE PARIS', 'Revenus > Allocations et aides'],
-    // Épargne et placements: the tree has no home for an exchange, so it is the parent
-    ['BB12 K40X QPLM ZRTW KRAKEN.COM', 'Épargne et placements'],
+    // An exchange buys a holding, so it is a placement and not a digital expense
+    ['BB12 K40X QPLM ZRTW KRAKEN.COM', 'Épargne et placements > Cryptoactifs'],
     [
       'VIR SEPA PARQUET DIRECT VRT PARQUET DIRECT 58210394',
       'Épargne et placements > Placements boursiers',

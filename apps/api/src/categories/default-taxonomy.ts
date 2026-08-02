@@ -9,6 +9,12 @@
  * and the spellings are unified on "et" rather than "&" or "/", with a single
  * leading capital.
  *
+ * There is no catch-all category, and that is the same decision one step further: an
+ * operation with no category at all already *is* the catch-all, and the breakdown and
+ * the budget both already name that bucket "Non catégorisé". Seeding a category under
+ * that name would have put two identical lines in front of the reader, one holding
+ * what was filed nowhere and one holding what was filed there on purpose.
+ *
  * Cheques, cash withdrawals and transfers sit under `Mouvements internes` because
  * they are means of payment, not natures of spending: a cheque pays a plumber as
  * readily as a gift. Putting money on a savings book is a move, not a purchase, so
@@ -169,6 +175,9 @@ export const DEFAULT_TAXONOMY: TaxonomyNode[] = [
       'Épargne financière',
       'Placements boursiers',
       'Placements immobiliers',
+      // Buying a coin is buying an asset, so it belongs here and not under
+      // `Numérique`, which covers games and hosting, not the purchase of a holding.
+      'Cryptoactifs',
     ],
   },
   {
@@ -181,7 +190,6 @@ export const DEFAULT_TAXONOMY: TaxonomyNode[] = [
       'Solde initial',
     ],
   },
-  { name: 'Non catégorisé' },
 ];
 
 /**
