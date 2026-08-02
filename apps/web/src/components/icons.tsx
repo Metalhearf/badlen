@@ -47,6 +47,7 @@ import {
   Coins,
   Circle,
   ArrowUpRight,
+  GitFork,
   type LucideProps,
 } from 'lucide-react';
 
@@ -109,3 +110,12 @@ export const IconWallet = make(Wallet);
 export const IconCoins = make(Coins);
 export const IconCircle = make(Circle);
 export const IconArrowUpRight = make(ArrowUpRight);
+/**
+ * Next to the link to the repository. lucide carries no GitHub mark, and not by
+ * omission: it leaves brand logos out on purpose, so a generic icon is the only
+ * choice available here. A fork rather than `Code` or `FileCode`: the row is
+ * already labelled "Source code", so an icon about code repeats the label, while a
+ * fork says the other half, that the link goes to a public repository the reader
+ * can take a copy of.
+ */
+export const IconGitFork = make(GitFork);

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Card } from '../../components/ui';
+import { IconGitFork } from '../../components/icons';
 
 export function AboutCard() {
   const { t } = useTranslation(['settings', 'common']);
@@ -22,12 +23,16 @@ export function AboutCard() {
         <dd className="font-medium">AGPL-3.0</dd>
         <dt className="text-ink-faint">{t('about.source')}</dt>
         <dd>
+          {/* The icon is decorative: the link already reads out its own address, and
+              a fork announced beside it would only be noise. Through icons.tsx like
+              every other one, so it carries the same 1.6 stroke. */}
           <a
             href="https://github.com/Metalhearf/badlen"
             target="_blank"
             rel="noreferrer"
-            className="font-medium text-brand hover:underline"
+            className="inline-flex items-center gap-1.5 font-medium text-brand hover:underline"
           >
+            <IconGitFork aria-hidden width={14} height={14} />
             github.com/Metalhearf/badlen
           </a>
         </dd>
