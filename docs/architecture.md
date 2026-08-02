@@ -51,7 +51,7 @@ entity through cascading relations.
   write ones the MCP import tools need. Only the SHA-256 hash and a
   display prefix are stored, alongside `scopes`, `expiresAt`, `lastUsedAt` and `revokedAt`.
 - **Account**: a financial account with a `type` (checking, savings, cto, pea, av, crypto_wallet,
-  crowdlending, real_estate, loan, other), a `syncMode` (manual or connector), a
+  crowdlending, real_estate, loan, object, other), a `syncMode` (manual or connector), a
   `connectorMeta` carrying the chain and address of a wallet in the clear (and a
   `connectorId` nothing writes), `openedAt` (drives PEA 5-year
   and AV 8-year tax maturity), `archivedAt` (closed accounts stay in history) and an optional

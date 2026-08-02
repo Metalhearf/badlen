@@ -41,6 +41,11 @@ async function call(method, path, body) {
 const ok = (data) => ({ content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] });
 
 // Account types Badlen accepts (kept in sync with packages/shared ACCOUNT_TYPES).
+// This list is a z.enum below, so a name missing here is a name create_account refuses
+// before the request is even made: 'object' was absent and a model asking for a gold or
+// watch account got a schema error from this process, while the same body posted by hand
+// to POST /v1/accounts went through. This package carries no test of its own, so the two
+// lists are held equal from the other end, in packages/shared/src/account-type-copies.test.ts.
 const ACCOUNT_TYPES = [
   'checking',
   'savings',
@@ -51,6 +56,7 @@ const ACCOUNT_TYPES = [
   'crowdlending',
   'real_estate',
   'loan',
+  'object',
   'other',
 ];
 

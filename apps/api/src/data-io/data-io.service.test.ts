@@ -3,8 +3,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BadRequestException, ValidationPipe, type ValidationError } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { dedupKey } from '@badlen/shared';
+import { ACCOUNT_TYPES, accountAssetClass, dedupKey } from '@badlen/shared';
 import { runWithLocale } from '../common/request-locale';
+import { CreateAccountDto } from '../accounts/dto';
 import { DataIoController } from './data-io.controller';
 import { ExportRequestDto } from './dto';
 import { DataIoService, READABLE_VERSIONS, type DataExport } from './data-io.service';
@@ -1079,6 +1080,38 @@ describe('DataIoService.import, what it restores', () => {
     const line = report.skipped.find((s) => s.what === 'snapshots, prices, achievements')!;
     expect(line.count).toBe(0);
     expect(line.reason).toMatch(/personal/i);
+  });
+
+  it('lands an account type the create route would refuse, having only asked it to exist', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('personal');
+    // What ACCOUNT_TYPES holds the create route to, and what a hand-edited file carries
+    // past it: the restore reads acc.type for truthiness and writes it as it stands.
+    expect([...ACCOUNT_TYPES]).not.toContain('per');
+    const refused = await new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true })
+      .transform({ name: 'PER', type: 'per' }, { type: 'body', metatype: CreateAccountDto })
+      .then(() => null)
+      .catch((e: BadRequestException) => e);
+    expect(refused).toBeInstanceOf(BadRequestException);
+    file.accounts[0]!.type = 'per';
+
+    await restore(service, file);
+
+    expect(rows.account.map((a) => a.type)).toContain('per');
+    // And nothing downstream throws on it: the class it cannot name reads as 'other'.
+    expect(accountAssetClass('per')).toBe('other');
+  });
+
+  it('refuses an account with no type at all, since that is the one thing it checks', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('personal');
+    const dropped = file.accounts[0]!.name;
+    file.accounts[0]!.type = '';
+
+    await restore(service, file);
+
+    expect(rows.account.map((a) => a.name)).not.toContain(dropped);
+    expect(rows.account).toHaveLength(file.accounts.length - 1);
   });
 });
 

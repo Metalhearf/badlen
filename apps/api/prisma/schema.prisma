@@ -146,7 +146,19 @@ model Account {
   userId        String
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   name          String
-  type          String // AccountType: checking|savings|cto|pea|av|crypto_wallet|crowdlending|other
+  // AccountType, the eleven values ACCOUNT_TYPES declares in packages/shared: checking,
+  // savings, cto, pea, av, crypto_wallet, crowdlending, real_estate, loan, object, other.
+  // The line here named eight of them for months, having been written before real_estate
+  // and loan arrived, then object, and each of the three it dropped is a whole subsystem:
+  // the loan terms and the real-estate sheet a dozen lines below are columns only a
+  // 'loan' and a 'real_estate' account ever fill, and 'loan' is the single type
+  // isLiabilityAccount answers true for, so a reader trusting the short list would
+  // conclude nothing in this model can subtract from net worth.
+  // @IsIn(ACCOUNT_TYPES) on CreateAccountDto is the only place that holds the column to
+  // that list. A restore does not: it writes the type its file carries once it has seen
+  // it is non-empty, so an edited export can land a value the create route refuses, and
+  // accountAssetClass answers 'other' for it rather than throwing.
+  type          String
   institution   String?
   currency      String   @default("EUR")
   syncMode      String   @default("manual") // manual|connector
