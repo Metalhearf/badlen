@@ -5,7 +5,7 @@ import { clsx } from 'clsx';
 import { api, ApiError } from '../../lib/api';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDate } from '../../lib/prefs';
-import { Button, Card } from '../../components/ui';
+import { Button, Card, Switch } from '../../components/ui';
 import { IconShieldCheck, IconShieldOff, IconTrash } from '../../components/icons';
 
 interface AdminUser {
@@ -83,21 +83,25 @@ export function AdminTab() {
               text has to shrink rather than push the control onto its own line and
               leave the two cards on this page reading differently. */}
           <div className="min-w-0 flex-1">
-            <h2 className="font-display text-lg tracking-tight">{t('admin.registrationTitle')}</h2>
+            <h2 id="admin-registration" className="font-display text-lg tracking-tight">
+              {t('admin.registrationTitle')}
+            </h2>
             <p className="mt-1 text-sm text-ink-soft">{t('admin.registrationDescription')}</p>
           </div>
-          <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm">
-            <input
-              type="checkbox"
+          {/* The switch is named by the heading, so the word beside it is free to be
+              the state and nothing else. It stays for the eye and hides from the
+              reader, which hears the same thing from aria-checked. */}
+          <div className="flex shrink-0 items-center gap-2 text-sm">
+            <Switch
               checked={regOn}
               disabled={toggleReg.isPending}
-              onChange={(e) => toggleReg.mutate(e.target.checked)}
-              className="h-4 w-4 accent-[var(--brand)]"
+              onChange={(next) => toggleReg.mutate(next)}
+              labelledBy="admin-registration"
             />
-            <span className={regOn ? 'font-medium text-brand' : 'text-ink-soft'}>
+            <span aria-hidden className={regOn ? 'font-medium text-brand' : 'text-ink-soft'}>
               {regOn ? t('admin.registrationOn') : t('admin.registrationOff')}
             </span>
-          </label>
+          </div>
         </div>
       </Card>
 
@@ -106,7 +110,9 @@ export function AdminTab() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           {/* The longer description shrinks rather than pushing the toggle to its own line. */}
           <div className="min-w-0 flex-1">
-            <h2 className="font-display text-lg tracking-tight">{t('admin.demoTitle')}</h2>
+            <h2 id="admin-demo" className="font-display text-lg tracking-tight">
+              {t('admin.demoTitle')}
+            </h2>
             <p className="mt-1 text-sm text-ink-soft">{t('admin.demoDescription')}</p>
             {demoSeeding && (
               <p className="mt-2 text-sm text-brand" role="status">
@@ -119,21 +125,20 @@ export function AdminTab() {
               </p>
             )}
           </div>
-          <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm">
-            <input
-              type="checkbox"
+          <div className="flex shrink-0 items-center gap-2 text-sm">
+            <Switch
               checked={demoOn}
               disabled={toggleDemo.isPending}
-              onChange={(e) => {
+              onChange={(next) => {
                 setError(null);
-                toggleDemo.mutate(e.target.checked);
+                toggleDemo.mutate(next);
               }}
-              className="h-4 w-4 accent-[var(--brand)]"
+              labelledBy="admin-demo"
             />
-            <span className={demoOn ? 'font-medium text-brand' : 'text-ink-soft'}>
+            <span aria-hidden className={demoOn ? 'font-medium text-brand' : 'text-ink-soft'}>
               {demoOn ? t('admin.demoOn') : t('admin.demoOff')}
             </span>
-          </label>
+          </div>
         </div>
       </Card>
 

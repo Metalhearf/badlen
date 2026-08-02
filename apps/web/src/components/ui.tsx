@@ -629,6 +629,108 @@ export function Select<T extends string>({
   );
 }
 
+/**
+ * An on/off control for a setting that takes effect as it is flipped, rather than on
+ * a form's submit. 44 by 25, fully rounded, --line-strong at rest and --brand in
+ * motion, with a 19px knob sliding the 19px between the two ends in 160ms.
+ *
+ * A `<button>` and not a `<div>`, and that is the whole reason it is a button: the
+ * element already activates on both Space and Enter, already sits in the tab order,
+ * and already takes `disabled`. `role="switch"` narrows what a reader announces from
+ * "button" to "switch, on/off", and `aria-checked` is what carries the state to it.
+ * A div would have needed every one of those written by hand, which is how they end
+ * up half-written.
+ *
+ * The state is never carried by colour alone, and this was measured rather than
+ * assumed. Two things say it besides the hue:
+ *
+ *  - The knob's position, 3px from one end or 3px from the other. That only counts if
+ *    the knob can be seen against its own track, and a --surface knob cannot: against
+ *    --line-strong it runs from 1.38:1 (ayu light) to 2.01:1 (github light), which is
+ *    no knob at all. Hence the --ink ring, which carries the off state where the fill
+ *    cannot. Across the twelve palettes in both appearances the better of the two
+ *    edges never drops under 3.32:1 off (solarized light) and 4.51:1 on (ayu light),
+ *    where the fill alone already clears it. Contrast is a luminance ratio, so those
+ *    are the greyscale figures.
+ *  - The word beside it, which every call site here already showed next to the box
+ *    this replaces. It is `aria-hidden` because the switch says the same thing through
+ *    `aria-checked`, and a reader should hear the state once.
+ *
+ * So the accessible name is the setting, never the state: pass `labelledBy` pointing
+ * at the heading that names it, or `label` when there is no such heading.
+ *
+ * `disabled` reaches the element as `aria-disabled` and a guard, never as the
+ * attribute, and that is not a detail. These settings save as they are flipped, so
+ * the call sites hold the switch shut while the request is in flight. A browser blurs
+ * an element the moment it takes the real attribute: pressing Space here moved the
+ * focus to `<body>` (seen in Chromium against a running instance), so a reader working
+ * by keyboard flipped one switch and was dropped at the top of the document, with the
+ * second switch reachable only by tabbing the whole page again. `aria-disabled` says
+ * the same thing to a screen reader and keeps the focus where the reader put it.
+ */
+export function Switch({
+  checked,
+  onChange,
+  disabled,
+  label,
+  labelledBy,
+  describedBy,
+  className,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  disabled?: boolean;
+  /** Accessible name, when no visible heading already spells it out. */
+  label?: string;
+  /** Id of the visible heading that names the setting. Preferred over `label`. */
+  labelledBy?: string;
+  describedBy?: string;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
+      aria-disabled={disabled || undefined}
+      onClick={() => {
+        if (disabled) return;
+        onChange(!checked);
+      }}
+      className={clsx(
+        'relative inline-flex h-[25px] w-[44px] shrink-0 cursor-pointer items-center rounded-full',
+        'transition-colors duration-[160ms] motion-reduce:transition-none',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+        'aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
+        checked ? 'bg-brand' : 'bg-line-strong',
+        className,
+      )}
+    >
+      <span
+        aria-hidden
+        // The ring colour is set here and not by a `border-ink` class, and it has to
+        // be. index.css closes with an unlayered `* { border-color: var(--line) }`,
+        // and unlayered CSS beats every layered rule whatever its specificity, so
+        // Tailwind's border-colour utilities never land: `border-ink` painted --line
+        // instead, measured in Chromium against a running instance, which put the
+        // resting knob at 1.35:1 rather than the 11.00:1 it was designed for. (The
+        // same rule quietly overrides `border-line-strong` on every field in the app;
+        // that is older and wider than this component and is left alone here.) The
+        // value is still the token, so the ring follows the reader's palette.
+        style={{ borderColor: 'var(--ink)' }}
+        className={clsx(
+          'block h-[19px] w-[19px] rounded-full border bg-surface',
+          'transition-transform duration-[160ms] motion-reduce:transition-none',
+          checked ? 'translate-x-[22px]' : 'translate-x-[3px]',
+        )}
+      />
+    </button>
+  );
+}
+
 export function Chip({
   active,
   className,
