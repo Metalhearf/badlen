@@ -4,7 +4,7 @@ import type { AssetClass } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
 import { RealEstateService } from '../real-estate/real-estate.service';
-import { NON_EXPENSE_CATEGORIES } from '../categories/categories.service';
+import { EXCLUDE_NON_EXPENSE } from '../categories/categories.service';
 import { round2 } from '../common/num';
 
 // Risk weight per asset class (0 = defensive, 1 = most volatile).
@@ -114,7 +114,7 @@ export class ProfileService {
         account: { userId },
         amount: { lt: 0 },
         date: { gte: cutoff },
-        NOT: { category: { is: { name: { in: [...NON_EXPENSE_CATEGORIES] } } } },
+        ...EXCLUDE_NON_EXPENSE,
       },
       select: { amount: true },
     });

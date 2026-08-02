@@ -23,6 +23,33 @@ export const NON_EXPENSE_CATEGORIES = new Set([
   'Épargne & investissement',
 ]);
 
+/**
+ * The same exclusion said to Prisma, for the queries that filter in the database
+ * instead of reading the tree into memory.
+ *
+ * The parent is asked about as well as the category itself, and that second half is
+ * the whole point: the two names above are parents now, so the operation that has
+ * to be dropped is filed under `Mouvements internes > Retrait d'espèces`, never
+ * under `Mouvements internes`. Matching the leaf name alone let every one of them
+ * through, and a euro moved from one of the reader's own accounts to another read
+ * as spending.
+ *
+ * Meant to be spread into a `where`, and it keeps uncategorized rows: a null
+ * category satisfies neither branch.
+ */
+export const EXCLUDE_NON_EXPENSE = {
+  NOT: {
+    category: {
+      is: {
+        OR: [
+          { name: { in: [...NON_EXPENSE_CATEGORIES] } },
+          { parent: { is: { name: { in: [...NON_EXPENSE_CATEGORIES] } } } },
+        ],
+      },
+    },
+  },
+};
+
 export interface CategorySummaryRow {
   categoryId: string | null;
   name: string;
@@ -204,7 +231,18 @@ export class CategoriesService {
     await this.prisma.categoryRule.delete({ where: { id } });
   }
 
-  /** Expenses (negative amounts) grouped by category over an optional date range. */
+  /**
+   * Expenses (negative amounts) grouped by top-level category over an optional date
+   * range.
+   *
+   * The grouping folds a sub-category into its parent, which is what the budget has
+   * always done and what this had never done. Left as it was, the tree turned the
+   * one reading of the reader's spending into a list of leaves: eighty-six possible
+   * rows where the donut has ten colours, `Carburant` and `Péages` counted apart
+   * instead of as the car they both are, and, worse than untidy, `Placements
+   * boursiers` counted as an expense because the name the exclusion set knows sits
+   * one level above it.
+   */
   async summary(userId: string, from?: string, to?: string): Promise<CategorySummaryRow[]> {
     const dateFilter =
       from || to
@@ -222,15 +260,30 @@ export class CategoriesService {
     });
 
     const cats = await this.prisma.category.findMany({ where: { userId } });
-    const nameById = new Map(cats.map((c) => [c.id, c.name]));
+    const byId = new Map(cats.map((c) => [c.id, c]));
+    /** The category itself when it is top-level, its parent when it is not. */
+    const topLevel = (id: string) => {
+      const cat = byId.get(id);
+      if (!cat) return null;
+      return (cat.parentId ? byId.get(cat.parentId) : cat) ?? cat;
+    };
 
-    return grouped
-      .map((g) => ({
-        categoryId: g.categoryId,
-        name: g.categoryId ? (nameById.get(g.categoryId) ?? 'Inconnue') : 'Non catégorisé',
-        total: new Decimal(g._sum.amount?.toString() ?? '0').abs().toFixed(2),
-      }))
-      .filter((r) => new Decimal(r.total).gt(0) && !NON_EXPENSE_CATEGORIES.has(r.name))
+    // Sum into the top-level bucket, so two sub-categories of one parent land on the
+    // same row rather than on two rows the reader has to add up.
+    const totals = new Map<string, { categoryId: string | null; name: string; total: Decimal }>();
+    for (const g of grouped) {
+      const top = g.categoryId ? topLevel(g.categoryId) : null;
+      const key = top?.id ?? (g.categoryId ? `?${g.categoryId}` : 'none');
+      const name = top ? top.name : g.categoryId ? 'Inconnue' : 'Non catégorisé';
+      const amount = new Decimal(g._sum.amount?.toString() ?? '0').abs();
+      const row = totals.get(key);
+      if (row) row.total = row.total.plus(amount);
+      else totals.set(key, { categoryId: top?.id ?? null, name, total: amount });
+    }
+
+    return [...totals.values()]
+      .filter((r) => r.total.gt(0) && !NON_EXPENSE_CATEGORIES.has(r.name))
+      .map((r) => ({ categoryId: r.categoryId, name: r.name, total: r.total.toFixed(2) }))
       .sort((a, b) => new Decimal(b.total).comparedTo(new Decimal(a.total)));
   }
 

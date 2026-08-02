@@ -3,7 +3,7 @@ import { Decimal } from 'decimal.js';
 import { computeWindowChange, formatEur, assetClassPhrase } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
-import { CategoriesService, NON_EXPENSE_CATEGORIES } from '../categories/categories.service';
+import { CategoriesService, EXCLUDE_NON_EXPENSE } from '../categories/categories.service';
 import type { Locale } from '../common/locale';
 
 // Approximate French net monthly SMIC (2026), used only as a relatable reference.
@@ -184,7 +184,7 @@ export class InsightsService {
         account: { userId },
         amount: { lt: 0 },
         // Keep uncategorized outflows, drop only the non-expense categories.
-        NOT: { category: { is: { name: { in: [...NON_EXPENSE_CATEGORIES] } } } },
+        ...EXCLUDE_NON_EXPENSE,
       },
       orderBy: { amount: 'asc' }, // most negative first
       take: 3,

@@ -11,9 +11,10 @@
  * the part implemented faithfully here.
  *
  * Supported in `where`: scalar equality (including null), `in`, `not`, `lt/lte/gt/gte`,
- * `AND`/`OR`, and a nested relation object such as `{ account: { userId } }`, which is
- * the shape most of the ownership guards in this codebase are written in. Everything
- * else is out of scope on purpose; this is a filter, not a database.
+ * `AND`/`OR`/`NOT`, `is` on a relation, and a nested relation object such as
+ * `{ account: { userId } }`, which is the shape most of the ownership guards in this
+ * codebase are written in. Everything else is out of scope on purpose; this is a
+ * filter, not a database.
  *
  * What is deliberately absent is the referential actions: `Cascade`, `Restrict` and
  * `SetNull` live in the schema and are enforced by PostgreSQL, so a deletion that reaches
@@ -169,6 +170,16 @@ export class FakePrisma {
       }
       if (key === 'NOT') {
         if (this.matches(model, row, cond)) return false;
+        continue;
+      }
+      // `{ category: { is: {...} } }`, the spelling Prisma requires on a nullable
+      // relation. The relation has already been walked when this is reached, so `is`
+      // only wraps the conditions on the row now in hand. Left unknown it fell
+      // through to "no column named is, nothing to check, true", which made every
+      // filter written this way pass on every row and quietly answer the opposite of
+      // what it asked under a `NOT`.
+      if (key === 'is') {
+        if (!this.matches(model, row, cond)) return false;
         continue;
       }
 

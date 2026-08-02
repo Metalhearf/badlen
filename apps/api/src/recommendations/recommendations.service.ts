@@ -4,7 +4,7 @@ import type { Locale } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
 import { PositionsService } from '../positions/positions.service';
-import { NON_EXPENSE_CATEGORIES } from '../categories/categories.service';
+import { EXCLUDE_NON_EXPENSE } from '../categories/categories.service';
 import { COPY, fmt } from './messages';
 import type { Recommendation, RecommendationsResponse, RecoSeverity } from './dto';
 
@@ -397,7 +397,7 @@ export class RecommendationsService {
         account: { userId },
         amount: { lt: 0 },
         date: { gte: cutoff },
-        NOT: { category: { is: { name: { in: [...NON_EXPENSE_CATEGORIES] } } } },
+        ...EXCLUDE_NON_EXPENSE,
       },
       select: { amount: true },
     });

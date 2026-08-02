@@ -29,7 +29,6 @@ interface TaxonomyNode {
   children?: string[];
 }
 
-/** @contract The default two-level category tree, kept exported as its readable contract. */
 export const DEFAULT_TAXONOMY: TaxonomyNode[] = [
   // --- Dépenses ---
   {
