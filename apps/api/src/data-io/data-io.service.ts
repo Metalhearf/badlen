@@ -173,8 +173,20 @@ export interface DataExport {
 }
 
 /**
- * Wallet addresses and provider API keys, decrypted out of their columns so they depend
- * on the passphrase alone and never on `SECRET_ENCRYPTION_KEY`.
+ * The `Credential` rows, decrypted out of their columns so they depend on the passphrase
+ * alone and never on `SECRET_ENCRYPTION_KEY`.
+ *
+ * **This is provider API keys, and not wallet addresses.** It used to say both, and that
+ * sentence was copied onto the export screen, where it told readers a plain file did not
+ * contain their addresses. It does: `AccountsService.create` writes `connectorMeta` in
+ * the clear (accounts.service.ts), `secret-crypto.service.ts` lists an address out of
+ * what it encrypts because an address is public by construction, and `export()` copies
+ * the column into `accounts` for both shapes of file. Nothing here adds an address to a
+ * backup; the passphrase adds this block on top of one that already had them.
+ *
+ * `provider` is whatever the file says, so a foreign name a restore once wrote can travel
+ * back out. What this build itself puts in the table is `CREDENTIAL_PROVIDERS`, today
+ * moralis, coingecko and openfigi.
  *
  * The values are plaintext here. That is the point and not an oversight: they are inside
  * a payload that is encrypted before it leaves the process, and a ciphertext copied
@@ -185,7 +197,7 @@ export interface ExportedSecrets {
   credentials: Array<{
     provider: string;
     label: string | null;
-    /** The secret itself: a wallet address, a provider API key. */
+    /** The secret itself: the provider API key, in the clear inside the envelope. */
     secret: string;
     meta: unknown;
   }>;
@@ -293,7 +305,7 @@ export interface ImportReport {
     snapshots: number;
     prices: number;
     achievements: number;
-    /** Wallet addresses and provider keys, which only a sealed file carries. */
+    /** Provider API keys, which only a sealed file carries. Addresses are in both. */
     credentials: number;
   };
   skipped: RestoreSkip[];
@@ -801,7 +813,8 @@ export class DataIoService {
   }
 
   /**
-   * The wallet addresses and provider keys a sealed file carries.
+   * The provider API keys a sealed file carries, and only those: a wallet address rides
+   * in `accounts.connectorMeta`, in the clear, in every file.
    *
    * They come out of the file in the clear and go back into their columns encrypted with
    * *this* instance's `SECRET_ENCRYPTION_KEY`, which is what makes a backup restorable on
