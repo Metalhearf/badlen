@@ -203,7 +203,15 @@ export class RecommendationsService {
     if (buys.length === 0) return;
 
     const now = new Date();
-    const cutoff = new Date(Date.UTC(now.getUTCFullYear() - 1, now.getUTCMonth(), 1));
+    // The first day of the month eleven back, so the window is the current month and
+    // the eleven before it: the twelve the card counts against. Starting a full year
+    // back instead let the same-numbered month of last year in as a thirteenth, and a
+    // reader who had bought in every one of them was told they had "investi sur 13 des
+    // 12 derniers mois", against a `13/12` metric. The day is 1 rather than today's
+    // because the count is over whole calendar months: keeping today's day would cut
+    // the oldest month in half, and `Date.UTC` would slide a 31st onto the 1st of the
+    // month after whenever the month eleven back is a short one.
+    const cutoff = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11, 1));
     const months = new Set(
       buys.filter((b) => b.date >= cutoff).map((b) => b.date.toISOString().slice(0, 7)),
     );

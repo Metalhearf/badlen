@@ -139,6 +139,57 @@ describe('RecommendationsService.build', () => {
     }
   });
 
+  /**
+   * The regularity window, held to the twelve months the card names.
+   *
+   * `ofMonths` writes the count over a hard-coded 12, and both detail sentences say
+   * "des 12 derniers mois", so any month the filter lets through beyond the twelfth
+   * comes out as a fraction greater than one. Buys are placed on the first of each
+   * month back from today, one per month, so the count is exactly the number of
+   * months the window admits.
+   */
+  function withMonthlyBuys(monthsBack: number) {
+    const now = new Date();
+    const buys = Array.from({ length: monthsBack }, (_, i) => ({
+      date: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1)),
+    }));
+    const prisma = {
+      trade: { findMany: vi.fn().mockResolvedValue(buys) },
+      transaction: { findMany: vi.fn().mockResolvedValue([]) },
+      holding: { findMany: vi.fn().mockResolvedValue([]) },
+    };
+    const valuation = {
+      computeForUser: vi.fn().mockResolvedValue({
+        netWorth: { gross: '0', liabilities: '0', net: '0' },
+        allocation: [],
+        accounts: [],
+      }),
+    };
+    const positions = {
+      computeForUser: vi.fn().mockResolvedValue({
+        summary: { unrealized: 0, realized: 0, total: 0 },
+        positions: [],
+      }),
+    };
+    return new RecommendationsService(prisma as never, valuation as never, positions as never);
+  }
+
+  async function monthsCounted(monthsBack: number): Promise<string | null> {
+    const res = await withMonthlyBuys(monthsBack).build('user-1');
+    return res.recommendations.find((r) => r.id === 'regularity')?.metric ?? null;
+  }
+
+  it('counts twelve calendar months of buys, never a thirteenth', async () => {
+    // Twelve monthly buys fill the window exactly.
+    expect(await monthsCounted(12)).toBe('12/12 mois');
+    // A thirteenth, and a twenty-fourth, are outside it: the count stays at twelve.
+    // Before the window was fixed these answered '13/12 mois' and '24/12 mois'.
+    expect(await monthsCounted(13)).toBe('12/12 mois');
+    expect(await monthsCounted(24)).toBe('12/12 mois');
+    // And the window is not tighter than it says either: eleven months back is still in.
+    expect(await monthsCounted(11)).toBe('11/12 mois');
+  });
+
   it('returns a perfect score and no cards for an empty portfolio', async () => {
     const prisma = {
       trade: { findMany: vi.fn().mockResolvedValue([]) },
