@@ -222,3 +222,16 @@ The JSON export is one click, so take one before anything that changes the shape
 update, the import of a new bank, a bulk edit. The `pg_dump` copy is worth a cron entry.
 
 Neither is a backup while it sits on the same disk as the database.
+
+## Before erasing your figures
+
+Settings > Data offers a third thing, between resetting the progress and deleting the account:
+erasing every figure and keeping the account. It takes the accounts, positions, balances,
+transactions, categories, snapshots, provider keys and the investor questionnaire, and leaves your
+email, your password, your second factor, your API keys and your achievements, so you stay signed in
+and can restore a file straight afterwards.
+
+Its confirmation offers the same full export, and taking it is the whole point. One thing it removes
+is not re-typed but re-downloaded: the price history goes with the securities, so a portfolio held
+for years loses years of daily quotes, one provider call per day to get back. An export taken a
+minute earlier hands them back at once.
