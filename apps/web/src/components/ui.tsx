@@ -40,6 +40,16 @@ export function Button({
  * filled and connected to the content below. One consistent pattern for both
  * URL-driven tabs (pass `to`) and state-driven tabs (pass `active`/`onSelect`).
  * Scrolls horizontally when the tabs overflow (mobile-friendly).
+ *
+ * The base line lives on an outer wrapper and the scrolling happens one level in,
+ * and that split is the whole reason the wrapper exists. When the scroller also
+ * carried the line, the tabs' `-mb-px` (what makes the active one cover it) left
+ * one pixel of content below the scrollport, and `overflow-x: auto` turns the
+ * other axis from `visible` into `auto`: that one pixel was permanently
+ * scrollable, so a system with classic scrollbars drew a vertical bar next to
+ * seven tabs that fit with 361 px to spare. Pulling the line out lets the
+ * scroller end exactly where its tabs end, so it only ever scrolls when the tabs
+ * genuinely do not fit, which at 1366 px they do and at 390 px they do not.
  */
 export interface TabItem<T extends string> {
   key: T;
@@ -49,7 +59,7 @@ export interface TabItem<T extends string> {
 }
 const folderTab = (isActive: boolean) =>
   clsx(
-    '-mb-px shrink-0 rounded-t-[var(--radius-sm)] border border-line px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors',
+    'shrink-0 rounded-t-[var(--radius-sm)] border border-line px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors',
     isActive
       ? 'border-b-transparent bg-surface text-ink'
       : 'bg-surface-2 text-ink-soft hover:text-ink',
@@ -66,34 +76,33 @@ export function TabsBar<T extends string>({
   className?: string;
 }) {
   return (
-    <div
-      role="tablist"
-      className={clsx('flex gap-1 overflow-x-auto border-b border-line', className)}
-    >
-      {items.map((it) =>
-        it.to != null ? (
-          <NavLink
-            key={it.key}
-            to={it.to}
-            end={it.end}
-            role="tab"
-            className={({ isActive }) => folderTab(isActive)}
-          >
-            {it.label}
-          </NavLink>
-        ) : (
-          <button
-            key={it.key}
-            type="button"
-            role="tab"
-            aria-selected={active === it.key}
-            onClick={() => onSelect?.(it.key)}
-            className={folderTab(active === it.key)}
-          >
-            {it.label}
-          </button>
-        ),
-      )}
+    <div className={clsx('border-b border-line', className)}>
+      <div role="tablist" className="-mb-px flex gap-1 overflow-x-auto">
+        {items.map((it) =>
+          it.to != null ? (
+            <NavLink
+              key={it.key}
+              to={it.to}
+              end={it.end}
+              role="tab"
+              className={({ isActive }) => folderTab(isActive)}
+            >
+              {it.label}
+            </NavLink>
+          ) : (
+            <button
+              key={it.key}
+              type="button"
+              role="tab"
+              aria-selected={active === it.key}
+              onClick={() => onSelect?.(it.key)}
+              className={folderTab(active === it.key)}
+            >
+              {it.label}
+            </button>
+          ),
+        )}
+      </div>
     </div>
   );
 }
