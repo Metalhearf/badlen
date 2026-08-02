@@ -47,6 +47,18 @@ describe("l'etiquette DPE", () => {
     }
   });
 
+  it('a bien le grade G pour pire cas, a 5.21', () => {
+    // Le docblock de DPE_COLOR cite ce chiffre et ce grade, et renvoie ici pour les
+    // epingler. Sans cette assertion, seul le plancher de 4.5 est tenu : une teinte
+    // eclaircie ferait rougir la prose sans faire rougir la suite.
+    const parGrade = Object.entries(DPE_COLOR).map(
+      ([grade, fond]) => [grade, contrast(DPE_INK, fond)] as const,
+    );
+    const pire = parGrade.reduce((bas, cur) => (cur[1] < bas[1] ? cur : bas));
+    expect(pire[0]).toBe('G');
+    expect(Number(pire[1].toFixed(2))).toBe(5.21);
+  });
+
   it("n'emprunte aucune couleur a la palette", () => {
     // A `var(--token)` here would make the badge follow the reader's palette, which is
     // what broke the contrast: the same token is light in one palette and dark in

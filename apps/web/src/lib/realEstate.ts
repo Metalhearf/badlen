@@ -137,8 +137,10 @@ export interface RealEstateResponse {
  *
  * These hex values approximate the label; they are **not** verified against the arrêté
  * that defines it. What is verified is the property that matters — black text clears
- * 4.5:1 on all seven, worst case 5.21 — and `DPE_COLOR.test.ts` pins that, so the exact
- * values can be corrected without touching anything else.
+ * 4.5:1 on all seven, the worst being G at 5.21 — and `realEstate.test.ts`, the sibling
+ * of this file, pins both the floor and that worst case by grade, so the exact values can
+ * be corrected without touching anything else and a correction that dims the contrast
+ * fails there instead of shipping.
  */
 export const DPE_COLOR: Record<Dpe, string> = {
   A: '#319834',
