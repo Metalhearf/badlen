@@ -198,6 +198,51 @@ describe('Reparer une ligne detenue', () => {
     expect(db.rows('asset').find((a) => a.id === 'asset-cw8')!.ter).toBeNull();
   });
 
+  // The docblock of `updateHolding` counts the columns a null empties, and the count is
+  // what rots: the route grew `worthless` and `entryDate` after that sentence was
+  // written, and it still said three. Four are emptied, and they are emptied here in a
+  // single body, TER included even though it lands on the asset and not on the line.
+  it('vide les quatre colonnes effaçables en un seul corps, et pas une de plus', async () => {
+    const db = world();
+    const { api } = controller(db);
+    await api.patchHolding(me, 'acc-pea', 'hold-pea', { entryDate: '2024-06-01', ter: '0.25' });
+    expect(holding(db, 'hold-pea').entryDate).toEqual(new Date('2024-06-01T00:00:00.000Z'));
+    await api.patchHolding(me, 'acc-pea', 'hold-pea', {
+      costBasis: null,
+      feesTotal: null,
+      ter: null,
+      entryDate: null,
+    });
+    expect(holding(db, 'hold-pea')).toMatchObject({
+      costBasis: null,
+      feesTotal: null,
+      entryDate: null,
+    });
+    expect(db.rows('asset').find((a) => a.id === 'asset-cw8')!.ter).toBeNull();
+    // The two the same body cannot empty: the quantity stands, and the line is not
+    // declared dead by a correction that never mentioned the declaration.
+    expect(holding(db, 'hold-pea').quantity).toBe('10');
+    expect(holding(db, 'hold-pea').worthlessAt ?? null).toBeNull();
+  });
+
+  // A null on `worthless` is not a fifth erasable column: the validator lets it through,
+  // and the service reads only `true` and `false`, so it lands exactly like an absent
+  // key. Pinned because the corrected docblock says so, and because the day somebody
+  // makes it clear the declaration this test is the one that has to be rewritten first.
+  it('laisse la declaration de ligne morte intacte sur un null', async () => {
+    const db = world();
+    const { api } = controller(db);
+    await api.patchHolding(me, 'acc-pea', 'hold-pea', { worthless: true });
+    const declared = holding(db, 'hold-pea').worthlessAt as Date;
+    expect(declared).toBeInstanceOf(Date);
+    expect(await refusedFields(PatchHoldingDto, { worthless: null })).toEqual([]);
+    await api.patchHolding(me, 'acc-pea', 'hold-pea', { worthless: null as never });
+    expect(holding(db, 'hold-pea').worthlessAt).toBe(declared);
+    // `false` is what takes it back, and it is the only thing that does.
+    await api.patchHolding(me, 'acc-pea', 'hold-pea', { worthless: false });
+    expect(holding(db, 'hold-pea').worthlessAt).toBeNull();
+  });
+
   it('refuse une quantite nulle et n ecrit rien du tout', async () => {
     const db = world();
     await expect(

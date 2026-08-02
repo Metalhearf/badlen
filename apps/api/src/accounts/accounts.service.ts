@@ -311,8 +311,16 @@ export class AccountsService {
 
   /**
    * Repair a line already held: its quantity, what it cost, the fees paid on it, the
-   * fund's TER. Every field optional, an absent key leaves the column alone, `null`
-   * clears the three that are nullable.
+   * fund's TER, whether it is declared worth nothing, and the day it entered the
+   * portfolio. Six fields, every one of them optional, and an absent key leaves the
+   * column alone.
+   *
+   * `null` clears the four that are allowed to stand empty: `costBasis`, `feesTotal`,
+   * `ter` and `entryDate`. It clears nothing on the other two. On `quantity` it is
+   * refused with a 400 by the DTO, for the same reason the zero below is refused: a
+   * held line without a quantity is not a line. On `worthless` it is accepted and does
+   * nothing, exactly as an absent key does, because only `true` and `false` are read
+   * below; the declaration is taken back with `false`, never with a null.
    *
    * The values arrive as decimal strings and land in their Decimal columns untouched:
    * a quantity of 0.123456789012345678 coins survives this route, which it would not
