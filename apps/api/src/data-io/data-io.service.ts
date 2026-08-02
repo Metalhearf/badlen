@@ -115,6 +115,15 @@ export interface DataExport {
       fee: string | null;
       tax: string | null;
       categoryName: string | null;
+      /**
+       * The reader's own annotation on the line, and the one thing on an operation that
+       * nothing anywhere can put back: a label comes from the statement, a category can be
+       * inferred again by the rules, an amount is on the bank's own record. This was typed
+       * by a person who remembered something, and a restore that dropped it would lose it
+       * for good. Absent from a file written before this key existed, and absent means
+       * "no note".
+       */
+      note: string | null;
       source: string | null;
       /**
        * The row's identity, carried rather than recomputed on the way back. A row
@@ -560,6 +569,7 @@ export class DataIoService {
           fee: t.fee ? t.fee.toString() : null,
           tax: t.tax ? t.tax.toString() : null,
           categoryName: t.categoryId ? (catName.get(t.categoryId) ?? null) : null,
+          note: t.note,
           source: t.source,
           dedupHash: t.dedupHash,
         })),
@@ -1200,6 +1210,9 @@ export class DataIoService {
       // never came from: a field the export writes, quietly rewritten on the way back.
       fee: t.fee ?? null,
       tax: t.tax ?? null,
+      // The hand-written annotation, put back verbatim. Nothing recomputes it, so a file
+      // that carries one is the only thing that can restore it.
+      note: t.note ?? null,
       source: t.source ?? null,
       categoryId: t.categoryName ? (catByName.get(t.categoryName) ?? null) : null,
       // The fingerprint the file carries, and only a recomputed one when the file is

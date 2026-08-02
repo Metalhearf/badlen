@@ -579,7 +579,7 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
 
     it('les listes ne rendent que les lignes du lecteur', async () => {
       const w = await world();
-      expect((await w.transactions.list(w.bob)).map((r) => r.id)).toEqual([w.ids.txBob]);
+      expect((await w.transactions.list(w.bob, {})).rows.map((r) => r.id)).toEqual([w.ids.txBob]);
       expect((await w.positions.list(w.bob)).positions.map((p) => p.id)).toEqual([w.ids.holdBob]);
       expect((await w.categories.list(w.bob)).map((c) => c.id)).toEqual([w.ids.catBob]);
       expect((await w.categories.listRules(w.bob)).map((r) => r.id)).not.toContain(w.ids.ruleAlice);
@@ -592,7 +592,11 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
 
     it('GET /transactions?accountId= sur un compte etranger rend une liste vide', async () => {
       const w = await world();
-      expect(await w.transactions.list(w.bob, w.ids.accAlice)).toEqual([]);
+      // The count is cloistered along with the rows: a total read off the whole table would
+      // tell Bob how many operations Alice holds.
+      const page = await w.transactions.list(w.bob, { accountId: w.ids.accAlice });
+      expect(page.rows).toEqual([]);
+      expect(page.total).toBe(0);
     });
   });
 

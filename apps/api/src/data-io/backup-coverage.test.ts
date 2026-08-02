@@ -207,6 +207,10 @@ const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> = {
       fee: '',
       tax: '',
       categoryId: 'accounts[].transactions[].categoryName',
+      note:
+        'The reader wrote it themselves, and nothing else on the row is like that: a ' +
+        'label comes from the statement, a category can be inferred again by the rules, ' +
+        'an amount is on the bank record. A backup that dropped this lost it for good.',
       source: '',
       dedupHash: '',
     },

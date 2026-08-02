@@ -194,6 +194,7 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
             fee: str(t.fee),
             tax: str(t.tax),
             category: t.categoryId ? catName.get(t.categoryId) : null,
+            note: t.note,
             source: t.source,
             dedupHash: t.dedupHash,
           })),
@@ -437,6 +438,9 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
         fee: '1.20',
         tax: '0.45',
         categoryId: elec.id,
+        // Typed by hand on a line the bank supplied, and recoverable from nothing: the one
+        // column on an operation that only this file can put back.
+        note: 'Regularisation annuelle, appeler le service client avant le 15 fevrier',
         source: 'import',
         dedupHash: '2026-01-05|-84.32|edf facture janvier',
       },
