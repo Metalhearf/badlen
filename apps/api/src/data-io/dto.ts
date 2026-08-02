@@ -20,3 +20,14 @@ export class ExportRequestDto {
   @MaxLength(BACKUP_PASSPHRASE_MAX)
   passphrase?: string;
 }
+
+/**
+ * What `DELETE /data/financial` takes, and it is the same field `DELETE /auth/me`
+ * takes: the password, because the act is not undoable and the threat is an
+ * unattended browser. Shaped like DeleteAccountDto rather than like something new,
+ * since the two gestures differ in what they destroy and not in how they are proved.
+ */
+export class WipeFinancialDataDto {
+  @IsString()
+  password!: string;
+}

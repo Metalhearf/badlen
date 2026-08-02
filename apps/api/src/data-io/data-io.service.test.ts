@@ -9,6 +9,7 @@ import { CreateAccountDto } from '../accounts/dto';
 import { DataIoController } from './data-io.controller';
 import { ExportRequestDto } from './dto';
 import { DataIoService, READABLE_VERSIONS, type DataExport } from './data-io.service';
+import type { WipeService } from './wipe.service';
 import { BackupCryptoService, isEncryptedBackup } from '../crypto/backup-crypto.service';
 import type { SecretCryptoService } from '../crypto/secret-crypto.service';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -25,6 +26,14 @@ class Dec {
 
 const MINE = 'user-mine';
 const THEIRS = 'user-theirs';
+
+/**
+ * The third collaborator of the controller, which nothing in this file reaches: an
+ * export and a restore never erase anything. What the erasure does is proved in
+ * wipe.service.test.ts and against a real database in common/tenant-isolation.live.test.ts,
+ * so leaving it unreachable here keeps a wrong call to it a crash rather than a pass.
+ */
+const noWipe = null as unknown as WipeService;
 
 /**
  * A stand-in for the column cipher, reversible so the round trip is readable in the
@@ -684,6 +693,7 @@ describe('DataIoController.export', () => {
     const achievements = { record: vi.fn().mockResolvedValue(undefined) };
     const controller = new DataIoController(
       service,
+      noWipe,
       achievements as unknown as AchievementsService,
     );
     return { controller, achievements, prisma };
@@ -764,6 +774,7 @@ describe('DataIoController.exportWithPassphrase, the scope', () => {
       const achievements = { record: vi.fn().mockResolvedValue(undefined) };
       const controller = new DataIoController(
         service,
+        noWipe,
         achievements as unknown as AchievementsService,
       );
       const { refused, body } = await throughPipe(payload);
@@ -778,6 +789,7 @@ describe('DataIoController.exportWithPassphrase, the scope', () => {
     const achievements = { record: vi.fn().mockResolvedValue(undefined) };
     const controller = new DataIoController(
       service,
+      noWipe,
       achievements as unknown as AchievementsService,
     );
     for (const scope of ['personal', 'full'] as const) {
@@ -1736,9 +1748,17 @@ function stripComments(text: string): string {
  * The two halves are pinned together on purpose: the day an import screen fills the table,
  * the first case reddens and the message becomes true again, so it has to be rewritten with
  * the knowledge that it now describes a real loss.
+ *
+ * The verbs are split since the erasure arrived. `DELETE /data/financial` counts the
+ * mapping profiles and deletes them, which is a use of the table and yet changes nothing
+ * about the claim: an erasure removes rows, it cannot put one there and it cannot show one
+ * to a reader. So the creating verbs still have to name nobody, and the erasure is named
+ * as the one place allowed to sweep a table it can never fill.
  */
 describe('the two tables an export never carries', () => {
   const writeVerbs = 'create|createMany|update|updateMany|upsert|delete|deleteMany';
+  /** The same list without the two that only ever take a row away. */
+  const fillingVerbs = 'create|createMany|update|updateMany|upsert';
   const sources = apiSources().map((s) => ({ path: s.path, code: stripComments(s.text) }));
   const touching = (model: string, verbs: string) =>
     sources
@@ -1752,10 +1772,11 @@ describe('the two tables an export never carries', () => {
     // in the list while nothing filled the table any more.
     expect(touching('apiKey', 'create')).toEqual(['api-keys/api-keys.service.ts']);
     expect(touching('apiKey', writeVerbs)).toEqual(['api-keys/api-keys.service.ts']);
-    // MappingProfile: no writer at all. Not even a read, so nothing can show a mapping.
-    expect(touching('mappingProfile', writeVerbs)).toEqual([]);
-    expect(touching('mappingProfile', `${writeVerbs}|findMany|findFirst|findUnique|count`)).toEqual(
-      [],
-    );
+    // MappingProfile: nothing fills it, and nothing reads one out to show it. The only
+    // file that names the table at all is the erasure, which counts the rows it is about
+    // to remove, so a reader still has no way to see or make a mapping.
+    expect(touching('mappingProfile', fillingVerbs)).toEqual([]);
+    expect(touching('mappingProfile', 'findMany|findFirst|findUnique')).toEqual([]);
+    expect(touching('mappingProfile', `${writeVerbs}|count`)).toEqual(['data-io/wipe.service.ts']);
   });
 });

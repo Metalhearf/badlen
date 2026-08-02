@@ -1,13 +1,15 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Post, Query } from '@nestjs/common';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { AchievementsService } from '../achievements/achievements.service';
 import { DataIoService, type ImportBody, type ExportScope } from './data-io.service';
-import { ExportRequestDto } from './dto';
+import { WipeService, type WipeReport } from './wipe.service';
+import { ExportRequestDto, WipeFinancialDataDto } from './dto';
 
 @Controller('data')
 export class DataIoController {
   constructor(
     private readonly dataIo: DataIoService,
+    private readonly wipe: WipeService,
     private readonly achievements: AchievementsService,
   ) {}
 
@@ -67,5 +69,26 @@ export class DataIoController {
   @Post('import')
   import(@CurrentUser() user: AuthUser, @Body() body: ImportBody) {
     return this.dataIo.import(user.id, body);
+  }
+
+  /**
+   * Erase the reader's financial data and leave the reader.
+   *
+   * The third thing this tab can do, between resetting the course progress and
+   * deleting the account, and it exists because those two were the only options: a
+   * botched import or a set of test figures cost a reader their email, their second
+   * factor and their API keys, because nothing smaller was on offer.
+   *
+   * A DELETE with a body, like `DELETE /auth/me`: the password proves the person in
+   * front of the browser, and a password does not belong in a URL. The answer is the
+   * count of what went, table by table, for the same reason the restore answers with
+   * what it wrote.
+   */
+  @Delete('financial')
+  wipeFinancial(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: WipeFinancialDataDto,
+  ): Promise<WipeReport> {
+    return this.wipe.wipeFinancialData(user.id, dto.password);
   }
 }
