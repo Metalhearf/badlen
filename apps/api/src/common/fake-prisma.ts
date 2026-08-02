@@ -47,6 +47,9 @@ const RELATIONS: Record<string, Record<string, { model: string; from: string }>>
   trade: {
     user: { model: 'user', from: 'userId' },
     asset: { model: 'asset', from: 'assetId' },
+    // The list of recent orders names the account each lot is on, so the relation has to
+    // resolve here as well as in a `where`.
+    account: { model: 'account', from: 'accountId' },
   },
   netWorthSnapshot: { user: { model: 'user', from: 'userId' } },
   importBatch: { user: { model: 'user', from: 'userId' } },
@@ -88,6 +91,16 @@ function sameValue(a: unknown, b: unknown): boolean {
   if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
   if (a instanceof Date && typeof b === 'string') return a.toISOString() === b;
   return a === b;
+}
+
+/**
+ * Where a query names its relations. Prisma resolves a relation named in a `select`
+ * exactly as it resolves one named in an `include`, so the double has to look in both:
+ * a service that writes `select: { account: { select: { name: true } } }` otherwise
+ * reads `undefined.name` and crashes inside itself rather than failing an assertion.
+ */
+function asRelations(args: Row): Row | undefined {
+  return (args.include ?? args.select) as Row | undefined;
 }
 
 function compare(a: unknown, b: unknown): number {
@@ -188,7 +201,14 @@ export class FakePrisma {
     return out;
   }
 
-  /** Attach related rows for `include`. Nested `select` is ignored: a superset is enough. */
+  /**
+   * Attach related rows named by an `include` or by a `select`. Nested `select` is
+   * ignored: the whole related row is attached, and a superset is enough for every
+   * assertion here. The `select` half matters as much as the other: a route that names
+   * a relation inside a `select` rather than in an `include` gets the related row from
+   * Prisma just the same, and leaving it out gave the caller an `undefined` where a row
+   * belonged, which is a crash in the service and not in the double.
+   */
   private hydrate(model: string, row: Row, include: Row | undefined): Row {
     if (!include) return { ...row };
     const out: Row = { ...row };
@@ -224,22 +244,22 @@ export class FakePrisma {
     return {
       findFirst: async (args: Row = {}) => {
         const row = find(args)[0];
-        return row ? this.hydrate(model, row, args.include) : null;
+        return row ? this.hydrate(model, row, asRelations(args)) : null;
       },
       findUnique: async (args: Row = {}) => {
         const row = this.table(model).find((r) => this.matches(model, r, this.flatten(args.where)));
-        return row ? this.hydrate(model, row, args.include) : null;
+        return row ? this.hydrate(model, row, asRelations(args)) : null;
       },
       /** Prisma throws P2025 when nothing matches; the message is what a log would show. */
       findUniqueOrThrow: async (args: Row = {}) => {
         const row = this.table(model).find((r) => this.matches(model, r, this.flatten(args.where)));
         if (!row) throw new Error(`fake-prisma: no ${model} matches the unique filter`);
-        return this.hydrate(model, row, args.include);
+        return this.hydrate(model, row, asRelations(args));
       },
       findMany: async (args: Row = {}) => {
         const rows = find(args);
         const taken = args.take ? rows.slice(0, args.take) : rows;
-        return taken.map((r) => this.hydrate(model, r, args.include));
+        return taken.map((r) => this.hydrate(model, r, asRelations(args)));
       },
       count: async (args: Row = {}) => find(args).length,
       /** Only the shapes this codebase asks for: `by` on scalars, `_min` and `_sum`. */
@@ -271,7 +291,7 @@ export class FakePrisma {
       create: async (args: Row) => {
         const row = { id: this.nextId(model), createdAt: new Date(), ...args.data };
         this.table(model).push(row);
-        return this.hydrate(model, row, args.include);
+        return this.hydrate(model, row, asRelations(args));
       },
       createMany: async (args: Row) => {
         const data = Array.isArray(args.data) ? args.data : [args.data];
@@ -283,7 +303,7 @@ export class FakePrisma {
         // Prisma throws P2025 here; the message is what a caller would see in a log.
         if (!row) throw new Error(`fake-prisma: no ${model} matches the update filter`);
         Object.assign(row, args.data);
-        return this.hydrate(model, row, args.include);
+        return this.hydrate(model, row, asRelations(args));
       },
       updateMany: async (args: Row) => {
         const rows = find(args);

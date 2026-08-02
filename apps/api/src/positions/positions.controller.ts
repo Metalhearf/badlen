@@ -1,13 +1,18 @@
-import { Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
+import { SnapshotsService } from '../accounts/snapshots.service';
 import { PositionsService } from './positions.service';
 import { QuoteRefreshService } from './quote-refresh.service';
+import { LotsService } from './lots.service';
+import { CreateLotDto, PatchLotDto } from './dto';
 
 @Controller('positions')
 export class PositionsController {
   constructor(
     private readonly positions: PositionsService,
     private readonly quotes: QuoteRefreshService,
+    private readonly lots: LotsService,
+    private readonly snapshots: SnapshotsService,
   ) {}
 
   @Get()
@@ -36,5 +41,49 @@ export class PositionsController {
   @Post(':id/refresh')
   refresh(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.quotes.refreshForHolding(user.id, id);
+  }
+
+  /**
+   * The dated lots of one line: add, correct, delete. The three routes the product
+   * never had, and the reason a reader who typed their lines by hand was shown a zero
+   * realized gain, a curve starting at the first price known rather than at their
+   * purchase, and a performance page of dashes.
+   *
+   * All three rewrite the stored history from the day the change reached, like the
+   * repair routes on the account do: a lot is what the reconstruction reads to know
+   * what was held when, and leaving the old points in place would leave the charts
+   * showing the quantity of a portfolio that no longer describes anything.
+   */
+  @Post(':id/lots')
+  async addLot(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: CreateLotDto) {
+    const { result, from } = await this.lots.create(user.id, id, dto);
+    await this.snapshots.rewriteFrom(user.id, from);
+    await this.snapshots.runForUser(user.id);
+    return result;
+  }
+
+  @Patch(':id/lots/:lotId')
+  async patchLot(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Param('lotId') lotId: string,
+    @Body() dto: PatchLotDto,
+  ) {
+    const { result, from } = await this.lots.update(user.id, id, lotId, dto);
+    await this.snapshots.rewriteFrom(user.id, from);
+    await this.snapshots.runForUser(user.id);
+    return result;
+  }
+
+  @Delete(':id/lots/:lotId')
+  async removeLot(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Param('lotId') lotId: string,
+  ) {
+    const { result, from } = await this.lots.remove(user.id, id, lotId);
+    await this.snapshots.rewriteFrom(user.id, from);
+    await this.snapshots.runForUser(user.id);
+    return result;
   }
 }

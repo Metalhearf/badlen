@@ -1,0 +1,198 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Decimal } from 'decimal.js';
+import { PrismaService } from '../prisma/prisma.service';
+import { msg } from '../common/errors';
+import { startOfUtcDay } from '../common/date-utc';
+import type { Repair } from '../accounts/accounts.service';
+import type { CreateLotDto, PatchLotDto } from './dto';
+
+/** The day a lot is on, anchored where every other date in this application is. */
+function lotDay(iso: string): Date {
+  return startOfUtcDay(new Date(`${iso}T00:00:00.000Z`));
+}
+
+/** The gross cost of a buy or the gross proceeds of a sell, always positive. */
+function grossAmount(quantity: string, unitPrice: string): string {
+  return new Decimal(quantity).mul(new Decimal(unitPrice)).toFixed(2);
+}
+
+/**
+ * The dated lots of one held line: adding one, correcting one, deleting one.
+ *
+ * These are the three routes the product never had. A lot could only arrive with the
+ * demonstration seed or with a restored backup until now, which is why a reader who
+ * typed their lines by hand had no realized gain, no curve starting at their purchase
+ * and a performance page made of dashes.
+ *
+ * Every write reports the day the stored history has to be recomputed from, the way the
+ * four repair routes of AccountsService do, and for a reason of its own on top of
+ * theirs: a lot is the thing the reconstruction reads to know what was held when, so
+ * the first lot on a line and the last one off it change every point that line was ever
+ * drawn on, not only the points after the lot's own date.
+ */
+@Injectable()
+export class LotsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async create(
+    userId: string,
+    holdingId: string,
+    dto: CreateLotDto,
+  ): Promise<Repair<{ id: string }>> {
+    const holding = await this.ownedHolding(userId, holdingId);
+    const quantity = new Decimal(dto.quantity);
+    // A lot of nothing records nothing and would sit in the table forever. The same
+    // refusal as a held line of zero units, for the same reason.
+    if (quantity.isZero()) throw new BadRequestException(msg('lot.quantityZero'));
+    await this.refuseOversell(holding, quantity.mul(dto.side === 'sell' ? -1 : 1));
+
+    const lot = await this.prisma.trade.create({
+      data: {
+        userId,
+        accountId: holding.accountId,
+        assetId: holding.assetId,
+        isin: holding.asset.isin,
+        securityName: holding.asset.name,
+        date: lotDay(dto.date),
+        side: dto.side,
+        quantity: dto.quantity,
+        unitPrice: dto.unitPrice,
+        amount: grossAmount(dto.quantity, dto.unitPrice),
+        fee: dto.fee ?? null,
+        currency: holding.account.currency,
+        source: 'manual',
+      },
+      select: { id: true },
+    });
+    return { result: lot, from: this.rewriteFrom(holding, lotDay(dto.date)) };
+  }
+
+  async update(
+    userId: string,
+    holdingId: string,
+    lotId: string,
+    dto: PatchLotDto,
+  ): Promise<Repair<{ id: string }>> {
+    const holding = await this.ownedHolding(userId, holdingId);
+    const lot = await this.ownedLot(holding, lotId);
+    // The four fields that make up the quantity and the amount are resolved together:
+    // the gross amount is a product of two of them, so correcting either one alone
+    // still has to rewrite it, and a body that names neither must not touch it.
+    const quantity = dto.quantity ?? lot.quantity.toString();
+    const unitPrice = dto.unitPrice ?? lot.unitPrice.toString();
+    const side = dto.side ?? lot.side;
+    const qty = new Decimal(quantity);
+    if (qty.isZero()) throw new BadRequestException(msg('lot.quantityZero'));
+    const before = new Decimal(lot.quantity.toString()).mul(lot.side === 'sell' ? -1 : 1);
+    const after = qty.mul(side === 'sell' ? -1 : 1);
+    await this.refuseOversell(holding, after.minus(before));
+
+    const day = dto.date === undefined ? lot.date : lotDay(dto.date);
+    const updated = await this.prisma.trade.update({
+      where: { id: lot.id },
+      data: {
+        date: day,
+        side,
+        quantity,
+        unitPrice,
+        amount: grossAmount(quantity, unitPrice),
+        // Sent in both states: an emptied box is how the reader says no fee was paid,
+        // and an omitted key would leave the old figure in place.
+        ...(dto.fee === undefined ? {} : { fee: dto.fee }),
+      },
+      select: { id: true },
+    });
+    // A lot moved from one day to another made both stale, so the walk starts at the
+    // earlier of the two.
+    const earlier = lot.date < day ? lot.date : day;
+    return { result: updated, from: this.rewriteFrom(holding, earlier) };
+  }
+
+  async remove(userId: string, holdingId: string, lotId: string): Promise<Repair<{ ok: true }>> {
+    const holding = await this.ownedHolding(userId, holdingId);
+    const lot = await this.ownedLot(holding, lotId);
+    // Deleting a buy can leave the line's sells selling more than it ever bought, which
+    // is the same impossible quantity a sell typed too large would produce.
+    await this.refuseOversell(
+      holding,
+      new Decimal(lot.quantity.toString()).mul(lot.side === 'sell' ? 1 : -1),
+    );
+    await this.prisma.trade.delete({ where: { id: lot.id } });
+    return { result: { ok: true }, from: this.rewriteFrom(holding, lot.date) };
+  }
+
+  /**
+   * The day the stored history has to be recomputed from after a lot changed.
+   *
+   * Never later than where the line's own history begins, whatever day the lot is on.
+   * A line with no lot is drawn at today's quantity from the day it entered the
+   * portfolio; the first lot on it replaces every one of those points with the quantity
+   * the lots say was held, and deleting the last one puts them all back. Starting at
+   * the lot's date would leave the earlier half of the line drawn under the other rule.
+   */
+  private rewriteFrom(holding: { entryDate: Date | null; createdAt: Date }, day: Date): Date {
+    const start = startOfUtcDay(holding.entryDate ?? holding.createdAt);
+    return day < start ? day : start;
+  }
+
+  /**
+   * Refuse a change that would make the line's lots sell more than they bought.
+   *
+   * The quantity of a line with lots is their signed sum, and a negative sum is not a
+   * quantity: it would value the line below nothing in every total that reads it. The
+   * check is on the whole line rather than on the running quantity at the lot's date, so
+   * it does not depend on the order the reader types their lots in — a sell typed before
+   * the buy it followed is a normal way to fill a table in.
+   */
+  private async refuseOversell(
+    holding: { accountId: string; assetId: string },
+    delta: Decimal,
+  ): Promise<void> {
+    const lots = await this.prisma.trade.findMany({
+      where: { accountId: holding.accountId, assetId: holding.assetId },
+      select: { side: true, quantity: true },
+    });
+    const sum = lots.reduce(
+      (acc, l) => acc.plus(new Decimal(l.quantity.toString()).mul(l.side === 'sell' ? -1 : 1)),
+      new Decimal(0),
+    );
+    if (sum.plus(delta).isNegative()) throw new BadRequestException(msg('lot.oversold'));
+  }
+
+  /**
+   * The held line the lot hangs off, checked on its owner. The asset comes along because
+   * a lot names the security it is on by isin and name as well as by id: a line deleted
+   * later leaves its lots behind, and those two columns are all that is left to say what
+   * they were lots of.
+   */
+  private async ownedHolding(userId: string, holdingId: string) {
+    const holding = await this.prisma.holding.findFirst({
+      where: { id: holdingId, account: { userId } },
+      select: {
+        id: true,
+        accountId: true,
+        assetId: true,
+        entryDate: true,
+        createdAt: true,
+        account: { select: { currency: true } },
+        asset: { select: { isin: true, name: true } },
+      },
+    });
+    if (!holding) throw new NotFoundException(msg('holding.notFound'));
+    return holding;
+  }
+
+  /**
+   * One lot of that line. Addressed through the line rather than on its own id: a lot
+   * belongs to an account and a security, and a reader reaching one of their own lots
+   * through another of their own lines is asking for a path that means nothing.
+   */
+  private async ownedLot(holding: { accountId: string; assetId: string }, lotId: string) {
+    const lot = await this.prisma.trade.findFirst({
+      where: { id: lotId, accountId: holding.accountId, assetId: holding.assetId },
+      select: { id: true, date: true, side: true, quantity: true, unitPrice: true },
+    });
+    if (!lot) throw new NotFoundException(msg('lot.notFound'));
+    return lot;
+  }
+}

@@ -61,6 +61,15 @@ const FR = {
   'account.notSyncableWallet': "Ce compte n'est pas un portefeuille crypto synchronisable",
   'holding.notFound': 'Position introuvable',
   'holding.quantityZero': 'Une quantité nulle ne se garde pas : supprimez la ligne',
+  // Dès qu'une ligne porte un lot, sa quantité est la somme de ses lots : accepter une
+  // quantité saisie ici la rangerait dans une colonne que plus rien ne lit, et le
+  // lecteur verrait sa correction n'avoir aucun effet.
+  'holding.quantityFromLots':
+    'La quantité de cette ligne se déduit de ses lots datés : corrigez le lot concerné.',
+  'lot.notFound': 'Lot introuvable',
+  'lot.quantityZero': "Un lot de quantité nulle n'enregistre rien : indiquez une quantité",
+  'lot.oversold':
+    "Ces lots vendraient plus que ce que la ligne a acheté : vérifiez la quantité, ou saisissez d'abord l'achat correspondant.",
   'balance.notFound': 'Solde introuvable',
   'balance.dateTaken': 'Un solde existe déjà à cette date sur ce compte',
   'transaction.notFound': 'Transaction introuvable',
@@ -194,6 +203,12 @@ const EN: Record<keyof typeof FR, string> = {
   'account.notSyncableWallet': 'This account is not a syncable crypto wallet',
   'holding.notFound': 'Position not found',
   'holding.quantityZero': 'A quantity of zero is not kept: delete the line instead',
+  'holding.quantityFromLots':
+    'The quantity of this line is the sum of its dated lots: correct the lot instead.',
+  'lot.notFound': 'Lot not found',
+  'lot.quantityZero': 'A lot of zero units records nothing: state a quantity',
+  'lot.oversold':
+    'These lots would sell more than the line ever bought: check the quantity, or enter the matching buy first.',
   'balance.notFound': 'Balance not found',
   'balance.dateTaken': 'This account already carries a balance on that date',
   'transaction.notFound': 'Transaction not found',

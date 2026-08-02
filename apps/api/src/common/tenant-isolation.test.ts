@@ -9,6 +9,7 @@ import { AccountsService } from '../accounts/accounts.service';
 import { PositionsController } from '../positions/positions.controller';
 import { PositionsService } from '../positions/positions.service';
 import { QuoteRefreshService } from '../positions/quote-refresh.service';
+import { LotsService } from '../positions/lots.service';
 import { TransactionsController } from '../transactions/transactions.controller';
 import { TransactionsService } from '../transactions/transactions.service';
 import { CategoriesController } from '../categories/categories.controller';
@@ -31,7 +32,7 @@ import { WipeService } from '../data-io/wipe.service';
  * that no route had been forgotten, and a reader reaching another reader's account
  * is the worst defect this application can have.
  *
- * So the twenty-five routes are enumerated below and each one is exercised as the wrong
+ * So the twenty-nine routes are enumerated below and each one is exercised as the wrong
  * user, against a Prisma double that applies `where` the way the database does
  * (see fake-prisma.ts). A guard forgotten in a service is not a mocked answer here:
  * the foreign row genuinely comes back, and the assertion genuinely fails.
@@ -68,6 +69,9 @@ const ROUTES_WITH_AN_IDENTIFIER = [
   'GET /positions/:id',
   'GET /positions/:id/composition',
   'POST /positions/:id/refresh',
+  'POST /positions/:id/lots',
+  'PATCH /positions/:id/lots/:lotId',
+  'DELETE /positions/:id/lots/:lotId',
   'PATCH /transactions/:id',
   'DELETE /transactions/:id',
 ] as const;
@@ -125,6 +129,38 @@ function world() {
       assetId: 'asset-bob',
       quantity: '5',
       costBasis: '2000',
+    },
+  ]);
+  // One dated lot each, so a reader trying to correct or delete the other's lot has a
+  // real row to fail against rather than a missing one.
+  db.seed('trade', [
+    {
+      id: 'lot-alice',
+      userId: ALICE,
+      accountId: 'acc-alice',
+      assetId: 'asset-alice',
+      date: new Date('2025-06-10T00:00:00.000Z'),
+      side: 'buy',
+      quantity: '10',
+      unitPrice: '400',
+      amount: '4000',
+      fee: null,
+      currency: 'EUR',
+      source: 'manual',
+    },
+    {
+      id: 'lot-bob',
+      userId: BOB,
+      accountId: 'acc-bob',
+      assetId: 'asset-bob',
+      date: new Date('2025-06-11T00:00:00.000Z'),
+      side: 'buy',
+      quantity: '5',
+      unitPrice: '400',
+      amount: '2000',
+      fee: null,
+      currency: 'EUR',
+      source: 'manual',
     },
   ]);
   db.seed('manualBalance', [
@@ -488,6 +524,10 @@ describe('Cloisonnement: /positions', () => {
       // refuse before any of them is called, so a foreign line must not even cost a
       // request to Yahoo.
       new QuoteRefreshService(db.client(), unreachable, unreachable),
+      new LotsService(db.client()),
+      // And the snapshots service too, for the same reason one step further: a refused
+      // lot write must not reach the history rewrite that follows a successful one.
+      unreachable,
     );
   }
 
@@ -516,6 +556,41 @@ describe('Cloisonnement: /positions', () => {
     const res = await controller(world()).list(bob);
     expect(res.positions.map((p) => p.id)).toEqual(['hold-bob']);
     expect(res.positions.map((p) => p.name)).toEqual(['S&P 500']);
+  });
+
+  it('POST /positions/:id/lots refuse la ligne d un autre et n ecrit aucun lot', async () => {
+    const db = world();
+    await expect(
+      controller(db).addLot(bob, 'hold-alice', {
+        date: '2025-07-01',
+        side: 'buy',
+        quantity: '1',
+        unitPrice: '100',
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.rows('trade').map((t) => t.id)).toEqual(['lot-alice', 'lot-bob']);
+  });
+
+  it('PATCH /positions/:id/lots/:lotId refuse le lot d un autre et le laisse intact', async () => {
+    const db = world();
+    await expect(
+      controller(db).patchLot(bob, 'hold-alice', 'lot-alice', { quantity: '99' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    // And not through Bob's own line either: the lot is addressed through a line, and
+    // that line has to be the one the lot is on.
+    await expect(
+      controller(db).patchLot(bob, 'hold-bob', 'lot-alice', { quantity: '99' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    const alices = db.rows('trade').find((t) => t.id === 'lot-alice')!;
+    expect(alices.quantity).toBe('10');
+  });
+
+  it('DELETE /positions/:id/lots/:lotId refuse et laisse le lot en place', async () => {
+    const db = world();
+    await expect(controller(db).removeLot(bob, 'hold-bob', 'lot-alice')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(db.rows('trade').map((t) => t.id)).toContain('lot-alice');
   });
 });
 
@@ -781,16 +856,9 @@ describe('Cloisonnement: DELETE /data/financial', () => {
       { id: 'tomb-alice', accountId: 'acc-alice', dedupHash: 'h-partie-alice' },
       { id: 'tomb-bob', accountId: 'acc-bob', dedupHash: 'h-partie-bob' },
     ]);
-    db.seed('trade', [
-      {
-        id: 'lot-alice',
-        userId: ALICE,
-        accountId: 'acc-alice',
-        assetId: 'asset-alice',
-        side: 'buy',
-      },
-      { id: 'lot-bob', userId: BOB, accountId: 'acc-bob', assetId: 'asset-bob', side: 'buy' },
-    ]);
+    // The dated lots come with `world()` now, one each: the erasure counts them, and the
+    // three lot routes above need them too, so seeding a second pair here would give
+    // every reader two of everything and quietly double what the report says it took.
     return db;
   }
 

@@ -5,11 +5,13 @@ import { join } from 'node:path';
 /**
  * What every figure computed from the dated buy/sell lots answers when there are none.
  *
- * The `Trade` table holds a dated lot per purchase and per sale. Nothing in the
- * product writes one: a lot arrives with a restored backup or with the demo seed, and
- * the import that would produce them is not built. A reader who typed their holdings
- * by hand therefore has an empty table for good, and every read of it used to answer
- * a figure rather than an absence:
+ * The `Trade` table holds a dated lot per purchase and per sale, and the reader now types
+ * them: `LotsService` adds, corrects and deletes one from the positions screen, which is
+ * the writer this file used to say the product did not have. An empty table is therefore
+ * no longer a dead end but a starting point — the state of a reader who has not typed a
+ * lot yet — and every figure below still has to say what it does in that state, because
+ * that state is where every reader begins and where anyone who never wants to type a lot
+ * stays. Each of them used to answer a figure rather than an absence:
  *
  *   - the performance page read zero money in, so the whole value of the portfolio
  *     became an unrealized gain (measured: 47 000 EUR of value announced as
@@ -24,6 +26,9 @@ import { join } from 'node:path';
  * The last part of this file is the guard for the reader added tomorrow: every read
  * of `prisma.trade` in the sources has to state what it does with an empty table, so
  * a new figure cannot be derived from the lots and stay silent about their absence.
+ * The writers are enumerated the same way and for the mirror reason: each of them is a
+ * way lots come into existence, and which they are decides whether an empty table is a
+ * fact about the reader or a gap in the product.
  */
 
 /** What a reader of the lots does when the table holds nothing for that user. */
@@ -36,6 +41,11 @@ type Handling =
   | 'documented-fallback'
   /** Copies the lots as rows, so an empty table is an empty list and nothing else. */
   | 'rows-only'
+  /**
+   * Writes the rows the reader types, and derives nothing: an empty table is a line whose
+   * quantity is still the stated one, which the screen says in as many words.
+   */
+  | 'writes-them'
   /**
    * Counts the rows and takes them away, deriving no figure at all. An empty table is a
    * count of zero in the report and nothing else, which is the one honest reading of an
@@ -78,7 +88,12 @@ const LOT_READERS: LotReader[] = [
   {
     file: 'demo/demo-seed.service.ts',
     handling: 'rows-only',
-    why: 'writes the sample lots the demo holdings were computed from; it is the only writer in the product',
+    why: 'writes the sample lots the demo holdings were computed from, which is why the demonstration account is the one that shows every lot-derived figure filled in',
+  },
+  {
+    file: 'positions/lots.service.ts',
+    handling: 'writes-them',
+    why: "the three routes that add, correct and delete a lot from the positions screen; it reads the line's own lots only to refuse a sell larger than what the line ever bought, and derives no figure from them",
   },
   {
     file: 'data-io/wipe.service.ts',
@@ -125,12 +140,21 @@ describe('every figure built on the dated lots states what it does without them'
     for (const r of LOT_READERS) expect(r.why.length, r.file).toBeGreaterThan(20);
   });
 
-  it('keeps the product without a writer of its own', () => {
-    // The day something in the product records a lot, the whole premise of this file
-    // changes: an empty table stops being the normal state of a hand-typed account
-    // and the null answers above become a bug rather than honesty. Only the demo
-    // seed and a restored backup write one today.
-    const writers = LOT_READERS.filter((r) => r.handling === 'rows-only').map((r) => r.file);
-    expect(writers).toEqual(['data-io/data-io.service.ts', 'demo/demo-seed.service.ts']);
+  it('names every way a lot comes into existence', () => {
+    // Three, and they are not interchangeable. The reader typing one on the positions
+    // screen is the writer this file was built without: while it did not exist, an empty
+    // table was the permanent state of every hand-typed account and the null answers
+    // above were the only honest ones available. They still are for a reader who has
+    // typed nothing, which is why nothing above changed when the writer arrived; what
+    // changed is that the reader can now leave that state, and a figure that stayed null
+    // once they had is a bug rather than honesty.
+    const writers = LOT_READERS.filter(
+      (r) => r.handling === 'rows-only' || r.handling === 'writes-them',
+    ).map((r) => `${r.file} (${r.handling})`);
+    expect(writers.sort()).toEqual([
+      'data-io/data-io.service.ts (rows-only)',
+      'demo/demo-seed.service.ts (rows-only)',
+      'positions/lots.service.ts (writes-them)',
+    ]);
   });
 });

@@ -146,15 +146,31 @@ export interface PositionsResponse {
   };
 }
 
+/**
+ * One dated lot of a line, as the screen that edits it needs it.
+ *
+ * `id` is what the correction and the deletion address, and it is why the values below
+ * come in two forms: the numbers are rounded for display, the strings are the stored
+ * Decimals, and a form prefilled from the rounded ones would round the lot every time
+ * somebody opened it and saved it back unchanged.
+ */
+interface PositionLot {
+  id: string;
+  date: string;
+  type: 'buy' | 'sell';
+  quantity: number;
+  unitPrice: number;
+  /** Gross cost (buy) or gross proceeds (sell): quantity times unit price, fee apart. */
+  amount: number;
+  /** The fee paid on this one order, null when none was stated. */
+  fee: number | null;
+  perfSince: number | null;
+  editable: { quantity: string; unitPrice: string; fee: string | null };
+}
+
 export interface PositionDetail {
   history: { date: string; value: number }[];
-  lots: {
-    date: string;
-    type: 'buy' | 'sell';
-    quantity: number;
-    unitPrice: number;
-    perfSince: number | null;
-  }[];
+  lots: PositionLot[];
 }
 
 const SPARK_POINTS = 40;
@@ -540,24 +556,44 @@ export class PositionsService {
     }
     const history = [...byMonth.values()];
 
-    // Dated buy/sell lots from the Trade table (the reconstructed "fil d'achats").
+    // Dated buy/sell lots from the Trade table (the "fil d'achats").
     // perfSince compares the lot unit price to the latest known price.
+    //
+    // Scoped to this line's own account, not to every account holding the security. The
+    // same ETF on a PEA and on a securities account is two lines, each with its own
+    // lots, and this list is the surface the reader adds to, corrects and deletes from:
+    // showing one line the other's lots would have them delete a lot off a line they
+    // were not looking at.
     const latest = prices.length ? new Decimal(prices[prices.length - 1]!.price.toString()) : null;
-    const trades = holding.assetId
-      ? await this.prisma.trade.findMany({
-          where: { asset: { id: holding.assetId }, account: { userId } },
-          orderBy: { date: 'asc' },
-          select: { date: true, side: true, quantity: true, unitPrice: true },
-        })
-      : [];
-    const lots = trades.map((t) => {
+    const trades = await this.prisma.trade.findMany({
+      where: { accountId: holding.accountId, assetId: holding.assetId },
+      orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
+      select: {
+        id: true,
+        date: true,
+        side: true,
+        quantity: true,
+        unitPrice: true,
+        amount: true,
+        fee: true,
+      },
+    });
+    const lots: PositionLot[] = trades.map((t) => {
       const unit = new Decimal(t.unitPrice.toString());
       return {
+        id: t.id,
         date: t.date.toISOString().slice(0, 10),
         type: t.side === 'sell' ? ('sell' as const) : ('buy' as const),
         quantity: Number(t.quantity.toString()),
         unitPrice: round2(unit),
+        amount: round2(new Decimal(t.amount.toString())),
+        fee: t.fee === null ? null : round2(new Decimal(t.fee.toString())),
         perfSince: latest && !unit.isZero() ? round2(latest.minus(unit).div(unit).mul(100)) : null,
+        editable: {
+          quantity: t.quantity.toString(),
+          unitPrice: t.unitPrice.toString(),
+          fee: t.fee === null ? null : t.fee.toString(),
+        },
       };
     });
     return { history, lots };

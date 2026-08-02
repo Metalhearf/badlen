@@ -27,8 +27,12 @@ const DTO_DIR = join(import.meta.dirname, '..');
 const SOUNDS_LIKE_MONEY =
   /(amount|balance|price|cost|fee|tax|quantity|principal|salary|expense|rate|pct|^ter$)/i;
 
-/** The decorators that put a value on the decimal-string path. */
-const DECIMAL_SHAPES = ['AMOUNT', 'POSITIVE_AMOUNT', 'QUANTITY', 'PERCENT'];
+/**
+ * The decorators that put a value on the decimal-string path. One shape per column
+ * shape: `LOT_DECIMAL` is the Decimal(38,8) of a dated lot's quantity and unit price,
+ * which keep ten decimals fewer than the held quantity `QUANTITY` guards.
+ */
+const DECIMAL_SHAPES = ['AMOUNT', 'POSITIVE_AMOUNT', 'QUANTITY', 'PERCENT', 'LOT_DECIMAL'];
 
 /**
  * Fields whose name sounds like money and are not, or are money that reaches its

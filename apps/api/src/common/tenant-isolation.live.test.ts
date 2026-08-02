@@ -10,6 +10,7 @@ import { AccountsService } from '../accounts/accounts.service';
 import { PositionsController } from '../positions/positions.controller';
 import { PositionsService } from '../positions/positions.service';
 import { QuoteRefreshService } from '../positions/quote-refresh.service';
+import { LotsService } from '../positions/lots.service';
 import { TransactionsController } from '../transactions/transactions.controller';
 import { TransactionsService } from '../transactions/transactions.service';
 import { CategoriesController } from '../categories/categories.controller';
@@ -28,7 +29,7 @@ import { WipeService } from '../data-io/wipe.service';
 /**
  * Le cloisonnement entre comptes, rejoué contre un vrai PostgreSQL.
  *
- * `tenant-isolation.test.ts` prouve les vingt-cinq routes contre un double qui applique
+ * `tenant-isolation.test.ts` prouve les vingt-neuf routes contre un double qui applique
  * le `where`. C'est ce qui attrape une garde retirée, et c'est vérifié par mutation. Ce
  * que ce double ne peut pas dire, et que la question ouverte 28 nommait, tient en trois
  * choses : le `where` que Prisma compose réellement en SQL n'est pas celui que le double
@@ -129,6 +130,21 @@ async function world() {
       data: { accountId: accBob.id, assetId: assetBob.id, quantity: '5', costBasis: '2000' },
     }),
   ]);
+  // A dated lot on Alice's line, so the three lot routes have a real row to be refused
+  // against rather than one that was missing anyway.
+  const lotAlice = await prisma.trade.create({
+    data: {
+      userId: alice.id,
+      accountId: accAlice.id,
+      assetId: assetAlice.id,
+      date: new Date('2025-06-10'),
+      side: 'buy',
+      quantity: '10',
+      unitPrice: '400',
+      amount: '4000',
+      source: 'manual',
+    },
+  });
   const [balAlice] = await Promise.all([
     prisma.manualBalance.create({
       data: { accountId: accAlice.id, date: new Date('2026-01-31'), balance: '12000' },
@@ -246,6 +262,7 @@ async function world() {
       assetAlice: assetAlice.id,
       holdAlice: holdAlice.id,
       holdBob: holdBob.id,
+      lotAlice: lotAlice.id,
       balAlice: balAlice.id,
       catAlice: catAlice.id,
       catBob: catBob.id,
@@ -274,6 +291,11 @@ async function world() {
       // The price sources stay `unreachable`: the ownership check has to refuse a
       // foreign line before any of them is called.
       new QuoteRefreshService(db, unreachable, unreachable),
+      new LotsService(db),
+      // The rewrite of the stored history a successful lot write triggers. Left
+      // `unreachable` for the same reason as the price sources: a refused write must
+      // never reach it.
+      unreachable,
     ),
     transactions: new TransactionsController(new TransactionsService(db)),
     categories: new CategoriesController(new CategoriesService(db)),
@@ -468,6 +490,34 @@ const CASES: {
     route: 'POST /positions/:id/refresh',
     act: (w) => w.positions.refresh(w.bob, w.ids.holdAlice),
     intact: async () => undefined,
+  },
+  {
+    route: 'POST /positions/:id/lots',
+    act: (w) =>
+      w.positions.addLot(w.bob, w.ids.holdAlice, {
+        date: '2025-07-01',
+        side: 'buy',
+        quantity: '1',
+        unitPrice: '100',
+      }),
+    intact: async (w) => {
+      expect(await prisma.trade.count({ where: { accountId: w.ids.accAlice } })).toBe(1);
+    },
+  },
+  {
+    route: 'PATCH /positions/:id/lots/:lotId',
+    act: (w) => w.positions.patchLot(w.bob, w.ids.holdBob, w.ids.lotAlice, { quantity: '99' }),
+    intact: async (w) => {
+      const row = await prisma.trade.findUniqueOrThrow({ where: { id: w.ids.lotAlice } });
+      expect(row.quantity.toString()).toBe('10');
+    },
+  },
+  {
+    route: 'DELETE /positions/:id/lots/:lotId',
+    act: (w) => w.positions.removeLot(w.bob, w.ids.holdBob, w.ids.lotAlice),
+    intact: async (w) => {
+      expect(await prisma.trade.count({ where: { id: w.ids.lotAlice } })).toBe(1);
+    },
   },
   {
     route: 'PATCH /transactions/:id',

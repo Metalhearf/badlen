@@ -20,6 +20,14 @@ import { toDecimalString } from '@badlen/shared';
 /** A quantity of units held: the Decimal(38,18) column, never signed. */
 export const QUANTITY = /^\d{1,20}(\.\d{1,18})?$/;
 
+/**
+ * A dated lot's quantity or unit price: the two Decimal(38,8) columns of the lot table,
+ * which keep ten decimals fewer than the held quantity above. A share count typed to
+ * eighteen decimals would reach PostgreSQL and come back a numeric overflow, so the
+ * pattern is the column's own and answers 400.
+ */
+export const LOT_DECIMAL = /^\d{1,30}(\.\d{1,8})?$/;
+
 /** An amount that may be negative (a balance, a signed operation): Decimal(38,2). */
 export const AMOUNT = /^-?\d{1,36}(\.\d{1,2})?$/;
 
