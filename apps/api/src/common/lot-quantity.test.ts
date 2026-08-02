@@ -399,7 +399,13 @@ describe('Positions et Performance disent le meme chiffre', () => {
     breakdown: { byCat: { investissement: invested }, quantities: { assumed: 0, dated: 1 } },
   });
 
+  /**
+   * Both pages at the invested value of the moment. The snapshot is replaced rather than
+   * added to, so the same base can be read again after a lot is typed or deleted and the
+   * value on file is the one the valuation would have written for that state.
+   */
   async function bothPages(db: FakePrisma, invested: string) {
+    await db.client().netWorthSnapshot.deleteMany({});
     db.seed('netWorthSnapshot', [snapshot(invested)]);
     const positions = await screens(db).positions.list(me);
     const perf = await new AnalyticsService(db.client()).performance(USER);
@@ -445,13 +451,69 @@ describe('Positions et Performance disent le meme chiffre', () => {
     expect(perf.unrealizedGain! - positions.unrealized).toBe(positions.realized);
   });
 
-  it('tant qu aucun lot n existe, les deux se taisent au lieu de se contredire', async () => {
+  it('et sans aucun lot, les deux disent encore le meme chiffre', async () => {
+    // The amount typed on the line is the same quantity as the sum of its buy lots, to the
+    // date apart, so the money-in is read off it and the latent gain is exact: 5000 of
+    // value against 4000 stated. Both pages compute it, from the same column, and agree.
+    // What no amount can answer is what selling realized, so that half stays silent.
     const db = world();
     const { positions, perf, coverage } = await bothPages(db, '5000.00');
     expect(coverage.linesWithoutLots).toBe(1);
+    expect(perf.contributionsNet).toBe(4000);
+    expect(perf.contributionsSource).toBe('costBasis');
+    expect(perf.unrealizedGain).toBe(1000);
+    expect(perf.unrealizedGain).toBe(positions.unrealized);
     expect(positions.realized).toBeNull();
     expect(positions.total).toBeNull();
-    expect(perf.contributionsNet).toBeNull();
-    expect(perf.unrealizedGain).toBeNull();
+  });
+
+  /**
+   * The third direction, on the money-in this time.
+   *
+   * A cost basis and a set of lots are the same quantity measured twice, so the page has to
+   * name which one it read and hand the line back to the other when that one goes. The
+   * figures below differ by 680: the amount typed says 4000, the two lots say 4680, and a
+   * page that kept reading the form after a lot arrived would be 680 out with nothing on
+   * screen to say so.
+   */
+  it('le lot arrive, les lots prennent la main, il repart, le prix de revient revient', async () => {
+    const db = world();
+    const { positions: api } = screens(db);
+
+    // No lot: the typed amount answers, and the returns have no dates to stand on.
+    let seen = await bothPages(db, '5000.00');
+    expect(seen.perf.contributionsNet).toBe(4000);
+    expect(seen.perf.contributionsSource).toBe('costBasis');
+    expect(seen.perf.tri).toBeNull();
+    expect(seen.perf.ttwr).toBeNull();
+    expect(seen.perf.volatility).toBeNull();
+    expect(seen.perf.sharpe).toBeNull();
+
+    // Two dated buys, twelve units at 500: the lots answer, amount included, and the typed
+    // 4000 stops being read though it is still in its column.
+    const ids = await twelveInLots(api);
+    seen = await bothPages(db, '6000.00');
+    expect(seen.coverage.linesWithoutLots).toBe(0);
+    expect(seen.perf.contributionsNet).toBe(4680);
+    expect(seen.perf.contributionsSource).toBe('lots');
+    expect(seen.perf.unrealizedGain).toBe(1320);
+    expect(db.rows('holding')[0]!.costBasis).toBe('4000.00');
+
+    // One lot left, and the lots still answer: the fallback is for a total absence.
+    await api.removeLot(me, 'hold-pea', ids[0]!);
+    seen = await bothPages(db, '3000.00');
+    expect(seen.perf.contributionsNet).toBe(2400);
+    expect(seen.perf.contributionsSource).toBe('lots');
+
+    // The last one deleted, and the line is handed back to what was typed, exactly as it
+    // was: this is the direction that gets forgotten, and nothing ever wrote to the column.
+    await api.removeLot(me, 'hold-pea', ids[1]!);
+    seen = await bothPages(db, '5000.00');
+    expect(seen.coverage.linesWithoutLots).toBe(1);
+    expect(seen.perf.contributionsNet).toBe(4000);
+    expect(seen.perf.contributionsSource).toBe('costBasis');
+    expect(seen.perf.unrealizedGain).toBe(1000);
+    expect(seen.perf.tri).toBeNull();
+    expect(seen.perf.ttwr).toBeNull();
   });
 });

@@ -120,16 +120,23 @@ export class PerformanceQueryDto {
 interface PerformanceSummary {
   totalValue: number; // latest net worth
   investedValue: number; // latest titres (invested value)
-  // Every figure below rests on the dated buy/sell lots of the Trade table. When an
-  // invested line carries none, its money-in is unknown, not zero, so the whole
-  // column is answered null rather than as a figure that counts value as gain.
+  // The money that went into the book, from one of two sources, and never from both at
+  // once: the dated buy/sell lots of the Trade table when they cover every invested line,
+  // or, on a book that carries no lot at all, the cost basis the reader typed on each line
+  // (the same quantity, to the date apart). Null in between, where the two would have to be
+  // mixed: half a book from the lots and half from the forms describes neither.
   contributionsNet: number | null; // cumulative net investment contributions
-  unrealizedGain: number | null; // investedValue - contributionsNet
+  // Which of the two answered, so the page can say so beside the figure. Null exactly when
+  // contributionsNet is. `costBasis` comes with dashes on tri/ttwr/volatility/sharpe below:
+  // a rate over time needs the dates a stated amount does not carry, and two figures of
+  // unlike provenance sitting side by side unannounced is the defect this names.
+  contributionsSource: 'lots' | 'costBasis' | null;
+  unrealizedGain: number | null; // investedValue - contributionsNet, exact on either source
   unrealizedGainPct: number | null; // gain / contributions * 100
-  tri: number | null; // money-weighted IRR, annualized %
-  ttwr: number | null; // time-weighted return, annualized %
-  volatility: number | null; // stdev of monthly TWR * sqrt(12), %
-  sharpe: number | null; // (annualized TWR - riskFree) / volatility
+  tri: number | null; // money-weighted IRR, annualized %, dated lots only
+  ttwr: number | null; // time-weighted return, annualized %, dated lots only
+  volatility: number | null; // stdev of monthly TWR * sqrt(12), %, dated lots only
+  sharpe: number | null; // (annualized TWR - riskFree) / volatility, dated lots only
   // Sum of the hand-entered Holding.feesTotal of the invested lines: brokerage fees the
   // reader typed, in euros. The ongoing charges of a fund are NOT in here (they live as a
   // percentage on the Asset and only ever become euros in the forward projection of the
@@ -175,16 +182,22 @@ export interface Benchmark {
  * every money-in figure computed from them would read as zero invested, which turns
  * the whole value of the portfolio into a gain. The block says what the figures rest
  * on so the page can state the absence instead of a number.
+ *
+ * `linesWithoutLots` at zero is what releases everything chronological: the monthly
+ * returns, the volatility, the Sharpe, the IRR and the annual split. The money-in itself
+ * has a second source on a book carrying no lot whatsoever, the typed cost basis (see
+ * contributionsSource), so a total absence of lots answers a figure while a partial
+ * coverage answers none.
  */
 export interface LotCoverage {
   investedLines: number; // held lines in an invested account (PEA/AV/CTO)
   linesWithLots: number; // of those, the ones carrying at least one dated lot
-  linesWithoutLots: number; // the rest: their money-in is unknown
+  linesWithoutLots: number; // the rest: their money-in carries no date
 }
 
 export interface PerformanceResponse {
   summary: PerformanceSummary;
-  // Non-null figures above are only produced when linesWithoutLots is 0.
+  // The chronological figures above are only produced when linesWithoutLots is 0.
   lotCoverage: LotCoverage;
   monthly: MonthlyPerfRow[];
   monthlyNet: MonthlyPerfRow[];

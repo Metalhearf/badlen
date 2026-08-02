@@ -16,11 +16,13 @@
     "subtitle": "Portefeuille investi (Actions & Fonds)",
     "loading": "Chargement des performances…",
     "lots": {
+      "fromCostBasis": "Aucune de vos lignes investies ne porte de lot daté. L'investi et la plus-value sont déduits des prix de revient que vous avez saisis, au centime près. Le TRI, le TTWR, la volatilité et le Sharpe restent vides : ils demandent les dates d'achat, qu'un prix de revient ne porte pas.",
       "missing_one": "{{count}} de vos {{total}} lignes investies ne porte aucun lot daté d'achat ou de vente. Sans eux, ce que vous avez versé est inconnu et non nul : les montants investis, la plus-value et les rendements de cette page restent vides plutôt que d'annoncer un chiffre que rien ne soutient.",
       "missing_other": "{{count}} de vos {{total}} lignes investies ne portent aucun lot daté d'achat ou de vente. Sans eux, ce que vous avez versé est inconnu et non nul : les montants investis, la plus-value et les rendements de cette page restent vides plutôt que d'annoncer un chiffre que rien ne soutient."
     },
     "invested": {
       "label": "Investi",
+      "fromCostBasis": "D'après vos prix de revient",
       "info": "Total net que vous avez placé (achats moins ventes), hors plus-values."
     },
     "investedValue": {

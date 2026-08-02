@@ -16,11 +16,13 @@
     "subtitle": "Invested portfolio (Stocks & Funds)",
     "loading": "Loading performance…",
     "lots": {
+      "fromCostBasis": "None of your invested lines carries a dated lot. The amount invested and the gain are derived from the cost prices you entered, to the cent. IRR, TWR, volatility and Sharpe stay blank: they need the purchase dates, which a cost price does not carry.",
       "missing_one": "{{count}} of your {{total}} invested lines carries no dated buy or sell lot. Without them what you paid in is unknown, not zero: the amounts invested, the gain and the returns on this page stay blank rather than state a figure nothing backs.",
       "missing_other": "{{count}} of your {{total}} invested lines carry no dated buy or sell lot. Without them what you paid in is unknown, not zero: the amounts invested, the gain and the returns on this page stay blank rather than state a figure nothing backs."
     },
     "invested": {
       "label": "Invested",
+      "fromCostBasis": "From your cost prices",
       "info": "Total net amount you put in (buys minus sells), excluding gains."
     },
     "investedValue": {

@@ -203,7 +203,16 @@ export class AnalyticsService {
     // counting its contributions here would leave flows without matching value.
     const heldAssets = await this.prisma.holding.findMany({
       where: { account: { userId } },
-      select: { assetId: true, feesTotal: true, account: { select: { type: true } } },
+      select: {
+        assetId: true,
+        // The amount the reader typed when they added the line: the same quantity as the
+        // sum of its buy lots, to the date apart. It is what the contributions fall back
+        // on when no lot exists at all (see statedContributions below), and it is read
+        // for nothing else here.
+        costBasis: true,
+        feesTotal: true,
+        account: { select: { type: true } },
+      },
     });
     const invested = heldAssets.filter(
       (h) => ACCOUNT_CATEGORY[h.account.type] === 'investissement',
@@ -223,12 +232,11 @@ export class AnalyticsService {
     // contained the other.
     const feesTotal = invested.reduce((s, h) => s + (h.feesTotal ? Number(h.feesTotal) : 0), 0);
 
-    // What the flows below actually rest on. A line with no dated lot contributes its
-    // value to `titres` and nothing to the contributions, so every figure derived from
-    // the difference counts that value as a gain and every Modified Dietz return
-    // divides a real rise by a money-in that was never recorded. The figures are
-    // therefore produced only when every invested line carries lots; short of that the
-    // page answers null and says why, rather than a number nothing backs.
+    // What the dated flows below rest on. A line with no lot contributes its value to
+    // `titres` and nothing to the dated contributions, so a Modified Dietz return computed
+    // over it divides a real rise by a money-in that was never recorded, and the annual
+    // table books every euro deposited as a market gain. Everything chronological is
+    // therefore produced only when every invested line carries lots.
     const assetsWithLots = new Set(trades.map((t) => t.assetId).filter((id): id is string => !!id));
     const linesWithLots = invested.filter((h) => assetsWithLots.has(h.assetId)).length;
     const lotCoverage: LotCoverage = {
@@ -241,18 +249,46 @@ export class AnalyticsService {
     // Net investment contributions: a buy is money in (+), a sell is money out (-).
     const contribByMonth = new Map<string, number>(); // YYYY-MM -> net amount
     const contribByYear = new Map<number, number>();
-    let contributionsNet = 0;
+    let lotContributions = 0;
     for (const t of flowsKnown ? trades : []) {
       // Skip lots of securities no longer held (not in the value series).
       if (!t.assetId || !heldAssetIds.has(t.assetId)) continue;
       const amount = Math.abs(Number(t.amount.toString()));
       const signed = t.side === 'sell' ? -amount : amount;
-      contributionsNet += signed;
+      lotContributions += signed;
       const monthKey = t.date.toISOString().slice(0, 7);
       contribByMonth.set(monthKey, (contribByMonth.get(monthKey) ?? 0) + signed);
       const year = t.date.getUTCFullYear();
       contribByYear.set(year, (contribByYear.get(year) ?? 0) + signed);
     }
+
+    // The same money-in, read off the amounts the reader typed, for a book that carries no
+    // lot at all. A stated cost basis is the same quantity as the sum of a line's buy lots
+    // less what selling took back out of it: undated, but exact, and it was sitting one
+    // screen below while this page printed a dash.
+    //
+    // Only in the total absence of a lot, which is the hierarchy the rest of the domain
+    // already holds (see lot-quantity.ts): the moment one dated lot exists the lots answer
+    // for the line, quantity and cost alike, and the typed amount stops being read. A book
+    // where some lines carry lots and others do not is therefore left silent rather than
+    // added up out of two sources, which would put a figure on screen that describes
+    // neither. And every invested line has to carry an amount: one that never did would
+    // drop out of the sum and understate the money-in by its whole cost, which reads as a
+    // gain nobody made.
+    const statedContributions =
+      invested.length > 0 && linesWithLots === 0 && invested.every((h) => h.costBasis != null)
+        ? invested.reduce((s, h) => s + Number(h.costBasis!.toString()), 0)
+        : null;
+
+    // Which of the two answered, so the card can say it beside the figure. The returns
+    // below need the dates a cost basis does not carry, so they stay blank on this path and
+    // the difference has to be legible rather than left for the reader to work out.
+    const contributionsSource: 'lots' | 'costBasis' | null = flowsKnown
+      ? 'lots'
+      : statedContributions !== null
+        ? 'costBasis'
+        : null;
+    const contributionsNet: number | null = flowsKnown ? lotContributions : statedContributions;
 
     // Month-end sampling shared with build(): one point per calendar month.
     const monthlySnaps = lastPerMonth(snapshots);
@@ -289,9 +325,11 @@ export class AnalyticsService {
     const totalValue =
       snapshots.length > 0 ? Number(snapshots[snapshots.length - 1]!.net.toString()) : 0;
     const investedValue = months.length > 0 ? months[months.length - 1]!.titres : 0;
-    const unrealizedGain = flowsKnown ? investedValue - contributionsNet : null;
+    // Exact on both paths, and the same arithmetic on both: the value the book has today
+    // less the money that went into it. That is why the fallback is worth having at all.
+    const unrealizedGain = contributionsNet === null ? null : investedValue - contributionsNet;
     const unrealizedGainPct =
-      unrealizedGain !== null && contributionsNet > 0
+      unrealizedGain !== null && contributionsNet !== null && contributionsNet > 0
         ? round2((unrealizedGain / contributionsNet) * 100)
         : null;
 
@@ -324,8 +362,11 @@ export class AnalyticsService {
     // IRR cashflows over the investment era only (from the first purchase): -C[m]
     // per month plus the terminal invested value. Scoping avoids diluting the rate
     // over the pre-investment years.
+    // The dated lots and nothing else: an IRR is a rate over time, so a money-in with no
+    // date to put it on cannot enter it. `lotContributions` is zero on the fallback path,
+    // and `firstContribIdx` is -1 there for the same reason, so this stays null.
     let tri: number | null = null;
-    if (contributionsNet > 0 && firstContribIdx >= 0) {
+    if (lotContributions > 0 && firstContribIdx >= 0) {
       const era = months.slice(firstContribIdx);
       const cashflows = era.map((m) => -m.contrib);
       cashflows[cashflows.length - 1]! += investedValue;
@@ -438,7 +479,8 @@ export class AnalyticsService {
       summary: {
         totalValue: round2(totalValue),
         investedValue: round2(investedValue),
-        contributionsNet: flowsKnown ? round2(contributionsNet) : null,
+        contributionsNet: contributionsNet === null ? null : round2(contributionsNet),
+        contributionsSource,
         unrealizedGain: unrealizedGain === null ? null : round2(unrealizedGain),
         unrealizedGainPct,
         tri,

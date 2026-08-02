@@ -25,6 +25,7 @@ const COVERED = {
     totalValue: 47000,
     investedValue: 47000,
     contributionsNet: 40000,
+    contributionsSource: 'lots' as const,
     unrealizedGain: 7000,
     unrealizedGainPct: 17.5,
     tri: 8.1,
@@ -44,11 +45,17 @@ const COVERED = {
   seriesAssumption: null,
 };
 
+/**
+ * A book the money-in cannot be read off at all: no dated lot, and at least one line whose
+ * amount was never typed either, so the sum would come back short by that line's whole
+ * cost. Every figure that needs to know what went in reads a dash.
+ */
 const UNCOVERED = {
   ...COVERED,
   summary: {
     ...COVERED.summary,
     contributionsNet: null,
+    contributionsSource: null,
     unrealizedGain: null,
     unrealizedGainPct: null,
     tri: null,
@@ -61,13 +68,33 @@ const UNCOVERED = {
 };
 
 /**
+ * The card the decision produces: no dated lot anywhere, but every line states what it
+ * cost, so the money-in and the gain are exact off those amounts while the four rates over
+ * time stay blank. Two provenances on one card, which is why it has to say so.
+ */
+const FROM_COST_BASIS = {
+  ...UNCOVERED,
+  summary: {
+    ...UNCOVERED.summary,
+    contributionsNet: 40000,
+    contributionsSource: 'costBasis' as const,
+    unrealizedGain: 7000,
+    unrealizedGainPct: 17.5,
+  },
+};
+
+/**
  * The whole text of one tile of the investments card, found by its label. Scoped to
  * that card because the page repeats amounts further down. The heatmap chips no longer
  * collide with these labels: each one now names its scope and its unit.
  */
 function tile(label: string): string {
-  // The heading sits in the header row of the card; the tiles are its sibling.
-  const card = screen.getByText('Performance des investissements').closest('div')!.parentElement!;
+  // The heading sits in the header row of the card; the tiles are its sibling. Named in
+  // either language, so a tile can be read in the English pass as well.
+  const heading0 =
+    screen.queryByText('Performance des investissements') ??
+    screen.getByText('Investment performance');
+  const card = heading0.closest('div')!.parentElement!;
   const heading = within(card).getByText(label);
   return (heading.closest('div')?.textContent ?? '').replace(/\s/g, ' ');
 }
@@ -123,6 +150,32 @@ describe('Performance', () => {
     expect(note).toContain('2 de vos 2 lignes investies ne portent aucun lot daté');
   });
 
+  it('dit d ou vient le chiffre deduit et pourquoi les autres restent vides', async () => {
+    get.mockResolvedValue(FROM_COST_BASIS);
+    renderPage();
+    await screen.findByText('Performance des investissements');
+
+    // Side by side on one card: a figure and four dashes. The tile carries its own
+    // provenance, so the reader is not left to work it out from the note alone.
+    const invested = tile('Investi');
+    expect(invested).toContain('40 000,00 €');
+    expect(invested).toContain('prix de revient');
+    expect(tile('Plus-value latente')).toContain('7 000,00 €');
+    expect(tile('TRI')).toContain('—');
+    expect(tile('TTWR')).toContain('—');
+    expect(tile('Volatilité')).toContain('—');
+    expect(tile('Sharpe')).toContain('—');
+
+    const note = screen
+      .getAllByRole('status')
+      .map((n) => n.textContent ?? '')
+      .join(' ');
+    expect(note).toContain('déduits des prix de revient que vous avez saisis');
+    expect(note).toContain("ils demandent les dates d'achat");
+    // And not the sentence that says every figure is blank, which is no longer true here.
+    expect(note).not.toContain('restent vides plutôt que');
+  });
+
   it('dit sous le calendrier en euros que le passe a ete reconstitue', async () => {
     // The euro heatmap is the one figure of this page drawn over the whole stored
     // history, rebuilt part included: the return figures above are already withheld
@@ -163,6 +216,21 @@ describe('Performance', () => {
       .map((n) => n.textContent ?? '')
       .join(' ');
     expect(note).toContain('2 of your 2 invested lines carry no dated buy or sell lot');
+    await i18n.changeLanguage('fr');
+  });
+
+  it('nomme les deux provenances en anglais aussi', async () => {
+    await i18n.changeLanguage('en');
+    get.mockResolvedValue(FROM_COST_BASIS);
+    renderPage();
+    await screen.findByText('Investment performance');
+    expect(tile('Invested')).toContain('cost prices');
+    const note = screen
+      .getAllByRole('status')
+      .map((n) => n.textContent ?? '')
+      .join(' ');
+    expect(note).toContain('derived from the cost prices you entered');
+    expect(note).toContain('they need the purchase dates');
     await i18n.changeLanguage('fr');
   });
 

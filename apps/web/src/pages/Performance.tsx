@@ -174,6 +174,16 @@ function PerformanceInvestmentsCard({ perf }: { perf: PerformanceData | undefine
               label={t('perf.invested.label')}
               money={s!.contributionsNet != null}
               value={s!.contributionsNet != null ? formatEur(s!.contributionsNet) : '—'}
+              // Where this euro figure came from, on the figure itself, because the four
+              // tiles below it are dashes on this path: the amounts typed on the lines
+              // answer what went in, and nothing answers when. The note under the grid
+              // carries the other half of the sentence.
+              sub={
+                s!.contributionsSource === 'costBasis'
+                  ? t('perf.invested.fromCostBasis')
+                  : undefined
+              }
+              subClass="text-ink-faint"
               info={t('perf.invested.info')}
             />
             <StatTile
@@ -218,9 +228,14 @@ function PerformanceInvestmentsCard({ perf }: { perf: PerformanceData | undefine
               chained from the month-end points, so the caveat belongs beside them
               and not under one chart further down. */}
           <SeriesGapNote gap={perf.seriesGap} />
-          {/* Why the money-in tiles are blank: the dated lots do not cover every
-              invested line, so what was paid in is unknown rather than zero. */}
-          <LotCoverageNote coverage={perf.lotCoverage} />
+          {/* What the dated lots do and do not cover, which is now two different
+              sentences: a book with none states its money-in off the amounts typed on
+              its lines and leaves the returns blank, a book half covered by lots states
+              neither. */}
+          <LotCoverageNote
+            coverage={perf.lotCoverage}
+            contributionsSource={perf.summary.contributionsSource}
+          />
         </>
       )}
     </Card>

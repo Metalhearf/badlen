@@ -323,17 +323,29 @@ describe('AnalyticsService.performance', () => {
    * restore. Read as zero money in, the whole value of their portfolio
    * became an unrealized gain, the annual table booked every euro they deposited as
    * a market gain, and the volatility tile read a confident 0.0 %.
+   *
+   * Which is not the same as having nothing to say. Such a reader typed what each line
+   * cost, and that amount is the sum of the line's buy lots less what its sales took back
+   * out, missing only the dates. So the money-in and the gain are answered off it while
+   * every rate over time stays blank, and the summary reports which source answered so the
+   * page can put the difference in words instead of showing a figure and a dash as though
+   * they were the same measurement.
    */
   describe('when the dated lots do not cover the invested lines', () => {
-    it('states no figure it cannot back, and says what is missing', async () => {
+    it('reads the money-in off the typed amounts, and leaves the dated figures blank', async () => {
+      // The decision: a stated cost basis is the same quantity as the sum of a line's buy
+      // lots, to the date apart, so it answers what went in exactly while the returns,
+      // which are rates over time, still have nothing to stand on. Both halves come back
+      // from the same call and the summary says which source answered, because two figures
+      // of unlike provenance side by side have to name themselves.
       const { snapshots } = perfFixtures();
       const svc = makePerfService(
         snapshots,
         [],
         [],
         [
-          { assetId: 'a1', account: { type: 'pea' } },
-          { assetId: 'a2', account: { type: 'cto' } },
+          { assetId: 'a1', costBasis: new Decimal(1200), account: { type: 'pea' } },
+          { assetId: 'a2', costBasis: new Decimal(800), account: { type: 'cto' } },
         ],
       );
       const res = await svc.performance('user-1');
@@ -343,15 +355,17 @@ describe('AnalyticsService.performance', () => {
         linesWithLots: 0,
         linesWithoutLots: 2,
       });
-      // The value is measured and stays; everything that needs the money in does not.
       expect(res.summary.investedValue).toBe(2300);
-      expect(res.summary.contributionsNet).toBeNull();
-      expect(res.summary.unrealizedGain).toBeNull();
-      expect(res.summary.unrealizedGainPct).toBeNull();
+      expect(res.summary.contributionsNet).toBe(2000);
+      expect(res.summary.contributionsSource).toBe('costBasis');
+      expect(res.summary.unrealizedGain).toBe(300);
+      expect(res.summary.unrealizedGainPct).toBe(15);
+      // Everything that needs to know when, and not only how much.
       expect(res.summary.volatility).toBeNull();
       expect(res.summary.ttwr).toBeNull();
       expect(res.summary.tri).toBeNull();
       expect(res.summary.sharpe).toBeNull();
+      expect(res.monthly.every((m) => m.values.every((v) => v === null))).toBe(true);
       for (const row of res.annual) {
         expect(row.gainEur).toBeNull();
         expect(row.apports).toBeNull();
@@ -359,18 +373,47 @@ describe('AnalyticsService.performance', () => {
       }
     });
 
+    it('states no money-in when one line never carried an amount either', async () => {
+      // A line whose amount was never typed would simply drop out of the sum, and the
+      // money-in would come back short by its whole cost: a gain nobody made. Nothing is
+      // said instead.
+      const { snapshots } = perfFixtures();
+      const svc = makePerfService(
+        snapshots,
+        [],
+        [],
+        [
+          { assetId: 'a1', costBasis: new Decimal(1200), account: { type: 'pea' } },
+          { assetId: 'a2', costBasis: null, account: { type: 'cto' } },
+        ],
+      );
+      const res = await svc.performance('user-1');
+
+      expect(res.summary.investedValue).toBe(2300); // measured, and it stays
+      expect(res.summary.contributionsNet).toBeNull();
+      expect(res.summary.contributionsSource).toBeNull();
+      expect(res.summary.unrealizedGain).toBeNull();
+      expect(res.summary.unrealizedGainPct).toBeNull();
+    });
+
     it('refuses the same figures when only some lines carry lots', async () => {
       // The half-covered case is the one that produced absurd numbers rather than a
       // quiet zero: the value of the uncovered line lands entirely in the gain and
       // divides a real rise by a money-in nobody recorded.
+      //
+      // And it is the case the typed amounts do NOT rescue, though both lines carry one
+      // here. As soon as a dated lot exists the lots answer for that line, cost included,
+      // so a sum over both sources would be one line's lots added to another line's form:
+      // a figure that describes neither book. The fallback is for a total absence of lots
+      // and nothing short of it.
       const { snapshots, trades } = perfFixtures();
       const svc = makePerfService(
         snapshots,
         trades,
         [],
         [
-          { assetId: 'a1', account: { type: 'pea' } },
-          { assetId: 'a2', account: { type: 'cto' } },
+          { assetId: 'a1', costBasis: new Decimal(1200), account: { type: 'pea' } },
+          { assetId: 'a2', costBasis: new Decimal(800), account: { type: 'cto' } },
         ],
       );
       const res = await svc.performance('user-1');
@@ -381,6 +424,9 @@ describe('AnalyticsService.performance', () => {
         linesWithoutLots: 1,
       });
       expect(res.summary.contributionsNet).toBeNull();
+      expect(res.summary.contributionsSource).toBeNull();
+      expect(res.summary.contributionsNet).not.toBe(2000); // the two typed amounts
+      expect(res.summary.contributionsNet).not.toBe(2800); // one line's lots plus the other's form
       expect(res.summary.unrealizedGain).toBeNull();
       expect(res.summary.ttwr).toBeNull();
       expect(res.monthly.every((m) => m.values.every((v) => v === null))).toBe(true);
@@ -640,8 +686,8 @@ describe('AnalyticsService.performance', () => {
       await new AnalyticsService(prisma as never).performance('user-1');
 
       const select = prisma.holding.findMany.mock.calls[0]![0].select as Record<string, unknown>;
-      // The three things the sum and the coverage need, and no route to the Asset.
-      expect(Object.keys(select).sort()).toEqual(['account', 'assetId', 'feesTotal']);
+      // What the sum, the coverage and the undated money-in need, and no route to the Asset.
+      expect(Object.keys(select).sort()).toEqual(['account', 'assetId', 'costBasis', 'feesTotal']);
       expect(select.asset).toBeUndefined();
     });
   });

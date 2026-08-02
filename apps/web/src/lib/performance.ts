@@ -12,6 +12,13 @@ interface PerformanceSummary {
   totalValue: number | null;
   investedValue: number | null;
   contributionsNet: number | null;
+  /**
+   * Which source answered `contributionsNet`, never both at once: the dated lots when they
+   * cover every invested line, the cost basis typed on each line on a book that carries no
+   * lot at all. The second is exact but undated, so `tri`, `ttwr`, `volatility` and
+   * `sharpe` come back null with it, and the card has to say why the two halves differ.
+   */
+  contributionsSource: 'lots' | 'costBasis' | null;
   unrealizedGain: number | null;
   unrealizedGainPct: number | null;
   tri: number | null;
