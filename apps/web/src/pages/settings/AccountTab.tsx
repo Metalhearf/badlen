@@ -175,6 +175,65 @@ function isSealed(file: unknown): boolean {
   );
 }
 
+/**
+ * One side of the choice a passphrase makes: what the file it produces holds, and
+ * what it does not.
+ *
+ * The `+` and the `-` mean present and absent, and nothing else. They are drawn
+ * identically on purpose, same chip, same ink, only the glyph differing, because the
+ * two signs carry no verdict and a colour would give them one. Green and red cannot
+ * be made to tell this truth: the same absence is the reader's protection on the left
+ * (no provider key in a file that anyone can open) and the same presence is their
+ * exposure on the right (every provider key, behind one passphrase). A hue mapped to
+ * the sign would therefore mean the opposite thing in the two boxes at once. The
+ * heading above each list says the word instead, which is also what a screen reader
+ * reaches, and the glyph is left out of the accessible tree because "plus" read aloud
+ * before every line is noise where "Contains" is already said.
+ */
+function BackupBox({
+  title,
+  has,
+  lacks,
+  note,
+}: {
+  title: string;
+  has: string[];
+  lacks: string[];
+  note: string;
+}) {
+  const { t } = useTranslation('settings');
+  const list = (sign: '+' | '-', heading: string, items: string[]) => (
+    <>
+      <p className="mt-3 text-xs font-medium uppercase tracking-wider text-ink-faint">{heading}</p>
+      <ul className="mt-1.5 space-y-1.5">
+        {items.map((item) => (
+          <li key={item} className="flex gap-2 text-sm text-ink-soft">
+            <span
+              aria-hidden
+              className="mt-px grid h-4 w-4 shrink-0 place-items-center rounded-[3px] bg-surface-2 font-mono text-xs leading-none text-ink"
+            >
+              {sign}
+            </span>
+            <span className="min-w-0">{item}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+  return (
+    <div className="flex min-w-0 flex-col rounded-[var(--radius-sm)] border border-line p-4">
+      {/* The lists take the slack, so the two notes end up on the same line whatever
+          the lists above them weigh. They are the sentence the reader compares. */}
+      <div className="grow">
+        <h3 className="font-display text-sm font-medium tracking-tight">{title}</h3>
+        {list('+', t('data.boxHas'), has)}
+        {list('-', t('data.boxLacks'), lacks)}
+      </div>
+      <p className="mt-3 border-t border-line pt-3 text-xs text-ink-soft">{note}</p>
+    </div>
+  );
+}
+
 export function DataCard() {
   const { t } = useTranslation('settings');
   const qc = useQueryClient();
@@ -265,8 +324,38 @@ export function DataCard() {
           value={passphrase}
           onChange={(e) => setPassphrase(e.target.value)}
         />
-        {/* The sentence that matters more than the field: there is no way back in. */}
-        <p className="mt-1.5 text-sm text-ink-soft">{t('data.passphraseHelp')}</p>
+      </div>
+      {/*
+        What the field above decides, in the two files it decides between.
+        Contents shown rather than folded behind an (i), and that is the decision the
+        two boxes replace a paragraph to make. The paragraph said a plain file "carries
+        no secret", which is true of provider keys and false of everything a reader
+        risks: DataExport in data-io.service.ts puts the investor profile with the
+        salary and the birth date, the categorization rules naming the reader's own
+        merchants, and every account, position and operation into a file anyone can
+        open in a text editor. That claim misled precisely because it was short, so
+        hiding its replacement behind a hover target would reproduce the failure for
+        every reader who does not hover. Two lists of four and two lines are not the
+        density that warrants folding; the run-on sentence they replace was.
+      */}
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <BackupBox
+          title={t('data.plainTitle')}
+          has={[t('data.plainHas1'), t('data.plainHas2'), t('data.plainHas3'), t('data.plainHas4')]}
+          lacks={[t('data.plainLacks1'), t('data.plainLacks2')]}
+          note={t('data.plainNote')}
+        />
+        {/* The argument the old paragraph left out, and the one thing a passphrase is
+            actually bought for: the secrets travel decrypted inside the envelope, so
+            they depend on the passphrase and never on this instance's
+            SECRET_ENCRYPTION_KEY. A plain copy of those columns would only ever open
+            on the machine that wrote them. */}
+        <BackupBox
+          title={t('data.sealedTitle')}
+          has={[t('data.sealedHas1'), t('data.sealedHas2'), t('data.sealedHas3')]}
+          lacks={[t('data.sealedLacks1')]}
+          note={t('data.sealedNote')}
+        />
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Button onClick={exportData}>{t('data.export')}</Button>

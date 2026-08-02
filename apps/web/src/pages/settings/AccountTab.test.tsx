@@ -118,6 +118,14 @@ describe('the export button takes the whole backup', () => {
     );
   }
 
+  /**
+   * La case entiere, note comprise. Le titre et les deux listes vivent dans le bloc
+   * qui prend la hauteur restante, pour que les deux notes s'alignent en bas: la case
+   * est donc un cran au-dessus du titre.
+   */
+  const boxOf = (title: string) =>
+    screen.getByRole('heading', { name: title }).parentElement!.parentElement!;
+
   it('asks for the full scope, through a body and not a query string', async () => {
     post.mockResolvedValue({ scope: 'full' });
     card();
@@ -132,6 +140,74 @@ describe('the export button takes the whole backup', () => {
       passphrase: undefined,
     });
     expect(downloaded).toHaveBeenCalledTimes(1);
+  });
+
+  /**
+   * The two boxes, and the thing they exist to stop saying.
+   *
+   * They replace a paragraph that told the reader a file taken without a passphrase
+   * "carries no secret". True of provider keys, false of what the reader risks: the
+   * plain export holds the investor profile with the salary and the birth date, and
+   * the rules that name their merchants. A reader who read "no secret" and mailed the
+   * file to themselves had been told the wrong thing by this card.
+   */
+  it('names what a plain file actually holds, in both languages', async () => {
+    for (const lng of ['fr', 'en']) {
+      await act(async () => {
+        await i18n.changeLanguage(lng);
+      });
+      card();
+      const box = boxOf(i18n.t('settings:data.plainTitle'));
+      // The three the old sentence hid behind "no secret".
+      for (const key of ['data.plainHas1', 'data.plainHas2', 'data.plainHas3']) {
+        expect(box.textContent, `${lng} ${key}`).toContain(i18n.t(`settings:${key}`));
+      }
+      cleanup();
+    }
+    await act(async () => {
+      await i18n.changeLanguage('fr');
+    });
+  });
+
+  it('gives the sealed box the reason a passphrase is worth buying', () => {
+    // Restoring elsewhere is what the envelope buys, because the secrets travel
+    // decrypted inside it and stop depending on this instance's key. The old
+    // paragraph never said it, and it is the only argument that answers "why bother".
+    card();
+    const box = boxOf(i18n.t('settings:data.sealedTitle'));
+    expect(box.textContent).toContain(i18n.t('settings:data.sealedHas3'));
+  });
+
+  it('marks present and absent without borrowing a verdict from the palette', () => {
+    // The + and the - say present and absent. Colouring them --positive/--negative
+    // would read as good and bad, and the mapping would be a lie in both directions
+    // at once: the plain box's absence is a protection, the sealed box's presence is
+    // an exposure. So neither box may reach for either token.
+    const { container } = card();
+    const boxes = [i18n.t('settings:data.plainTitle'), i18n.t('settings:data.sealedTitle')].map(
+      boxOf,
+    );
+    for (const box of boxes) {
+      expect(box.className).not.toMatch(/positive|negative/);
+      for (const el of box.querySelectorAll('*')) {
+        expect(el.className, el.textContent ?? '').not.toMatch(/positive|negative/);
+      }
+    }
+    // And the signs themselves are drawn the same way, so only the glyph differs.
+    const signs = [...container.querySelectorAll('li > span[aria-hidden]')];
+    expect(signs.map((s) => s.textContent)).toEqual([
+      '+',
+      '+',
+      '+',
+      '+',
+      '-',
+      '-',
+      '+',
+      '+',
+      '+',
+      '-',
+    ]);
+    expect(new Set(signs.map((s) => s.className)).size).toBe(1);
   });
 
   it('carries the passphrase the reader typed, and never in the path', async () => {
