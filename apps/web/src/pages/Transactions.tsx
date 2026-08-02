@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
@@ -7,6 +7,7 @@ import { IconEdit, IconPlus, IconTrash } from '../components/icons';
 import { TransactionDialog, type TxRow } from '../components/TransactionDialog';
 import { formatEur, signClass } from '../lib/format';
 import { Money } from '../lib/privacy';
+import { categoryOptions } from '../lib/categoryTree';
 
 interface Category {
   id: string;
@@ -37,6 +38,7 @@ export function Transactions() {
     queryKey: ['categories'],
     queryFn: () => api.get<Category[]>('/categories'),
   });
+  const catOptions = useMemo(() => categoryOptions(categories ?? []), [categories]);
   const { data: txs } = useQuery({
     queryKey: ['transactions'],
     queryFn: () => api.get<TxRow[]>('/transactions'),
@@ -180,9 +182,14 @@ export function Transactions() {
                         className="rounded-[var(--radius-sm)] border border-line bg-surface px-2 py-1 text-xs text-ink-soft"
                       >
                         <option value="">{t('transactions.uncategorized')}</option>
-                        {(categories ?? []).map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
+                        {/* Each child named after its parent, as the dialog and the
+                          rules dropdown do. Listed by their own names, the tree's
+                          eighty-six children reach this box as one alphabetical run
+                          where `Assurance`, `Eau` and `Hébergement` say nothing and
+                          sit pages away from the family that gives them meaning. */}
+                        {catOptions.map((o) => (
+                          <option key={o.value} value={o.value}>
+                            {o.label}
                           </option>
                         ))}
                       </select>
