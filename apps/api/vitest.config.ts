@@ -6,6 +6,9 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     include: ['src/**/*.test.ts'],
+    // Runs before each test file is imported, which is the only moment early enough:
+    // some modules validate the environment as they load. See vitest.setup.ts.
+    setupFiles: ['./vitest.setup.ts'],
     root: './',
   },
   plugins: [
