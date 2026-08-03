@@ -66,11 +66,46 @@ describe('Progression', () => {
   });
 
   // The countable criteria keep their own fraction: "1/3" says two accounts are
-  // missing, which nothing else on the page says.
-  it('keeps the fraction of a countable criterion', () => {
-    mount();
+  // missing, which nothing else on the page says. The bar that used to sit beside it
+  // drew the same share less precisely, and it was the last one on the page.
+  it('keeps the fraction of a countable criterion, without a bar', () => {
+    const { container } = mount();
     fireEvent.click(screen.getByRole('button', { name: /Prise en main/ }));
     expect(screen.getByText('1/3')).toBeTruthy();
+    expect(container.querySelector('[class~="h-1.5"]')).toBeNull();
+  });
+
+  // The point of the change: each tier says its own share, where four unlabelled
+  // bars invited the reader to compare lengths with nothing to check them against.
+  it('gives each tier its own percentage, in the ring the summary card uses', () => {
+    mount();
+    const tiers = screen
+      .getAllByRole('button')
+      .filter((b) => b.getAttribute('aria-expanded') !== null);
+    // 4/7, 3/7, 1/6 and 2/4 of the demo account, rounded.
+    expect(tiers.map((b) => b.textContent?.match(/\d+%/)?.[0])).toEqual([
+      '57%',
+      '43%',
+      '17%',
+      '50%',
+    ]);
+    // The mark is still there to tell the cards apart.
+    for (const mark of ['🌱', '🌿', '🌳', '🏆']) {
+      expect(tiers.some((b) => b.textContent?.includes(mark))).toBe(true);
+    }
+  });
+
+  // The two ends: an untouched tier must still read as a ring, and a finished one
+  // must close fully rather than stop at 99%.
+  it('reads at 0 and at 100 percent', () => {
+    payload = achievementsFixture(TIER_1_KEYS);
+    mount();
+    const tiers = screen
+      .getAllByRole('button')
+      .filter((b) => b.getAttribute('aria-expanded') !== null);
+    expect(tiers.map((b) => b.textContent?.match(/\d+%/)?.[0])).toEqual(['100%', '0%', '0%', '0%']);
+    // The empty ring is a drawn track, not a missing one: both circles are there.
+    expect(tiers[1]!.querySelectorAll('circle')).toHaveLength(2);
   });
 
   // Level 2 because the page title is the h1 and a tier is a section under it.

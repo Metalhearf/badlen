@@ -13,18 +13,6 @@ import {
 import { formatDate } from '../lib/prefs';
 import { usePersistentState } from '../lib/usePersistentState';
 
-/** Thin bar, reused for a tier and for a countable criterion. */
-function Bar({ pct, className }: { pct: number; className?: string }) {
-  return (
-    <div className={clsx('h-1.5 overflow-hidden rounded-full bg-surface-2', className)}>
-      <div
-        className="h-full rounded-full bg-brand transition-[width] duration-500"
-        style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
-      />
-    </div>
-  );
-}
-
 function Achievement({ item }: { item: AchievementState }) {
   const { t } = useTranslation('progress');
   const counted = item.target !== undefined && item.target > 0;
@@ -56,13 +44,12 @@ function Achievement({ item }: { item: AchievementState }) {
           ) : null}
         </p>
         <p className="text-xs leading-relaxed text-ink-faint">{t(`items.${item.key}.help`)}</p>
+        {/* The fraction alone: it says how many are missing, which a bar of the same
+            share never did, and it leaves the page with no bar on it. */}
         {counted && !item.done ? (
-          <div className="mt-1.5 flex items-center gap-2">
-            <Bar pct={(item.current! / item.target!) * 100} className="max-w-[9rem] flex-1" />
-            <span className="font-mono text-[0.7rem] text-ink-faint">
-              {item.current}/{item.target}
-            </span>
-          </div>
+          <p className="mt-1 font-mono text-[0.7rem] text-ink-faint">
+            {item.current}/{item.target}
+          </p>
         ) : null}
         {item.done && item.unlockedAt ? (
           <p className="mt-0.5 font-mono text-[0.7rem] text-ink-faint">
@@ -86,7 +73,7 @@ function Chevron({ open }: { open: boolean }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
-      className={clsx('mt-1 shrink-0 text-ink-faint transition-transform', open && 'rotate-180')}
+      className={clsx('shrink-0 text-ink-faint transition-transform', open && 'rotate-180')}
     >
       <path d="m6 9 6 6 6-6" />
     </svg>
@@ -96,11 +83,12 @@ function Chevron({ open }: { open: boolean }) {
 /**
  * One tier, folded or open. Folding is presentation only: a collapsed tier is not
  * locked, and someone who wants to start with the last one just opens it (their
- * choice is then remembered). The header carries enough to decide: mark, name and
- * bar. No fraction: the bar already says how far along this tier is, and the four
- * tiers hold 7, 7, 6 and 4 criteria, so `2/4` next to `3/7` invited a comparison
- * that means nothing. No tier number either, since the name, the mark and the
- * fixed order place it.
+ * choice is then remembered). The header carries enough to decide: ring, mark and
+ * name. The ring is the summary card's, smaller, and it says the share done as a
+ * number, which is what the bar it replaced never did. No fraction: the four tiers
+ * hold 7, 7, 6 and 4 criteria, so `2/4` next to `3/7` invited a comparison that
+ * means nothing, where percentages of each tier's own whole compare honestly. No
+ * tier number either, since the name, the mark and the fixed order place it.
  */
 function Tier({ tier, open, onToggle }: { tier: TierState; open: boolean; onToggle: () => void }) {
   const { t } = useTranslation('progress');
@@ -112,15 +100,21 @@ function Tier({ tier, open, onToggle }: { tier: TierState; open: boolean; onTogg
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="flex items-start gap-3 text-left"
+        className="flex items-center gap-4 text-left"
       >
-        <span className="text-2xl leading-none" aria-hidden>
-          {tierMedal(tier.tier)}
-        </span>
+        <TierRing pct={pct} size={48} stroke={4}>
+          <span className="font-mono text-[0.72rem] text-ink">{Math.round(pct)}%</span>
+        </TierRing>
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-lg tracking-tight">{t(`tiers.${tier.tier}.name`)}</h2>
+          {/* The mark stays beside the name rather than inside the ring: the ring holds
+              the number now, and the mark is how the reader tells the cards apart. */}
+          <div className="flex items-center gap-2">
+            <span className="text-xl leading-none" aria-hidden>
+              {tierMedal(tier.tier)}
+            </span>
+            <h2 className="font-display text-lg tracking-tight">{t(`tiers.${tier.tier}.name`)}</h2>
+          </div>
           <p className="mt-0.5 text-sm text-ink-soft">{t(`tiers.${tier.tier}.blurb`)}</p>
-          <Bar pct={pct} className="mt-2" />
         </div>
         <Chevron open={open} />
       </button>
@@ -166,7 +160,8 @@ function Tier({ tier, open, onToggle }: { tier: TierState; open: boolean; onTogg
  *
  * The summary card keeps both its numbers on purpose. A fraction of a named whole
  * ("10 of 24 achievements") says something the ring cannot; a fraction of one tier,
- * which is what came off the tier cards, only repeated the bar beside it.
+ * which is what came off the tier cards, named a whole the reader has no reason to
+ * hold, and the tier's own ring already carries its share as a percentage.
  */
 export function Progression() {
   const { t } = useTranslation('progress');
