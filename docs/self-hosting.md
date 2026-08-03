@@ -22,13 +22,34 @@ docker compose up -d --build
 ## The three secrets
 
 Three values in `.env` ship empty and have to be set before the first start; the stack refuses to
-come up while any of them is missing:
+come up while any of them is empty, naming the variable and the command that fills it.
 
-| Variable                | What to put in it                                                |
-| ----------------------- | ---------------------------------------------------------------- |
-| `POSTGRES_PASSWORD`     | `openssl rand -hex 24`, letters and digits only (see below)      |
-| `JWT_ACCESS_SECRET`     | `openssl rand -hex 32` (at least 16 characters)                  |
-| `SECRET_ENCRYPTION_KEY` | `openssl rand -base64 32`, which must decode to exactly 32 bytes |
+They ship empty rather than pre-generated, and no script writes them for you. An example file
+carrying real keys is a set of keys that is public and identical on every installation, and anyone
+who forgets to replace them runs on those. Three commands is the price of knowing what you created
+and where it lives:
+
+```bash
+openssl rand -hex 24        # paste after POSTGRES_PASSWORD=
+openssl rand -hex 32        # paste after JWT_ACCESS_SECRET=
+openssl rand -base64 32     # paste after SECRET_ENCRYPTION_KEY=
+```
+
+| Variable                | What it is for                                        | Constraint                          |
+| ----------------------- | ----------------------------------------------------- | ----------------------------------- |
+| `POSTGRES_PASSWORD`     | the database password                                 | letters and digits only (see below) |
+| `JWT_ACCESS_SECRET`     | signs the session token                               | at least 16 characters              |
+| `SECRET_ENCRYPTION_KEY` | encrypts your 2FA secret and stored provider API keys | must decode to exactly 32 bytes     |
+
+**`SECRET_ENCRYPTION_KEY` is generated once and never again.** It is the AES-256-GCM key the
+database columns holding your 2FA secret and your provider API keys are encrypted with, and the
+application keeps no second copy of it. Changing it does not re-encrypt those columns: it leaves
+them encrypted under a key that no longer exists, so 2FA stops accepting your codes and the stored
+provider keys are unreadable. There is no recovery from that other than clearing 2FA and typing the
+keys in again. Back the value up wherever you keep the database backup, and never rotate it casually.
+
+A passphrase-sealed JSON backup is deliberately not tied to it: that file carries its own derivation
+parameters, so it survives a key you no longer have. See [backup.md](backup.md).
 
 Two things about the database password. It is interpolated into the connection URL as written, so a
 `/`, a `?` or a `#` in it makes that URL unparsable and the application never starts. And it is read
@@ -75,11 +96,16 @@ not the signal, the log is:
 docker compose logs app | tail -30
 ```
 
-Four lines account for most first starts:
+A stack whose `.env` still has an empty secret does not even reach that log: `docker compose up`
+refuses to interpolate the file and prints `required variable SECRET_ENCRYPTION_KEY is missing a
+value: empty in .env; fill it with openssl rand -base64 32`. It reports one variable at a time, so
+fill that one and run the command again until the stack builds.
+
+Once it does build, four lines account for most first starts:
 
 | What the log says                                        | What it means                                                                                |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `Invalid environment configuration:`                     | a variable is missing or malformed; the line under it names which one                        |
+| `Invalid environment configuration:`                     | a variable is missing or malformed; the line under it names which one and what to run        |
 | `SECRET_ENCRYPTION_KEY: must be 32 bytes base64-encoded` | `openssl rand -hex 32` decodes to 48 bytes, not 32; that key wants `openssl rand -base64 32` |
 | `P1013: The provided database string is invalid`         | `POSTGRES_PASSWORD` holds a `/`, a `?` or a `#`, which the connection URL reads as its own   |
 | `P1000: Authentication failed against database server`   | `POSTGRES_PASSWORD` was changed after the first start; the database still holds the old one  |

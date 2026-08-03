@@ -154,15 +154,29 @@ Docker and Docker Compose, and three secrets to generate.
 git clone https://github.com/Metalhearf/badlen.git
 cd badlen
 cp .env.example .env
-$EDITOR .env            # fill in the three secrets below
+
+openssl rand -hex 24        # paste after POSTGRES_PASSWORD=
+openssl rand -hex 32        # paste after JWT_ACCESS_SECRET=
+openssl rand -base64 32     # paste after SECRET_ENCRYPTION_KEY=
+
+$EDITOR .env                # the three lines ship empty; fill them
 docker compose up -d --build
 ```
 
-| Variable                | What to put in it                                                |
-| ----------------------- | ---------------------------------------------------------------- |
-| `POSTGRES_PASSWORD`     | `openssl rand -hex 24`, letters and digits only                  |
-| `JWT_ACCESS_SECRET`     | `openssl rand -hex 32` (at least 16 characters)                  |
-| `SECRET_ENCRYPTION_KEY` | `openssl rand -base64 32`, which must decode to exactly 32 bytes |
+Those three lines in `.env` are empty on purpose, and nothing generates them for you: a secret
+shipped in an example file is a secret every installation shares. The stack refuses to start while
+any of them is empty, and says which one and which command fills it.
+
+| Variable                | What it is for                                                      |
+| ----------------------- | ------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD`     | the database password, letters and digits only                      |
+| `JWT_ACCESS_SECRET`     | signs the session token, at least 16 characters                     |
+| `SECRET_ENCRYPTION_KEY` | encrypts your 2FA secret and provider keys, must decode to 32 bytes |
+
+**Keep `SECRET_ENCRYPTION_KEY`.** It is the key your 2FA secret and your stored provider API keys
+are encrypted with, and there is no second copy. Replacing it does not re-encrypt anything: it makes
+what it protected unreadable, so 2FA stops accepting your codes and the provider keys are gone. Back
+it up alongside the database, and treat it as something you generate once.
 
 Then open **`http://localhost:8080`** and create your account: the first one created becomes the
 administrator. The application applies its own migrations before it serves, so there is no separate

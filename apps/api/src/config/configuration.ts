@@ -19,6 +19,12 @@ const envBool = (def: boolean) =>
 /**
  * Environment schema. Validated at boot so the app fails fast on misconfiguration.
  * SECRET_ENCRYPTION_KEY must be 32 bytes, base64-encoded (AES-256-GCM key).
+ *
+ * The three secrets ship empty in `.env.example` rather than pre-generated, so an empty
+ * value is the ordinary first-start mistake and not an exotic one. Each refusal
+ * therefore carries the command that fills the line: `validateEnv` prints the variable
+ * name from the issue path, and the message finishes the sentence. Nobody should have to
+ * find the README to get past a boot failure.
  */
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -29,18 +35,27 @@ const envSchema = z.object({
   // leaving the reader with the driver's own "invalid port number".
   DATABASE_URL: z
     .string()
-    .min(1)
+    .min(
+      1,
+      'is empty. The compose file builds it from POSTGRES_PASSWORD, which ships empty ' +
+        'in .env.example: set it with `openssl rand -hex 24`',
+    )
     .refine(
       (v) => URL.canParse(v),
       'is not a valid connection URL. A password holding / ? or # has to be ' +
         'percent-encoded, or chosen without them (POSTGRES_PASSWORD in .env)',
     ),
-  JWT_ACCESS_SECRET: z.string().min(16),
+  JWT_ACCESS_SECRET: z
+    .string()
+    .min(16, 'is empty or shorter than 16 characters. Set it in .env with `openssl rand -hex 32`'),
   ACCESS_TOKEN_TTL: z.string().default('15m'),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().default(7),
   SECRET_ENCRYPTION_KEY: z
     .string()
-    .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes base64-encoded'),
+    .refine(
+      (v) => Buffer.from(v, 'base64').length === 32,
+      'must be 32 bytes base64-encoded. Set it in .env with `openssl rand -base64 32`',
+    ),
   WEB_ORIGIN: z.string().default('http://localhost:5173'),
   // Directory holding the compiled SPA. Absent means "look next to the compiled API"
   // (see static/spa.ts), which is where the container puts it; in development no
