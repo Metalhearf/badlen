@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 import type { TFunction } from 'i18next';
 import {
   keepPreviousData,
@@ -18,8 +19,11 @@ import { Money } from '../lib/privacy';
 import { categoryOptions } from '../lib/categoryTree';
 import { TransactionSearchBar } from '../components/TransactionSearchBar';
 import {
+  filtersFromParams,
+  filtersToParams,
   hasFilters,
   NO_FILTERS,
+  periodReversed,
   transactionsQuery,
   type TransactionFilters,
 } from '../lib/transactionFilters';
@@ -78,11 +82,26 @@ export function Transactions() {
   const catOptions = useMemo(() => categoryOptions(categories ?? []), [categories]);
 
   /**
-   * What the reader is asking the list for. Held here and handed down, because the same
-   * object names the query, builds the request and draws the bar.
+   * What the reader is asking the list for, kept in the address and nowhere else.
+   *
+   * The address is the store rather than a copy of one, so there is no second copy to fall
+   * out of step with it: what the bar draws is read from the same place a reload reads it,
+   * and the page cannot show a filter the URL does not carry or carry one it does not show.
+   *
+   * That is what makes a search survive. Searching, opening an operation and coming back to
+   * an empty box is the classic failure of these screens, and the fix is not to remember the
+   * search somewhere clever — it is to have put it in the one place a browser already
+   * restores. It also makes a filtered list something a reader can bookmark and reopen.
+   *
+   * `replace` and not a push, so the back button leaves the page instead of walking back
+   * through every word the reader typed.
    */
-  const [filters, setFilters] = useState<TransactionFilters>(NO_FILTERS);
+  const [params, setParams] = useSearchParams();
+  const filters = useMemo(() => filtersFromParams(params), [params]);
+  const setFilters = (next: TransactionFilters) =>
+    setParams(filtersToParams(next, params), { replace: true });
   const searching = hasFilters(filters);
+  const reversed = periodReversed(filters);
 
   /**
    * The list, a page at a time, oldest end open.
@@ -115,6 +134,10 @@ export function Transactions() {
     // for the length of one request and never wrong about itself: the count beside it
     // comes from the same answer as the rows under it.
     placeholderData: keepPreviousData,
+    // A window whose end precedes its start is refused by the route, and asking anyway
+    // would leave the reader looking at the previous answer under the impossible dates
+    // they just typed. The screen says what is wrong instead, and asks nothing.
+    enabled: !reversed,
   });
   const txs = list.data?.pages.flatMap((p) => p.rows) ?? [];
   const total = list.data?.pages[list.data.pages.length - 1]?.total ?? 0;
@@ -199,7 +222,19 @@ export function Transactions() {
         categories={categories ?? []}
       />
 
-      {txs.length > 0 ? (
+      {reversed ? (
+        /* Not a list at all: the question has no answer rather than no result, and the two
+          are not the same thing to tell a reader. Before the branches below, because the
+          request was never sent and the rows still in hand are the previous answer. */
+        <Card className="animate-rise">
+          <div className="flex flex-col items-center gap-3 py-12 text-center">
+            <p className="text-ink">{t('transactions.filters.periodReversed')}</p>
+            <Button variant="outline" onClick={() => setFilters({ ...filters, from: '', to: '' })}>
+              {t('transactions.filters.periodClear')}
+            </Button>
+          </div>
+        </Card>
+      ) : txs.length > 0 ? (
         <Card className="animate-rise overflow-hidden !p-0">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
             <h2 className="font-display text-lg tracking-tight">{t('transactions.operations')}</h2>

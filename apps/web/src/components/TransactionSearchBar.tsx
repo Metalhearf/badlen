@@ -3,7 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { Card, DateField, Select } from './ui';
 import { IconClose, IconSearch } from './icons';
 import { groupCategories, type CategoryNode } from '../lib/categoryTree';
-import { hasFilters, NO_FILTERS, type TransactionFilters } from '../lib/transactionFilters';
+import {
+  hasFilters,
+  NO_FILTERS,
+  periodReversed,
+  type TransactionFilters,
+} from '../lib/transactionFilters';
 
 export interface AccountChoice {
   id: string;
@@ -290,6 +295,14 @@ export function TransactionSearchBar({
             {t('transactions.filters.uncategorized')}
           </label>
         </div>
+
+        {periodReversed(filters) && (
+          // Beside the two boxes that caused it, and not only on the list below: the reader
+          // who typed the second date before correcting the first is looking here.
+          <p role="alert" className="text-xs text-negative">
+            {t('transactions.filters.periodReversed')}
+          </p>
+        )}
 
         {filters.categoryId && parentIds.has(filters.categoryId) && (
           <p className="text-xs text-ink-faint">{t('transactions.filters.categoryHint')}</p>

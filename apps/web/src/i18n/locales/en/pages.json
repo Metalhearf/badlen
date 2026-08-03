@@ -38,6 +38,8 @@
   "transactions.filters.chip.since": "Since {{from}}",
   "transactions.filters.chip.until": "Until {{to}}",
   "transactions.filters.chip.direction": "Direction: {{value}}",
+  "transactions.filters.periodReversed": "The end of the period comes before its start: there is no day between those two dates.",
+  "transactions.filters.periodClear": "Clear the period",
   "transactions.loadMore": "Load the next ones ({{n}} left)",
   "transactions.loadingMore": "Loading…",
   "transactions.loadMoreError": "Loading the rest failed. Please try again.",

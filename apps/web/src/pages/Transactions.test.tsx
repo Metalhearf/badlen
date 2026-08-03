@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
@@ -134,6 +135,27 @@ function install(all: Row[]) {
   });
 }
 
+/** Twelve operations spread over both accounts, both signs and the whole taxonomy. */
+function statement() {
+  const all = rows(12);
+  all.forEach((r, i) => {
+    r.accountId = i % 3 === 0 ? 'a2' : 'a1';
+    r.accountName = i % 3 === 0 ? 'Livret A' : 'Compte courant';
+    r.amount = i % 4 === 0 ? '150.00' : '-12.00';
+    r.date = `2026-07-${String(i + 1).padStart(2, '0')}`;
+  });
+  all[1]!.categoryId = 'c-water';
+  all[1]!.categoryName = 'Eau';
+  all[2]!.categoryId = 'c-insurance';
+  all[2]!.categoryName = 'Assurance';
+  all[3]!.categoryId = 'c-home';
+  all[3]!.categoryName = 'Logement';
+  all[4]!.categoryId = 'c-food';
+  all[4]!.categoryName = 'Alimentation';
+  install(all);
+  return all;
+}
+
 /** `n` plain operations behind that route. */
 function answer(total: number, notes: Record<number, string> = {}) {
   install(rows(total, notes));
@@ -161,15 +183,51 @@ async function clickMore() {
   await waitFor(() => expect(screen.getAllByRole('row').length).toBeGreaterThan(before));
 }
 
-async function renderPage() {
+/** The address, as the router holds it. `MemoryRouter` never touches `window.location`. */
+function Address() {
+  const location = useLocation();
+  return <span data-testid="address">{`${location.pathname}${location.search}`}</span>;
+}
+
+const address = () => screen.getByTestId('address').textContent;
+
+/**
+ * The page at an address, because the address is where the filters live.
+ *
+ * `MemoryRouter` and not a bare render: the filters are read from the query string and
+ * written back to it, so a test that mounted the page outside a router would be testing a
+ * component that cannot exist in the app. `at` is what a reload, a bookmark or a pasted
+ * link hands over.
+ */
+async function renderPage(at = '/operations') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const view = render(
-    <QueryClientProvider client={client}>
-      <Transactions />
-    </QueryClientProvider>,
+    <MemoryRouter initialEntries={[at]}>
+      <QueryClientProvider client={client}>
+        <Routes>
+          <Route path="/operations" element={<Transactions />} />
+        </Routes>
+        <Address />
+      </QueryClientProvider>
+    </MemoryRouter>,
   );
   await screen.findByRole('table');
   return view;
+}
+
+/** The page without waiting for a table, for the addresses that never produce one. */
+function renderAt(at: string) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <MemoryRouter initialEntries={[at]}>
+      <QueryClientProvider client={client}>
+        <Routes>
+          <Route path="/operations" element={<Transactions />} />
+        </Routes>
+        <Address />
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
 }
 
 beforeAll(async () => {
@@ -486,27 +544,6 @@ describe('la barre de recherche', () => {
  * what is on is readable at a glance and comes off in one gesture.
  */
 describe('les filtres', () => {
-  /** Operations spread over both accounts, both signs and the whole taxonomy. */
-  function statement() {
-    const all = rows(12);
-    all.forEach((r, i) => {
-      r.accountId = i % 3 === 0 ? 'a2' : 'a1';
-      r.accountName = i % 3 === 0 ? 'Livret A' : 'Compte courant';
-      r.amount = i % 4 === 0 ? '150.00' : '-12.00';
-      r.date = `2026-07-${String(i + 1).padStart(2, '0')}`;
-    });
-    all[1]!.categoryId = 'c-water';
-    all[1]!.categoryName = 'Eau';
-    all[2]!.categoryId = 'c-insurance';
-    all[2]!.categoryName = 'Assurance';
-    all[3]!.categoryId = 'c-home';
-    all[3]!.categoryName = 'Logement';
-    all[4]!.categoryId = 'c-food';
-    all[4]!.categoryName = 'Alimentation';
-    install(all);
-    return all;
-  }
-
   /** Opens a themed dropdown and picks the entry named. */
   async function pick(control: string, option: string) {
     await act(async () => {
@@ -642,5 +679,133 @@ describe('les filtres', () => {
 
     await waitFor(() => expect(get).toHaveBeenLastCalledWith('/transactions?direction=out'));
     expect(screen.getByText('Sens : Sorties')).toBeTruthy();
+  });
+});
+
+/**
+ * The filters in the address bar.
+ *
+ * Searching, opening an operation, coming back and finding an empty box is the classic
+ * defect of these screens, and the cure is not to remember the search somewhere clever: it
+ * is to put it in the one place a browser already restores. The address is the store here,
+ * not a copy of one, so what a reload reads is by construction what the bar was showing.
+ *
+ * The names are French, like every other user-visible slug in this app, and they are not
+ * the names the API takes: the address is a sentence the account's owner reads, the query
+ * string is a wire format.
+ */
+describe("l'etat de la recherche dans l'adresse", () => {
+  it('ecrit la recherche et les filtres en francais dans l adresse', async () => {
+    statement();
+    await renderPage();
+    const { fireEvent } = await import('@testing-library/react');
+
+    await act(async () => {
+      fireEvent.change(searchBox(), { target: { value: 'plombier' } });
+      fireEvent.keyDown(searchBox(), { key: 'Enter' });
+    });
+    await act(async () => {
+      screen.getByRole('button', { name: 'Sorties' }).click();
+    });
+
+    expect(address()).toBe('/operations?recherche=plombier&sens=sorties');
+  });
+
+  it('retire de l adresse le filtre que le lecteur enleve', async () => {
+    statement();
+    await renderPage('/operations?compte=a1&sens=sorties');
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'Retirer le filtre : Compte : Compte courant' }).click();
+    });
+
+    expect(address()).toBe('/operations?sens=sorties');
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'Tout effacer' }).click();
+    });
+
+    expect(address()).toBe('/operations');
+  });
+
+  /**
+   * A reload, a bookmark, a pasted link: all three arrive here, as an address and nothing
+   * else. What the page asks the route for has to come from it alone.
+   */
+  it('repart d une adresse et redemande exactement ce qu elle decrit', async () => {
+    statement();
+
+    await renderPage('/operations?recherche=Op%C3%A9ration&compte=a1&sens=sorties');
+
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith('/transactions?q=Op%C3%A9ration&accountId=a1&direction=out'),
+    );
+  });
+
+  it('redessine la barre a partir de l adresse, filtres actifs compris', async () => {
+    statement();
+
+    renderAt('/operations?recherche=plombier&compte=a2&categorie=c-home&du=2026-07-01');
+
+    // Awaited one by one: the account and category names are fetched, so the chips name
+    // the ids until those answers land.
+    expect(await screen.findByText('Recherche : plombier')).toBeTruthy();
+    expect(await screen.findByText('Compte : Livret A')).toBeTruthy();
+    expect(await screen.findByText('Catégorie : Logement et ses sous-catégories')).toBeTruthy();
+    expect(screen.getByText('Depuis le 2026-07-01')).toBeTruthy();
+    expect(searchBox()).toHaveProperty('value', 'plombier');
+  });
+
+  it('lit la case a cocher dans l adresse', async () => {
+    statement();
+
+    await renderPage('/operations?sans-categorie=1');
+
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/transactions?uncategorized=true'));
+    expect(screen.getByRole('checkbox', { name: 'Sans catégorie' })).toHaveProperty(
+      'checked',
+      true,
+    );
+  });
+
+  /**
+   * An address is typed, truncated and pasted. Anything this app did not write is read as
+   * absent rather than sent on, so the page never asks the route a question it refuses.
+   */
+  it('ignore ce qu une adresse bricolee raconte, plutot que de le transmettre', async () => {
+    statement();
+
+    await renderPage('/operations?sens=n%27importe+quoi&du=hier&au=2026-13-45');
+
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/transactions'));
+    expect(screen.queryByText('Filtres actifs')).toBeNull();
+  });
+
+  it('ne transmet jamais une categorie et "sans categorie" ensemble', async () => {
+    statement();
+
+    await renderPage('/operations?categorie=c-home&sans-categorie=1');
+
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/transactions?uncategorized=true'));
+  });
+
+  /**
+   * A window with no day in it is a question with no answer, not a question with no result.
+   * The page says so and asks nothing, rather than leaving the previous answer standing
+   * under the impossible dates.
+   */
+  it('refuse une periode dont la fin precede le debut, sans rien demander', async () => {
+    statement();
+    renderAt('/operations?du=2026-08-01&au=2026-07-01');
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(get).not.toHaveBeenCalledWith(expect.stringContaining('from=2026-08-01'));
+    expect(screen.queryByRole('table')).toBeNull();
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'Effacer la période' }).click();
+    });
+
+    expect(await screen.findByRole('table')).toBeTruthy();
   });
 });
