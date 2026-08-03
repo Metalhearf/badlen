@@ -70,6 +70,12 @@ export interface TransactionPage {
 /** What one page asks for. Everything is optional; the defaults are the whole first page. */
 export interface TransactionPageQuery {
   accountId?: string;
+  /**
+   * Free text over the bank's label and the reader's own note. Both columns, because the
+   * note is the one thing on the row a person wrote in order to find it again later, and a
+   * search that read only the label would miss exactly what it was written for.
+   */
+  q?: string;
   limit?: number;
   /**
    * The row the caller already reached. The page resumes strictly behind it in the order
@@ -152,6 +158,29 @@ function behind(at: CursorRow): Prisma.TransactionWhereInput {
   };
 }
 
+/**
+ * The two columns a free-text search reads, or nothing when the caller typed nothing.
+ *
+ * `label` is what the bank wrote and `note` is what the reader wrote, and the second is
+ * not an extra: the note exists so an operation can be found again months later, and a
+ * search ignoring it would miss the one column written for being searched.
+ *
+ * Case-insensitive, and accent-sensitive. `mode: 'insensitive'` is an ILIKE, which folds
+ * case and nothing else, so "café" is not found by typing "cafe". Folding accents too
+ * needs the `unaccent` extension installed in the database, which is a privilege a
+ * self-hosted instance may not have; the limit is named here rather than discovered.
+ */
+function searchTerm(q: string | undefined): Prisma.TransactionWhereInput | null {
+  const term = q?.trim() ?? '';
+  if (term === '') return null;
+  return {
+    OR: [
+      { label: { contains: term, mode: 'insensitive' } },
+      { note: { contains: term, mode: 'insensitive' } },
+    ],
+  };
+}
+
 /** A note as the column holds it: the text without its edges, or null when there is none. */
 function trimmedNote(note: string | null | undefined): string | null {
   const text = note?.trim() ?? '';
@@ -187,11 +216,19 @@ export class TransactionsService {
    * one answer. What the limit stopped being is silent, and that is the whole change.
    * `total` says how many there are, `after` asks for the next slice, and a caller that
    * passes neither gets exactly what this route has always returned, wrapped.
+   *
+   * A search narrows that set rather than the slice, and the difference is the point. The
+   * term goes into the same `where` the count runs on, so `total` becomes how many
+   * operations match, the pages walk the matches, and an operation at row 3000 is found by
+   * the first page of a search. Filtering the rows already in hand would have been a few
+   * lines in the browser and would have answered "nothing like that" about operations the
+   * reader owns.
    */
   async page(userId: string, query: TransactionPageQuery = {}): Promise<TransactionPage> {
     const where: Prisma.TransactionWhereInput = {
       account: { userId },
       ...(query.accountId ? { accountId: query.accountId } : {}),
+      ...(searchTerm(query.q) ?? {}),
     };
     const cursor = query.after ? await this.cursor(userId, query.after) : null;
     const [rows, total] = await Promise.all([

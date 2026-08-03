@@ -11,7 +11,8 @@
  * the part implemented faithfully here.
  *
  * Supported in `where`: scalar equality (including null), `in`, `not`, `lt/lte/gt/gte`,
- * `AND`/`OR`/`NOT`, `is` on a relation, and a nested relation object such as
+ * `contains` (with `mode: 'insensitive'`), `AND`/`OR`/`NOT`, `is` on a relation, and a
+ * nested relation object such as
  * `{ account: { userId } }`, which is the shape most of the ownership guards in this
  * codebase are written in. Everything else is out of scope on purpose; this is a
  * filter, not a database.
@@ -202,6 +203,14 @@ export class FakePrisma {
         if ('lte' in c && !(compare(value, c.lte) <= 0)) return false;
         if ('gt' in c && !(compare(value, c.gt) > 0)) return false;
         if ('gte' in c && !(compare(value, c.gte) >= 0)) return false;
+        // `contains`, with `mode: 'insensitive'` meaning the ILIKE PostgreSQL runs: case
+        // folded, accents left alone. A null column contains nothing, which is how a row
+        // carrying no note stays out of a search that only its note could have matched.
+        if ('contains' in c) {
+          if (typeof value !== 'string') return false;
+          const fold = (s: string) => (c.mode === 'insensitive' ? s.toLowerCase() : s);
+          if (!fold(value).includes(fold(String(c.contains)))) return false;
+        }
         continue;
       }
 

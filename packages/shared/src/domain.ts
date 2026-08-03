@@ -69,6 +69,16 @@ export const TRANSACTIONS_MAX_PAGE_SIZE = 1000;
  */
 export const TRANSACTION_NOTE_MAX_LENGTH = 1000;
 
+/**
+ * How long a search over the operations may be.
+ *
+ * A bound rather than free text because the term reaches a `contains` over two columns of
+ * a table that can hold tens of thousands of rows, and nothing a reader types to find a
+ * payment is longer than this. Shared so the box stops accepting at the same number the
+ * route refuses at, instead of the reader learning it as a 400 after typing.
+ */
+export const TRANSACTION_SEARCH_MAX_LENGTH = 120;
+
 /** Buckets used for the allocation pie chart. */
 export const ASSET_CLASSES = [
   'cash',

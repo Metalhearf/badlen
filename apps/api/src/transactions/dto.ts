@@ -13,6 +13,7 @@ import {
 } from 'class-validator';
 import {
   TRANSACTION_NOTE_MAX_LENGTH,
+  TRANSACTION_SEARCH_MAX_LENGTH,
   TRANSACTION_TYPES,
   TRANSACTIONS_MAX_PAGE_SIZE,
   type TransactionType,
@@ -20,18 +21,33 @@ import {
 import { AMOUNT, ISO_DAY, POSITIVE_AMOUNT } from '../common/decimal-input';
 
 /**
- * What `GET /transactions` accepts. Two of the three are new, and they are the two the
- * route was missing: it read 200 rows, took no way to ask for more, and said nothing about
- * how many it had left behind.
+ * What `GET /transactions` accepts: where to read from, how much of it, and which
+ * operations count as a match.
  *
  * `limit` is declared here rather than left to a default nobody could see, and it is
  * bounded: the answer stays a page. `after` is the row the caller already reached, so the
  * next page resumes behind it.
+ *
+ * `q` is the search, and it belongs on this route rather than in the caller for one
+ * reason: the caller only ever holds a page. A browser filtering the 200 rows it has read
+ * would answer "no such payment" about an operation sitting at row 3000, which is a worse
+ * lie than a truncated list, because a search promises to have looked everywhere. Asked
+ * here, it is applied to the same `where` the count runs on, so `total` says how many
+ * operations match and paging walks the matches.
  */
 export class ListTransactionsQueryDto {
   @IsOptional()
   @IsString()
   accountId?: string;
+
+  /**
+   * Free text, matched against the bank's label and against the reader's own note.
+   * Trimmed and case-folded by the service; blank means no search at all.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(TRANSACTION_SEARCH_MAX_LENGTH)
+  q?: string;
 
   // Arrives as a string on the URL, so the conversion is declared rather than left to
   // implicit coercion, which the global pipe does not enable.
