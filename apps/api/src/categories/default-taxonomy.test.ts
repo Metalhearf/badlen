@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SUB_CATEGORY_NAMES,
   DEFAULT_TAXONOMY,
+  INCOME_CATEGORIES,
   seedDefaultCategories,
 } from './default-taxonomy';
+import { NON_EXPENSE_CATEGORIES } from './categories.service';
 
 /**
  * The shape the tree has to keep, and the two ways a written-out list of a hundred
@@ -46,6 +48,33 @@ describe('the default category tree', () => {
     expect(DEFAULT_TAXONOMY.filter((n) => (n.children?.length ?? 0) > 0).length).toBeGreaterThan(
       15,
     );
+  });
+});
+
+/**
+ * The income families, which the keyword ruleset holds to the sign of the amount.
+ *
+ * The set is derived from the `income` markers on the tree, so the two cannot fall out
+ * of step. What is worth pinning is the other half: that the set holds the families the
+ * "Recettes" section names and nothing else, and that it is not confused with
+ * NON_EXPENSE_CATEGORIES, whose categories legitimately run both ways.
+ */
+describe('the income families of the tree', () => {
+  it('holds the parents of the Recettes section, and only those', () => {
+    expect([...INCOME_CATEGORIES]).toEqual(['Revenus', 'Revenus du patrimoine', 'Remboursements']);
+  });
+
+  it('names parents of the tree, never children', () => {
+    const parents = new Set(DEFAULT_TAXONOMY.map((n) => n.name));
+    expect([...INCOME_CATEGORIES].filter((n) => !parents.has(n))).toEqual([]);
+  });
+
+  it('is disjoint from the categories that are neither income nor expense', () => {
+    // A savings deposit is negative and taking the money back off is positive, so a sign
+    // guard built on NON_EXPENSE_CATEGORIES would refuse half of what it files. The two
+    // sets answer different questions and must not be merged.
+    const both = [...INCOME_CATEGORIES].filter((n) => NON_EXPENSE_CATEGORIES.has(n));
+    expect(both).toEqual([]);
   });
 });
 

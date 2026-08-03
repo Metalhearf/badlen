@@ -32,6 +32,16 @@
  */
 interface TaxonomyNode {
   name: string;
+  /**
+   * Set on the parents of the "Recettes" section below, so the section survives as data
+   * and not only as the comment that opens it. Read by INCOME_CATEGORIES, which the
+   * keyword ruleset consults before it files anything under one of these names.
+   *
+   * Only the parents carry it: a rule always names a parent, and every child of an
+   * income parent is income by construction, so marking the leaves too would be a
+   * second list of the same fact.
+   */
+  income?: true;
   children?: string[];
 }
 
@@ -146,6 +156,7 @@ export const DEFAULT_TAXONOMY: TaxonomyNode[] = [
   // --- Recettes ---
   {
     name: 'Revenus',
+    income: true,
     children: [
       'Salaire',
       'Revenus indépendants',
@@ -156,10 +167,12 @@ export const DEFAULT_TAXONOMY: TaxonomyNode[] = [
   },
   {
     name: 'Revenus du patrimoine',
+    income: true,
     children: ['Loyers perçus', 'Dividendes et coupons', 'Intérêts', 'Plus-values réalisées'],
   },
   {
     name: 'Remboursements',
+    income: true,
     children: [
       'Remboursement de santé',
       'Remboursement de frais',
@@ -191,6 +204,29 @@ export const DEFAULT_TAXONOMY: TaxonomyNode[] = [
     ],
   },
 ];
+
+/**
+ * The tree's income families, by the name of the parent.
+ *
+ * Money coming in, and only that: a salary, a benefit, a pension, a bonus, a dividend,
+ * a rent received, a refund. None of them ever leaves the account, which is what makes
+ * the set usable as a guard on the sign (see `matchCategory` in auto-categorize.ts).
+ *
+ * Derived from the `income` markers above rather than written out again, so a family
+ * added to the "Recettes" section is protected the day it is added and cannot be
+ * protected by half.
+ *
+ * NOT the same set as NON_EXPENSE_CATEGORIES, and the two must not be merged: that one
+ * holds `Épargne et placements` and `Mouvements internes`, the third section, whose
+ * whole nature is to run in both directions. Putting money on a savings book is
+ * negative, taking it back off is positive, and a transfer between the reader's own
+ * accounts is one of each. A sign guard built on that set would refuse every deposit
+ * the ruleset files under `Épargne et placements`. The two sets are disjoint on purpose
+ * and answer different questions: "is this consumption?" and "does this come in?".
+ */
+export const INCOME_CATEGORIES = new Set(
+  DEFAULT_TAXONOMY.filter((n) => n.income).map((n) => n.name),
+);
 
 /**
  * Every name the tree hands out on the second level, in one flat list.

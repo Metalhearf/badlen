@@ -576,6 +576,12 @@ export class TransactionsService {
    * needed). By default only touches uncategorized operations; `overwrite`
    * recategorizes everything. Groups by category and runs one updateMany per
    * batch.
+   *
+   * Only the second layer is held to the sign invariant, and the asymmetry is
+   * deliberate: the generic ruleset guesses from a keyword nobody chose, while a
+   * personal rule is a category the reader picked for a pattern they typed. Declining
+   * to apply it would be the app overruling an explicit instruction, silently, with no
+   * screen on which to say so.
    */
   async autoCategorize(
     userId: string,
@@ -587,7 +593,7 @@ export class TransactionsService {
           account: { userId },
           ...(opts.overwrite ? {} : { categoryId: null }),
         },
-        select: { id: true, label: true },
+        select: { id: true, label: true, amount: true },
       }),
       this.prisma.categoryRule.findMany({
         where: { userId },
@@ -615,7 +621,10 @@ export class TransactionsService {
         else idsByCategoryId.set(rule.categoryId, [tx.id]);
         continue;
       }
-      const target = matchCategory(tx.label);
+      // The sign goes with the label: the generic ruleset refuses to file money out
+      // under an income category, which the label alone cannot tell it (see
+      // matchCategory). `toNumber` is safe here because only the sign is read.
+      const target = matchCategory(tx.label, tx.amount.toNumber());
       if (!target) continue;
       // Keyed by the path, since two parents can carry a child of the same name.
       const key = target.child ? `${target.parent} > ${target.child}` : target.parent;

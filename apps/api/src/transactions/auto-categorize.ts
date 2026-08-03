@@ -21,7 +21,13 @@
  *
  * Ruleset intentionally exported and readable: adding a merchant = adding a
  * pattern in the right group.
+ *
+ * The label is not the only thing read: a rule that names one of the tree's income
+ * families is also held to the sign of the amount, which no pattern can express. See
+ * `matchCategory` at the bottom of this file.
  */
+
+import { INCOME_CATEGORIES } from '../categories/default-taxonomy';
 
 /** The category a rule files an operation under: a parent, and a child when known. */
 export interface CategoryTarget {
@@ -29,7 +35,7 @@ export interface CategoryTarget {
   child?: string;
 }
 
-interface CategoryRule extends CategoryTarget {
+export interface CategoryRule extends CategoryTarget {
   patterns: RegExp[];
 }
 
@@ -361,6 +367,13 @@ export const CATEGORY_RULES: CategoryRule[] = [
 
   // Income (salary, benefits). Careful: we only map sources we are sure about,
   // leaving ambiguous refunds uncategorized rather than misclassified.
+  //
+  // `\bCAF\b` is the family-benefit agency, and it is also every café the banks
+  // truncate: "Café de Paris" arrives as `CB CAF DE PARIS FACT`, against the agency's
+  // own `VIR SEPA CAF DE PARIS`. After normalizeLabel the merchant substring is
+  // character-for-character the institution's, so no pattern written on the name can
+  // separate the two, and three card payments sat in the owner's income until the
+  // matcher started reading the sign as well (see `matchCategory`).
   {
     parent: 'Revenus',
     child: 'Salaire',
@@ -397,13 +410,55 @@ export const CATEGORY_RULES: CategoryRule[] = [
   },
 ];
 
-/** Returns the category of the first matching rule, else null. */
-export function matchCategory(label: string): CategoryTarget | null {
+/**
+ * The matcher, on a table given to it.
+ *
+ * The table is a parameter for one reason: the invariant below is a claim about every
+ * income family of the tree, including the ones the shipped table names no rule for yet
+ * (`Remboursements` and `Revenus du patrimoine` today). A test that could only reach
+ * CATEGORY_RULES would prove it on `Revenus` and pass vacuously on the other two, which
+ * is exactly the "one test on the merchant that surfaced" this exists to avoid.
+ */
+export function matchCategoryIn(
+  rules: CategoryRule[],
+  label: string,
+  amount: number,
+): CategoryTarget | null {
   const normalized = normalizeLabel(label);
-  for (const rule of CATEGORY_RULES) {
-    if (rule.patterns.some((p) => p.test(normalized))) {
-      return rule.child ? { parent: rule.parent, child: rule.child } : { parent: rule.parent };
-    }
+  for (const rule of rules) {
+    if (!rule.patterns.some((p) => p.test(normalized))) continue;
+    // The invariant: a rule whose target is an income family never applies to money
+    // leaving the account. A salary, a benefit, a pension, a bonus, a dividend, a rent
+    // received: not one of them is ever paid out, so a negative amount is proof the
+    // pattern caught something else, whatever the label reads like.
+    //
+    // `continue` rather than `return null`, so the operation is still offered to the
+    // rules below: refusing one reading is not a reason to refuse every other. The café
+    // reaches the end of the table and comes back uncategorized, which is where the
+    // ruleset leaves everything it cannot name.
+    //
+    // Written `!(amount > 0)` and not `amount < 0` on purpose, so the guard fails closed:
+    // `undefined` and `NaN` are refused too. The compiler already refuses a caller that
+    // omits the amount, but apps/api/tsconfig.json excludes `src/**/*.test.ts`, so no
+    // test file is typechecked and a suite calling `matchCategory(label)` would compile
+    // nowhere and run everywhere. Fail-closed turns that into a red test instead of a
+    // protection quietly lost. A 0 is refused with them, which costs nothing: an
+    // operation of zero is not a benefit payment either.
+    if (!(amount > 0) && INCOME_CATEGORIES.has(rule.parent)) continue;
+    return rule.child ? { parent: rule.parent, child: rule.child } : { parent: rule.parent };
   }
   return null;
+}
+
+/**
+ * Returns the category of the first matching rule, else null.
+ *
+ * `amount` is the signed amount of the operation, in its own currency, negative for
+ * money out: only its sign is read. It is required and not optional, which is the whole
+ * protection: an optional amount would let every caller that forgets it, and every
+ * caller written after this line, silently go back to deciding on the label alone. The
+ * one production caller reads it off the row it is categorizing.
+ */
+export function matchCategory(label: string, amount: number): CategoryTarget | null {
+  return matchCategoryIn(CATEGORY_RULES, label, amount);
 }

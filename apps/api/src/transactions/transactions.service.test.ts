@@ -1,10 +1,16 @@
 import { describe, it, expect, vi } from 'vitest';
+import { Decimal } from 'decimal.js';
 import { TransactionsService } from './transactions.service';
 
 interface TxRow {
   id: string;
   label: string;
   categoryId: string | null;
+  // Signed, negative for money out, as the column is. The service reads it now, and
+  // reads only its sign: the generic ruleset refuses to file money out under an income
+  // category (see matchCategory). Written on every row of every case below rather than
+  // defaulted, so no case can rely on a sign it does not say.
+  amount: number;
 }
 interface CatRow {
   id: string;
@@ -33,10 +39,13 @@ function makeService(txRows: TxRow[], seedCats: CatRow[], rules: RuleRow[] = [])
   const created: CatRow[] = [];
   const prisma = {
     transaction: {
-      findMany: vi.fn(async ({ where }: { where: { categoryId?: null } }) => {
+      findMany: vi.fn(async ({ where }: { where: { categoryId?: null }; select?: unknown }) => {
         const rows =
           where.categoryId === null ? txRows.filter((r) => r.categoryId === null) : txRows;
-        return rows.map((r) => ({ id: r.id, label: r.label }));
+        // `amount` is a Decimal column, so the fake answers what Prisma answers: an
+        // object with `toNumber`. A fake handing back a plain number would let a service
+        // that forgot the conversion pass here and throw in production.
+        return rows.map((r) => ({ id: r.id, label: r.label, amount: new Decimal(r.amount) }));
       }),
       updateMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) => ({
         count: where.id.in.length,
@@ -83,11 +92,11 @@ describe('TransactionsService.autoCategorize', () => {
 
   it('regroupe par categorie et totalise les operations affectees', async () => {
     const txRows: TxRow[] = [
-      { id: 't1', label: 'CB FRANPRIX 1024', categoryId: null },
-      { id: 't2', label: 'CARTE 09/05/23 MONOPRIX', categoryId: null },
-      { id: 't3', label: 'CB UBER *EATS FACT 010121', categoryId: null },
-      { id: 't4', label: 'RETRAIT DAB 01/03/26', categoryId: null },
-      { id: 't5', label: 'CBAEURXGQJATOU', categoryId: null }, // no match -> ignored
+      { id: 't1', label: 'CB FRANPRIX 1024', categoryId: null, amount: -20 },
+      { id: 't2', label: 'CARTE 09/05/23 MONOPRIX', categoryId: null, amount: -20 },
+      { id: 't3', label: 'CB UBER *EATS FACT 010121', categoryId: null, amount: -20 },
+      { id: 't4', label: 'RETRAIT DAB 01/03/26', categoryId: null, amount: -20 },
+      { id: 't5', label: 'CBAEURXGQJATOU', categoryId: null, amount: -20 }, // no match -> ignored
     ];
     const { svc } = makeService(txRows, allCats);
     const res = await svc.autoCategorize('u1');
@@ -106,8 +115,8 @@ describe('TransactionsService.autoCategorize', () => {
 
   it('sans overwrite: ne lit et ne met a jour que les operations non categorisees', async () => {
     const txRows: TxRow[] = [
-      { id: 't1', label: 'CB FRANPRIX', categoryId: null },
-      { id: 't2', label: 'CB MONOPRIX', categoryId: 'deja' }, // already categorized -> excluded
+      { id: 't1', label: 'CB FRANPRIX', categoryId: null, amount: -20 },
+      { id: 't2', label: 'CB MONOPRIX', categoryId: 'deja', amount: -20 }, // already categorized -> excluded
     ];
     const { svc, prisma } = makeService(txRows, allCats);
     const res = await svc.autoCategorize('u1');
@@ -123,8 +132,8 @@ describe('TransactionsService.autoCategorize', () => {
 
   it('avec overwrite: considere toutes les operations (pas de filtre categoryId)', async () => {
     const txRows: TxRow[] = [
-      { id: 't1', label: 'CB FRANPRIX', categoryId: null },
-      { id: 't2', label: 'CB MONOPRIX', categoryId: 'deja' },
+      { id: 't1', label: 'CB FRANPRIX', categoryId: null, amount: -20 },
+      { id: 't2', label: 'CB MONOPRIX', categoryId: 'deja', amount: -20 },
     ];
     const { svc, prisma } = makeService(txRows, allCats);
     const res = await svc.autoCategorize('u1', { overwrite: true });
@@ -140,8 +149,8 @@ describe('TransactionsService.autoCategorize', () => {
 
   it('cree a la volee la categorie manquante, et son parent avec elle', async () => {
     const txRows: TxRow[] = [
-      { id: 't1', label: 'CB FRANPRIX', categoryId: null }, // the child exists
-      { id: 't2', label: 'CB UBER *EATS', categoryId: null }, // neither level exists
+      { id: 't1', label: 'CB FRANPRIX', categoryId: null, amount: -20 }, // the child exists
+      { id: 't2', label: 'CB UBER *EATS', categoryId: null, amount: -20 }, // neither level exists
     ];
     // Everyday life and its Alimentation are there; the outings parent is not.
     const { svc, prisma, created } = makeService(txRows, [
@@ -165,9 +174,9 @@ describe('TransactionsService.autoCategorize', () => {
   it('applique une regle personnelle AVANT le ruleset generique', async () => {
     const txRows: TxRow[] = [
       // "MONOPRIX" would match Alimentation generically, but a personal rule wins.
-      { id: 't1', label: 'CB MONOPRIX PARIS', categoryId: null },
+      { id: 't1', label: 'CB MONOPRIX PARIS', categoryId: null, amount: -20 },
       // No personal rule -> falls back to the generic ruleset.
-      { id: 't2', label: 'CB FRANPRIX 1024', categoryId: null },
+      { id: 't2', label: 'CB FRANPRIX 1024', categoryId: null, amount: -20 },
     ];
     const cats: CatRow[] = [
       { id: 'c-daily', name: 'Vie quotidienne', parentId: null },
@@ -194,8 +203,8 @@ describe('TransactionsService.autoCategorize', () => {
 
   it('regle personnelle: match par sous-chaine insensible a la casse et aux accents', async () => {
     const txRows: TxRow[] = [
-      { id: 't1', label: 'VIR SEPA Chez Léa Café', categoryId: null },
-      { id: 't2', label: 'CB AUTRE COMMERCE', categoryId: null },
+      { id: 't1', label: 'VIR SEPA Chez Léa Café', categoryId: null, amount: -20 },
+      { id: 't2', label: 'CB AUTRE COMMERCE', categoryId: null, amount: -20 },
     ];
     const cats: CatRow[] = [{ id: 'c-perso', name: 'Bars', parentId: null }];
     // Accented, lowercase pattern must still match "LEA CAFE" in the normalized label.
@@ -208,7 +217,9 @@ describe('TransactionsService.autoCategorize', () => {
   });
 
   it('respecte la priorite des regles personnelles (priorite decroissante)', async () => {
-    const txRows: TxRow[] = [{ id: 't1', label: 'CB SUPER SHOP 42', categoryId: null }];
+    const txRows: TxRow[] = [
+      { id: 't1', label: 'CB SUPER SHOP 42', categoryId: null, amount: -20 },
+    ];
     const cats: CatRow[] = [
       { id: 'c-a', name: 'Cat A' },
       { id: 'c-b', name: 'Cat B' },
@@ -225,8 +236,38 @@ describe('TransactionsService.autoCategorize', () => {
     expect(res.byCategory).toEqual({ 'Cat A': 1 });
   });
 
+  /**
+   * The sign reaches the ruleset, which is the half of the fix a unit test on
+   * `matchCategory` cannot show: the amount has to be selected from the row and handed
+   * over, and a service that read the label alone would leave every guard in
+   * auto-categorize.ts unreachable while its own tests stayed green.
+   */
+  it('un débit ne part jamais dans les revenus, le même libellé au crédit si', async () => {
+    const txRows: TxRow[] = [
+      // The café, truncated by the bank into the family-benefit agency.
+      { id: 't1', label: 'CB CAF DE PARIS FACT 180521', categoryId: null, amount: -390 },
+      // The agency itself.
+      { id: 't2', label: 'VIR SEPA CAF DE PARIS', categoryId: null, amount: 290 },
+    ];
+    const cats: CatRow[] = [
+      { id: 'c-rev', name: 'Revenus', parentId: null },
+      { id: 'c-allo', name: 'Allocations et aides', parentId: 'c-rev' },
+    ];
+    const { svc, prisma } = makeService(txRows, cats);
+    const res = await svc.autoCategorize('u1');
+
+    expect(res.scanned).toBe(2);
+    expect(res.byCategory).toEqual({ 'Revenus > Allocations et aides': 1 });
+    expect(res.categorized).toBe(1);
+    // The credit, and only it.
+    expect(prisma.transaction.updateMany.mock.calls[0]![0].where.id.in).toEqual(['t2']);
+    // And the amount is really read off the row: without it in the select, the guard
+    // above would be decided on `undefined`.
+    expect(prisma.transaction.findMany.mock.calls[0]![0].select).toMatchObject({ amount: true });
+  });
+
   it('ne resout aucune categorie quand rien ne matche', async () => {
-    const txRows: TxRow[] = [{ id: 't1', label: 'CBAEURXGQJATOU', categoryId: null }];
+    const txRows: TxRow[] = [{ id: 't1', label: 'CBAEURXGQJATOU', categoryId: null, amount: -20 }];
     const { svc, prisma } = makeService(txRows, allCats);
     const res = await svc.autoCategorize('u1');
 
