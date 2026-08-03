@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import {
+  foldForSearch,
+  transactionSearchText,
   TRANSACTIONS_MAX_PAGE_SIZE,
   TRANSACTIONS_PAGE_SIZE,
   type TransactionDirection,
@@ -172,26 +174,30 @@ function behind(at: CursorRow): Prisma.TransactionWhereInput {
 }
 
 /**
- * The two columns a free-text search reads, or nothing when the caller typed nothing.
+ * What a free-text search matches on, or nothing when the caller typed nothing.
  *
- * `label` is what the bank wrote and `note` is what the reader wrote, and the second is
- * not an extra: the note exists so an operation can be found again months later, and a
- * search ignoring it would miss the one column written for being searched.
+ * One column, `searchText`, which holds the bank's `label` and the reader's `note` folded
+ * to no case and no accents (see `transactionSearchText` in @badlen/shared). Both texts,
+ * because the note is not an extra: it exists so an operation can be found again months
+ * later, and a search ignoring it would miss the one column written for being searched.
  *
- * Case-insensitive, and accent-sensitive. `mode: 'insensitive'` is an ILIKE, which folds
- * case and nothing else, so "café" is not found by typing "cafe". Folding accents too
- * needs the `unaccent` extension installed in the database, which is a privilege a
- * self-hosted instance may not have; the limit is named here rather than discovered.
+ * The reader's term goes through the same function, which is the whole reason the fold
+ * lives in the application and in one place: a stored form and a typed form folded by two
+ * different pieces of code would disagree the day one of them changed, and here they
+ * cannot. So `cafe`, `CAFE` and `café` all find `Café`.
+ *
+ * Why the fold is not the database's: `unaccent` would do it in SQL, and
+ * `CREATE EXTENSION` needs superuser. A self-hosted Badlen on a managed Postgres, or on a
+ * role that is not superuser, cannot install it, and a search that works here and silently
+ * answers nothing there is worse than no accent folding at all.
+ *
+ * A term that folds away to nothing (a lone accent, a stray space) is dropped like a blank
+ * one: `contains ''` matches every row, which is not what typing punctuation asks for.
  */
 function searchTerm(q: string | undefined): Prisma.TransactionWhereInput | null {
-  const term = q?.trim() ?? '';
+  const term = foldForSearch(q?.trim() ?? '');
   if (term === '') return null;
-  return {
-    OR: [
-      { label: { contains: term, mode: 'insensitive' } },
-      { note: { contains: term, mode: 'insensitive' } },
-    ],
-  };
+  return { searchText: { contains: term } };
 }
 
 /**
@@ -412,6 +418,7 @@ export class TransactionsService {
     if (!account) throw new NotFoundException(msg('account.notFound'));
     await this.assertOwnedCategory(userId, input.categoryId ?? null);
 
+    const note = trimmedNote(input.note);
     const created = await this.prisma.transaction.create({
       data: {
         accountId: account.id,
@@ -424,7 +431,10 @@ export class TransactionsService {
         fee: input.fee ?? null,
         tax: input.tax ?? null,
         categoryId: input.categoryId ?? null,
-        note: trimmedNote(input.note),
+        note,
+        // Folded here rather than at read time, so the operation is findable without
+        // accents from the moment it is saved.
+        searchText: transactionSearchText(input.label, note),
         source: 'manual',
         dedupHash: manualDedupKey(),
       },
@@ -470,9 +480,12 @@ export class TransactionsService {
    * silence for a decision.
    */
   async update(userId: string, id: string, patch: PatchTransactionDto): Promise<TransactionRow> {
+    // The two searchable texts come back with the row, because `searchText` is folded from
+    // both and an edit usually names only one of them: rebuilding it from the patch alone
+    // would fold a note onto an empty label and lose the other half from the search.
     const tx = await this.prisma.transaction.findFirst({
       where: { id, account: { userId } },
-      select: { id: true },
+      select: { id: true, label: true, note: true },
     });
     if (!tx) throw new NotFoundException(msg('transaction.notFound'));
     if (patch.categoryId !== undefined) {
@@ -489,7 +502,13 @@ export class TransactionsService {
     // Blank in, null out: a reader clearing the box means "no note", and there is one way
     // to store that. Otherwise the row would carry an empty string, which reads as a note
     // to every `!== null` in the codebase and prints as a blank line on screen.
-    if (patch.note !== undefined) data.note = trimmedNote(patch.note);
+    const note = patch.note !== undefined ? trimmedNote(patch.note) : tx.note;
+    if (patch.note !== undefined) data.note = note;
+    // Refolded whenever either searchable text moves, so a corrected label and a note
+    // written a minute ago are both findable at once, without accents, on the next search.
+    if (patch.label !== undefined || patch.note !== undefined) {
+      data.searchText = transactionSearchText(patch.label ?? tx.label, note);
+    }
     if (patch.categoryId !== undefined) {
       data.category = patch.categoryId
         ? { connect: { id: patch.categoryId } }

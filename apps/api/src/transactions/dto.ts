@@ -45,7 +45,9 @@ export class ListTransactionsQueryDto {
 
   /**
    * Free text, matched against the bank's label and against the reader's own note.
-   * Trimmed and case-folded by the service; blank means no search at all.
+   * Trimmed by the service, then folded to no case and no accents the same way the two
+   * columns were when they were stored, so `cafe` finds `Café`. Blank, or a term that folds
+   * away to nothing, means no search at all.
    */
   @IsOptional()
   @IsString()

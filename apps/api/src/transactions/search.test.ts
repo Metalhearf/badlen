@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TRANSACTIONS_PAGE_SIZE } from '@badlen/shared';
+import { TRANSACTIONS_PAGE_SIZE, transactionSearchText } from '@badlen/shared';
 import { FakePrisma } from '../common/fake-prisma';
 import { TransactionsService } from './transactions.service';
 
@@ -14,6 +14,13 @@ import { TransactionsService } from './transactions.service';
  * term is applied where the count is, in the database, and the two things that proves are
  * held below — the match is found beyond the first page, and `total` is how many
  * operations match rather than how many came back.
+ *
+ * The second promise is that it looked at the words a reader actually types. Bank labels on
+ * a French statement are full of accents and nobody puts them in a search box, so `cinema`
+ * has to find `Cinéma`. That is asserted here through `page`, never on the fold in
+ * isolation: a passing `fold('Café') === 'cafe'` says nothing about whether the query and
+ * the stored column meet. So the fixtures below fold their rows exactly as the write paths
+ * do, by calling the same function, and every accent case goes in through a search term.
  */
 
 const USER = 'user-1';
@@ -39,24 +46,49 @@ function world(count = TRANSACTIONS_PAGE_SIZE * 3, needleAt = TRANSACTIONS_PAGE_
   const bornTogether = new Date('2026-08-01T10:00:00.000Z');
   db.seed(
     'transaction',
-    Array.from({ length: count }, (_, i) => ({
-      id: `t${String(i).padStart(4, '0')}`,
-      accountId: i % 5 === 0 ? 'acc-2' : 'acc',
-      // Descending days, so the higher the index the older the row and the deeper into the
-      // pages it sits.
-      date: new Date(Date.UTC(2026, 7, 1) - i * 86_400_000),
-      createdAt: bornTogether,
-      amount: i % 4 === 0 ? '150.00' : '-12.00',
+    Array.from({ length: count }, (_, i) => {
+      const label = i === needleAt ? 'Plombier Duchemin' : `Opération ${i}`;
+      return {
+        id: `t${String(i).padStart(4, '0')}`,
+        accountId: i % 5 === 0 ? 'acc-2' : 'acc',
+        // Descending days, so the higher the index the older the row and the deeper into
+        // the pages it sits.
+        date: new Date(Date.UTC(2026, 7, 1) - i * 86_400_000),
+        createdAt: bornTogether,
+        amount: i % 4 === 0 ? '150.00' : '-12.00',
+        currency: 'EUR',
+        label,
+        type: null,
+        fee: null,
+        tax: null,
+        categoryId: null,
+        note: null,
+        searchText: transactionSearchText(label),
+      };
+    }),
+  );
+  return db;
+}
+
+/** One more operation on the reader's own account, folded the way a real write folds it. */
+function add(db: FakePrisma, id: string, label: string, note: string | null = null) {
+  db.seed('transaction', [
+    {
+      id,
+      accountId: 'acc',
+      date: new Date('2026-07-15T00:00:00.000Z'),
+      createdAt: new Date('2026-08-01T10:00:00.000Z'),
+      amount: '-19.90',
       currency: 'EUR',
-      label: i === needleAt ? 'Plombier Duchemin' : `Opération ${i}`,
+      label,
       type: null,
       fee: null,
       tax: null,
       categoryId: null,
-      note: null,
-    })),
-  );
-  return db;
+      note,
+      searchText: transactionSearchText(label, note),
+    },
+  ]);
 }
 
 function service(db: FakePrisma) {
@@ -138,6 +170,137 @@ describe('la recherche sur les operations', () => {
     expect((await service(db).page(USER, { q: 'plombier duchemin' })).total).toBe(1);
   });
 
+  /**
+   * The defect this column was added for, and the one a French statement makes constantly:
+   * the bank writes `Cinéma` and the reader types `cinema`. Both directions are held, since
+   * the fold is on both sides: an accented term also finds a row written without one.
+   */
+  it('trouve une operation accentuee quand le lecteur ne tape aucun accent', async () => {
+    const db = world();
+    add(db, 'cine', 'Cinéma');
+    const svc = service(db);
+
+    expect((await svc.page(USER, { q: 'cinema' })).rows.map((r) => r.id)).toEqual(['cine']);
+    expect((await svc.page(USER, { q: 'CINEMA' })).rows.map((r) => r.id)).toEqual(['cine']);
+    expect((await svc.page(USER, { q: 'Cinéma' })).rows.map((r) => r.id)).toEqual(['cine']);
+  });
+
+  it('trouve une operation sans accent quand le lecteur en tape un', async () => {
+    const db = world();
+    add(db, 'plain', 'Cafe de la Gare');
+
+    expect((await service(db).page(USER, { q: 'café' })).rows.map((r) => r.id)).toEqual(['plain']);
+  });
+
+  /** The reader's own note gets the same fold as the bank's label, or half the search lies. */
+  it('replie la note du lecteur autant que le libelle de la banque', async () => {
+    const db = world();
+    add(db, 'resto', 'Restaurant Le Zinc', "Dîner d'équipe, à refacturer");
+    const svc = service(db);
+
+    expect((await svc.page(USER, { q: 'diner' })).rows.map((r) => r.id)).toEqual(['resto']);
+    expect((await svc.page(USER, { q: "D'EQUIPE" })).rows.map((r) => r.id)).toEqual(['resto']);
+    expect((await svc.page(USER, { q: 'à refacturer' })).rows.map((r) => r.id)).toEqual(['resto']);
+  });
+
+  /** `œ` survives NFD, so it is spelled out: `Au Cœur du Pain` is looked up as `coeur`. */
+  it('trouve une ligature que personne ne tape', async () => {
+    const db = world();
+    add(db, 'pain', 'Au Cœur du Pain');
+
+    expect((await service(db).page(USER, { q: 'coeur' })).rows.map((r) => r.id)).toEqual(['pain']);
+  });
+
+  /**
+   * A term the fold empties is treated as a blank one. A combining mark on its own is what
+   * arrives when a reader pastes a fragment out of a statement, and it leaves nothing behind
+   * once the marks are dropped: asked as `contains ''` it would scan the whole table to
+   * match every row of it, so it is dropped before it gets there.
+   */
+  it('rend la liste entiere quand le terme ne reste qu une marque', async () => {
+    const db = world();
+
+    expect((await service(db).page(USER, { q: '\u0301' })).total).toBe(TRANSACTIONS_PAGE_SIZE * 3);
+  });
+
+  /**
+   * The label and the note are two texts in one column, and they stay two: a term that
+   * would only match by running off the end of the label and into the note matches nothing,
+   * because the join is a newline and no reader types one.
+   */
+  it('ne laisse pas un terme chevaucher le libelle et la note', async () => {
+    const db = world();
+    add(db, 'joint', 'Boulangerie', 'Pain de campagne');
+    const svc = service(db);
+
+    expect((await svc.page(USER, { q: 'boulangerie pain' })).total).toBe(0);
+    expect((await svc.page(USER, { q: 'boulangerie' })).rows.map((r) => r.id)).toEqual(['joint']);
+    expect((await svc.page(USER, { q: 'pain de campagne' })).rows.map((r) => r.id)).toEqual([
+      'joint',
+    ]);
+  });
+
+  /** A row written a second ago is searchable without accents, not after some later pass. */
+  it('rend une operation tout juste creee trouvable sans accent', async () => {
+    const db = world();
+    const svc = service(db);
+
+    const created = await svc.create(USER, {
+      accountId: 'acc',
+      date: '2026-07-30',
+      amount: '-42.00',
+      label: 'Électricité Été',
+      note: 'Régularisation annuelle',
+    });
+
+    expect((await svc.page(USER, { q: 'electricite' })).rows.map((r) => r.id)).toEqual([
+      created.id,
+    ]);
+    expect((await svc.page(USER, { q: 'ETE' })).rows.map((r) => r.id)).toEqual([created.id]);
+    expect((await svc.page(USER, { q: 'regularisation' })).rows.map((r) => r.id)).toEqual([
+      created.id,
+    ]);
+  });
+
+  it('rend une note tout juste ecrite trouvable sans accent', async () => {
+    const db = world();
+    const svc = service(db);
+
+    await svc.update(USER, 't0300', { note: 'Réparation chaudière, facture 2026-114' });
+
+    expect((await svc.page(USER, { q: 'reparation chaudiere' })).rows.map((r) => r.id)).toEqual([
+      't0300',
+    ]);
+  });
+
+  /**
+   * The refold reads the row rather than the patch, which is the whole reason `update` looks
+   * the operation up before writing: an edit names one of the two texts and the other has to
+   * survive it. A label corrected after a note was written must not drop the note from the
+   * search, nor the other way round.
+   */
+  it('garde les deux textes trouvables quand une modification n en nomme qu un', async () => {
+    const db = world();
+    const svc = service(db);
+    await svc.update(USER, 't0300', { note: 'Réparation chaudière' });
+
+    await svc.update(USER, 't0300', { label: 'Plombier Thévenet' });
+
+    expect((await svc.page(USER, { q: 'thevenet' })).rows.map((r) => r.id)).toEqual(['t0300']);
+    expect((await svc.page(USER, { q: 'chaudiere' })).rows.map((r) => r.id)).toEqual(['t0300']);
+  });
+
+  /** Clearing the note takes it out of the search too, rather than leaving a stale fold. */
+  it('sort la note de la recherche quand le lecteur la vide', async () => {
+    const db = world();
+    const svc = service(db);
+    await svc.update(USER, 't0300', { note: 'Réparation chaudière' });
+
+    await svc.update(USER, 't0300', { note: '  ' });
+
+    expect((await svc.page(USER, { q: 'chaudiere' })).total).toBe(0);
+  });
+
   it('ne trouve rien plutot que tout quand le terme ne correspond a aucune operation', async () => {
     const db = world();
 
@@ -174,6 +337,7 @@ describe('la recherche sur les operations', () => {
         tax: null,
         categoryId: null,
         note: null,
+        searchText: transactionSearchText('Plombier Duchemin'),
       },
     ]);
 

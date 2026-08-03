@@ -72,12 +72,63 @@ export const TRANSACTION_NOTE_MAX_LENGTH = 1000;
 /**
  * How long a search over the operations may be.
  *
- * A bound rather than free text because the term reaches a `contains` over two columns of
- * a table that can hold tens of thousands of rows, and nothing a reader types to find a
+ * A bound rather than free text because the term reaches a `contains` over a column of a
+ * table that can hold tens of thousands of rows, and nothing a reader types to find a
  * payment is longer than this. Shared so the box stops accepting at the same number the
  * route refuses at, instead of the reader learning it as a 400 after typing.
  */
 export const TRANSACTION_SEARCH_MAX_LENGTH = 120;
+
+/**
+ * The plain form of a piece of text, as a search compares it: no case, no accents.
+ *
+ * `"Café"`, `"CAFE"` and `"café"` all come out `cafe`, so a reader who types no accents
+ * finds the row anyway. That is the whole point on a French statement, where the labels
+ * are full of accented words and nobody reaches for the dead keys to look one up.
+ *
+ * Three steps and nothing clever. NFD splits an accented letter into the letter and its
+ * mark, `\p{M}` drops every mark that split off, and the rest is lowercased. The three
+ * lowercase ligatures are then spelled out, because `œ` does not decompose and a reader
+ * looking for `Au Cœur du Pain` types `coeur`.
+ *
+ * Deliberately NOT the database's job. Postgres folds accents with the `unaccent`
+ * extension, and `CREATE EXTENSION` needs superuser: a self-hosted Badlen on a managed
+ * instance, or on a role that is not superuser, cannot install it, so a search built on
+ * it would work here and answer nothing there. Owning the fold in code costs a stored
+ * column and works on any Postgres.
+ *
+ * Both sides of the comparison have to pass through here, and one function is how they
+ * are kept from disagreeing: the write path folds what it stores (see
+ * `transactionSearchText`), the query path folds what the reader typed, and a change to
+ * either is a change to both. Not to be confused with `normalizeLabel` in the API, which
+ * folds to UPPERCASE for a different job: matching categorization rules.
+ */
+export function foldForSearch(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/œ/g, 'oe')
+    .replace(/æ/g, 'ae')
+    .replace(/ß/g, 'ss');
+}
+
+/**
+ * Everything searchable about an operation, folded, as its `searchText` column holds it.
+ *
+ * The bank's label and the reader's own note, because both are searched: the note exists
+ * so an operation can be found again months later, and a search ignoring it would miss
+ * the one column written for being searched.
+ *
+ * Joined by a newline rather than a space, so the two texts stay two: a space would let a
+ * term straddle the join and match a phrase that appears on neither, and a newline is
+ * something no reader types into a search box.
+ */
+export function transactionSearchText(label: string, note?: string | null): string {
+  const folded = [foldForSearch(label)];
+  if (note) folded.push(foldForSearch(note));
+  return folded.join('\n');
+}
 
 /**
  * The two ways money moves on a statement, as the transaction list filters on them.

@@ -365,6 +365,25 @@ model Transaction {
   // do. `null` and never an empty string, so "no note" is one value and not two, and so an
   // absent note costs nothing on screen.
   note       String?
+  // `label` and `note` folded down to what a search compares: no case, no accents, the two
+  // texts joined by a newline (see transactionSearchText in @badlen/shared). Nothing but
+  // the search reads it, and `toRow` never sends it to the browser.
+  //
+  // Stored rather than computed at query time because a fold applied to the column would
+  // have to be SQL, and the only SQL fold that strips accents is the `unaccent` extension:
+  // `CREATE EXTENSION` needs superuser, which a self-hosted instance on a managed Postgres
+  // does not have. Owning the fold in TypeScript costs this column and works anywhere.
+  //
+  // NOT NULL with no default, on purpose: a new write path that forgets it fails to
+  // compile rather than quietly writing a row no search can find. Every writer builds it
+  // through the one shared function, so the stored form and the folded term can never
+  // drift apart. The migration that added the column backfilled it in SQL for the rows
+  // already there.
+  //
+  // No index: a `contains` is `LIKE '%term%'`, which no btree can serve and which the
+  // trigram index that could serve it needs the pg_trgm extension for, refused here for
+  // the same reason `unaccent` is. This is a sequential scan, as the ILIKE it replaces was.
+  searchText String
   // Where the row came from. The product writes three things here and the enumeration
   // this comment used to give named none of them: 'import', by ImportService.commit;
   // 'manual', by TransactionsService.create; and null, which is what every operation of

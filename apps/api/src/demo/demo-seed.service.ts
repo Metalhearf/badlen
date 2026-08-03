@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService, DEMO_KEY } from '../settings/settings.service';
 import type { AppConfig } from '../config/configuration';
 import { seedDefaultCategories } from '../categories/default-taxonomy';
+import { transactionSearchText } from '@badlen/shared';
 import {
   buildDemoModel,
   AV_AGE,
@@ -412,6 +413,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
       date: Date;
       amount: string;
       label: string;
+      searchText: string;
       categoryId: string | null;
       dedupHash: string;
     }[] = [];
@@ -429,6 +431,10 @@ export class DemoSeedService implements OnApplicationBootstrap {
         date: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - age, day)),
         amount: amount.toFixed(2),
         label,
+        // The demonstration is where the accent folding is easiest to see: half these
+        // labels carry one (`Cinéma`, `Intérêts crowdlending`, `Taxe foncière`), and a
+        // visitor typing `cinema` has to find them.
+        searchText: transactionSearchText(label),
         categoryId: catId(parent, child),
         dedupHash: `demo-${n++}`,
       });

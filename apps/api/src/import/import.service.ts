@@ -1,5 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { canonicalTransactionSchema, dedupKey, type CanonicalTransaction } from '@badlen/shared';
+import {
+  canonicalTransactionSchema,
+  dedupKey,
+  transactionSearchText,
+  type CanonicalTransaction,
+} from '@badlen/shared';
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
 import type { StagedItemDto } from './dto';
@@ -49,6 +54,9 @@ export class ImportService {
       amount: t.amount,
       currency: t.currency ?? 'EUR',
       label: t.label,
+      // The folded form the search reads. An imported line carries no note, so the label is
+      // all there is to fold; the reader's own note joins it the first time they write one.
+      searchText: transactionSearchText(t.label),
       source: 'import',
       // Decimal columns accept a decimal string as-is; null when the source carried no fee/tax.
       fee: t.fee ?? null,

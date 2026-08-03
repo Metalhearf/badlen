@@ -217,6 +217,11 @@ const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> = {
     leftOut: {
       id: SURROGATE,
       accountId: 'The operation travels inside its account.',
+      searchText:
+        'Derived: `label` and `note` folded for the search, rebuilt from the two of them ' +
+        'on the way back in by the one function that folds them anywhere. Carrying it ' +
+        'would put a stored fold beside sources a hand-edited file may have moved, and a ' +
+        'fold that disagrees with its sources is a row the search cannot find.',
       createdAt: CLOCK,
     },
   },

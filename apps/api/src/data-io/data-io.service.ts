@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { Prisma } from '../generated/prisma/client';
-import { dedupKey } from '@badlen/shared';
+import { dedupKey, transactionSearchText } from '@badlen/shared';
 import { msg, msgWith } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
@@ -1213,6 +1213,11 @@ export class DataIoService {
       // The hand-written annotation, put back verbatim. Nothing recomputes it, so a file
       // that carries one is the only thing that can restore it.
       note: t.note ?? null,
+      // Recomputed rather than carried in the file, because it is not a value the reader
+      // owns: it is `label` and `note` folded, and a stored fold restored beside sources it
+      // no longer matches would be a row the search cannot find. Folding here is what keeps
+      // a restore's operations as searchable as the ones that never left.
+      searchText: transactionSearchText(t.label, t.note ?? null),
       source: t.source ?? null,
       categoryId: t.categoryName ? (catByName.get(t.categoryName) ?? null) : null,
       // The fingerprint the file carries, and only a recomputed one when the file is

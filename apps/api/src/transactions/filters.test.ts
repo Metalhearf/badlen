@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
+import { transactionSearchText } from '@badlen/shared';
 import { FakePrisma } from '../common/fake-prisma';
 import { TransactionsService } from './transactions.service';
 
@@ -61,6 +62,10 @@ function world() {
     tax: null,
     categoryId,
     note: null,
+    // What a persisted row really carries: the searchable text already folded, by the same
+    // function every write path in the product calls. A fixture that left it out would seed
+    // rows the search cannot see, and would prove nothing about the search.
+    searchText: transactionSearchText(label),
   });
 
   db.seed('transaction', [
