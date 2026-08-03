@@ -15,6 +15,16 @@ export interface AccountChoice {
   name: string;
 }
 
+/**
+ * The trigger of a dropdown, drawn as the date boxes beside it are drawn.
+ *
+ * `Select` defaults to a smaller trigger, which is right in a page header and wrong in a
+ * row of form controls: bottom-aligned against a taller field, a shorter control leaves its
+ * own label riding above the others and the row reads as three rows.
+ */
+const CONTROL =
+  'flex min-w-[11rem] items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink';
+
 /** How long a reader stops typing before the search leaves for the server. */
 const TYPING_PAUSE_MS = 300;
 
@@ -181,7 +191,12 @@ export function TransactionSearchBar({
   }
 
   return (
-    <Card className="animate-rise">
+    // `relative z-10` so the two dropdowns open over the list instead of under it. Their
+    // popover is absolute inside this card, and a card with no stacking context of its own
+    // lets the card that follows it in the document paint on top: the options were drawn,
+    // and the operations table swallowed every click on them. The other `Select` in this
+    // app sit in page headers with nothing below them to lose to.
+    <Card className="animate-rise relative z-10">
       <div className="flex flex-col gap-4">
         <div className="relative">
           <IconSearch
@@ -207,7 +222,7 @@ export function TransactionSearchBar({
                 set({ q: '' });
               }
             }}
-            className="w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface py-2.5 pr-10 pl-10 text-sm text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
+            className="no-native-clear w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface py-2.5 pr-10 pl-10 text-sm text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none"
           />
           {typed && (
             <button
@@ -232,6 +247,7 @@ export function TransactionSearchBar({
               value={filters.accountId}
               onChange={(v) => set({ accountId: v })}
               options={accountOptions}
+              buttonClassName={CONTROL}
             />
           </Field>
           <Field label={t('transactions.filters.category')}>
@@ -242,6 +258,7 @@ export function TransactionSearchBar({
               // question and the route refuses to be asked both at once.
               onChange={(v) => set({ categoryId: v, uncategorized: false })}
               options={categoryOptions}
+              buttonClassName={CONTROL}
             />
           </Field>
           <div className="w-36">
@@ -264,7 +281,7 @@ export function TransactionSearchBar({
             <div
               role="group"
               aria-label={t('transactions.filters.direction')}
-              className="inline-flex gap-1 rounded-[var(--radius-sm)] border border-line-strong p-1"
+              className="inline-flex gap-1 rounded-[var(--radius-sm)] border border-line-strong p-1.5"
             >
               {(['in', 'out'] as const).map((way) => (
                 <button
@@ -272,7 +289,7 @@ export function TransactionSearchBar({
                   type="button"
                   aria-pressed={filters.direction === way}
                   onClick={() => set({ direction: filters.direction === way ? '' : way })}
-                  className={`rounded-[var(--radius-sm)] px-3 py-1 text-xs font-medium transition-colors ${
+                  className={`rounded-[var(--radius-sm)] px-3 py-1.5 text-xs font-medium transition-colors ${
                     filters.direction === way
                       ? 'bg-ink text-paper'
                       : 'text-ink-soft hover:bg-surface-2 hover:text-ink'
@@ -285,7 +302,7 @@ export function TransactionSearchBar({
           </Field>
           {/* The one box to tick, and the only filter that asks for an absence: the
             operations nothing files are exactly the ones a reader opens this page to file. */}
-          <label className="flex items-center gap-2 pb-2 text-sm text-ink-soft">
+          <label className="flex h-[2.625rem] items-center gap-2 text-sm text-ink-soft">
             <input
               type="checkbox"
               checked={filters.uncategorized}

@@ -96,7 +96,7 @@ export function transactionsQuery(f: TransactionFilters, after?: string): string
  * The names the filters carry in the address bar.
  *
  * French, like every other user-visible slug in this app: the address is read by the person
- * who owns the account, and `/operations?recherche=plombier&sens=sorties` is a sentence
+ * who owns the account, and `/transactions?recherche=plombier&sens=sorties` is a sentence
  * they can check, edit and send to themselves. The wire names stay English on the API side
  * and are translated by `transactionsQuery`; the two vocabularies are deliberately not the
  * same one.

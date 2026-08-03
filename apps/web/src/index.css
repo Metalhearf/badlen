@@ -871,6 +871,14 @@ input[type='number'],
   appearance: textfield;
 }
 
+/* A search box draws its own clear cross, in the browser's colours and outside the theme.
+   The transaction search already carries one, themed and named for a screen reader, so the
+   native one is a second cross beside the first that does the same thing. */
+.no-native-clear::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 /* Loading skeleton: a surface block with a soft light sweep. */
 @keyframes shimmer {
   100% {
