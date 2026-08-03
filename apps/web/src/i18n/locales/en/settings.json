@@ -69,6 +69,8 @@
   "data.restoredSealed": "An encrypted file: the secrets it carried were restored.",
   "data.restoredPlain": "An unencrypted file: it carried no provider key. Your wallet addresses were in it, as they are in every plain file, and come back with your accounts.",
   "data.imported": "Restored: {{accounts}} accounts, {{categories}} categories, {{categoryRules}} rules, {{holdings}} lines, {{balances}} balances, {{transactions}} transactions, {{trades}} lots, {{tombstones}} deletions, {{snapshots}} snapshots, {{prices}} prices, {{achievements}} achievements, {{profile}} profile, {{preferences}} preferences, {{courseProgress}} course progress, {{credentials}} secrets.",
+  "data.importedSkipped_one": "{{count}} item was not restored; the list below says which.",
+  "data.importedSkipped_other": "{{count}} items were not restored; the list below says which.",
   "preferences.title": "Preferences",
   "preferences.appearance.label": "Appearance",
   "preferences.appearance.help": "Light, dark, or follow your system.",

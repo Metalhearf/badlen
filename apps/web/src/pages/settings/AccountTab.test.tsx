@@ -730,3 +730,76 @@ describe('le nom du fichier de sauvegarde', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });
+
+/**
+ * A restore that came back short says so out loud, and only then.
+ *
+ * The card has one `role="status"`, and it used to carry the good news alone: a reader
+ * on a screen reader heard the table-by-table count and nothing about the entries the
+ * restore had declined to write. The list of those entries was on screen and silent, so
+ * the whole announcement said "it worked" about a backup that had not come back whole.
+ *
+ * The count goes into that sentence. The list does not: reading it aloud is long, and it
+ * arrives at the one moment nobody wants a paragraph. And the zero case is the reason
+ * this is a branch and not an interpolation, since "0 elements not restored" appended to
+ * a clean restore is a sentence about a failure that did not happen.
+ */
+describe("l'annonce de la restauration porte le nombre de ce qui manque", () => {
+  const restoreCard = () =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <DataCard />
+      </QueryClientProvider>,
+    );
+
+  /** Feed the card a plain backup and let the import mutation settle. */
+  async function restoreWith(skipped: Array<{ what: string; count: number; reason: string }>) {
+    post.mockResolvedValue({
+      schemaVersion: 3,
+      scope: 'full',
+      encryption: 'none',
+      restored: {},
+      skipped,
+    });
+    const { container } = restoreCard();
+    const picker = container.querySelector('input[type=file]') as HTMLInputElement;
+    const file = new File([JSON.stringify({ schemaVersion: 3, scope: 'full' })], 'b.json', {
+      type: 'application/json',
+    });
+    Object.defineProperty(picker, 'files', { value: [file], configurable: true });
+    await act(async () => {
+      picker.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    return screen.getByRole('status').textContent ?? '';
+  }
+
+  it('dit le succes simple, sans parler de zero element, quand rien ne manque', async () => {
+    const annonce = await restoreWith([]);
+    expect(annonce).toContain(i18n.t('settings:data.imported', {}));
+    expect(annonce).not.toMatch(/0 élément/);
+    expect(annonce).not.toContain('non restauré');
+  });
+
+  it('accorde au singulier quand un seul element manque', async () => {
+    const annonce = await restoreWith([{ what: 'comptes', count: 1, reason: 'doublon' }]);
+    expect(annonce).toContain(i18n.t('settings:data.importedSkipped', { count: 1 }));
+    expect(annonce).toContain('1 élément');
+    expect(annonce).toContain('n’a pas été restauré');
+  });
+
+  it('accorde au pluriel, et la liste reste lisible a cote', async () => {
+    const annonce = await restoreWith([
+      { what: 'comptes', count: 2, reason: 'doublon' },
+      { what: 'cours', count: 7, reason: 'inconnu' },
+      { what: 'succes', count: 0, reason: 'obsolete' },
+    ]);
+    expect(annonce).toContain(i18n.t('settings:data.importedSkipped', { count: 3 }));
+    expect(annonce).toContain('3 éléments');
+    expect(annonce).toContain('n’ont pas été restaurés');
+    // Announced as a number, left on screen as a list: both, and neither instead of the
+    // other. The list items are outside the status region, so nothing is read twice.
+    const liste = screen.getAllByRole('listitem').map((li) => li.textContent ?? '');
+    expect(liste.some((l) => l.includes('cours') && l.includes('inconnu'))).toBe(true);
+    expect(screen.getByRole('status').textContent).not.toContain('inconnu');
+  });
+});

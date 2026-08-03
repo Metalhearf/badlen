@@ -467,7 +467,29 @@ export function DataCard() {
     mutationFn: (data: unknown) =>
       api.post<RestoreReport>('/data/import', data as Record<string, unknown>),
     onSuccess: (r) => {
-      setResult(t('data.imported', r.restored));
+      /*
+        The count of what came back short belongs in the announced sentence, not only in
+        the list below it.
+
+        `result` is the one `role="status"` region on this card, so it is the only thing
+        a screen reader hears after a restore. The list of skipped entries is ordinary
+        markup: readable, reachable, and silent. Someone who heard "Restored: 4 accounts,
+        ..." and nothing else has been told their backup came back whole when it did not.
+
+        So the count joins the sentence, and the list stays where it is. Reading the whole
+        list aloud was the other option and is worse: it is long, it arrives at the tensest
+        moment of the operation, and it interrupts nothing the reader can act on yet. A
+        number tells them to look; the list tells them what at their own pace.
+
+        Nothing is appended when nothing was skipped: an "0 items not restored" tacked
+        onto a clean restore turns a plain success into a sentence about failure.
+      */
+      const summary = t('data.imported', r.restored);
+      setResult(
+        r.skipped.length > 0
+          ? `${summary} ${t('data.importedSkipped', { count: r.skipped.length })}`
+          : summary,
+      );
       setShape(r.encryption);
       setSkipped(r.skipped);
       setSealed(null);

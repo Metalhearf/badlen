@@ -69,6 +69,8 @@
   "data.restoredSealed": "Fichier chiffré : les secrets qu’il portait ont été restaurés.",
   "data.restoredPlain": "Fichier non chiffré : il ne portait aucune clé de fournisseur. Vos adresses de portefeuille y étaient, comme dans tout fichier clair, et reviennent avec vos comptes.",
   "data.imported": "Restauré: {{accounts}} comptes, {{categories}} catégories, {{categoryRules}} règles, {{holdings}} lignes, {{balances}} soldes, {{transactions}} transactions, {{trades}} ordres, {{tombstones}} suppressions, {{snapshots}} instantanés, {{prices}} cours, {{achievements}} succès, {{profile}} profil, {{preferences}} préférences, {{courseProgress}} avancement du cours, {{credentials}} secrets.",
+  "data.importedSkipped_one": "{{count}} élément n’a pas été restauré ; la liste ci-dessous indique lequel.",
+  "data.importedSkipped_other": "{{count}} éléments n’ont pas été restaurés ; la liste ci-dessous indique lesquels.",
   "preferences.title": "Préférences",
   "preferences.appearance.label": "Apparence",
   "preferences.appearance.help": "Thème clair, sombre, ou suivant votre système.",
