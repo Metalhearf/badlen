@@ -267,7 +267,9 @@
       "quantityFromLots": "Deduced from the dated lots of this line: it is no longer typed here. Correct the lot itself in the table above.",
       "quantityStatedKept": "The quantity you typed ({{quantity}}) is kept: it becomes the truth again if you delete every lot.",
       "costBasisFromLots": "Deduced from the dated lots of this line: the average cost of the units still held. It is no longer typed here.",
-      "costBasisStatedKept": "The amount you typed ({{amount}}) is kept: it becomes the truth again if you delete every lot."
+      "costBasisStatedKept": "The amount you typed ({{amount}}) is kept: it becomes the truth again if you delete every lot.",
+      "feesFromLots": "Deduced from the dated lots of this line: the fees of each order added up. They are no longer typed here.",
+      "feesStatedKept": "The fees you typed ({{amount}}) are kept: they become the truth again if you delete every lot."
     },
     "lotEdit": {
       "hint": "Every dated buy and sell of this line. This thread is what makes your realized gain computable, makes the line’s curve start at your purchase, and fills the performance page in.",

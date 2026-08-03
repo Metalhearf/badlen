@@ -53,8 +53,13 @@ export interface FeesResponse {
 }
 
 /**
- * Fees "journal": consolidates what we already know (declared per-line fees,
- * transaction fees/taxes, fund TER) into one view.
+ * Fees "journal": consolidates what we already know (per-line fees, transaction fees/taxes,
+ * fund TER) into one view.
+ *
+ * The per-line fees arrive already resolved, on the position rows: each line's are the fees
+ * of its dated lots as soon as it carries one and the amount typed on it while it carries
+ * none. Reading Holding.feesTotal here instead is what let this page print one total while
+ * the lot table of the same line printed its own, with nothing saying which counted.
  *
  * `totalPaid`, `holdingsFees`, `transactionFees`, `investedValue`, `pctOfInvested`,
  * `avgTer`, `byAccount`, `byYear` and each fund's `annualCost` guess nothing: every one

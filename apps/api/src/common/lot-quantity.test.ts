@@ -8,6 +8,7 @@ import { PositionsController } from '../positions/positions.controller';
 import { PositionsService } from '../positions/positions.service';
 import { LotsService } from '../positions/lots.service';
 import { AnalyticsService } from '../analytics/analytics.service';
+import { FeesService } from '../fees/fees.service';
 
 /**
  * Which of the two quantities a held line is worth counting.
@@ -116,7 +117,13 @@ function screens(db: FakePrisma) {
     new ValuationService(db.client()),
     snapshots as never,
   );
-  return { positions, accounts, valuation: new ValuationService(db.client()) };
+  return {
+    positions,
+    accounts,
+    valuation: new ValuationService(db.client()),
+    // The cost-of-ownership page, which reads each line's fees off the position rows above.
+    fees: new FeesService(db.client(), new PositionsService(db.client(), {} as never)),
+  };
 }
 
 /** Two buys: six units on 2 February, six more on 2 March. Twelve, against ten stated. */
@@ -227,19 +234,32 @@ describe('Des qu un lot existe, la quantite se deduit des lots', () => {
   });
 
   it('mais les champs qui ne viennent pas d un historique d achats se corrigent', async () => {
-    // Four fields are not derived from a purchase history and stay editable whatever the
-    // lots say: the fees paid, the fund's own charges, the entry date, and the declaration
-    // that the line is worth nothing. A reader correcting a TER is not answered a 400.
+    // Three fields are not derived from a purchase history and stay editable whatever the
+    // lots say: the fund's own charges, the entry date, and the declaration that the line is
+    // worth nothing. A reader correcting a TER is not answered a 400.
     const db = world();
     const { positions, accounts } = screens(db);
     await twelveInLots(positions);
     await accounts.patchHolding(me, 'acc-pea', 'hold-pea', {
-      feesTotal: '9.90',
       ter: '0.20',
       entryDate: '2025-01-15',
     });
-    expect(db.rows('holding')[0]!.feesTotal).toBe('9.90');
     expect(db.rows('asset')[0]!.ter).toBe('0.20');
+  });
+
+  it('la colonne des frais reste inscriptible, et c est pourquoi l ecran ne l offre plus', async () => {
+    // The fees are derived from the lots too, and this write is the one the API still
+    // accepts: nothing refuses it, so the value lands in its column and no total reads it.
+    // That is a trap, and it is closed where it is visible — the repair form shows the
+    // lots' figure instead of a box on such a line (lot-switch.test.tsx holds that). Pinned
+    // here so the day the write is refused as well, this line is what says so.
+    const db = world();
+    const { positions, accounts } = screens(db);
+    await twelveInLots(positions);
+    await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '9.90' });
+    expect(db.rows('holding')[0]!.feesTotal).toBe('9.90');
+    // And the line still answers what its lots say, which is nothing: they carry no fee.
+    expect((await positions.list(me)).positions[0]!.feesTotal).toBeNull();
   });
 
   it('une ligne que les lots disent soldee vaut zero, jamais moins', async () => {
@@ -515,5 +535,126 @@ describe('Positions et Performance disent le meme chiffre', () => {
     expect(seen.perf.unrealizedGain).toBe(1000);
     expect(seen.perf.tri).toBeNull();
     expect(seen.perf.ttwr).toBeNull();
+  });
+});
+
+/**
+ * The fees, which are the same decision one field further out.
+ *
+ * A lot carries the fee paid on that one order. The line carries a cumulative amount the
+ * reader typed. Both were stored, both were shown — the lot table printed its own sum right
+ * above itself — and only the typed column was ever added up, by the cost-of-ownership page.
+ * So a reader who recorded their orders saw one fees total over their lot table and another
+ * on their fees page, with nothing saying which one counted.
+ *
+ * The rule of this domain settles it: as soon as a lot exists the fees come from the lots,
+ * the typed column stops being read without being erased, and deleting the last lot hands
+ * the line back to what was typed.
+ *
+ * Each case below types 30 on the line and its lots carry 4 and 6, so no assertion can pass
+ * by accident.
+ */
+describe('Les frais suivent les lots comme le reste de la ligne', () => {
+  /** Two buys again, this one paying 4 then 6 in brokerage. */
+  async function tenInFees(api: PositionsController) {
+    const first = await api.addLot(me, 'hold-pea', {
+      date: '2026-02-02',
+      side: 'buy',
+      quantity: '6',
+      unitPrice: '380',
+      fee: '4.00',
+    });
+    const second = await api.addLot(me, 'hold-pea', {
+      date: '2026-03-02',
+      side: 'buy',
+      quantity: '6',
+      unitPrice: '400',
+      fee: '6.00',
+    });
+    return [first.id, second.id];
+  }
+
+  /** The line's fees and the fees page's total, which must never disagree. */
+  async function bothFees(db: FakePrisma) {
+    const { positions, fees } = screens(db);
+    const row = (await positions.list(me)).positions[0]!;
+    const page = await fees.build(USER);
+    return { line: row.feesTotal, page: page.holdingsFees, total: page.totalPaid };
+  }
+
+  it('sans lot, les frais saisis restent la verite, sur la ligne et sur la page Frais', async () => {
+    const db = world();
+    await screens(db).accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '30.00' });
+    const seen = await bothFees(db);
+    expect(seen.line).toBe(30);
+    expect(seen.page).toBe(30);
+  });
+
+  it('des qu un lot existe, les frais se deduisent des lots', async () => {
+    const db = world();
+    const { positions, accounts } = screens(db);
+    await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '30.00' });
+    await tenInFees(positions);
+
+    const seen = await bothFees(db);
+    expect(seen.line).toBe(10); // 4 + 6, the fees of the two orders
+    expect(seen.line).not.toBe(30); // the typed amount, no longer read
+    // The one figure this was all about: the fees page and the lot table now say the same
+    // number, because they are the same sum.
+    expect(seen.page).toBe(10);
+    expect(seen.total).toBe(10);
+    // And the typed column is intact underneath, exactly as the quantity and the amount are.
+    expect(db.rows('holding')[0]!.feesTotal).toBe('30.00');
+  });
+
+  it('un lot sans frais laisse la ligne muette plutot que gratuite', async () => {
+    // The lots answer, and what they say is that no fee was stated on the orders on file.
+    // Falling back to the typed column here would put the two sources in competition on one
+    // line; answering zero would claim the reader paid nothing to buy.
+    const db = world();
+    const { positions, accounts } = screens(db);
+    await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '30.00' });
+    await twelveInLots(positions);
+
+    const seen = await bothFees(db);
+    expect(seen.line).toBeNull();
+    expect(seen.page).toBe(0);
+  });
+
+  it('le dernier lot supprime rend la ligne a ses frais saisis', async () => {
+    const db = world();
+    const { positions, accounts } = screens(db);
+    await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '30.00' });
+    const ids = await tenInFees(positions);
+
+    // One lot left: still the lots' answer, the 4 of the order that remains.
+    await positions.removeLot(me, 'hold-pea', ids[0]!);
+    expect((await bothFees(db)).line).toBe(6);
+
+    // The last one gone, and the 30 that was typed is the truth again, on both screens.
+    await positions.removeLot(me, 'hold-pea', ids[1]!);
+    const seen = await bothFees(db);
+    expect(seen.line).toBe(30);
+    expect(seen.page).toBe(30);
+  });
+
+  it('les frais d une vente comptent aussi, meme sur une ligne soldee', async () => {
+    // A sale costs brokerage like a purchase, and a line the lots say is empty has still
+    // paid every fee it paid. The cost basis of such a line drops to zero; its fees do not.
+    const db = world();
+    const { positions } = screens(db);
+    await tenInFees(positions);
+    await positions.addLot(me, 'hold-pea', {
+      date: '2026-04-02',
+      side: 'sell',
+      quantity: '12',
+      unitPrice: '460',
+      fee: '5.00',
+    });
+
+    const row = (await positions.list(me)).positions[0]!;
+    expect(row.quantity).toBe(0);
+    expect(row.costBasis).toBe(0);
+    expect(row.feesTotal).toBe(15); // 4 + 6 + 5
   });
 });

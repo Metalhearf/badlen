@@ -267,7 +267,9 @@
       "quantityFromLots": "Déduite des lots datés de cette ligne : elle ne se saisit plus ici. Corrigez le lot concerné dans le tableau ci-dessus.",
       "quantityStatedKept": "Votre quantité saisie ({{quantity}}) est conservée : elle redevient la vérité si vous supprimez tous les lots.",
       "costBasisFromLots": "Déduit des lots datés de cette ligne : coût moyen des unités encore détenues. Il ne se saisit plus ici.",
-      "costBasisStatedKept": "Votre montant saisi ({{amount}}) est conservé : il redevient la vérité si vous supprimez tous les lots."
+      "costBasisStatedKept": "Votre montant saisi ({{amount}}) est conservé : il redevient la vérité si vous supprimez tous les lots.",
+      "feesFromLots": "Déduits des lots datés de cette ligne : somme des frais de chaque ordre. Ils ne se saisissent plus ici.",
+      "feesStatedKept": "Vos frais saisis ({{amount}}) sont conservés : ils redeviennent la vérité si vous supprimez tous les lots."
     },
     "lotEdit": {
       "hint": "Chaque achat et chaque vente daté de cette ligne. C'est ce fil qui permet de calculer votre plus-value réalisée, de faire partir la courbe de la ligne à votre achat, et de remplir la page Performance.",

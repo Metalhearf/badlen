@@ -73,15 +73,18 @@ interface PositionRow {
   gainAbs: number | null;
   gainPct: number | null;
   /**
-   * The cumulative fees the reader typed on this line, in euros; null when they typed
-   * nothing. Brokerage cost only: the fund's ongoing charges are the `ter` field above,
-   * a percentage of the Asset, and the two are filled in through two distinct fields of
-   * the repair form ("Frais payés" and "Frais courants (TER, %)"). This is not "TER +
-   * fees", as this said: nothing adds a TER into it, here or at the write, and the fees
-   * page proves it by reading `feesTotal` and `ter` off this same row as disjoint
-   * quantities, one summed into the fees already paid, the other multiplied by `value`
-   * into a forward annual cost. Informational, in that no other figure of the row is
-   * computed from it.
+   * The cumulative brokerage this line has paid, in euros; null when nothing states any.
+   * From the same source as the pair above and under the same rule: the fees on the line's
+   * dated lots as soon as it carries one, the amount typed on the line while it carries
+   * none. `quantityFromLots` says which, for this figure as for the other two, and the
+   * amount typed is kept intact underneath either way.
+   *
+   * Brokerage cost only: the fund's ongoing charges are the `ter` field above, a percentage
+   * of the Asset, and the two are filled in through two distinct fields of the repair form
+   * ("Frais payés" and "Frais courants (TER, %)"). This is not "TER + fees", as this said:
+   * nothing adds a TER into it, here or at the write, and the fees page proves it by reading
+   * `feesTotal` and `ter` off this same row as disjoint quantities, one summed into the fees
+   * already paid, the other multiplied by `value` into a forward annual cost.
    */
   feesTotal: number | null;
   spark: number[]; // quantity*price since acquisition, downsampled, oldest -> newest
@@ -304,6 +307,10 @@ export class PositionsService {
         side: true,
         quantity: true,
         amount: true,
+        // The brokerage stated on each order, which is what the line's fees are made of as
+        // soon as it carries a lot. Printed over the lot table since the table existed, and
+        // read by nothing until it became the line's answer here.
+        fee: true,
       },
     });
     const series = lotSeries(lots);
@@ -330,7 +337,7 @@ export class PositionsService {
       // quantity and what it cost. Short of that the stated pair stands. `fromLots` travels
       // to the screen so it can say which of the two the row is made of, rather than leaving
       // the reader to notice numbers changing on their own.
-      const { quantity: qty, costBasis, fromLots } = heldPosition(h, books);
+      const { quantity: qty, costBasis, fees, fromLots } = heldPosition(h, books);
       const value = qty.mul(price);
       totalValue = totalValue.plus(value);
 
@@ -400,7 +407,7 @@ export class PositionsService {
         weight: 0, // filled below once the total is known
         gainAbs: gainAbs ? round2(gainAbs) : null,
         gainPct,
-        feesTotal: h.feesTotal != null ? round2(new Decimal(h.feesTotal.toString())) : null,
+        feesTotal: fees === null ? null : round2(fees),
         spark,
         editable: {
           // The stored columns and never the derived pair above, on a line whose lots

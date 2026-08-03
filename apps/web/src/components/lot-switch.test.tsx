@@ -54,7 +54,7 @@ beforeAll(async () => {
 const editable = {
   quantity: '10',
   costBasis: '4000.00',
-  feesTotal: null,
+  feesTotal: '9.90',
   ter: null,
   worthlessAt: null,
   entryDate: null,
@@ -69,6 +69,7 @@ function form(fromLots: boolean) {
       fromLots={fromLots}
       heldQuantity="12"
       heldCostBasis="22 978,36 €"
+      heldFees="24,00 €"
       onDone={() => {}}
     />,
   );
@@ -117,19 +118,36 @@ describe('Avant le premier lot, l ecran annonce la bascule', () => {
       expect.objectContaining({ quantity: '10' }),
     );
   });
+
+  it('et les frais aussi restent un champ, tant qu aucun lot n existe', async () => {
+    // The third figure the lots take over. Without one, the amount typed on the line is
+    // what every total reads, and it is corrected here as it always was.
+    patch.mockResolvedValue({});
+    form(false);
+    expect((screen.getByLabelText(/frais payés/i) as HTMLInputElement).value).toBe('9.90');
+    await click(/enregistrer/i);
+    expect(patch).toHaveBeenCalledWith(
+      '/accounts/acc-1/holdings/hold-1',
+      expect.objectContaining({ feesTotal: '9.90' }),
+    );
+  });
 });
 
 describe('Des qu un lot existe, l ecran dit d ou vient la quantite', () => {
-  it('montre les deux valeurs deduites au lieu d offrir des cases', () => {
+  it('montre les trois valeurs deduites au lieu d offrir des cases', () => {
     form(true);
-    // No boxes: writing in either would land in a column nothing reads, and the API refuses
-    // both for that reason. A field over a value that has no effect is the trap this replaces.
+    // No boxes: writing in any would land in a column nothing reads. The API refuses the
+    // first two outright and still accepts the third, which is exactly why the third box has
+    // to go too. A field over a value that has no effect is the trap this replaces.
     expect(screen.queryByLabelText(/quantité/i)).toBeNull();
     expect(screen.queryByLabelText(/montant investi/i)).toBeNull();
+    expect(screen.queryByLabelText(/frais payés/i)).toBeNull();
     expect(screen.getByText('12')).toBeTruthy();
     expect(screen.getByText('22 978,36 €')).toBeTruthy();
+    expect(screen.getByText('24,00 €')).toBeTruthy();
     expect(screen.getByText(/Déduite des lots datés de cette ligne/)).toBeTruthy();
     expect(screen.getByText(/coût moyen des unités encore détenues/)).toBeTruthy();
+    expect(screen.getByText(/somme des frais de chaque ordre/)).toBeTruthy();
   });
 
   it('montre les valeurs saisies, conservees, et dit quand elles reviendront', () => {
@@ -140,18 +158,23 @@ describe('Des qu un lot existe, l ecran dit d ou vient la quantite', () => {
     const keptAmount = screen.getByText(/Votre montant saisi/);
     expect(keptAmount.textContent).toContain('4000.00');
     expect(keptAmount.textContent).toMatch(/si vous supprimez tous les lots/);
+    const keptFees = screen.getByText(/Vos frais saisis/);
+    expect(keptFees.textContent).toContain('9.90');
+    expect(keptFees.textContent).toMatch(/si vous supprimez tous les lots/);
   });
 
-  it('n envoie plus de quantite, et laisse corriger le reste de la ligne', async () => {
+  it('n envoie plus ni quantite ni frais, et laisse corriger le reste de la ligne', async () => {
     patch.mockResolvedValue({});
     form(true);
     await click(/enregistrer/i);
     expect(patch).toHaveBeenCalledTimes(1);
     const body = patch.mock.calls[0]![1] as Record<string, unknown>;
-    // Both omitted rather than sent: the API answers 400 to either on such a line, and a
-    // reader correcting the fund's charges must not be stopped by fields they never saw.
+    // Omitted rather than sent: the API answers 400 to the first two on such a line, and it
+    // would take the third and store it where nothing reads it. A reader correcting the
+    // fund's charges must not be stopped by fields they never saw either.
     expect('quantity' in body).toBe(false);
     expect('costBasis' in body).toBe(false);
+    expect('feesTotal' in body).toBe(false);
     expect(body.ter).toBeNull();
   });
 

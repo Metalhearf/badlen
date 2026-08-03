@@ -62,7 +62,7 @@ export class RecommendationsService {
     await this.regularity(userId, add, t);
     this.crypto(classShare('crypto'), add, t);
     this.tax(v.accounts, add, t);
-    await this.fees(userId, v.accounts, add, t);
+    this.fees(pos.positions, v.accounts, add, t);
 
     const score = healths.length
       ? Math.round((healths.reduce((a, b) => a + b, 0) / healths.length) * 100)
@@ -354,25 +354,25 @@ export class RecommendationsService {
   }
 
   /** Cost of ownership on the invested book. */
-  private async fees(
-    userId: string,
+  private fees(
+    positions: Awaited<ReturnType<PositionsService['computeForUser']>>['positions'],
     accounts: Awaited<ReturnType<ValuationService['computeForUser']>>['accounts'],
     add: (r: Recommendation, health?: number) => void,
     { c, f }: Copy,
-  ): Promise<void> {
+  ): void {
     const investedValue = accounts
       .filter((a) => INVESTED_TYPES.includes(a.type))
       .reduce((s, a) => s.plus(new Decimal(a.valueEur)), new Decimal(0));
     if (investedValue.lte(0)) return;
 
-    const holdings = await this.prisma.holding.findMany({
-      where: { account: { userId, type: { in: INVESTED_TYPES } } },
-      select: { feesTotal: true },
-    });
-    const fees = holdings.reduce(
-      (s, h) => s.plus(h.feesTotal ? new Decimal(h.feesTotal.toString()) : new Decimal(0)),
-      new Decimal(0),
-    );
+    // Off the position rows this run already computed, which is where each line's fees are
+    // resolved: its dated lots' fees as soon as it carries one, the amount typed on it
+    // otherwise. Read straight from the Holding column instead, this recommendation would
+    // name a third total beside the cost-of-ownership page and the performance card, on a
+    // line whose lots had taken over: exactly the defect this closes.
+    const fees = positions
+      .filter((p) => INVESTED_TYPES.includes(p.accountType))
+      .reduce((s, p) => s.plus(p.feesTotal ?? 0), new Decimal(0));
     if (fees.lte(0)) return;
 
     const pct = fees.div(investedValue).mul(100).toNumber();

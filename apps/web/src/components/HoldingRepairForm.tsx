@@ -67,20 +67,24 @@ export function HoldingRepairForm({
   fromLots,
   heldQuantity,
   heldCostBasis,
+  heldFees,
   onDone,
 }: {
   accountId: string;
   holdingId: string;
   editable: EditableHolding;
   /**
-   * True when the line carries dated lots, which are then what it holds and what it cost.
-   * Those two are shown and not offered in that state: writing to either would land in a
-   * column nothing reads, so the API refuses both, and the fields would be traps either way.
+   * True when the line carries dated lots, which are then what it holds, what it cost and
+   * what it has paid in brokerage. All three are shown and not offered in that state:
+   * writing to any would land in a column nothing reads. The API refuses the first two
+   * outright; the third it still accepts, which is precisely why the box has to go rather
+   * than sit over a value no total would pick up.
    */
   fromLots: boolean;
-  /** The quantity and the amount the lots answer, ready to display. */
+  /** The quantity, the amount and the fees the lots answer, ready to display. */
   heldQuantity: string;
   heldCostBasis: string;
+  heldFees: string;
   onDone: () => void;
 }) {
   const { t } = useTranslation('wealth');
@@ -152,7 +156,9 @@ export function HoldingRepairForm({
     if (!fromLots && cb !== '' && !AMOUNT.test(cb)) {
       return setError(t('positions.repair.badAmount'));
     }
-    if (ft !== '' && !AMOUNT.test(ft)) return setError(t('positions.repair.badAmount'));
+    if (!fromLots && ft !== '' && !AMOUNT.test(ft)) {
+      return setError(t('positions.repair.badAmount'));
+    }
     if (tr !== '' && !PERCENT.test(tr)) return setError(t('positions.repair.badTer'));
     const entry = entryText.trim();
     const entryIso = entry === '' ? null : (frToIso(entry) ?? null);
@@ -161,8 +167,12 @@ export function HoldingRepairForm({
       // Omitted, not sent empty, on a line whose lots decide them: the API answers 400 to
       // either there, and it is right to — the reader has to see where those figures come
       // from rather than watch a correction do nothing.
-      ...(fromLots ? {} : { quantity: q, costBasis: cb === '' ? null : cb }),
-      feesTotal: ft === '' ? null : ft,
+      // The fees join them: the API would take the value, and that is the problem — it
+      // would be stored where no total reads it while the lots keep answering, and the
+      // reader would watch a correction change nothing on either page.
+      ...(fromLots
+        ? {}
+        : { quantity: q, costBasis: cb === '' ? null : cb, feesTotal: ft === '' ? null : ft }),
       ter: tr === '' ? null : tr,
       // Sent in both states, like `worthless` below: an emptied box is how the reader
       // takes the statement back, and an omitted key would leave the old date in place.
@@ -179,12 +189,13 @@ export function HoldingRepairForm({
       <h3 className="font-display text-base tracking-tight">{t('positions.repair.title')}</h3>
       <p className="mt-1 text-xs text-ink-faint">{t('positions.repair.hint')}</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        {/* The two fields of this form that can stop being fields. As soon as the line
-            carries a dated lot, the lots are what it holds and what it cost, so both are
-            shown with where they come from and what became of the figures that were typed,
-            and the boxes are gone: an editable box over a value nothing would read is the
-            trap this replaces. The four below are not derived from a purchase history and
-            stay fields whatever the lots say. */}
+        {/* The fields of this form that can stop being fields. As soon as the line carries a
+            dated lot, the lots are what it holds, what it cost and what it paid in fees, so
+            each is shown with where it comes from and what became of the figure that was
+            typed, and the boxes are gone: an editable box over a value nothing would read is
+            the trap this replaces. The fees joined them last, when the fee stated on each lot
+            became the line's answer; the TER, the entry date and the worthless declaration
+            below come from no purchase history and stay fields whatever the lots say. */}
         {fromLots ? (
           <>
             <DerivedValue
@@ -225,14 +236,27 @@ export function HoldingRepairForm({
             />
           </>
         )}
-        <TextField
-          id="repair-fees"
-          label={t('positions.repair.feesTotal')}
-          inputMode="decimal"
-          placeholder={t('positions.repair.emptyMeansUnknown')}
-          value={feesTotal}
-          onChange={(e) => setFeesTotal(e.target.value)}
-        />
+        {fromLots ? (
+          <DerivedValue
+            label={t('positions.repair.feesTotal')}
+            value={heldFees}
+            why={t('positions.repair.feesFromLots')}
+            kept={
+              editable.feesTotal === null
+                ? null
+                : t('positions.repair.feesStatedKept', { amount: editable.feesTotal })
+            }
+          />
+        ) : (
+          <TextField
+            id="repair-fees"
+            label={t('positions.repair.feesTotal')}
+            inputMode="decimal"
+            placeholder={t('positions.repair.emptyMeansUnknown')}
+            value={feesTotal}
+            onChange={(e) => setFeesTotal(e.target.value)}
+          />
+        )}
         <TextField
           id="repair-ter"
           label={t('positions.repair.ter')}

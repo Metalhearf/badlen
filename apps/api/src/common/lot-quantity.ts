@@ -10,12 +10,19 @@ import { Decimal } from 'decimal.js';
  * quantity alone: everything a purchase history can produce comes from the lots as soon
  * as there is one, and what was typed by hand stops being read.
  *
- * - a line carrying no lot keeps the quantity and the amount that were stated, so nothing
- *   changes for anybody who never wanted to type a lot;
- * - a line carrying at least one is held in the signed sum of its lots and cost what the
- *   average-cost walk of those lots says its remaining units cost;
- * - nothing here writes to either stated column, so deleting the last lot hands the line
- *   back to both, exactly as they were typed.
+ * - a line carrying no lot keeps the quantity, the amount and the fees that were stated, so
+ *   nothing changes for anybody who never wanted to type a lot;
+ * - a line carrying at least one is held in the signed sum of its lots, cost what the
+ *   average-cost walk of those lots says its remaining units cost, and has paid what those
+ *   lots say in brokerage;
+ * - nothing here writes to any stated column, so deleting the last lot hands the line
+ *   back to all three, exactly as they were typed.
+ *
+ * The fees are the same decision one step out, and they were the last figure still read off
+ * the form while a lot table sat above it: a lot carries the fee paid on that one order,
+ * the sum of them was printed over the lot table, and the cost-of-ownership page went on
+ * adding up a separate hand-typed column. Two totals of the reader's fees, on two screens,
+ * with nothing saying which one counted.
  *
  * That single book is also where the realized gain comes from, and it has to be: a cost
  * basis walked one way and a realized gain walked another would put two answers on one
@@ -47,6 +54,12 @@ export interface LotRow {
   side: string; // buy|sell
   quantity: { toString(): string };
   amount: { toString(): string };
+  /**
+   * What that one order cost in brokerage, null when the reader stated nothing. Outside
+   * `amount`, which is quantity times unit price: a fee is not part of what the units cost,
+   * and the cost basis below leaves it out for that reason.
+   */
+  fee?: { toString(): string } | null;
 }
 
 /**
@@ -83,6 +96,13 @@ export interface LotBook {
   cost: Decimal;
   /** Booked on every sale: proceeds minus the average cost of the units sold. */
   realized: Decimal;
+  /**
+   * Brokerage paid on the line's orders, buys and sells alike: cumulative, so a sale that
+   * emptied the line keeps the fee it cost. Null while no lot has stated one, which is not
+   * a zero: it says the orders on file are silent about their fees, and a line whose fees
+   * were never typed anywhere has to keep reading as unknown rather than as free.
+   */
+  fees: Decimal | null;
 }
 
 /**
@@ -109,8 +129,14 @@ export function lotBooks(lots: LotRow[]): Map<string, LotBook> {
         quantity: new Decimal(0),
         cost: new Decimal(0),
         realized: new Decimal(0),
+        fees: null,
       } satisfies LotBook);
     books.set(key, book);
+    // Before every early exit below: a fee is paid whether or not the order it was paid on
+    // adds up. A sale a bad restore left nothing to sell against still cost its brokerage.
+    if (lot.fee != null) {
+      book.fees = (book.fees ?? new Decimal(0)).plus(new Decimal(lot.fee.toString()));
+    }
     const qty = new Decimal(lot.quantity.toString());
     const amount = new Decimal(lot.amount.toString());
     if (lot.side !== 'sell') {
@@ -139,29 +165,53 @@ export interface HeldPosition {
   quantity: Decimal;
   /** What the held units cost. Null only on a line with no lot whose amount was never stated. */
   costBasis: Decimal | null;
+  /**
+   * Brokerage paid on the line. Null when whichever source is in charge states nothing: the
+   * lots' fees on a line carrying lots, the typed column otherwise.
+   */
+  fees: Decimal | null;
   /** True when the lots answered, so the screen can say the figures are no longer typed. */
   fromLots: boolean;
 }
 
-/** One line's quantity and cost: its lots when it carries any, the stated pair otherwise. */
+/**
+ * The brokerage one line has paid: the fees on its lots as soon as it carries one, the
+ * amount typed on it otherwise.
+ *
+ * Its own function because the two callers that want nothing else from the line would
+ * otherwise have to select a quantity and a cost basis to ask for a fee.
+ */
+export function heldFees(
+  holding: { accountId: string; assetId: string; feesTotal?: { toString(): string } | null },
+  books: Map<string, LotBook>,
+): Decimal | null {
+  const book = books.get(lotKey(holding.accountId, holding.assetId));
+  if (book) return book.fees;
+  return holding.feesTotal == null ? null : new Decimal(holding.feesTotal.toString());
+}
+
+/** One line's quantity, cost and fees: its lots when it carries any, the stated set otherwise. */
 export function heldPosition(
   holding: {
     accountId: string;
     assetId: string;
     quantity: { toString(): string };
     costBasis: { toString(): string } | null;
+    feesTotal?: { toString(): string } | null;
   },
   books: Map<string, LotBook>,
 ): HeldPosition {
+  const fees = heldFees(holding, books);
   const book = books.get(lotKey(holding.accountId, holding.assetId));
   if (!book) {
     return {
       quantity: new Decimal(holding.quantity.toString()),
       costBasis: holding.costBasis === null ? null : new Decimal(holding.costBasis.toString()),
+      fees,
       fromLots: false,
     };
   }
-  return { quantity: book.quantity, costBasis: book.cost, fromLots: true };
+  return { quantity: book.quantity, costBasis: book.cost, fees, fromLots: true };
 }
 
 /**

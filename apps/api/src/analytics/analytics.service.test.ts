@@ -224,7 +224,7 @@ function makePerfService(
   snapshots: unknown[],
   trades: unknown[],
   txFees: unknown[] = [],
-  held: unknown[] = [{ assetId: 'a1', account: { type: 'pea' } }],
+  held: unknown[] = [{ accountId: 'acc-pea', assetId: 'a1', account: { type: 'pea' } }],
   etfPrice?: unknown,
 ) {
   const prisma = {
@@ -248,12 +248,17 @@ function perfFixtures() {
     snap('2025-02-28', 2100, 2100),
     snap('2025-03-31', 2300, 2300),
   ];
+  // A lot is on a line, which is one account and one security, so both travel: the fee book
+  // of a line is looked up on the pair, and a lot naming only its security would be credited
+  // to no line at all.
   const buy = (date: string, amount: number) => ({
+    accountId: 'acc-pea',
+    assetId: 'a1',
     date: new Date(`${date}T00:00:00.000Z`),
     side: 'buy',
+    quantity: new Decimal(1),
     amount: new Decimal(amount),
     fee: new Decimal(5),
-    assetId: 'a1',
   });
   const trades = [buy('2025-01-15', 1000), buy('2025-02-15', 1000)];
   return { snapshots, trades };
@@ -468,21 +473,30 @@ describe('AnalyticsService.performance', () => {
         snap('2025-02-28', 2100, 3000),
         snap('2025-03-31', 2300, 5000),
       ];
-      const buy = (date: string, amount: number, assetId: string) => ({
+      const buy = (date: string, amount: number, accountId: string, assetId: string) => ({
+        accountId,
+        assetId,
         date: new Date(`${date}T00:00:00.000Z`),
         side: 'buy',
+        quantity: new Decimal(1),
         amount: new Decimal(amount),
         fee: new Decimal(5),
-        assetId,
       });
       const trades = [
-        buy('2025-01-15', 1000, 'a1'),
-        buy('2025-02-15', 1000, 'a1'),
-        ...(cryptoLots ? [buy('2025-01-20', 4000, 'c1'), buy('2025-02-20', 1000, 'c1')] : []),
+        buy('2025-01-15', 1000, 'acc-pea', 'a1'),
+        buy('2025-02-15', 1000, 'acc-pea', 'a1'),
+        ...(cryptoLots
+          ? [buy('2025-01-20', 4000, 'acc-coins', 'c1'), buy('2025-02-20', 1000, 'acc-coins', 'c1')]
+          : []),
       ];
       const held = [
-        { assetId: 'a1', feesTotal: null, account: { type: 'pea' } },
-        { assetId: 'c1', feesTotal: new Decimal(30), account: { type: 'crypto_wallet' } },
+        { accountId: 'acc-pea', assetId: 'a1', feesTotal: null, account: { type: 'pea' } },
+        {
+          accountId: 'acc-coins',
+          assetId: 'c1',
+          feesTotal: new Decimal(30),
+          account: { type: 'crypto_wallet' },
+        },
       ];
       return { snapshots, trades, held };
     }
@@ -500,9 +514,12 @@ describe('AnalyticsService.performance', () => {
       expect(res.summary.unrealizedGain).toBe(300);
       // The crypto line is held and carries lots, and it is still not an invested line.
       expect(res.lotCoverage).toEqual({ investedLines: 1, linesWithLots: 1, linesWithoutLots: 0 });
-      // Its fees are outside the cost of ownership for the same reason.
-      expect(res.summary.feesTotal).toBe(0);
-      expect(res.summary.feesTotal).not.toBe(30);
+      // Its fees are outside the cost of ownership for the same reason. What is inside is
+      // the fees of the PEA line's own two lots, 5 each: that line carries lots, so its
+      // fees come off them and the empty column it also carries is not read.
+      expect(res.summary.feesTotal).toBe(10);
+      expect(res.summary.feesTotal).not.toBe(20); // the coins' two lots counted as well
+      expect(res.summary.feesTotal).not.toBe(30); // the amount typed on the crypto line
     });
 
     it('does not blank the page over a crypto line with no lot of its own', async () => {
@@ -533,21 +550,34 @@ describe('AnalyticsService.performance', () => {
         snap('2025-02-28', 2600),
         snap('2025-03-31', 3000),
       ];
-      const buy = (date: string, amount: number, assetId: string) => ({
+      const buy = (
+        date: string,
+        amount: number,
+        accountId: string,
+        assetId: string,
+        fee: number,
+      ) => ({
+        accountId,
+        assetId,
         date: new Date(`${date}T00:00:00.000Z`),
         side: 'buy',
+        quantity: new Decimal(1),
         amount: new Decimal(amount),
-        fee: new Decimal(5),
-        assetId,
+        fee: new Decimal(fee),
       });
       const trades = [
-        buy('2025-01-15', 1000, 'a1'),
-        buy('2025-01-20', 500, 'b1'),
-        buy('2025-02-15', 1000, 'a1'),
+        buy('2025-01-15', 1000, 'acc-pea', 'a1', 5),
+        buy('2025-01-20', 500, 'acc-cto', 'b1', 7),
+        buy('2025-02-15', 1000, 'acc-pea', 'a1', 5),
       ];
       const held = [
-        { assetId: 'a1', feesTotal: null, account: { type: 'pea' } },
-        { assetId: 'b1', feesTotal: new Decimal(40), account: { type: 'cto' } },
+        { accountId: 'acc-pea', assetId: 'a1', feesTotal: null, account: { type: 'pea' } },
+        {
+          accountId: 'acc-cto',
+          assetId: 'b1',
+          feesTotal: new Decimal(40),
+          account: { type: 'cto' },
+        },
       ];
       return { snapshots, trades, held };
     }
@@ -564,9 +594,12 @@ describe('AnalyticsService.performance', () => {
       expect(res.lotCoverage).toEqual({ investedLines: 2, linesWithLots: 2, linesWithoutLots: 0 });
       expect(res.summary.investedValue).toBe(3000);
       expect(res.summary.unrealizedGain).toBe(500);
-      // The brokerage fees are part of the cost of ownership for the same reason.
-      expect(res.summary.feesTotal).toBe(40);
-      expect(res.summary.feesTotal).not.toBe(0);
+      // The brokerage fees are part of the cost of ownership for the same reason: the PEA
+      // line's two lots at 5 and the CTO line's one at 7. Both lines carry lots, so both are
+      // answered by them, and the 40 typed on the CTO line has stopped being read.
+      expect(res.summary.feesTotal).toBe(17);
+      expect(res.summary.feesTotal).not.toBe(10); // the CTO line left out
+      expect(res.summary.feesTotal).not.toBe(40); // the amount typed, still in its column
     });
 
     it('names every account type of the invested bucket, and no other, in both languages', async () => {
@@ -624,7 +657,7 @@ describe('AnalyticsService.performance', () => {
       snapshots,
       trades,
       [],
-      [{ assetId: 'a1', account: { type: 'pea' } }],
+      [{ accountId: 'acc-pea', assetId: 'a1', account: { type: 'pea' } }],
       etfPrice,
     );
     const res = await svc.performance('user-1');
@@ -645,18 +678,22 @@ describe('AnalyticsService.performance', () => {
 
   /**
    * What summary.feesTotal is made of. The line above it, and the field comment in dto.ts,
-   * used to call it the real cost of ownership "TER included". It is the sum of the
-   * hand-entered Holding.feesTotal of the invested lines and nothing else: the fund's
-   * ongoing charges are a percentage on the Asset, which this query does not even select,
-   * and no code anywhere turns one into euros already paid. The first case gives the
-   * holding double a nested asset carrying a TER, so a reducer that read it would show;
-   * the second reads the query itself, since a figure cannot include a column it never
-   * asked for.
+   * used to call it the real cost of ownership "TER included". It is the brokerage of the
+   * invested lines and nothing else: the fund's ongoing charges are a percentage on the
+   * Asset, which this query does not even select, and no code anywhere turns one into euros
+   * already paid. The first case gives the holding double a nested asset carrying a TER, so
+   * a reducer that read it would show; the second reads the query itself, since a figure
+   * cannot include a column it never asked for.
+   *
+   * Per line the brokerage comes from the line's dated lots as soon as it carries one, which
+   * is what the first case is on: two lots at 5 against 12 typed on the same line.
    */
   describe('what the cost-of-ownership figure is made of', () => {
-    // A 30 000 line charging 0.20 % a year, on which the reader typed 12 of brokerage.
+    // A 30 000 line charging 0.20 % a year, carrying two dated lots at 5 of brokerage each,
+    // and 12 typed in the form before those lots existed.
     const heldWithTer = [
       {
+        accountId: 'acc-pea',
         assetId: 'a1',
         feesTotal: new Decimal(12),
         account: { type: 'pea' },
@@ -664,14 +701,15 @@ describe('AnalyticsService.performance', () => {
       },
     ];
 
-    it('sums the typed fees only, leaving the fund charges out', async () => {
+    it('sums the brokerage only, leaving the fund charges out', async () => {
       const { snapshots, trades } = perfFixtures();
       const res = await makePerfService(snapshots, trades, [], heldWithTer).performance('user-1');
 
-      expect(res.summary.feesTotal).toBe(12);
+      expect(res.summary.feesTotal).toBe(10); // the two lots
+      expect(res.summary.feesTotal).not.toBe(12); // the amount typed, kept but unread
       // 2 300 of invested value at 0.20 % is 4.60 a year of charges. A figure that really
       // had the TER in it would answer one of these, depending on how it counted years.
-      expect(res.summary.feesTotal).not.toBe(16.6);
+      expect(res.summary.feesTotal).not.toBe(14.6);
       expect(res.summary.feesTotal).not.toBe(4.6);
     });
 
@@ -686,8 +724,15 @@ describe('AnalyticsService.performance', () => {
       await new AnalyticsService(prisma as never).performance('user-1');
 
       const select = prisma.holding.findMany.mock.calls[0]![0].select as Record<string, unknown>;
-      // What the sum, the coverage and the undated money-in need, and no route to the Asset.
-      expect(Object.keys(select).sort()).toEqual(['account', 'assetId', 'costBasis', 'feesTotal']);
+      // What the fee book, the coverage and the undated money-in need, and no route to the
+      // Asset.
+      expect(Object.keys(select).sort()).toEqual([
+        'account',
+        'accountId',
+        'assetId',
+        'costBasis',
+        'feesTotal',
+      ]);
       expect(select.asset).toBeUndefined();
     });
   });

@@ -90,6 +90,7 @@ describe('Corriger une ligne detenue', () => {
         fromLots={false}
         heldQuantity="0,1235"
         heldCostBasis="15 000,00 €"
+        heldFees="24,00 €"
         editable={editable}
         onDone={() => {}}
       />,
@@ -108,6 +109,7 @@ describe('Corriger une ligne detenue', () => {
         fromLots={false}
         heldQuantity="0,1235"
         heldCostBasis="15 000,00 €"
+        heldFees="24,00 €"
         editable={editable}
         onDone={() => {}}
       />,
@@ -133,6 +135,7 @@ describe('Corriger une ligne detenue', () => {
         fromLots={false}
         heldQuantity="0,1235"
         heldCostBasis="15 000,00 €"
+        heldFees="24,00 €"
         editable={editable}
         onDone={() => {}}
       />,
@@ -150,6 +153,7 @@ describe('Corriger une ligne detenue', () => {
         fromLots={false}
         heldQuantity="0,1235"
         heldCostBasis="15 000,00 €"
+        heldFees="24,00 €"
         editable={editable}
         onDone={() => {}}
       />,
@@ -169,6 +173,7 @@ describe('Corriger une ligne detenue', () => {
         fromLots={false}
         heldQuantity="0,1235"
         heldCostBasis="15 000,00 €"
+        heldFees="24,00 €"
         editable={editable}
         onDone={() => {}}
       />,
@@ -192,6 +197,7 @@ describe('Corriger une ligne detenue', () => {
         fromLots={false}
         heldQuantity="0,1235"
         heldCostBasis="15 000,00 €"
+        heldFees="24,00 €"
         editable={editable}
         onDone={() => {}}
       />,
@@ -219,6 +225,7 @@ describe('Corriger une ligne detenue', () => {
         fromLots={false}
         heldQuantity="0,1235"
         heldCostBasis="15 000,00 €"
+        heldFees="24,00 €"
         editable={{ ...editable, worthlessAt: '2026-07-28' }}
         onDone={() => {}}
       />,
@@ -247,6 +254,7 @@ describe('Corriger une ligne detenue', () => {
         fromLots={false}
         heldQuantity="0,1235"
         heldCostBasis="15 000,00 €"
+        heldFees="24,00 €"
         editable={editable}
         onDone={() => {}}
       />,
@@ -264,6 +272,7 @@ describe('Corriger une ligne detenue', () => {
         fromLots={false}
         heldQuantity="0,1235"
         heldCostBasis="15 000,00 €"
+        heldFees="24,00 €"
         editable={{ ...editable, entryDate: '2015-03-15' }}
         onDone={() => {}}
       />,
@@ -280,6 +289,7 @@ describe('Corriger une ligne detenue', () => {
         fromLots={false}
         heldQuantity="0,1235"
         heldCostBasis="15 000,00 €"
+        heldFees="24,00 €"
         editable={{ ...editable, entryDate: '2015-03-15' }}
         onDone={() => {}}
       />,
@@ -302,6 +312,7 @@ describe('Corriger une ligne detenue', () => {
         fromLots={false}
         heldQuantity="0,1235"
         heldCostBasis="15 000,00 €"
+        heldFees="24,00 €"
         editable={editable}
         onDone={() => {}}
       />,
@@ -322,6 +333,7 @@ describe('Corriger une ligne detenue', () => {
         fromLots={false}
         heldQuantity="0,1235"
         heldCostBasis="15 000,00 €"
+        heldFees="24,00 €"
         editable={editable}
         onDone={onDone}
       />,
@@ -347,6 +359,7 @@ describe('Corriger une ligne detenue', () => {
         fromLots={false}
         heldQuantity="0,1235"
         heldCostBasis="15 000,00 €"
+        heldFees="24,00 €"
         editable={editable}
         onDone={() => {}}
       />,

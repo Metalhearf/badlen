@@ -51,11 +51,15 @@ function makeService() {
     ],
   };
 
+  // The fees of the invested lines come off these rows, where PositionsService has already
+  // decided which source answers each line: its dated lots' fees when it carries a lot, the
+  // amount typed on it otherwise. Reading the Holding column here instead would name a
+  // third total beside the fees page and the performance card.
   const posVal = {
     summary: { unrealized: 0, realized: 0, total: 0 },
     positions: [
-      { name: 'Amundi MSCI World', weight: 70 },
-      { name: 'Bitcoin', weight: 30 },
+      { name: 'Amundi MSCI World', weight: 70, accountType: 'pea', feesTotal: 500 },
+      { name: 'Bitcoin', weight: 30, accountType: 'crypto_wallet', feesTotal: 80 },
     ],
   };
 
@@ -64,9 +68,6 @@ function makeService() {
     // 24000 total over the window -> 2000/month. Cash 30000 covers ~15 months.
     transaction: {
       findMany: vi.fn().mockResolvedValue([{ amount: new Decimal('-24000') }]),
-    },
-    holding: {
-      findMany: vi.fn().mockResolvedValue([{ feesTotal: new Decimal('500') }]),
     },
   };
   const valuation = { computeForUser: vi.fn().mockResolvedValue(userVal) };
@@ -100,8 +101,11 @@ describe('RecommendationsService.build', () => {
     // Matured PEA -> good tax card keyed by account id.
     expect(byId['tax-pea-1']?.severity).toBe('good');
 
-    // Fees card present (informational, no severity gate).
+    // Fees card present (informational, no severity gate), and made of the invested lines
+    // alone: the 500 of the PEA line, not the 80 the coin carries. A card that summed both
+    // would put a crypto fee in the cost of the invested book.
     expect(byId['fees']).toBeDefined();
+    expect(byId['fees']!.metric.replace(/\s/g, ' ')).toBe('500,00 €');
 
     // Worst-first ordering: the first card is the warning.
     expect(res.recommendations[0]!.severity).toBe('warning');

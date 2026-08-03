@@ -456,6 +456,7 @@ export function PositionsView() {
                 fromLots={sel.quantityFromLots}
                 heldQuantity={formatQty(sel.quantity)}
                 heldCostBasis={sel.costBasis === null ? '—' : formatEur(sel.costBasis)}
+                heldFees={sel.feesTotal === null ? '—' : formatEur(sel.feesTotal)}
                 onDone={() => setExpanded(null)}
               />
             </div>

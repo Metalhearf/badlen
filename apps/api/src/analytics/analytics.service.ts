@@ -11,6 +11,7 @@ import {
   type SeriesAssumption,
 } from '../accounts/snapshot-pricing';
 import { round2 } from '../common/num';
+import { heldFees, lotBooks, type LotRow } from '../common/lot-quantity';
 import type { Locale } from '../common/locale';
 import {
   ANALYTICS_CATEGORIES,
@@ -67,14 +68,9 @@ interface SnapshotRow {
   breakdown: unknown;
 }
 
-// Minimal shape we read from a Trade row.
-interface TradeRow {
-  date: Date;
-  side: string; // buy|sell
-  amount: { toString(): string };
-  fee: { toString(): string } | null;
-  assetId: string | null;
-}
+// Minimal shape we read from a Trade row: the contributions want the dated amounts, the
+// cost-of-ownership figure wants the per-line fee book, and LotRow is what walks that.
+type TradeRow = LotRow;
 
 @Injectable()
 export class AnalyticsService {
@@ -191,8 +187,20 @@ export class AnalyticsService {
     const trades = (await this.prisma.trade.findMany({
       where: { userId },
       orderBy: { date: 'asc' },
-      select: { date: true, side: true, amount: true, fee: true, assetId: true },
+      select: {
+        accountId: true,
+        assetId: true,
+        date: true,
+        side: true,
+        quantity: true,
+        amount: true,
+        fee: true,
+      },
     })) as TradeRow[];
+    // The same average-cost book the positions page and the cost basis are walked from. Read
+    // here for the fees alone, which is why it is keyed on the line and not on the security:
+    // an ETF held on a PEA and on a securities account has one fee history each.
+    const books = lotBooks(trades);
 
     // Only count contributions for securities that are still held (and therefore
     // valued in the invested-value series). Fully-sold lines (e.g. 2023 arbitrages)
@@ -204,6 +212,10 @@ export class AnalyticsService {
     const heldAssets = await this.prisma.holding.findMany({
       where: { account: { userId } },
       select: {
+        // A line is one account and one security, so the fee book of a line is looked up on
+        // both: keyed on the security alone, an ETF held twice would be credited with the
+        // other line's fees.
+        accountId: true,
         assetId: true,
         // The amount the reader typed when they added the line: the same quantity as the
         // sum of its buy lots, to the date apart. It is what the contributions fall back
@@ -218,19 +230,24 @@ export class AnalyticsService {
       (h) => ACCOUNT_CATEGORY[h.account.type] === 'investissement',
     );
     const heldAssetIds = new Set(invested.map((h) => h.assetId));
-    // The hand-entered fees of the invested lines, and nothing else. Holding.feesTotal is
-    // the cumulative brokerage cost the reader typed on the line ("Frais payés" in the
-    // repair form); the fund's ongoing charges are a percentage on the Asset, filled in
-    // through a second, separate field of that same form ("Frais courants (TER, %)"), and
-    // this select does not even read it. Saying "TER included", as this did, invited the
-    // reader to take this euro figure for the whole cost of holding: an ETF worth 30000 at
-    // 0.20% has cost around 60 a year in charges that never appear here, while a line whose
-    // owner typed nothing contributes 0 rather than its charges. Nothing in the repository
-    // turns a TER into a euro amount already paid; the one place a TER becomes euros is the
-    // forward-looking projection of FeesService, and that service reads feesTotal and ter as
-    // two disjoint quantities off the same position row, which it could not do if one
-    // contained the other.
-    const feesTotal = invested.reduce((s, h) => s + (h.feesTotal ? Number(h.feesTotal) : 0), 0);
+    // The brokerage the invested lines have paid, and nothing else. Per line it is the fees
+    // on that line's dated lots as soon as it carries one and the amount typed on it while it
+    // carries none, which is the rule the whole domain holds and the reason this figure and
+    // the cost-of-ownership page can no longer name two different totals.
+    //
+    // The fund's ongoing charges are a percentage on the Asset, filled in through a second,
+    // separate field of the repair form ("Frais courants (TER, %)"), and neither select here
+    // reads it. Saying "TER included", as this did, invited the reader to take this euro
+    // figure for the whole cost of holding: an ETF worth 30000 at 0.20% has cost around 60 a
+    // year in charges that never appear here, while a line whose fees nobody stated
+    // contributes 0 rather than its charges. Nothing in the repository turns a TER into a
+    // euro amount already paid; the one place a TER becomes euros is the forward-looking
+    // projection of FeesService, and that service reads the fees and the ter as two disjoint
+    // quantities off the same position row, which it could not do if one contained the other.
+    const feesTotal = invested.reduce((s, h) => {
+      const fees = heldFees(h, books);
+      return fees === null ? s : s + fees.toNumber();
+    }, 0);
 
     // What the dated flows below rest on. A line with no lot contributes its value to
     // `titres` and nothing to the dated contributions, so a Modified Dietz return computed
