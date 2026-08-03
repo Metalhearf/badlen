@@ -216,7 +216,11 @@ export const CATEGORY_RULES: CategoryRule[] = [
   {
     parent: 'Numérique',
     child: 'Contenus en ligne',
-    patterns: [/NETFLIX/, /SPOTIFY/, /DISNEY/, /AMAZON PRIME/, /PRIME VIDEO/, /YOUTUBE/],
+    // `DISNEY` without the exclusion caught "DISNEYLAND PARIS" here, three groups above
+    // the amusement-park rule that was written for it: a day at the park was filed as a
+    // streaming subscription. Made precise rather than reordered, so the park keeps its
+    // place among the other outings and no later shuffle of the groups can undo the fix.
+    patterns: [/NETFLIX/, /SPOTIFY/, /\bDISNEY(?!LAND)/, /AMAZON PRIME/, /PRIME VIDEO/, /YOUTUBE/],
   },
   {
     parent: 'Abonnements et téléphonie',
