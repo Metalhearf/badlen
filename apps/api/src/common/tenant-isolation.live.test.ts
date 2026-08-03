@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { ConflictException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { transactionSearchText } from '@badlen/shared';
 import { PrismaClient } from '../generated/prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import { collectRoutes } from './controller-routes';
@@ -172,6 +173,7 @@ async function world() {
         date: new Date('2026-01-05'),
         amount: '-42.5',
         label: 'CB FRANPRIX',
+        searchText: transactionSearchText('CB FRANPRIX'),
         categoryId: catAlice.id,
         source: 'manual',
         dedupHash: `manual:a${n}`,
@@ -183,6 +185,7 @@ async function world() {
         date: new Date('2026-01-06'),
         amount: '-13.9',
         label: 'CB SNCF',
+        searchText: transactionSearchText('CB SNCF'),
         categoryId: catBob.id,
         source: 'manual',
         dedupHash: `manual:b${n}`,
@@ -671,6 +674,7 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
           date: new Date('2026-01-05'),
           amount: '-42.5',
           label: 'CB FRANPRIX',
+          searchText: transactionSearchText('CB FRANPRIX'),
           source: 'manual',
           dedupHash: `manual:a${seq}`,
         },
@@ -812,6 +816,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
         date: new Date('2026-01-05'),
         amount: '-42.50',
         label: `CB FRANPRIX ${nom}`,
+        searchText: transactionSearchText(`CB FRANPRIX ${nom}`),
         categoryId: enfant.id,
         source: 'manual',
         dedupHash: `manual:${nom}:${n}`,
@@ -823,6 +828,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
         date: new Date('2026-01-15'),
         amount: '250.00',
         label: `Virement ${nom}`,
+        searchText: transactionSearchText(`Virement ${nom}`),
         source: 'import',
         dedupHash: `import:${nom}:${n}`,
       },

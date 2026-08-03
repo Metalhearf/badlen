@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { transactionSearchText } from '@badlen/shared';
 import { PrismaClient } from '../generated/prisma/client';
 import { DataIoService } from './data-io.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
@@ -427,20 +428,25 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
       },
     ],
   });
+  const labelEdf = 'EDF facture janvier';
+  // Typed by hand on a line the bank supplied, and recoverable from nothing: the one
+  // column on an operation that only this file can put back.
+  const noteEdf = 'Regularisation annuelle, appeler le service client avant le 15 fevrier';
   await prisma.transaction.createMany({
     data: [
       {
         accountId: courant.id,
         date: new Date('2026-01-05'),
         amount: '-84.32',
-        label: 'EDF facture janvier',
+        label: labelEdf,
         type: 'expense',
         fee: '1.20',
         tax: '0.45',
         categoryId: elec.id,
-        // Typed by hand on a line the bank supplied, and recoverable from nothing: the one
-        // column on an operation that only this file can put back.
-        note: 'Regularisation annuelle, appeler le service client avant le 15 fevrier',
+        note: noteEdf,
+        // Folded by the shared function, as every write path in the product folds it, so
+        // the restore recomputing it has the same value to land on.
+        searchText: transactionSearchText(labelEdf, noteEdf),
         source: 'import',
         dedupHash: '2026-01-05|-84.32|edf facture janvier',
       },
@@ -451,6 +457,7 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
         date: new Date('2026-01-20'),
         amount: '-3.50',
         label: 'Cafe',
+        searchText: transactionSearchText('Cafe'),
         type: 'expense',
         source: 'manual',
         dedupHash: 'manual:11111111-1111-1111-1111-111111111111',
@@ -460,6 +467,7 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
         date: new Date('2026-01-20'),
         amount: '-3.50',
         label: 'Cafe',
+        searchText: transactionSearchText('Cafe'),
         type: 'expense',
         source: 'manual',
         dedupHash: 'manual:22222222-2222-2222-2222-222222222222',

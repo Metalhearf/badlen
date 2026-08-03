@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Decimal } from 'decimal.js';
+import { transactionSearchText } from '@badlen/shared';
 import { PrismaClient } from '../generated/prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
@@ -483,11 +484,13 @@ async function seed(prisma: PrismaClient): Promise<string> {
   const checking = accounts.find((a) => a.type === 'checking')!;
   const txs = [];
   for (let i = 0; i < SHAPE.transactions; i++) {
+    const label = `Operation ${i}`;
     txs.push({
       accountId: checking.id,
       date: dayBefore(i % (5 * 365)),
       amount: new Decimal(i % 2 === 0 ? -42.5 : 1500).toFixed(2),
-      label: `Operation ${i}`,
+      label,
+      searchText: transactionSearchText(label),
       type: i % 2 === 0 ? 'expense' : 'income',
       dedupHash: `perf-${i}`,
       source: 'manual',
