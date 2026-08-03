@@ -230,7 +230,10 @@ your busiest account, and one line's cost basis. Those three catch a restore tha
 The repository does the same thing under assertion rather than by eye:
 `apps/api/src/data-io/roundtrip.live.test.ts` fills an account, exports it, has its volume deleted,
 restores into an empty database and compares the two column by column. Its header carries the exact
-commands. It is skipped unless `LIVE_DB_URL` is set, because it needs a database it may destroy.
+commands. It needs a database it may destroy, so it runs only when `LIVE_DB_URL` names one: on a
+worktree that is when you start the container its header describes, and in CI the `live` job of
+`.github/workflows/ci.yml` sets the variable and asserts that none of the six live suites skipped
+itself. Locally, without that variable, it skips.
 
 ## How often
 
