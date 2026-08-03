@@ -344,22 +344,30 @@ export class AccountsService {
     if (dto.quantity !== undefined && new Decimal(dto.quantity).isZero()) {
       throw new BadRequestException(msg('holding.quantityZero'));
     }
-    // And on a line whose lots have taken over, neither the quantity nor the amount
-    // invested is accepted: both are what the lots say, so either value would land in a
-    // column nothing reads and the reader would watch their correction have no effect. The
-    // screen does not offer those two fields in that state; this is for every other caller,
-    // and it answers 400 with the sentence that says where to correct them instead. Both
-    // stated columns stay exactly as they were typed, which is what comes back the day the
-    // last lot is deleted.
+    // And on a line whose lots have taken over, none of the quantity, the amount invested
+    // and the fees paid is accepted: all three are what the lots say, so any of those values
+    // would land in a column nothing reads and the reader would watch their correction have
+    // no effect. The screen does not offer those three fields in that state; this is for
+    // every other caller, and it answers 400 with the sentence that says where to correct
+    // them instead. The three stated columns stay exactly as they were typed, which is what
+    // comes back the day the last lot is deleted.
     //
-    // The other four fields are not derived from a purchase history and stay editable: the
-    // fees paid, the fund's own charges, the day the line entered the portfolio, and the
-    // declaration that it is worth nothing.
-    if (dto.quantity !== undefined || dto.costBasis !== undefined) {
+    // The fees joined the other two when the fee stated on each lot became the line's
+    // answer; until then this route took the amount and stored it under a total nobody
+    // read, which is the same editable-box-over-a-derived-value trap the form removed.
+    //
+    // The other three fields are not derived from a purchase history and stay editable: the
+    // fund's own charges, the day the line entered the portfolio, and the declaration that
+    // it is worth nothing.
+    if (dto.quantity !== undefined || dto.costBasis !== undefined || dto.feesTotal !== undefined) {
       if (await this.hasLots(holding)) {
         throw new BadRequestException(
           msg(
-            dto.quantity !== undefined ? 'holding.quantityFromLots' : 'holding.costBasisFromLots',
+            dto.quantity !== undefined
+              ? 'holding.quantityFromLots'
+              : dto.costBasis !== undefined
+                ? 'holding.costBasisFromLots'
+                : 'holding.feesFromLots',
           ),
         );
       }

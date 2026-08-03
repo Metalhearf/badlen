@@ -76,9 +76,8 @@ export function HoldingRepairForm({
   /**
    * True when the line carries dated lots, which are then what it holds, what it cost and
    * what it has paid in brokerage. All three are shown and not offered in that state:
-   * writing to any would land in a column nothing reads. The API refuses the first two
-   * outright; the third it still accepts, which is precisely why the box has to go rather
-   * than sit over a value no total would pick up.
+   * writing to any would land in a column nothing reads, and the API refuses all three
+   * outright rather than store a figure no total would pick up.
    */
   fromLots: boolean;
   /** The quantity, the amount and the fees the lots answer, ready to display. */
@@ -165,11 +164,10 @@ export function HoldingRepairForm({
     if (entry !== '' && entryIso === null) return setError(t('positions.repair.badEntryDate'));
     save.mutate({
       // Omitted, not sent empty, on a line whose lots decide them: the API answers 400 to
-      // either there, and it is right to — the reader has to see where those figures come
-      // from rather than watch a correction do nothing.
-      // The fees join them: the API would take the value, and that is the problem — it
-      // would be stored where no total reads it while the lots keep answering, and the
-      // reader would watch a correction change nothing on either page.
+      // any of the three there, and it is right to — the reader has to see where those
+      // figures come from rather than watch a correction do nothing. Sending the fees
+      // would now be an error the reader reads, where it used to be a value stored where
+      // no total picks it up.
       ...(fromLots
         ? {}
         : { quantity: q, costBasis: cb === '' ? null : cb, feesTotal: ft === '' ? null : ft }),
@@ -194,7 +192,8 @@ export function HoldingRepairForm({
             each is shown with where it comes from and what became of the figure that was
             typed, and the boxes are gone: an editable box over a value nothing would read is
             the trap this replaces. The fees joined them last, when the fee stated on each lot
-            became the line's answer; the TER, the entry date and the worthless declaration
+            became the line's answer and the route stopped taking the typed amount; the TER,
+            the entry date and the worthless declaration
             below come from no purchase history and stay fields whatever the lots say. */}
         {fromLots ? (
           <>

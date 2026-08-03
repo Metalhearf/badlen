@@ -247,17 +247,22 @@ describe('Des qu un lot existe, la quantite se deduit des lots', () => {
     expect(db.rows('asset')[0]!.ter).toBe('0.20');
   });
 
-  it('la colonne des frais reste inscriptible, et c est pourquoi l ecran ne l offre plus', async () => {
-    // The fees are derived from the lots too, and this write is the one the API still
-    // accepts: nothing refuses it, so the value lands in its column and no total reads it.
-    // That is a trap, and it is closed where it is visible — the repair form shows the
-    // lots' figure instead of a box on such a line (lot-switch.test.tsx holds that). Pinned
-    // here so the day the write is refused as well, this line is what says so.
+  it('les frais saisis ne s ecrivent plus non plus, et la colonne garde ce qui y etait', async () => {
+    // The fees are derived from the lots too, so this write is refused like the other two:
+    // accepted, it would land in a column no total reads and the reader would watch their
+    // correction change nothing anywhere. The repair form already shows the lots' figure
+    // instead of a box on such a line (lot-switch.test.tsx holds that); this is the same
+    // answer for every other caller.
     const db = world();
     const { positions, accounts } = screens(db);
+    await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '7.50' });
     await twelveInLots(positions);
-    await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '9.90' });
-    expect(db.rows('holding')[0]!.feesTotal).toBe('9.90');
+    await expect(
+      accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '9.90' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    // Refusing the write leaves the stated column at what was typed before the lots, which
+    // is what comes back the day the last lot is deleted.
+    expect(db.rows('holding')[0]!.feesTotal).toBe('7.50');
     // And the line still answers what its lots say, which is nothing: they carry no fee.
     expect((await positions.list(me)).positions[0]!.feesTotal).toBeNull();
   });

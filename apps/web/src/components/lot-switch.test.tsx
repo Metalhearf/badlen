@@ -136,9 +136,8 @@ describe('Avant le premier lot, l ecran annonce la bascule', () => {
 describe('Des qu un lot existe, l ecran dit d ou vient la quantite', () => {
   it('montre les trois valeurs deduites au lieu d offrir des cases', () => {
     form(true);
-    // No boxes: writing in any would land in a column nothing reads. The API refuses the
-    // first two outright and still accepts the third, which is exactly why the third box has
-    // to go too. A field over a value that has no effect is the trap this replaces.
+    // No boxes: writing in any would land in a column nothing reads, and the API refuses
+    // all three outright. A field over a value that has no effect is the trap this replaces.
     expect(screen.queryByLabelText(/quantité/i)).toBeNull();
     expect(screen.queryByLabelText(/montant investi/i)).toBeNull();
     expect(screen.queryByLabelText(/frais payés/i)).toBeNull();
@@ -169,9 +168,8 @@ describe('Des qu un lot existe, l ecran dit d ou vient la quantite', () => {
     await click(/enregistrer/i);
     expect(patch).toHaveBeenCalledTimes(1);
     const body = patch.mock.calls[0]![1] as Record<string, unknown>;
-    // Omitted rather than sent: the API answers 400 to the first two on such a line, and it
-    // would take the third and store it where nothing reads it. A reader correcting the
-    // fund's charges must not be stopped by fields they never saw either.
+    // Omitted rather than sent: the API answers 400 to any of the three on such a line. A
+    // reader correcting the fund's charges must not be stopped by fields they never saw.
     expect('quantity' in body).toBe(false);
     expect('costBasis' in body).toBe(false);
     expect('feesTotal' in body).toBe(false);
