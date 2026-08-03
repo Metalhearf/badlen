@@ -37,6 +37,33 @@ export function multiplyToCents(quantity: Decimal.Value, unitValue: Decimal.Valu
 }
 
 /**
+ * The same amount, restated for a different quantity, so the unit cost is untouched.
+ *
+ * Correcting a quantity without correcting what it cost moves the cost basis per unit
+ * by the whole ratio: a quantity divided by ten multiplies the price paid per share by
+ * ten, and the latent gain at the top of the positions page turns into a loss that
+ * never happened. This is the figure that keeps it still, and the correction form
+ * offers it rather than applying it: the reverse mistake exists too, a right amount
+ * beside a wrong quantity, and there the reader's own figure has to survive.
+ *
+ * Both quantities are decimal strings straight from a field or a column, never floats:
+ * eighteen decimals of a coin quantity do not survive one, and the ratio is where that
+ * would show. Null when the quantity on file is zero or absent, which is a ratio with
+ * nothing to take it over.
+ */
+export function proportionalAmount(
+  amount: Decimal.Value,
+  fromQuantity: Decimal.Value,
+  toQuantity: Decimal.Value,
+): string | null {
+  const from = new Decimal(fromQuantity);
+  if (!from.isFinite() || from.isZero()) return null;
+  const scaled = new Decimal(amount).mul(toQuantity).div(from);
+  if (!scaled.isFinite()) return null;
+  return scaled.toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2);
+}
+
+/**
  * Percentage change from `base` to `current`, returned as a number (e.g. 12.5 for +12.5%).
  *
  * The ratio is taken over `|base|` so the sign always belongs to the move, never

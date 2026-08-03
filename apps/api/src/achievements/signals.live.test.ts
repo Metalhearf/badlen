@@ -54,14 +54,87 @@ describe.skipIf(!LIVE_DB_URL)('les signaux contre une vraie base', () => {
     await prisma?.$disconnect();
   });
 
-  it('un compte neuf ne celebre rien a sa premiere lecture', async () => {
+  it('un compte neuf est felicite pour son premier palier des la premiere lecture', async () => {
     const first = await service.build(userId);
-    expect(first.unseen).toEqual([]);
-    // Only "you are here" is earned, and it is dated and marked seen in one go.
+    // Only "you are here" is earned, and on an account registered a second ago it is
+    // dated and left unseen: it is the one celebration that means something on day one,
+    // and it used to be dated and silenced in the same breath.
+    expect(first.unseen).toEqual(['account_created']);
     expect(first.done).toBe(1);
     const rows = await prisma.userAchievement.findMany({ where: { userId } });
     expect(rows).toHaveLength(1);
-    expect(rows[0]!.seenAt).not.toBe(null);
+    expect(rows[0]!.seenAt).toBe(null);
+
+    // Shown once, then quiet, like every other card.
+    await service.markSeen(userId, first.unseen);
+    expect((await service.build(userId)).unseen).toEqual([]);
+  });
+
+  /**
+   * The other side of the same branch, and the reason the branch exists: a reader whose
+   * data predates this list must not be greeted by it. Only the registration date can
+   * tell this account from the one above, since both start with an empty table.
+   */
+  it('un compte ancien lu pour la premiere fois ne recoit aucune rafale', async () => {
+    const stamp = Date.now();
+    const old = await prisma.user.create({
+      data: {
+        email: `old-${stamp}@example.test`,
+        username: `old${stamp}`,
+        passwordHash: 'x',
+        createdAt: new Date(stamp - 400 * 86_400_000),
+        // Two more criteria satisfied by data that was already there, which is what a
+        // burst is made of: an account, and an account carrying a balance.
+        accounts: {
+          create: {
+            name: 'Livret',
+            type: 'livret_a',
+            manualBalances: {
+              create: { date: new Date(stamp - 300 * 86_400_000), balance: '5000' },
+            },
+          },
+        },
+      },
+    });
+
+    const first = await service.build(old.id);
+
+    expect(first.unseen).toEqual([]);
+    expect(first.done).toBeGreaterThan(1);
+    const rows = await prisma.userAchievement.findMany({ where: { userId: old.id } });
+    expect(rows.length).toBe(first.done);
+    expect(rows.every((r) => r.seenAt !== null)).toBe(true);
+
+    await prisma.user.delete({ where: { id: old.id } });
+  });
+
+  /**
+   * The second failure question 52 names. `record` writes a row before `build` has ever
+   * run when the reader picks a theme on their way in, and a first read that counted rows
+   * took that one row as proof of an earlier read and let the whole burst through. Only
+   * `build` writes a derived key, so that is what the question now asks.
+   */
+  it('ne reprend pas la rafale quand un signal arrive avant la toute premiere lecture', async () => {
+    const stamp = Date.now();
+    const old = await prisma.user.create({
+      data: {
+        email: `theme-${stamp}@example.test`,
+        username: `theme${stamp}`,
+        passwordHash: 'x',
+        createdAt: new Date(stamp - 400 * 86_400_000),
+        accounts: { create: { name: 'PEA', type: 'pea' } },
+      },
+    });
+
+    await service.record(old.id, 'theme_picked');
+    const first = await service.build(old.id);
+
+    // The theme was picked a second ago and is announced; the past the same read
+    // discovers is not.
+    expect(first.unseen).toEqual(['theme_picked']);
+    expect(first.done).toBeGreaterThan(1);
+
+    await prisma.user.delete({ where: { id: old.id } });
   });
 
   it('chaque signal se rapporte, s acquiert, s annonce une fois, et garde sa date', async () => {

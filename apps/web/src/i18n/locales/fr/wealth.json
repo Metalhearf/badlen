@@ -266,6 +266,7 @@
       "deleteYes": "Supprimer",
       "quantityFromLots": "Déduite des lots datés de cette ligne : elle ne se saisit plus ici. Corrigez le lot concerné dans le tableau ci-dessus.",
       "quantityStatedKept": "Votre quantité saisie ({{quantity}}) est conservée : elle redevient la vérité si vous supprimez tous les lots.",
+      "costBasisScaled": "Recalculé au prorata de la nouvelle quantité, à partir du montant enregistré ({{amount}}) : votre prix de revient unitaire ne change pas. Remplacez-le si le montant investi était déjà le bon.",
       "costBasisFromLots": "Déduit des lots datés de cette ligne : coût moyen des unités encore détenues. Il ne se saisit plus ici.",
       "costBasisStatedKept": "Votre montant saisi ({{amount}}) est conservé : il redevient la vérité si vous supprimez tous les lots.",
       "feesFromLots": "Déduits des lots datés de cette ligne : somme des frais de chaque ordre. Ils ne se saisissent plus ici.",

@@ -38,6 +38,17 @@ export interface AchievementsResponse {
 
 const DAY_MS = 86_400_000;
 
+/**
+ * How long after registration a first read is still a welcome rather than a catch-up.
+ *
+ * A day, because the two things being told apart are an account created minutes ago and
+ * an account whose data predates this list entirely, and nothing in between needs to be
+ * resolved: an old account cannot grow younger, so widening this window can only ever
+ * affect a reader whose account really is new, for whom everything the first read finds
+ * is something they did today and worth a card.
+ */
+const WELCOME_WINDOW_MS = DAY_MS;
+
 @Injectable()
 export class AchievementsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -86,15 +97,31 @@ export class AchievementsService {
       };
     });
 
-    // Date the unlocks we have just observed. On a first read, an existing user can
-    // satisfy a dozen criteria at once: those are marked seen straight away, so the
-    // app does not greet them with a burst of celebrations for the past.
+    // Date the unlocks we have just observed, and decide whether they are worth a card.
     // The demo account is read-only, so nothing is written for it: its criteria are
     // still evaluated against its real seeded data, they just carry no date.
     const fresh = user.isDemo ? [] : states.filter((s) => s.done && !stored.has(s.key));
     if (fresh.length) {
       const now = new Date();
-      const seenAt = stored.size === 0 ? now : null;
+      // An existing reader can satisfy a dozen criteria the first time the page opens,
+      // and being greeted by a burst of celebrations for their own past is what this
+      // guards against. Two things had to be told apart, and a row count told neither.
+      //
+      // A first read is what a stored *derived* key answers. It cannot be `stored.size`:
+      // `record` writes a signal row before this method has ever run whenever the reader
+      // picks a theme on their way in, and one such row made the very first read look
+      // like a later one, so the whole retroactive burst fired after all. Only this
+      // method writes a derived key, and it always writes at least `account_created`,
+      // so one derived key on file is exactly "this has run before".
+      //
+      // And a genuinely new account is welcomed rather than silenced. It walks the same
+      // path as an old one, which is why "create your account" was never celebrated on
+      // the one day it means something. The registration date is what separates an
+      // account created minutes ago from an old one being read for the first time, and
+      // on a new one nothing found here is retroactive: it all happened today.
+      const firstRead = ![...stored.keys()].some((key) => !SIGNAL_KEYS.has(key));
+      const newcomer = now.getTime() - user.createdAt.getTime() < WELCOME_WINDOW_MS;
+      const seenAt = firstRead && !newcomer ? now : null;
       await this.prisma.userAchievement.createMany({
         data: fresh.map((s) => ({ userId, key: s.key, unlockedAt: now, seenAt })),
         skipDuplicates: true,

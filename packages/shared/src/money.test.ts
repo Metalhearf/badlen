@@ -5,6 +5,7 @@ import {
   formatNumber,
   formatPct,
   multiplyToCents,
+  proportionalAmount,
   toDecimalString,
 } from './money.js';
 
@@ -157,5 +158,41 @@ describe('un montant qui vient d un nombre', () => {
     expect(multiplyToCents('3', '0.1')).toBe('0.3');
     expect(multiplyToCents('12', '1250.05')).toBe('15000.6');
     expect(multiplyToCents('0.5', '0.005')).toBe('0');
+  });
+});
+
+/**
+ * The amount a corrected quantity would have cost. Its whole point is that the price
+ * paid per unit comes out identical, since that is the figure the latent gain is
+ * measured from and the one a quantity-only correction wrecks.
+ */
+describe('un montant remis au prorata d une quantite', () => {
+  it('garde le prix de revient unitaire quand la quantite est divisee par dix', () => {
+    expect(proportionalAmount('15000.00', '100', '10')).toBe('1500.00');
+    expect(proportionalAmount('15000.00', '10', '100')).toBe('150000.00');
+  });
+
+  it('rend le meme montant quand la quantite ne bouge pas', () => {
+    expect(proportionalAmount('15000.00', '10', '10')).toBe('15000.00');
+  });
+
+  it('tient le ratio d une quantite a dix-huit decimales, hors flottant', () => {
+    // 0.123456789012345678 does not survive a double, and the ratio is exactly where
+    // that shows: the float route answers 1499.9999999999998 here.
+    expect(proportionalAmount('15000.00', '0.123456789012345678', '1.23456789012345678')).toBe(
+      '150000.00',
+    );
+    expect(proportionalAmount('1000.00', '3', '1')).toBe('333.33');
+  });
+
+  it('arrondit au centime, au plus proche', () => {
+    expect(proportionalAmount('10.00', '3', '2')).toBe('6.67');
+    expect(proportionalAmount('0.05', '2', '1')).toBe('0.03');
+  });
+
+  it('ne repond rien quand la quantite d origine est nulle', () => {
+    // A ratio with nothing to take it over: the form has no figure to offer, and
+    // saying zero would be a claim about what the line cost.
+    expect(proportionalAmount('15000.00', '0', '10')).toBe(null);
   });
 });

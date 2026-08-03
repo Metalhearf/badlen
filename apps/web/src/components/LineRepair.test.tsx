@@ -118,11 +118,131 @@ describe('Corriger une ligne detenue', () => {
     await click(/enregistrer/i);
     expect(patch).toHaveBeenCalledWith('/accounts/acc-1/holdings/hold-1', {
       quantity: '0.987654321098765432',
-      costBasis: '15000.00',
+      // The quantity is eight times what it was, so the amount offered alongside is
+      // eight times the stored one: the pre-fill and its sentence have their own
+      // cases further down.
+      costBasis: '120000.00',
       feesTotal: null,
       ter: null,
       worthless: false,
       entryDate: null,
+    });
+  });
+
+  /**
+   * The quantity and the amount invested used to be independent boxes, and that is what
+   * put a false loss at the top of the positions page: a quantity divided by ten with
+   * the amount left alone multiplies the cost per unit by ten. The maintainer's answer is
+   * neither a silent adjustment nor one more warning to read, so what follows is a
+   * value in the box and a sentence explaining it.
+   */
+  describe('le montant investi propose avec la quantite corrigee', () => {
+    const openForm = (over: { quantity?: string; costBasis?: string | null } = {}) =>
+      wrap(
+        <HoldingRepairForm
+          accountId="acc-1"
+          holdingId="hold-1"
+          fromLots={false}
+          heldQuantity="0,1235"
+          heldCostBasis="15 000,00 €"
+          heldFees="24,00 €"
+          editable={{ ...editable, ...over }}
+          onDone={() => {}}
+        />,
+      );
+
+    it('preremplit le montant au prorata et nomme le chiffre dont il vient', async () => {
+      openForm({ quantity: '100', costBasis: '15000.00' });
+      expect(screen.queryByText(/au prorata/)).toBeNull();
+
+      await type(field(/quantité/i), '10');
+
+      expect(field(/montant investi/i).value).toBe('1500.00');
+      // The sentence explains the figure, names the one it came from, and says what to
+      // do with it. It is not an alert: nothing here is a problem to fix.
+      const note = screen.getByText(/au prorata/);
+      expect(note.textContent).toContain('15000.00');
+      expect(note.textContent).toContain('prix de revient unitaire ne change pas');
+      expect(note.textContent).toContain('Remplacez-le');
+      expect(note.getAttribute('role')).toBe(null);
+    });
+
+    it('laisse le champ modifiable et envoie le montant propose tel quel', async () => {
+      patch.mockResolvedValue({});
+      openForm({ quantity: '100', costBasis: '15000.00' });
+      await type(field(/quantité/i), '10');
+      expect(field(/montant investi/i).disabled).toBe(false);
+      expect(field(/montant investi/i).readOnly).toBe(false);
+      await click(/enregistrer/i);
+      expect(patch.mock.calls[0]![1]).toMatchObject({ quantity: '10', costBasis: '1500.00' });
+    });
+
+    it('ne touche pas au montant quand la quantite reste celle qui est enregistree', async () => {
+      patch.mockResolvedValue({});
+      openForm({ quantity: '100', costBasis: '15000.00' });
+      await type(field(/frais payés/i), '24');
+      await click(/enregistrer/i);
+      expect(field(/montant investi/i).value).toBe('15000.00');
+      expect(screen.queryByText(/au prorata/)).toBeNull();
+      expect(patch.mock.calls[0]![1]).toMatchObject({ costBasis: '15000.00' });
+    });
+
+    /**
+     * The case the automatic adjustment was rejected for: a right amount beside a wrong
+     * quantity. Once the reader has typed in the box it is theirs, and no later
+     * keystroke on the quantity is allowed to take it back.
+     */
+    it('respecte le montant reecrit et ne le recalcule plus derriere le lecteur', async () => {
+      patch.mockResolvedValue({});
+      openForm({ quantity: '100', costBasis: '15000.00' });
+      await type(field(/quantité/i), '10');
+      await type(field(/montant investi/i), '15000.00');
+      expect(screen.queryByText(/au prorata/)).toBeNull();
+
+      await type(field(/quantité/i), '5');
+      expect(field(/montant investi/i).value).toBe('15000.00');
+      expect(screen.queryByText(/au prorata/)).toBeNull();
+
+      await click(/enregistrer/i);
+      expect(patch.mock.calls[0]![1]).toMatchObject({ quantity: '5', costBasis: '15000.00' });
+    });
+
+    it('remet le montant enregistre quand la quantite revient a sa valeur', async () => {
+      openForm({ quantity: '100', costBasis: '15000.00' });
+      await type(field(/quantité/i), '10');
+      await type(field(/quantité/i), '100');
+      expect(field(/montant investi/i).value).toBe('15000.00');
+      expect(screen.queryByText(/au prorata/)).toBeNull();
+    });
+
+    it('ne bouge pas pendant qu une quantite est a moitie tapee', async () => {
+      openForm({ quantity: '100', costBasis: '15000.00' });
+      await type(field(/quantité/i), '10');
+      await type(field(/quantité/i), '10.');
+      expect(field(/montant investi/i).value).toBe('1500.00');
+    });
+
+    it('ne propose rien quand la ligne na jamais dit ce quelle a coute', async () => {
+      openForm({ quantity: '100', costBasis: null });
+      await type(field(/quantité/i), '10');
+      expect(field(/montant investi/i).value).toBe('');
+      expect(screen.queryByText(/au prorata/)).toBeNull();
+    });
+
+    it('accepte la virgule sur la quantite pour calculer le prorata', async () => {
+      openForm({ quantity: '100', costBasis: '15000.00' });
+      await type(field(/quantité/i), '2,5');
+      expect(field(/montant investi/i).value).toBe('375.00');
+    });
+
+    it('dit la meme chose en anglais', async () => {
+      await i18n.changeLanguage('en');
+      openForm({ quantity: '100', costBasis: '15000.00' });
+      await type(screen.getByLabelText(/quantity/i) as HTMLInputElement, '10');
+      expect(screen.getByText(/in proportion to the new quantity/).textContent).toContain(
+        'Overwrite it',
+      );
+      await i18n.changeLanguage('fr');
     });
   });
 

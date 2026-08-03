@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { proportionalAmount } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
 import { frToIso, isoToFr } from '../lib/date';
 import { formatDate } from '../lib/prefs';
@@ -91,6 +92,13 @@ export function HoldingRepairForm({
   const qc = useQueryClient();
   const [quantity, setQuantity] = useState(editable.quantity);
   const [costBasis, setCostBasis] = useState(editable.costBasis ?? '');
+  // True as soon as the reader has typed in the amount box themselves. From then on a
+  // corrected quantity never touches it again: the inverse mistake exists, a right
+  // amount beside a wrong quantity, and there the figure they entered has to survive.
+  const [amountOverwritten, setAmountOverwritten] = useState(false);
+  // True while the amount in the box was computed from a corrected quantity, which is
+  // the only state where the form has to say where that figure comes from.
+  const [amountScaled, setAmountScaled] = useState(false);
   const [feesTotal, setFeesTotal] = useState(editable.feesTotal ?? '');
   const [ter, setTer] = useState(editable.ter ?? '');
   const [worthless, setWorthless] = useState(editable.worthlessAt !== null);
@@ -136,6 +144,47 @@ export function HoldingRepairForm({
   const QUANTITY = /^\d+(\.\d{1,18})?$/;
   const AMOUNT = /^\d+(\.\d{1,2})?$/;
   const PERCENT = /^(100(\.0{1,4})?|\d{1,2}(\.\d{1,4})?)$/;
+
+  /**
+   * A corrected quantity, and the invested amount it implies.
+   *
+   * Correcting only the quantity moves the cost basis per unit by the whole ratio: a
+   * quantity divided by ten multiplied what each unit apparently cost by ten, and the
+   * latent gain at the top of the positions page read as a massive loss that never
+   * happened, until the reader thought of coming back here for the amount.
+   *
+   * So the amount is offered, not applied: it lands in the box the reader can see and
+   * overwrite, with the sentence below explaining it. Adjusting it silently was the
+   * rejected option, because a right amount beside a wrong quantity is a real case and
+   * rewriting the reader's figure there would destroy something correct.
+   *
+   * The ratio is always taken from the stored pair, never from the box's last value, so
+   * typing a quantity digit by digit cannot compound a rounding; and a quantity typed
+   * back to the one on file puts the stored amount back, sentence gone, because undoing
+   * a keystroke has to leave nothing behind.
+   */
+  const onQuantityTyped = (typed: string) => {
+    setQuantity(typed);
+    if (amountOverwritten || editable.costBasis === null) return;
+    const q = norm(typed);
+    // Only a quantity the API would accept deserves a ratio. A half-typed one leaves
+    // the amount exactly where it is rather than flickering on every keystroke.
+    if (!QUANTITY.test(q)) return;
+    if (q === norm(editable.quantity)) {
+      setCostBasis(editable.costBasis);
+      return setAmountScaled(false);
+    }
+    const next = proportionalAmount(editable.costBasis, norm(editable.quantity), q);
+    if (next === null) return;
+    setCostBasis(next);
+    setAmountScaled(true);
+  };
+
+  const onCostBasisTyped = (typed: string) => {
+    setCostBasis(typed);
+    setAmountOverwritten(true);
+    setAmountScaled(false);
+  };
 
   const submit = () => {
     setError(null);
@@ -223,16 +272,28 @@ export function HoldingRepairForm({
               label={t('positions.repair.quantity')}
               inputMode="decimal"
               value={quantity}
-              onChange={(e) => setQuantity(e.target.value)}
+              onChange={(e) => onQuantityTyped(e.target.value)}
             />
-            <TextField
-              id="repair-costbasis"
-              label={t('positions.repair.costBasis')}
-              inputMode="decimal"
-              placeholder={t('positions.repair.emptyMeansUnknown')}
-              value={costBasis}
-              onChange={(e) => setCostBasis(e.target.value)}
-            />
+            <div>
+              <TextField
+                id="repair-costbasis"
+                label={t('positions.repair.costBasis')}
+                inputMode="decimal"
+                placeholder={t('positions.repair.emptyMeansUnknown')}
+                value={costBasis}
+                onChange={(e) => onCostBasisTyped(e.target.value)}
+              />
+              {/* Not a warning: the sentence explains a figure already in the box above,
+                  and names the one it was computed from, which is the figure the reader
+                  loses sight of the moment the box is filled in for them. Whoever wanted
+                  exactly this can save without reading it; whoever did not can see what
+                  to type over. */}
+              {amountScaled && (
+                <p className="mt-1 text-xs text-ink-soft">
+                  {t('positions.repair.costBasisScaled', { amount: editable.costBasis })}
+                </p>
+              )}
+            </div>
           </>
         )}
         {fromLots ? (

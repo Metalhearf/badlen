@@ -1,14 +1,30 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
 const get = vi.fn();
+const patch = vi.fn();
+
+class FakeApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
 
 vi.mock('../lib/api', () => ({
-  api: { get: (path: string) => get(path), post: vi.fn(), patch: vi.fn(), del: vi.fn() },
+  api: {
+    get: (path: string) => get(path),
+    post: vi.fn(),
+    patch: (path: string, body?: unknown) => patch(path, body),
+    del: vi.fn(),
+  },
+  ApiError: FakeApiError,
 }));
 
 const { PositionsView } = await import('./Positions');
@@ -331,5 +347,137 @@ describe('Positions', () => {
     await screen.findByText('Your holdings');
     expect(screen.getByText('Worth nothing, declared')).toBeTruthy();
     await i18n.changeLanguage('fr');
+  });
+});
+
+/**
+ * Correcting a quantity, walked from the table to the figure at the top of the page.
+ *
+ * The latent gain is a subtraction between what the line is worth and what it cost, so
+ * a quantity divided by ten with the amount invested left alone did not produce a small
+ * inaccuracy: it produced a loss of thirteen thousand euros that never happened, in the
+ * first place the reader looks. The unit tests of the form prove the box gets filled in;
+ * this one proves the figure that motivated it.
+ *
+ * The store below is the API reduced to what makes that figure: two stored columns and
+ * the subtraction over them. Nothing is asserted about the form here beyond going
+ * through it the way a reader does.
+ */
+function correctableLine() {
+  // Ten units really bought for 1 500 EUR, typed with one zero too many on both: the
+  // quantity and the amount agree with each other and are both ten times too big, which
+  // is exactly the state where correcting only one of them breaks the page.
+  const stored = { quantity: '100', costBasis: '15000.00' as string | null };
+  const PRICE = 200;
+
+  const answer = () => {
+    const quantity = Number(stored.quantity);
+    const costBasis = stored.costBasis === null ? null : Number(stored.costBasis);
+    const value = quantity * PRICE;
+    const gainAbs = costBasis === null ? null : value - costBasis;
+    return {
+      summary: { unrealized: gainAbs ?? 0, realized: null, total: null },
+      positions: [
+        {
+          id: 'h1',
+          name: 'Amundi MSCI World',
+          ticker: 'CW8',
+          isin: 'LU1681043599',
+          kind: 'etf',
+          accountId: 'acc-1',
+          accountName: 'PEA',
+          accountType: 'pea',
+          accountOpenedAt: null,
+          quantity,
+          quantityFromLots: false,
+          costBasis,
+          costBasisUnit: costBasis === null ? null : costBasis / quantity,
+          price: PRICE,
+          value,
+          priceDate: '2026-07-31',
+          worthlessAt: null,
+          quoteCurrency: null,
+          weight: 100,
+          gainAbs,
+          gainPct: gainAbs === null || costBasis === null ? null : (gainAbs / costBasis) * 100,
+          feesTotal: null,
+          spark: [value, value],
+          editable: {
+            quantity: stored.quantity,
+            costBasis: stored.costBasis,
+            feesTotal: null,
+            ter: null,
+            entryDate: null,
+          },
+        },
+      ],
+      movements: [],
+      pricing: { pricedHoldings: 1, unpricedHoldings: 0, asOf: '2026-07-31', foreignCurrency: [] },
+    };
+  };
+
+  // The three reads the detail of a line makes: the page itself, the line's history and
+  // lots, and the composition of a fund, which this line has none of.
+  get.mockImplementation((path: string) => {
+    if (path === '/positions') return Promise.resolve(answer());
+    if (path.endsWith('/composition')) return Promise.resolve(null);
+    return Promise.resolve({ history: [], lots: [] });
+  });
+  patch.mockImplementation((_path: string, body: Record<string, string | null>) => {
+    if (typeof body.quantity === 'string') stored.quantity = body.quantity;
+    if ('costBasis' in body) stored.costBasis = body.costBasis;
+    return Promise.resolve({});
+  });
+  return stored;
+}
+
+/** Open the line's detail, correct the quantity, save. What a reader does. */
+async function correctQuantityTo(quantity: string, thenAmount?: string) {
+  // The name also appears in the diversification card under the table, and only the
+  // row opens the detail.
+  const row = screen.getAllByText('Amundi MSCI World').find((el) => el.closest('tr') !== null)!;
+  await act(async () => {
+    row.click();
+  });
+  fireEvent.change(screen.getByLabelText(/quantité/i), { target: { value: quantity } });
+  if (thenAmount !== undefined) {
+    fireEvent.change(screen.getByLabelText(/montant investi/i), { target: { value: thenAmount } });
+  }
+  await act(async () => {
+    screen.getByRole('button', { name: /enregistrer/i }).click();
+  });
+}
+
+describe('une quantite corrigee et la plus-value qui se lit au-dessus', () => {
+  it('ne laisse plus une fausse perte apres une correction de quantite seule', async () => {
+    const stored = correctableLine();
+    renderPage();
+    await screen.findByText('Vos lignes');
+    // The line as it was typed: a hundred units at 200, bought for 15 000.
+    expect(tile('Plus-value latente')).toContain('+5 000,00 €');
+
+    await correctQuantityTo('10');
+
+    // The amount invested went with the quantity, so the cost per unit is untouched
+    // and the figure the reader came for is the real one.
+    expect(stored).toEqual({ quantity: '10', costBasis: '1500.00' });
+    await waitFor(() => expect(tile('Plus-value latente')).toContain('+500,00 €'));
+    expect(tile('Plus-value latente')).not.toContain('-13 000,00 €');
+  });
+
+  /**
+   * The same walk, with the reader typing over the offered amount. The figure that comes
+   * out is the one the old form produced by accident, and it is right to produce it here:
+   * they said the 15 000 was correct, and nothing may quietly disagree.
+   */
+  it('obeit au montant reecrit, meme quand il donne une perte', async () => {
+    const stored = correctableLine();
+    renderPage();
+    await screen.findByText('Vos lignes');
+
+    await correctQuantityTo('10', '15000.00');
+
+    expect(stored).toEqual({ quantity: '10', costBasis: '15000.00' });
+    await waitFor(() => expect(tile('Plus-value latente')).toContain('-13 000,00 €'));
   });
 });

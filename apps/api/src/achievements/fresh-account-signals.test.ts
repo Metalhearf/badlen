@@ -13,8 +13,8 @@ import { SIGNAL_KEYS } from './registry';
  * `unseen`, which is the only thing AchievementToasts announces from.
  *
  * So the rows here are a real little table the service writes to and reads back, and
- * the sequence is the one a fresh reader actually walks: first read (nothing to
- * celebrate), the action, the read that follows it, then the celebration being marked
+ * the sequence is the one a fresh reader actually walks: first read (the welcome, and
+ * nothing else), the action, the read that follows it, then the celebration being marked
  * shown. Every key of the registry goes through it, so a signal added tomorrow is
  * carried through the whole path or fails here.
  */
@@ -25,8 +25,12 @@ interface Row {
   seenAt: Date | null;
 }
 
-/** A user with no rows at all: the account that has just been created. */
-function freshAccount(opts: { isDemo?: boolean } = {}) {
+/**
+ * A user with no rows at all: the account that has just been created. `daysOld` moves
+ * the registration date back, which is the one thing that tells this account apart from
+ * an old one whose reader is opening the list for the first time.
+ */
+function freshAccount(opts: { isDemo?: boolean; daysOld?: number } = {}) {
   const rows: Row[] = [];
   const zero = () => Promise.resolve(0);
 
@@ -35,7 +39,7 @@ function freshAccount(opts: { isDemo?: boolean } = {}) {
       findUnique: () =>
         Promise.resolve({
           isDemo: opts.isDemo ?? false,
-          createdAt: new Date(),
+          createdAt: new Date(Date.now() - (opts.daysOld ?? 0) * 86_400_000),
           investorProfile: null,
           totpEnabled: false,
         }),
@@ -89,7 +93,11 @@ describe('un signal sur un compte neuf, du rapport a la celebration', () => {
       // marked seen straight away rather than greeting the reader with a card.
       const before = await service.build('u1');
       expect(stateOf(before, key).done).toBe(false);
-      expect(before.unseen).toEqual([]);
+      // The one thing being here earns, and on an account registered a minute ago it is
+      // announced rather than filed away: it is the only celebration that means anything
+      // on day one. The browser shows it and marks it shown, as it does for any other.
+      expect(before.unseen).toEqual(['account_created']);
+      await service.markSeen('u1', before.unseen);
 
       await service.record('u1', key);
       expect(rows.find((r) => r.key === key)?.seenAt).toBe(null);
@@ -121,6 +129,64 @@ describe('un signal sur un compte neuf, du rapport a la celebration', () => {
 
     expect(rows.find((r) => r.key === 'theme_picked')!.unlockedAt).toBe(first);
     expect((await service.build('u1')).unseen).toEqual([]);
+  });
+
+  /**
+   * Who gets the first card, and who is spared the burst.
+   *
+   * `build` writes `seenAt` on the batch it observes first so that a reader installing
+   * over years of data is not greeted by a dozen retroactive celebrations. A genuinely
+   * new account walked that same path, so "Créer votre compte" was never celebrated on
+   * the one day it would have meant something. The registration date is what tells the
+   * two apart, and it is the only thing that can: both have an empty table.
+   */
+  describe('la premiere lecture, selon l age du compte', () => {
+    it('fete le premier palier du compte qui vient d etre cree', async () => {
+      const { service, rows } = freshAccount();
+
+      const res = await service.build('u1');
+
+      expect(res.unseen).toEqual(['account_created']);
+      // Tier 1, which is the tier the welcome belongs to and the only one a brand-new
+      // account can have earned anything in.
+      expect(stateOf(res, 'account_created').done).toBe(true);
+      expect(res.tiers.find((t) => t.tier === 1)?.done).toBe(1);
+      expect(rows.find((r) => r.key === 'account_created')?.seenAt).toBe(null);
+
+      // Announced once, then quiet: a welcome that came back on every read would be
+      // the burst it replaces.
+      await service.markSeen('u1', res.unseen);
+      expect((await service.build('u1')).unseen).toEqual([]);
+    });
+
+    it('ne fete rien de rétroactif sur un compte ancien lu pour la premiere fois', async () => {
+      const { service, rows } = freshAccount({ daysOld: 400 });
+
+      const res = await service.build('u1');
+
+      expect(stateOf(res, 'account_created').done).toBe(true);
+      expect(res.unseen).toEqual([]);
+      expect(rows.find((r) => r.key === 'account_created')?.seenAt).not.toBe(null);
+    });
+
+    /**
+     * The second failure question 52 names, and it was a row count doing the deciding:
+     * `record` writes a row before `build` has ever run when the reader picks a theme on
+     * their way in, and the first read then counted that row as proof of an earlier one
+     * and let the whole retroactive burst through. A first read is now what a stored
+     * derived key answers, and only `build` writes one of those.
+     */
+    it('ne reprend pas la rafale quand un signal arrive avant la toute premiere lecture', async () => {
+      const { service } = freshAccount({ daysOld: 400 });
+
+      await service.record('u1', 'theme_picked');
+      const res = await service.build('u1');
+
+      // The theme was picked a second ago, so it is announced. The past the same read
+      // discovers is not: it is exactly what the burst was made of.
+      expect(res.unseen).toEqual(['theme_picked']);
+      expect(stateOf(res, 'account_created').done).toBe(true);
+    });
   });
 
   it('une remise a zero rend les signaux regagnables, celebration comprise', async () => {

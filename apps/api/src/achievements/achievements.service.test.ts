@@ -185,8 +185,11 @@ describe('AchievementsService', () => {
 
   it('marks a first batch of retroactive unlocks as already seen', async () => {
     // An existing user meets a dozen criteria the first time the page is opened;
-    // that must not fire a dozen celebrations.
+    // that must not fire a dozen celebrations. `daysOld` is what makes this reader
+    // existing rather than new: an account registered a minute ago goes down the other
+    // branch on purpose, and its own case lives in fresh-account-signals.test.ts.
     const { service, createMany } = makeService({
+      daysOld: 400,
       counts: { accounts: 5, valuedAccounts: 5, transactions: 10, categorizedTransactions: 10 },
       totpEnabled: true,
     });
@@ -199,9 +202,16 @@ describe('AchievementsService', () => {
   });
 
   it('announces later unlocks as unseen', async () => {
+    // A reader who has been here before: the welcome is on file and seen, which is what
+    // says a read has already happened. A signal row alone does not say that, since
+    // `record` can write one before the first read.
     const { service, createMany } = makeService({
+      daysOld: 400,
       counts: { accounts: 1 },
-      rows: [{ key: 'theme_picked', unlockedAt: new Date(), seenAt: new Date() }],
+      rows: [
+        { key: 'account_created', unlockedAt: new Date(), seenAt: new Date() },
+        { key: 'theme_picked', unlockedAt: new Date(), seenAt: new Date() },
+      ],
     });
     const res = await service.build('u1');
 
