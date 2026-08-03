@@ -1,6 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { TFunction } from 'i18next';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
 import { Button, Card } from '../components/ui';
@@ -9,6 +16,13 @@ import { TransactionDialog, type TxRow } from '../components/TransactionDialog';
 import { formatEur, signClass } from '../lib/format';
 import { Money } from '../lib/privacy';
 import { categoryOptions } from '../lib/categoryTree';
+import { TransactionSearchBar } from '../components/TransactionSearchBar';
+import {
+  hasFilters,
+  NO_FILTERS,
+  transactionsQuery,
+  type TransactionFilters,
+} from '../lib/transactionFilters';
 
 interface Category {
   id: string;
@@ -62,6 +76,14 @@ export function Transactions() {
     queryFn: () => api.get<Category[]>('/categories'),
   });
   const catOptions = useMemo(() => categoryOptions(categories ?? []), [categories]);
+
+  /**
+   * What the reader is asking the list for. Held here and handed down, because the same
+   * object names the query, builds the request and draws the bar.
+   */
+  const [filters, setFilters] = useState<TransactionFilters>(NO_FILTERS);
+  const searching = hasFilters(filters);
+
   /**
    * The list, a page at a time, oldest end open.
    *
@@ -69,11 +91,16 @@ export function Transactions() {
    * something recent and goes down until they find it, and nobody knows which numbered
    * page holds the payment they are after. So the next page is asked for behind the last
    * row already shown, and `total` is what says whether there is one.
+   *
+   * The filters are part of the key, so changing one starts a fresh walk rather than
+   * appending a filtered page under the unfiltered ones, and they are part of the request,
+   * so the answer is cut from every operation the reader owns and not from the page they
+   * happen to hold.
    */
   const list = useInfiniteQuery({
-    queryKey: ['transactions'],
+    queryKey: ['transactions', filters],
     queryFn: ({ pageParam }) =>
-      api.get<TransactionPage>(`/transactions${pageParam ? `?after=${pageParam}` : ''}`),
+      api.get<TransactionPage>(transactionsQuery(filters, pageParam || undefined)),
     initialPageParam: '',
     // The id of the last row of the last page, or nothing left to ask for. Both stops
     // matter: `total` closes the button once everything is in, and an empty page closes it
@@ -83,8 +110,13 @@ export function Transactions() {
       if (loaded >= last.total || last.rows.length === 0) return undefined;
       return last.rows[last.rows.length - 1]!.id;
     },
+    // The previous answer stays on screen while the next filter is being fetched, rather
+    // than the table blanking on every keystroke that leaves the search box. It is stale
+    // for the length of one request and never wrong about itself: the count beside it
+    // comes from the same answer as the rows under it.
+    placeholderData: keepPreviousData,
   });
-  const txs = list.data?.pages.flatMap((p) => p.rows);
+  const txs = list.data?.pages.flatMap((p) => p.rows) ?? [];
   const total = list.data?.pages[list.data.pages.length - 1]?.total ?? 0;
   const { data: accounts } = useQuery({
     queryKey: ['accounts'],
@@ -157,7 +189,17 @@ export function Transactions() {
         </Button>
       </div>
 
-      {txs && txs.length > 0 ? (
+      {/* Above the list and outside every branch below it, because a reader whose filters
+        match nothing is exactly the reader who needs these controls: drawn only over a
+        non-empty table, they would vanish at the moment they are wanted. */}
+      <TransactionSearchBar
+        filters={filters}
+        onChange={setFilters}
+        accounts={accounts ?? []}
+        categories={categories ?? []}
+      />
+
+      {txs.length > 0 ? (
         <Card className="animate-rise overflow-hidden !p-0">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
             <h2 className="font-display text-lg tracking-tight">{t('transactions.operations')}</h2>
@@ -189,11 +231,13 @@ export function Transactions() {
                 reads as the size of the thing the title names. It was the size of the
                 slice: a reader holding 5304 operations was shown "200" and had nothing on
                 screen telling them the two differed. Two numbers while a page is missing,
-                one when the list is whole, and never one number standing for both. */}
+                one when the list is whole, and never one number standing for both.
+
+                Under a search it counts the matches and says so: `total` comes from the
+                database with the filters applied, so it is how many operations answer the
+                question, not how many of them have been read. */}
               <span className="text-xs text-ink-faint">
-                {txs.length < total
-                  ? t('transactions.countOf', { loaded: txs.length, total })
-                  : t('transactions.loadedCount', { n: txs.length })}
+                {countLabel(t, { loaded: txs.length, total, searching })}
               </span>
             </div>
           </div>
@@ -344,6 +388,21 @@ export function Transactions() {
             </div>
           )}
         </Card>
+      ) : searching ? (
+        /* A search that finds nothing and an account that holds nothing are two different
+          sentences, and printing the second for the first is what makes a reader doubt
+          their data instead of their question. This one says the operations are still
+          there, says the search looked at all of them rather than at the page on screen,
+          and offers the way back out. */
+        <Card className="animate-rise">
+          <div className="flex flex-col items-center gap-3 py-12 text-center">
+            <p className="text-ink">{t('transactions.noMatch.title')}</p>
+            <p className="max-w-md text-sm text-ink-soft">{t('transactions.noMatch.body')}</p>
+            <Button variant="outline" onClick={() => setFilters(NO_FILTERS)}>
+              {t('transactions.noMatch.clear')}
+            </Button>
+          </div>
+        </Card>
       ) : (
         <Card className="animate-rise">
           <div className="flex flex-col items-center gap-4 py-12 text-center">
@@ -373,6 +432,32 @@ export function Transactions() {
       )}
     </div>
   );
+}
+
+/**
+ * The figure beside the title, in the four sentences it can be.
+ *
+ * Two axes, and both matter. Whether a page is missing decides between one number and two,
+ * which is the repair this count already carries. Whether the reader is filtering decides
+ * what the number is *of*: "opérations chargées" and "résultats" are not the same claim,
+ * and the second one is only honest because `total` is counted in the database with the
+ * filters applied. A search showing "200 chargées" would be telling a reader the size of
+ * their table when they asked the size of their answer.
+ *
+ * The singular is spelled rather than pluralised, because nothing else in this app declares
+ * plural forms and one key that did would be the only one anybody had to remember.
+ */
+function countLabel(
+  t: TFunction<'pages'>,
+  { loaded, total, searching }: { loaded: number; total: number; searching: boolean },
+): string {
+  if (!searching) {
+    return loaded < total
+      ? t('transactions.countOf', { loaded, total })
+      : t('transactions.loadedCount', { n: loaded });
+  }
+  if (loaded < total) return t('transactions.results.partial', { loaded, total });
+  return total === 1 ? t('transactions.results.one') : t('transactions.results.many', { n: total });
 }
 
 /**

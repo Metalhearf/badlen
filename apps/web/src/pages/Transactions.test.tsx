@@ -55,8 +55,8 @@ function rows(n: number, notes: Record<number, string> = {}) {
     tax: null,
     accountId: 'a1',
     accountName: 'Compte courant',
-    categoryId: null,
-    categoryName: null,
+    categoryId: null as string | null,
+    categoryName: null as string | null,
   }));
 }
 
@@ -71,19 +71,72 @@ const CATEGORIES = [
   { id: 'c-insurance', name: 'Assurance', parentId: 'c-home' },
 ];
 
-/** The route, paging the way the real one does: each page resumes behind the id it names. */
-function answer(total: number, notes: Record<number, string> = {}) {
-  const all = rows(total, notes);
+/** Two accounts, so the account filter has something to pick between. */
+const ACCOUNTS = [
+  { id: 'a1', name: 'Compte courant', archived: false },
+  { id: 'a2', name: 'Livret A', archived: false },
+];
+
+/** One operation as the route hands it over. */
+type Row = ReturnType<typeof rows>[number];
+
+/**
+ * The route, applying the filters itself.
+ *
+ * That is the point of the double and not an accident of it: the browser is not allowed to
+ * sift the rows it holds, so a fake that returned everything and let the page narrow it
+ * would pass whatever the page did. Here the narrowing happens where the database does it,
+ * the `total` is counted over the matches, and the pages resume behind the id they name.
+ * A screen that filtered its own array would fail the assertions below rather than satisfy
+ * them.
+ */
+function install(all: Row[]) {
+  const childrenOf = (id: string) => [
+    id,
+    ...CATEGORIES.filter((c) => c.parentId === id).map((c) => c.id),
+  ];
   get.mockImplementation((path: string) => {
     if (path === '/categories') return Promise.resolve(CATEGORIES);
-    if (path === '/accounts') return Promise.resolve([]);
+    if (path === '/accounts') return Promise.resolve(ACCOUNTS);
     if (path.startsWith('/transactions')) {
-      const after = /[?&]after=([^&]*)/.exec(path)?.[1];
-      const from = after ? all.findIndex((r) => r.id === after) + 1 : 0;
-      return Promise.resolve({ rows: all.slice(from, from + PAGE), total });
+      const params = new URLSearchParams(path.slice(path.indexOf('?') + 1));
+      const q = params.get('q')?.toLowerCase();
+      const category = params.get('categoryId');
+      let matching = all;
+      if (q) {
+        matching = matching.filter(
+          (r) => r.label.toLowerCase().includes(q) || (r.note ?? '').toLowerCase().includes(q),
+        );
+      }
+      if (params.get('accountId')) {
+        matching = matching.filter((r) => r.accountId === params.get('accountId'));
+      }
+      if (params.get('uncategorized')) matching = matching.filter((r) => r.categoryId === null);
+      else if (category) {
+        const family = childrenOf(category);
+        matching = matching.filter((r) => r.categoryId !== null && family.includes(r.categoryId));
+      }
+      const from = params.get('from');
+      const to = params.get('to');
+      if (from) matching = matching.filter((r) => r.date >= from);
+      if (to) matching = matching.filter((r) => r.date <= to);
+      const direction = params.get('direction');
+      if (direction) {
+        matching = matching.filter((r) =>
+          direction === 'in' ? Number(r.amount) > 0 : Number(r.amount) < 0,
+        );
+      }
+      const after = params.get('after');
+      const start = after ? matching.findIndex((r) => r.id === after) + 1 : 0;
+      return Promise.resolve({ rows: matching.slice(start, start + PAGE), total: matching.length });
     }
     return Promise.resolve([]);
   });
+}
+
+/** `n` plain operations behind that route. */
+function answer(total: number, notes: Record<number, string> = {}) {
+  install(rows(total, notes));
 }
 
 /**
@@ -92,6 +145,12 @@ function answer(total: number, notes: Record<number, string> = {}) {
  */
 const count = () => screen.getByText(/^\d+ (chargées|sur \d+)$/).textContent;
 const loadMore = () => screen.queryByRole('button', { name: /Charger les suivantes/ });
+
+/** The same figure once a filter is on, where it counts matches instead of operations. */
+const results = () => screen.getByText(/^(\d+ résultats?|\d+ sur \d+ résultats)$/).textContent;
+/** The note boxes of the rows, apart from the two date boxes of the filter bar. */
+const noteBoxes = () => screen.queryAllByRole('textbox', { name: /^Note de / });
+const searchBox = () => screen.getByRole('searchbox', { name: 'Rechercher une opération' });
 
 /** Asks for the next page and waits for it to be on screen. */
 async function clickMore() {
@@ -204,7 +263,9 @@ describe('la note libre', () => {
     answer(5);
     await renderPage();
 
-    expect(screen.queryAllByRole('textbox')).toEqual([]);
+    // Scoped to the note, because the filter bar above the table carries two date boxes
+    // of its own and a bare `textbox` query now sweeps them up.
+    expect(noteBoxes()).toEqual([]);
     // One button per row opens a note, and it lives in the group the row already had.
     expect(screen.getAllByRole('button', { name: /^Ajouter une note à/ })).toHaveLength(5);
   });
@@ -251,7 +312,7 @@ describe('la note libre', () => {
       fireEvent.keyDown(screen.getByRole('textbox', { name: /^Note de / }), { key: 'Escape' });
     });
 
-    expect(screen.queryAllByRole('textbox')).toEqual([]);
+    expect(noteBoxes()).toEqual([]);
     expect(patch).not.toHaveBeenCalled();
   });
 
@@ -297,5 +358,289 @@ describe('le selecteur de categorie de la ligne', () => {
       'Logement > Eau',
       'Logement > Assurance',
     ]);
+  });
+});
+
+/**
+ * The search bar over the list.
+ *
+ * One property matters more than every other assertion here: the term goes to the route
+ * and the answer comes back from it. The list is read a page at a time, so a box that
+ * sifted the rows already in the browser would answer "no such payment" about an operation
+ * the reader owns and has never scrolled to, and a search makes a promise a list does not
+ * — it says it looked. The fake route above narrows the set itself, which is what lets the
+ * first test below mean anything at all.
+ */
+describe('la barre de recherche', () => {
+  /** Types into the box and waits for the request the pause sends. */
+  async function search(term: string) {
+    const { fireEvent } = await import('@testing-library/react');
+    await act(async () => {
+      fireEvent.change(searchBox(), { target: { value: term } });
+      fireEvent.keyDown(searchBox(), { key: 'Enter' });
+    });
+    const sent = new URLSearchParams({ q: term }).toString();
+    await waitFor(() => expect(get).toHaveBeenCalledWith(`/transactions?${sent}`));
+  }
+
+  /**
+   * The whole point, stated as a test. `Plombier Duchemin` is the 300th of 400 operations
+   * and the page holds 25 of them, so nothing in the browser knows it exists.
+   */
+  it('trouve une operation que la page n a jamais chargee', async () => {
+    const all = rows(400);
+    all[300]!.label = 'Plombier Duchemin';
+    install(all);
+    await renderPage();
+    expect(screen.queryByText('Plombier Duchemin')).toBeNull();
+
+    await search('Plombier');
+
+    expect(await screen.findByText('Plombier Duchemin')).toBeTruthy();
+    expect(screen.getAllByRole('row')).toHaveLength(1);
+  });
+
+  it('cherche aussi dans la note que le lecteur a ecrite', async () => {
+    const all = rows(400, { 312: 'Facture 2026-114, Camille me rembourse' });
+    install(all);
+    await renderPage();
+
+    await search('2026-114');
+
+    expect(await screen.findByText(/Facture 2026-114/)).toBeTruthy();
+    expect(screen.getAllByRole('row')).toHaveLength(1);
+  });
+
+  /**
+   * The count has to say how many operations match, not how many came back, for the same
+   * reason it had to stop saying 200 to a reader holding 5304.
+   */
+  it('compte les resultats existants, pas ceux qui sont affiches', async () => {
+    install(rows(400));
+    await renderPage();
+
+    await search('Opération 1');
+
+    // 1, then 10 to 19, then 100 to 199: a hundred and eleven, of which the page shows 25.
+    await waitFor(() => expect(results()).toBe('25 sur 111 résultats'));
+    expect(screen.getAllByRole('row')).toHaveLength(25);
+  });
+
+  it('continue de charger les suivantes a l interieur d une recherche', async () => {
+    install(rows(400));
+    await renderPage();
+    await search('Opération 1');
+    await waitFor(() => expect(results()).toBe('25 sur 111 résultats'));
+
+    await clickMore();
+
+    expect(results()).toBe('50 sur 111 résultats');
+    // Behind the last row of the first page of the search, which is the 25th match and
+    // not the 25th operation: 1, then 10 to 19, then 100 to 113.
+    expect(get).toHaveBeenCalledWith('/transactions?q=Op%C3%A9ration+1&after=t113');
+  });
+
+  it('accorde le compte au singulier quand il ne reste qu une operation', async () => {
+    const all = rows(400);
+    all[300]!.label = 'Plombier Duchemin';
+    install(all);
+    await renderPage();
+
+    await search('Duchemin');
+
+    await waitFor(() => expect(results()).toBe('1 résultat'));
+  });
+
+  /**
+   * The two empty lists are two different sentences. Saying "vous n'avez aucune opération"
+   * to somebody who mistyped a word makes them doubt their data rather than their search.
+   */
+  it('dit qu une recherche ne trouve rien, sans dire que la liste est vide', async () => {
+    install(rows(60));
+    await renderPage();
+
+    await search('notaire');
+
+    expect(await screen.findByText('Aucune opération ne correspond')).toBeTruthy();
+    expect(screen.queryByText(/Aucune opération pour le moment/)).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('laisse la barre en place quand la recherche ne trouve rien, et de quoi en sortir', async () => {
+    install(rows(60));
+    await renderPage();
+    await search('notaire');
+    await screen.findByText('Aucune opération ne correspond');
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'Effacer les filtres' }).click();
+    });
+
+    expect(await screen.findByRole('table')).toBeTruthy();
+    expect(searchBox()).toHaveProperty('value', '');
+  });
+});
+
+/**
+ * The filters beside the search, and the two things they owe the reader: they combine, and
+ * what is on is readable at a glance and comes off in one gesture.
+ */
+describe('les filtres', () => {
+  /** Operations spread over both accounts, both signs and the whole taxonomy. */
+  function statement() {
+    const all = rows(12);
+    all.forEach((r, i) => {
+      r.accountId = i % 3 === 0 ? 'a2' : 'a1';
+      r.accountName = i % 3 === 0 ? 'Livret A' : 'Compte courant';
+      r.amount = i % 4 === 0 ? '150.00' : '-12.00';
+      r.date = `2026-07-${String(i + 1).padStart(2, '0')}`;
+    });
+    all[1]!.categoryId = 'c-water';
+    all[1]!.categoryName = 'Eau';
+    all[2]!.categoryId = 'c-insurance';
+    all[2]!.categoryName = 'Assurance';
+    all[3]!.categoryId = 'c-home';
+    all[3]!.categoryName = 'Logement';
+    all[4]!.categoryId = 'c-food';
+    all[4]!.categoryName = 'Alimentation';
+    install(all);
+    return all;
+  }
+
+  /** Opens a themed dropdown and picks the entry named. */
+  async function pick(control: string, option: string) {
+    await act(async () => {
+      screen.getByRole('button', { name: control }).click();
+    });
+    await act(async () => {
+      screen.getByRole('button', { name: option }).click();
+    });
+  }
+
+  /**
+   * The delicate one. An operation is filed under a leaf and never under its parent as
+   * well, so a `Logement` that matched only its own id would show one line out of three
+   * and hide exactly what the reader opened it to see.
+   */
+  it('sur une categorie parente, rapporte aussi ses sous-categories', async () => {
+    statement();
+    await renderPage();
+
+    await pick('Catégorie', 'Logement');
+
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/transactions?categoryId=c-home'));
+    await waitFor(() => expect(results()).toBe('3 résultats'));
+  });
+
+  it('le dit a l ecran plutot que de le laisser deviner', async () => {
+    statement();
+    await renderPage();
+
+    await pick('Catégorie', 'Logement');
+
+    expect(await screen.findByText(/rapporte aussi les opérations classées/)).toBeTruthy();
+    expect(screen.getByText('Catégorie : Logement et ses sous-catégories')).toBeTruthy();
+  });
+
+  it('sur une sous-categorie, ne rapporte que celle-la', async () => {
+    statement();
+    await renderPage();
+
+    await pick('Catégorie', 'Logement > Eau');
+
+    await waitFor(() => expect(results()).toBe('1 résultat'));
+    expect(screen.getByText('Catégorie : Logement > Eau')).toBeTruthy();
+  });
+
+  it('retrouve les operations que rien ne classe', async () => {
+    statement();
+    await renderPage();
+
+    await act(async () => {
+      screen.getByRole('checkbox', { name: 'Sans catégorie' }).click();
+    });
+
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/transactions?uncategorized=true'));
+    await waitFor(() => expect(results()).toBe('8 résultats'));
+  });
+
+  /** The route refuses the pair, so the screen never builds it. */
+  it('ne coche jamais "sans categorie" en meme temps qu une categorie', async () => {
+    statement();
+    await renderPage();
+    await pick('Catégorie', 'Logement');
+    await waitFor(() => expect(results()).toBe('3 résultats'));
+
+    await act(async () => {
+      screen.getByRole('checkbox', { name: 'Sans catégorie' }).click();
+    });
+
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/transactions?uncategorized=true'));
+    expect(screen.queryByText(/^Catégorie : /)).toBeNull();
+  });
+
+  it('separe les entrees des sorties', async () => {
+    statement();
+    await renderPage();
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'Entrées' }).click();
+    });
+
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/transactions?direction=in'));
+    await waitFor(() => expect(results()).toBe('3 résultats'));
+  });
+
+  it('combine plusieurs filtres plutot que de les remplacer', async () => {
+    statement();
+    await renderPage();
+
+    await pick('Compte', 'Compte courant');
+    await act(async () => {
+      screen.getByRole('button', { name: 'Sorties' }).click();
+    });
+
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith('/transactions?accountId=a1&direction=out'),
+    );
+    expect(screen.getByText('Compte : Compte courant')).toBeTruthy();
+    expect(screen.getByText('Sens : Sorties')).toBeTruthy();
+  });
+
+  it('efface tout d un seul geste', async () => {
+    statement();
+    await renderPage();
+    await pick('Compte', 'Livret A');
+    await act(async () => {
+      screen.getByRole('button', { name: 'Entrées' }).click();
+    });
+    await waitFor(() => expect(screen.getByText('Compte : Livret A')).toBeTruthy());
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'Tout effacer' }).click();
+    });
+
+    await waitFor(() => expect(get).toHaveBeenLastCalledWith('/transactions'));
+    expect(screen.queryByText('Filtres actifs')).toBeNull();
+    expect(count()).toBe('12 chargées');
+  });
+
+  it('retire un filtre sans toucher aux autres', async () => {
+    statement();
+    await renderPage();
+    await pick('Compte', 'Livret A');
+    await act(async () => {
+      screen.getByRole('button', { name: 'Sorties' }).click();
+    });
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith('/transactions?accountId=a2&direction=out'),
+    );
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'Retirer le filtre : Compte : Livret A' }).click();
+    });
+
+    await waitFor(() => expect(get).toHaveBeenLastCalledWith('/transactions?direction=out'));
+    expect(screen.getByText('Sens : Sorties')).toBeTruthy();
   });
 });

@@ -51,6 +51,7 @@ import {
   ShieldCheck,
   ShieldOff,
   StickyNote,
+  Search,
   type LucideProps,
 } from 'lucide-react';
 
@@ -143,3 +144,6 @@ export const IconShieldOff = make(ShieldOff);
  * the one shape in the set that says "something added by hand" rather than "a field".
  */
 export const IconNote = make(StickyNote);
+
+/** The search over the operations. Decoration inside the box, never a target. */
+export const IconSearch = make(Search);
