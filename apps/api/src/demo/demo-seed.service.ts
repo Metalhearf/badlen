@@ -457,7 +457,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
       line(age, 24, -200, 'Virement Livret A', 'Épargne et placements', 'Épargne bancaire');
       if (age % 3 === 0) line(age, 15, -60, 'Pharmacie', 'Santé', 'Pharmacie et laboratoire');
     }
-    line(6, 8, -900, 'Voyage', 'Voyages et transports');
+    line(6, 8, -900, 'Voyage', 'Voyages et transports', 'Agence de voyages');
     line(3, 14, -640, 'Assurance auto', 'Auto et moto', 'Assurance');
     line(10, 9, -520, 'Électroménager', 'Vie quotidienne', 'Mobilier et électroménager');
     await this.prisma.transaction.createMany({ data: tx });
