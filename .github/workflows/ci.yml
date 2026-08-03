@@ -52,10 +52,10 @@ jobs:
       - name: Build
         run: pnpm -r build
 
-  # The 54 tests `check` cannot run, because they need a PostgreSQL and `check` has
-  # none. They guard themselves with `describe.skipIf(!LIVE_DB_URL)`, nothing in the
-  # repository ever set that variable, and a skipped test says nothing: one of these
-  # files was red for 81 commits and no run ever mentioned it.
+  # The tests `check` cannot run, six files of them, because they need a PostgreSQL and
+  # `check` has none. They guard themselves with `describe.skipIf(!LIVE_DB_URL)`,
+  # nothing in the repository ever set that variable, and a skipped test says nothing:
+  # one of these files was red for 81 commits and no run ever mentioned it.
   #
   # A job of its own rather than six lines added to `check`, for three reasons:
   #
@@ -198,49 +198,107 @@ jobs:
 
       # The step this job exists for. vitest exits 0 on a suite it skipped entirely, so
       # every step above would be green against no database at all, and the family of
-      # defect being closed here is precisely "nobody noticed it was not running". The
-      # counts are therefore asserted, not read.
+      # defect being closed here is precisely "nobody noticed it was not running".
       #
-      # 54 is the whole content of the six files. The three skips are the roundtrip's
-      # two phases seeing each other's tests: one invocation runs 1 of its 3, the other
-      # runs the remaining 2, and each reports the rest as pending. Nothing else in the
-      # six may skip.
+      # What is asserted is that no test was left unrun, test by test. It used to be a
+      # total: `{ passed: 54, skipped: 3, failed: 0, fileRuns: 7 }`, exact. That went red
+      # on the next commit that added a live test, which is a false alarm on a job whose
+      # whole value is being believed when it speaks -- and the cure for a guard that
+      # cries wolf is always to delete the guard, which would reopen the hole. A total is
+      # not the property anyway: 54 was a consequence of how many tests happened to be
+      # written, and it moves for reasons that have nothing to do with whether they ran.
       #
-      # `fileRuns` is 7 for six files, the roundtrip being loaded once per phase. It is
-      # asserted alongside the tests because dropping a path from a step above would
-      # otherwise only lower the test count, and a lowered count reads like a test that
-      # was deleted rather than a file that stopped being run.
+      # So: do not put a count back. Adding a live test must leave this step silent. If
+      # you want the numbers, they are printed below, unasserted.
       #
-      # When a live test is added or removed, these numbers move and this step is what
-      # says so. Change them here, on purpose, in the same commit.
+      # `fileRuns` in particular proves nothing on its own, which was checked rather than
+      # assumed: with no LIVE_DB_URL the six files are still loaded and still reported,
+      # so all seven runs are there and every one of them is green and empty. Being
+      # loaded and having run are different facts.
+      #
+      # The three that do carry the meaning:
+      #
+      #   - each of the six was invoked, as many times as a step above invokes it, so
+      #     dropping a path from one of those command lines is caught by name and not as
+      #     a lowered number that reads like a deleted test;
+      #   - nothing failed;
+      #   - nothing was skipped except the roundtrip's two phases seeing each other's
+      #     tests. That last one is the whole point: "skipped" is what a missing
+      #     LIVE_DB_URL looks like, so the five single-phase files must skip nothing at
+      #     all, and every test of the two-phase file must have passed in one phase or
+      #     the other. Should one of the five ever gain a test that is legitimately
+      #     skipped, name that test here rather than relaxing the rule.
       #
       # node rather than jq, which would read better: setup-node ran six steps above, so
       # node is provably on this runner, and whether jq is depends on the image rather
       # than on anything this file says. A step whose job is to catch a silent skip is
       # the wrong place to leave a tool it might not find.
-      - name: Every one of the 54 ran
+      - name: None of the six was quietly skipped
         run: |
           node -e '
             const { readFileSync } = require("node:fs");
+            // Each of the six, and how many of the steps above invoke it.
+            const TWO_PHASE = "src/data-io/roundtrip.live.test.ts";
+            const want = new Map([
+              ["src/accounts/decimal-columns.live.test.ts", 1],
+              ["src/accounts/reconstruction-bound.live.test.ts", 1],
+              ["src/achievements/signals.live.test.ts", 1],
+              ["src/common/page-cost.live.test.ts", 1],
+              ["src/common/tenant-isolation.live.test.ts", 1],
+              [TWO_PHASE, 2],
+            ]);
             const reports = ["live-suites", "live-roundtrip-seed", "live-roundtrip-restore"]
               .map((n) => JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/" + n + ".json", "utf8")));
+            const runs = reports.flatMap((r) => r.testResults).map((f) => ({
+              file: [...want.keys()].find((k) => f.name.endsWith(k)) ?? f.name,
+              tests: f.assertionResults,
+            }));
+            const wrong = [];
+
+            // Every one of the six was loaded, as often as it is invoked.
+            for (const [file, times] of want) {
+              const got = runs.filter((run) => run.file === file).length;
+              if (got !== times) wrong.push(`${file} was loaded ${got} time(s), expected ${times}`);
+            }
+            for (const run of runs) {
+              if (!want.has(run.file)) wrong.push(`${run.file} ran and is not one of the six`);
+            }
+
+            // Nothing failed.
+            for (const run of runs) {
+              for (const t of run.tests) {
+                if (t.status === "failed") wrong.push(`${run.file} failed: ${t.fullName}`);
+              }
+            }
+
+            // The five single-phase files skip nothing.
+            for (const run of runs.filter((run) => run.file !== TWO_PHASE)) {
+              for (const t of run.tests) {
+                if (t.status !== "passed") wrong.push(`${run.file} did not run (${t.status}): ${t.fullName}`);
+              }
+            }
+
+            // Every test of the two-phase file passed in one phase or the other.
+            const phases = runs.filter((run) => run.file === TWO_PHASE);
+            for (const name of new Set(phases.flatMap((p) => p.tests.map((t) => t.fullName)))) {
+              const ran = phases.some((p) => p.tests.some((t) => t.fullName === name && t.status === "passed"));
+              if (!ran) wrong.push(`${TWO_PHASE} ran ${name} in neither phase`);
+            }
+
             const sum = (f) => reports.reduce((n, r) => n + f(r), 0);
-            const tally = {
+            console.log({
               passed: sum((r) => r.numPassedTests),
               skipped: sum((r) => r.numPendingTests),
               failed: sum((r) => r.numFailedTests),
-              fileRuns: sum((r) => r.testResults.length),
-            };
-            console.log(tally);
-            const want = { passed: 54, skipped: 3, failed: 0, fileRuns: 7 };
-            const off = Object.keys(want).filter((k) => tally[k] !== want[k]);
-            if (off.length > 0) {
-              for (const k of off) {
-                console.log(`::error::the live suites did not run the way this job claims: ${k} was ${tally[k]}, expected ${want[k]}`);
+              fileRuns: runs.length,
+            });
+            if (wrong.length > 0) {
+              for (const line of wrong) {
+                console.log(`::error::the live suites did not run the way this job claims: ${line}`);
               }
               process.exit(1);
             }
-            console.log("54 tests ran against a real PostgreSQL");
+            console.log("every live test ran against a real PostgreSQL");
           '
 
   # The two jobs below are what nobody could see from `check`: whether the app still
