@@ -79,6 +79,16 @@ export const TRANSACTION_NOTE_MAX_LENGTH = 1000;
  */
 export const TRANSACTION_SEARCH_MAX_LENGTH = 120;
 
+/**
+ * The two ways money moves on a statement, as the transaction list filters on them.
+ *
+ * Read off the sign of the amount and nothing else: `in` is a credit, `out` is a debit.
+ * The `type` column is not what answers this question, because most imported rows carry
+ * no type at all, and an operation of exactly zero is neither and appears under neither.
+ */
+export const TRANSACTION_DIRECTIONS = ['in', 'out'] as const;
+export type TransactionDirection = (typeof TRANSACTION_DIRECTIONS)[number];
+
 /** Buckets used for the allocation pie chart. */
 export const ASSET_CLASSES = [
   'cash',

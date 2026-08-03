@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { TRANSACTIONS_MAX_PAGE_SIZE, TRANSACTIONS_PAGE_SIZE } from '@badlen/shared';
+import {
+  TRANSACTIONS_MAX_PAGE_SIZE,
+  TRANSACTIONS_PAGE_SIZE,
+  type TransactionDirection,
+} from '@badlen/shared';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { matchCategory, normalizeLabel, type CategoryTarget } from './auto-categorize';
@@ -76,6 +80,15 @@ export interface TransactionPageQuery {
    * search that read only the label would miss exactly what it was written for.
    */
   q?: string;
+  /** A category and everything filed under it; see `categoryFamily`. */
+  categoryId?: string;
+  /** The operations nothing files. Never together with `categoryId`. */
+  uncategorized?: boolean;
+  /** Both ends inclusive; either one alone is a half-open window. */
+  from?: string;
+  to?: string;
+  /** `in` for credits, `out` for debits, read off the sign of the amount. */
+  direction?: TransactionDirection;
   limit?: number;
   /**
    * The row the caller already reached. The page resumes strictly behind it in the order
@@ -181,6 +194,36 @@ function searchTerm(q: string | undefined): Prisma.TransactionWhereInput | null 
   };
 }
 
+/**
+ * The period, as a half-open range on the `date` column.
+ *
+ * Both ends are inclusive days for the reader, and the upper one is written `lt` the
+ * morning after rather than `lte` the day itself. Seeded and imported rows sit at midnight
+ * so the two spellings agree today, but nothing in the schema says a `date` carries no
+ * time, and an `lte` on the day would drop an operation stamped at noon on the last day of
+ * the window the reader asked for.
+ */
+function period(from?: string, to?: string): Prisma.TransactionWhereInput | null {
+  if (!from && !to) return null;
+  const date: Prisma.DateTimeFilter = {};
+  if (from) date.gte = new Date(`${from}T00:00:00.000Z`);
+  if (to) date.lt = new Date(new Date(`${to}T00:00:00.000Z`).getTime() + 86_400_000);
+  return { date };
+}
+
+/**
+ * Money in or money out, read off the sign of the amount and nothing else.
+ *
+ * Not the `type` column: most imported rows carry none, so a filter reading it would hide
+ * the majority of a statement behind an empty answer. An operation of exactly zero is
+ * neither a credit nor a debit and appears under neither, which is the honest reading of
+ * a sign that has none.
+ */
+function sign(direction?: TransactionDirection): Prisma.TransactionWhereInput | null {
+  if (!direction) return null;
+  return { amount: direction === 'in' ? { gt: 0 } : { lt: 0 } };
+}
+
 /** A note as the column holds it: the text without its edges, or null when there is none. */
 function trimmedNote(note: string | null | undefined): string | null {
   const text = note?.trim() ?? '';
@@ -223,13 +266,12 @@ export class TransactionsService {
    * the first page of a search. Filtering the rows already in hand would have been a few
    * lines in the browser and would have answered "nothing like that" about operations the
    * reader owns.
+   *
+   * Every filter is one more clause in that same `where`, so they combine rather than
+   * replace each other and the count keeps meaning the same thing under all of them.
    */
   async page(userId: string, query: TransactionPageQuery = {}): Promise<TransactionPage> {
-    const where: Prisma.TransactionWhereInput = {
-      account: { userId },
-      ...(query.accountId ? { accountId: query.accountId } : {}),
-      ...(searchTerm(query.q) ?? {}),
-    };
+    const where = await this.filter(userId, query);
     const cursor = query.after ? await this.cursor(userId, query.after) : null;
     const [rows, total] = await Promise.all([
       this.prisma.transaction.findMany({
@@ -243,6 +285,74 @@ export class TransactionsService {
       this.prisma.transaction.count({ where }),
     ]);
     return { rows: rows.map((t) => toRow(t)), total };
+  }
+
+  /**
+   * Which operations one request counts as its own, filters included.
+   *
+   * One place rather than two, because the slice and the total have to be cut from the
+   * same set: a `where` that reached `findMany` and not `count` would print a figure the
+   * rows on screen contradict, which is the defect this route was repaired for one
+   * paragraph up.
+   *
+   * The clauses are ANDed, so asking for a category and a period and a direction means all
+   * three, and a reader can narrow without ever losing what they already asked for.
+   */
+  private async filter(
+    userId: string,
+    query: TransactionPageQuery,
+  ): Promise<Prisma.TransactionWhereInput> {
+    if (query.uncategorized && query.categoryId) {
+      throw new BadRequestException(msg('transaction.categoryFilterConflict'));
+    }
+    if (query.from && query.to && query.from > query.to) {
+      throw new BadRequestException(msg('transaction.periodReversed'));
+    }
+    const and: Prisma.TransactionWhereInput[] = [{ account: { userId } }];
+    if (query.accountId) and.push({ accountId: query.accountId });
+    const term = searchTerm(query.q);
+    if (term) and.push(term);
+    if (query.uncategorized) and.push({ categoryId: null });
+    else if (query.categoryId) {
+      and.push({ categoryId: { in: await this.categoryFamily(userId, query.categoryId) } });
+    }
+    const window = period(query.from, query.to);
+    if (window) and.push(window);
+    const way = sign(query.direction);
+    if (way) and.push(way);
+    return and.length === 1 ? and[0]! : { AND: and };
+  }
+
+  /**
+   * A category and the sub-categories filed under it, as ids.
+   *
+   * A parent brings back its children, and that is a decision rather than a convenience.
+   * The taxonomy has two levels: `Logement` exists so that `Eau`, `Énergie` and
+   * `Assurance habitation` mean something, and an operation is filed under the leaf, never
+   * under the parent as well. A parent filter that matched only rows carrying the parent's
+   * own id would answer "three operations" to a reader whose housing costs are four
+   * hundred lines under its children — a filter that hides exactly what it was opened to
+   * show. The screen says so in as many words rather than leaving it to be discovered
+   * (`transactions.filters.categoryHint`).
+   *
+   * One level of children and no recursion, because the schema allows no third
+   * (`category.depthLimit`).
+   *
+   * An id belonging to somebody else, or to nobody, is refused rather than treated as a
+   * filter matching nothing: the second answers "you own no such operation" to a question
+   * that was never about the reader's operations.
+   */
+  private async categoryFamily(userId: string, categoryId: string): Promise<string[]> {
+    const category = await this.prisma.category.findFirst({
+      where: { id: categoryId, userId },
+      select: { id: true },
+    });
+    if (!category) throw new BadRequestException(msg('category.invalid'));
+    const children = await this.prisma.category.findMany({
+      where: { userId, parentId: category.id },
+      select: { id: true },
+    });
+    return [category.id, ...children.map((c) => c.id)];
   }
 
   /**

@@ -1,5 +1,6 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -12,10 +13,12 @@ import {
   ValidateIf,
 } from 'class-validator';
 import {
+  TRANSACTION_DIRECTIONS,
   TRANSACTION_NOTE_MAX_LENGTH,
   TRANSACTION_SEARCH_MAX_LENGTH,
   TRANSACTION_TYPES,
   TRANSACTIONS_MAX_PAGE_SIZE,
+  type TransactionDirection,
   type TransactionType,
 } from '@badlen/shared';
 import { AMOUNT, ISO_DAY, POSITIVE_AMOUNT } from '../common/decimal-input';
@@ -48,6 +51,40 @@ export class ListTransactionsQueryDto {
   @IsString()
   @MaxLength(TRANSACTION_SEARCH_MAX_LENGTH)
   q?: string;
+
+  /**
+   * A category, and everything filed under it. Naming a parent brings back its
+   * sub-categories too; see `TransactionsService.categoryFamily` for why that is the only
+   * sane reading of a two-level taxonomy, and `transactions.filters.categoryHint` for
+   * where the screen says so out loud.
+   */
+  @IsOptional()
+  @IsString()
+  categoryId?: string;
+
+  /**
+   * The operations nothing files, which is what a reader asks for in order to file them.
+   * Its own flag rather than a sentinel value of `categoryId`, because "no category" is
+   * not a category and an id-shaped hole would have to be spelled somewhere.
+   */
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
+  @IsBoolean()
+  uncategorized?: boolean;
+
+  /** Both ends of the period, inclusive, and either one alone is a half-open window. */
+  @IsOptional()
+  @Matches(ISO_DAY)
+  from?: string;
+
+  @IsOptional()
+  @Matches(ISO_DAY)
+  to?: string;
+
+  /** Money in or money out, read off the sign of the amount. */
+  @IsOptional()
+  @IsIn(TRANSACTION_DIRECTIONS)
+  direction?: TransactionDirection;
 
   // Arrives as a string on the URL, so the conversion is declared rather than left to
   // implicit coercion, which the global pipe does not enable.

@@ -120,9 +120,19 @@ function asRelations(args: Row): Row | undefined {
   return (args.include ?? args.select) as Row | undefined;
 }
 
+/**
+ * A decimal column as the double holds it. Prisma hands back a `Decimal`, and a test that
+ * seeds one writes the string the column would carry, so `'-12.00'` has to compare as a
+ * number and not as text: sorted as text, `'-12.00'` sits below `'0'` by luck of the minus
+ * sign and `'9.00'` sits above `'150.00'` by no luck at all.
+ */
+const NUMERIC = /^-?\d+(\.\d+)?$/;
+
 function compare(a: unknown, b: unknown): number {
-  const av = a instanceof Date ? a.getTime() : a;
-  const bv = b instanceof Date ? b.getTime() : b;
+  const scalar = (v: unknown) =>
+    v instanceof Date ? v.getTime() : typeof v === 'string' && NUMERIC.test(v) ? Number(v) : v;
+  const av = scalar(a);
+  const bv = scalar(b);
   if (typeof av === 'number' && typeof bv === 'number') return av - bv;
   return String(av) < String(bv) ? -1 : String(av) > String(bv) ? 1 : 0;
 }

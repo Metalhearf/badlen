@@ -1,0 +1,223 @@
+import { describe, expect, it } from 'vitest';
+import { BadRequestException } from '@nestjs/common';
+import { FakePrisma } from '../common/fake-prisma';
+import { TransactionsService } from './transactions.service';
+
+/**
+ * The filters on the transaction list, and the two things they have to keep true.
+ *
+ * They narrow the set the database counts, never the page the browser holds, so `total`
+ * under a filter is how many operations match and the pages still walk the matches. And
+ * they combine: asking for a category does not drop the period, and asking for a period
+ * does not drop the search.
+ *
+ * The delicate one is the category, because the taxonomy has two levels. An operation is
+ * filed under a leaf, never under its parent as well, so a parent filter reading only its
+ * own id would answer "one operation" to a reader whose housing costs are hundreds of
+ * lines under `Eau`, `Énergie` and `Assurance habitation`. The parent brings its children;
+ * that is asserted here and said out loud on screen.
+ */
+
+const USER = 'user-1';
+const OTHER = 'user-2';
+
+/**
+ * A small statement with everything a filter can bite on: two accounts, a two-level
+ * taxonomy, both signs, three months, and rows left uncategorized on purpose.
+ */
+function world() {
+  const db = new FakePrisma();
+  db.seed('user', [{ id: USER }, { id: OTHER }]);
+  db.seed('account', [
+    { id: 'acc', userId: USER, name: 'Compte courant', currency: 'EUR' },
+    { id: 'livret', userId: USER, name: 'Livret A', currency: 'EUR' },
+  ]);
+  db.seed('category', [
+    { id: 'c-home', userId: USER, name: 'Logement', parentId: null },
+    { id: 'c-water', userId: USER, name: 'Eau', parentId: 'c-home' },
+    { id: 'c-power', userId: USER, name: 'Énergie', parentId: 'c-home' },
+    { id: 'c-food', userId: USER, name: 'Alimentation', parentId: null },
+    // Somebody else's tree, which no filter of this reader may reach into.
+    { id: 'c-foreign', userId: OTHER, name: 'Logement', parentId: null },
+  ]);
+
+  const tx = (
+    id: string,
+    date: string,
+    amount: string,
+    categoryId: string | null,
+    accountId = 'acc',
+    label = `Opération ${id}`,
+  ) => ({
+    id,
+    accountId,
+    date: new Date(`${date}T00:00:00.000Z`),
+    createdAt: new Date('2026-08-01T10:00:00.000Z'),
+    amount,
+    currency: 'EUR',
+    label,
+    type: null,
+    fee: null,
+    tax: null,
+    categoryId,
+    note: null,
+  });
+
+  db.seed('transaction', [
+    tx('t1', '2026-06-03', '-42.00', 'c-water', 'acc', 'Veolia facture'),
+    tx('t2', '2026-06-17', '-88.00', 'c-power', 'acc', 'EDF prélèvement'),
+    tx('t3', '2026-07-01', '-1200.00', 'c-home', 'acc', 'Loyer juillet'),
+    tx('t4', '2026-07-05', '-31.40', 'c-food', 'acc', 'Marché couvert'),
+    tx('t5', '2026-07-12', '2400.00', null, 'acc', 'Salaire juillet'),
+    tx('t6', '2026-07-20', '-15.00', null, 'acc', 'Boulangerie'),
+    tx('t7', '2026-08-02', '120.00', null, 'livret', 'Intérêts Livret A'),
+    tx('t8', '2026-08-03', '0.00', null, 'acc', 'Régularisation à zéro'),
+  ]);
+  return db;
+}
+
+function service(db: FakePrisma) {
+  return new TransactionsService(db.client());
+}
+
+const ids = (rows: { id: string }[]) => rows.map((r) => r.id).sort();
+
+describe('le filtre de categorie', () => {
+  /**
+   * The decision the two-level taxonomy forces. `Logement` carries one operation of its
+   * own and two under its children; a filter answering "1" here would hide the very thing
+   * it was opened to show.
+   */
+  it('sur un parent, rapporte aussi ce qui est classe dans ses enfants', async () => {
+    const page = await service(world()).page(USER, { categoryId: 'c-home' });
+
+    expect(ids(page.rows)).toEqual(['t1', 't2', 't3']);
+    expect(page.total).toBe(3);
+  });
+
+  it('sur un enfant, ne rapporte que cet enfant', async () => {
+    const page = await service(world()).page(USER, { categoryId: 'c-water' });
+
+    expect(ids(page.rows)).toEqual(['t1']);
+    expect(page.total).toBe(1);
+  });
+
+  /**
+   * Refused, and not answered with an empty list: an empty list says "you own no such
+   * operation", which is a statement about the reader's money rather than about a question
+   * that named a category belonging to somebody else.
+   */
+  it("refuse la categorie d'un autre lecteur plutot que de repondre zero", async () => {
+    await expect(service(world()).page(USER, { categoryId: 'c-foreign' })).rejects.toThrow(
+      BadRequestException,
+    );
+    await expect(service(world()).page(USER, { categoryId: 'jamais-vu' })).rejects.toThrow(
+      BadRequestException,
+    );
+  });
+});
+
+describe('le filtre des operations sans categorie', () => {
+  it('rapporte exactement celles que rien ne classe', async () => {
+    const page = await service(world()).page(USER, { uncategorized: true });
+
+    expect(ids(page.rows)).toEqual(['t5', 't6', 't7', 't8']);
+    expect(page.total).toBe(4);
+  });
+
+  it('refuse d etre demande en meme temps qu une categorie', async () => {
+    await expect(
+      service(world()).page(USER, { uncategorized: true, categoryId: 'c-home' }),
+    ).rejects.toThrow(BadRequestException);
+  });
+});
+
+describe('le filtre de periode', () => {
+  it('prend ses deux bornes incluses', async () => {
+    const page = await service(world()).page(USER, { from: '2026-07-01', to: '2026-07-20' });
+
+    expect(ids(page.rows)).toEqual(['t3', 't4', 't5', 't6']);
+    expect(page.total).toBe(4);
+  });
+
+  it('accepte une seule borne, et laisse l autre ouverte', async () => {
+    const svc = service(world());
+
+    expect(ids((await svc.page(USER, { from: '2026-08-01' })).rows)).toEqual(['t7', 't8']);
+    expect(ids((await svc.page(USER, { to: '2026-06-30' })).rows)).toEqual(['t1', 't2']);
+  });
+
+  it('refuse une periode dont la fin precede le debut', async () => {
+    await expect(
+      service(world()).page(USER, { from: '2026-08-01', to: '2026-07-01' }),
+    ).rejects.toThrow(BadRequestException);
+  });
+});
+
+describe('le filtre de sens', () => {
+  it('separe les entrees des sorties sur le signe du montant', async () => {
+    const svc = service(world());
+
+    expect(ids((await svc.page(USER, { direction: 'in' })).rows)).toEqual(['t5', 't7']);
+    expect(ids((await svc.page(USER, { direction: 'out' })).rows)).toEqual([
+      't1',
+      't2',
+      't3',
+      't4',
+      't6',
+    ]);
+  });
+
+  /** A movement of exactly zero is neither, and is claimed by neither. */
+  it('ne range une operation nulle ni dans les entrees ni dans les sorties', async () => {
+    const svc = service(world());
+
+    const inn = await svc.page(USER, { direction: 'in' });
+    const out = await svc.page(USER, { direction: 'out' });
+
+    expect([...ids(inn.rows), ...ids(out.rows)]).not.toContain('t8');
+  });
+});
+
+describe('les filtres combines', () => {
+  it("s'ajoutent les uns aux autres plutot que de se remplacer", async () => {
+    const page = await service(world()).page(USER, {
+      categoryId: 'c-home',
+      from: '2026-06-01',
+      to: '2026-06-30',
+      direction: 'out',
+    });
+
+    expect(ids(page.rows)).toEqual(['t1', 't2']);
+    expect(page.total).toBe(2);
+  });
+
+  it('gardent la recherche libre en plus du reste', async () => {
+    const page = await service(world()).page(USER, { q: 'facture', categoryId: 'c-home' });
+
+    expect(ids(page.rows)).toEqual(['t1']);
+    expect(page.total).toBe(1);
+  });
+
+  it('gardent le compte demande en plus du reste', async () => {
+    const page = await service(world()).page(USER, { accountId: 'livret', direction: 'in' });
+
+    expect(ids(page.rows)).toEqual(['t7']);
+    expect(page.total).toBe(1);
+  });
+
+  /**
+   * A combination nothing matches answers zero, and zero is a real answer here: the
+   * question was well formed and the reader owns nothing like it. That is the case the
+   * screen has to tell apart from an account with no operations at all.
+   */
+  it('repondent zero sans se plaindre quand la combinaison ne trouve rien', async () => {
+    const page = await service(world()).page(USER, {
+      categoryId: 'c-food',
+      direction: 'in',
+    });
+
+    expect(page.rows).toEqual([]);
+    expect(page.total).toBe(0);
+  });
+});

@@ -77,6 +77,13 @@ const FR = {
   'balance.notFound': 'Solde introuvable',
   'balance.dateTaken': 'Un solde existe déjà à cette date sur ce compte',
   'transaction.notFound': 'Transaction introuvable',
+  // Two filters that cannot both hold. Refused rather than resolved in one direction or
+  // the other: silently keeping one would answer a question nobody asked, and an empty
+  // list would read as "vous n'avez rien de tel" when it means "cette demande n'a pas de
+  // sens".
+  'transaction.categoryFilterConflict':
+    'Choisissez une catégorie ou les opérations sans catégorie, pas les deux',
+  'transaction.periodReversed': 'La fin de la période précède son début',
 
   // Categories and rules
   'category.invalid': 'Catégorie invalide',
@@ -220,6 +227,8 @@ const EN: Record<keyof typeof FR, string> = {
   'balance.notFound': 'Balance not found',
   'balance.dateTaken': 'This account already carries a balance on that date',
   'transaction.notFound': 'Transaction not found',
+  'transaction.categoryFilterConflict': 'Pick a category or the uncategorized operations, not both',
+  'transaction.periodReversed': 'The end of the period comes before its start',
 
   'category.invalid': 'Invalid category',
   'category.notFound': 'Category not found',
