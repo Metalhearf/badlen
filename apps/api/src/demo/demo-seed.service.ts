@@ -456,10 +456,61 @@ export class DemoSeedService implements OnApplicationBootstrap {
       line(age, 22, -75, 'Carburant', 'Auto et moto', 'Carburant');
       line(age, 24, -200, 'Virement Livret A', 'Épargne et placements', 'Épargne bancaire');
       if (age % 3 === 0) line(age, 15, -60, 'Pharmacie', 'Santé', 'Pharmacie et laboratoire');
+      // The bills a household with a home, a car and two children really pays every
+      // month. They are here for the reader rather than for the totals: without them
+      // the donut is four slices wide and a visitor learns nothing from it.
+      line(age, 7, -95, 'Facture EDF', 'Logement', 'Énergie');
+      line(age, 8, -32, 'Forfait mobile', 'Abonnements et téléphonie', 'Téléphonie');
+      line(age, 9, -40, 'Box internet', 'Abonnements et téléphonie', 'Internet et télévision');
+      line(age, 10, -26, 'Assurance habitation', 'Logement', 'Assurance habitation');
+      line(age, 11, -68, 'Mutuelle santé', 'Santé', 'Complémentaire santé');
+      line(age, 13, -62, 'Abonnement transports', 'Voyages et transports', 'Transports quotidiens');
+      line(age, 16, -120, 'Cantine et périscolaire', 'Éducation et famille', "Garde d'enfants");
+      line(age, 19, -32, 'Salle de sport', 'Loisirs et sorties', 'Club et association');
+      // A withdrawal is a means of payment, not a nature of spending, so it lands
+      // under `Mouvements internes` and the donut has to leave it out.
+      line(age, 14, -60, 'Retrait espèces', 'Mouvements internes', "Retrait d'espèces");
+      // What comes round on its own cycle rather than every month.
+      if (age % 3 === 1) line(age, 21, -58, "Facture d'eau", 'Logement', 'Eau');
+      if (age % 3 === 2)
+        line(age, 23, 42, 'Remboursement mutuelle', 'Remboursements', 'Remboursement de santé');
+      if (age % 3 === 0)
+        line(age, 25, 38, 'Intérêts crowdlending', 'Revenus du patrimoine', 'Intérêts');
+      if (age % 2 === 0) line(age, 26, -28, 'Cinéma', 'Loisirs et sorties', 'Sorties culturelles');
+      if (age % 2 === 1) line(age, 27, -34, 'Coiffeur', 'Vie quotidienne', 'Bien-être et soins');
+      if (age % 6 === 2) line(age, 28, -45, 'Jeu vidéo', 'Numérique', 'Jeux vidéo');
+      if (age % 6 === 5)
+        line(age, 28, -95, 'Vêtements', 'Vie quotidienne', 'Vêtements et accessoires');
+      if (age % 4 === 1)
+        line(age, 17, -32, 'Librairie', 'Vie quotidienne', 'Livres, disques et jouets');
+      if (age % 4 === 3)
+        line(age, 17, -55, 'Jardinerie', 'Vie quotidienne', 'Bricolage et jardinage');
     }
     line(6, 8, -900, 'Voyage', 'Voyages et transports', 'Agence de voyages');
     line(3, 14, -640, 'Assurance auto', 'Auto et moto', 'Assurance');
     line(10, 9, -520, 'Électroménager', 'Vie quotidienne', 'Mobilier et électroménager');
+    // The once-a-year and once-in-a-while operations, the ones that give the
+    // breakdown a shape a flat monthly average never shows.
+    line(4, 15, -1180, 'Taxe foncière', 'Impôts et taxes', 'Taxe foncière');
+    line(16, 15, -1150, 'Taxe foncière', 'Impôts et taxes', 'Taxe foncière');
+    line(8, 11, -850, 'Travaux salle de bain', 'Logement', 'Travaux et entretien');
+    line(13, 29, -290, 'Révision voiture', 'Auto et moto', 'Entretien et réparation');
+    line(14, 29, -90, 'Amende stationnement', 'Auto et moto', 'Contraventions');
+    line(15, 29, -520, 'Ordinateur portable', 'Vie quotidienne', 'Électronique et informatique');
+    line(7, 29, -180, 'Cadeaux famille', 'Cadeaux et solidarité', 'Cadeaux');
+    line(2, 29, -60, 'Don association', 'Cadeaux et solidarité', 'Dons');
+    line(
+      11,
+      29,
+      -18,
+      'Frais de tenue de compte',
+      'Services financiers et professionnels',
+      'Frais bancaires',
+    );
+    // The one parent the tree gives no children, so it is filed on the parent itself.
+    line(9, 29, -120, 'Déplacement professionnel', 'Frais professionnels');
+    line(1, 28, 900, 'Prime annuelle', 'Revenus', 'Primes et bonus');
+    line(5, 29, 180, 'Note de frais', 'Remboursements', 'Remboursement de frais');
     await this.prisma.transaction.createMany({ data: tx });
 
     // --- net-worth history ---
