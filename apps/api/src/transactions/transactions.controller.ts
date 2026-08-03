@@ -1,14 +1,29 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { IsBoolean, IsOptional } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
-import { says } from '../common/dto-message';
+import { says, saysLimit } from '../common/dto-message';
 import { TransactionsService } from './transactions.service';
-import { CreateTransactionDto, ListTransactionsQueryDto, PatchTransactionDto } from './dto';
+import {
+  CreateTransactionDto,
+  ListTransactionsQueryDto,
+  PatchTransactionDto,
+  RuleSuggestionQueryDto,
+} from './dto';
 
 class AutoCategorizeDto {
   @IsOptional()
   @IsBoolean(says('transaction.overwriteNotBoolean'))
   overwrite?: boolean;
+
+  /**
+   * Narrows the run to the operations this pattern matches. Absent means the whole
+   * account, which is what the Categories page button has always asked for.
+   */
+  @IsOptional()
+  @IsString(says('rule.patternNotText'))
+  @MinLength(1, saysLimit('rule.patternTooShort'))
+  @MaxLength(200, saysLimit('rule.patternTooLong'))
+  pattern?: string;
 }
 
 @Controller('transactions')
@@ -35,7 +50,18 @@ export class TransactionsController {
 
   @Post('auto-categorize')
   autoCategorize(@CurrentUser() user: AuthUser, @Body() dto: AutoCategorizeDto) {
-    return this.transactions.autoCategorize(user.id, { overwrite: dto.overwrite ?? false });
+    return this.transactions.autoCategorize(user.id, {
+      overwrite: dto.overwrite ?? false,
+      pattern: dto.pattern,
+    });
+  }
+
+  // A fixed path, so it has to stay above any GET this controller ever gives an
+  // identifier: Nest matches in declaration order, and a parameterised GET declared
+  // first would swallow the word `rule-suggestion` as an id.
+  @Get('rule-suggestion')
+  ruleSuggestion(@CurrentUser() user: AuthUser, @Query() query: RuleSuggestionQueryDto) {
+    return this.transactions.ruleSuggestion(user.id, query);
   }
 
   // Edits every field, the category included: the route the page has always used to

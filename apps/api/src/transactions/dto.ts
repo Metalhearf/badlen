@@ -25,6 +25,31 @@ import { AMOUNT, DecimalString, ISO_DAY, POSITIVE_AMOUNT } from '../common/decim
 import { says, saysLimit } from '../common/dto-message';
 
 /**
+ * What filing one operation by hand would be worth on the rest of the account.
+ *
+ * The label travels rather than the operation's id, because the offer is read before
+ * anything is saved: on a row being created there is no id yet, and on a row being
+ * edited the label in the form may not be the label in the database.
+ */
+export class RuleSuggestionQueryDto {
+  @IsString(says('transaction.labelNotText'))
+  @MinLength(1, saysLimit('transaction.labelTooShort'))
+  @MaxLength(200, saysLimit('transaction.labelTooLong'))
+  label!: string;
+
+  /** The pattern as the reader has edited it, when they have. */
+  @IsOptional()
+  @IsString(says('rule.patternNotText'))
+  @MaxLength(200, saysLimit('rule.patternTooLong'))
+  pattern?: string;
+
+  /** The operation being filed, kept out of the count of the others. */
+  @IsOptional()
+  @IsString(says('transaction.idNotText'))
+  excludeId?: string;
+}
+
+/**
  * What `GET /transactions` accepts: where to read from, how much of it, and which
  * operations count as a match.
  *

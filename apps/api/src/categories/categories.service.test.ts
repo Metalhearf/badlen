@@ -35,6 +35,24 @@ function makeService(
       findFirst: vi.fn(async ({ where }: { where: { id: string; userId: string } }) => {
         return rules.find((r) => r.id === where.id && r.userId === where.userId) ?? null;
       }),
+      // The reader's rules, with the category each files under: what the refusal of a
+      // duplicate pattern names.
+      findMany: vi.fn(async ({ where }: { where: { userId: string } }) =>
+        rules
+          .filter((r) => r.userId === where.userId)
+          .map((r) => {
+            const cat = categories.find((c) => c.id === r.categoryId);
+            return {
+              pattern: r.pattern,
+              category: {
+                name: cat?.name ?? r.categoryId,
+                parent: cat?.parentId
+                  ? { name: categories.find((p) => p.id === cat.parentId)?.name ?? '' }
+                  : null,
+              },
+            };
+          }),
+      ),
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
         id: 'rule-new',
         createdAt: new Date(),
@@ -69,6 +87,67 @@ describe('CategoriesService.createRule', () => {
   it('rejette un motif vide', async () => {
     const { svc } = makeService({ categories: [{ id: 'c1', userId: 'u1', parentId: null }] });
     await expect(svc.createRule('u1', '   ', 'c1')).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  /**
+   * A merchant the reader has already filed.
+   *
+   * It will happen on the owner's account within a week of this shipping: the offer in
+   * the edit dialog looks the duplicate up and says so instead of offering, but a rule
+   * typed on the Categories page, or a pattern edited past the last check, reaches here.
+   * Two rules on one pattern cannot both apply, so the second is refused rather than
+   * added, and the refusal names where the merchant already goes.
+   */
+  describe('un motif deja enregistre', () => {
+    const withRule = {
+      categories: [
+        { id: 'c1', userId: 'u1', parentId: null, name: 'Loisirs et sorties' },
+        { id: 'c2', userId: 'u1', parentId: 'c1', name: 'Restaurants et bars' },
+        { id: 'c3', userId: 'u1', parentId: null, name: 'Vie quotidienne' },
+      ],
+      rules: [{ id: 'r1', userId: 'u1', pattern: 'RELAY', categoryId: 'c2' }],
+    };
+
+    it('est refuse, et le refus nomme la regle existante', async () => {
+      const { svc, prisma } = makeService(withRule);
+      await expect(svc.createRule('u1', 'RELAY', 'c3')).rejects.toBeInstanceOf(ConflictException);
+      await expect(svc.createRule('u1', 'RELAY', 'c3')).rejects.toThrow(
+        /RELAY.*Loisirs et sorties \/ Restaurants et bars/s,
+      );
+      expect(prisma.categoryRule.create).not.toHaveBeenCalled();
+    });
+
+    it('est refuse quelle que soit la casse et les accents, comme le fait le moteur', async () => {
+      const { svc } = makeService({
+        ...withRule,
+        rules: [{ id: 'r1', userId: 'u1', pattern: 'Chez Léa', categoryId: 'c2' }],
+      });
+      // `normalizeLabel` folds both, so these three are one pattern to the matcher and
+      // one pattern here.
+      for (const pattern of ['CHEZ LEA', 'chez lea', 'Chez Léa']) {
+        await expect(svc.createRule('u1', pattern, 'c3')).rejects.toBeInstanceOf(ConflictException);
+      }
+    });
+
+    it("laisse passer un motif proche mais different: BOULANGER n'est pas BOULANGERI", async () => {
+      const { svc, prisma } = makeService({
+        ...withRule,
+        rules: [{ id: 'r1', userId: 'u1', pattern: 'BOULANGERI AUBEPINE', categoryId: 'c2' }],
+      });
+      await svc.createRule('u1', 'BOULANGER', 'c3');
+      expect(prisma.categoryRule.create).toHaveBeenCalledWith({
+        data: { userId: 'u1', pattern: 'BOULANGER', categoryId: 'c3', priority: 0 },
+      });
+    });
+
+    it('ne regarde que les regles du lecteur', async () => {
+      const { svc, prisma } = makeService({
+        ...withRule,
+        rules: [{ id: 'r1', userId: 'u2', pattern: 'RELAY', categoryId: 'c2' }],
+      });
+      await svc.createRule('u1', 'RELAY', 'c3');
+      expect(prisma.categoryRule.create).toHaveBeenCalled();
+    });
   });
 });
 

@@ -6,7 +6,8 @@ import {
 } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
-import { msg } from '../common/errors';
+import { msg, msgWith } from '../common/errors';
+import { normalizeLabel } from '../transactions/auto-categorize';
 import { seedDefaultCategories } from './default-taxonomy';
 
 // Money-movement categories that are not consumption: excluded from the Dépenses
@@ -195,6 +196,18 @@ export class CategoriesService {
     }));
   }
 
+  /**
+   * A pattern, and the category every operation carrying it goes to.
+   *
+   * A pattern the reader already has is refused rather than added a second time. Two
+   * rules on one pattern cannot both apply (the first in priority order wins), so the
+   * second is a line on the rules list that does nothing, and the reader who added it
+   * has no way of telling which of the two is the one taking effect. The refusal names
+   * where the merchant already goes, which is the only useful thing it can say.
+   *
+   * Compared through `normalizeLabel`, the same folding the matcher runs on: `Relay`
+   * and `RELAY` are one rule to the engine, so they are one rule here too.
+   */
   async createRule(
     userId: string,
     pattern: string,
@@ -208,6 +221,23 @@ export class CategoriesService {
       select: { name: true, parent: { select: { name: true } } },
     });
     if (!category) throw new BadRequestException(msg('category.invalid'));
+
+    const needle = normalizeLabel(trimmed);
+    const existing = await this.prisma.categoryRule.findMany({
+      where: { userId },
+      select: {
+        pattern: true,
+        category: { select: { name: true, parent: { select: { name: true } } } },
+      },
+    });
+    const clash = existing.find((r) => normalizeLabel(r.pattern) === needle);
+    if (clash) {
+      const where = clash.category.parent
+        ? `${clash.category.parent.name} / ${clash.category.name}`
+        : clash.category.name;
+      throw new ConflictException(msgWith('rule.duplicate', [clash.pattern, where]));
+    }
+
     const rule = await this.prisma.categoryRule.create({
       data: { userId, pattern: trimmed, categoryId, priority },
     });

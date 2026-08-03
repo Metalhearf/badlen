@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Decimal } from 'decimal.js';
 import { TransactionsService } from './transactions.service';
+import { suggestMerchantPattern } from './merchant-pattern';
 
 interface TxRow {
   id: string;
@@ -20,6 +21,7 @@ interface CatRow {
 interface RuleRow {
   pattern: string;
   categoryId: string;
+  id?: string;
 }
 
 /**
@@ -39,14 +41,26 @@ function makeService(txRows: TxRow[], seedCats: CatRow[], rules: RuleRow[] = [])
   const created: CatRow[] = [];
   const prisma = {
     transaction: {
-      findMany: vi.fn(async ({ where }: { where: { categoryId?: null }; select?: unknown }) => {
-        const rows =
-          where.categoryId === null ? txRows.filter((r) => r.categoryId === null) : txRows;
-        // `amount` is a Decimal column, so the fake answers what Prisma answers: an
-        // object with `toNumber`. A fake handing back a plain number would let a service
-        // that forgot the conversion pass here and throw in production.
-        return rows.map((r) => ({ id: r.id, label: r.label, amount: new Decimal(r.amount) }));
-      }),
+      findMany: vi.fn(
+        async ({
+          where,
+        }: {
+          where: { categoryId?: null; id?: { not: string } };
+          select?: unknown;
+        }) => {
+          const rows = (
+            where.categoryId === null ? txRows.filter((r) => r.categoryId === null) : txRows
+          )
+            // `id: { not }` is how the offer keeps the operation being filed out of its
+            // count of the others. A fake that ignored it would let the offer say
+            // "1 other" about the very row on screen and still pass here.
+            .filter((r) => r.id !== where.id?.not);
+          // `amount` is a Decimal column, so the fake answers what Prisma answers: an
+          // object with `toNumber`. A fake handing back a plain number would let a
+          // service that forgot the conversion pass here and throw in production.
+          return rows.map((r) => ({ id: r.id, label: r.label, amount: new Decimal(r.amount) }));
+        },
+      ),
       updateMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) => ({
         count: where.id.in.length,
       })),
@@ -73,7 +87,24 @@ function makeService(txRows: TxRow[], seedCats: CatRow[], rules: RuleRow[] = [])
       }),
     },
     categoryRule: {
-      findMany: vi.fn(async () => rules),
+      // Enriched the way `ruleSuggestion` asks for it (an id and the category the rule
+      // files under), which `autoCategorize` simply does not read.
+      findMany: vi.fn(async () =>
+        rules.map((r, i) => {
+          const cat = existing.find((c) => c.id === r.categoryId);
+          return {
+            id: r.id ?? `rule-${i}`,
+            pattern: r.pattern,
+            categoryId: r.categoryId,
+            category: {
+              name: cat?.name ?? r.categoryId,
+              parent: cat?.parentId
+                ? { name: existing.find((p) => p.id === cat.parentId)!.name }
+                : null,
+            },
+          };
+        }),
+      ),
     },
   };
   return { svc: new TransactionsService(prisma as never), prisma, created };
@@ -276,5 +307,196 @@ describe('TransactionsService.autoCategorize', () => {
     expect(res.byCategory).toEqual({});
     expect(prisma.category.findMany).not.toHaveBeenCalled();
     expect(prisma.transaction.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * The tree the tests below file into, and the merchant they file.
+ *
+ * `RELAY` is the owner's own case: two shapes of label for one newsagent, and three
+ * more of its lines sitting uncategorized behind the one being filed.
+ */
+const OFFER_CATS: CatRow[] = [
+  { id: 'c-daily', name: 'Vie quotidienne', parentId: null },
+  { id: 'c-alim', name: 'Alimentation', parentId: 'c-daily' },
+  { id: 'c-out', name: 'Loisirs et sorties', parentId: null },
+  { id: 'c-resto', name: 'Restaurants et bars', parentId: 'c-out' },
+];
+
+describe('TransactionsService.ruleSuggestion', () => {
+  const rows: TxRow[] = [
+    // The one being filed, still uncategorized in the database: the reader has picked a
+    // category in the form and not pressed Save.
+    { id: 't1', label: 'CARTE 05/09/25 RELAY 4 CB*0000', categoryId: null, amount: -3.2 },
+    { id: 't2', label: 'CB 481203SC RELAY FACT 280419', categoryId: null, amount: -2.1 },
+    { id: 't3', label: 'CARTE 11/10/25 RELAY 7 CB*0000', categoryId: null, amount: -4.9 },
+    { id: 't4', label: 'CB RELAY FACT 090525', categoryId: null, amount: -1.8 },
+    // Already filed, by the reader or by a rule. It is not the offer's to count and not
+    // the offer's to touch.
+    { id: 't5', label: 'CARTE 02/02/25 RELAY 4 CB*0000', categoryId: 'c-alim', amount: -2.4 },
+    { id: 't6', label: 'CB MONOPRIX FACT 010225', categoryId: null, amount: -42 },
+  ];
+
+  it('propose le commercant du libelle et compte les autres lignes non categorisees', async () => {
+    const { svc } = makeService(rows, OFFER_CATS);
+    const res = await svc.ruleSuggestion('u1', {
+      label: 'CARTE 05/09/25 RELAY 4 CB*0000',
+      excludeId: 't1',
+    });
+
+    expect(res.pattern).toBe('RELAY');
+    // t2, t3 and t4. Not t1, which is the row on screen, and not t5, which is filed.
+    expect(res.otherUncategorized).toBe(3);
+    expect(res.existingRule).toBeNull();
+  });
+
+  it("ne compte pas l'operation en cours de classement", async () => {
+    const { svc } = makeService(rows, OFFER_CATS);
+    const withExclusion = await svc.ruleSuggestion('u1', {
+      label: 'CARTE 05/09/25 RELAY 4 CB*0000',
+      excludeId: 't1',
+    });
+    const without = await svc.ruleSuggestion('u1', { label: 'CARTE 05/09/25 RELAY 4 CB*0000' });
+    expect(without.otherUncategorized).toBe(withExclusion.otherUncategorized + 1);
+  });
+
+  it('suit le motif que le lecteur a corrige', async () => {
+    const { svc } = makeService(rows, OFFER_CATS);
+    // Narrowed by hand to the second shape only: one row, not three.
+    const res = await svc.ruleSuggestion('u1', {
+      label: 'CARTE 05/09/25 RELAY 4 CB*0000',
+      pattern: 'RELAY FACT 090525',
+      excludeId: 't1',
+    });
+    expect(res.pattern).toBe('RELAY FACT 090525');
+    expect(res.otherUncategorized).toBe(1);
+  });
+
+  it('nomme la regle qui porte deja ce motif, sans en proposer une seconde', async () => {
+    const { svc } = makeService(rows, OFFER_CATS, [{ pattern: 'relay', categoryId: 'c-resto' }]);
+    const res = await svc.ruleSuggestion('u1', {
+      label: 'CARTE 05/09/25 RELAY 4 CB*0000',
+      excludeId: 't1',
+    });
+    // Folded before comparison, so `relay` and `RELAY` are the one rule the matcher
+    // sees them as.
+    expect(res.existingRule).toMatchObject({
+      pattern: 'relay',
+      categoryName: 'Restaurants et bars',
+      parentName: 'Loisirs et sorties',
+    });
+  });
+
+  it("n'offre rien quand le libelle ne porte aucun commercant", async () => {
+    const { svc } = makeService(rows, OFFER_CATS);
+    const res = await svc.ruleSuggestion('u1', { label: 'CARTE 05/09/25 CB*0000' });
+    expect(res).toEqual({ pattern: null, otherUncategorized: 0, existingRule: null });
+  });
+});
+
+describe('TransactionsService.autoCategorize, narrowed to one pattern', () => {
+  const rows: TxRow[] = [
+    { id: 't2', label: 'CB 481203SC RELAY FACT 280419', categoryId: null, amount: -2.1 },
+    { id: 't3', label: 'CARTE 11/10/25 RELAY 7 CB*0000', categoryId: null, amount: -4.9 },
+    { id: 't4', label: 'CB RELAY FACT 090525', categoryId: null, amount: -1.8 },
+    { id: 't5', label: 'CARTE 02/02/25 RELAY 4 CB*0000', categoryId: 'c-alim', amount: -2.4 },
+    // Uncategorized and matched by the GENERIC ruleset, which is exactly what must not
+    // be swept along: the reader asked about one merchant.
+    { id: 't6', label: 'CB MONOPRIX FACT 010225', categoryId: null, amount: -42 },
+  ];
+
+  it('ne classe que les operations du motif demande', async () => {
+    const { svc, prisma } = makeService(rows, OFFER_CATS, [
+      { pattern: 'RELAY', categoryId: 'c-resto' },
+    ]);
+    const res = await svc.autoCategorize('u1', { pattern: 'RELAY' });
+
+    expect(res.scanned).toBe(3);
+    expect(res.categorized).toBe(3);
+    expect(res.byCategory).toEqual({ 'Loisirs et sorties > Restaurants et bars': 3 });
+    const touched = prisma.transaction.updateMany.mock.calls.flatMap(
+      (c) => c[0]!.where.id.in as string[],
+    );
+    expect(touched.sort()).toEqual(['t2', 't3', 't4']);
+  });
+
+  /**
+   * The line this feature is not allowed to cross.
+   *
+   * A row that already carries a category was filed by the reader or by a rule they
+   * wrote, and re-filing it from an offer about a different row is how a categorization
+   * feature stops being believed. Held here on the narrowed run and on the whole-account
+   * one alike, and by naming the row rather than by reading the `where` clause: the
+   * narrowing happens in the application, so a `where` that looked right would prove
+   * nothing about what the filter went on to do.
+   */
+  it('ne touche jamais une operation qui porte deja une categorie', async () => {
+    for (const opts of [{ pattern: 'RELAY' }, {}, { pattern: 'relay' }]) {
+      const { svc, prisma } = makeService(rows, OFFER_CATS, [
+        { pattern: 'RELAY', categoryId: 'c-resto' },
+      ]);
+      await svc.autoCategorize('u1', opts);
+      const touched = prisma.transaction.updateMany.mock.calls.flatMap(
+        (c) => c[0]!.where.id.in as string[],
+      );
+      expect(touched).not.toContain('t5');
+    }
+  });
+
+  it('plie les accents et la casse du motif comme le fait le moteur', async () => {
+    const accented: TxRow[] = [
+      { id: 'a1', label: 'CB Chez Léa Café FACT 010121', categoryId: null, amount: -12 },
+    ];
+    const { svc } = makeService(accented, OFFER_CATS, [
+      { pattern: 'CHEZ LEA CAFE', categoryId: 'c-resto' },
+    ]);
+    const res = await svc.autoCategorize('u1', { pattern: 'chez lea cafe' });
+    expect(res.categorized).toBe(1);
+  });
+
+  it('un motif qui ne correspond a rien ne classe rien', async () => {
+    const { svc, prisma } = makeService(rows, OFFER_CATS, [
+      { pattern: 'RELAY', categoryId: 'c-resto' },
+    ]);
+    const res = await svc.autoCategorize('u1', { pattern: 'MANUCURIST' });
+    expect(res).toMatchObject({ scanned: 0, categorized: 0, byCategory: {} });
+    expect(prisma.transaction.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * What the reader is actually promised: file a merchant once and the next statement
+ * files itself.
+ *
+ * The rule created from the offer is an ordinary CategoryRule row, so the operation that
+ * arrives next month is filed by the run the Categories page has always offered, with no
+ * second mechanism anywhere. This test is the whole claim in one place: derive the
+ * pattern from the label the reader filed, store it as `createRule` would, then let a
+ * label the reader has never seen arrive and be filed.
+ */
+describe('the merchant filed once, on the next import', () => {
+  it('classe une nouvelle operation du meme commercant sans rien demander', async () => {
+    const filedByHand = 'CARTE 05/09/25 RELAY 4 CB*0000';
+    const pattern = suggestMerchantPattern(filedByHand);
+    expect(pattern).toBe('RELAY');
+
+    // The statement that lands next month: a shape of label the account has never
+    // carried, uncategorized as every imported row is.
+    const imported: TxRow[] = [
+      { id: 'new1', label: 'CB 998877XY RELAY FACT 010226', categoryId: null, amount: -3.6 },
+      { id: 'new2', label: 'CARTE 03/02/26 RELAY 4 CB*0000', categoryId: null, amount: -2.9 },
+      { id: 'new3', label: 'CB LA BINOUZE FACT 020226', categoryId: null, amount: -18 },
+    ];
+    const { svc, prisma } = makeService(imported, OFFER_CATS, [
+      { pattern: pattern!, categoryId: 'c-resto' },
+    ]);
+
+    // The ordinary whole-account run, the one the Categories page button posts.
+    const res = await svc.autoCategorize('u1');
+    expect(res.byCategory['Loisirs et sorties > Restaurants et bars']).toBe(2);
+    const touched = prisma.transaction.updateMany.mock.calls.flatMap(
+      (c) => c[0]!.where.id.in as string[],
+    );
+    expect(touched.sort()).toEqual(['new1', 'new2']);
   });
 });

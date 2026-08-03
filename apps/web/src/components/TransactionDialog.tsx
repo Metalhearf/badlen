@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { TRANSACTION_NOTE_MAX_LENGTH, TRANSACTION_TYPES } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
 import { categoryOptions } from '../lib/categoryTree';
-import { Button, DateField, Select, TextField } from './ui';
+import { Button, DateField, Select, Switch, TextField } from './ui';
 
 /** One operation as GET /transactions returns it, and as the form below reads it. */
 export interface TxRow {
@@ -31,6 +31,19 @@ interface CategoryChoice {
   id: string;
   name: string;
   parentId: string | null;
+}
+
+/** What GET /transactions/rule-suggestion answers about one merchant. */
+interface RuleSuggestion {
+  pattern: string | null;
+  otherUncategorized: number;
+  existingRule: {
+    id: string;
+    pattern: string;
+    categoryId: string;
+    categoryName: string;
+    parentName: string | null;
+  } | null;
 }
 
 /**
@@ -69,6 +82,7 @@ export function TransactionDialog({
   onSaved: () => void;
 }) {
   const { t } = useTranslation('pages');
+  const qc = useQueryClient();
   const editing = tx !== null;
   const openAccounts = accounts.filter((a) => !a.archived);
 
@@ -82,6 +96,65 @@ export function TransactionDialog({
   const [categoryId, setCategoryId] = useState(tx?.categoryId ?? '');
   const [note, setNote] = useState(tx?.note ?? '');
   const [error, setError] = useState<string | null>(null);
+
+  /* ---- Remembering the merchant --------------------------------------------
+   *
+   * Filing an operation by hand teaches the app something, and until now that
+   * knowledge died with the one row: the owner's account holds 495 distinct
+   * merchants among its uncategorized operations and 490 of them appear exactly
+   * once, so no keyword ruleset will ever reach that tail. What reaches it is that a
+   * merchant filed once stays filed.
+   *
+   * Two rules on this block, and neither is negotiable:
+   *
+   *  - It is only ever shown for an operation that had NO category. A row already
+   *    filed was filed by the reader or by a rule, and offering to re-file it (or
+   *    its siblings) is how a categorization feature loses its reader's trust.
+   *  - The pattern is always visible and always editable before it is saved. A bank
+   *    label is not a merchant name, the extraction is a guess, and two different
+   *    things sometimes arrive under one label (`Café de Paris` reaches the
+   *    statement as `CAF DE PARIS`, which is also the family-benefit agency). A
+   *    pattern derived and stored without being read would file the wrong thing
+   *    silently.
+   */
+  const hadNoCategory = tx === null || tx.categoryId === null;
+  const [remember, setRemember] = useState(true);
+  const [fileOthers, setFileOthers] = useState(false);
+  /** The pattern as the reader typed it, or null while it is still the offered one. */
+  const [patternDraft, setPatternDraft] = useState<string | null>(null);
+  /**
+   * The pattern the count and the duplicate check were asked about.
+   *
+   * Committed when the field is left rather than on every keystroke: the figure the
+   * offer quotes is worth a round trip, and worth not flickering through the counts of
+   * every prefix of what is being typed.
+   */
+  const [askedPattern, setAskedPattern] = useState<string | null>(null);
+
+  const trimmedLabel = label.trim();
+  const offerable = hadNoCategory && categoryId !== '' && trimmedLabel !== '';
+  const { data: suggestion } = useQuery({
+    queryKey: ['transactions', 'rule-suggestion', trimmedLabel, askedPattern, tx?.id ?? null],
+    queryFn: () => {
+      const params = new URLSearchParams({ label: trimmedLabel });
+      if (askedPattern !== null) params.set('pattern', askedPattern);
+      if (tx) params.set('excludeId', tx.id);
+      return api.get<RuleSuggestion>(`/transactions/rule-suggestion?${params.toString()}`);
+    },
+    enabled: offerable,
+    // Editing the pattern changes the key, and without this the answer for the previous
+    // one is dropped: `data` goes back to undefined, the whole block disappears from
+    // under the reader's cursor and reappears when the new count lands. The stale count
+    // for a fraction of a second is the better of the two.
+    placeholderData: keepPreviousData,
+  });
+
+  const offeredPattern = patternDraft ?? suggestion?.pattern ?? '';
+  const alreadyFiled = suggestion?.existingRule ?? null;
+  /** A rule is created only for a merchant the reader has one for nowhere else. */
+  const willCreateRule =
+    offerable && remember && !alreadyFiled && offeredPattern.trim() !== '' && !!suggestion?.pattern;
+  const otherMatches = suggestion?.otherUncategorized ?? 0;
 
   const save = useMutation({
     mutationFn: async () => {
@@ -108,9 +181,41 @@ export function TransactionDialog({
       };
       if (editing) await api.patch(`/transactions/${tx.id}`, body);
       else await api.post('/transactions', { accountId, ...body });
+
+      if (!willCreateRule) return { ruleError: null };
+      // The rule comes after the operation, never before: one created first would
+      // outlive a save that failed and file a merchant the reader never filed.
+      //
+      // Its own failure does not undo the save, so it is carried back rather than
+      // thrown. A refused rule and a refused operation are two different pieces of
+      // news, and telling the reader their operation was not saved when it was is the
+      // worse of the two mistakes.
+      const pattern = offeredPattern.trim();
+      try {
+        await api.post('/categories/rules', { pattern, categoryId });
+        // The other uncategorized matches, filed through the ordinary rule path: the
+        // same endpoint the Categories page button calls, narrowed to this pattern. It
+        // touches no row that already has a category, which is why it is the one asked
+        // rather than a second mechanism written for this offer.
+        if (fileOthers && otherMatches > 0) {
+          await api.post('/transactions/auto-categorize', { pattern });
+        }
+        return { ruleError: null };
+      } catch (e) {
+        return {
+          ruleError: e instanceof ApiError ? e.message : t('transactions.merchantRule.ruleFailed'),
+        };
+      }
     },
-    onSuccess: () => {
+    onSuccess: ({ ruleError }) => {
       onSaved();
+      void qc.invalidateQueries({ queryKey: ['categories'] });
+      // The dialog stays open when the rule was refused, so the reason is read rather
+      // than flashed. The operation is already saved and the list already refreshed.
+      if (ruleError) {
+        setError(t('transactions.merchantRule.ruleRefused', { reason: ruleError }));
+        return;
+      }
       onClose();
     },
     onError: (e) => setError(e instanceof ApiError ? e.message : t('transactions.form.error')),
@@ -218,6 +323,19 @@ export function TransactionDialog({
               ]}
             />
           </label>
+          {offerable && (suggestion?.pattern || alreadyFiled) && (
+            <MerchantRuleOffer
+              pattern={offeredPattern}
+              onPatternChange={setPatternDraft}
+              onPatternCommit={() => setAskedPattern(offeredPattern)}
+              remember={remember}
+              onRememberChange={setRemember}
+              fileOthers={fileOthers}
+              onFileOthersChange={setFileOthers}
+              otherMatches={otherMatches}
+              alreadyFiled={alreadyFiled}
+            />
+          )}
           {/* The row's one free-text field, and the only one nothing but a person can
             fill. Here as well as in the list because this form states every column of the
             row, and a form that showed all of them but this one would read as though the
@@ -249,6 +367,108 @@ export function TransactionDialog({
           </Button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * The offer to remember a merchant, shown when a category is set on an operation that
+ * had none.
+ *
+ * It is an offer and not an action: the pattern it proposes sits in a field the reader
+ * can rewrite, and nothing is saved until they press Save on the form itself.
+ *
+ * The two switches default differently, on purpose. Remembering the merchant starts on,
+ * because that is the whole point of the block, it writes one line the reader can
+ * delete from the Categories page, and a reader working through hundreds of
+ * uncategorized rows would never notice a box they had to find and tick. Filing the
+ * other matches starts off, because it writes to rows the reader is not looking at: the
+ * count is what makes that a considered click, and the count is why it is worth asking.
+ */
+function MerchantRuleOffer({
+  pattern,
+  onPatternChange,
+  onPatternCommit,
+  remember,
+  onRememberChange,
+  fileOthers,
+  onFileOthersChange,
+  otherMatches,
+  alreadyFiled,
+}: {
+  pattern: string;
+  onPatternChange: (next: string) => void;
+  /** Called when the field is left: what the count and the duplicate check read. */
+  onPatternCommit: () => void;
+  remember: boolean;
+  onRememberChange: (next: boolean) => void;
+  fileOthers: boolean;
+  onFileOthersChange: (next: boolean) => void;
+  otherMatches: number;
+  alreadyFiled: RuleSuggestion['existingRule'];
+}) {
+  const { t } = useTranslation('pages');
+  const headingId = 'tx-merchant-rule-heading';
+  const patternId = 'tx-merchant-rule-pattern';
+
+  // A merchant the reader already has a rule for. Said rather than offered: a second
+  // rule on one pattern could never apply, and where the merchant already goes is the
+  // one thing worth answering here.
+  if (alreadyFiled) {
+    const where = alreadyFiled.parentName
+      ? `${alreadyFiled.parentName} / ${alreadyFiled.categoryName}`
+      : alreadyFiled.categoryName;
+    return (
+      <p
+        role="status"
+        className="rounded-[var(--radius-sm)] border border-line bg-surface-2 px-3 py-2.5 text-xs text-ink-soft"
+      >
+        {t('transactions.merchantRule.already', { pattern: alreadyFiled.pattern, where })}
+      </p>
+    );
+  }
+
+  return (
+    <div className="rounded-[var(--radius-sm)] border border-line bg-surface-2 p-3">
+      <div className="flex items-start gap-3">
+        <Switch
+          checked={remember}
+          onChange={onRememberChange}
+          labelledBy={headingId}
+          controls={patternId}
+        />
+        <div className="min-w-0">
+          <p id={headingId} className="text-sm font-medium">
+            {t('transactions.merchantRule.remember')}
+          </p>
+          <p className="mt-0.5 text-xs text-ink-faint">{t('transactions.merchantRule.help')}</p>
+        </div>
+      </div>
+      {remember && (
+        <div className="mt-3 flex flex-col gap-3">
+          <TextField
+            id={patternId}
+            label={t('transactions.merchantRule.pattern')}
+            value={pattern}
+            onChange={(e) => onPatternChange(e.target.value)}
+            onBlur={onPatternCommit}
+          />
+          {otherMatches > 0 ? (
+            <div className="flex items-start gap-3">
+              <Switch
+                checked={fileOthers}
+                onChange={onFileOthersChange}
+                labelledBy="tx-merchant-rule-others"
+              />
+              <p id="tx-merchant-rule-others" className="text-xs text-ink-soft">
+                {t('transactions.merchantRule.others', { count: otherMatches })}
+              </p>
+            </div>
+          ) : (
+            <p className="text-xs text-ink-faint">{t('transactions.merchantRule.othersNone')}</p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

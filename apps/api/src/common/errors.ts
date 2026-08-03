@@ -231,6 +231,7 @@ const FR = {
 
   // Opérations (GET, POST /transactions, PATCH /transactions/:id)
   'transaction.accountIdNotText': "L'identifiant du compte se transmet en texte.",
+  'transaction.idNotText': "L'identifiant de l'opération se transmet en texte.",
   'transaction.dateFormat': "La date de l'opération s'écrit au format AAAA-MM-JJ.",
   'transaction.labelNotText': 'Le libellé se transmet en texte.',
   'transaction.currencyNotText': 'La devise se transmet en texte.',
@@ -487,6 +488,7 @@ const EN: Record<keyof typeof FR, string> = {
   'lot.dateFormat': 'The date of the lot is written YYYY-MM-DD.',
 
   'transaction.accountIdNotText': 'The account id travels as text.',
+  'transaction.idNotText': 'The id of the operation travels as text.',
   'transaction.dateFormat': 'The date of the operation is written YYYY-MM-DD.',
   'transaction.labelNotText': 'The label travels as text.',
   'transaction.currencyNotText': 'The currency travels as text.',
@@ -922,6 +924,19 @@ const PARAMETERIZED = {
   'rule.priorityTooSmall': {
     fr: (n: string) => `La priorité part de ${n}.`,
     en: (n: string) => `The priority starts at ${n}.`,
+  },
+  // A merchant the reader has already filed. Two rules on one pattern do nothing that
+  // one does not: the first in priority order wins and the second is dead weight the
+  // reader would keep meeting on the rules list. Naming where the merchant already
+  // goes is the whole message, because that is the question a reader who reaches this
+  // refusal is actually asking.
+  'rule.duplicate': {
+    fr: (pattern: string, where: string) =>
+      `Ce motif est déjà enregistré : « ${pattern} » classe ces opérations dans « ${where} ». ` +
+      `Modifiez cette règle depuis la page Catégories.`,
+    en: (pattern: string, where: string) =>
+      `This pattern is already saved: "${pattern}" files these operations under "${where}". ` +
+      `Change that rule from the Categories page.`,
   },
 
   // API keys.

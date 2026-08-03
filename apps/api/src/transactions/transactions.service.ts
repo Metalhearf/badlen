@@ -10,6 +10,7 @@ import {
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { matchCategory, normalizeLabel, type CategoryTarget } from './auto-categorize';
+import { suggestMerchantPattern } from './merchant-pattern';
 import { msg } from '../common/errors';
 import type { CreateTransactionDto, PatchTransactionDto } from './dto';
 
@@ -17,6 +18,29 @@ export interface AutoCategorizeResult {
   scanned: number;
   categorized: number;
   byCategory: Record<string, number>;
+}
+
+/** The rule a hand-filed operation suggests, and what accepting it would do. */
+export interface RuleSuggestionResult {
+  /**
+   * The merchant read out of the label, or null when the label yields nothing usable.
+   * Already folded the way the matcher folds, so it is offered as it will be stored.
+   */
+  pattern: string | null;
+  /**
+   * Uncategorized operations this pattern would file, the one being edited excluded.
+   * Counted with the very predicate `autoCategorize` matches on, so the figure the
+   * reader is shown is the number of rows that would actually move.
+   */
+  otherUncategorized: number;
+  /** The rule that already carries this pattern, so no second one is offered. */
+  existingRule: {
+    id: string;
+    pattern: string;
+    categoryId: string;
+    categoryName: string;
+    parentName: string | null;
+  } | null;
 }
 
 /**
@@ -567,6 +591,73 @@ export class TransactionsService {
   }
 
   /**
+   * What filing this operation by hand could be worth on the rest of the account.
+   *
+   * Answers three things about one merchant: the pattern its label suggests, how many
+   * other uncategorized operations that pattern would file, and whether the reader
+   * already has a rule for it. Nothing is written; this is what the offer in the edit
+   * dialog is built from, and the reader gets to see and change the pattern before any
+   * of it becomes a rule.
+   *
+   * `pattern` overrides the derived one, which is how the count and the duplicate
+   * check follow the field as the reader edits it. `excludeId` is the operation being
+   * filed: it is still uncategorized in the database at this point, since the reader
+   * has picked a category in the form and not yet saved, and counting it would make
+   * the offer say "1 other" about the row on screen.
+   */
+  async ruleSuggestion(
+    userId: string,
+    opts: { label: string; pattern?: string; excludeId?: string },
+  ): Promise<RuleSuggestionResult> {
+    const pattern = (opts.pattern ?? suggestMerchantPattern(opts.label) ?? '').trim();
+    if (!pattern) return { pattern: null, otherUncategorized: 0, existingRule: null };
+
+    const needle = normalizeLabel(pattern);
+    const [uncategorized, rules] = await Promise.all([
+      this.prisma.transaction.findMany({
+        where: {
+          account: { userId },
+          categoryId: null,
+          ...(opts.excludeId ? { id: { not: opts.excludeId } } : {}),
+        },
+        select: { label: true },
+      }),
+      this.prisma.categoryRule.findMany({
+        where: { userId },
+        orderBy: [{ priority: 'desc' }, { createdAt: 'asc' }],
+        select: {
+          id: true,
+          pattern: true,
+          categoryId: true,
+          category: { select: { name: true, parent: { select: { name: true } } } },
+        },
+      }),
+    ]);
+
+    // The same test `autoCategorize` runs, and deliberately not a database `contains`:
+    // PostgreSQL folds no accents, so `LIKE` would count a different set of rows from
+    // the one the application would go on to file.
+    const otherUncategorized = uncategorized.filter((t) =>
+      normalizeLabel(t.label).includes(needle),
+    ).length;
+
+    const clash = rules.find((r) => normalizeLabel(r.pattern) === needle);
+    return {
+      pattern,
+      otherUncategorized,
+      existingRule: clash
+        ? {
+            id: clash.id,
+            pattern: clash.pattern,
+            categoryId: clash.categoryId,
+            categoryName: clash.category.name,
+            parentName: clash.category.parent?.name ?? null,
+          }
+        : null,
+    };
+  }
+
+  /**
    * Categorization in two layers. The user's personal CategoryRule rows (kept in
    * the DB, never shipped in code) are matched FIRST: a rule matches when the
    * normalized label contains the normalized pattern as a substring, and the
@@ -582,12 +673,20 @@ export class TransactionsService {
    * personal rule is a category the reader picked for a pattern they typed. Declining
    * to apply it would be the app overruling an explicit instruction, silently, with no
    * screen on which to say so.
+   *
+   * `pattern` narrows the scan to the operations that pattern matches, and nothing
+   * else about the run changes: same rules, same order, same refusal to touch a row
+   * that already has a category. It is what "file the three other RELAY lines as well"
+   * asks for, and it asks for it through this one path rather than through a second
+   * mechanism, so a merchant filed from the edit dialog and a merchant filed by the
+   * Categories page button are filed by the same code.
    */
   async autoCategorize(
     userId: string,
-    opts: { overwrite?: boolean } = {},
+    opts: { overwrite?: boolean; pattern?: string } = {},
   ): Promise<AutoCategorizeResult> {
-    const [txs, rules] = await Promise.all([
+    const scope = normalizeLabel(opts.pattern?.trim() ?? '');
+    const [candidates, rules] = await Promise.all([
       this.prisma.transaction.findMany({
         where: {
           account: { userId },
@@ -601,6 +700,13 @@ export class TransactionsService {
         select: { pattern: true, categoryId: true },
       }),
     ]);
+
+    // Narrowed in the application and not in the `where` above, for the reason the
+    // count in `ruleSuggestion` is: PostgreSQL folds no accents, so a `contains` would
+    // select a different set of rows from the one the matcher then reads.
+    const txs = scope
+      ? candidates.filter((t) => normalizeLabel(t.label).includes(scope))
+      : candidates;
 
     // Precompute normalized patterns once, keeping priority order.
     const personalRules = rules
