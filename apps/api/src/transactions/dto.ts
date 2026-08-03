@@ -21,7 +21,8 @@ import {
   type TransactionDirection,
   type TransactionType,
 } from '@badlen/shared';
-import { AMOUNT, ISO_DAY, POSITIVE_AMOUNT } from '../common/decimal-input';
+import { AMOUNT, DecimalString, ISO_DAY, POSITIVE_AMOUNT } from '../common/decimal-input';
+import { says, saysLimit } from '../common/dto-message';
 
 /**
  * What `GET /transactions` accepts: where to read from, how much of it, and which
@@ -40,7 +41,7 @@ import { AMOUNT, ISO_DAY, POSITIVE_AMOUNT } from '../common/decimal-input';
  */
 export class ListTransactionsQueryDto {
   @IsOptional()
-  @IsString()
+  @IsString(says('transaction.accountIdNotText'))
   accountId?: string;
 
   /**
@@ -50,8 +51,8 @@ export class ListTransactionsQueryDto {
    * away to nothing, means no search at all.
    */
   @IsOptional()
-  @IsString()
-  @MaxLength(TRANSACTION_SEARCH_MAX_LENGTH)
+  @IsString(says('transaction.searchNotText'))
+  @MaxLength(TRANSACTION_SEARCH_MAX_LENGTH, saysLimit('transaction.searchTooLong'))
   q?: string;
 
   /**
@@ -61,7 +62,7 @@ export class ListTransactionsQueryDto {
    * where the screen says so out loud.
    */
   @IsOptional()
-  @IsString()
+  @IsString(says('transaction.categoryIdNotText'))
   categoryId?: string;
 
   /**
@@ -71,85 +72,85 @@ export class ListTransactionsQueryDto {
    */
   @IsOptional()
   @Transform(({ value }) => value === true || value === 'true')
-  @IsBoolean()
+  @IsBoolean(says('transaction.uncategorizedNotBoolean'))
   uncategorized?: boolean;
 
   /** Both ends of the period, inclusive, and either one alone is a half-open window. */
   @IsOptional()
-  @Matches(ISO_DAY)
+  @Matches(ISO_DAY, says('transaction.fromFormat'))
   from?: string;
 
   @IsOptional()
-  @Matches(ISO_DAY)
+  @Matches(ISO_DAY, says('transaction.toFormat'))
   to?: string;
 
   /** Money in or money out, read off the sign of the amount. */
   @IsOptional()
-  @IsIn(TRANSACTION_DIRECTIONS)
+  @IsIn(TRANSACTION_DIRECTIONS, saysLimit('transaction.directionUnknown'))
   direction?: TransactionDirection;
 
   // Arrives as a string on the URL, so the conversion is declared rather than left to
   // implicit coercion, which the global pipe does not enable.
   @IsOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(TRANSACTIONS_MAX_PAGE_SIZE)
+  @IsInt(says('transaction.limitNotInteger'))
+  @Min(1, saysLimit('transaction.limitTooSmall'))
+  @Max(TRANSACTIONS_MAX_PAGE_SIZE, saysLimit('transaction.limitTooLarge'))
   limit?: number;
 
   @IsOptional()
-  @IsString()
+  @IsString(says('transaction.afterNotText'))
   after?: string;
 }
 
 /**
- * Amounts travel as decimal strings and land in a Decimal(38,2) column untouched.
- * Never `IsNumber` here: a signed amount read through a float is a cent waiting to be
- * lost, and this is the surface a person types into. The shapes are the ones every
- * other write surface uses, `AMOUNT` being the signed one and `POSITIVE_AMOUNT` the
- * one fees and taxes carry, since they are amounts withheld.
+ * Amounts travel as decimal strings and land in a Decimal(38,2) column untouched, and
+ * `@DecimalString` refuses a JSON number: a signed amount read through a float is a cent
+ * waiting to be lost, and this is the surface a person types into. The shapes are the
+ * ones every other write surface uses, `AMOUNT` being the signed one and
+ * `POSITIVE_AMOUNT` the one fees and taxes carry, since they are amounts withheld.
  */
 
 /** A transaction entered by hand, on one of the caller's own accounts. */
 export class CreateTransactionDto {
-  @IsString()
+  @IsString(says('transaction.accountIdNotText'))
   accountId!: string;
 
-  @Matches(ISO_DAY)
+  @Matches(ISO_DAY, says('transaction.dateFormat'))
   date!: string;
 
-  @Matches(AMOUNT)
+  @DecimalString(AMOUNT)
   amount!: string;
 
-  @IsString()
-  @MinLength(1)
-  @MaxLength(200)
+  @IsString(says('transaction.labelNotText'))
+  @MinLength(1, saysLimit('transaction.labelTooShort'))
+  @MaxLength(200, saysLimit('transaction.labelTooLong'))
   label!: string;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(3)
+  @IsString(says('transaction.currencyNotText'))
+  @MaxLength(3, saysLimit('transaction.currencyTooLong'))
   currency?: string;
 
   @IsOptional()
-  @IsIn(TRANSACTION_TYPES)
+  @IsIn(TRANSACTION_TYPES, saysLimit('transaction.typeUnknown'))
   type?: TransactionType | null;
 
   @IsOptional()
-  @Matches(POSITIVE_AMOUNT)
+  @DecimalString(POSITIVE_AMOUNT)
   fee?: string | null;
 
   @IsOptional()
-  @Matches(POSITIVE_AMOUNT)
+  @DecimalString(POSITIVE_AMOUNT)
   tax?: string | null;
 
   @IsOptional()
-  @IsString()
+  @IsString(says('transaction.categoryIdNotText'))
   categoryId?: string | null;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(TRANSACTION_NOTE_MAX_LENGTH)
+  @IsString(says('transaction.noteNotText'))
+  @MaxLength(TRANSACTION_NOTE_MAX_LENGTH, saysLimit('transaction.noteTooLong'))
   note?: string | null;
 }
 
@@ -176,40 +177,40 @@ export class PatchTransactionDto {
   // back a 500. Running the rule whenever the key is present makes all three the 400 a
   // body that names a column and hands it nothing always was.
   @ValidateIf((o: PatchTransactionDto) => o.date !== undefined)
-  @Matches(ISO_DAY)
+  @Matches(ISO_DAY, says('transaction.dateFormat'))
   date?: string;
 
   @ValidateIf((o: PatchTransactionDto) => o.amount !== undefined)
-  @Matches(AMOUNT)
+  @DecimalString(AMOUNT)
   amount?: string;
 
   @ValidateIf((o: PatchTransactionDto) => o.label !== undefined)
-  @IsString()
-  @MinLength(1)
-  @MaxLength(200)
+  @IsString(says('transaction.labelNotText'))
+  @MinLength(1, saysLimit('transaction.labelTooShort'))
+  @MaxLength(200, saysLimit('transaction.labelTooLong'))
   label?: string;
 
   @IsOptional()
-  @IsIn(TRANSACTION_TYPES)
+  @IsIn(TRANSACTION_TYPES, saysLimit('transaction.typeUnknown'))
   type?: TransactionType | null;
 
   @IsOptional()
-  @Matches(POSITIVE_AMOUNT)
+  @DecimalString(POSITIVE_AMOUNT)
   fee?: string | null;
 
   @IsOptional()
-  @Matches(POSITIVE_AMOUNT)
+  @DecimalString(POSITIVE_AMOUNT)
   tax?: string | null;
 
   @IsOptional()
-  @IsString()
+  @IsString(says('transaction.categoryIdNotText'))
   categoryId?: string | null;
 
   // The one field on this form nothing but a person can fill. It takes a null, which is
   // how a reader deletes a note they wrote; the service also reads blank text as null, so
   // clearing the box and sending null land on the same column value.
   @IsOptional()
-  @IsString()
-  @MaxLength(TRANSACTION_NOTE_MAX_LENGTH)
+  @IsString(says('transaction.noteNotText'))
+  @MaxLength(TRANSACTION_NOTE_MAX_LENGTH, saysLimit('transaction.noteTooLong'))
   note?: string | null;
 }

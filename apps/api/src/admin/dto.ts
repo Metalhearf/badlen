@@ -1,12 +1,13 @@
 import { IsBoolean, IsOptional } from 'class-validator';
+import { says } from '../common/dto-message';
 
 /** Partial update: the panel sends only the toggle that moved. */
 export class AdminSettingsDto {
   @IsOptional()
-  @IsBoolean()
+  @IsBoolean(says('admin.registrationEnabledNotBoolean'))
   registrationEnabled?: boolean;
 
   @IsOptional()
-  @IsBoolean()
+  @IsBoolean(says('admin.demoEnabledNotBoolean'))
   demoEnabled?: boolean;
 }

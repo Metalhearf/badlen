@@ -1,6 +1,7 @@
 import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { BACKUP_PASSPHRASE_MAX, BACKUP_PASSPHRASE_MIN } from '../crypto/backup-crypto.service';
 import { SecondFactorDto } from '../auth/dto';
+import { says, saysLimit } from '../common/dto-message';
 
 /**
  * What `POST /data/export` takes.
@@ -16,13 +17,13 @@ import { SecondFactorDto } from '../auth/dto';
  */
 export class ExportRequestDto {
   @IsOptional()
-  @IsIn(['personal', 'full'])
+  @IsIn(['personal', 'full'], saysLimit('backup.scopeUnknown'))
   scope?: 'personal' | 'full';
 
   @IsOptional()
-  @IsString()
-  @MinLength(BACKUP_PASSPHRASE_MIN)
-  @MaxLength(BACKUP_PASSPHRASE_MAX)
+  @IsString(says('backup.passphraseNotText'))
+  @MinLength(BACKUP_PASSPHRASE_MIN, saysLimit('backup.passphraseTooShort'))
+  @MaxLength(BACKUP_PASSPHRASE_MAX, saysLimit('backup.passphraseTooLong'))
   passphrase?: string;
 }
 
@@ -34,6 +35,6 @@ export class ExportRequestDto {
  * in what they destroy and not in how they are proved.
  */
 export class WipeFinancialDataDto extends SecondFactorDto {
-  @IsString()
+  @IsString(says('backup.wipePasswordNotText'))
   password!: string;
 }

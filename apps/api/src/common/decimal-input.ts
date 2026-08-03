@@ -1,7 +1,5 @@
-import { applyDecorators } from '@nestjs/common';
-import { Transform } from 'class-transformer';
-import { Matches } from 'class-validator';
-import { toDecimalString } from '@badlen/shared';
+import { Matches, type ValidationArguments, type ValidationOptions } from 'class-validator';
+import { msg, msgWith, type ParameterizedKey } from './errors';
 
 /**
  * The shapes an amount is allowed to take on the way in, one per column shape.
@@ -9,16 +7,62 @@ import { toDecimalString } from '@badlen/shared';
  * Money never floats in this application, and the wire is where that promise is
  * either kept or lost: once a value has been through `JSON.parse` as a number it
  * is a double, and no amount of Decimal downstream puts back the digits it
- * dropped. So every route that writes to a Decimal column accepts the amount as
- * a decimal string, and the string travels to the column untouched.
+ * dropped. So every route that writes to a Decimal column takes the amount as a
+ * decimal string, the string travels to the column untouched, and a JSON number
+ * is refused rather than spelled out into the decimal that double really is.
+ *
+ * That refusal is the decision of 2026-08-03, taken while the application was
+ * still private and its only user sent strings from both shipped callers (the
+ * browser and the MCP server): every change a self-hoster would have had to make
+ * was free on that day, and stopped being free the day the repository went
+ * public. What it replaced was a `@DecimalInput` decorator that quantized an
+ * incoming number to the column's decimals, which kept a pre-string script
+ * working at the price of writing a rounded figure nobody could see was rounded.
  *
  * The digit counts are the columns' own (see schema.prisma). A value wider than
  * its column used to reach PostgreSQL and come back as a numeric overflow, which
  * is a 500 for what is plainly a bad request; bounding the pattern answers 400.
  */
 
+/**
+ * One accepted shape: the pattern a field is held to, the sentence that says so,
+ * and the figures that sentence quotes.
+ *
+ * `quoted` exists so the sentence cannot drift from the pattern. Both are built
+ * below out of the same two constants, so a column that grows a decimal changes
+ * the regex and the message in the same edit, and a message quoting a count the
+ * pattern no longer enforces is not a thing anyone can write by accident.
+ */
+export interface DecimalShape {
+  readonly pattern: RegExp;
+  readonly key: ParameterizedKey;
+  readonly quoted: readonly string[];
+}
+
+/**
+ * A plain decimal shape: so many digits before the point, so many after, signed
+ * or not. The pattern is generated rather than spelled so that `quoted` and the
+ * regex can never disagree.
+ */
+function decimalShape(
+  key: ParameterizedKey,
+  { integerDigits, decimals, signed = false }: DecimalShapeSpec,
+): DecimalShape {
+  return {
+    key,
+    quoted: [String(decimals), String(integerDigits)],
+    pattern: new RegExp(`^${signed ? '-?' : ''}\\d{1,${integerDigits}}(\\.\\d{1,${decimals}})?$`),
+  };
+}
+
+interface DecimalShapeSpec {
+  integerDigits: number;
+  decimals: number;
+  signed?: boolean;
+}
+
 /** A quantity of units held: the Decimal(38,18) column, never signed. */
-export const QUANTITY = /^\d{1,20}(\.\d{1,18})?$/;
+export const QUANTITY = decimalShape('decimal.quantity', { integerDigits: 20, decimals: 18 });
 
 /**
  * A dated lot's quantity or unit price: the two Decimal(38,8) columns of the lot table,
@@ -26,67 +70,64 @@ export const QUANTITY = /^\d{1,20}(\.\d{1,18})?$/;
  * eighteen decimals would reach PostgreSQL and come back a numeric overflow, so the
  * pattern is the column's own and answers 400.
  */
-export const LOT_DECIMAL = /^\d{1,30}(\.\d{1,8})?$/;
+export const LOT_DECIMAL = decimalShape('decimal.lotDecimal', {
+  integerDigits: 30,
+  decimals: 8,
+});
 
 /** An amount that may be negative (a balance, a signed operation): Decimal(38,2). */
-export const AMOUNT = /^-?\d{1,36}(\.\d{1,2})?$/;
+export const AMOUNT = decimalShape('decimal.amount', {
+  integerDigits: 36,
+  decimals: 2,
+  signed: true,
+});
 
 /** An amount that never is (invested, fees paid, a loan's principal): Decimal(38,2). */
-export const POSITIVE_AMOUNT = /^\d{1,36}(\.\d{1,2})?$/;
+export const POSITIVE_AMOUNT = decimalShape('decimal.positiveAmount', {
+  integerDigits: 36,
+  decimals: 2,
+});
 
-/** A percentage between 0 and 100, up to four decimals: the Decimal(n,4) columns. */
-export const PERCENT = /^(100(\.0{1,4})?|\d{1,2}(\.\d{1,4})?)$/;
+/**
+ * A percentage between 0 and its ceiling, up to four decimals: the Decimal(n,4) columns.
+ * Its own builder because the ceiling is a value and not a digit count: `100.0000` is in
+ * and `100.0001` is out, which no `\d{1,3}` says.
+ */
+function percentShape(max: number, decimals: number): DecimalShape {
+  const belowCeiling = String(max).length - 1;
+  return {
+    key: 'decimal.percent',
+    quoted: [String(decimals), String(max)],
+    pattern: new RegExp(
+      `^(${max}(\\.0{1,${decimals}})?|\\d{1,${belowCeiling}}(\\.\\d{1,${decimals}})?)$`,
+    ),
+  };
+}
+
+export const PERCENT = percentShape(100, 4);
 
 /** A day, the way the balance history and the operations are keyed. */
 export const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** How many decimals each shape's column keeps, for the number path below. */
-const DECIMALS = new Map<RegExp, number>([
-  [QUANTITY, 18],
-  [AMOUNT, 2],
-  [POSITIVE_AMOUNT, 2],
-  [PERCENT, 4],
-]);
-
 /**
- * A money or quantity field that has to keep accepting a JSON number as well.
+ * A money or quantity field. One decorator, so a route cannot half-apply the rule.
  *
- * Two forms arrive here and both are accepted. A decimal string is what a person
- * typed, and it lands in its Decimal column exactly as typed: a quantity of
- * 0.123456789012345678 coins survives, which it does not when it is read through
- * a float. A JSON number is the older form, still sent by any script written
- * against this API before the string form arrived; it has already lost whatever a
- * double loses, so it is written out here as the decimal that double really is,
- * quantized to what the column keeps, instead of being handed to Prisma as a float.
- *
- * The two forms are not equal and are not meant to be: a string is refused when
- * it carries more decimals than the column keeps, because silently altering what
- * somebody typed is the failure this whole surface exists to avoid, while a
- * number is quantized because that is already what happens to it today, only
- * further down where nothing can be seen.
- *
- * Which fields carry this decorator is a question of history, not of what the route
- * does. The ten it decorates are exactly the ten that were declared `@IsNumber` until
- * the string form arrived, and a script written against that shape has to keep
- * working; three of them are on `PatchAccountDto` (`PATCH /accounts/:id`: `costBasis`,
- * `loanOriginalPrincipal`, `loanRatePct`), which repairs an account already created.
- * So "a creation route takes a number, a repair route refuses one" is not the rule and
- * never was: `PatchHoldingDto`, `PatchBalanceDto` and both transaction routes,
- * `CreateTransactionDto` included, take the string form only because no caller of
- * theirs ever sent a number, not because of what they do. Refusing one there is a
- * decision of its own, already tested; the ten fields are pinned by name in
- * decimal-input.test.ts, so adding an eleventh is a line somebody has to write.
+ * The pattern only ever matches a string, so a JSON number fails it like any other
+ * wrong shape would. What the message option adds is the reason: told "wrong format"
+ * about `12.34`, a caller reads it as a quarrel over the separator and sends `12,34`
+ * next. Told the value has to travel as text, they send `"12.34"`, which is the one
+ * form that reaches the column with the digits it was typed with.
  */
-export function DecimalInput(shape: RegExp): PropertyDecorator {
-  const decimals = DECIMALS.get(shape);
-  /* c8 ignore next */
-  if (decimals === undefined) throw new Error('DecimalInput: unknown shape');
-  return applyDecorators(
-    Transform(({ value }: { value: unknown }) =>
-      typeof value === 'number' && Number.isFinite(value)
-        ? toDecimalString(value, decimals)
-        : value,
-    ),
-    Matches(shape),
-  );
+export function DecimalString(shape: DecimalShape): PropertyDecorator {
+  return Matches(shape.pattern, saysDecimal(shape));
+}
+
+/** The sentence a decimal field refuses with, and the other one for a JSON number. */
+function saysDecimal(shape: DecimalShape): ValidationOptions {
+  return {
+    message: (args: ValidationArguments) =>
+      typeof args.value === 'number'
+        ? msg('decimal.numberRefused')
+        : msgWith(shape.key, shape.quoted),
+  };
 }

@@ -1007,6 +1007,141 @@ describe('DataIoService.import, the version', () => {
   });
 });
 
+/**
+ * The one door left, once every DTO refused a JSON number.
+ *
+ * This route takes no DTO. `ImportBody` is an interface, so the global pipe has no
+ * decorator metadata to run and nothing is validated beyond the version: the `string` in
+ * `DataExport` says what an export writes, never what a hand-edited file holds. It is
+ * also the widest door of the lot, since one file reaches fourteen Decimal columns at
+ * once, and Prisma takes a number for a Decimal without a word.
+ */
+describe('DataIoService.import, an amount written as a JSON number', () => {
+  /** The first account of the file that actually carries the collection wanted. */
+  const carrying = <K extends 'holdings' | 'manualBalances' | 'transactions' | 'trades'>(
+    file: DataExport,
+    what: K,
+  ): DataExport['accounts'][number][K] => {
+    const found = file.accounts.find((a) => (a[what] ?? []).length > 0);
+    if (!found) throw new Error(`the fixture carries no ${what}`);
+    return found[what];
+  };
+
+  /** Where a number can be buried, one per collection the file carries. */
+  const BURIED: ReadonlyArray<readonly [string, (file: DataExport) => void, string]> = [
+    ['an account', (f) => void (f.accounts[0]!.costBasis = 1000 as never), 'accounts.costBasis'],
+    [
+      'a held line',
+      (f) => void (carrying(f, 'holdings')[0]!.quantity = 6 as never),
+      'accounts.holdings.quantity',
+    ],
+    [
+      'the TER of a fund',
+      (f) => void (carrying(f, 'holdings')[0]!.asset.ter = 0.2 as never),
+      'accounts.holdings.asset.ter',
+    ],
+    [
+      'a dated balance',
+      (f) => void (carrying(f, 'manualBalances')[0]!.balance = 4200.5 as never),
+      'accounts.manualBalances.balance',
+    ],
+    [
+      'an operation',
+      (f) => void (carrying(f, 'transactions')[0]!.amount = -12.34 as never),
+      'accounts.transactions.amount',
+    ],
+    [
+      'a buy lot',
+      (f) => void (carrying(f, 'trades')[0]!.unitPrice = 82.41 as never),
+      'accounts.trades.unitPrice',
+    ],
+    ['a net-worth point', (f) => void (f.snapshots![0]!.net = 51000 as never), 'snapshots.net'],
+    [
+      'a market price',
+      (f) => void (f.prices![0]!.points[0]!.price = 82.41 as never),
+      'prices.points.price',
+    ],
+  ];
+
+  it.each(BURIED)('refuses a file carrying one on %s', async (_what, bury, field) => {
+    const { service, census } = fakeDb();
+    const file = await exportedFile('full');
+    bury(file);
+    await expect(restore(service, file)).rejects.toThrow(field);
+    // Whole, and before a single row: a report saying one operation was dropped would
+    // let the other nine hundred land rounded.
+    expect(Object.values(census()).filter((n) => n > 1)).toEqual([]);
+  });
+
+  it('says so in the reader own language, and names where to put the quotes back', async () => {
+    const { service } = fakeDb();
+    const file = await exportedFile('personal');
+    carrying(file, 'manualBalances')[0]!.balance = 4200.5 as never;
+    await expect(runWithLocale('fr', () => service.import(MINE, file as never))).rejects.toThrow(
+      /nombre JSON/,
+    );
+    await expect(restore(service, file)).rejects.toThrow(
+      /JSON number.*accounts\.manualBalances\.balance/s,
+    );
+  });
+
+  it('lets the file it was exported from through untouched', async () => {
+    // The other half of every refusal: the guard has to be quiet on a real export, or it
+    // would be a restore nobody can run.
+    const { service } = fakeDb();
+    await expect(restore(service, await exportedFile('full'))).resolves.toBeTruthy();
+  });
+
+  it('watches every Decimal column an export can reach', async () => {
+    // The list in data-io.service.ts is written by hand, so this reads the schema and
+    // fails on a Decimal column that travels in an export and is not watched. Without
+    // it, the next money column added would be restored unguarded and nothing would say.
+    const schema = readFileSync(join(__dirname, '..', '..', 'prisma', 'schema.prisma'), 'utf8');
+    const decimals = new Map<string, string[]>();
+    let model = '';
+    for (const line of schema.split('\n')) {
+      const opened = /^model (\w+) \{/.exec(line);
+      if (opened) model = opened[1]!;
+      const field = /^\s*(\w+)\s+Decimal\??\s/.exec(line);
+      if (model && field) decimals.set(model, [...(decimals.get(model) ?? []), field[1]!]);
+    }
+    expect(decimals.size).toBeGreaterThan(5);
+
+    // Which table each watched path writes to, stated here rather than guessed from the
+    // path: `accounts.holdings.asset.ter` is an Asset column reached through a holding.
+    const watched: Record<string, string[]> = {
+      Account: ['costBasis', 'loanOriginalPrincipal', 'loanRatePct'],
+      Asset: ['ter'],
+      Holding: ['quantity', 'costBasis', 'feesTotal'],
+      ManualBalance: ['balance'],
+      Transaction: ['amount', 'fee', 'tax'],
+      Trade: ['quantity', 'unitPrice', 'amount', 'fee'],
+      NetWorthSnapshot: ['gross', 'liabilities', 'net'],
+      PriceHistory: ['price'],
+    };
+    // Never written by a restore: no key of DataExport carries a staged row, and the
+    // four import routes that once wrote them were deleted for having no caller.
+    const NOT_IN_AN_EXPORT = ['StagedTransaction'];
+
+    const unguarded = [...decimals]
+      .filter(([table]) => !NOT_IN_AN_EXPORT.includes(table))
+      .flatMap(([table, fields]) =>
+        fields.filter((f) => !watched[table]?.includes(f)).map((f) => `${table}.${f}`),
+      );
+    expect(unguarded).toEqual([]);
+
+    // And the source really carries the paths this claims to have checked.
+    const source = readFileSync(join(__dirname, 'data-io.service.ts'), 'utf8');
+    for (const [table, fields] of Object.entries(watched)) {
+      for (const field of fields) {
+        expect(`${table}.${field} :: ${source.includes(`'${field}'`)}`).toBe(
+          `${table}.${field} :: true`,
+        );
+      }
+    }
+  });
+});
+
 describe('DataIoService.import, what it restores', () => {
   it('puts back everything the export writes, and reports every table', async () => {
     const { service } = fakeDb();

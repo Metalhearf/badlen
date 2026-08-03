@@ -1,12 +1,13 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { IsBoolean, IsOptional } from 'class-validator';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
+import { says } from '../common/dto-message';
 import { TransactionsService } from './transactions.service';
 import { CreateTransactionDto, ListTransactionsQueryDto, PatchTransactionDto } from './dto';
 
 class AutoCategorizeDto {
   @IsOptional()
-  @IsBoolean()
+  @IsBoolean(says('transaction.overwriteNotBoolean'))
   overwrite?: boolean;
 }
 

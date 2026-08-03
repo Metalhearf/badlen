@@ -40,17 +40,34 @@ const FR = {
   // What the sign-up and password forms refuse, and why. These are the only
   // shape checks a reader meets before they own an account, and the browser
   // does not pre-check the username, so they are read far more often than the
-  // rest of the schema.
+  // rest of the schema. The ones that quote a length live under PARAMETERIZED,
+  // where the figure comes from the decorator instead of being typed twice.
   'auth.emailInvalid': 'Adresse email invalide',
-  'auth.usernameTooShort': "L'identifiant fait 3 caractères au minimum",
-  'auth.usernameTooLong': "L'identifiant fait 32 caractères au maximum",
   'auth.usernameFormat': "L'identifiant n'accepte que lettres, chiffres, point, tiret bas et tiret",
-  'auth.passwordTooShort': 'Le mot de passe fait 10 caractères au minimum',
-  'auth.passwordTooLong': 'Le mot de passe fait 200 caractères au maximum',
-  'auth.codeFormat': 'Le code fait 6 chiffres',
+  'auth.identifierNotText': "L'identifiant se transmet en texte.",
+  'auth.usernameNotText': "L'identifiant se transmet en texte.",
+  'auth.passwordNotText': 'Le mot de passe se transmet en texte.',
+  'auth.currentPasswordNotText': 'Le mot de passe actuel se transmet en texte.',
+  'auth.codeNotText': 'Le code se transmet en texte.',
+  'auth.recoveryCodeNotText': 'Le code de récupération se transmet en texte.',
+  'auth.rememberMeNotBoolean': "L'option « rester connecté » se transmet en booléen.",
+  'auth.firstNameNotText': 'Le prénom se transmet en texte.',
+  'auth.lastNameNotText': 'Le nom se transmet en texte.',
+  'auth.resetTokenNotText': 'Le jeton de réinitialisation se transmet en texte.',
+
+  // Préférences d'affichage (PATCH /auth/me/preferences).
+  'preferences.skinNotText': 'La palette se transmet en texte.',
+  'preferences.skinFormat':
+    "L'identifiant de palette n'accepte que des minuscules, des chiffres et le tiret.",
+  'preferences.hiddenTilesNotArray': 'Les tuiles masquées se transmettent en liste.',
+  'preferences.hiddenTileNotText': 'Chaque tuile masquée se nomme en texte.',
+  'preferences.sidebarCollapsedNotBoolean': "L'état du menu se transmet en booléen.",
+  'preferences.amountsHiddenNotBoolean': 'Le masquage des montants se transmet en booléen.',
 
   // Administration
   'admin.only': "Réservé à l'administrateur",
+  'admin.registrationEnabledNotBoolean': "L'ouverture des inscriptions se transmet en booléen.",
+  'admin.demoEnabledNotBoolean': 'La démonstration se transmet en booléen.',
   'admin.cannotDeleteSelf': 'Vous ne pouvez pas supprimer votre propre compte ici.',
   'admin.lastAdmin': 'Impossible de supprimer le dernier administrateur.',
   'user.notFound': 'Utilisateur introuvable',
@@ -125,8 +142,6 @@ const FR = {
   // Sauvegarde chiffrée par phrase de passe (POST /data/export, POST /data/import).
   'backup.passphraseRequired':
     'Ce fichier est chiffré: sa phrase de passe est nécessaire pour le lire.',
-  'backup.passphraseTooShort':
-    'La phrase de passe fait 10 caractères au minimum et 400 au maximum.',
   'backup.wrongPassphrase':
     "Phrase de passe incorrecte, ou fichier abîmé: rien n'a été restauré. Une sauvegarde " +
     "chiffrée n'a aucun autre moyen d'être ouverte.",
@@ -169,6 +184,129 @@ const FR = {
   'ai.noData': "L'IA n'a renvoyé aucune donnée exploitable",
   'ai.unparsable': "Réponse de l'IA non parsable",
   'ai.offSchema': "Réponse de l'IA hors schéma",
+
+  /*
+   * Ce qu'un schéma refuse, champ par champ.
+   *
+   * Ces phrases-ci sont rendues par class-validator et arrivent telles quelles dans le
+   * bandeau rouge d'un formulaire, souvent plusieurs à la fois. Elles nomment donc leur
+   * champ: « Le libellé est trop long » se lit devant six champs, « Ce champ est trop
+   * long » n'en désigne aucun. Celles qui citent un seuil sont sous PARAMETERIZED,
+   * où le chiffre vient du décorateur au lieu d'être écrit une seconde fois.
+   */
+
+  // Un montant, une quantité, un cours. La forme attendue est sous PARAMETERIZED,
+  // une phrase par colonne; celle-ci répond au seul refus qui ne parle pas de forme.
+  'decimal.numberRefused':
+    'Cette valeur se transmet en texte et non en nombre JSON: « 12.34 » et non 12.34. ' +
+    "Un nombre JSON est un flottant à l'arrivée, et il aurait déjà perdu ses derniers " +
+    'chiffres avant même que le serveur ne le lise.',
+
+  // Comptes (POST /accounts, PATCH /accounts/:id)
+  'account.nameNotText': 'Le nom du compte se transmet en texte.',
+  'account.institutionNotText': "L'établissement se transmet en texte.",
+  'account.currencyNotText': 'La devise se transmet en texte.',
+  'account.addressNotText': "L'adresse se transmet en texte.",
+  'account.archivedNotBoolean': "L'archivage se transmet en booléen.",
+  'account.openedAtNotText': "La date d'ouverture se transmet en texte.",
+  'account.realEstateKindNotText': 'Le type de bien se transmet en texte.',
+  'account.areaSqmNotNumber': 'La surface se transmet en nombre de mètres carrés.',
+  'account.builtYearNotNumber': "L'année de construction se transmet en nombre.",
+  'account.loanTermMonthsNotNumber': 'La durée du prêt se transmet en nombre de mois.',
+  'account.linkedAccountIdNotText': "L'identifiant du bien financé se transmet en texte.",
+  'account.detailsNotObject': 'La fiche du bien se transmet en objet JSON.',
+
+  // Soldes datés (POST /accounts/:id/balance, PATCH /accounts/:id/balance/:balanceId)
+  'balance.dateNotIso': "La date du solde s'écrit au format ISO 8601.",
+  'balance.dateFormat': "La date du solde s'écrit au format AAAA-MM-JJ.",
+
+  // Lignes détenues (POST /accounts/:id/holdings, /crypto-holding, PATCH .../:holdingId)
+  'holding.symbolNotText': 'Le ticker se transmet en texte.',
+  'holding.isinNotText': "L'ISIN se transmet en texte.",
+  'holding.worthlessNotBoolean': 'La mention « ne vaut plus rien » se transmet en booléen.',
+  'holding.entryDateFormat': "La date d'entrée en portefeuille s'écrit au format AAAA-MM-JJ.",
+
+  // Lots datés (POST /positions/:id/lots, PATCH /positions/:id/lots/:lotId)
+  'lot.dateFormat': "La date du lot s'écrit au format AAAA-MM-JJ.",
+
+  // Opérations (GET, POST /transactions, PATCH /transactions/:id)
+  'transaction.accountIdNotText': "L'identifiant du compte se transmet en texte.",
+  'transaction.dateFormat': "La date de l'opération s'écrit au format AAAA-MM-JJ.",
+  'transaction.labelNotText': 'Le libellé se transmet en texte.',
+  'transaction.currencyNotText': 'La devise se transmet en texte.',
+  'transaction.categoryIdNotText': "L'identifiant de la catégorie se transmet en texte.",
+  'transaction.noteNotText': 'La note se transmet en texte.',
+  'transaction.searchNotText': 'Le terme recherché se transmet en texte.',
+  'transaction.uncategorizedNotBoolean': 'Le filtre « sans catégorie » se transmet en booléen.',
+  'transaction.fromFormat': "Le début de la période s'écrit au format AAAA-MM-JJ.",
+  'transaction.toFormat': "La fin de la période s'écrit au format AAAA-MM-JJ.",
+  'transaction.limitNotInteger': "Le nombre d'opérations par page se transmet en nombre entier.",
+  'transaction.afterNotText': 'Le curseur de pagination se transmet en texte.',
+  'transaction.overwriteNotBoolean':
+    "L'option « écraser les catégories déjà posées » se transmet en booléen.",
+
+  // Catégories et règles de catégorisation
+  'category.nameNotText': 'Le nom de la catégorie se transmet en texte.',
+  'category.parentIdNotText': "L'identifiant de la catégorie parente se transmet en texte.",
+  'rule.patternNotText': 'Le motif se transmet en texte.',
+  'rule.categoryIdNotText': "L'identifiant de la catégorie se transmet en texte.",
+  'rule.priorityNotInteger': 'La priorité se transmet en nombre entier.',
+
+  // Clés d'API (POST /api-keys)
+  'apiKey.nameNotText': 'Le nom de la clé se transmet en texte.',
+  'apiKey.scopesNotArray': 'Les droits se transmettent en liste.',
+  'apiKey.scopesRepeated': "Chaque droit ne se déclare qu'une fois.",
+
+  // POST /v1/import, et la mise en attente que son service relit
+  'import.accountIdNotText': "L'identifiant du compte se transmet en texte.",
+  'import.transactionsNotArray': 'Les opérations se transmettent en liste.',
+  'import.dateNotText': "La date de l'opération se transmet en texte.",
+  'import.amountNotText': 'Le montant se transmet en texte.',
+  'import.labelNotText': 'Le libellé se transmet en texte.',
+  'import.currencyNotText': 'La devise se transmet en texte.',
+  'import.categoryNotText': 'La catégorie se transmet en texte.',
+  'import.feeNotText': 'Les frais se transmettent en texte.',
+  'import.taxNotText': 'La taxe se transmet en texte.',
+  'import.dedupHashNotText': "L'empreinte de l'opération se transmet en texte.",
+  'import.isDuplicateNotBoolean': 'Le marqueur de doublon se transmet en booléen.',
+
+  // Succès (POST /achievements/signal, /achievements/seen)
+  'achievement.keyNotText': 'La clé du succès se transmet en texte.',
+  'achievement.keysNotArray': 'Les clés se transmettent en liste.',
+  'achievement.keyItemNotText': 'Chaque clé de succès se transmet en texte.',
+
+  // Cours (PUT /course/progress)
+  'course.readNotObject': "L'avancement de lecture se transmet en objet JSON.",
+  'course.quizNotObject': 'Les réponses au quiz se transmettent en objet JSON.',
+
+  // Budget (GET /budget, GET /budget/series)
+  'budget.startNotIso': "Le début de la période s'écrit au format ISO 8601.",
+  'budget.endNotIso': "La fin de la période s'écrit au format ISO 8601.",
+  'budget.accountIdNotText': "L'identifiant du compte se transmet en texte.",
+  'budget.monthsNotInteger': 'Le nombre de mois se transmet en nombre entier.',
+
+  // Analyses (GET /analytics, GET /analytics/performance)
+  'analytics.rateNotNumber': 'Le taux se transmet en nombre.',
+  'analytics.langNotText': 'La langue se transmet en texte.',
+
+  // Profil investisseur (PUT /profile)
+  'profile.birthDateNotText': 'La date de naissance se transmet en texte.',
+  'profile.proNotText': 'La situation professionnelle se transmet en texte.',
+  'profile.ownerNotBoolean': 'Le statut de propriétaire se transmet en booléen.',
+  'profile.dependentsNotNumber': 'Le nombre de personnes à charge se transmet en nombre.',
+  'profile.salaryNotNumber': 'Le revenu se transmet en nombre.',
+  'profile.fixedExpensesNotNumber': 'Les charges fixes se transmettent en nombre.',
+  'profile.taxRateNotNumber': "Le taux d'imposition se transmet en nombre.",
+  'profile.targetMonthsNotNumber':
+    "L'objectif d'épargne de précaution se transmet en nombre de mois.",
+
+  // Clés de fournisseur (PUT /credentials/:provider)
+  'credential.valueNotText': 'La clé se transmet en texte.',
+  'credential.labelNotText': "L'intitulé se transmet en texte.",
+
+  // Export et effacement (POST /data/export, DELETE /data/financial)
+  'backup.passphraseNotText': 'La phrase de passe se transmet en texte.',
+  'backup.wipePasswordNotText': 'Le mot de passe se transmet en texte.',
 } as const;
 
 const EN: Record<keyof typeof FR, string> = {
@@ -197,14 +335,28 @@ const EN: Record<keyof typeof FR, string> = {
   'auth.sessionNotFound': 'Session not found',
 
   'auth.emailInvalid': 'Invalid email address',
-  'auth.usernameTooShort': 'The username is 3 characters at the shortest',
-  'auth.usernameTooLong': 'The username is 32 characters at the longest',
   'auth.usernameFormat': 'The username takes letters, digits, dot, underscore and dash only',
-  'auth.passwordTooShort': 'The password is 10 characters at the shortest',
-  'auth.passwordTooLong': 'The password is 200 characters at the longest',
-  'auth.codeFormat': 'The code is 6 digits',
+  'auth.identifierNotText': 'The username travels as text.',
+  'auth.usernameNotText': 'The username travels as text.',
+  'auth.passwordNotText': 'The password travels as text.',
+  'auth.currentPasswordNotText': 'The current password travels as text.',
+  'auth.codeNotText': 'The code travels as text.',
+  'auth.recoveryCodeNotText': 'The recovery code travels as text.',
+  'auth.rememberMeNotBoolean': 'The "stay signed in" option travels as a boolean.',
+  'auth.firstNameNotText': 'The first name travels as text.',
+  'auth.lastNameNotText': 'The last name travels as text.',
+  'auth.resetTokenNotText': 'The reset token travels as text.',
+
+  'preferences.skinNotText': 'The palette travels as text.',
+  'preferences.skinFormat': 'A palette id takes lowercase letters, digits and the dash only.',
+  'preferences.hiddenTilesNotArray': 'The hidden tiles travel as a list.',
+  'preferences.hiddenTileNotText': 'Each hidden tile is named as text.',
+  'preferences.sidebarCollapsedNotBoolean': 'The sidebar state travels as a boolean.',
+  'preferences.amountsHiddenNotBoolean': 'Hiding the amounts travels as a boolean.',
 
   'admin.only': 'Administrators only',
+  'admin.registrationEnabledNotBoolean': 'Opening registration travels as a boolean.',
+  'admin.demoEnabledNotBoolean': 'Enabling the demonstration travels as a boolean.',
   'admin.cannotDeleteSelf': 'You cannot delete your own account here.',
   'admin.lastAdmin': 'The last administrator cannot be deleted.',
   'user.notFound': 'User not found',
@@ -265,8 +417,6 @@ const EN: Record<keyof typeof FR, string> = {
   'restore.namelessSecret': 'A secret with no provider or no value: there is nothing to restore.',
 
   'backup.passphraseRequired': 'This file is encrypted: its passphrase is needed to read it.',
-  'backup.passphraseTooShort':
-    'The passphrase is 10 characters at the minimum and 400 at the maximum.',
   'backup.wrongPassphrase':
     'Wrong passphrase, or a damaged file: nothing was restored. An encrypted backup has no ' +
     'other way in.',
@@ -307,7 +457,113 @@ const EN: Record<keyof typeof FR, string> = {
   'ai.noData': 'The model returned no usable data',
   'ai.unparsable': 'The model response could not be parsed',
   'ai.offSchema': 'The model response does not match the schema',
+
+  'decimal.numberRefused':
+    'This value travels as text and not as a JSON number: "12.34" and not 12.34. A JSON ' +
+    'number arrives as a float, and it would already have dropped its last digits before ' +
+    'the server ever read it.',
+
+  'account.nameNotText': 'The account name travels as text.',
+  'account.institutionNotText': 'The institution travels as text.',
+  'account.currencyNotText': 'The currency travels as text.',
+  'account.addressNotText': 'The address travels as text.',
+  'account.archivedNotBoolean': 'Archiving travels as a boolean.',
+  'account.openedAtNotText': 'The opening date travels as text.',
+  'account.realEstateKindNotText': 'The kind of property travels as text.',
+  'account.areaSqmNotNumber': 'The floor area travels as a number of square metres.',
+  'account.builtYearNotNumber': 'The year built travels as a number.',
+  'account.loanTermMonthsNotNumber': 'The loan term travels as a number of months.',
+  'account.linkedAccountIdNotText': 'The id of the funded property travels as text.',
+  'account.detailsNotObject': 'The property sheet travels as a JSON object.',
+
+  'balance.dateNotIso': 'The date of the balance is written in ISO 8601.',
+  'balance.dateFormat': 'The date of the balance is written YYYY-MM-DD.',
+
+  'holding.symbolNotText': 'The ticker travels as text.',
+  'holding.isinNotText': 'The ISIN travels as text.',
+  'holding.worthlessNotBoolean': 'Declaring the line worthless travels as a boolean.',
+  'holding.entryDateFormat': 'The day the line entered the portfolio is written YYYY-MM-DD.',
+
+  'lot.dateFormat': 'The date of the lot is written YYYY-MM-DD.',
+
+  'transaction.accountIdNotText': 'The account id travels as text.',
+  'transaction.dateFormat': 'The date of the operation is written YYYY-MM-DD.',
+  'transaction.labelNotText': 'The label travels as text.',
+  'transaction.currencyNotText': 'The currency travels as text.',
+  'transaction.categoryIdNotText': 'The category id travels as text.',
+  'transaction.noteNotText': 'The note travels as text.',
+  'transaction.searchNotText': 'The search term travels as text.',
+  'transaction.uncategorizedNotBoolean': 'The "uncategorized" filter travels as a boolean.',
+  'transaction.fromFormat': 'The start of the period is written YYYY-MM-DD.',
+  'transaction.toFormat': 'The end of the period is written YYYY-MM-DD.',
+  'transaction.limitNotInteger': 'The page size travels as a whole number.',
+  'transaction.afterNotText': 'The paging cursor travels as text.',
+  'transaction.overwriteNotBoolean':
+    'The "overwrite the categories already filed" option travels as a boolean.',
+
+  'category.nameNotText': 'The category name travels as text.',
+  'category.parentIdNotText': 'The parent category id travels as text.',
+  'rule.patternNotText': 'The pattern travels as text.',
+  'rule.categoryIdNotText': 'The category id travels as text.',
+  'rule.priorityNotInteger': 'The priority travels as a whole number.',
+
+  'apiKey.nameNotText': 'The key name travels as text.',
+  'apiKey.scopesNotArray': 'The scopes travel as a list.',
+  'apiKey.scopesRepeated': 'Each scope is stated once.',
+
+  'import.accountIdNotText': 'The account id travels as text.',
+  'import.transactionsNotArray': 'The operations travel as a list.',
+  'import.dateNotText': 'The date of the operation travels as text.',
+  'import.amountNotText': 'The amount travels as text.',
+  'import.labelNotText': 'The label travels as text.',
+  'import.currencyNotText': 'The currency travels as text.',
+  'import.categoryNotText': 'The category travels as text.',
+  'import.feeNotText': 'The fee travels as text.',
+  'import.taxNotText': 'The tax travels as text.',
+  'import.dedupHashNotText': 'The fingerprint of the operation travels as text.',
+  'import.isDuplicateNotBoolean': 'The duplicate marker travels as a boolean.',
+
+  'achievement.keyNotText': 'The achievement key travels as text.',
+  'achievement.keysNotArray': 'The keys travel as a list.',
+  'achievement.keyItemNotText': 'Each achievement key travels as text.',
+
+  'course.readNotObject': 'Reading progress travels as a JSON object.',
+  'course.quizNotObject': 'The quiz answers travel as a JSON object.',
+
+  'budget.startNotIso': 'The start of the period is written in ISO 8601.',
+  'budget.endNotIso': 'The end of the period is written in ISO 8601.',
+  'budget.accountIdNotText': 'The account id travels as text.',
+  'budget.monthsNotInteger': 'The number of months travels as a whole number.',
+
+  'analytics.rateNotNumber': 'The rate travels as a number.',
+  'analytics.langNotText': 'The language travels as text.',
+
+  'profile.birthDateNotText': 'The date of birth travels as text.',
+  'profile.proNotText': 'The professional situation travels as text.',
+  'profile.ownerNotBoolean': 'Owning your home travels as a boolean.',
+  'profile.dependentsNotNumber': 'The number of dependents travels as a number.',
+  'profile.salaryNotNumber': 'The income travels as a number.',
+  'profile.fixedExpensesNotNumber': 'The fixed expenses travel as a number.',
+  'profile.taxRateNotNumber': 'The tax rate travels as a number.',
+  'profile.targetMonthsNotNumber': 'The emergency-fund target travels as a number of months.',
+
+  'credential.valueNotText': 'The key travels as text.',
+  'credential.labelNotText': 'The label travels as text.',
+
+  'backup.passphraseNotText': 'The passphrase travels as text.',
+  'backup.wipePasswordNotText': 'The password travels as text.',
 };
+
+/**
+ * How many of a thing, in one language each, so a bound of 1 does not read as a plural.
+ *
+ * The count is always the decorator's own argument, which is why these exist at all: a
+ * sentence that spells the figure out is a sentence that can outlive it.
+ */
+const frChars = (n: string): string => `${n} caractère${Number(n) > 1 ? 's' : ''}`;
+const enChars = (n: string): string => `${n} character${Number(n) > 1 ? 's' : ''}`;
+const frEntries = (n: string): string => `${n} entrée${Number(n) > 1 ? 's' : ''}`;
+const enEntries = (n: string): string => `${n} entr${Number(n) > 1 ? 'ies' : 'y'}`;
 
 /** Messages that need a value from the failure itself. */
 const PARAMETERIZED = {
@@ -388,6 +644,18 @@ const PARAMETERIZED = {
     en: (version: string) =>
       `Unknown export version: ${version}. This build of Badlen reads versions 1, 2 and 3.`,
   },
+  // A hand-edited file with an amount written as a JSON number. Refused whole rather
+  // than row by row: the figure has already been through a double before it got here.
+  'restore.amountAsNumber': {
+    fr: (field: string) =>
+      `Le fichier porte un montant en nombre JSON sur « ${field} ». Un montant se transmet ` +
+      `en texte: « 12.34 » et non 12.34, sans quoi ses derniers chiffres sont déjà perdus. ` +
+      "Rien n'a été restauré.",
+    en: (field: string) =>
+      `The file carries an amount written as a JSON number at "${field}". An amount travels ` +
+      `as text: "12.34" and not 12.34, or its last digits are gone before anything reads it. ` +
+      'Nothing was restored.',
+  },
   // Rate limiting. The value is a rendered delay ("30 secondes", "2 minutes"), so the
   // reader knows how long to wait instead of facing a bare 429 (see formatRetryDelay).
   'throttle.tooManyAttempts': {
@@ -397,6 +665,392 @@ const PARAMETERIZED = {
   'throttle.tooManyRequests': {
     fr: (delay: string) => `Trop de requêtes. Réessayez dans ${delay}.`,
     en: (delay: string) => `Too many requests. Try again in ${delay}.`,
+  },
+
+  /*
+   * The schema refusals that quote a threshold.
+   *
+   * Every figure below arrives from the decorator that refused, through `saysLimit`
+   * in dto-message.ts, and never from this file. That is the whole point of the
+   * section: a `@MaxLength(80)` whose column grows to 120 leaves no sentence behind
+   * claiming eighty, because no sentence here holds a number of its own. The five
+   * decimal shapes work the same way through `DecimalString`, quoting the two counts
+   * that built their pattern.
+   *
+   * `@IsIn` lands here too. Its constraint is the accepted set rather than a bound,
+   * and naming what is accepted is the only useful thing that refusal can say.
+   */
+
+  // The shapes an amount, a quantity or a rate is allowed to take (decimal-input.ts).
+  'decimal.amount': {
+    fr: (decimals: string, digits: string) =>
+      `Un montant s'écrit en chiffres, point décimal, sans séparateur de milliers: ` +
+      `${decimals} décimales au maximum et ${digits} chiffres au maximum devant le point. ` +
+      'Le signe moins est accepté.',
+    en: (decimals: string, digits: string) =>
+      `An amount is written in digits, dot decimal, no thousands separator: ${decimals} ` +
+      `decimals at most and ${digits} digits at most before the dot. A minus sign is allowed.`,
+  },
+  'decimal.positiveAmount': {
+    fr: (decimals: string, digits: string) =>
+      `Ce montant s'écrit en chiffres, sans signe, point décimal, sans séparateur de ` +
+      `milliers: ${decimals} décimales au maximum et ${digits} chiffres au maximum devant le point.`,
+    en: (decimals: string, digits: string) =>
+      `This amount is written in digits, unsigned, dot decimal, no thousands separator: ` +
+      `${decimals} decimals at most and ${digits} digits at most before the dot.`,
+  },
+  'decimal.quantity': {
+    fr: (decimals: string, digits: string) =>
+      `Une quantité s'écrit en chiffres, sans signe, point décimal: ${decimals} décimales ` +
+      `au maximum et ${digits} chiffres au maximum devant le point.`,
+    en: (decimals: string, digits: string) =>
+      `A quantity is written in digits, unsigned, dot decimal: ${decimals} decimals at most ` +
+      `and ${digits} digits at most before the dot.`,
+  },
+  'decimal.lotDecimal': {
+    fr: (decimals: string, digits: string) =>
+      `Cette valeur s'écrit en chiffres, sans signe, point décimal: ${decimals} décimales ` +
+      `au maximum et ${digits} chiffres au maximum devant le point.`,
+    en: (decimals: string, digits: string) =>
+      `This value is written in digits, unsigned, dot decimal: ${decimals} decimals at most ` +
+      `and ${digits} digits at most before the dot.`,
+  },
+  'decimal.percent': {
+    fr: (decimals: string, max: string) =>
+      `Un pourcentage s'écrit entre 0 et ${max}, point décimal, ${decimals} décimales au maximum.`,
+    en: (decimals: string, max: string) =>
+      `A percentage is written between 0 and ${max}, dot decimal, ${decimals} decimals at most.`,
+  },
+
+  // Sign-up, sign-in and the password screens.
+  'auth.usernameTooShort': {
+    fr: (n: string) => `L'identifiant fait ${frChars(n)} au minimum.`,
+    en: (n: string) => `The username is ${enChars(n)} at the shortest.`,
+  },
+  'auth.usernameTooLong': {
+    fr: (n: string) => `L'identifiant fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The username is ${enChars(n)} at the longest.`,
+  },
+  'auth.passwordTooShort': {
+    fr: (n: string) => `Le mot de passe fait ${frChars(n)} au minimum.`,
+    en: (n: string) => `The password is ${enChars(n)} at the shortest.`,
+  },
+  'auth.passwordTooLong': {
+    fr: (n: string) => `Le mot de passe fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The password is ${enChars(n)} at the longest.`,
+  },
+  'auth.codeFormat': {
+    fr: (digits: string) => `Le code fait ${digits} chiffres.`,
+    en: (digits: string) => `The code is ${digits} digits.`,
+  },
+  'auth.identifierTooLong': {
+    fr: (n: string) => `L'identifiant fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The username is ${enChars(n)} at the longest.`,
+  },
+  'auth.recoveryCodeTooLong': {
+    fr: (n: string) => `Le code de récupération fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The recovery code is ${enChars(n)} at the longest.`,
+  },
+  'auth.firstNameTooLong': {
+    fr: (n: string) => `Le prénom fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The first name is ${enChars(n)} at the longest.`,
+  },
+  'auth.lastNameTooLong': {
+    fr: (n: string) => `Le nom fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The last name is ${enChars(n)} at the longest.`,
+  },
+  'auth.resetTokenTooLong': {
+    fr: (n: string) => `Le jeton de réinitialisation fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The reset token is ${enChars(n)} at the longest.`,
+  },
+
+  // Display preferences.
+  'preferences.skinTooLong': {
+    fr: (n: string) => `L'identifiant de palette fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `A palette id is ${enChars(n)} at the longest.`,
+  },
+  'preferences.themeModeUnknown': {
+    fr: (modes: string) => `Le thème se choisit parmi: ${modes}.`,
+    en: (modes: string) => `The theme is one of: ${modes}.`,
+  },
+  'preferences.langUnknown': {
+    fr: (langs: string) => `La langue se choisit parmi: ${langs}.`,
+    en: (langs: string) => `The language is one of: ${langs}.`,
+  },
+  'preferences.windowUnknown': {
+    fr: (windows: string) => `La période se choisit parmi: ${windows}.`,
+    en: (windows: string) => `The period is one of: ${windows}.`,
+  },
+  'preferences.dateFormatUnknown': {
+    fr: (formats: string) => `Le format de date se choisit parmi: ${formats}.`,
+    en: (formats: string) => `The date format is one of: ${formats}.`,
+  },
+  'preferences.hiddenTilesTooMany': {
+    fr: (n: string) => `La liste des tuiles masquées porte ${frEntries(n)} au maximum.`,
+    en: (n: string) => `The hidden-tile list holds ${enEntries(n)} at the most.`,
+  },
+  'preferences.hiddenTileTooLong': {
+    fr: (n: string) => `Le nom d'une tuile masquée fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The name of a hidden tile is ${enChars(n)} at the longest.`,
+  },
+
+  // Accounts.
+  'account.nameTooShort': {
+    fr: (n: string) => `Le nom du compte fait ${frChars(n)} au minimum.`,
+    en: (n: string) => `The account name is ${enChars(n)} at the shortest.`,
+  },
+  'account.nameTooLong': {
+    fr: (n: string) => `Le nom du compte fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The account name is ${enChars(n)} at the longest.`,
+  },
+  'account.typeUnknown': {
+    fr: (types: string) => `Le type de compte se choisit parmi: ${types}.`,
+    en: (types: string) => `The account type is one of: ${types}.`,
+  },
+  'account.institutionTooLong': {
+    fr: (n: string) => `L'établissement fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The institution is ${enChars(n)} at the longest.`,
+  },
+  'account.currencyTooLong': {
+    fr: (n: string) => `La devise fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The currency is ${enChars(n)} at the longest.`,
+  },
+  'account.chainUnknown': {
+    fr: (chains: string) => `La chaîne se choisit parmi: ${chains}.`,
+    en: (chains: string) => `The chain is one of: ${chains}.`,
+  },
+  'account.addressTooLong': {
+    fr: (n: string) => `L'adresse fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The address is ${enChars(n)} at the longest.`,
+  },
+  'account.realEstateKindTooLong': {
+    fr: (n: string) => `Le type de bien fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The kind of property is ${enChars(n)} at the longest.`,
+  },
+  'account.linkedAccountIdTooLong': {
+    fr: (n: string) => `L'identifiant du bien financé fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The id of the funded property is ${enChars(n)} at the longest.`,
+  },
+  'account.loanTermMonthsTooSmall': {
+    fr: (n: string) => `La durée du prêt part de ${n} mois.`,
+    en: (n: string) => `The loan term starts at ${n} month(s).`,
+  },
+
+  // Held lines.
+  'holding.symbolTooShort': {
+    fr: (n: string) => `Le ticker fait ${frChars(n)} au minimum.`,
+    en: (n: string) => `The ticker is ${enChars(n)} at the shortest.`,
+  },
+  'holding.symbolTooLong': {
+    fr: (n: string) => `Le ticker fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The ticker is ${enChars(n)} at the longest.`,
+  },
+  'holding.isinTooShort': {
+    fr: (n: string) => `L'ISIN fait ${frChars(n)} au minimum.`,
+    en: (n: string) => `An ISIN is ${enChars(n)} at the shortest.`,
+  },
+  'holding.isinTooLong': {
+    fr: (n: string) => `L'ISIN fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `An ISIN is ${enChars(n)} at the longest.`,
+  },
+
+  // Dated lots.
+  'lot.sideUnknown': {
+    fr: (sides: string) => `Le sens du lot se choisit parmi: ${sides}.`,
+    en: (sides: string) => `The side of the lot is one of: ${sides}.`,
+  },
+
+  // Operations.
+  'transaction.labelTooShort': {
+    fr: (n: string) => `Le libellé fait ${frChars(n)} au minimum.`,
+    en: (n: string) => `The label is ${enChars(n)} at the shortest.`,
+  },
+  'transaction.labelTooLong': {
+    fr: (n: string) => `Le libellé fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The label is ${enChars(n)} at the longest.`,
+  },
+  'transaction.currencyTooLong': {
+    fr: (n: string) => `La devise fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The currency is ${enChars(n)} at the longest.`,
+  },
+  'transaction.noteTooLong': {
+    fr: (n: string) => `La note fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The note is ${enChars(n)} at the longest.`,
+  },
+  'transaction.searchTooLong': {
+    fr: (n: string) => `Le terme recherché fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The search term is ${enChars(n)} at the longest.`,
+  },
+  'transaction.typeUnknown': {
+    fr: (types: string) => `Le type d'opération se choisit parmi: ${types}.`,
+    en: (types: string) => `The kind of operation is one of: ${types}.`,
+  },
+  'transaction.directionUnknown': {
+    fr: (directions: string) => `Le sens se choisit parmi: ${directions}.`,
+    en: (directions: string) => `The direction is one of: ${directions}.`,
+  },
+  'transaction.limitTooSmall': {
+    fr: (n: string) => `Une page porte ${n} opération au minimum.`,
+    en: (n: string) => `A page holds ${n} operation at the least.`,
+  },
+  'transaction.limitTooLarge': {
+    fr: (n: string) => `Une page porte ${n} opérations au maximum.`,
+    en: (n: string) => `A page holds ${n} operations at the most.`,
+  },
+
+  // Categories and categorization rules.
+  'category.nameTooShort': {
+    fr: (n: string) => `Le nom de la catégorie fait ${frChars(n)} au minimum.`,
+    en: (n: string) => `The category name is ${enChars(n)} at the shortest.`,
+  },
+  'category.nameTooLong': {
+    fr: (n: string) => `Le nom de la catégorie fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The category name is ${enChars(n)} at the longest.`,
+  },
+  'rule.patternTooShort': {
+    fr: (n: string) => `Le motif fait ${frChars(n)} au minimum.`,
+    en: (n: string) => `The pattern is ${enChars(n)} at the shortest.`,
+  },
+  'rule.patternTooLong': {
+    fr: (n: string) => `Le motif fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The pattern is ${enChars(n)} at the longest.`,
+  },
+  'rule.categoryIdTooShort': {
+    fr: (n: string) => `L'identifiant de la catégorie fait ${frChars(n)} au minimum.`,
+    en: (n: string) => `The category id is ${enChars(n)} at the shortest.`,
+  },
+  'rule.priorityTooSmall': {
+    fr: (n: string) => `La priorité part de ${n}.`,
+    en: (n: string) => `The priority starts at ${n}.`,
+  },
+
+  // API keys.
+  'apiKey.nameTooShort': {
+    fr: (n: string) => `Le nom de la clé fait ${frChars(n)} au minimum.`,
+    en: (n: string) => `The key name is ${enChars(n)} at the shortest.`,
+  },
+  'apiKey.nameTooLong': {
+    fr: (n: string) => `Le nom de la clé fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The key name is ${enChars(n)} at the longest.`,
+  },
+  'apiKey.scopesUnknown': {
+    fr: (scopes: string) => `Les droits se choisissent parmi: ${scopes}.`,
+    en: (scopes: string) => `The scopes are chosen among: ${scopes}.`,
+  },
+
+  // Achievements.
+  'achievement.keyTooLong': {
+    fr: (n: string) => `La clé du succès fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `An achievement key is ${enChars(n)} at the longest.`,
+  },
+  'achievement.keysTooMany': {
+    fr: (n: string) => `La liste porte ${frEntries(n)} au maximum.`,
+    en: (n: string) => `The list holds ${enEntries(n)} at the most.`,
+  },
+
+  // Budget.
+  'budget.windowUnknown': {
+    fr: (windows: string) => `La période se choisit parmi: ${windows}.`,
+    en: (windows: string) => `The period is one of: ${windows}.`,
+  },
+  'budget.monthAlignedUnknown': {
+    fr: (values: string) => `Le calage sur les mois pleins se choisit parmi: ${values}.`,
+    en: (values: string) => `Snapping to whole months is one of: ${values}.`,
+  },
+  'budget.monthsTooSmall': {
+    fr: (n: string) => `La série porte ${n} mois au minimum.`,
+    en: (n: string) => `The series holds ${n} month at the least.`,
+  },
+  'budget.monthsTooMany': {
+    fr: (n: string) => `La série porte ${n} mois au maximum.`,
+    en: (n: string) => `The series holds ${n} months at the most.`,
+  },
+
+  // Analytics.
+  'analytics.rateTooSmall': {
+    fr: (n: string) => `Le taux part de ${n} %.`,
+    en: (n: string) => `The rate starts at ${n}%.`,
+  },
+  'analytics.rateTooLarge': {
+    fr: (n: string) => `Le taux plafonne à ${n} %.`,
+    en: (n: string) => `The rate stops at ${n}%.`,
+  },
+
+  // Investor profile.
+  'profile.birthDateTooLong': {
+    fr: (n: string) => `La date de naissance fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The date of birth is ${enChars(n)} at the longest.`,
+  },
+  'profile.proTooLong': {
+    fr: (n: string) => `La situation professionnelle fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The professional situation is ${enChars(n)} at the longest.`,
+  },
+  'profile.dependentsTooSmall': {
+    fr: (n: string) => `Le nombre de personnes à charge part de ${n}.`,
+    en: (n: string) => `The number of dependents starts at ${n}.`,
+  },
+  'profile.dependentsTooMany': {
+    fr: (n: string) => `Le nombre de personnes à charge plafonne à ${n}.`,
+    en: (n: string) => `The number of dependents stops at ${n}.`,
+  },
+  'profile.salaryTooSmall': {
+    fr: (n: string) => `Le revenu part de ${n}.`,
+    en: (n: string) => `The income starts at ${n}.`,
+  },
+  'profile.fixedExpensesTooSmall': {
+    fr: (n: string) => `Les charges fixes partent de ${n}.`,
+    en: (n: string) => `The fixed expenses start at ${n}.`,
+  },
+  'profile.taxRateTooSmall': {
+    fr: (n: string) => `Le taux d'imposition part de ${n} %.`,
+    en: (n: string) => `The tax rate starts at ${n}%.`,
+  },
+  'profile.taxRateTooLarge': {
+    fr: (n: string) => `Le taux d'imposition plafonne à ${n} %.`,
+    en: (n: string) => `The tax rate stops at ${n}%.`,
+  },
+  'profile.targetMonthsTooSmall': {
+    fr: (n: string) => `L'objectif d'épargne de précaution part de ${n} mois.`,
+    en: (n: string) => `The emergency-fund target starts at ${n} month(s).`,
+  },
+  'profile.targetMonthsTooMany': {
+    fr: (n: string) => `L'objectif d'épargne de précaution plafonne à ${n} mois.`,
+    en: (n: string) => `The emergency-fund target stops at ${n} months.`,
+  },
+
+  // Provider credentials.
+  'credential.valueTooShort': {
+    fr: (n: string) => `La clé fait ${frChars(n)} au minimum.`,
+    en: (n: string) => `The key is ${enChars(n)} at the shortest.`,
+  },
+  'credential.valueTooLong': {
+    fr: (n: string) => `La clé fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The key is ${enChars(n)} at the longest.`,
+  },
+  'credential.labelTooLong': {
+    fr: (n: string) => `L'intitulé fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The label is ${enChars(n)} at the longest.`,
+  },
+
+  // Passphrase-encrypted backup. The two bounds are one sentence when the service
+  // checks them together, and one each when a decorator refuses on one of them.
+  'backup.scopeUnknown': {
+    fr: (scopes: string) => `La portée de l'export se choisit parmi: ${scopes}.`,
+    en: (scopes: string) => `The scope of the export is one of: ${scopes}.`,
+  },
+  'backup.passphraseTooShort': {
+    fr: (n: string) => `La phrase de passe fait ${frChars(n)} au minimum.`,
+    en: (n: string) => `The passphrase is ${enChars(n)} at the shortest.`,
+  },
+  'backup.passphraseTooLong': {
+    fr: (n: string) => `La phrase de passe fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The passphrase is ${enChars(n)} at the longest.`,
+  },
+  'backup.passphraseLength': {
+    fr: (min: string, max: string) =>
+      `La phrase de passe fait ${frChars(min)} au minimum et ${max} au maximum.`,
+    en: (min: string, max: string) =>
+      `The passphrase is ${enChars(min)} at the shortest and ${max} at the longest.`,
   },
 } as const;
 
@@ -410,13 +1064,24 @@ export function msg(key: MessageKey, locale: Locale = currentLocale()): string {
   return TABLE[locale][key];
 }
 
-/** The same, for the messages that quote a value from the failure. */
+/**
+ * The same, for the messages that quote a value from the failure.
+ *
+ * One value is by far the common case and stays a bare string. The few sentences that
+ * quote two (a decimal shape names both its digit counts) pass an array instead, which
+ * is why the renderers are variadic and why the lookup below needs a cast: every entry
+ * used to have the same one-argument signature, so indexing the table by a union of
+ * keys resolved to a callable type on its own, and a mixed-arity table does not.
+ */
+type Renderer = (...values: string[]) => string;
+
 export function msgWith(
   key: ParameterizedKey,
-  value: string,
+  value: string | readonly string[],
   locale: Locale = currentLocale(),
 ): string {
-  return PARAMETERIZED[key][locale](value);
+  const render = PARAMETERIZED[key][locale] as Renderer;
+  return render(...(typeof value === 'string' ? [value] : value));
 }
 
 /**

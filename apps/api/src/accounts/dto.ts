@@ -15,123 +15,124 @@ import {
 import { ACCOUNT_TYPES, type AccountType } from '@badlen/shared';
 import {
   AMOUNT,
-  DecimalInput,
+  DecimalString,
   ISO_DAY,
   PERCENT,
   POSITIVE_AMOUNT,
   QUANTITY,
 } from '../common/decimal-input';
+import { says, saysLimit } from '../common/dto-message';
 
 export class CreateAccountDto {
-  @IsString()
-  @MinLength(1)
-  @MaxLength(80)
+  @IsString(says('account.nameNotText'))
+  @MinLength(1, saysLimit('account.nameTooShort'))
+  @MaxLength(80, saysLimit('account.nameTooLong'))
   name!: string;
 
-  @IsIn(ACCOUNT_TYPES)
+  @IsIn(ACCOUNT_TYPES, saysLimit('account.typeUnknown'))
   type!: AccountType;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(80)
+  @IsString(says('account.institutionNotText'))
+  @MaxLength(80, saysLimit('account.institutionTooLong'))
   institution?: string;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(3)
+  @IsString(says('account.currencyNotText'))
+  @MaxLength(3, saysLimit('account.currencyTooLong'))
   currency?: string;
 
   // For crypto_wallet accounts.
   @IsOptional()
-  @IsIn(['BTC', 'ETH'])
+  @IsIn(['BTC', 'ETH'], saysLimit('account.chainUnknown'))
   chain?: 'BTC' | 'ETH';
 
   @IsOptional()
-  @IsString()
-  @MaxLength(120)
+  @IsString(says('account.addressNotText'))
+  @MaxLength(120, saysLimit('account.addressTooLong'))
   address?: string;
 }
 
 export class PatchAccountDto {
   @IsOptional()
-  @IsString()
-  @MinLength(1)
-  @MaxLength(80)
+  @IsString(says('account.nameNotText'))
+  @MinLength(1, saysLimit('account.nameTooShort'))
+  @MaxLength(80, saysLimit('account.nameTooLong'))
   name?: string;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(80)
+  @IsString(says('account.institutionNotText'))
+  @MaxLength(80, saysLimit('account.institutionTooLong'))
   institution?: string;
 
   @IsOptional()
-  @IsBoolean()
+  @IsBoolean(says('account.archivedNotBoolean'))
   archived?: boolean;
 
   @IsOptional()
-  @DecimalInput(POSITIVE_AMOUNT)
+  @DecimalString(POSITIVE_AMOUNT)
   costBasis?: string;
 
   // Opening / first-payment date (empty string clears it). Drives tax maturity.
   @IsOptional()
-  @IsString()
+  @IsString(says('account.openedAtNotText'))
   openedAt?: string;
 
   // Real-estate metadata (empty string clears the text fields).
   @IsOptional()
-  @IsString()
-  @MaxLength(40)
+  @IsString(says('account.realEstateKindNotText'))
+  @MaxLength(40, saysLimit('account.realEstateKindTooLong'))
   realEstateKind?: string;
 
   @IsOptional()
-  @IsNumber()
+  @IsNumber({}, says('account.areaSqmNotNumber'))
   areaSqm?: number;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(200)
+  @IsString(says('account.addressNotText'))
+  @MaxLength(200, saysLimit('account.addressTooLong'))
   address?: string;
 
   @IsOptional()
-  @IsNumber()
+  @IsNumber({}, says('account.builtYearNotNumber'))
   builtYear?: number;
 
   // Loan terms (for `loan` accounts): drive the amortization schedule.
   @IsOptional()
-  @DecimalInput(POSITIVE_AMOUNT)
+  @DecimalString(POSITIVE_AMOUNT)
   loanOriginalPrincipal?: string;
 
   // An annual nominal rate, in percent. Bounded to 100 like every other rate on
   // this surface: the column is Decimal(9,4) and a loan above 100 % a year is a
   // typo far more often than it is a loan.
   @IsOptional()
-  @DecimalInput(PERCENT)
+  @DecimalString(PERCENT)
   loanRatePct?: string;
 
   @IsOptional()
-  @IsNumber()
-  @Min(1)
+  @IsNumber({}, says('account.loanTermMonthsNotNumber'))
+  @Min(1, saysLimit('account.loanTermMonthsTooSmall'))
   loanTermMonths?: number;
 
   // Links a financing loan to the property it funds (set on the loan account).
   @IsOptional()
-  @IsString()
-  @MaxLength(40)
+  @IsString(says('account.linkedAccountIdNotText'))
+  @MaxLength(40, saysLimit('account.linkedAccountIdTooLong'))
   linkedAccountId?: string;
 
   // Rich real-estate sheet (free-form JSON; validated/typed on the client).
   @IsOptional()
-  @IsObject()
+  @IsObject(says('account.detailsNotObject'))
   details?: Record<string, unknown>;
 }
 
 /** A dated balance: signed, because a loan outstanding and a debt both live here. */
 export class AddBalanceDto {
-  @DecimalInput(AMOUNT)
+  @DecimalString(AMOUNT)
   balance!: string;
 
   @IsOptional()
-  @IsISO8601()
+  @IsISO8601({}, says('balance.dateNotIso'))
   date?: string;
 }
 
@@ -141,21 +142,15 @@ export class AddBalanceDto {
  * Six fields, and with `forbidNonWhitelisted` on the pipe they are the whole of what
  * this route can reach: anything else in the body is refused by name with a 400.
  *
- * Amounts and quantities travel as decimal strings, like the transaction routes do and
- * for the same reason: this is the surface a person types into, and a quantity read
- * through a float loses its last digits exactly where a crypto line keeps them. Every
- * field is optional, and an absent key leaves the column alone. `null` clears the four
- * fields that are allowed to be empty (`costBasis`, `feesTotal`, `ter`, `entryDate`);
- * it is refused on `quantity`, because a held line without a quantity is not a line,
- * which is the same reason a quantity of zero is refused in the service. On `worthless`
- * it is neither cleared nor refused: the service reads only `true` and `false`, so a
- * null lands as a no-op and the declaration is taken back with `false` alone.
- *
- * Unlike the fields above that carry `@DecimalInput` (the two add routes, the balance,
- * and the account's own three), these refuse a JSON number outright rather than
- * accepting it and spelling it out: no caller of theirs ever sent one, so there is
- * nothing to keep working, and a caller who sends a float to a repair is asking for the
- * very thing being repaired.
+ * Amounts and quantities travel as decimal strings, like every other write surface, and
+ * for the same reason: this is what a person types into, and a quantity read through a
+ * float loses its last digits exactly where a crypto line keeps them. Every field is
+ * optional, and an absent key leaves the column alone. `null` clears the four fields
+ * that are allowed to be empty (`costBasis`, `feesTotal`, `ter`, `entryDate`); it is
+ * refused on `quantity`, because a held line without a quantity is not a line, which is
+ * the same reason a quantity of zero is refused in the service. On `worthless` it is
+ * neither cleared nor refused: the service reads only `true` and `false`, so a null
+ * lands as a no-op and the declaration is taken back with `false` alone.
  */
 export class PatchHoldingDto {
   // `@ValidateIf` rather than `@IsOptional`, which skips every validator on `null` as
@@ -164,21 +159,21 @@ export class PatchHoldingDto {
   // a bad request. This runs the pattern whenever the key is present, so `null` is the
   // 400 it always should have been.
   @ValidateIf((o: PatchHoldingDto) => o.quantity !== undefined)
-  @Matches(QUANTITY)
+  @DecimalString(QUANTITY)
   quantity?: string;
 
   @IsOptional()
-  @Matches(POSITIVE_AMOUNT)
+  @DecimalString(POSITIVE_AMOUNT)
   costBasis?: string | null;
 
   @IsOptional()
-  @Matches(POSITIVE_AMOUNT)
+  @DecimalString(POSITIVE_AMOUNT)
   feesTotal?: string | null;
 
   // A property of the fund rather than of the line, and stored on the asset. Kept on
   // this route all the same: the reader corrects a line, not a data model.
   @IsOptional()
-  @Matches(PERCENT)
+  @DecimalString(PERCENT)
   ter?: string | null;
 
   /**
@@ -188,7 +183,7 @@ export class PatchHoldingDto {
    * a quantity never undeclares a dead line by omission.
    */
   @IsOptional()
-  @IsBoolean()
+  @IsBoolean(says('holding.worthlessNotBoolean'))
   worthless?: boolean;
 
   /**
@@ -199,69 +194,69 @@ export class PatchHoldingDto {
    * the day the line was created.
    */
   @IsOptional()
-  @Matches(ISO_DAY)
+  @Matches(ISO_DAY, says('holding.entryDateFormat'))
   entryDate?: string | null;
 }
 
 /** Correcting a manual balance: its amount, its date, or both. */
 export class PatchBalanceDto {
   @IsOptional()
-  @Matches(AMOUNT)
+  @DecimalString(AMOUNT)
   balance?: string;
 
   @IsOptional()
-  @Matches(ISO_DAY)
+  @Matches(ISO_DAY, says('balance.dateFormat'))
   date?: string;
 }
 
 // A crypto holding added by ticker (e.g. SOL, ADA), priced via Yahoo `<SYMBOL>-EUR`.
 export class AddCryptoHoldingDto {
-  @IsString()
-  @MinLength(1)
-  @MaxLength(20)
+  @IsString(says('holding.symbolNotText'))
+  @MinLength(1, saysLimit('holding.symbolTooShort'))
+  @MaxLength(20, saysLimit('holding.symbolTooLong'))
   symbol!: string;
 
-  @DecimalInput(QUANTITY)
+  @DecimalString(QUANTITY)
   quantity!: string;
 
   @IsOptional()
-  @DecimalInput(POSITIVE_AMOUNT)
+  @DecimalString(POSITIVE_AMOUNT)
   costBasis?: string;
 
   // Optional, like everywhere this field appears: an add flow that does not offer it
   // keeps working, and the rebuilt history then begins the day the line was created.
   @IsOptional()
-  @Matches(ISO_DAY)
+  @Matches(ISO_DAY, says('holding.entryDateFormat'))
   entryDate?: string;
 }
 
 export class AddHoldingDto {
-  @IsString()
-  @MinLength(12)
-  @MaxLength(12)
+  @IsString(says('holding.isinNotText'))
+  @MinLength(12, saysLimit('holding.isinTooShort'))
+  @MaxLength(12, saysLimit('holding.isinTooLong'))
   isin!: string;
 
-  @DecimalInput(QUANTITY)
+  @DecimalString(QUANTITY)
   quantity!: string;
 
   @IsOptional()
-  @DecimalInput(POSITIVE_AMOUNT)
+  @DecimalString(POSITIVE_AMOUNT)
   costBasis?: string;
 
   // Informational total of acquisition fees (courtage). Does not affect valuation or gain for now.
   @IsOptional()
-  @DecimalInput(POSITIVE_AMOUNT)
+  @DecimalString(POSITIVE_AMOUNT)
   feesTotal?: string;
 
   // Fund ongoing charges (TER), annual percentage. Optional.
   @IsOptional()
-  @DecimalInput(PERCENT)
+  @DecimalString(PERCENT)
   ter?: string;
 
   // The day the line entered the portfolio. Optional: without it the rebuilt history
   // begins the day the line was created, which is right for a line entered as it was
   // bought and is what a caller that never heard of this field keeps getting.
   @IsOptional()
-  @Matches(ISO_DAY)
+  @Matches(ISO_DAY, says('holding.entryDateFormat'))
   entryDate?: string;
 }

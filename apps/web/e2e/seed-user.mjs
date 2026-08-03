@@ -19,7 +19,10 @@ const BASE = (process.env.E2E_API_URL ?? 'http://localhost:3001').replace(/\/$/,
 const USER = process.env.E2E_USER ?? '';
 const PASSWORD = process.env.E2E_PASSWORD ?? '';
 const EMAIL = process.env.E2E_EMAIL ?? `${USER}@badlen.invalid`;
-const OPENING_BALANCE = 12_500;
+// A decimal string, like every amount this API takes: a JSON number is refused, so
+// this is the one form that reaches the Decimal column with the digits it was written
+// with. The log line below reads it back as typed for the same reason.
+const OPENING_BALANCE = '12500.00';
 
 if (!USER || !PASSWORD) {
   console.error('seed-user: set E2E_USER and E2E_PASSWORD');

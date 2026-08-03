@@ -1,4 +1,5 @@
 import { IsBoolean, IsOptional, IsString } from 'class-validator';
+import { says } from '../common/dto-message';
 
 /**
  * One transaction as `commit` takes it. The only DTO left here: the CSV mapping, the AI
@@ -6,15 +7,15 @@ import { IsBoolean, IsOptional, IsString } from 'class-validator';
  * which had a caller.
  */
 export class StagedItemDto {
-  @IsString() date!: string;
-  @IsString() amount!: string;
-  @IsString() label!: string;
-  @IsOptional() @IsString() currency?: string;
-  @IsOptional() @IsString() category?: string;
-  @IsOptional() @IsString() fee?: string;
-  @IsOptional() @IsString() tax?: string;
-  @IsOptional() @IsString() dedupHash?: string;
+  @IsString(says('import.dateNotText')) date!: string;
+  @IsString(says('import.amountNotText')) amount!: string;
+  @IsString(says('import.labelNotText')) label!: string;
+  @IsOptional() @IsString(says('import.currencyNotText')) currency?: string;
+  @IsOptional() @IsString(says('import.categoryNotText')) category?: string;
+  @IsOptional() @IsString(says('import.feeNotText')) fee?: string;
+  @IsOptional() @IsString(says('import.taxNotText')) tax?: string;
+  @IsOptional() @IsString(says('import.dedupHashNotText')) dedupHash?: string;
   // Flag the reconcile report carries, echoed back by a client passing an item through
   // verbatim; ignored on commit but allowed so whitelist validation does not reject it.
-  @IsOptional() @IsBoolean() isDuplicate?: boolean;
+  @IsOptional() @IsBoolean(says('import.isDuplicateNotBoolean')) isDuplicate?: boolean;
 }

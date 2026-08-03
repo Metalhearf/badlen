@@ -76,8 +76,27 @@ describe('user-facing sentences', () => {
 
   it('answer the sign-up form in the language of the reader', () => {
     expect(msg('auth.usernameFormat', 'fr')).not.toBe(msg('auth.usernameFormat', 'en'));
-    expect(msg('auth.passwordTooShort', 'en')).toBe(
-      'The password is 10 characters at the shortest',
+    // The figure is the decorator's, so the sentence is asserted through the same door
+    // `saysLimit` uses rather than as a frozen string.
+    expect(msgWith('auth.passwordTooShort', '10', 'en')).toBe(
+      'The password is 10 characters at the shortest.',
+    );
+    expect(msgWith('auth.passwordTooShort', '10', 'fr')).toBe(
+      'Le mot de passe fait 10 caractères au minimum.',
+    );
+  });
+
+  it('say "1 caractère" and not "1 caractères" when the bound is one', () => {
+    // A bound of 1 is the common case on a required text field, so the sentence that
+    // quotes it is the one a reader meets most: it has to read like a sentence.
+    expect(msgWith('account.nameTooShort', '1', 'fr')).toBe(
+      'Le nom du compte fait 1 caractère au minimum.',
+    );
+    expect(msgWith('account.nameTooShort', '1', 'en')).toBe(
+      'The account name is 1 character at the shortest.',
+    );
+    expect(msgWith('account.nameTooLong', '80', 'fr')).toBe(
+      'Le nom du compte fait 80 caractères au maximum.',
     );
   });
 });

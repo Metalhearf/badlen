@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
+import { says, saysLimit } from '../common/dto-message';
 import type { SeriesGap, SeriesAssumption } from '../accounts/snapshot-pricing';
 
 // Known net-worth categories, in display order. Keys match breakdown.byCat and
@@ -37,14 +38,14 @@ export class AnalyticsQueryDto {
   // Only used for milestone projection. Defaults to 5 in the service.
   @IsOptional()
   @Type(() => Number)
-  @IsNumber()
-  @Min(-100)
-  @Max(1000)
+  @IsNumber({}, says('analytics.rateNotNumber'))
+  @Min(-100, saysLimit('analytics.rateTooSmall'))
+  @Max(1000, saysLimit('analytics.rateTooLarge'))
   rate?: number;
 
   // Language for the labels the service composes (category names).
   @IsOptional()
-  @IsString()
+  @IsString(says('analytics.langNotText'))
   lang?: string;
 }
 
@@ -106,14 +107,14 @@ export class PerformanceQueryDto {
   // Annual risk-free rate used by the Sharpe ratio. Defaults to 2 in the service.
   @IsOptional()
   @Type(() => Number)
-  @IsNumber()
-  @Min(-100)
-  @Max(1000)
+  @IsNumber({}, says('analytics.rateNotNumber'))
+  @Min(-100, saysLimit('analytics.rateTooSmall'))
+  @Max(1000, saysLimit('analytics.rateTooLarge'))
   rate?: number;
 
   // UI language, so the caveat note is returned localized.
   @IsOptional()
-  @IsString()
+  @IsString(says('analytics.langNotText'))
   lang?: string;
 }
 

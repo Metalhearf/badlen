@@ -62,8 +62,8 @@ const ACCOUNT_TYPES = [
 
 // Every amount this server sends is a decimal string, never a JSON number: a number
 // is a double by the time the API reads it, and a quantity of coins loses its last
-// digits on the way in. The API still accepts a number from older callers, but a model
-// composing a figure here has no reason to hand over a form that can only lose.
+// digits on the way in. The API refuses a JSON number outright since 2026-08-03, so
+// this is no longer only the better of two accepted forms: it is the accepted form.
 const DECIMAL = 'Decimal string, dot decimal separator, no thousands separator';
 
 const transactionSchema = z.object({

@@ -31,7 +31,7 @@ describe('the sign-up form', () => {
       expect.arrayContaining([
         'Adresse email invalide',
         "L'identifiant n'accepte que lettres, chiffres, point, tiret bas et tiret",
-        'Le mot de passe fait 10 caractères au minimum',
+        'Le mot de passe fait 10 caractères au minimum.',
       ]),
     );
   });
@@ -41,7 +41,7 @@ describe('the sign-up form', () => {
       expect.arrayContaining([
         'Invalid email address',
         'The username takes letters, digits, dot, underscore and dash only',
-        'The password is 10 characters at the shortest',
+        'The password is 10 characters at the shortest.',
       ]),
     );
   });
@@ -61,13 +61,13 @@ describe('the sign-up form', () => {
 
   it('answers the same way on the password screens', async () => {
     const dto = plainToInstance(ResetPasswordDto, { token: 't', password: 'short' });
-    expect(await refusals(dto, 'en')).toContain('The password is 10 characters at the shortest');
-    expect(await refusals(dto, 'fr')).toContain('Le mot de passe fait 10 caractères au minimum');
+    expect(await refusals(dto, 'en')).toContain('The password is 10 characters at the shortest.');
+    expect(await refusals(dto, 'fr')).toContain('Le mot de passe fait 10 caractères au minimum.');
   });
 
   it('answers the same way on the two-factor code', async () => {
     const dto = plainToInstance(TotpCodeDto, { code: '12' });
-    expect(await refusals(dto, 'fr')).toContain('Le code fait 6 chiffres');
-    expect(await refusals(dto, 'en')).toContain('The code is 6 digits');
+    expect(await refusals(dto, 'fr')).toContain('Le code fait 6 chiffres.');
+    expect(await refusals(dto, 'en')).toContain('The code is 6 digits.');
   });
 });

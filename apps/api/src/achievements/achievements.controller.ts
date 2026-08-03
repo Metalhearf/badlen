@@ -1,19 +1,20 @@
 import { Body, Controller, Delete, Get, Post } from '@nestjs/common';
 import { ArrayMaxSize, IsArray, IsOptional, IsString, MaxLength } from 'class-validator';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
+import { says, saysLimit } from '../common/dto-message';
 import { AchievementsService } from './achievements.service';
 
 class SignalDto {
-  @IsString()
-  @MaxLength(60)
+  @IsString(says('achievement.keyNotText'))
+  @MaxLength(60, saysLimit('achievement.keyTooLong'))
   key!: string;
 }
 
 class SeenDto {
   @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(60)
-  @IsString({ each: true })
+  @IsArray(says('achievement.keysNotArray'))
+  @ArrayMaxSize(60, saysLimit('achievement.keysTooMany'))
+  @IsString(says('achievement.keyItemNotText', { each: true }))
   keys?: string[];
 }
 

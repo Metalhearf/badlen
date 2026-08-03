@@ -369,6 +369,74 @@ function readVersion(file: ImportableExport): number {
 }
 
 /**
+ * Every place a Decimal column can be reached from a file: the path to the objects that
+ * carry it, then the keys on them.
+ *
+ * This route takes no DTO. `ImportBody` is an interface, so the global pipe has no
+ * decorator metadata to run and nothing here is validated beyond the version: the
+ * `string` in the type above says what an export writes, never what a hand-edited file
+ * holds. Every other route that takes an amount refuses a JSON number outright since
+ * 2026-08-03 (common/decimal-input.ts); without this list, the one door left open would
+ * be the widest of them, since a restore writes to fourteen Decimal columns at once.
+ *
+ * Held to the schema by `data-io.service.test.ts`, which reads schema.prisma and fails
+ * on a Decimal column that is exported and missing here.
+ */
+const DECIMAL_PATHS: ReadonlyArray<readonly [readonly string[], readonly string[]]> = [
+  [['accounts'], ['costBasis', 'loanOriginalPrincipal', 'loanRatePct']],
+  [
+    ['accounts', 'holdings'],
+    ['quantity', 'costBasis', 'feesTotal'],
+  ],
+  [['accounts', 'holdings', 'asset'], ['ter']],
+  [['accounts', 'manualBalances'], ['balance']],
+  [
+    ['accounts', 'transactions'],
+    ['amount', 'fee', 'tax'],
+  ],
+  [
+    ['accounts', 'trades'],
+    ['quantity', 'unitPrice', 'amount', 'fee'],
+  ],
+  [['accounts', 'trades', 'asset'], ['ter']],
+  [['snapshots'], ['gross', 'liabilities', 'net']],
+  [['prices', 'asset'], ['ter']],
+  [['prices', 'points'], ['price']],
+];
+
+/** The objects a path reaches, arrays walked through rather than descended into. */
+function reach(node: unknown, path: readonly string[]): Record<string, unknown>[] {
+  if (Array.isArray(node)) return node.flatMap((one) => reach(one, path));
+  if (node === null || typeof node !== 'object') return [];
+  const [head, ...rest] = path;
+  if (head === undefined) return [node as Record<string, unknown>];
+  return reach((node as Record<string, unknown>)[head], rest);
+}
+
+/**
+ * Refuse the whole file over one amount written as a JSON number.
+ *
+ * Whole, and not "that row skipped with a note": a number in the file is a figure that
+ * has already been through a double, so what would be restored is not what was exported,
+ * and a report saying one operation was dropped would let the other nine hundred land
+ * rounded. The field is named because a hand-edited file is the only way to get here and
+ * the writer needs to know where to put the quotes back.
+ */
+function refuseJsonNumbers(file: ImportableExport): void {
+  for (const [path, keys] of DECIMAL_PATHS) {
+    for (const node of reach(file, path)) {
+      for (const key of keys) {
+        if (typeof node[key] === 'number') {
+          throw new BadRequestException(
+            msgWith('restore.amountAsNumber', [...path, key].join('.')),
+          );
+        }
+      }
+    }
+  }
+}
+
+/**
  * Normalised amount, for the fingerprints below. Through Decimal, never Number: a
  * quantity written `6.00000000` by the export and read back `6` from the column is the
  * same lot, and a float would be neither reliably.
@@ -748,6 +816,9 @@ export class DataIoService {
     }
 
     const schemaVersion = readVersion(file);
+    // Before a single row is written: an amount that arrived as a JSON number has
+    // already lost what a double loses, and no column can put it back.
+    refuseJsonNumbers(file);
     const report: ImportReport = {
       schemaVersion,
       scope: typeof file.scope === 'string' ? file.scope : 'unknown',

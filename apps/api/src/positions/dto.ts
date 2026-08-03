@@ -1,5 +1,6 @@
 import { IsIn, IsOptional, Matches, ValidateIf } from 'class-validator';
-import { ISO_DAY, LOT_DECIMAL, POSITIVE_AMOUNT } from '../common/decimal-input';
+import { DecimalString, ISO_DAY, LOT_DECIMAL, POSITIVE_AMOUNT } from '../common/decimal-input';
+import { says, saysLimit } from '../common/dto-message';
 
 /** The two directions a lot can go. */
 const LOT_SIDES = ['buy', 'sell'] as const;
@@ -14,27 +15,28 @@ type LotSide = (typeof LOT_SIDES)[number];
  * contradicts the first two and nothing here could tell which of them was meant.
  *
  * Quantities and prices travel as decimal strings and land in their Decimal columns
- * untouched, and a JSON number is refused rather than accepted and spelled out: this is
- * the surface a person types into, it has never had another caller, and a fraction of a
- * coin read through a float loses exactly the digits it was typed for.
+ * untouched, and a JSON number is refused. That is the rule on every amount-bearing
+ * route now (common/decimal-input.ts); this one never accepted anything else, having
+ * never had a caller but the form, and a fraction of a coin read through a float loses
+ * exactly the digits it was typed for.
  */
 export class CreateLotDto {
-  @Matches(ISO_DAY)
+  @Matches(ISO_DAY, says('lot.dateFormat'))
   date!: string;
 
-  @IsIn(LOT_SIDES)
+  @IsIn(LOT_SIDES, saysLimit('lot.sideUnknown'))
   side!: LotSide;
 
-  @Matches(LOT_DECIMAL)
+  @DecimalString(LOT_DECIMAL)
   quantity!: string;
 
   /** Zero is a shape this accepts: a free allocation of shares really did cost nothing. */
-  @Matches(LOT_DECIMAL)
+  @DecimalString(LOT_DECIMAL)
   unitPrice!: string;
 
   /** The fee paid on this one order. `null` and an absent key both mean none was stated. */
   @IsOptional()
-  @Matches(POSITIVE_AMOUNT)
+  @DecimalString(POSITIVE_AMOUNT)
   fee?: string | null;
 }
 
@@ -50,22 +52,22 @@ export class CreateLotDto {
  */
 export class PatchLotDto {
   @ValidateIf((o: PatchLotDto) => o.date !== undefined)
-  @Matches(ISO_DAY)
+  @Matches(ISO_DAY, says('lot.dateFormat'))
   date?: string;
 
   @ValidateIf((o: PatchLotDto) => o.side !== undefined)
-  @IsIn(LOT_SIDES)
+  @IsIn(LOT_SIDES, saysLimit('lot.sideUnknown'))
   side?: LotSide;
 
   @ValidateIf((o: PatchLotDto) => o.quantity !== undefined)
-  @Matches(LOT_DECIMAL)
+  @DecimalString(LOT_DECIMAL)
   quantity?: string;
 
   @ValidateIf((o: PatchLotDto) => o.unitPrice !== undefined)
-  @Matches(LOT_DECIMAL)
+  @DecimalString(LOT_DECIMAL)
   unitPrice?: string;
 
   @IsOptional()
-  @Matches(POSITIVE_AMOUNT)
+  @DecimalString(POSITIVE_AMOUNT)
   fee?: string | null;
 }

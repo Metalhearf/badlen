@@ -14,17 +14,14 @@ import {
 /**
  * What a route that CREATES a line accepts as an amount, and what reaches the column.
  *
- * The routes that repair a line have been taking decimal strings since the night they
- * were written (line-repair.test.ts proves it); the routes that create the same lines
- * were still taking JSON numbers, so a quantity of coins lost its last digits on the way
- * in and the repair form existed to fix a line the add form had already rounded. The
- * account's own three amounts sat on the wrong side of that too, on `PATCH /accounts/:id`,
- * which repairs rather than creates, and they are held to the same rule below.
+ * One form, since 2026-08-03: the decimal string, which lands in its column exactly as
+ * typed. A JSON number is refused rather than accepted and quantized, which is what these
+ * ten fields did until then; the measurement kept below says what that cost, and it is
+ * the reason the repair form existed to correct a line the add form had already rounded.
  *
- * Two forms are accepted here and they are not equal: a string is what somebody typed
- * and lands untouched, a number is the older form and is spelled out as the decimal
- * that double really is. The tests below pin both, including what the number form
- * loses, so nobody has to guess which one to send.
+ * The account's own three amounts are on `PATCH /accounts/:id`, which repairs rather than
+ * creates, and they are held to the same rule: this was never a creation-versus-repair
+ * split, in either direction.
  */
 
 const USER = 'user-1';
@@ -109,23 +106,23 @@ describe('Ce qu une route de creation accepte comme montant', () => {
     expect(body.balance).toBe('12345.67');
   });
 
-  it('prend encore un nombre JSON, en l ecrivant comme le decimal qu il est', async () => {
-    // The form every script written against this API before today sends. It is not
-    // refused, because refusing it would break those callers; it is written out here
-    // instead of being handed to Prisma as a float.
-    expect((await through(AddBalanceDto, { balance: 12345.67 })).body.balance).toBe('12345.67');
-    // Without this, `String(1e-7)` is "1e-7", which no decimal column accepts.
-    expect((await through(AddBalanceDto, { balance: 0.0000001 })).body.balance).toBe('0');
-    expect((await through(AddBalanceDto, { balance: -250 })).body.balance).toBe('-250');
+  it('refuse le meme solde ecrit en nombre JSON', async () => {
+    // The form a script written against this API before the string arrived would send.
+    // It used to be accepted and spelled out as the decimal that double really is; it is
+    // refused now, while the application is private and every caller is the maintainer's own.
+    expect(await accepted(AddBalanceDto, { balance: 12345.67 })).toEqual(['balance']);
+    expect(await accepted(AddBalanceDto, { balance: 0.0000001 })).toEqual(['balance']);
+    expect(await accepted(AddBalanceDto, { balance: -250 })).toEqual(['balance']);
+    // Zero too: a falsy number is still a number, and a guard written on truthiness
+    // would let this one through.
+    expect(await accepted(AddBalanceDto, { balance: 0 })).toEqual(['balance']);
   });
 
-  it('arrondit le nombre a ce que la colonne garde, et refuse la chaine qui deborde', async () => {
-    // The asymmetry is deliberate: a number has already lost its exactness on the wire
-    // and PostgreSQL would round it anyway, so the rounding happens where it is visible.
-    // A string is what somebody typed, and silently altering it is the whole failure.
-    expect((await through(AddBalanceDto, { balance: 33.333 })).body.balance).toBe('33.33');
-    expect((await through(AddBalanceDto, { balance: 0.005 })).body.balance).toBe('0.01');
+  it('refuse la chaine qui porte plus de decimales que sa colonne', async () => {
+    // Silently altering what somebody typed is the whole failure this surface exists to
+    // avoid, so a third decimal is a 400 rather than a rounding.
     expect(await accepted(AddBalanceDto, { balance: '33.333' })).toEqual(['balance']);
+    expect(await accepted(AddBalanceDto, { balance: '33.33' })).toEqual([]);
   });
 
   it('refuse ce qui n est pas un montant, et ce qui est plus large que sa colonne', async () => {
@@ -149,17 +146,18 @@ describe('Ce qu une route de creation accepte comme montant', () => {
     expect(body.quantity).toBe(exact);
   });
 
-  it('montre ce que la meme quantite perd quand elle arrive en nombre', async () => {
+  it('refuse la meme quantite en nombre, et montre ce qu elle aurait perdu', async () => {
     // The measurement, kept as a test rather than as a sentence: this is exactly what
-    // the add form used to store, and what the repair form existed to correct. Written
+    // the add form used to store, and what the repair form existed to correct. Read
     // through JSON.parse because the literal itself is what eslint's no-loss-of-precision
     // refuses to let anybody type, which is the whole point being made here.
-    const { body } = await through(AddHoldingDto, {
-      isin: 'LU1681043599',
-      quantity: JSON.parse('{"q":0.123456789012345678}').q as number,
-    });
-    expect(body.quantity).toBe('0.12345678901234568');
-    expect(body.quantity).not.toBe('0.123456789012345678');
+    const asNumber = JSON.parse('{"q":0.123456789012345678}').q as number;
+    expect(await accepted(AddHoldingDto, { isin: 'LU1681043599', quantity: asNumber })).toEqual([
+      'quantity',
+    ]);
+    // What it had already lost by the time the pipe saw it: three digits gone in
+    // JSON.parse, before any decorator could have rounded anything.
+    expect(String(asNumber)).toBe('0.12345678901234568');
   });
 
   it('applique les memes formes aux trois autres champs d une ligne', async () => {
@@ -189,7 +187,8 @@ describe('Ce qu une route de creation accepte comme montant', () => {
   });
 
   it('tient les trois montants du compte lui-meme a la meme regle', async () => {
-    expect((await through(PatchAccountDto, { costBasis: 4000 })).body.costBasis).toBe('4000');
+    expect(await accepted(PatchAccountDto, { costBasis: 4000 })).toEqual(['costBasis']);
+    expect(await accepted(PatchAccountDto, { costBasis: '4000.00' })).toEqual([]);
     expect(await accepted(PatchAccountDto, { costBasis: '4000.001' })).toEqual(['costBasis']);
     expect(await accepted(PatchAccountDto, { loanOriginalPrincipal: '-1' })).toEqual([
       'loanOriginalPrincipal',
@@ -201,12 +200,10 @@ describe('Ce qu une route de creation accepte comme montant', () => {
     expect(await accepted(PatchAccountDto, { areaSqm: 78, builtYear: 1974 })).toEqual([]);
   });
 
-  it('laisse les routes de reparation refuser un nombre, elles', async () => {
-    // The decision of the night this route was written, re-pinned here because the
-    // fields that used to arrive as JSON numbers now accept what it refuses, and the
-    // difference is the point. Not a creation-versus-repair rule, in either direction:
-    // the account edit route just above takes a number, and the route that creates an
-    // operation refuses one (decimal-input.test.ts pins the ten that tolerate one).
+  it('refuse un nombre sur la route de reparation aussi', async () => {
+    // This one always refused it. Kept because the ten fields that did not now behave
+    // the same way, and a test that only pinned the fields that changed would not show
+    // that the surface is uniform.
     expect(await accepted(PatchHoldingDto, { quantity: 12 })).toEqual(['quantity']);
   });
 });

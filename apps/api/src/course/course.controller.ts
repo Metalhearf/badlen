@@ -1,17 +1,18 @@
 import { Body, Controller, Delete, Get, Put } from '@nestjs/common';
 import { IsObject, IsOptional } from 'class-validator';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
+import { says } from '../common/dto-message';
 import { CourseService } from './course.service';
 
 // The two maps are shaped by the course itself (chapter slugs, section indexes),
 // so they are validated as free-form objects here and sanitized in the service.
 export class PutProgressDto {
   @IsOptional()
-  @IsObject()
+  @IsObject(says('course.readNotObject'))
   read?: Record<string, unknown>;
 
   @IsOptional()
-  @IsObject()
+  @IsObject(says('course.quizNotObject'))
   quiz?: Record<string, unknown>;
 }
 

@@ -11,67 +11,66 @@ import {
   ArrayMaxSize,
 } from 'class-validator';
 import { TIME_WINDOWS } from '@badlen/shared';
-import { msg } from '../common/errors';
+import { says, saysAbout, saysLimit } from '../common/dto-message';
 
 /**
- * A schema refusal in the reader's language.
+ * How many digits an authenticator code carries, and the pattern built from it.
  *
- * class-validator renders its own message in English, and these are the checks a
- * person meets on the sign-up and password screens, before they are a user and
- * before any other translation reaches them. The option takes a function, and
- * class-validator calls it while the request is being served, so `msg()` reads
- * the locale the middleware resolved. A plain string would be frozen at import
- * time, in whatever language the file was written in.
+ * A constant rather than a literal in three regexes, because the refusal quotes the
+ * figure: `saysLimit` cannot read it out of a pattern, so the sentence takes it from
+ * here and the pattern is generated from the same place. Six is the Key URI default
+ * every authenticator app applies, and `totp.ts` leaves it unstated for that reason.
  */
-const says = (key: Parameters<typeof msg>[0]) => ({ message: () => msg(key) });
+const TOTP_CODE_DIGITS = 6;
+const TOTP_CODE = new RegExp(`^\\d{${TOTP_CODE_DIGITS}}$`);
 
 export class RegisterDto {
   @IsEmail({}, says('auth.emailInvalid'))
   email!: string;
 
-  @IsString()
-  @MinLength(3, says('auth.usernameTooShort'))
-  @MaxLength(32, says('auth.usernameTooLong'))
+  @IsString(says('auth.usernameNotText'))
+  @MinLength(3, saysLimit('auth.usernameTooShort'))
+  @MaxLength(32, saysLimit('auth.usernameTooLong'))
   @Matches(/^[a-zA-Z0-9_.-]+$/, says('auth.usernameFormat'))
   username!: string;
 
-  @IsString()
-  @MinLength(10, says('auth.passwordTooShort'))
-  @MaxLength(200, says('auth.passwordTooLong'))
+  @IsString(says('auth.passwordNotText'))
+  @MinLength(10, saysLimit('auth.passwordTooShort'))
+  @MaxLength(200, saysLimit('auth.passwordTooLong'))
   password!: string;
 }
 
 export class LoginDto {
-  @IsString()
+  @IsString(says('auth.identifierNotText'))
   identifier!: string; // email or username
 
-  @IsString()
+  @IsString(says('auth.passwordNotText'))
   password!: string;
 
   // Optional TOTP code, required only when the account has 2FA enabled.
   @IsOptional()
-  @IsString()
-  @Matches(/^\d{6}$/, says('auth.codeFormat'))
+  @IsString(says('auth.codeNotText'))
+  @Matches(TOTP_CODE, saysAbout('auth.codeFormat', String(TOTP_CODE_DIGITS)))
   code?: string;
 
   // Optional recovery (backup) code, an alternative to the TOTP code when 2FA is on.
   // Format like "abcd-2345"; dashes and case are normalized server side.
   @IsOptional()
-  @IsString()
-  @MaxLength(64)
+  @IsString(says('auth.recoveryCodeNotText'))
+  @MaxLength(64, saysLimit('auth.recoveryCodeTooLong'))
   recoveryCode?: string;
 
   // "Remember me": when true (default), the refresh cookie is persistent (survives
   // browser restarts); when false it is a session cookie cleared on browser close.
   @IsOptional()
-  @IsBoolean()
+  @IsBoolean(says('auth.rememberMeNotBoolean'))
   rememberMe?: boolean;
 }
 
 // A standalone 6-digit TOTP code, used to enable/disable 2FA.
 export class TotpCodeDto {
-  @IsString()
-  @Matches(/^\d{6}$/, says('auth.codeFormat'))
+  @IsString(says('auth.codeNotText'))
+  @Matches(TOTP_CODE, saysAbout('auth.codeFormat', String(TOTP_CODE_DIGITS)))
   code!: string;
 }
 
@@ -81,20 +80,20 @@ export class UpdateProfileDto {
   email?: string;
 
   @IsOptional()
-  @IsString()
-  @MinLength(3, says('auth.usernameTooShort'))
-  @MaxLength(32, says('auth.usernameTooLong'))
+  @IsString(says('auth.usernameNotText'))
+  @MinLength(3, saysLimit('auth.usernameTooShort'))
+  @MaxLength(32, saysLimit('auth.usernameTooLong'))
   @Matches(/^[a-zA-Z0-9_.-]+$/, says('auth.usernameFormat'))
   username?: string;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(60)
+  @IsString(says('auth.firstNameNotText'))
+  @MaxLength(60, saysLimit('auth.firstNameTooLong'))
   firstName?: string;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(60)
+  @IsString(says('auth.lastNameNotText'))
+  @MaxLength(60, saysLimit('auth.lastNameTooLong'))
   lastName?: string;
 }
 
@@ -110,47 +109,47 @@ export class UpdateProfileDto {
 export class SecondFactorDto {
   // The authenticator code. Same six digits, same message as the sign-in screen.
   @IsOptional()
-  @IsString()
-  @Matches(/^\d{6}$/, says('auth.codeFormat'))
+  @IsString(says('auth.codeNotText'))
+  @Matches(TOTP_CODE, saysAbout('auth.codeFormat', String(TOTP_CODE_DIGITS)))
   code?: string;
 
   // The one-time recovery code, for the reader whose phone is gone. Format like
   // "abcd-2345"; dashes and case are normalized server side.
   @IsOptional()
-  @IsString()
-  @MaxLength(64)
+  @IsString(says('auth.recoveryCodeNotText'))
+  @MaxLength(64, saysLimit('auth.recoveryCodeTooLong'))
   recoveryCode?: string;
 }
 
 export class DeleteAccountDto extends SecondFactorDto {
-  @IsString()
+  @IsString(says('auth.passwordNotText'))
   password!: string;
 }
 
 export class ChangePasswordDto {
-  @IsString()
+  @IsString(says('auth.currentPasswordNotText'))
   currentPassword!: string;
 
-  @IsString()
-  @MinLength(10, says('auth.passwordTooShort'))
-  @MaxLength(200, says('auth.passwordTooLong'))
+  @IsString(says('auth.passwordNotText'))
+  @MinLength(10, saysLimit('auth.passwordTooShort'))
+  @MaxLength(200, saysLimit('auth.passwordTooLong'))
   newPassword!: string;
 }
 
 export class ForgotPasswordDto {
-  @IsString()
-  @MaxLength(200)
+  @IsString(says('auth.identifierNotText'))
+  @MaxLength(200, saysLimit('auth.identifierTooLong'))
   identifier!: string; // email or username
 }
 
 export class ResetPasswordDto {
-  @IsString()
-  @MaxLength(200)
+  @IsString(says('auth.resetTokenNotText'))
+  @MaxLength(200, saysLimit('auth.resetTokenTooLong'))
   token!: string;
 
-  @IsString()
-  @MinLength(10, says('auth.passwordTooShort'))
-  @MaxLength(200, says('auth.passwordTooLong'))
+  @IsString(says('auth.passwordNotText'))
+  @MinLength(10, saysLimit('auth.passwordTooShort'))
+  @MaxLength(200, saysLimit('auth.passwordTooLong'))
   password!: string;
 }
 
@@ -165,19 +164,40 @@ export class ResetPasswordDto {
  * decision.
  */
 export class UpdatePreferencesDto {
-  @IsOptional() @IsString() @MaxLength(32) @Matches(/^[a-z0-9-]+$/) skin?: string;
-  @IsOptional() @IsIn(['light', 'dark', 'system']) themeMode?: string;
-  @IsOptional() @IsIn(['fr', 'en']) lang?: string;
-  @IsOptional() @IsIn(TIME_WINDOWS as readonly string[]) window?: string;
-  @IsOptional() @IsIn(['locale', 'dmy', 'iso']) dateFormat?: string;
+  @IsOptional()
+  @IsString(says('preferences.skinNotText'))
+  @MaxLength(32, saysLimit('preferences.skinTooLong'))
+  @Matches(/^[a-z0-9-]+$/, says('preferences.skinFormat'))
+  skin?: string;
+
+  @IsOptional()
+  @IsIn(['light', 'dark', 'system'], saysLimit('preferences.themeModeUnknown'))
+  themeMode?: string;
+
+  @IsOptional() @IsIn(['fr', 'en'], saysLimit('preferences.langUnknown')) lang?: string;
+
+  @IsOptional()
+  @IsIn(TIME_WINDOWS as readonly string[], saysLimit('preferences.windowUnknown'))
+  window?: string;
+
+  @IsOptional()
+  @IsIn(['locale', 'dmy', 'iso'], saysLimit('preferences.dateFormatUnknown'))
+  dateFormat?: string;
+
   // One entry per tile the reader hid; the grid has a dozen, so the cap is slack but
   // finite rather than an open door onto the column.
   @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(64)
-  @IsString({ each: true })
-  @MaxLength(64, { each: true })
+  @IsArray(says('preferences.hiddenTilesNotArray'))
+  @ArrayMaxSize(64, saysLimit('preferences.hiddenTilesTooMany'))
+  @IsString(says('preferences.hiddenTileNotText', { each: true }))
+  @MaxLength(64, saysLimit('preferences.hiddenTileTooLong', { each: true }))
   hiddenTiles?: string[];
-  @IsOptional() @IsBoolean() sidebarCollapsed?: boolean;
-  @IsOptional() @IsBoolean() amountsHidden?: boolean;
+
+  @IsOptional()
+  @IsBoolean(says('preferences.sidebarCollapsedNotBoolean'))
+  sidebarCollapsed?: boolean;
+
+  @IsOptional()
+  @IsBoolean(says('preferences.amountsHiddenNotBoolean'))
+  amountsHidden?: boolean;
 }

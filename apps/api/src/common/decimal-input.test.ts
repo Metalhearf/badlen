@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * The guard: no amount enters this application as a JSON number by accident.
+ * The guard: no amount enters this application as a JSON number.
  *
  * Money is stored as Decimal and never floats, and the one place that promise can be
  * broken without anybody noticing is a DTO: `@IsNumber() balance!: number` compiles,
@@ -12,11 +12,14 @@ import { describe, expect, it } from 'vitest';
  * that repair a line and the transaction routes beside them were taking decimal
  * strings, and nothing in the build could tell the two apart.
  *
+ * Those ten then spent a while accepting BOTH forms, a decimal string and a JSON number
+ * quantized on the way in, so no script written before the string existed would break.
+ * That ended on 2026-08-03: the application was private, its only two shipped callers
+ * (the browser and the MCP server) already sent strings, and every change a self-hoster
+ * would one day have had to make was free on that day and on no later one.
+ *
  * So every field of every request body whose NAME says it carries money or a quantity
- * must accept the decimal-string form, through `@DecimalInput(...)` or through
- * `@Matches(SHAPE)`. Which of the two is a question of whether that field ever arrived
- * as a JSON number and not of what its route does (see decimal-input.ts), and the check
- * below does not care; a case of its own pins the ten that tolerate a number by name.
+ * carries `@DecimalString(SHAPE)`, which takes the string form and nothing else.
  * Anything else has to be declared below with the reason it is not money, which is a
  * sentence somebody has to write rather than a check somebody can forget.
  */
@@ -28,9 +31,9 @@ const SOUNDS_LIKE_MONEY =
   /(amount|balance|price|cost|fee|tax|quantity|principal|salary|expense|rate|pct|^ter$)/i;
 
 /**
- * The decorators that put a value on the decimal-string path. One shape per column
- * shape: `LOT_DECIMAL` is the Decimal(38,8) of a dated lot's quantity and unit price,
- * which keep ten decimals fewer than the held quantity `QUANTITY` guards.
+ * The shapes a decimal field can be held to. One per column shape: `LOT_DECIMAL` is the
+ * Decimal(38,8) of a dated lot's quantity and unit price, which keep ten decimals fewer
+ * than the held quantity `QUANTITY` guards.
  */
 const DECIMAL_SHAPES = ['AMOUNT', 'POSITIVE_AMOUNT', 'QUANTITY', 'PERCENT', 'LOT_DECIMAL'];
 
@@ -121,14 +124,16 @@ function everyField(): Field[] {
 }
 
 /**
- * The fields that still accept a JSON number, by name.
+ * The ten fields that used to accept a JSON number as well, by name.
  *
- * They are the ten that were declared `@IsNumber` until the decimal string arrived, and
- * the list is here rather than described in prose because the sentence that described it
- * was wrong for months: it read as "creation routes tolerate a number, repair routes
- * refuse one", and three of these ten are on `PATCH /accounts/:id`, which repairs.
+ * Kept after they stopped, because the list is what a reader checks the change against:
+ * these are the ten that were declared `@IsNumber` until the decimal string arrived, and
+ * the sentence that used to describe them was wrong for months. It read as "creation
+ * routes tolerate a number, repair routes refuse one", and three of these ten are on
+ * `PATCH /accounts/:id`, which repairs. The case below asserts none of them is tolerant
+ * any more, which is the only thing this list is still for.
  */
-const TOLERATES_A_JSON_NUMBER = [
+const ONCE_TOLERATED_A_JSON_NUMBER = [
   'accounts/dto.ts:AddBalanceDto.balance',
   'accounts/dto.ts:AddCryptoHoldingDto.costBasis',
   'accounts/dto.ts:AddCryptoHoldingDto.quantity',
@@ -142,9 +147,7 @@ const TOLERATES_A_JSON_NUMBER = [
 ];
 
 const takesADecimalString = (decorators: string): boolean =>
-  /@DecimalInput\(\s*(\w+)/.test(decorators)
-    ? DECIMAL_SHAPES.includes(/@DecimalInput\(\s*(\w+)/.exec(decorators)![1]!)
-    : DECIMAL_SHAPES.some((shape) => decorators.includes(`@Matches(${shape})`));
+  DECIMAL_SHAPES.some((shape) => decorators.includes(`@DecimalString(${shape})`));
 
 describe('La garde : aucun montant n entre en nombre', () => {
   it('trouve bien les champs qu elle pretend surveiller', () => {
@@ -165,19 +168,24 @@ describe('La garde : aucun montant n entre en nombre', () => {
     expect(unguarded).toEqual([]);
   });
 
-  it('n accepte un nombre JSON que sur les dix champs qui en acceptaient deja un', () => {
-    const tolerant = everyField()
-      .filter((f) => f.decorators.includes('@DecimalInput('))
-      .map((f) => f.key)
-      .sort();
-    expect(tolerant).toEqual(TOLERATES_A_JSON_NUMBER);
-    // Not a creation-versus-repair split, in either direction: three of the ten repair
-    // an account already created, and the route that creates an operation refuses one.
-    expect(tolerant.filter((key) => key.includes('PatchAccountDto.'))).toHaveLength(3);
-    const strings = moneyFields()
-      .filter((f) => !f.decorators.includes('@DecimalInput('))
+  it('n accepte plus un nombre JSON nulle part', () => {
+    // `@DecimalInput` was the decorator that quantized one on the way in. It is gone,
+    // and its absence is asserted by name rather than by "the tests pass": a helper
+    // reintroduced under that name would have to survive this line to land.
+    expect(everyField().filter((f) => f.decorators.includes('@DecimalInput(')).length).toBe(0);
+
+    // The ten that used to are on the string path now, like every other amount.
+    const guarded = moneyFields()
+      .filter((f) => takesADecimalString(f.decorators))
       .map((f) => f.key);
-    expect(strings).toContain('transactions/dto.ts:CreateTransactionDto.amount');
+    for (const key of ONCE_TOLERATED_A_JSON_NUMBER) expect(guarded).toContain(key);
+    expect(guarded).toContain('transactions/dto.ts:CreateTransactionDto.amount');
+    // Not a creation-versus-repair split, in either direction: three of the ten repair
+    // an account already created, and the route that creates an operation refused one
+    // from the night it was written.
+    expect(ONCE_TOLERATED_A_JSON_NUMBER.filter((k) => k.includes('PatchAccountDto.'))).toHaveLength(
+      3,
+    );
   });
 
   it('fait expirer une exemption dont le champ a disparu', () => {

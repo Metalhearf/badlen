@@ -1,45 +1,46 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { IsInt, IsOptional, IsString, MaxLength, Min, MinLength } from 'class-validator';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
+import { says, saysLimit } from '../common/dto-message';
 import { CategoriesService } from './categories.service';
 
 class CreateCategoryDto {
-  @IsString()
-  @MinLength(1)
-  @MaxLength(60)
+  @IsString(says('category.nameNotText'))
+  @MinLength(1, saysLimit('category.nameTooShort'))
+  @MaxLength(60, saysLimit('category.nameTooLong'))
   name!: string;
 
   @IsOptional()
-  @IsString()
+  @IsString(says('category.parentIdNotText'))
   parentId?: string | null;
 }
 
 /** Repair a category: its name, its parent. An empty parent lifts it to the top level. */
 class PatchCategoryDto {
   @IsOptional()
-  @IsString()
-  @MinLength(1)
-  @MaxLength(60)
+  @IsString(says('category.nameNotText'))
+  @MinLength(1, saysLimit('category.nameTooShort'))
+  @MaxLength(60, saysLimit('category.nameTooLong'))
   name?: string;
 
   @IsOptional()
-  @IsString()
+  @IsString(says('category.parentIdNotText'))
   parentId?: string;
 }
 
 class CreateRuleDto {
-  @IsString()
-  @MinLength(1)
-  @MaxLength(200)
+  @IsString(says('rule.patternNotText'))
+  @MinLength(1, saysLimit('rule.patternTooShort'))
+  @MaxLength(200, saysLimit('rule.patternTooLong'))
   pattern!: string;
 
-  @IsString()
-  @MinLength(1)
+  @IsString(says('rule.categoryIdNotText'))
+  @MinLength(1, saysLimit('rule.categoryIdTooShort'))
   categoryId!: string;
 
   @IsOptional()
-  @IsInt()
-  @Min(0)
+  @IsInt(says('rule.priorityNotInteger'))
+  @Min(0, saysLimit('rule.priorityTooSmall'))
   priority?: number;
 }
 

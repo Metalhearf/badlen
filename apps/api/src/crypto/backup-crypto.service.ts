@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import * as argon2 from 'argon2';
-import { msg } from '../common/errors';
+import { msg, msgWith } from '../common/errors';
 
 /**
  * The passphrase-sealed backup: a file that carries the reader's secrets and depends on
@@ -232,7 +232,12 @@ export class BackupCryptoService {
       passphrase.length < BACKUP_PASSPHRASE_MIN ||
       passphrase.length > BACKUP_PASSPHRASE_MAX
     ) {
-      throw new BadRequestException(msg('backup.passphraseTooShort'));
+      throw new BadRequestException(
+        msgWith('backup.passphraseLength', [
+          String(BACKUP_PASSPHRASE_MIN),
+          String(BACKUP_PASSPHRASE_MAX),
+        ]),
+      );
     }
     return passphrase;
   }

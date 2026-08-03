@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsIn, IsISO8601, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { says, saysLimit } from '../common/dto-message';
 
 /** @contract The set this module accepts; the `@IsIn` below reads it. */
 export const BUDGET_WINDOWS = ['1m', '3m', '6m', '1y', 'custom'] as const;
@@ -19,24 +20,24 @@ export const BUDGET_SERIES_DEFAULT_MONTHS = 24;
 /** Query params for GET /budget. All optional; strings because they arrive on the URL. */
 export class BudgetQueryDto {
   @IsOptional()
-  @IsIn(BUDGET_WINDOWS)
+  @IsIn(BUDGET_WINDOWS, saysLimit('budget.windowUnknown'))
   window?: BudgetWindow;
 
   @IsOptional()
-  @IsISO8601()
+  @IsISO8601({}, says('budget.startNotIso'))
   start?: string;
 
   @IsOptional()
-  @IsISO8601()
+  @IsISO8601({}, says('budget.endNotIso'))
   end?: string;
 
   @IsOptional()
-  @IsString()
+  @IsString(says('budget.accountIdNotText'))
   accountId?: string;
 
   // Boolean-ish string: snap the period to whole calendar months when 'true'.
   @IsOptional()
-  @IsIn(['true', 'false'])
+  @IsIn(['true', 'false'], saysLimit('budget.monthAlignedUnknown'))
   monthAligned?: string;
 }
 
@@ -46,9 +47,9 @@ export class BudgetSeriesQueryDto {
   // implicit coercion, which the global pipe does not enable.
   @IsOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(BUDGET_SERIES_MAX_MONTHS)
+  @IsInt(says('budget.monthsNotInteger'))
+  @Min(1, saysLimit('budget.monthsTooSmall'))
+  @Max(BUDGET_SERIES_MAX_MONTHS, saysLimit('budget.monthsTooMany'))
   months?: number;
 }
 

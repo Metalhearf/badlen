@@ -519,6 +519,7 @@ describe('the staging tables the schema still declares', () => {
       'apps/api/src/common/tenant-isolation.live.test.ts', // a row of each, erased against SQL
       'apps/api/src/common/tenant-isolation.test.ts', // a row of each, and whose it stays
       'apps/api/src/data-io/backup-coverage.test.ts', // every column, left out for want of a row
+      'apps/api/src/data-io/data-io.service.test.ts', // named as the one Decimal column no restore reaches
       'apps/api/src/data-io/wipe-coverage.test.ts', // which side of the erasure each falls on
       ERASURE, // the one file that empties them, and fills neither
       'docs/architecture.md', // the bullet that used to describe a preview
