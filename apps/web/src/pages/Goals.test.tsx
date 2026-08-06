@@ -305,6 +305,21 @@ describe('Objectifs, les projets', () => {
     expect(screen.getByLabelText('Maison')).toBeTruthy();
   });
 
+  it('ouvre la grille sur la marque choisie, et rend le focus au carré sur Échap', async () => {
+    mount({ cushion: null, goals: [] });
+    await settled();
+    fireEvent.click(screen.getByText('Nouvel objectif'));
+
+    const trigger = screen.getByLabelText('Icône : aucune');
+    fireEvent.click(trigger);
+    // Nothing chosen yet, so the walk starts at the first mark rather than nowhere.
+    expect(document.activeElement).toBe(screen.getByLabelText('Maison'));
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it('referme la grille sur un choix à la souris, et la laisse ouverte sous les flèches', async () => {
     mount({ cushion: null, goals: [] });
     await settled();

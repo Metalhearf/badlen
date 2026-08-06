@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { GOAL_ICONS, GoalGlyph, type GoalIcon } from './goalIcons';
@@ -37,6 +37,9 @@ export function IconPicker({
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  // A disclosure rather than a menu: `aria-expanded` and `aria-controls` say what the
+  // square opens, and the grid inside keeps the radio group's own semantics.
+  const panelId = useId();
 
   const close = () => {
     setOpen(false);
@@ -72,8 +75,8 @@ export function IconPicker({
       <button
         ref={triggerRef}
         type="button"
-        aria-haspopup="true"
         aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
         aria-label={t('goal.form.iconTrigger', {
           name: chosen ? t(`icons.${chosen}`) : t('goal.form.iconNone'),
         })}
@@ -90,8 +93,12 @@ export function IconPicker({
       </button>
       {open && (
         <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+          {/* Closing on an outside click hands the focus back to the square rather than
+              dropping it on the body, which is where it would land when the panel
+              holding it unmounts. */}
+          <div className="fixed inset-0 z-10" onClick={close} />
           <div
+            id={panelId}
             ref={panelRef}
             className="absolute left-0 z-20 mt-1 w-[16.5rem] max-w-[calc(100vw-5rem)] rounded-[var(--radius-sm)] border border-line bg-surface p-1.5 shadow-[var(--shadow-card)]"
             onKeyDown={(e) => {
