@@ -284,6 +284,15 @@ export function MonteCarlo() {
         </div>
       </Card>
 
+      {/* The reader has just moved the sliders and seen their own rate, so the question
+          in hand is "and what would another rate give?". The table answers it straight
+          away; the two orders are the deeper point and land better after it. */}
+      <Card className="animate-rise">
+        <ChartHead title={t('monteCarlo.table.title')} hint={t('monteCarlo.table.hint')} />
+        <CalibrationTable rows={rows} current={slowRate} />
+        <p className="mt-3 text-xs text-ink-faint">{t('monteCarlo.table.note')}</p>
+      </Card>
+
       <Card className="animate-rise grid gap-5 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col">
           <ChartHead
@@ -319,12 +328,6 @@ export function MonteCarlo() {
             </MoneyText>
           </p>
         </div>
-      </Card>
-
-      <Card className="animate-rise">
-        <ChartHead title={t('monteCarlo.table.title')} hint={t('monteCarlo.table.hint')} />
-        <CalibrationTable rows={rows} current={slowRate} />
-        <p className="mt-3 text-xs text-ink-faint">{t('monteCarlo.table.note')}</p>
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">

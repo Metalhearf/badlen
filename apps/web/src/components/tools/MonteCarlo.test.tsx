@@ -168,6 +168,22 @@ describe('MonteCarlo', () => {
   });
 
   /**
+   * The order of the two middle blocks is an editorial decision, not an accident of the
+   * file: a reader who has just moved the sliders asks "and what would another rate
+   * give?", which the calibration table answers at once. The two orders are the deeper
+   * point about sequence and land after that practical comparison.
+   */
+  it('place la table de calibrage avant les deux ordres', async () => {
+    renderPage('220000.00');
+    await screen.findByText('Le faisceau des trajectoires');
+    await settle();
+
+    const table = screen.getByText(toolsFr.monteCarlo.table.title);
+    const ordering = screen.getByText(toolsFr.monteCarlo.ordering.title);
+    expect(table.compareDocumentPosition(ordering) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  /**
    * The five limits are an array in the locale files, which the parity sweep treats as
    * one leaf: it cannot see one language carrying four of them and the other five.
    */
