@@ -418,9 +418,9 @@
       "sub": "sur {{scenarios}} tirages, un scénario tient si le capital n'a jamais atteint zéro",
       "verdict": {
         "high": "Presque tous les scénarios tiennent, sous ces hypothèses.",
-        "good": "Solide sous ces hypothèses, mais les échecs restent assez nombreux pour compter.",
-        "weak": "Un échec sur quatre n'est pas une marge de sécurité.",
-        "poor": "À ce rythme, la plupart des scénarios épuisent le capital avant la fin."
+        "good": "Solide sous ces hypothèses, mais l'échec reste assez fréquent pour compter.",
+        "weak": "Les échecs sont trop nombreux pour appeler cela une marge de sécurité.",
+        "poor": "Ce taux épuise le capital dans une part importante des scénarios."
       },
       "median": "Dans la moitié des scénarios, il reste plus de {{amount}} au bout de {{years}} ans.",
       "lowest": "Dans le dixième le plus défavorable, moins de {{amount}}.",

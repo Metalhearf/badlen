@@ -413,9 +413,9 @@
       "sub": "out of {{scenarios}} draws, a scenario holds if the capital never reached zero",
       "verdict": {
         "high": "Almost every scenario holds, under these assumptions.",
-        "good": "Solid under these assumptions, but the failures are still numerous enough to matter.",
-        "weak": "One failure in four is not a margin of safety.",
-        "poor": "At this pace, most scenarios exhaust the capital before the end."
+        "good": "Solid under these assumptions, but failure stays frequent enough to matter.",
+        "weak": "The failures are too many to call this a margin of safety.",
+        "poor": "This rate exhausts the capital in a large share of the scenarios."
       },
       "median": "In half of the scenarios, more than {{amount}} is left after {{years}} years.",
       "lowest": "In the worst tenth, less than {{amount}}.",

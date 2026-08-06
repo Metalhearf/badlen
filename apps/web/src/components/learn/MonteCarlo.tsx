@@ -74,8 +74,15 @@ interface Limit {
 const toneOf = (rate: number) =>
   rate >= 0.9 ? 'text-positive' : rate >= 0.75 ? 'text-gold' : 'text-negative';
 
-const verdictOf = (rate: number) =>
-  rate >= 0.95 ? 'high' : rate >= 0.85 ? 'good' : rate >= 0.7 ? 'weak' : 'poor';
+/**
+ * Read off the whole percentage the reader is shown, not the fraction behind it: at a
+ * success rate of 0.849 the figure rounds to 85 % and a threshold on the fraction put
+ * the sentence for a worse band next to it.
+ */
+const verdictOf = (rate: number) => {
+  const shown = Math.round(rate * 100);
+  return shown >= 95 ? 'high' : shown >= 85 ? 'good' : shown >= 70 ? 'weak' : 'poor';
+};
 
 /**
  * Every amount on this page is a drawn future, so it is rounded to the euro. Cents on a
