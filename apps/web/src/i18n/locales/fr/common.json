@@ -35,6 +35,8 @@
   "menu.hideAmounts": "Masquer les montants",
   "menu.showAmounts": "Afficher les montants",
   "privacy.maskedAmount": "Montant masqué",
+  "privacy.amountsHiddenStatus": "Montants masqués",
+  "privacy.amountsShownStatus": "Montants affichés",
   "nav.add": "Ajouter un actif",
   "notFound.code": "404",
   "notFound.title": "Page introuvable",

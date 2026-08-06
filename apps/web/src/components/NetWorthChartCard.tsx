@@ -5,6 +5,7 @@ import type { TimeWindow } from '@badlen/shared';
 import { Card, Select } from './ui';
 import { OutageDot, OutageLegendItem, hasOutagePoint, outageDash, outageSplit } from './OutageMark';
 import { IconCaretUp } from './icons';
+import { PrivacyToggleButton } from './PrivacyToggle';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { chartNumber, formatEur, formatPercent, signClass } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
@@ -87,8 +88,21 @@ export function NetWorthChartCard({
         {controls}
       </div>
 
-      <p className="tnum font-display text-5xl tracking-tight">
-        <Money>{formatEur(netWorthValue)}</Money>
+      {/* The figure, and right of its euro sign the second way to mask it (the first is
+          in the user menu; both drive the one stored preference). The amount is stacked
+          in a one-cell grid with an invisible copy of itself, so the cell is always as
+          wide as the widest of the two states and the mask neither shrinks the figure
+          nor drags the button leftwards under the reader's cursor. */}
+      <p className="flex items-center gap-2 tnum font-display text-5xl tracking-tight">
+        <span className="grid min-w-0">
+          <span aria-hidden className="invisible col-start-1 row-start-1 truncate">
+            {formatEur(netWorthValue)}
+          </span>
+          <span className="col-start-1 row-start-1 truncate">
+            <Money>{formatEur(netWorthValue)}</Money>
+          </span>
+        </span>
+        <PrivacyToggleButton />
       </p>
       <div className="mt-2 flex items-center gap-2.5 text-sm">
         <span className={`tnum font-medium ${signClass(changeAbs)}`}>

@@ -46,8 +46,8 @@ const CALLERS: readonly SignalCaller[] = [
   },
   {
     key: 'privacy_tried',
-    file: 'apps/web/src/components/AppLayout.tsx',
-    when: 'privacy mode is toggled either way from the menu under the reader name',
+    file: 'apps/web/src/components/PrivacyToggle.tsx',
+    when: 'privacy mode is toggled either way, from the menu under the reader name or from the control beside the headline net-worth figure: both go through the one hook there',
   },
   {
     key: 'pyramid_visited',

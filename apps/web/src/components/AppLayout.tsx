@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { useAuth } from '../auth/AuthProvider';
 import { useTheme } from '../theme/ThemeProvider';
-import { usePrivacy } from '../lib/privacy';
+import { usePrivacyToggle } from './PrivacyToggle';
 import { usePersistentState } from '../lib/usePersistentState';
 import { usePreference } from '../lib/preferences';
 import { Skeleton, CardSkeleton } from './ui';
@@ -21,7 +21,6 @@ import {
   IconMenu,
   IconClose,
 } from './icons';
-import { signalAchievement } from '../lib/achievements';
 import { ProgressBlock } from './progress/ProgressBlock';
 import { AchievementToasts } from './progress/AchievementToasts';
 import { SECTIONS } from './navigation';
@@ -209,7 +208,7 @@ function UserMenu({
 }) {
   const { user, logout } = useAuth();
   const { theme, toggle } = useTheme();
-  const { hidden: amountsHidden, toggle: togglePrivacy } = usePrivacy();
+  const { hidden: amountsHidden, label: privacyLabel, toggle: togglePrivacy } = usePrivacyToggle();
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -272,16 +271,7 @@ function UserMenu({
               {theme === 'dark' ? t('menu.themeLight') : t('menu.themeDark')}
             </button>
             <button
-              onClick={() => {
-                // Trying privacy mode is one of the tier-2 achievements: only the
-                // browser knows it happened. Either direction counts, and not just
-                // the switching-on: the setting is remembered across devices, so
-                // whoever already had amounts masked before this criterion existed
-                // would otherwise have to turn it off and on again to earn a step
-                // they have plainly already taken.
-                signalAchievement('privacy_tried');
-                togglePrivacy();
-              }}
+              onClick={togglePrivacy}
               className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"
             >
               <svg
@@ -307,7 +297,7 @@ function UserMenu({
                   </>
                 )}
               </svg>
-              {amountsHidden ? t('menu.showAmounts') : t('menu.hideAmounts')}
+              {privacyLabel}
             </button>
             <div className="my-1 border-t border-line" />
             {/* Below the divider, with Settings rather than with Add: this link goes to

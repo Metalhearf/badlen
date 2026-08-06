@@ -35,6 +35,8 @@
   "menu.hideAmounts": "Hide amounts",
   "menu.showAmounts": "Show amounts",
   "privacy.maskedAmount": "Hidden amount",
+  "privacy.amountsHiddenStatus": "Amounts hidden",
+  "privacy.amountsShownStatus": "Amounts shown",
   "nav.add": "Add an asset",
   "notFound.code": "404",
   "notFound.title": "Page not found",
