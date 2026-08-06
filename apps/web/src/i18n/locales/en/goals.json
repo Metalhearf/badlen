@@ -102,6 +102,8 @@
       "horizonMonths_other": "in {{count}} months ({{when}})",
       "horizonYears_one": "in {{count}} year ({{when}})",
       "horizonYears_other": "in {{count}} years ({{when}})",
+      "horizonOffScale_one": "This goal is stored at {{count}} month, a date this slider cannot show. Saving replaces it with the one above.",
+      "horizonOffScale_other": "This goal is stored at {{count}} months, a date this slider cannot show. Saving replaces it with the one above.",
       "contribution": "Regular contribution (optional)",
       "contributionHint": "You can leave both fields empty: a goal without a contribution works.",
       "contributionAmount": "Amount",

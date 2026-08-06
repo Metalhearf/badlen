@@ -59,12 +59,12 @@ export class CreateGoalDto {
   @DecimalString(POSITIVE_AMOUNT)
   targetAmount!: string;
 
-  // One month to six hundred, which is the fifty years the annual half of the horizon
-  // control reaches. Absent means the reader did not date it.
+  // One month to three hundred and sixty, which is the thirty years the annual half of
+  // the horizon control reaches. Absent means the reader did not date it.
   @IsOptional()
   @IsInt(says('goal.horizonNotNumber'))
   @Min(1, saysLimit('goal.horizonTooSmall'))
-  @Max(600, saysLimit('goal.horizonTooMany'))
+  @Max(360, saysLimit('goal.horizonTooMany'))
   horizonMonths?: number;
 
   @IsOptional()
@@ -107,7 +107,7 @@ export class PatchGoalDto {
   @IsOptional()
   @IsInt(says('goal.horizonNotNumber'))
   @Min(1, saysLimit('goal.horizonTooSmall'))
-  @Max(600, saysLimit('goal.horizonTooMany'))
+  @Max(360, saysLimit('goal.horizonTooMany'))
   horizonMonths?: number | null;
 
   @IsOptional()

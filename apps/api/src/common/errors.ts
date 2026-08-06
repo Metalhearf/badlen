@@ -1087,8 +1087,8 @@ const PARAMETERIZED = {
     en: (n: string) => `The horizon starts at ${n} month(s).`,
   },
   'goal.horizonTooMany': {
-    fr: (n: string) => `L'horizon plafonne à ${n} mois, soit cinquante ans.`,
-    en: (n: string) => `The horizon stops at ${n} months, which is fifty years.`,
+    fr: (n: string) => `L'horizon plafonne à ${n} mois, soit trente ans.`,
+    en: (n: string) => `The horizon stops at ${n} months, which is thirty years.`,
   },
   'goal.unknownFrequency': {
     fr: (list: string) => `Fréquence de versement inconnue. Attendu : ${list}.`,

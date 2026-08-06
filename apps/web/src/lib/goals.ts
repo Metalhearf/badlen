@@ -142,15 +142,19 @@ export const BAND_COLOR: Record<CushionBand, string> = {
  * One control for two questions, because a holiday and a retirement are not the same
  * question and a reader should not have to pick a mode before answering either.
  *
- * The two shapes offered were a slider over 0 to 24 months and an annual view from 1 to
- * 50 years. Building both as separate controls would put a toggle in front of the
+ * The two shapes offered were a slider over 0 to 24 months and an annual view over the
+ * long end. Building both as separate controls would put a toggle in front of the
  * reader that answers nothing; building only one loses either the near end (a slider in
  * years cannot say "in eight months") or the far end (24 months cannot say "in 30
  * years"). So it is one slider over a scale that is monthly where months matter and
- * annual past two years: positions 0 to 23 are 1 to 24 months, positions 24 to 71 are
- * 3 to 50 years. The reader drags one handle and the label under it changes form.
+ * annual past two years: positions 0 to 23 are 1 to 24 months, positions 24 to 51 are
+ * 3 to 30 years. The reader drags one handle and the label under it changes form.
+ *
+ * Thirty years is where the annual half stops, which is 360 months, and the API carries
+ * the same ceiling as a `@Max` on `horizonMonths` so that a route cannot accept a figure
+ * this control has no position for.
  */
-export const HORIZON_STEPS = 24 + 48;
+export const HORIZON_STEPS = 24 + 28;
 
 /** The number of months a slider position stands for. */
 export function horizonMonthsAt(position: number): number {
@@ -162,6 +166,25 @@ export function horizonMonthsAt(position: number): number {
 export function horizonPositionOf(months: number): number {
   if (months <= 24) return Math.max(0, months - 1);
   return Math.min(HORIZON_STEPS - 1, 24 + Math.round(months / 12) - 3);
+}
+
+/**
+ * Whether a stored horizon is one this slider has no position for.
+ *
+ * The ceiling moved from 50 years to 30, so a goal saved under the older scale can hold
+ * a figure past the last position, and `horizonPositionOf` clamps rather than inventing
+ * a position for it. Clamping is the right thing for the handle and the wrong thing on
+ * its own: the reader would see 30 years, the database would still hold 40, and the
+ * difference would only surface once they saved and lost it.
+ *
+ * So the stored value is left alone, on disk and untouched by any migration, and the form
+ * says out loud that it is showing something else. Nothing shortens a horizon except a
+ * reader pressing save, which is a decision they took with the figure in front of them.
+ * The same check catches a value that simply is not on the scale, 30 months for one,
+ * which a hand-written API call or an import can produce just as easily.
+ */
+export function horizonIsOffScale(months: number): boolean {
+  return horizonMonthsAt(horizonPositionOf(months)) !== months;
 }
 
 /** The month a horizon lands on, counted from `from`. */

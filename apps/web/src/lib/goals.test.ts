@@ -8,6 +8,7 @@ import {
   cushionBand,
   dueDate,
   fundingOf,
+  horizonIsOffScale,
   horizonMonthsAt,
   horizonPositionOf,
   monthsToReach,
@@ -152,14 +153,29 @@ describe('l horizon, mensuel puis annuel', () => {
     expect(horizonMonthsAt(23)).toBe(24);
   });
 
-  it('passe à l année au-delà, et va jusqu à cinquante ans', () => {
+  it('passe à l année au-delà, et va jusqu à trente ans', () => {
     expect(horizonMonthsAt(24)).toBe(36);
-    expect(horizonMonthsAt(HORIZON_STEPS - 1)).toBe(600);
+    expect(horizonMonthsAt(HORIZON_STEPS - 1)).toBe(360);
   });
 
   it('retrouve la position d une valeur stockée, des deux côtés', () => {
     for (const position of [0, 9, 23, 24, 30, HORIZON_STEPS - 1]) {
       expect(horizonPositionOf(horizonMonthsAt(position))).toBe(position);
+    }
+  });
+
+  it('signale une échéance stockée que l échelle ne sait pas dire', () => {
+    // Ce que tient un objectif daté sous l ancienne échelle de cinquante ans: le curseur
+    // se pose sur trente, la valeur stockée en dit quarante, et l écart doit se voir.
+    expect(horizonIsOffScale(480)).toBe(true);
+    expect(horizonMonthsAt(horizonPositionOf(480))).toBe(360);
+    // Et une valeur qui n est sur aucun cran, comme trente mois entre deux et trois ans.
+    expect(horizonIsOffScale(30)).toBe(true);
+  });
+
+  it('ne signale rien pour une échéance que l échelle porte', () => {
+    for (const months of [1, 10, 24, 36, 168, 360]) {
+      expect(horizonIsOffScale(months)).toBe(false);
     }
   });
 });

@@ -510,6 +510,31 @@ describe('Objectifs, les projets', () => {
   });
 
   /**
+   * The horizon ceiling came down from fifty years to thirty, so a goal dated before
+   * that can hold more months than the slider has positions. The handle lands on the
+   * last one, and the form has to say which figure is stored, or saving would shorten
+   * the goal by twelve years without the reader ever seeing the number they lost.
+   */
+  it('dit quelle échéance est enregistrée quand le curseur ne sait pas la montrer', async () => {
+    mount({ cushion: null, goals: [project({ horizonMonths: 480 })] });
+    await settled();
+    fireEvent.click(screen.getByLabelText('Modifier'));
+
+    expect(screen.getByLabelText('Horizon')).toHaveProperty('value', '51');
+    expect(screen.getByText(/dans 30 ans/)).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toMatch(/enregistré à 480 mois/);
+  });
+
+  it('ne dit rien de tel pour une échéance que le curseur porte', async () => {
+    mount({ cushion: null, goals: [project({ horizonMonths: 360 })] });
+    await settled();
+    fireEvent.click(screen.getByLabelText('Modifier'));
+
+    expect(screen.getByLabelText('Horizon')).toHaveProperty('value', '51');
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  /**
    * The rule stated where a reader could be misled: the picker says it, and the total
    * across the goals counts a shared account once. The API is what makes the double
    * link impossible; this is the page saying so out loud.

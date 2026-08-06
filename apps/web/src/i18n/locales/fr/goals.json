@@ -102,6 +102,8 @@
       "horizonMonths_other": "dans {{count}} mois ({{when}})",
       "horizonYears_one": "dans {{count}} an ({{when}})",
       "horizonYears_other": "dans {{count}} ans ({{when}})",
+      "horizonOffScale_one": "Cet objectif est enregistré à {{count}} mois, une échéance que ce curseur ne sait pas afficher. Enregistrer la remplacera par celle indiquée ci-dessus.",
+      "horizonOffScale_other": "Cet objectif est enregistré à {{count}} mois, une échéance que ce curseur ne sait pas afficher. Enregistrer la remplacera par celle indiquée ci-dessus.",
       "contribution": "Versement régulier (optionnel)",
       "contributionHint": "Vous pouvez laisser ces deux champs vides : un objectif sans versement fonctionne.",
       "contributionAmount": "Montant",

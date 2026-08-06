@@ -10,6 +10,7 @@ import {
   horizonMonthsAt,
   horizonPositionOf,
   horizonDate,
+  horizonIsOffScale,
   type Goal,
 } from '../../lib/goals';
 import { formatMonthYear, formatYear } from '../../lib/goalDates';
@@ -89,6 +90,12 @@ export function GoalDialog({
     onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
   });
 
+  // A horizon the slider cannot land on, which is what a goal dated under the older
+  // fifty-year scale holds. The handle sits at the nearest position it has, and the note
+  // under it names the stored figure so that no one loses it without having read it.
+  const storedHorizon = existing?.horizonMonths ?? null;
+  const horizonOffScale = storedHorizon !== null && horizonIsOffScale(storedHorizon);
+
   const when = horizonDate(months, new Date());
   const horizonLabel =
     months < 24
@@ -155,6 +162,11 @@ export function GoalDialog({
             <p aria-live="polite" className="mt-1 font-display text-lg tracking-tight tnum">
               {horizonLabel}
             </p>
+            {horizonOffScale && (
+              <p role="status" className="mt-1 text-xs text-negative">
+                {t('goal.form.horizonOffScale', { count: storedHorizon })}
+              </p>
+            )}
           </div>
 
           <div>
