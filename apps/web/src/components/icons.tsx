@@ -52,6 +52,7 @@ import {
   ShieldOff,
   StickyNote,
   Search,
+  Telescope,
   type LucideProps,
 } from 'lucide-react';
 
@@ -147,3 +148,16 @@ export const IconNote = make(StickyNote);
 
 /** The search over the operations. Decoration inside the box, never a target. */
 export const IconSearch = make(Search);
+
+/**
+ * Projections, in the sidebar: what the figures become further out, not what they
+ * have done. Chosen against three others at the size the sidebar actually paints
+ * (18px, looked at as pixels rather than assumed). `LineChart` and `Sunrise` both
+ * lose their subject there: the first is a second rising line two rows under
+ * `TrendingUp`, the second reduces its rays to loose specks. `Milestone` is a pole
+ * with a banner, which is the flag /objectifs already flies. The telescope keeps a
+ * whole silhouette at 18px, and it sits bottom-heavy on its tripod where
+ * `TrendingUp` next door is a thin open zigzag, so the two do not trade places at
+ * a glance.
+ */
+export const IconTelescope = make(Telescope);

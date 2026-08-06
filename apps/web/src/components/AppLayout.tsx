@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState, type ComponentType } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
@@ -10,20 +10,6 @@ import { usePreference } from '../lib/preferences';
 import { Skeleton, CardSkeleton } from './ui';
 import { RouteErrorBoundary } from './ErrorBoundary';
 import {
-  IconDashboard,
-  IconList,
-  IconPie,
-  IconBudget,
-  IconAward,
-  IconLayers,
-  IconCoins,
-  IconTrend,
-  IconFlag,
-  IconTarget,
-  IconHome,
-  IconPercent,
-  IconCalculator,
-  IconBook,
   IconInfo,
   IconPlus,
   IconSettings,
@@ -38,78 +24,7 @@ import {
 import { signalAchievement } from '../lib/achievements';
 import { ProgressBlock } from './progress/ProgressBlock';
 import { AchievementToasts } from './progress/AchievementToasts';
-
-interface NavEntry {
-  to: string;
-  labelKey?: string; // i18n key for fixed nav entries
-  label?: string; // literal label (tools, from the registry)
-  icon: ComponentType<{ width?: number; height?: number; className?: string }>;
-  end?: boolean;
-}
-interface NavSection {
-  titleKey?: string; // section header label; omit for a headerless (divided) group
-  items: NavEntry[];
-  collapsible?: boolean; // section header toggles its items open/closed
-  defaultCollapsed?: boolean; // start folded (only meaningful when collapsible)
-  separator?: boolean; // draw a divider above the section (sets it apart, e.g. tools/learning vs data)
-}
-
-const SECTIONS: NavSection[] = [
-  {
-    titleKey: 'nav.section.current',
-    items: [
-      { to: '/', labelKey: 'nav.dashboard', icon: IconDashboard, end: true },
-      { to: '/conseils', labelKey: 'nav.advice', icon: IconTarget },
-      // "What am I aiming at" belongs beside "where do I stand" rather than under
-      // wealth: a goal is not something the reader owns, it is what they are putting
-      // what they own toward.
-      { to: '/objectifs', labelKey: 'nav.goals', icon: IconFlag },
-    ],
-  },
-  // Exactly the things the reader owns, and nothing else: an entry belongs here
-  // when it answers "what do I have", and in ANALYSE below when it answers "what
-  // is it doing" or "what does it cost me". That rule is why Frais moved down —
-  // a fee is not something you own — and it is the question to ask of the next
-  // entry somebody adds.
-  {
-    titleKey: 'nav.section.wealth',
-    collapsible: true,
-    items: [
-      { to: '/comptes', labelKey: 'nav.accounts', icon: IconLayers },
-      { to: '/positions', labelKey: 'nav.positions', icon: IconCoins },
-      { to: '/immobilier', labelKey: 'nav.realEstate', icon: IconHome },
-    ],
-  },
-  {
-    titleKey: 'nav.section.daily',
-    collapsible: true,
-    items: [
-      { to: '/transactions', labelKey: 'nav.transactions', icon: IconList },
-      { to: '/categories', labelKey: 'nav.categories', icon: IconPie },
-      { to: '/budget', labelKey: 'nav.budget', icon: IconBudget },
-    ],
-  },
-  {
-    titleKey: 'nav.section.analysis',
-    collapsible: true,
-    items: [
-      { to: '/evolution', labelKey: 'nav.evolution', icon: IconTrend },
-      { to: '/performance', labelKey: 'nav.performance', icon: IconAward },
-      { to: '/frais', labelKey: 'nav.fees', icon: IconPercent },
-      { to: '/projections', labelKey: 'nav.projections', icon: IconFlag },
-    ],
-  },
-  // Set apart from the user's own data (divider, no header): tools and learning,
-  // not their figures. Progression is not listed here: the progress block at the
-  // top of the sidebar is the way in.
-  {
-    separator: true,
-    items: [
-      { to: '/apprendre', labelKey: 'nav.learn', icon: IconBook },
-      { to: '/outils', labelKey: 'nav.tools', icon: IconCalculator },
-    ],
-  },
-];
+import { SECTIONS } from './navigation';
 
 /** Demo marker, as a chip right-aligned in the account button, just left of the
  * caret: one word is enough, and it sits on the account it describes, in the
