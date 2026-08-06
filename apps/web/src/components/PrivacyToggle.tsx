@@ -49,7 +49,7 @@ export function PrivacyToggleButton({ className }: { className?: string }) {
         aria-label={label}
         title={label}
         className={clsx(
-          'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink-soft focus-visible:text-ink-soft',
+          'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
           className,
         )}
       >

@@ -93,7 +93,12 @@ export function NetWorthChartCard({
           in a one-cell grid with an invisible copy of itself, so the cell is always as
           wide as the widest of the two states and the mask neither shrinks the figure
           nor drags the button leftwards under the reader's cursor. */}
-      <p className="flex items-center gap-2 tnum font-display text-5xl tracking-tight">
+      {/* One step down below `sm`. A six-figure amount already measured 330px against
+          the 316px a 390px-wide phone leaves inside this card, so it spilled past the
+          card's edge before anything was put beside it; at 2.25rem it fits with the
+          button and room to spare. `truncate` is the backstop for the amount that
+          outgrows even that, so a very large number clips instead of escaping. */}
+      <p className="flex items-center gap-2 tnum font-display text-4xl tracking-tight sm:text-5xl">
         <span className="grid min-w-0">
           <span aria-hidden className="invisible col-start-1 row-start-1 truncate">
             {formatEur(netWorthValue)}
