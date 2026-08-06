@@ -120,15 +120,6 @@ describe('la case retenue', () => {
   });
 
   /**
-   * Pourquoi la mise en avant ne passe pas par un fond.
-   *
-   * Teinter la case retenue en --brand-soft serait le geste evident, et il ne dit rien:
-   * dans nord clair ce token *est* --surface, au pixel pres, et nulle part il ne
-   * s'en detache de plus de 1.25:1. Un fond ne peut donc porter la decision dans
-   * aucune palette. Cette assertion garde la trace de la mesure, pour que le prochain
-   * qui aura l'idee la trouve faite plutot qu'a refaire.
-   */
-  /**
    * Les puces de la case retenue, et les deux mesures qui decident de leur forme.
    *
    * Le signe est rempli en --positive ou --negative, glyphe evide en --surface. Ces deux
@@ -210,13 +201,21 @@ describe('la case retenue', () => {
     // Et nulle part elle ne descend sous la barre du non-texte, qui est le plancher
     // que ce chip garde effectivement dans les vingt-quatre palettes.
     for (const p of PALETTES) {
-      expect(
-        contrast(p.tokens['--ink']!, p.tokens['--surface-2']!),
-        p.name,
-      ).toBeGreaterThanOrEqual(NON_TEXT_MIN);
+      expect(contrast(p.tokens['--ink']!, p.tokens['--surface-2']!), p.name).toBeGreaterThanOrEqual(
+        NON_TEXT_MIN,
+      );
     }
   });
 
+  /**
+   * Pourquoi la mise en avant de la case elle-meme ne passe pas par un fond.
+   *
+   * Teinter la case retenue en --brand-soft serait le geste evident, et il ne dit rien:
+   * dans nord clair ce token *est* --surface, au pixel pres, et nulle part il ne
+   * s'en detache de plus de 1.25:1. Un fond ne peut donc porter la decision dans
+   * aucune palette. Cette assertion garde la trace de la mesure, pour que le prochain
+   * qui aura l'idee la trouve faite plutot qu'a refaire.
+   */
   it('ne pourrait pas passer par un fond brand-soft, qui ne se detache nulle part', () => {
     const ecarts = PALETTES.map(
       (p) => [p.name, contrast(p.tokens['--brand-soft']!, p.tokens['--surface']!)] as const,
