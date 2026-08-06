@@ -184,7 +184,9 @@ describe('Objectifs, le matelas de sécurité', () => {
     fireEvent.click(screen.getByText('renseigner mon matelas de sécurité'));
 
     expect(screen.getByText('Estimation : 5 mois')).toBeTruthy();
-    expect(screen.getByText('Cible selon votre situation : CDI, propriétaire, 2 à charge')).toBeTruthy();
+    expect(
+      screen.getByText('Cible selon votre situation : CDI, propriétaire, 2 à charge'),
+    ).toBeTruthy();
     expect(screen.getByText(/à titre indicatif/)).toBeTruthy();
 
     // Les deux champs ouvrent sur ce que le questionnaire dit déjà, plutôt que sur des

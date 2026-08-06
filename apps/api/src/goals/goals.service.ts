@@ -225,7 +225,6 @@ export class GoalsService {
       });
     }
   }
-
 }
 
 /** Whether the request actually carried a key, `null` included. */
