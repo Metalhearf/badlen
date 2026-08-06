@@ -20,7 +20,7 @@
     "title": "Safety cushion",
     "lead": "The money you keep available to absorb the unexpected, before any investment.",
     "empty": {
-      "invite": "set up my safety cushion",
+      "invite": "Set up my safety cushion",
       "help": "Two figures are enough: what a month costs you, and how many months you want covered."
     },
     "form": {
@@ -84,7 +84,7 @@
     "empty": {
       "title": "No goal yet",
       "help": "A goal is an envelope for a one-off project: a deposit, a car, a holiday.",
-      "examplesTitle": "To get started"
+      "examplesTitle": "Examples to start from"
     },
     "add": "New goal",
     "form": {

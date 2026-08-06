@@ -148,7 +148,7 @@ describe('Objectifs, le matelas de sécurité', () => {
     mount({ cushion: null, goals: [] }, '/objectifs/matelas');
     await settled();
 
-    expect(screen.getByText('renseigner mon matelas de sécurité')).toBeTruthy();
+    expect(screen.getByText('Renseigner mon matelas de sécurité')).toBeTruthy();
     // Nothing is claimed about a cushion that does not exist yet.
     expect(screen.queryByText(/mois sur/)).toBeNull();
   });
@@ -157,7 +157,7 @@ describe('Objectifs, le matelas de sécurité', () => {
     mount({ cushion: null, goals: [] }, '/objectifs/matelas');
     await settled();
 
-    fireEvent.click(screen.getByText('renseigner mon matelas de sécurité'));
+    fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
     fireEvent.change(screen.getByLabelText('Dépenses mensuelles'), { target: { value: '1500' } });
     fireEvent.change(screen.getByLabelText('Mois couverts'), { target: { value: '6' } });
 
@@ -181,7 +181,7 @@ describe('Objectifs, le matelas de sécurité', () => {
   it("ouvre sur l'estimation du profil, la phrase qui l'explique, et la dit indicative", async () => {
     mount({ cushion: null, goals: [] }, '/objectifs/matelas');
     await settled();
-    fireEvent.click(screen.getByText('renseigner mon matelas de sécurité'));
+    fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
 
     expect(screen.getByText('Estimation : 5 mois')).toBeTruthy();
     expect(
@@ -209,7 +209,7 @@ describe('Objectifs, le matelas de sécurité', () => {
   it("n'estime rien tant que la situation n'a pas été renseignée", async () => {
     mount({ cushion: null, goals: [] }, '/objectifs/matelas', { ...PROFILE, situation: null });
     await settled();
-    fireEvent.click(screen.getByText('renseigner mon matelas de sécurité'));
+    fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
 
     // Le barème retomberait sur « autre », et annoncer une cible « selon votre
     // situation » à quelqu'un qui n'en a déclaré aucune serait une citation inventée.
@@ -225,7 +225,7 @@ describe('Objectifs, le matelas de sécurité', () => {
   it('dit une chose différente dans chacune des trois bandes', async () => {
     mount({ cushion: null, goals: [] }, '/objectifs/matelas');
     await settled();
-    fireEvent.click(screen.getByText('renseigner mon matelas de sécurité'));
+    fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
     const slider = screen.getByLabelText('Mois couverts');
 
     fireEvent.change(slider, { target: { value: '2' } });
@@ -244,7 +244,7 @@ describe('Objectifs, le matelas de sécurité', () => {
   it("porte, dans la bande haute, un lien vers le passage qui l'explique", async () => {
     mount({ cushion: null, goals: [] }, '/objectifs/matelas');
     await settled();
-    fireEvent.click(screen.getByText('renseigner mon matelas de sécurité'));
+    fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
 
     fireEvent.change(screen.getByLabelText('Mois couverts'), { target: { value: '6' } });
     expect(screen.queryByRole('link')).toBeNull();
@@ -257,7 +257,7 @@ describe('Objectifs, le matelas de sécurité', () => {
   it("n'offre au matelas que le capital garanti et disponible", async () => {
     mount({ cushion: null, goals: [] }, '/objectifs/matelas');
     await settled();
-    fireEvent.click(screen.getByText('renseigner mon matelas de sécurité'));
+    fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
 
     expect(screen.getByText(/Compte Courant/)).toBeTruthy();
     expect(screen.getByText(/Livret A/)).toBeTruthy();

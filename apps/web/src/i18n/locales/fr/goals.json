@@ -20,7 +20,7 @@
     "title": "Matelas de sécurité",
     "lead": "L'argent que vous gardez disponible pour absorber un imprévu, avant tout placement.",
     "empty": {
-      "invite": "renseigner mon matelas de sécurité",
+      "invite": "Renseigner mon matelas de sécurité",
       "help": "Deux chiffres suffisent : ce que vous coûte un mois, et combien de mois vous voulez couvrir."
     },
     "form": {
@@ -84,7 +84,7 @@
     "empty": {
       "title": "Aucun objectif pour l'instant",
       "help": "Un objectif est une enveloppe pour un projet ponctuel : un apport, une voiture, des vacances.",
-      "examplesTitle": "Pour commencer"
+      "examplesTitle": "Exemples à reprendre"
     },
     "add": "Nouvel objectif",
     "form": {

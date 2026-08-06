@@ -16,15 +16,29 @@ import { IconCaretUp, IconCheck, IconEye, IconEyeOff } from './icons';
 import { InfoDot } from './HoverCard';
 import { useTranslation } from 'react-i18next';
 
+/**
+ * `size` is a prop rather than a padding class passed through `className`, because
+ * the two would land in the same Tailwind utility layer and the winner would be
+ * whichever the stylesheet happens to emit last, not the caller's. `sm` is for a
+ * control that must read as secondary next to a full-size button: shorter (32 px
+ * against 40 px), tighter and one type step down, while keeping enough of a box to
+ * stay tappable.
+ */
 export function Button({
   variant = 'primary',
+  size = 'md',
   className,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'outline' | 'ghost' }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: 'primary' | 'outline' | 'ghost';
+  size?: 'md' | 'sm';
+}) {
   return (
     <button
       className={clsx(
-        'inline-flex items-center justify-center gap-2 rounded-[var(--radius-sm)] px-4 py-2.5 text-sm font-medium',
+        'inline-flex items-center justify-center rounded-[var(--radius-sm)] font-medium',
+        size === 'md' && 'gap-2 px-4 py-2.5 text-sm',
+        size === 'sm' && 'gap-1.5 px-3 py-2 text-xs',
         'transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
         'disabled:cursor-not-allowed disabled:opacity-50',
         variant === 'primary' && 'bg-brand text-paper hover:brightness-110 active:brightness-95',

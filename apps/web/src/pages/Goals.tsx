@@ -166,12 +166,17 @@ export function Goals() {
               {/* The examples are a way in, not a template: picking one opens the same
                   form with the name and the mark already filled, and every field still
                   editable. Nothing is created until the reader saves. Each wears the
-                  mark it prefills, so the choice is shown rather than described. */}
+                  mark it prefills, so the choice is shown rather than described.
+
+                  They are deliberately a size below the button above them, glyph
+                  included: at the same height as the call to action the eye read four
+                  peers, where there is one action and three suggestions. */}
               <div className="mt-2 flex flex-wrap gap-2">
                 {EXAMPLE_GOALS.map((example) => (
                   <Button
                     key={example.key}
                     variant="outline"
+                    size="sm"
                     onClick={() =>
                       setDraft({
                         mode: 'create',
@@ -181,7 +186,7 @@ export function Goals() {
                       })
                     }
                   >
-                    <GoalGlyph icon={example.icon} size={16} />
+                    <GoalGlyph icon={example.icon} size={14} />
                     {t(`goal.examples.${example.key}`)}
                   </Button>
                 ))}
