@@ -12,8 +12,15 @@ import { crossRefHref, crossRefLabel, type CrossRef } from './crossRefs';
  *
  * The link text is the passage's own title, which out of context does not say what it
  * leads to, so the kind is repeated in the accessible name: a glossary entry announces
- * itself as a definition and a course section as a chapter passage.
+ * itself as a definition, a course section as a chapter passage, and the Monte Carlo
+ * tab as a page.
  */
+const OPENS: Record<CrossRef['to'], string> = {
+  course: 'crossRef.openSection',
+  glossary: 'crossRef.openTerm',
+  monteCarlo: 'crossRef.openPage',
+};
+
 export function CrossRefs({ refs, className }: { refs: CrossRef[]; className?: string }) {
   const { t, i18n } = useTranslation('learn');
   if (!refs.length) return null;
@@ -34,9 +41,7 @@ export function CrossRefs({ refs, className }: { refs: CrossRef[]; className?: s
           <Link
             key={`${ref.to}-${label}`}
             to={crossRefHref(ref, i18n.language)}
-            aria-label={t(ref.to === 'course' ? 'crossRef.openSection' : 'crossRef.openTerm', {
-              title: label,
-            })}
+            aria-label={t(OPENS[ref.to], { title: label })}
             className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line px-2.5 py-1 text-xs font-medium text-ink-soft transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-ink"
           >
             {label}

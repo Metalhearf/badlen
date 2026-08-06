@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CUSHION_INFLATION,
   CUSHION_RESERVE,
+  MONTE_CARLO_SOURCES,
   conceptCrossRefs,
   courseCrossRefs,
   crossRefHref,
@@ -35,6 +36,8 @@ const every = (): CrossRef[] => [
   // anchor: a retitled section fails here instead of sending a reader to its neighbour.
   CUSHION_INFLATION,
   CUSHION_RESERVE,
+  // What the Monte Carlo tab points back at, held to the same anchor as the rest.
+  ...MONTE_CARLO_SOURCES,
 ];
 
 const sectionTitle = (course: typeof courseFr, slug: string, index: number) =>
@@ -43,24 +46,60 @@ const sectionTitle = (course: typeof courseFr, slug: string, index: number) =>
 const terms = (learn: typeof learnFr) => learn.glossary.list.map((e) => e.term);
 
 describe('learn to learn cross references', () => {
-  // The reason the whole thing exists: the 4 % rule is covered three times and the three
-  // surfaces did not cite each other. The concept card was the most visible and the least
-  // careful of them, so it is the one that has to point at the other two.
-  it('connects the three surfaces that cover the 4 % rule', () => {
+  // The reason the whole thing exists: the 4 % rule is covered on several surfaces and
+  // none of them cited the others. The concept card was the most visible and the least
+  // careful of them, so it is the one that has to point at the rest.
+  it('connects the four surfaces that cover the 4 % rule', () => {
     const fromCard = conceptCrossRefs(10);
-    expect(fromCard.map((r) => r.to)).toEqual(['course', 'glossary', 'glossary']);
+    expect(fromCard.map((r) => r.to)).toEqual(['course', 'glossary', 'glossary', 'monteCarlo']);
     expect(fromCard.map((r) => crossRefLabel(r, 'fr'))).toEqual([
       'Consommer le capital',
       'Taux de retrait',
       'Risque de séquence',
+      'Et si les marchés ne font pas la moyenne ?',
     ]);
 
-    // And the other two point back, so no surface is a dead end.
+    // And the others point back, so no surface is a dead end.
     expect(
       courseCrossRefs('risque-horizon-allocation', 5).map((r) => crossRefLabel(r, 'fr')),
-    ).toEqual(['Taux de retrait', 'Risque de séquence']);
+    ).toEqual([
+      'Taux de retrait',
+      'Risque de séquence',
+      'Et si les marchés ne font pas la moyenne ?',
+    ]);
     expect(glossaryCrossRefs('Taux de retrait').map((r) => crossRefLabel(r, 'fr'))).toEqual([
       'Consommer le capital',
+      'Risque de séquence',
+      'Et si les marchés ne font pas la moyenne ?',
+    ]);
+  });
+
+  /**
+   * The fifth surface. It is the only cross reference that points at a whole tab rather
+   * than at a passage inside one, and the only one whose anchor is a locale key rather
+   * than a course title, so it gets its own case.
+   */
+  it('offers Monte Carlo wherever the 4 % rule or the sequence is named', () => {
+    const monteCarlo = conceptCrossRefs(10)[3]!;
+    expect(crossRefHref(monteCarlo, 'fr')).toBe('/apprendre/monte-carlo');
+    // A route, so it stays the same path in English; only the label follows the reader.
+    expect(crossRefHref(monteCarlo, 'en')).toBe('/apprendre/monte-carlo');
+    expect(crossRefLabel(monteCarlo, 'en')).toBe('What if the markets do not average out?');
+
+    // The passage on the sequence, which is what the page draws, offers it too.
+    expect(courseCrossRefs('risque-horizon-allocation', 3).map((r) => r.to)).toEqual([
+      'monteCarlo',
+    ]);
+    expect(glossaryCrossRefs('Sequence risk').map((r) => r.to)).toEqual([
+      'course',
+      'glossary',
+      'monteCarlo',
+    ]);
+
+    // And the page is not a dead end either.
+    expect(MONTE_CARLO_SOURCES.map((r) => crossRefLabel(r, 'fr'))).toEqual([
+      'Consommer le capital',
+      'Horizon, séquence et désensibilisation',
       'Risque de séquence',
     ]);
   });
@@ -85,8 +124,8 @@ describe('learn to learn cross references', () => {
   });
 
   it('finds a term reference by its wording in either language', () => {
-    expect(glossaryCrossRefs('Withdrawal rate')).toHaveLength(2);
-    expect(glossaryCrossRefs('Sequence risk')).toHaveLength(2);
+    expect(glossaryCrossRefs('Withdrawal rate')).toHaveLength(3);
+    expect(glossaryCrossRefs('Sequence risk')).toHaveLength(3);
   });
 
   // Keys and indices are positional, so retitling or reordering a passage has to fail
@@ -98,6 +137,10 @@ describe('learn to learn cross references', () => {
           expect(sectionTitle(course, ref.chapter, ref.section), `${ref.chapter} in ${lng}`).toBe(
             ref.title[at],
           );
+        } else if (ref.to === 'monteCarlo') {
+          // The tab has no course title to anchor on, so its own heading is the anchor:
+          // retitling the page fails here rather than leaving a link that lies.
+          expect(learn.monteCarlo.title, `monte carlo in ${lng}`).toBe(ref.title[at]);
         } else {
           expect(terms(learn), `${ref.term[at]} in ${lng}`).toContain(ref.term[at]);
         }

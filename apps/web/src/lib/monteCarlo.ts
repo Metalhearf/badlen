@@ -13,11 +13,12 @@
  * picture and can trust that what changed is what they changed. A page that reshuffles
  * on every render teaches nothing, because two readings of it cannot be compared.
  *
- * The markets are drawn once and replayed. `drawMarkets` produces the yearly growth
- * factors, `simulate` only ever does arithmetic on them. That is what makes the
- * withdrawal slider cheap enough to drag, and it is also what lets the calibration
- * table claim that only the rate moved: every rate meets the same thousands of market
- * histories, factor for factor.
+ * The randomness is drawn once, for the longest horizon the page offers, and every
+ * result is a replay of it. `drawShocks` produces standard normals and nothing else,
+ * so no control the reader touches can redraw them: a longer horizon extends the same
+ * futures instead of dealing new ones, and every withdrawal rate in the calibration
+ * table meets the same thousands of market histories, shock for shock. It is also what
+ * makes a slider cheap enough to drag.
  *
  * Returns are lognormal rather than normal. A normal return can fall below -100 %,
  * which is not a market, and the course states the 5 % figure as a long-run compound
@@ -46,15 +47,25 @@ export const REAL_RETURN = 0.05;
  */
 export const DEFAULT_VOLATILITY_PCT = 15;
 
+/** The longest horizon the page offers, and so the depth of the one draw. */
+export const MAX_YEARS = 50;
+
 /**
- * Scenarios per run. Measured rather than chosen: at 30 years, drawing the markets
- * costs about 1 ms per thousand scenarios and replaying them about 0.6 ms, so five
- * thousand keeps a whole screen (the fan, the ruin curve and the six calibration rows)
- * inside a single 60 Hz frame while the reader drags a slider. Ten thousand doubles
- * that for bands the eye cannot tell apart. The timing case in `monteCarlo.test.ts`
- * is what stops this growing quietly.
+ * Scenarios per run, measured rather than chosen.
+ *
+ * A band edge is an order statistic, so it needs enough draws to sit still: at a
+ * thousand scenarios the ninth decile of the fan is visibly ragged. Frame rate pulls
+ * the other way. Dragging the withdrawal rate in Chromium on the development machine,
+ * one value change per animation frame, runs at 48, 43, 38, 30 and 19 frames a second
+ * at 1 000, 2 000, 3 000, 5 000 and 10 000 scenarios, and dragging the horizon (which
+ * also replays the six calibration rows) at 48, 33, 26, 18 and 13.
+ *
+ * Three thousand is where the two curves cross: the bands are indistinguishable from
+ * the ten-thousand ones at the size they are drawn, and both sliders stay above the
+ * mid twenties. The timing case in `monteCarlo.test.ts` is what stops this growing
+ * quietly.
  */
-export const SCENARIOS = 5000;
+export const SCENARIOS = 3000;
 
 /** The one seed. Everything the page draws comes from it. */
 const SEED = 0x5eed_1a17;
@@ -78,27 +89,45 @@ function normal(random: () => number): number {
 }
 
 /**
- * The market histories every chart on the page is read off: one yearly growth factor
- * per scenario per year, laid out year by year so a run walks the array in order.
+ * The one draw the whole page is read off: a standard normal per scenario per year,
+ * laid out year by year so a replay walks the array in order.
  *
- * It depends on the horizon and the volatility and on nothing else. Neither the
- * capital nor the withdrawal rate can change a single factor, which is the whole
- * point: moving the rate slider re-reads these numbers, it does not redraw them.
+ * Deliberately free of every assumption. The return and the volatility are applied at
+ * replay time, so nothing the reader can move redraws a single number here.
  */
-export interface Markets {
+export interface Shocks {
   years: number;
-  volatilityPct: number;
-  /** `factors[year * SCENARIOS + scenario]`, and every value is strictly positive. */
-  factors: Float64Array;
+  /** `values[year * SCENARIOS + scenario]`. */
+  values: Float64Array;
 }
 
-export function drawMarkets(years: number, volatilityPct: number): Markets {
+export function drawShocks(years: number = MAX_YEARS): Shocks {
   const random = generator(SEED);
-  const drift = Math.log(1 + REAL_RETURN);
-  const sigma = volatilityPct / 100;
-  const factors = new Float64Array(Math.max(0, years) * SCENARIOS);
-  for (let i = 0; i < factors.length; i++) factors[i] = Math.exp(drift + sigma * normal(random));
-  return { years: Math.max(0, years), volatilityPct, factors };
+  const span = Math.max(0, years);
+  const values = new Float64Array(span * SCENARIOS);
+  for (let i = 0; i < values.length; i++) values[i] = normal(random);
+  return { years: span, values };
+}
+
+/**
+ * Everything the reader has set except the rate.
+ *
+ * Split out from `Inputs` so the calibration table can be memoised on it: the table
+ * walks the rates itself, so dragging the withdrawal slider must not re-run its six
+ * replays. Leaving the rate in cost eleven frames a second, measured.
+ */
+export interface Conditions {
+  /** Starting capital, in today's euros. */
+  capital: number;
+  years: number;
+  /** Yearly volatility in percent, e.g. 15. */
+  volatilityPct: number;
+}
+
+/** The conditions, plus the one rate the fan and the ordering pair are drawn at. */
+export interface Inputs extends Conditions {
+  /** Yearly withdrawal as a percentage of the starting capital, e.g. 4. */
+  ratePct: number;
 }
 
 /** One year of the fan, and of the ruin curve, which read the same array. */
@@ -133,11 +162,73 @@ export interface Simulation {
   halfOfFailuresBy: number | null;
 }
 
-const at = (sorted: Float64Array, q: number) =>
-  sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] ?? 0;
+/**
+ * The k-th smallest value of `a[lo..hi]`, by partitioning rather than by sorting, and
+ * leaving the range partitioned around it.
+ *
+ * Quickselect, because the page wants five order statistics out of every year and not
+ * a sorted year. Even against a native `TypedArray.sort` the five nested selections
+ * below come out at about 5 ms per thirty-year run against 12, measured at five
+ * thousand scenarios, and that difference is most of what a slider drag costs.
+ */
+function select(a: Float64Array, lo0: number, hi0: number, k: number): number {
+  let lo = lo0;
+  let hi = hi0;
+  while (lo < hi) {
+    const pivot = a[(lo + hi) >> 1]!;
+    let i = lo;
+    let j = hi;
+    // Hoare's partition. Equal values are swapped rather than skipped, which is what
+    // keeps a column of mostly-zero (ruined) scenarios balanced.
+    while (i <= j) {
+      while (a[i]! < pivot) i++;
+      while (a[j]! > pivot) j--;
+      if (i <= j) {
+        const swap = a[i]!;
+        a[i] = a[j]!;
+        a[j] = swap;
+        i++;
+        j--;
+      }
+    }
+    if (k <= j) hi = j;
+    else if (k >= i) lo = i;
+    else return a[k]!;
+  }
+  return a[lo] ?? 0;
+}
 
 /**
- * Replays the markets against one capital and one withdrawal rate.
+ * The five band boundaries of one column, over a scratch buffer it is free to permute.
+ *
+ * The median is selected first, which partitions the column in two; each quartile is
+ * then selected inside its own half and each decile inside its own quarter, so the
+ * work halves at every step instead of being paid five times over.
+ */
+function quantiles(column: Float64Array) {
+  const n = column.length;
+  const last = n - 1;
+  const k = (q: number) => Math.min(last, Math.floor(n * q));
+  const kMedian = k(0.5);
+  const kQuartile = k(0.25);
+  const kUpper = k(0.75);
+  return {
+    median: select(column, 0, last, kMedian),
+    p25: select(column, 0, Math.max(0, kMedian - 1), kQuartile),
+    p10: select(column, 0, Math.max(0, kQuartile - 1), k(0.1)),
+    p75: select(column, Math.min(last, kMedian + 1), last, kUpper),
+    p90: select(column, Math.min(last, kUpper + 1), last, k(0.9)),
+  };
+}
+
+/** The compounding drift the shocks are drawn around. */
+const DRIFT = Math.log(1 + REAL_RETURN);
+
+/** The growth factor of one year, from its shock. */
+const factorOf = (shock: number, sigma: number) => Math.exp(DRIFT + sigma * shock);
+
+/**
+ * Replays the shocks against one capital, one rate, one horizon and one volatility.
  *
  * The withdrawal comes out at the start of the year, before that year's return: it is
  * the unfavourable timing, and it is the one that describes somebody actually living
@@ -145,23 +236,25 @@ const at = (sorted: Float64Array, q: number) =>
  * is constant in today's euros, which is the 4 % rule as the course states it: the
  * initial capital sets the amount, and inflation is already out of the model.
  */
-export function simulate(markets: Markets, capital: number, ratePct: number): Simulation {
-  const { years, factors } = markets;
+export function simulate(shocks: Shocks, inputs: Inputs): Simulation {
+  const { capital, ratePct, volatilityPct } = inputs;
+  const years = Math.min(inputs.years, shocks.years);
   const withdrawal = capital * (ratePct / 100);
+  const sigma = volatilityPct / 100;
   const values = new Float64Array(SCENARIOS).fill(capital);
-  const sorted = new Float64Array(SCENARIOS);
+  const column = new Float64Array(SCENARIOS);
   const band: BandPoint[] = [];
   let ruined = 0;
   let firstRuinYear: number | null = null;
 
   const point = (year: number): BandPoint => {
-    sorted.set(values);
-    sorted.sort();
+    column.set(values);
+    const q = quantiles(column);
     return {
       year,
-      outer: [at(sorted, 0.1), at(sorted, 0.9)],
-      inner: [at(sorted, 0.25), at(sorted, 0.75)],
-      median: at(sorted, 0.5),
+      outer: [q.p10, q.p90],
+      inner: [q.p25, q.p75],
+      median: q.median,
       ruined: ruined / SCENARIOS,
     };
   };
@@ -178,7 +271,7 @@ export function simulate(markets: Markets, capital: number, ratePct: number): Si
         ruined++;
         if (firstRuinYear === null) firstRuinYear = year;
       } else {
-        values[i] = left * factors[row + i]!;
+        values[i] = left * factorOf(shocks.values[row + i]!, sigma);
       }
     }
     band.push(point(year));
@@ -213,43 +306,52 @@ export interface CalibrationRow {
 }
 
 /**
- * The same capital, the same horizon, the same markets, one row per withdrawal rate.
+ * The same capital, the same horizon, the same shocks, one row per withdrawal rate.
  *
- * It runs the scenarios again rather than reading the fan, but it never builds the
- * per-year bands, so a row costs a fraction of a full `simulate`.
+ * Every rate is advanced together, year by year, so the growth factor of a given
+ * scenario-year is computed once and applied to all six. That `Math.exp` is most of
+ * what a replay costs, and paying it once instead of six times is what keeps the
+ * horizon slider draggable.
  */
-export function calibrate(markets: Markets, capital: number, rates: number[]): CalibrationRow[] {
-  const { years, factors } = markets;
-  const values = new Float64Array(SCENARIOS);
-  const sorted = new Float64Array(SCENARIOS);
+export function calibrate(
+  shocks: Shocks,
+  conditions: Conditions,
+  rates: number[],
+): CalibrationRow[] {
+  const { capital, volatilityPct } = conditions;
+  const years = Math.min(conditions.years, shocks.years);
+  const sigma = volatilityPct / 100;
+  const runs = rates.map((ratePct) => ({
+    ratePct,
+    withdrawal: capital * (ratePct / 100),
+    values: new Float64Array(SCENARIOS).fill(capital),
+    ruined: 0,
+  }));
 
-  return rates.map((ratePct) => {
-    const withdrawal = capital * (ratePct / 100);
-    values.fill(capital);
-    let ruined = 0;
-    for (let year = 0; year < years; year++) {
-      const row = year * SCENARIOS;
-      for (let i = 0; i < SCENARIOS; i++) {
-        const value = values[i]!;
+  for (let year = 0; year < years; year++) {
+    const row = year * SCENARIOS;
+    for (let i = 0; i < SCENARIOS; i++) {
+      const factor = factorOf(shocks.values[row + i]!, sigma);
+      for (const run of runs) {
+        const value = run.values[i]!;
         if (value <= 0) continue;
-        const left = value - withdrawal;
+        const left = value - run.withdrawal;
         if (left <= 0) {
-          values[i] = 0;
-          ruined++;
+          run.values[i] = 0;
+          run.ruined++;
         } else {
-          values[i] = left * factors[row + i]!;
+          run.values[i] = left * factor;
         }
       }
     }
-    sorted.set(values);
-    sorted.sort();
-    return {
-      ratePct,
-      withdrawal,
-      successRate: (SCENARIOS - ruined) / SCENARIOS,
-      medianFinal: at(sorted, 0.5),
-    };
-  });
+  }
+
+  return runs.map((run) => ({
+    ratePct: run.ratePct,
+    withdrawal: run.withdrawal,
+    successRate: (SCENARIOS - run.ruined) / SCENARIOS,
+    medianFinal: quantiles(run.values).median,
+  }));
 }
 
 /** One year of the ordering illustration: the same market, lived in two orders. */
@@ -270,8 +372,16 @@ export interface Ordering {
    * markets.
    */
   untouched: number;
-  /** The mean yearly return of the set, the same one in both orders. */
-  meanReturn: number;
+  /**
+   * The compound yearly return of the set, identical in both orders.
+   *
+   * The geometric mean and not the arithmetic one, for the reason the course gives in
+   * `arithmetique-du-long-terme#4`: only the geometric mean composes. It is also the
+   * only one comparable with the 5 % the page states, since the arithmetic mean of a
+   * lognormal draw sits above it by roughly half the variance and would read on screen
+   * as a second, contradictory assumption.
+   */
+  compoundReturn: number;
 }
 
 /**
@@ -281,10 +391,14 @@ export interface Ordering {
  * on screen. It is also the only honest way to hold "the same average return" fixed
  * while moving nothing but the order, which is the claim the page exists to make.
  */
-export function orderingPair(markets: Markets, capital: number, ratePct: number): Ordering {
-  const { years, factors } = markets;
+export function orderingPair(shocks: Shocks, inputs: Inputs): Ordering {
+  const { capital, ratePct, volatilityPct } = inputs;
+  const years = Math.min(inputs.years, shocks.years);
+  const sigma = volatilityPct / 100;
   const drawn: number[] = [];
-  for (let year = 0; year < years; year++) drawn.push(factors[year * SCENARIOS]!);
+  for (let year = 0; year < years; year++) {
+    drawn.push(factorOf(shocks.values[year * SCENARIOS]!, sigma));
+  }
   drawn.sort((a, b) => a - b);
   const withdrawal = capital * (ratePct / 100);
 
@@ -300,12 +414,13 @@ export function orderingPair(markets: Markets, capital: number, ratePct: number)
 
   const worst = run(drawn);
   const best = run([...drawn].reverse());
+  const product = drawn.reduce((total, factor) => total * factor, 1);
 
   return {
     points: worst.map((value, year) => ({ year, worstFirst: value, bestFirst: best[year]! })),
     endWorstFirst: worst[worst.length - 1]!,
     endBestFirst: best[best.length - 1]!,
-    untouched: drawn.reduce((product, factor) => product * factor, capital),
-    meanReturn: years ? drawn.reduce((sum, factor) => sum + (factor - 1), 0) / years : 0,
+    untouched: capital * product,
+    compoundReturn: years ? product ** (1 / years) - 1 : 0,
   };
 }

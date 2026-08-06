@@ -4,61 +4,57 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_VOLATILITY_PCT,
+  MAX_YEARS,
   REAL_RETURN,
   SCENARIOS,
   calibrate,
-  drawMarkets,
+  drawShocks,
   orderingPair,
   simulate,
+  type Inputs,
 } from './monteCarlo';
 
 const CAPITAL = 220_000;
 const RATES = [3, 3.5, 4, 4.5, 5, 5.5];
-const markets = drawMarkets(30, DEFAULT_VOLATILITY_PCT);
+const BASE: Inputs = {
+  capital: CAPITAL,
+  ratePct: 4,
+  years: 30,
+  volatilityPct: DEFAULT_VOLATILITY_PCT,
+};
+const shocks = drawShocks();
 
-describe('the market histories', () => {
+describe('the one draw', () => {
   /**
    * The property the whole page rests on. A reader who reloads has to see the picture
    * they saw a minute ago, otherwise nothing they read on it can be compared with
    * anything, and a rate that looks worse might only have been drawn worse.
    */
-  it('are the same on every draw', () => {
-    expect(drawMarkets(30, DEFAULT_VOLATILITY_PCT).factors).toEqual(markets.factors);
+  it('is the same on every draw', () => {
+    expect(drawShocks().values).toEqual(shocks.values);
   });
 
-  it('hold one strictly positive factor per scenario per year', () => {
-    expect(markets.factors).toHaveLength(30 * SCENARIOS);
-    expect(markets.factors.every((f) => f > 0)).toBe(true);
+  it('holds one shock per scenario for the longest horizon offered', () => {
+    expect(shocks.years).toBe(MAX_YEARS);
+    expect(shocks.values).toHaveLength(MAX_YEARS * SCENARIOS);
   });
 
-  /** Lognormal around ln(1 + 5 %): the median year compounds at the course figure. */
-  it('compound at the return the course names, in the median', () => {
-    const sorted = markets.factors.slice().sort();
-    const median = sorted[Math.floor(sorted.length / 2)]!;
-    expect(median - 1).toBeGreaterThan(REAL_RETURN - 0.01);
-    expect(median - 1).toBeLessThan(REAL_RETURN + 0.01);
-    // Nothing ever loses more than everything, which a normal return would allow.
-    expect(sorted[0]!).toBeGreaterThan(0);
-  });
-
-  it('widen with the volatility, and with nothing else', () => {
-    const calm = drawMarkets(30, 5).factors;
-    const wild = drawMarkets(30, 25).factors;
-    // Reduced rather than spread into Math.max: a hundred and fifty thousand
-    // arguments overflow the call stack.
-    const spread = (f: Float64Array) =>
-      f.reduce((hi, v) => Math.max(hi, v), 0) - f.reduce((lo, v) => Math.min(lo, v), Infinity);
-    expect(spread(wild)).toBeGreaterThan(spread(calm));
-    expect(drawMarkets(30, 15).factors).toEqual(markets.factors);
+  /** Standard normals: no return, no volatility, nothing a reader can move. */
+  it('carries no assumption of its own', () => {
+    const mean = shocks.values.reduce((sum, v) => sum + v, 0) / shocks.values.length;
+    const variance =
+      shocks.values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / shocks.values.length;
+    expect(Math.abs(mean)).toBeLessThan(0.05);
+    expect(Math.abs(Math.sqrt(variance) - 1)).toBeLessThan(0.05);
   });
 
   it('survives a horizon of zero', () => {
-    expect(drawMarkets(0, 15).factors).toHaveLength(0);
+    expect(drawShocks(0).values).toHaveLength(0);
   });
 });
 
 describe('the fan of scenarios', () => {
-  const run = simulate(markets, CAPITAL, 4);
+  const run = simulate(shocks, BASE);
 
   it('starts every scenario at the reader own capital', () => {
     expect(run.band).toHaveLength(31);
@@ -73,7 +69,7 @@ describe('the fan of scenarios', () => {
 
   it('withdraws the stated percentage of the starting capital', () => {
     expect(run.withdrawal).toBe(8800);
-    expect(simulate(markets, CAPITAL, 3).withdrawal).toBe(6600);
+    expect(simulate(shocks, { ...BASE, ratePct: 3 }).withdrawal).toBe(6600);
   });
 
   /** A band that crossed itself would say the opposite of what its legend claims. */
@@ -88,12 +84,39 @@ describe('the fan of scenarios', () => {
   });
 
   /**
+   * The quantiles come out of a hand-written quickselect rather than a sort, so they
+   * are checked against the definition they are supposed to implement.
+   */
+  it('reads the same deciles a full sort would', () => {
+    const end = run.band[run.band.length - 1]!;
+    const values = new Float64Array(SCENARIOS).fill(CAPITAL);
+    const sigma = BASE.volatilityPct / 100;
+    for (let year = 0; year < 30; year++) {
+      for (let i = 0; i < SCENARIOS; i++) {
+        const left = values[i]! - run.withdrawal;
+        values[i] =
+          values[i]! <= 0 || left <= 0
+            ? 0
+            : left *
+              Math.exp(Math.log(1 + REAL_RETURN) + sigma * shocks.values[year * SCENARIOS + i]!);
+      }
+    }
+    const sorted = values.slice().sort();
+    const at = (q: number) => sorted[Math.floor(SCENARIOS * q)]!;
+    expect(end.outer[0]).toBeCloseTo(at(0.1), 6);
+    expect(end.inner[0]).toBeCloseTo(at(0.25), 6);
+    expect(end.median).toBeCloseTo(at(0.5), 6);
+    expect(end.inner[1]).toBeCloseTo(at(0.75), 6);
+    expect(end.outer[1]).toBeCloseTo(at(0.9), 6);
+  });
+
+  /**
    * The figure the slider is there to move. It has to fall as the rate rises, and it
    * has to fall by enough to be visible: three points between 3 % and 5 % would make
    * the control a decoration.
    */
   it('falls, visibly, as the withdrawal rate rises', () => {
-    const rates = [3, 4, 5, 6].map((rate) => simulate(markets, CAPITAL, rate).successRate);
+    const rates = [3, 4, 5, 6].map((ratePct) => simulate(shocks, { ...BASE, ratePct }).successRate);
     for (let i = 1; i < rates.length; i++) expect(rates[i]!).toBeLessThan(rates[i - 1]!);
     expect(rates[0]! - rates[2]!).toBeGreaterThan(0.15);
   });
@@ -104,8 +127,15 @@ describe('the fan of scenarios', () => {
    * at the same percentage fails exactly as often.
    */
   it('does not care how big the capital is, only what share of it leaves', () => {
-    expect(simulate(markets, CAPITAL * 10, 4).successRate).toBe(run.successRate);
-    expect(simulate(markets, CAPITAL * 10, 4).final.median).toBeCloseTo(run.final.median * 10, 4);
+    const rich = simulate(shocks, { ...BASE, capital: CAPITAL * 10 });
+    expect(rich.successRate).toBe(run.successRate);
+    expect(rich.final.median).toBeCloseTo(run.final.median * 10, 4);
+  });
+
+  /** A longer horizon extends the same futures rather than dealing new ones. */
+  it('keeps the years it has already drawn when the horizon grows', () => {
+    const longer = simulate(shocks, { ...BASE, years: 40 });
+    expect(longer.band.slice(0, 31)).toEqual(run.band);
   });
 
   /** The ruin curve: it can only climb, it starts at nothing, it ends at the failures. */
@@ -120,13 +150,13 @@ describe('the fan of scenarios', () => {
 
   /**
    * What the ruin curve is on the page to answer: not whether it fails but when. On
-   * these assumptions the first failure is a decade away and half of them land past
-   * the twentieth year, which is exactly the thing one end-of-horizon number hides.
+   * these assumptions the first failure is years away and half of them land past the
+   * twentieth year, which is exactly the thing one end-of-horizon number hides.
    */
   it('says when the danger arrives, and says nothing when it never does', () => {
     expect(run.firstRuinYear).toBeGreaterThan(5);
     expect(run.halfOfFailuresBy).toBeGreaterThan(run.firstRuinYear!);
-    const safe = simulate(markets, CAPITAL, 0);
+    const safe = simulate(shocks, { ...BASE, ratePct: 0 });
     expect(safe.successRate).toBe(1);
     expect(safe.firstRuinYear).toBeNull();
     expect(safe.halfOfFailuresBy).toBeNull();
@@ -138,26 +168,33 @@ describe('the fan of scenarios', () => {
    * NaN or a division by zero.
    */
   it('survives a capital of zero', () => {
-    const empty = simulate(markets, 0, 4);
+    const empty = simulate(shocks, { ...BASE, capital: 0 });
     expect(empty.withdrawal).toBe(0);
     expect(empty.final).toEqual({ p10: 0, p25: 0, median: 0, p75: 0, p90: 0 });
     expect(empty.band.every((p) => p.median === 0)).toBe(true);
   });
 
   it('survives a horizon of nothing at all', () => {
-    const flat = simulate(drawMarkets(0, 15), CAPITAL, 4);
+    const flat = simulate(shocks, { ...BASE, years: 0 });
     expect(flat.band).toHaveLength(1);
     expect(flat.successRate).toBe(1);
+  });
+
+  /** A horizon past the draw is clamped rather than reading past the end of it. */
+  it('refuses to run further than it has drawn', () => {
+    const beyond = simulate(shocks, { ...BASE, years: MAX_YEARS + 20 });
+    expect(beyond.band).toHaveLength(MAX_YEARS + 1);
+    expect(beyond.band.every((p) => Number.isFinite(p.median))).toBe(true);
   });
 });
 
 describe('the calibration table', () => {
-  const rows = calibrate(markets, CAPITAL, RATES);
+  const rows = calibrate(shocks, BASE, RATES);
 
   it('gives every rate the same markets, so only the rate moved', () => {
     expect(rows.map((r) => r.ratePct)).toEqual(RATES);
     for (const row of rows) {
-      const fan = simulate(markets, CAPITAL, row.ratePct);
+      const fan = simulate(shocks, { ...BASE, ratePct: row.ratePct });
       expect(row.successRate).toBe(fan.successRate);
       expect(row.medianFinal).toBeCloseTo(fan.final.median, 6);
       expect(row.withdrawal).toBeCloseTo(fan.withdrawal, 6);
@@ -173,15 +210,15 @@ describe('the calibration table', () => {
 });
 
 describe('the same market, lived in two orders', () => {
-  const pair = orderingPair(markets, CAPITAL, 4);
+  const pair = orderingPair(shocks, BASE);
 
-  it('is one set of returns, so one average', () => {
+  it('is one set of returns, so one compound return', () => {
     expect(pair.points).toHaveLength(31);
     expect(pair.points[0]).toEqual({ year: 0, worstFirst: CAPITAL, bestFirst: CAPITAL });
-    // Drawn lognormal around ln(1 + 5 %), so the mean *simple* return of a set sits a
-    // little above 5 %, and both orders share it to the last digit: it is one set.
-    expect(pair.meanReturn).toBeGreaterThan(REAL_RETURN);
-    expect(pair.meanReturn).toBeLessThan(REAL_RETURN + 0.06);
+    // The geometric mean, so it is directly comparable with the 5 % the page states
+    // rather than the arithmetic mean, which a lognormal draw pushes above it.
+    expect(pair.compoundReturn).toBeCloseTo((pair.untouched / CAPITAL) ** (1 / 30) - 1, 12);
+    expect(Math.abs(pair.compoundReturn - REAL_RETURN)).toBeLessThan(0.03);
   });
 
   /**
@@ -196,19 +233,19 @@ describe('the same market, lived in two orders', () => {
 
   /** And the proof that it is the withdrawals meeting the order, not two markets. */
   it('lands on one single figure once the withdrawals are removed', () => {
-    const untouched = orderingPair(markets, CAPITAL, 0);
+    const untouched = orderingPair(shocks, { ...BASE, ratePct: 0 });
     expect(untouched.endWorstFirst).toBeCloseTo(untouched.endBestFirst, 6);
     expect(untouched.endWorstFirst).toBeCloseTo(pair.untouched, 6);
   });
 
   it('is reproducible', () => {
-    expect(orderingPair(markets, CAPITAL, 4)).toEqual(pair);
+    expect(orderingPair(shocks, BASE)).toEqual(pair);
   });
 
   it('survives a horizon of nothing at all', () => {
-    const flat = orderingPair(drawMarkets(0, 15), CAPITAL, 4);
+    const flat = orderingPair(shocks, { ...BASE, years: 0 });
     expect(flat.points).toEqual([{ year: 0, worstFirst: CAPITAL, bestFirst: CAPITAL }]);
-    expect(flat.meanReturn).toBe(0);
+    expect(flat.compoundReturn).toBe(0);
   });
 });
 
@@ -221,24 +258,20 @@ describe('what the page costs to redraw', () => {
   /**
    * The budget the brief set: the scenarios must not freeze the browser.
    *
-   * A whole screen is the fan, the six calibration rows and the ordering pair. Moving
-   * the withdrawal rate or the capital costs exactly that, because the markets are
-   * drawn once and only replayed; moving the horizon or the volatility redraws them
-   * too, and is the expensive case measured here.
-   *
-   * Measured on the development machine at 5 000 scenarios: 24 ms to move the rate,
-   * 42 ms to move the horizon. The assertion is loose because a shared CI box is not a
-   * laptop; what it is guarding is the count, so that raising SCENARIOS to a number
-   * that stutters fails here instead of on a reader's screen.
+   * A whole screen is the fan, the six calibration rows and the ordering pair, and no
+   * control the reader can move costs more than that, since the shocks are drawn once
+   * for the page and never again. The assertion is loose because a shared CI box is not
+   * a laptop; what it guards is the scenario count, so that raising it to a number that
+   * stutters fails here instead of on a reader's screen.
    */
-  it('stays inside a handful of frames for a whole screen', () => {
+  it('replays a whole screen in a handful of frames', () => {
     const started = performance.now();
     for (let i = 0; i < 5; i++) {
-      const drawn = drawMarkets(30 + i, DEFAULT_VOLATILITY_PCT);
-      simulate(drawn, CAPITAL, 4);
-      calibrate(drawn, CAPITAL, RATES);
-      orderingPair(drawn, CAPITAL, 4);
+      const inputs = { ...BASE, ratePct: 3 + i * 0.5 };
+      simulate(shocks, inputs);
+      calibrate(shocks, inputs, RATES);
+      orderingPair(shocks, inputs);
     }
-    expect((performance.now() - started) / 5).toBeLessThan(250);
+    expect((performance.now() - started) / 5).toBeLessThan(150);
   });
 });
