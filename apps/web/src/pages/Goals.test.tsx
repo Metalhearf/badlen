@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { installLocalStorage } from '../test/localStorage';
 import type { AccountRow } from '../lib/accounts';
 import type { Goal, GoalsResponse } from '../lib/goals';
+import type { ProfileData } from '../lib/profile';
 
 installLocalStorage();
 
@@ -60,6 +61,20 @@ const ACCOUNTS = [
   account('acc-pret', 'Prêt immobilier', 'loan', '-150000.00'),
 ];
 
+/**
+ * The questionnaire the cushion form opens on. A permanent contract starts the scale at
+ * three months, owning a home adds one and two dependents add one more: five, which is
+ * the figure the Synthèse tile targets for the same reader, from the same function.
+ */
+const PROFILE: ProfileData = {
+  risk: { score: 50, byClass: [] },
+  cash: 22_300,
+  monthlyExpenses: 1_400,
+  monthsCovered: 6,
+  loanMonthly: 0,
+  situation: { pro: 'cdi', owner: true, dependents: 2, fixedExpenses: 1_400 },
+};
+
 const cushion = (patch: Partial<Goal> = {}): Goal => ({
   id: 'cushion-1',
   kind: 'cushion',
@@ -92,9 +107,11 @@ const project = (patch: Partial<Goal> = {}): Goal => ({
   ...patch,
 });
 
-function mount(payload: GoalsResponse, path = '/objectifs') {
+function mount(payload: GoalsResponse, path = '/objectifs', profile: ProfileData = PROFILE) {
   get.mockImplementation((p: string) =>
-    Promise.resolve(p === '/goals' ? payload : (ACCOUNTS as unknown)),
+    Promise.resolve(
+      p === '/goals' ? payload : p === '/profile' ? (profile as unknown) : (ACCOUNTS as unknown),
+    ),
   );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -108,8 +125,8 @@ function mount(payload: GoalsResponse, path = '/objectifs') {
 
 /**
  * react-query settles a query past the microtask queue, so `act` alone never sees the
- * answer arrive. Two macrotasks rather than one: this page runs two queries, the goals
- * and the accounts, and the render that shows the page waits on both.
+ * answer arrive. Two macrotasks rather than one: this page runs three queries, the goals,
+ * the accounts and the questionnaire, and the cushion waits on all three.
  */
 const settled = () =>
   act(async () => {
@@ -153,6 +170,50 @@ describe('Objectifs, le matelas de sécurité', () => {
       monthsCovered: 6,
       accountIds: [],
     });
+  });
+
+  /**
+   * One truth, shown twice. The estimate, the sentence explaining it and the figure the
+   * two controls open on all come from `lib/profile`, which is what the Synthèse tile
+   * targets: nothing here recomputes a scale of its own, and the reader is told the
+   * estimate is indicative because the figure they leave is the one that is stored.
+   */
+  it("ouvre sur l'estimation du profil, la phrase qui l'explique, et la dit indicative", async () => {
+    mount({ cushion: null, goals: [] }, '/objectifs/matelas');
+    await settled();
+    fireEvent.click(screen.getByText('renseigner mon matelas de sécurité'));
+
+    expect(screen.getByText('Estimation : 5 mois')).toBeTruthy();
+    expect(screen.getByText('Cible selon votre situation : CDI, propriétaire, 2 à charge')).toBeTruthy();
+    expect(screen.getByText(/à titre indicatif/)).toBeTruthy();
+
+    // Les deux champs ouvrent sur ce que le questionnaire dit déjà, plutôt que sur des
+    // chiffres écrits dans le formulaire : cinq mois, et le coût d'un mois.
+    expect(screen.getByLabelText('Mois couverts')).toHaveProperty('value', '5');
+    expect(screen.getByLabelText('Dépenses mensuelles')).toHaveProperty('value', '1400');
+  });
+
+  it("laisse gagner le chiffre du lecteur, et continue d'afficher l'estimation", async () => {
+    mount({ cushion: cushion(), goals: [] }, '/objectifs/matelas');
+    await settled();
+    fireEvent.click(screen.getByLabelText('Modifier'));
+
+    // Six mois enregistrés contre cinq estimés : c'est le sien qui tient le curseur.
+    expect(screen.getByLabelText('Mois couverts')).toHaveProperty('value', '6');
+    expect(screen.getByText('Estimation : 5 mois')).toBeTruthy();
+    expect(screen.getByText(/Cible selon votre situation/)).toBeTruthy();
+  });
+
+  it("n'estime rien tant que la situation n'a pas été renseignée", async () => {
+    mount({ cushion: null, goals: [] }, '/objectifs/matelas', { ...PROFILE, situation: null });
+    await settled();
+    fireEvent.click(screen.getByText('renseigner mon matelas de sécurité'));
+
+    // Le barème retomberait sur « autre », et annoncer une cible « selon votre
+    // situation » à quelqu'un qui n'en a déclaré aucune serait une citation inventée.
+    expect(screen.queryByText(/Estimation :/)).toBeNull();
+    expect(screen.getByText(/Renseignez votre situation/)).toBeTruthy();
+    expect(screen.getByText(/à titre indicatif/)).toBeTruthy();
   });
 
   /**

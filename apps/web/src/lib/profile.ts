@@ -41,15 +41,22 @@ export const PRO_OPTIONS = [
   'autre',
 ];
 
-// Baseline emergency-fund target (months) by employment stability.
+/**
+ * Baseline emergency-fund target (months) by employment stability.
+ *
+ * Three months on a permanent contract is the floor, and the whole scale sits one month
+ * below where it started so that it does: three is the point the course calls covered
+ * rather than exposed, which is where the steadiest situation should begin. The
+ * adjustments below move a reader up from here; nothing moves them under three.
+ */
 const TARGET_BASE: Record<string, number> = {
-  cdi: 4,
-  cdd: 6,
-  interim: 6,
-  independant: 8,
-  sans_emploi: 9,
-  retraite: 5,
-  autre: 5,
+  cdi: 3,
+  cdd: 5,
+  interim: 5,
+  independant: 7,
+  sans_emploi: 8,
+  retraite: 4,
+  autre: 4,
 };
 
 export function riskBand(score: number): { key: string; color: string } {
@@ -136,7 +143,10 @@ export function targetWhy(
 export function deriveProfile(data: ProfileData, sit: Situation): DerivedProfile {
   const age = ageFrom(sit.birthDate);
 
-  let target = TARGET_BASE[sit.pro ?? 'autre'] ?? 5;
+  // An unrecognised profession lands on 'autre' rather than on a number written here: a
+  // literal would be a second copy of that baseline, and the two moved apart the first
+  // time the scale was shifted.
+  let target = TARGET_BASE[sit.pro ?? 'autre'] ?? TARGET_BASE.autre!;
   if (sit.owner) target += 1;
   target += Math.min(sit.dependents ?? 0, 3) * 0.5;
   if (age !== null && age >= 55) target += 1;

@@ -71,24 +71,24 @@ describe('le matelas de sécurité', () => {
   });
 
   /**
-   * The Synthèse tile derives its emergency-fund target from the questionnaire, and the
-   * field that used to state it left /reglages with the cushion. So the cushion writes
-   * the figure back, and the two screens cannot name two different targets.
+   * The Synthèse tile targets the same number of months, and reads it off this row
+   * through GET /profile. It used to be handed a copy to keep on the user's
+   * investorProfile blob, which the questionnaire then erased on its next save. So the
+   * cushion writes its own row and nothing else: with no copy there is nothing to fall
+   * out of step, and `profile.service.test.ts` covers the reading end.
    */
-  it('reporte ses mois sur la cible du questionnaire, et la relâche en partant', async () => {
+  it('garde ses mois sur sa propre ligne, sans rien écrire sur le lecteur', async () => {
     const { db, goals } = world();
+    await db
+      .client()
+      .user.update({ where: { id: USER }, data: { investorProfile: { pro: 'cdi' } } });
+
     await goals.saveCushion(USER, { monthlyExpenses: '1500.00', monthsCovered: 6 });
-    expect(db.rows('user')[0]!.investorProfile).toEqual({ targetMonthsOverride: 6 });
+    expect(db.rows('goal')[0]!.monthsCovered).toBe(6);
+    expect(db.rows('user')[0]!.investorProfile).toEqual({ pro: 'cdi' });
 
     await goals.deleteCushion(USER);
-    expect(db.rows('user')[0]!.investorProfile).toEqual({});
-  });
-
-  it('à zéro mois, laisse la synthèse déduire sa cible plutôt que de lui en imposer une', async () => {
-    const { db, goals } = world();
-    await goals.saveCushion(USER, { monthlyExpenses: '1500.00', monthsCovered: 0 });
-    const stored = (db.rows('user')[0]!.investorProfile ?? {}) as Record<string, unknown>;
-    expect(stored.targetMonthsOverride).toBeUndefined();
+    expect(db.rows('user')[0]!.investorProfile).toEqual({ pro: 'cdi' });
   });
 });
 
