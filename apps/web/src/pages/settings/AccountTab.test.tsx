@@ -233,37 +233,77 @@ describe('the export button takes the whole backup', () => {
     expect(boxOf('backup-sealed').textContent).toContain(i18n.t('settings:data.sealedHas3'));
   });
 
-  it('marks present and absent without borrowing a verdict from the palette', () => {
-    // The + and the - say present and absent. Colouring them --positive/--negative
-    // would read as good and bad, and the mapping would be a lie in both directions
-    // at once: the plain box's first "+" is its wallet addresses, which is the worst
-    // thing on the card, and the sealed box's "-" is a passphrase nobody can recover.
-    // So neither box may reach for either token.
-    const { container } = card();
-    for (const box of [boxOf('backup-plain'), boxOf('backup-sealed')]) {
-      expect(box.className).not.toMatch(/positive|negative/);
-      for (const el of box.querySelectorAll('*')) {
-        expect(el.className, el.textContent ?? '').not.toMatch(/positive|negative/);
-      }
+  /** Les puces d'une case, dans l'ordre ou elles sont dessinees. */
+  const signsOf = (shape: 'backup-plain' | 'backup-sealed') => [
+    ...boxOf(shape).querySelectorAll('li > span[aria-hidden]'),
+  ];
+
+  /**
+   * Ce que la couleur des signes dit, et ce qu'elle n'a pas le droit de dire.
+   *
+   * Le + et le - disent present et absent. La case retenue les colorie desormais en
+   * --positive et --negative, et l'argument qui l'avait refuse tient toujours pour
+   * autre chose: lu comme un verdict, ce mapping mentirait dans les deux sens a la
+   * fois, puisque le premier + du fichier clair est ses adresses de portefeuille, la
+   * pire chose de la carte, et que le - du fichier scelle est une phrase de passe que
+   * personne ne peut retrouver. La couleur ne porte donc que la polarite de contenance,
+   * et le mot au-dessus de chaque liste est ce qui la nomme.
+   *
+   * Ce que ce test garde, c'est la consequence: le glyphe reste ecrit dans chaque puce
+   * et chaque liste reste identifiable la couleur retiree. Le signe n'a jamais ete a la
+   * couleur de le porter.
+   */
+  it('marks present and absent by a glyph, with the colour on top and never instead', () => {
+    card();
+
+    // La case retenue au chargement est la case claire, donc c'est elle qui est coloriee.
+    const plain = signsOf('backup-plain');
+    expect(plain.map((s) => s.textContent)).toEqual(['+', '+', '+', '+', '+', '-', '-']);
+    for (const s of plain) {
+      expect(s.className, s.textContent ?? '').toMatch(
+        s.textContent === '+' ? /\bbg-positive\b/ : /\bbg-negative\b/,
+      );
     }
-    // And the signs themselves are drawn the same way, so only the glyph differs.
-    const signs = [...container.querySelectorAll('li > span[aria-hidden]')];
-    expect(signs.map((s) => s.textContent)).toEqual([
-      // Plain: five things it holds, two it does not.
-      '+',
-      '+',
-      '+',
-      '+',
-      '+',
-      '-',
-      '-',
-      // Sealed: three it holds, one it does not.
-      '+',
-      '+',
-      '+',
-      '-',
-    ]);
-    expect(new Set(signs.map((s) => s.className)).size).toBe(1);
+    // Un signe ne prend jamais le jeton de l'autre.
+    expect(plain.filter((s) => /\bbg-negative\b/.test(s.className)).length).toBe(2);
+
+    // La case ecartee garde la puce grise qu'elle avait: rien n'est grise, rien n'est
+    // colorie, et aucun de ses elements ne reclame l'un des deux jetons.
+    const sealed = signsOf('backup-sealed');
+    expect(sealed.map((s) => s.textContent)).toEqual(['+', '+', '+', '-']);
+    for (const s of sealed) {
+      expect(s.className, s.textContent ?? '').toMatch(/\bbg-surface-2\b/);
+    }
+    for (const el of boxOf('backup-sealed').querySelectorAll('*')) {
+      expect(el.className, el.textContent ?? '').not.toMatch(/positive|negative/);
+    }
+    expect(boxOf('backup-sealed').className).not.toMatch(/opacity|text-ink-faint/);
+
+    // Et les puces gardent la meme forme des deux cotes: seuls le fond et l'encre du
+    // glyphe changent, donc la couleur retiree ne laisse pas deux dessins differents.
+    const forme = (el: Element) =>
+      el.className
+        .split(/\s+/)
+        .filter((c) => !/^(bg|text)-/.test(c))
+        .join(' ');
+    expect(new Set([...plain, ...sealed].map(forme)).size).toBe(1);
+  });
+
+  /** La couleur suit la case retenue, et pas la case claire. */
+  it('moves the colour to the box the export button is about to write', async () => {
+    card();
+    await act(async () => {
+      optionOf(i18n.t('settings:data.sealedTitle')).click();
+    });
+
+    for (const s of signsOf('backup-sealed')) {
+      expect(s.className, s.textContent ?? '').toMatch(
+        s.textContent === '+' ? /\bbg-positive\b/ : /\bbg-negative\b/,
+      );
+    }
+    for (const s of signsOf('backup-plain')) {
+      expect(s.className, s.textContent ?? '').toMatch(/\bbg-surface-2\b/);
+    }
   });
 
   /** Choisit la case scellee, qui est le controle et non plus sa description. */

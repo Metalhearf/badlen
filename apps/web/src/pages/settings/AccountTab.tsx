@@ -196,16 +196,26 @@ function isSealed(file: unknown): boolean {
  * The radio is `sr-only` rather than `hidden` or absent: only a focusable control
  * carries that contract, so it stays in the tree and the box is drawn around it.
  *
- * The `+` and the `-` mean present and absent, and nothing else. They are drawn
- * identically on purpose, same chip, same ink, only the glyph differing, because the
- * two signs carry no verdict and a colour would give them one. Green and red cannot
- * be made to tell this truth: the same absence is the reader's protection on the left
- * (no provider key in a file that anyone can open) and the same presence is their
- * exposure on the right (every provider key, behind one passphrase). A hue mapped to
- * the sign would therefore mean the opposite thing in the two boxes at once. The
- * heading above each list says the word instead, which is also what a screen reader
- * reaches, and the glyph is left out of the accessible tree because "plus" read aloud
- * before every line is noise where "Contains" is already said.
+ * The `+` and the `-` mean present and absent, and nothing else. In the picked box the
+ * chip they sit in takes --positive or --negative accordingly, and the reason to write
+ * that down is that it was refused here once, on an argument worth keeping: the same
+ * absence is the reader's protection on the left (no provider key in a file anyone can
+ * open) and the same presence is their exposure on the right (every provider key,
+ * behind one passphrase), so a hue read as *good* and *bad* would mean opposite things
+ * in the two boxes at once. What the colour claims is narrower and is the only thing it
+ * is allowed to claim: polarity of containment, present against absent, the same pair
+ * of tokens this app spends on a gain against a loss. The word above each list says
+ * which, and the word is what a screen reader reaches; the glyph stays out of the
+ * accessible tree because "plus" read aloud before every line is noise where
+ * "Contains" is already said. It also stays *drawn*, which is the load-bearing half:
+ * remove the colour entirely and the two lists still tell themselves apart, because
+ * the sign was never the colour's to carry.
+ *
+ * Only the picked box is coloured, and the quiet one keeps the grey chip it has today,
+ * untouched: this is the third channel of the same promotion the border and the "what
+ * you will get" pill already perform, and the option not taken loses nothing by not
+ * receiving it. Colouring both would spend the emphasis on the comparison instead of
+ * on the file about to be written.
  */
 function BackupChoice({
   id,
@@ -246,7 +256,21 @@ function BackupChoice({
           <li key={item} className="flex gap-2 text-sm text-ink-soft">
             <span
               aria-hidden
-              className="mt-px grid h-4 w-4 shrink-0 place-items-center rounded-[3px] bg-surface-2 font-mono text-xs leading-none text-ink"
+              className={clsx(
+                'mt-px grid h-4 w-4 shrink-0 place-items-center rounded-[3px] font-mono text-xs leading-none',
+                // Filled in the sign's colour with the glyph knocked out in --surface,
+                // rather than the colour on the glyph over the grey chip it replaces:
+                // that arrangement measures --positive against --surface-2, which falls
+                // to 3.31:1 in dracula dark and never reaches the 4.5:1 a glyph this
+                // size needs. Filled, the same two tokens are measured against
+                // --surface, where the floor across all twenty-four palettes is 4.50:1
+                // (catppuccin-mocha light). The chip also gains weight where the quiet
+                // box keeps its grey, which is the direction this screen promotes in.
+                // Both figures live in backupChoiceContrast.test.ts.
+                selected
+                  ? clsx('text-surface', sign === '+' ? 'bg-positive' : 'bg-negative')
+                  : 'bg-surface-2 text-ink',
+              )}
             >
               {sign}
             </span>

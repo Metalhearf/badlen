@@ -12,12 +12,17 @@ import { PALETTES, contrast } from '../../test/paletteContrast';
  * highlight may not rest on hue alone, because a reader who cannot tell --brand from
  * --line still has to see which of the two files the export button is about to write.
  *
- * Three things carry it, and only the first two are measured here:
+ * Four things carry it, and the words are the only one not measured here:
  *
  *  - The border of the picked box, --brand where the other keeps --line.
  *  - Its thickness, two pixels where the other has one. Drawn as a 1px ring hugging
  *    the 1px border rather than as a wider border, so choosing the other option costs
  *    no reflow.
+ *  - The chips beside its two lists, filled --positive for `+` and --negative for `-`
+ *    where the other box keeps --surface-2. A colour, therefore a channel some readers
+ *    do not have, which is why the glyph inside it is not allowed to move: take the
+ *    fill away and `+` and `-` still say present and absent. What is measured below is
+ *    that the fill is legible where it is spent, in every palette.
  *  - The words "what you will get" in the box, which no palette can take away.
  *
  * The middle one is not decoration, and the numbers below are the reason. --brand
@@ -32,12 +37,22 @@ import { PALETTES, contrast } from '../../test/paletteContrast';
 
 /** WCAG 1.4.11: a part of a control that carries meaning needs this against what it touches. */
 const NON_TEXT_MIN = 3;
+/** WCAG 1.4.3: what a glyph has to clear against whatever is behind it, at this size. */
+const TEXT_MIN = 4.5;
 
 describe('la case retenue', () => {
   it('lit bien les douze palettes dans leurs deux apparences', () => {
     expect(PALETTES).toHaveLength(24);
     for (const p of PALETTES) {
-      for (const token of ['--surface', '--brand', '--line', '--ink-soft']) {
+      for (const token of [
+        '--surface',
+        '--surface-2',
+        '--brand',
+        '--line',
+        '--ink-soft',
+        '--positive',
+        '--negative',
+      ]) {
         expect(p.tokens[token], `${p.name} ${token}`).toMatch(/^#[0-9a-f]{3,8}$/i);
       }
     }
@@ -113,6 +128,95 @@ describe('la case retenue', () => {
    * aucune palette. Cette assertion garde la trace de la mesure, pour que le prochain
    * qui aura l'idee la trouve faite plutot qu'a refaire.
    */
+  /**
+   * Les puces de la case retenue, et les deux mesures qui decident de leur forme.
+   *
+   * Le signe est rempli en --positive ou --negative, glyphe evide en --surface. Ces deux
+   * jetons sont ceux que l'app depense sur un gain contre une perte, et chaque palette
+   * les regle pour tenir en texte sur --surface: c'est donc exactement le rapport que la
+   * puce pleine met en jeu, pour le fond comme pour le glyphe, et il se mesure ici plutot
+   * que de se supposer.
+   */
+  it('remplit ses puces d une couleur lisible dans les vingt-quatre palettes', () => {
+    for (const p of PALETTES) {
+      for (const token of ['--positive', '--negative']) {
+        // Le meme chiffre porte deux exigences a la fois: le glyphe --surface sur le
+        // fond colore (4.5:1, WCAG 1.4.3) et le bord de la puce contre la carte qui la
+        // porte (3:1, WCAG 1.4.11), puisque la puce n'a pas de trait et se decoupe sur
+        // --surface. La plus haute des deux barres suffit.
+        expect(
+          contrast(p.tokens[token]!, p.tokens['--surface']!),
+          `${p.name} ${token}`,
+        ).toBeGreaterThanOrEqual(TEXT_MIN);
+      }
+    }
+  });
+
+  it('a pour pire cas de puce catppuccin-mocha clair a 4.50', () => {
+    const pire = PALETTES.flatMap((p) =>
+      ['--positive', '--negative'].map(
+        (token) =>
+          [`${p.name} ${token}`, contrast(p.tokens[token]!, p.tokens['--surface']!)] as const,
+      ),
+    ).reduce((bas, cur) => (cur[1] < bas[1] ? cur : bas));
+    expect(pire[0]).toBe('catppuccin-mocha light --positive');
+    expect(Number(pire[1].toFixed(2))).toBe(4.5);
+  });
+
+  /**
+   * Pourquoi la puce est pleine et non pas le glyphe colore sur la puce grise.
+   *
+   * Le geste evident etait de garder --surface-2 et de teinter le seul glyphe, ce que
+   * le proprietaire a demande a minima. Il ne tient pas: ce rapport tombe a 3.31:1 dans
+   * dracula sombre, sous les 4.5:1 qu'un glyphe de cette taille reclame, et six
+   * palettes restent sous la barre. Renverser le remplissage mesure les memes jetons
+   * contre --surface, ou ils sont regles pour tenir. Cette assertion garde la mesure,
+   * pour que le prochain qui aura l'idee la trouve faite.
+   */
+  it('ne pourrait pas teinter le seul glyphe sur la puce grise', () => {
+    const ecarts = PALETTES.flatMap((p) =>
+      ['--positive', '--negative'].map(
+        (token) =>
+          [`${p.name} ${token}`, contrast(p.tokens[token]!, p.tokens['--surface-2']!)] as const,
+      ),
+    );
+    const pire = ecarts.reduce((bas, cur) => (cur[1] < bas[1] ? cur : bas));
+    expect(pire[0]).toBe('dracula dark --negative');
+    expect(Number(pire[1].toFixed(2))).toBe(3.31);
+    expect(ecarts.filter(([, r]) => r < TEXT_MIN).length).toBeGreaterThan(0);
+  });
+
+  /**
+   * Et la couleur reste une addition: la case ecartee garde exactement la puce grise
+   * qu'elle avait, --ink sur --surface-2, donc la comparaison ne perd rien a ne pas
+   * etre coloriee.
+   *
+   * Ce que la mesure a trouve au passage, et qui est anterieur a la couleur: cette
+   * puce grise ne tient pas 4.5:1 partout. Solarized sombre est a 3.94 et solarized
+   * clair a 4.14, les deux seules sous la barre, et c'est vrai des deux cases depuis
+   * que la puce existe. Ce n'est donc pas une regression de la case ecartee, et ce
+   * n'est pas non plus arrondi ici: l'assertion fige les deux chiffres pour qu'on ne
+   * les aggrave pas, et le plancher reel est nomme plutot que masque par une barre que
+   * cette puce n'a jamais atteinte. La puce coloriee, elle, tient 4.50 partout.
+   */
+  it('laisse les puces de la case ecartee exactement au contraste qu elles avaient', () => {
+    const sous = PALETTES.map(
+      (p) => [p.name, contrast(p.tokens['--ink']!, p.tokens['--surface-2']!)] as const,
+    ).filter(([, r]) => r < TEXT_MIN);
+    expect(sous.map(([n, r]) => `${n} ${r.toFixed(2)}`)).toEqual([
+      'solarized light 4.14',
+      'solarized dark 3.94',
+    ]);
+    // Et nulle part elle ne descend sous la barre du non-texte, qui est le plancher
+    // que ce chip garde effectivement dans les vingt-quatre palettes.
+    for (const p of PALETTES) {
+      expect(
+        contrast(p.tokens['--ink']!, p.tokens['--surface-2']!),
+        p.name,
+      ).toBeGreaterThanOrEqual(NON_TEXT_MIN);
+    }
+  });
+
   it('ne pourrait pas passer par un fond brand-soft, qui ne se detache nulle part', () => {
     const ecarts = PALETTES.map(
       (p) => [p.name, contrast(p.tokens['--brand-soft']!, p.tokens['--surface']!)] as const,
