@@ -426,7 +426,7 @@
       "lowest": "Dans le dixième le plus défavorable, moins de {{amount}}.",
       "lowestDry": "Le dixième le plus défavorable est déjà à sec: {{depleted}} scénarios sur 100 tombent à zéro avant la fin.",
       "notAPromise": "Ce chiffre compare des taux de retrait entre eux. Il ne prédit pas votre vie.",
-      "sizeless": "Il ne dépend pas non plus de la taille de votre capital: retirer 4 % de dix millions échoue exactement aussi souvent que retirer 4 % de dix mille."
+      "sizeless": "Il ne dépend pas non plus de la taille de votre capital: le même taux appliqué à dix millions échoue exactement aussi souvent qu'appliqué à dix mille."
     },
     "controls": {
       "title": "Vos hypothèses",
@@ -446,7 +446,7 @@
     },
     "ordering": {
       "title": "Le même marché, dans deux ordres",
-      "hint": "Voici l'un des marchés tirés, avec ses {{years}} rendements annuels rangés de deux façons: les mauvaises années d'abord, puis les bonnes années d'abord. Même jeu de rendements, même rendement composé de {{mean}} par an, même retrait.",
+      "hint": "Voici l'un des marchés tirés, avec ses {{years}} rendements annuels rangés de deux façons: les mauvaises années d'abord, puis les bonnes années d'abord. Même jeu de rendements, même retrait, et un rendement composé de {{mean}} par an dans les deux cas, qui n'est pas exactement les 5 % supposés parce qu'un marché tiré ne tombe presque jamais sur la moyenne.",
       "worstFirst": "Les mauvaises années d'abord",
       "bestFirst": "Les bonnes années d'abord",
       "result": "Au bout de {{years}} ans, le premier finit à {{worst}} et le second à {{best}}.",

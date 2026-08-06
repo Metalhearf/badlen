@@ -421,7 +421,7 @@
       "lowest": "In the worst tenth, less than {{amount}}.",
       "lowestDry": "The worst tenth is already dry: {{depleted}} scenarios in 100 fall to zero before the end.",
       "notAPromise": "This figure compares withdrawal rates against each other. It does not forecast your life.",
-      "sizeless": "Nor does it depend on how big your capital is: taking 4 % of ten million fails exactly as often as taking 4 % of ten thousand."
+      "sizeless": "Nor does it depend on how big your capital is: the same rate applied to ten million fails exactly as often as it does applied to ten thousand."
     },
     "controls": {
       "title": "Your assumptions",
@@ -441,7 +441,7 @@
     },
     "ordering": {
       "title": "The same market, in two orders",
-      "hint": "Here is one of the drawn markets, with its {{years}} yearly returns arranged two ways: the bad years first, then the good years first. Same set of returns, same compound return of {{mean}} a year, same withdrawal.",
+      "hint": "Here is one of the drawn markets, with its {{years}} yearly returns arranged two ways: the bad years first, then the good years first. Same set of returns, same withdrawal, and a compound return of {{mean}} a year in both cases, which is not exactly the 5 % assumed because a drawn market almost never lands on the average.",
       "worstFirst": "Bad years first",
       "bestFirst": "Good years first",
       "result": "After {{years}} years, the first ends at {{worst}} and the second at {{best}}.",
