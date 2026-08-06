@@ -126,6 +126,43 @@ const ASSET_BTC = {
 // Held by nobody in this fixture: it exists only to prove the price scoping filters.
 const ASSET_ORPHAN = { ...ASSET_ETF, id: 'asset-orphan', userId: THEIRS, name: 'Someone else' };
 
+/**
+ * One goal per reader, so the export is asked to name only its own and to resolve the
+ * accounts funding it by name rather than by id.
+ */
+const GOALS = [
+  {
+    userId: MINE,
+    kind: 'cushion',
+    name: 'cushion',
+    icon: null,
+    targetAmount: new Dec('9000.00'),
+    monthlyExpenses: new Dec('1500.00'),
+    monthsCovered: 6,
+    horizonMonths: null,
+    contributionAmount: null,
+    contributionFrequency: null,
+    // The second id belongs to nothing in this fixture: a goal naming an account that
+    // has since gone must not put an unresolvable name in the file.
+    accountIds: ['acc-pea', 'acc-disparu'],
+    createdAt: new Date('2024-01-01T00:00:00.000Z'),
+  },
+  {
+    userId: THEIRS,
+    kind: 'project',
+    name: 'Le voisin part en vacances',
+    icon: 'Umbrella',
+    targetAmount: new Dec('3000.00'),
+    monthlyExpenses: null,
+    monthsCovered: null,
+    horizonMonths: 10,
+    contributionAmount: new Dec('250.00'),
+    contributionFrequency: 'month',
+    accountIds: [],
+    createdAt: new Date('2024-01-01T00:00:00.000Z'),
+  },
+];
+
 const ACCOUNTS = [
   {
     id: 'acc-pea',
@@ -408,6 +445,11 @@ function makeService() {
     account: {
       findMany: vi.fn(({ where }: { where: { userId: string } }) =>
         Promise.resolve(ACCOUNTS.filter((a) => a.userId === where.userId)),
+      ),
+    },
+    goal: {
+      findMany: vi.fn(({ where }: { where: { userId: string } }) =>
+        Promise.resolve(GOALS.filter((g) => g.userId === where.userId)),
       ),
     },
     netWorthSnapshot: {
@@ -834,6 +876,7 @@ function fakeDb() {
     priceHistory: [] as Row[],
     userAchievement: [] as Row[],
     credential: [] as Row[],
+    goal: [] as Row[],
   };
 
   const model = (table: Row[], opts: { unique?: string[]; decimals?: string[] } = {}) => {
@@ -909,6 +952,7 @@ function fakeDb() {
     priceHistory: model(rows.priceHistory, { unique: ['assetId', 'date', 'currency'] }),
     userAchievement: model(rows.userAchievement, { unique: ['userId', 'key'] }),
     credential: model(rows.credential, { unique: ['userId', 'provider'] }),
+    goal: model(rows.goal),
   };
 
   const service = new DataIoService(prisma as unknown as PrismaService, columnCipher, backupCrypto);
@@ -1110,6 +1154,7 @@ describe('DataIoService.import, an amount written as a JSON number', () => {
     // Which table each watched path writes to, stated here rather than guessed from the
     // path: `accounts.holdings.asset.ter` is an Asset column reached through a holding.
     const watched: Record<string, string[]> = {
+      Goal: ['targetAmount', 'monthlyExpenses', 'contributionAmount'],
       Account: ['costBasis', 'loanOriginalPrincipal', 'loanRatePct'],
       Asset: ['ter'],
       Holding: ['quantity', 'costBasis', 'feesTotal'],
@@ -1171,6 +1216,82 @@ describe('DataIoService.import, what it restores', () => {
     // holds, and what this one does not hold because it arrived unsealed.
     expect(report.skipped.map((s) => s.what)).toEqual(['apiKeys, mappingProfiles', 'credentials']);
     expect(report.encryption).toBe('none');
+  });
+
+  /**
+   * A goal is hand-stated and derived from nothing, so a backup that dropped it would
+   * lose it for good. The accounts funding it travel by name, which is the one thing
+   * that can fail to resolve on the way back.
+   */
+  it('puts back the goals, with the accounts that fund them named rather than numbered', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('personal');
+
+    expect(file.goals).toEqual([
+      {
+        kind: 'cushion',
+        name: 'cushion',
+        icon: null,
+        targetAmount: '9000.00',
+        monthlyExpenses: '1500.00',
+        monthsCovered: 6,
+        horizonMonths: null,
+        contributionAmount: null,
+        contributionFrequency: null,
+        // The second id of the fixture points at no account, so it reaches no name.
+        accountNames: ['PEA'],
+      },
+    ]);
+
+    const report = await restore(service, file);
+    expect(report.restored.goals).toBe(1);
+    const goal = rows.goal[0]!;
+    expect(goal).toMatchObject({ kind: 'cushion', name: 'cushion', monthsCovered: 6 });
+    expect(goal.accountIds).toEqual([rows.account.find((a) => a.name === 'PEA')!.id]);
+  });
+
+  it('restaure un objectif dont un compte a disparu, en le disant', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('personal');
+    file.goals![0]!.accountNames = ['PEA', 'Compte fantome'];
+
+    const report = await restore(service, file);
+    expect(report.restored.goals).toBe(1);
+    expect(rows.goal[0]!.accountIds).toHaveLength(1);
+    expect(report.skipped).toContainEqual({
+      what: 'goals',
+      count: 1,
+      reason:
+        'An account funding a goal and present in neither the file nor the database: the goal ' +
+        'is restored without it.',
+    });
+  });
+
+  /**
+   * The rule the whole feature rests on, held at the one door that does not go through
+   * GoalsService: a hand-edited file naming the same account under two goals must not
+   * come back as two goals both counting it.
+   */
+  it('ne laisse pas un fichier trafique lier un compte a deux objectifs', async () => {
+    const { service, rows } = fakeDb();
+    const file = await exportedFile('personal');
+    file.goals!.push({
+      kind: 'project',
+      name: 'Vacances',
+      icon: 'Umbrella',
+      targetAmount: '3000.00',
+      monthlyExpenses: null,
+      monthsCovered: null,
+      horizonMonths: 10,
+      contributionAmount: null,
+      contributionFrequency: null,
+      accountNames: ['PEA'],
+    });
+
+    await restore(service, file);
+    const linked = rows.goal.flatMap((g) => g.accountIds as string[]);
+    expect(linked).toHaveLength(1);
+    expect(new Set(linked).size).toBe(1);
   });
 
   it('restores the questionnaire and the display preferences, which nothing recomputes', async () => {
@@ -1341,6 +1462,7 @@ describe('DataIoService.import, twice', () => {
       prices: 0,
       achievements: 0,
       credentials: 0,
+      goals: 0,
     });
     expect(first.restored.trades).toBe(2);
   });

@@ -22,6 +22,8 @@ import { AuthController } from '../auth/auth.controller';
 import { AuthService } from '../auth/auth.service';
 import { DataIoController } from '../data-io/data-io.controller';
 import { WipeService } from '../data-io/wipe.service';
+import { GoalsController } from '../goals/goals.controller';
+import { GoalsService } from '../goals/goals.service';
 
 /**
  * Cloisonnement entre comptes, route par route.
@@ -62,6 +64,8 @@ const ROUTES_WITH_AN_IDENTIFIER = [
   'POST /v1/accounts/:id/holdings',
   'DELETE /auth/sessions/:id',
   'DELETE /categories/rules/:id',
+  'PATCH /goals/:id',
+  'DELETE /goals/:id',
   'PATCH /categories/:id',
   'DELETE /categories/:id',
   'PUT /credentials/:provider',
@@ -656,6 +660,112 @@ describe('Cloisonnement: /transactions', () => {
       } as never),
     ).rejects.toThrow();
     expect(db.rows('transaction')).toHaveLength(2);
+  });
+});
+
+describe('Cloisonnement: /goals', () => {
+  function controller(db: FakePrisma) {
+    return new GoalsController(new GoalsService(db.client()));
+  }
+
+  /** Alice has one project goal, funded by her own account. */
+  function withGoals(): FakePrisma {
+    const db = world();
+    db.seed('goal', [
+      {
+        id: 'goal-alice',
+        userId: ALICE,
+        kind: 'project',
+        name: 'Vacances',
+        targetAmount: '3000.00',
+        accountIds: ['acc-alice'],
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      },
+      {
+        id: 'goal-bob',
+        userId: BOB,
+        kind: 'project',
+        name: 'Voiture',
+        targetAmount: '12000.00',
+        accountIds: [],
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      },
+    ]);
+    return db;
+  }
+
+  it('PATCH /goals/:id refuse l objectif d un autre et ne le renomme pas', async () => {
+    const db = withGoals();
+    await expect(
+      controller(db).patch(bob, 'goal-alice', { name: 'Detourne' } as never),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.rows('goal').find((g) => g.id === 'goal-alice')!.name).toBe('Vacances');
+  });
+
+  it('DELETE /goals/:id refuse l objectif d un autre et ne le supprime pas', async () => {
+    const db = withGoals();
+    await expect(controller(db).remove(bob, 'goal-alice')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(db.rows('goal').map((g) => g.id)).toContain('goal-alice');
+  });
+
+  it('PATCH /goals/:id repond la meme chose pour un id qui n existe pas', async () => {
+    await expect(
+      controller(withGoals()).patch(bob, 'goal-inexistant', { name: 'X' } as never),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  /**
+   * The detachment rule only ever reaches the reader's own goals: claiming an account
+   * must not empty somebody else's list, which is the one way this feature could write
+   * into another account's rows without ever reading one.
+   */
+  it('lier un compte ne detache jamais l objectif d un autre lecteur', async () => {
+    const db = withGoals();
+    db.rows('goal');
+    await controller(db).patch(alice, 'goal-alice', { accountIds: ['acc-alice'] } as never);
+    await controller(db).create(bob, {
+      name: 'Autre',
+      targetAmount: '1.00',
+      accountIds: ['acc-bob'],
+    } as never);
+    expect(db.rows('goal').find((g) => g.id === 'goal-alice')!.accountIds).toEqual(['acc-alice']);
+  });
+
+  it('POST /goals refuse le compte d un autre', async () => {
+    const db = withGoals();
+    await expect(
+      controller(db).create(bob, {
+        name: 'Greffe',
+        targetAmount: '1.00',
+        accountIds: ['acc-alice'],
+      } as never),
+    ).rejects.toThrow();
+  });
+
+  it('GET /goals ne rend que les objectifs du lecteur', async () => {
+    const db = withGoals();
+    expect((await controller(db).list(bob)).goals.map((g) => g.id)).toEqual(['goal-bob']);
+  });
+
+  it('DELETE /goals/cushion ne touche pas au matelas d un autre', async () => {
+    const db = withGoals();
+    db.seed('goal', [
+      {
+        id: 'cushion-alice',
+        userId: ALICE,
+        kind: 'cushion',
+        name: 'cushion',
+        targetAmount: '9000.00',
+        monthlyExpenses: '1500.00',
+        monthsCovered: 6,
+        accountIds: [],
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      },
+    ]);
+    await expect(controller(db).deleteCushion(bob)).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.rows('goal').map((g) => g.id)).toContain('cushion-alice');
   });
 });
 

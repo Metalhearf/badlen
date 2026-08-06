@@ -60,6 +60,10 @@ const SECTIONS: NavSection[] = [
     items: [
       { to: '/', labelKey: 'nav.dashboard', icon: IconDashboard, end: true },
       { to: '/conseils', labelKey: 'nav.advice', icon: IconTarget },
+      // "What am I aiming at" belongs beside "where do I stand" rather than under
+      // wealth: a goal is not something the reader owns, it is what they are putting
+      // what they own toward.
+      { to: '/objectifs', labelKey: 'nav.goals', icon: IconFlag },
     ],
   },
   // Exactly the things the reader owns, and nothing else: an entry belongs here

@@ -1,6 +1,6 @@
 import { beforeAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { installLocalStorage } from '../../test/localStorage';
 import type { Situation } from '../../lib/profile';
 
@@ -27,10 +27,18 @@ const i18n = (await import('../../i18n')).default;
 const { ProfileTab } = await import('./ProfileTab');
 
 /**
- * The field left empty to take the computed target never said what that target was, so
- * the only way to learn the figure being accepted was to go and read the dashboard tile.
- * The number is not on the server: `deriveProfile` computes it in the browser from the
- * situation this very form holds, so it can also follow the inputs that move it.
+ * What the settings ask, now that the safety cushion has left them.
+ *
+ * The cushion used to be a field here, "Matelas de sécurité visé (mois)", sitting above
+ * the withholding rate and the dependents. It is a goal now and lives on /objectifs with
+ * its two figures, its funding account and its states, so this form is one field shorter
+ * and the two that follow it moved up into its place. That shift is what these tests
+ * hold: the questionnaire keeps the withholding rate and the dependents, and asks for no
+ * emergency fund of any kind.
+ *
+ * The derived target the removed field named is untouched and still on the Dashboard
+ * tile, computed by `lib/profile` from the same questionnaire, which is why the
+ * dependents below matter to more than themselves.
  */
 const PROFILE = {
   risk: { score: 40, byClass: [] },
@@ -64,26 +72,11 @@ function mount(profile: typeof PROFILE = PROFILE) {
   );
 }
 
-const field = () => screen.getByLabelText('Matelas de sécurité visé (mois)');
-
-/** The line the field points at with aria-describedby. */
-function hintLine(): HTMLElement {
-  const id = field().getAttribute('aria-describedby')!;
-  return document.getElementById(id)!;
-}
-// Trimmed: the line ends with the information mark, which contributes a space and
-// an icon rather than words.
-function hint(): string {
-  return (hintLine().textContent ?? '').trim();
-}
-/** The part of that line carrying the figure's own emphasis. */
-function emphasis(): HTMLElement | null {
-  return hintLine().querySelector('span.font-medium');
-}
-/** The mark that explains what moved the figure, named for a screen reader. */
-function whyMark(): string {
-  return within(hintLine()).getByRole('img').getAttribute('aria-label') ?? '';
-}
+/**
+ * react-query defers a mutation past the microtask queue, so `act` alone never sees the
+ * request go out: one macrotask is what makes the saved body readable here.
+ */
+const settled = () => act(async () => void (await new Promise((r) => setTimeout(r, 0))));
 
 /** Pick an employment status. That control is a listbox: open it, then choose. */
 function pickPro(optionLabel: string) {
@@ -101,116 +94,62 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('ProfileTab : la cible de matelas calculee', () => {
-  it('nomme la cible calculee sous le champ laisse vide', async () => {
+describe('ProfileTab, une fois le matelas parti', () => {
+  it('ne demande plus de matelas de sécurité, sous aucun nom', async () => {
     mount();
-    await screen.findByLabelText('Matelas de sécurité visé (mois)');
+    await screen.findByLabelText('Personnes à charge');
 
-    // A permanent contract, no dependents, not an owner, under 55: four months.
-    expect(field()).toHaveProperty('value', '');
-    expect(hint()).toBe(
-      "Vide : l'objectif calculé depuis votre situation, soit 4 mois aujourd'hui.",
-    );
-    // The figure is not in the field, so the field cannot read as filled.
-    expect(field().getAttribute('placeholder')).toBeNull();
+    expect(screen.queryByLabelText('Matelas de sécurité visé (mois)')).toBeNull();
+    // And not under another wording either: the whole subject left this tab.
+    expect(document.body.textContent).not.toContain('Matelas');
   });
 
-  it('suit la situation en direct, sans la demander au serveur', async () => {
+  it('garde exactement les deux champs, dans cet ordre', async () => {
     mount();
-    await screen.findByLabelText('Matelas de sécurité visé (mois)');
-    get.mockClear();
+    await screen.findByLabelText('Personnes à charge');
 
-    // Self-employed: eight. Unemployed: nine. Neither figure is fetched.
+    const fields = [...document.querySelectorAll('input[type="number"]')].map(
+      (el) => document.querySelector(`label[for="${el.id}"] span`)?.textContent,
+    );
+    expect(fields).toEqual([
+      'Salaire net mensuel',
+      'Dépenses mensuelles incompressibles',
+      'Taux de prélèvement à la source (%)',
+      'Personnes à charge',
+    ]);
+  });
+
+  it('enregistre le taux et les personnes à charge, et rien de plus', async () => {
+    mount();
+    const dependents = await screen.findByLabelText('Personnes à charge');
+
+    fireEvent.change(dependents, { target: { value: '2' } });
+    fireEvent.blur(dependents);
+    await settled();
+    expect(put).toHaveBeenCalledWith(
+      '/profile',
+      expect.objectContaining({ dependents: 2, taxRate: 10 }),
+    );
+    // The key the cushion now owns never leaves this form: writing it from here would
+    // give the same figure two authors.
+    expect(Object.keys(put.mock.calls[0]![1] as object)).not.toContain('targetMonthsOverride');
+  });
+
+  it('garde le reste du questionnaire vivant', async () => {
+    mount();
+    await screen.findByLabelText('Personnes à charge');
+
     pickPro('Indépendant');
-    expect(hint()).toContain('soit 8 mois');
-
-    pickPro('Sans emploi');
-    expect(hint()).toContain('soit 9 mois');
-
-    // Dependents move it too, and this one is not even saved yet: three of them add a
-    // month and a half on top of the nine.
-    fireEvent.change(screen.getByLabelText('Personnes à charge'), { target: { value: '3' } });
-    expect(hint()).toContain('soit 11 mois');
-    expect(get).not.toHaveBeenCalled();
+    await settled();
+    expect(put).toHaveBeenCalledWith('/profile', expect.objectContaining({ pro: 'independant' }));
   });
 
-  it('compte la residence principale, que le formulaire ne demande pas', async () => {
-    // Ownership is derived server side from holding a residence principale, so it comes
-    // off the loaded copy rather than from an input, and still has to count.
-    mount({ ...PROFILE, situation: { ...PROFILE.situation, owner: true } });
-    await screen.findByLabelText('Matelas de sécurité visé (mois)');
-    expect(hint()).toContain('soit 5 mois');
-  });
-
-  it('distingue « vide, donc calcule » de « decide par moi »', async () => {
-    mount();
-    await screen.findByLabelText('Matelas de sécurité visé (mois)');
-
-    fireEvent.change(field(), { target: { value: '9' } });
-    // The stated figure wins, and the line says which number is whose rather than
-    // disappearing, so what is being replaced stays readable.
-    expect(hint()).toBe(
-      "L'objectif calculé depuis votre situation est de 4 mois. Le vôtre le remplace.",
-    );
-
-    fireEvent.change(field(), { target: { value: '' } });
-    expect(hint()).toContain('Vide :');
-  });
-
-  it('dit la meme chose en anglais', async () => {
+  it('dit la même chose en anglais', async () => {
     await i18n.changeLanguage('en');
     mount();
-    const input = await screen.findByLabelText('Emergency fund target (months)');
-    const id = input.getAttribute('aria-describedby')!;
-    expect((document.getElementById(id)?.textContent ?? '').trim()).toBe(
-      'Empty: the target derived from your situation, 4 months today.',
-    );
+    await screen.findByLabelText('Dependents');
+    expect(screen.getByLabelText('Withholding tax rate (%)')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('Emergency fund');
     await i18n.changeLanguage('fr');
-  });
-
-  /**
-   * The figure came out of the reader's own answers and the sentence around it did not,
-   * so only the figure is emphasised. The line itself stays the faint help ink in both
-   * wordings: lifting the whole sentence would make the field look filled.
-   */
-  it('met en valeur le nombre, et lui seul', async () => {
-    mount();
-    await screen.findByLabelText('Matelas de sécurité visé (mois)');
-
-    expect(hintLine().className).toContain('text-ink-faint');
-    expect(emphasis()?.textContent).toBe('4 mois');
-    expect(emphasis()?.className).toContain('text-ink');
-    // Not an accent colour: those read as a link or as a warning, and this is neither.
-    expect(emphasis()?.className).not.toContain('text-brand');
-    expect(emphasis()?.className).not.toContain('text-negative');
-
-    // Same treatment once the reader states their own figure, on the derived one that
-    // the line still names.
-    fireEvent.change(field(), { target: { value: '9' } });
-    expect(emphasis()?.textContent).toBe('4 mois');
-    expect(hintLine().className).toContain('text-ink-faint');
-  });
-
-  /**
-   * The maintainer had to ask whether dependents were computed anywhere. The reasons are
-   * the ones the Synthèse tile lists, built by lib/profile so there is one copy.
-   */
-  it('dit ce qui alimente le nombre, et le suit', async () => {
-    mount();
-    await screen.findByLabelText('Matelas de sécurité visé (mois)');
-    expect(whyMark()).toBe('Cible selon votre situation : CDI');
-
-    fireEvent.change(screen.getByLabelText('Personnes à charge'), { target: { value: '2' } });
-    expect(whyMark()).toBe('Cible selon votre situation : CDI, 2 à charge');
-    expect(emphasis()?.textContent).toBe('5 mois');
-
-    pickPro('Indépendant');
-    expect(whyMark()).toBe('Cible selon votre situation : Indépendant, 2 à charge');
-    expect(emphasis()?.textContent).toBe('9 mois');
-
-    // Stating a figure of one's own does not turn the derived figure into a custom one:
-    // the line names what the situation produces, so the reasons stay the reasons.
-    fireEvent.change(field(), { target: { value: '3' } });
-    expect(whyMark()).toBe('Cible selon votre situation : Indépendant, 2 à charge');
   });
 });

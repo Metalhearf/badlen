@@ -150,6 +150,8 @@ const FR = {
     'été dérivée.',
   'restore.ruleWithoutCategory':
     'Règle de catégorisation dont la catégorie ne figure ni dans le fichier ni dans la base: non restaurée.',
+  'restore.goalWithoutAccount':
+    "Compte lié à un objectif et absent du fichier comme de la base: l'objectif est restauré sans lui.",
   'restore.personalFile':
     "Export « personal »: instantanés de patrimoine, historique des cours et succès n'y figurent pas. " +
     'Ils se recalculent, un export « full » les porte.',
@@ -301,6 +303,27 @@ const FR = {
   'profile.targetMonthsNotNumber':
     "L'objectif d'épargne de précaution se transmet en nombre de mois.",
 
+  // Objectifs et matelas de sécurité (/goals)
+  'goal.notFound': 'Objectif introuvable',
+  'goal.cushionNotFound': 'Aucun matelas de sécurité à supprimer',
+  // The cushion is written by its own route, which owns the two figures that produce
+  // its target. Letting the project routes reach it would give the same row two ways
+  // in, one of which cannot state months.
+  'goal.cushionIsNotAProject':
+    'Le matelas de sécurité se modifie depuis sa propre page, pas comme un objectif ordinaire.',
+  'goal.nameNotText': "Le nom de l'objectif se transmet en texte.",
+  'goal.iconNotText': "L'icône se transmet en texte.",
+  'goal.monthsNotNumber': 'Le nombre de mois couverts se transmet en nombre entier.',
+  'goal.horizonNotNumber': "L'horizon se transmet en nombre entier de mois.",
+  'goal.accountIdsNotText': 'Un compte lié se désigne par son identifiant, en texte.',
+  // Both halves of the optional effort or neither: an amount with no rhythm cannot be
+  // projected, and a rhythm with no amount says nothing.
+  'goal.contributionIncomplete':
+    'Un versement régulier demande un montant et une fréquence, ou ni l’un ni l’autre.',
+  'goal.accountNotYours': "Un des comptes liés n'existe pas dans votre patrimoine.",
+  'goal.accountNotEligible':
+    "Le matelas de sécurité n'accepte que des comptes à capital garanti et disponibles immédiatement : compte courant ou livret.",
+
   // Clés de fournisseur (PUT /credentials/:provider)
   'credential.valueNotText': 'La clé se transmet en texte.',
   'credential.labelNotText': "L'intitulé se transmet en texte.",
@@ -426,6 +449,9 @@ const EN: Record<keyof typeof FR, string> = {
     'derived.',
   'restore.ruleWithoutCategory':
     'A categorization rule whose category is in neither the file nor the database: not restored.',
+  'restore.goalWithoutAccount':
+    'An account funding a goal and present in neither the file nor the database: the goal is ' +
+    'restored without it.',
   'restore.personalFile':
     'A "personal" export: net worth snapshots, price history and achievements are not in it. ' +
     'They recompute on their own, and a "full" export carries them.',
@@ -548,6 +574,21 @@ const EN: Record<keyof typeof FR, string> = {
   'profile.fixedExpensesNotNumber': 'The fixed expenses travel as a number.',
   'profile.taxRateNotNumber': 'The tax rate travels as a number.',
   'profile.targetMonthsNotNumber': 'The emergency-fund target travels as a number of months.',
+
+  'goal.notFound': 'Goal not found',
+  'goal.cushionNotFound': 'There is no safety cushion to delete',
+  'goal.cushionIsNotAProject':
+    'The safety cushion is edited from its own page, not as an ordinary goal.',
+  'goal.nameNotText': 'The goal name travels as text.',
+  'goal.iconNotText': 'The icon travels as text.',
+  'goal.monthsNotNumber': 'The number of months covered travels as a whole number.',
+  'goal.horizonNotNumber': 'The horizon travels as a whole number of months.',
+  'goal.accountIdsNotText': 'A linked account is named by its identifier, as text.',
+  'goal.contributionIncomplete':
+    'A regular contribution needs both an amount and a frequency, or neither.',
+  'goal.accountNotYours': 'One of the linked accounts is not in your wealth.',
+  'goal.accountNotEligible':
+    'The safety cushion only accepts accounts with guaranteed capital and immediate availability: a current account or a savings passbook.',
 
   'credential.valueNotText': 'The key travels as text.',
   'credential.labelNotText': 'The label travels as text.',
@@ -1031,6 +1072,42 @@ const PARAMETERIZED = {
   'profile.targetMonthsTooMany': {
     fr: (n: string) => `L'objectif d'épargne de précaution plafonne à ${n} mois.`,
     en: (n: string) => `The emergency-fund target stops at ${n} months.`,
+  },
+  'goal.nameTooShort': {
+    fr: (n: string) => `Le nom de l'objectif fait ${frChars(n)} au minimum.`,
+    en: (n: string) => `The goal name is ${enChars(n)} at the shortest.`,
+  },
+  'goal.nameTooLong': {
+    fr: (n: string) => `Le nom de l'objectif fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The goal name is ${enChars(n)} at the longest.`,
+  },
+  'goal.iconTooLong': {
+    fr: (n: string) => `Le nom de l'icône fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The icon name is ${enChars(n)} at the longest.`,
+  },
+  'goal.monthsTooSmall': {
+    fr: (n: string) => `Le nombre de mois couverts part de ${n}.`,
+    en: (n: string) => `The number of months covered starts at ${n}.`,
+  },
+  'goal.monthsTooMany': {
+    fr: (n: string) => `Le nombre de mois couverts plafonne à ${n}.`,
+    en: (n: string) => `The number of months covered stops at ${n}.`,
+  },
+  'goal.horizonTooSmall': {
+    fr: (n: string) => `L'horizon part de ${n} mois.`,
+    en: (n: string) => `The horizon starts at ${n} month(s).`,
+  },
+  'goal.horizonTooMany': {
+    fr: (n: string) => `L'horizon plafonne à ${n} mois, soit cinquante ans.`,
+    en: (n: string) => `The horizon stops at ${n} months, which is fifty years.`,
+  },
+  'goal.unknownFrequency': {
+    fr: (list: string) => `Fréquence de versement inconnue. Attendu : ${list}.`,
+    en: (list: string) => `Unknown contribution frequency. Expected: ${list}.`,
+  },
+  'goal.tooManyAccounts': {
+    fr: (n: string) => `Un objectif lie ${n} comptes au maximum.`,
+    en: (n: string) => `A goal links ${n} accounts at the most.`,
   },
 
   // Provider credentials.

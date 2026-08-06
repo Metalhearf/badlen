@@ -58,6 +58,30 @@ export interface DataExport {
    * to put back.
    */
   courseProgress: { read: unknown; quiz: unknown } | null;
+  /**
+   * What the reader is saving toward, the safety cushion included. Hand-stated, derived
+   * from nothing, and lost with the database if a backup does not carry it.
+   *
+   * The accounts funding each goal travel by name, the way the loan-to-property link
+   * does, because an export names accounts and never ids. A name a restore cannot match
+   * is dropped from the list rather than refused: the goal is worth putting back with
+   * one account short, and a dangling id would be worse than a missing one.
+   *
+   * Absent from a file written before this key existed, and absent means "no goals",
+   * never "delete the ones already there".
+   */
+  goals?: Array<{
+    kind: string;
+    name: string;
+    icon: string | null;
+    targetAmount: string;
+    monthlyExpenses: string | null;
+    monthsCovered: number | null;
+    horizonMonths: number | null;
+    contributionAmount: string | null;
+    contributionFrequency: string | null;
+    accountNames: string[];
+  }>;
   accounts: Array<{
     name: string;
     type: string;
@@ -246,6 +270,7 @@ export interface ImportableExport {
   courseProgress?: DataExport['courseProgress'];
   categories?: DataExport['categories'];
   categoryRules?: DataExport['categoryRules'];
+  goals?: DataExport['goals'];
   accounts?: Array<Partial<ExportedAccount>>;
   snapshots?: DataExport['snapshots'];
   prices?: DataExport['prices'];
@@ -305,6 +330,8 @@ export interface ImportReport {
     courseProgress: number;
     categories: number;
     categoryRules: number;
+    /** Goals, the safety cushion counted among them. */
+    goals: number;
     accounts: number;
     holdings: number;
     balances: number;
@@ -383,6 +410,7 @@ function readVersion(file: ImportableExport): number {
  * on a Decimal column that is exported and missing here.
  */
 const DECIMAL_PATHS: ReadonlyArray<readonly [readonly string[], readonly string[]]> = [
+  [['goals'], ['targetAmount', 'monthlyExpenses', 'contributionAmount']],
   [['accounts'], ['costBasis', 'loanOriginalPrincipal', 'loanRatePct']],
   [
     ['accounts', 'holdings'],
@@ -574,6 +602,11 @@ export class DataIoService {
     // The loan-to-property link is stored as an id; an export names accounts, so resolve it.
     const accName = new Map(accounts.map((a) => [a.id, a.name]));
 
+    const goals = await this.prisma.goal.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'asc' },
+    });
+
     const base: DataExport = {
       schemaVersion: 3,
       exportedAt: new Date().toISOString(),
@@ -596,6 +629,18 @@ export class DataIoService {
           categoryName: catName.get(r.categoryId)!,
           priority: r.priority,
         })),
+      goals: goals.map((g) => ({
+        kind: g.kind,
+        name: g.name,
+        icon: g.icon,
+        targetAmount: g.targetAmount.toString(),
+        monthlyExpenses: g.monthlyExpenses ? g.monthlyExpenses.toString() : null,
+        monthsCovered: g.monthsCovered,
+        horizonMonths: g.horizonMonths,
+        contributionAmount: g.contributionAmount ? g.contributionAmount.toString() : null,
+        contributionFrequency: g.contributionFrequency,
+        accountNames: g.accountIds.map((id) => accName.get(id)).filter((n) => n !== undefined),
+      })),
       accounts: accounts.map((a) => ({
         name: a.name,
         type: a.type,
@@ -829,6 +874,7 @@ export class DataIoService {
         courseProgress: 0,
         categories: 0,
         categoryRules: 0,
+        goals: 0,
         accounts: 0,
         holdings: 0,
         balances: 0,
@@ -869,6 +915,9 @@ export class DataIoService {
     const catByName = await this.restoreCategories(userId, file, report, note);
     await this.restoreCategoryRules(userId, file, catByName, report, note);
     const accountIdByName = await this.restoreAccounts(userId, file, report, note);
+    // After the accounts, since a goal names the accounts that fund it and they have to
+    // exist before they can be pointed at.
+    await this.restoreGoals(userId, file, accountIdByName, report, note);
 
     // Aggregated across accounts: one line per reason beats one line per account.
     let buried = 0;
@@ -1028,6 +1077,72 @@ export class DataIoService {
       report.restored.categoryRules++;
     }
     if (orphans) note('categoryRules', orphans, msg('restore.ruleWithoutCategory'));
+  }
+
+  /**
+   * Goals, the safety cushion included, with the accounts that fund them resolved by
+   * name the way the loan-to-property link is.
+   *
+   * Idempotent on (kind, name) rather than on a fingerprint of every column: a second
+   * restore of the same file finds the goal already there and leaves it alone, and a
+   * reader who has since raised their target keeps the figure they raised it to. The
+   * cushion has one name of its own so the pair is unique for it too.
+   *
+   * A named account that is in neither the file nor the database is dropped from the
+   * list and counted: putting the goal back one account short is worth more than
+   * refusing it, and a stored id pointing at nothing would be worse than either.
+   */
+  private async restoreGoals(
+    userId: string,
+    file: ImportableExport,
+    accountIdByName: Map<string, string>,
+    report: ImportReport,
+    note: (what: string, count: number, reason: string) => void,
+  ): Promise<void> {
+    const wanted = file.goals ?? [];
+    if (!wanted.length) return;
+    const held = new Set(
+      (await this.prisma.goal.findMany({ where: { userId } })).map((g) => `${g.kind}|${g.name}`),
+    );
+    // An account funds at most one goal, and the file is not trusted to have kept that:
+    // an edited export could name the same account under two goals, and the first goal
+    // to claim it here is the one that keeps it.
+    const claimed = new Set<string>();
+    let orphans = 0;
+    for (const g of wanted) {
+      if (!g.name || !g.kind) continue;
+      const k = `${g.kind}|${g.name}`;
+      if (held.has(k)) continue;
+      const accountIds: string[] = [];
+      for (const name of g.accountNames ?? []) {
+        const id = accountIdByName.get(name);
+        if (!id) {
+          orphans++;
+          continue;
+        }
+        if (claimed.has(id)) continue;
+        claimed.add(id);
+        accountIds.push(id);
+      }
+      await this.prisma.goal.create({
+        data: {
+          userId,
+          kind: g.kind,
+          name: g.name,
+          icon: g.icon ?? null,
+          targetAmount: g.targetAmount,
+          monthlyExpenses: g.monthlyExpenses ?? null,
+          monthsCovered: g.monthsCovered ?? null,
+          horizonMonths: g.horizonMonths ?? null,
+          contributionAmount: g.contributionAmount ?? null,
+          contributionFrequency: g.contributionFrequency ?? null,
+          accountIds,
+        },
+      });
+      held.add(k);
+      report.restored.goals++;
+    }
+    if (orphans) note('goals', orphans, msg('restore.goalWithoutAccount'));
   }
 
   /**

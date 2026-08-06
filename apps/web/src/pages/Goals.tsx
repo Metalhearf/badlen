@@ -1,0 +1,202 @@
+import { useState } from 'react';
+import { useLocation } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, ApiError } from '../lib/api';
+import type { AccountRow } from '../lib/accounts';
+import { fundingOf, sumFunded, type Goal, type GoalsResponse } from '../lib/goals';
+import { formatEur } from '../lib/format';
+import { MoneyText } from '../lib/privacy';
+import { Button, Card, CardSkeleton, TabsBar } from '../components/ui';
+import { IconPlus } from '../components/icons';
+import { CushionCard } from '../components/goals/CushionCard';
+import { CushionDialog } from '../components/goals/CushionDialog';
+import { GoalCard } from '../components/goals/GoalCard';
+import { GoalDialog, type GoalDraft } from '../components/goals/GoalDialog';
+import { EXAMPLE_GOALS } from '../components/goals/examples';
+
+/**
+ * Two subpages under one heading: the projects, and the safety cushion, which is a goal
+ * like any other and only differs in how its target is produced.
+ *
+ * The cushion moved here whole from the settings, and the settings kept none of it: one
+ * place to maintain, and the reader meets it beside the projects it competes with for
+ * the same accounts. That competition is the reason the two live together: the rule
+ * that an account funds one goal at a time only makes sense on a page that shows both
+ * ends of it.
+ */
+export function Goals() {
+  const { pathname } = useLocation();
+  const view = pathname.endsWith('/matelas') ? 'cushion' : 'goals';
+  const { t } = useTranslation('goals');
+  const qc = useQueryClient();
+
+  const { data } = useQuery({
+    queryKey: ['goals'],
+    queryFn: () => api.get<GoalsResponse>('/goals'),
+  });
+  const { data: accounts } = useQuery({
+    queryKey: ['accounts'],
+    queryFn: () => api.get<AccountRow[]>('/accounts'),
+  });
+
+  const [cushionOpen, setCushionOpen] = useState(false);
+  const [draft, setDraft] = useState<GoalDraft | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = () => {
+    setError(null);
+    void qc.invalidateQueries({ queryKey: ['goals'] });
+    // The cushion writes the reader's target months back onto the questionnaire, which
+    // the Synthèse tile reads: refreshing it here keeps the two screens in step without
+    // either of them knowing about the other's table.
+    void qc.invalidateQueries({ queryKey: ['profile'] });
+  };
+
+  const removeCushion = useMutation({
+    mutationFn: () => api.del('/goals/cushion'),
+    onSuccess: refresh,
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
+  });
+  const removeGoal = useMutation({
+    mutationFn: (id: string) => api.del(`/goals/${id}`),
+    onSuccess: refresh,
+    onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
+  });
+
+  const tabs = [
+    { key: 'goals', label: t('tabs.goals'), to: '/objectifs', end: true },
+    { key: 'cushion', label: t('tabs.cushion'), to: '/objectifs/matelas' },
+  ] as const;
+
+  const rows = accounts ?? [];
+  const cushion = data?.cushion ?? null;
+  const goals = data?.goals ?? [];
+  // Everything the picker has to know about to name a claimed account, whichever side
+  // of the page the reader is on.
+  const everyGoal: Goal[] = cushion ? [cushion, ...goals] : goals;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <header>
+        <h1 className="font-display text-2xl tracking-tight">{t('title')}</h1>
+        <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
+      </header>
+
+      <TabsBar items={[...tabs]} />
+
+      {error && (
+        <p role="alert" className="text-sm text-negative">
+          {error}
+        </p>
+      )}
+
+      {!data ? (
+        <CardSkeleton lines={5} />
+      ) : view === 'cushion' ? (
+        cushion ? (
+          <CushionCard
+            cushion={cushion}
+            accounts={rows}
+            onEdit={() => setCushionOpen(true)}
+            onDelete={() => removeCushion.mutate()}
+            deleting={removeCushion.isPending}
+          />
+        ) : (
+          <Card className="animate-rise">
+            <h2 className="font-display text-lg tracking-tight">{t('cushion.title')}</h2>
+            <p className="mt-1 text-sm text-ink-soft">{t('cushion.lead')}</p>
+            <Button className="mt-4" onClick={() => setCushionOpen(true)}>
+              <IconPlus width={16} height={16} />
+              {t('cushion.empty.invite')}
+            </Button>
+            <p className="mt-2 text-xs text-ink-faint">{t('cushion.empty.help')}</p>
+          </Card>
+        )
+      ) : (
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {goals.length > 0 && (
+              <p className="text-sm text-ink-soft">
+                <MoneyText>
+                  {`${t('goal.total.label')} : ${formatEur(sumFunded(everyGoal, rows))}`}
+                </MoneyText>
+                <span className="ml-2 text-xs text-ink-faint">{t('goal.total.help')}</span>
+              </p>
+            )}
+            <Button
+              className="ml-auto"
+              onClick={() => setDraft({ mode: 'create', name: '', icon: null, targetAmount: '' })}
+            >
+              <IconPlus width={16} height={16} />
+              {t('goal.add')}
+            </Button>
+          </div>
+
+          {goals.length === 0 ? (
+            <Card className="animate-rise">
+              <h2 className="font-display text-lg tracking-tight">{t('goal.empty.title')}</h2>
+              <p className="mt-1 text-sm text-ink-soft">{t('goal.empty.help')}</p>
+              <p className="mt-4 text-xs font-medium uppercase tracking-wider text-ink-faint">
+                {t('goal.empty.examplesTitle')}
+              </p>
+              {/* The examples are a way in, not a template: picking one opens the same
+                  form with the name and the mark already filled, and every field still
+                  editable. Nothing is created until the reader saves. */}
+              <div className="mt-2 flex flex-wrap gap-2">
+                {EXAMPLE_GOALS.map((example) => (
+                  <Button
+                    key={example.key}
+                    variant="outline"
+                    onClick={() =>
+                      setDraft({
+                        mode: 'create',
+                        name: t(`goal.examples.${example.key}`),
+                        icon: example.icon,
+                        targetAmount: '',
+                      })
+                    }
+                  >
+                    {t(`goal.examples.${example.key}`)}
+                  </Button>
+                ))}
+              </div>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-2 gap-4 max-lg:grid-cols-1">
+              {goals.map((goal) => (
+                <GoalCard
+                  key={goal.id}
+                  goal={goal}
+                  funding={fundingOf(goal, rows)}
+                  onEdit={() => setDraft({ mode: 'edit', goal })}
+                  onDelete={() => removeGoal.mutate(goal.id)}
+                  deleting={removeGoal.isPending}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {cushionOpen && (
+        <CushionDialog
+          cushion={cushion}
+          accounts={rows}
+          otherGoals={goals}
+          onClose={() => setCushionOpen(false)}
+          onSaved={refresh}
+        />
+      )}
+      {draft && (
+        <GoalDialog
+          draft={draft}
+          accounts={rows}
+          otherGoals={everyGoal.filter((g) => !(draft.mode === 'edit' && g.id === draft.goal.id))}
+          onClose={() => setDraft(null)}
+          onSaved={refresh}
+        />
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,125 @@
+import {
+  ArrayMaxSize,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+} from 'class-validator';
+import { CONTRIBUTION_FREQUENCIES, type ContributionFrequency } from '@badlen/shared';
+import { DecimalString, POSITIVE_AMOUNT } from '../common/decimal-input';
+import { says, saysLimit } from '../common/dto-message';
+
+/**
+ * How many accounts one goal may name. Not a storage bound: it is the number past
+ * which the list stops being readable on the card that shows it, and a reader who
+ * genuinely funds a holiday from twelve accounts has a different problem.
+ */
+const MAX_LINKED_ACCOUNTS = 12;
+
+/**
+ * The safety cushion, stated the only way the reader ever states it: what a month of
+ * living costs, and how many of those months to hold. The target is the product, so
+ * it is not a field here; the service computes and stores it.
+ *
+ * The slider that fills `monthsCovered` runs 0 to 12, and 0 is accepted rather than
+ * floored at 1: a reader dragging to zero is saying "I hold nothing", which the app
+ * answers with the warning band, and refusing to record it would only hide it.
+ */
+export class CushionDto {
+  @DecimalString(POSITIVE_AMOUNT)
+  monthlyExpenses!: string;
+
+  @IsInt(says('goal.monthsNotNumber'))
+  @Min(0, saysLimit('goal.monthsTooSmall'))
+  @Max(12, saysLimit('goal.monthsTooMany'))
+  monthsCovered!: number;
+
+  @IsOptional()
+  @IsString({ ...says('goal.accountIdsNotText'), each: true })
+  @ArrayMaxSize(MAX_LINKED_ACCOUNTS, saysLimit('goal.tooManyAccounts'))
+  accountIds?: string[];
+}
+
+/** A one-off project: a name, a mark, a target, and optionally when and how. */
+export class CreateGoalDto {
+  @IsString(says('goal.nameNotText'))
+  @MinLength(1, saysLimit('goal.nameTooShort'))
+  @MaxLength(80, saysLimit('goal.nameTooLong'))
+  name!: string;
+
+  @IsOptional()
+  @IsString(says('goal.iconNotText'))
+  @MaxLength(40, saysLimit('goal.iconTooLong'))
+  icon?: string;
+
+  @DecimalString(POSITIVE_AMOUNT)
+  targetAmount!: string;
+
+  // One month to six hundred, which is the fifty years the annual half of the horizon
+  // control reaches. Absent means the reader did not date it.
+  @IsOptional()
+  @IsInt(says('goal.horizonNotNumber'))
+  @Min(1, saysLimit('goal.horizonTooSmall'))
+  @Max(600, saysLimit('goal.horizonTooMany'))
+  horizonMonths?: number;
+
+  @IsOptional()
+  @DecimalString(POSITIVE_AMOUNT)
+  contributionAmount?: string;
+
+  @IsOptional()
+  @IsIn(CONTRIBUTION_FREQUENCIES, saysLimit('goal.unknownFrequency'))
+  contributionFrequency?: ContributionFrequency;
+
+  @IsOptional()
+  @IsString({ ...says('goal.accountIdsNotText'), each: true })
+  @ArrayMaxSize(MAX_LINKED_ACCOUNTS, saysLimit('goal.tooManyAccounts'))
+  accountIds?: string[];
+}
+
+/**
+ * The same fields, all optional, for a correction.
+ *
+ * `null` on the three optional ones is how a reader takes something back: clearing the
+ * horizon or the contribution is a thing they will want, and an absent key has to keep
+ * meaning "leave it alone" for a patch that only moves the name.
+ */
+export class PatchGoalDto {
+  @IsOptional()
+  @IsString(says('goal.nameNotText'))
+  @MinLength(1, saysLimit('goal.nameTooShort'))
+  @MaxLength(80, saysLimit('goal.nameTooLong'))
+  name?: string;
+
+  @IsOptional()
+  @IsString(says('goal.iconNotText'))
+  @MaxLength(40, saysLimit('goal.iconTooLong'))
+  icon?: string;
+
+  @IsOptional()
+  @DecimalString(POSITIVE_AMOUNT)
+  targetAmount?: string;
+
+  @IsOptional()
+  @IsInt(says('goal.horizonNotNumber'))
+  @Min(1, saysLimit('goal.horizonTooSmall'))
+  @Max(600, saysLimit('goal.horizonTooMany'))
+  horizonMonths?: number | null;
+
+  @IsOptional()
+  @DecimalString(POSITIVE_AMOUNT)
+  contributionAmount?: string | null;
+
+  @IsOptional()
+  @IsIn(CONTRIBUTION_FREQUENCIES, saysLimit('goal.unknownFrequency'))
+  contributionFrequency?: ContributionFrequency | null;
+
+  @IsOptional()
+  @IsString({ ...says('goal.accountIdsNotText'), each: true })
+  @ArrayMaxSize(MAX_LINKED_ACCOUNTS, saysLimit('goal.tooManyAccounts'))
+  accountIds?: string[];
+}

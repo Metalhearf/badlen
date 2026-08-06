@@ -341,3 +341,55 @@ export function assetKindClass(kind: string): AssetClass {
       return 'other';
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Goals and the safety cushion                                               */
+/* -------------------------------------------------------------------------- */
+
+/** How often a reader puts money aside toward a goal, when they say. */
+export const CONTRIBUTION_FREQUENCIES = ['week', 'month', 'quarter', 'year'] as const;
+export type ContributionFrequency = (typeof CONTRIBUTION_FREQUENCIES)[number];
+
+/** How many of those contributions land in a year, for a projection that adds them up. */
+const PER_YEAR: Record<ContributionFrequency, number> = {
+  week: 52,
+  month: 12,
+  quarter: 4,
+  year: 1,
+};
+
+/**
+ * What one contribution is worth per month, as a multiplier on its amount.
+ *
+ * A weekly effort is not four monthly quarters of itself: fifty-two weeks over twelve
+ * months is 4.333…, and rounding it to four loses a fortnight a year on the date a
+ * projection announces. Kept as the ratio and applied in Decimal by the caller.
+ */
+export function contributionsPerMonth(frequency: ContributionFrequency): number {
+  return PER_YEAR[frequency] / 12;
+}
+
+/**
+ * The two requirements a safety cushion account has to meet: no risk to the capital and
+ * money available immediately.
+ *
+ * A current account and a savings passbook meet both. Everything else fails at least
+ * one: a PEA, a CTO or a life-insurance contract can be worth less on the day it is
+ * called, crypto more so, and property, crowdlending and objects are not sold in an
+ * afternoon. A loan is a debt and funds nothing.
+ *
+ * Derived from ACCOUNT_TYPES by naming the two that pass rather than the nine that do
+ * not, so a type added to the list is excluded until somebody argues it in.
+ */
+export function isCushionEligibleAccount(type: string): boolean {
+  return type === 'checking' || type === 'savings';
+}
+
+/**
+ * Whether an account can fund a goal at all. Every type but a loan: a goal accepts a
+ * PEA, a wallet, crowdlending, a life-insurance contract and a passbook alike, and the
+ * one thing that cannot fund anything is a debt, whose balance subtracts.
+ */
+export function isGoalEligibleAccount(type: string): boolean {
+  return !isLiabilityAccount(type);
+}

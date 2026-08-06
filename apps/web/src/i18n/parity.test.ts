@@ -164,6 +164,15 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'learn:glossary.list.25.term',
     // The label on the palette row. Same word in both languages, and the entries
     // under it are proper nouns the app never translates, so they carry no key.
+    // "Horizon" is the same word in both languages, and the two tool calculators
+    // already carry it under their own keys just below.
+    'goals:goal.form.horizon',
+    // The frame around an account and its value: a name, an institution and an amount,
+    // none of them words. The same three in the same order in both languages.
+    'goals:picker.value',
+    'goals:picker.valueNoInstitution',
+    // The tooltip on one mark of the icon grid. Same word in both languages.
+    'goals:icons.TreePine',
     'settings:preferences.skin.label',
     'pages:transactions.title',
     'pages:transactions.form.date',

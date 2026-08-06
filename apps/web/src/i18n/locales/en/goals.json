@@ -1,0 +1,185 @@
+{
+  "title": "Goals",
+  "subtitle": "What you are putting aside, and what for.",
+  "tabs": {
+    "goals": "Goals",
+    "cushion": "Safety cushion"
+  },
+  "rule": {
+    "short": "An account funds one goal at a time.",
+    "long": "An account funds one goal at a time: its balance cannot serve twice, so linking it here takes it away from the goal that held it.",
+    "takenBy": "Already linked to \"{{name}}\"",
+    "takenByCushion": "Already linked to your safety cushion",
+    "moveHere": "Move it here"
+  },
+  "learnLink": {
+    "open": "Read the course passage: {{title}}"
+  },
+  "errorFallback": "Could not save.",
+  "cushion": {
+    "title": "Safety cushion",
+    "lead": "The money you keep available to absorb the unexpected, before any investment.",
+    "empty": {
+      "invite": "set up my safety cushion",
+      "help": "Two figures are enough: what a month costs you, and how many months you want covered."
+    },
+    "form": {
+      "createTitle": "Set up my safety cushion",
+      "editTitle": "Edit my safety cushion",
+      "expenses": "Monthly expenses",
+      "expensesHint": "What a whole month costs you, rent and groceries included.",
+      "months": "Months covered",
+      "monthsValue_one": "{{count}} month",
+      "monthsValue_other": "{{count}} months",
+      "monthsZero": "No month covered",
+      "targetPreview": "Target: {{amount}}",
+      "accounts": "Account funding it",
+      "accountsHint": "Two requirements: no risk to the capital, and available immediately. A current account and a savings passbook tick both.",
+      "accountsNone": "You have no current account or savings passbook yet.",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
+    "band": {
+      "exposed": {
+        "label": "You are exposed",
+        "text": "Under three months of expenses, the smallest surprise forces you to sell at the worst moment or go overdrawn. This is the first thing to build, before any investment."
+      },
+      "serene": {
+        "label": "You are covered",
+        "text": "Between three and nine months you have room to see trouble coming: a breakdown, a sick leave or the end of a contract can be crossed without touching your investments."
+      },
+      "ample": {
+        "label": "That is a lot",
+        "text": "Past nine months, part of this savings is asleep. Guaranteed capital is guaranteed in euros, not in purchasing power: under inflation it shrinks every year while the line stays still."
+      }
+    },
+    "filled": {
+      "heading": "Safety cushion, {{covered}} months covered out of {{target}}",
+      "coveredUnknown": "No account linked: link one to know how many months you really cover.",
+      "expenses": "Monthly expenses: {{amount}}",
+      "targetAmount": "Target: {{amount}}",
+      "held": "Held: {{amount}}",
+      "state": {
+        "over": "Over-funded",
+        "met": "Funded",
+        "under": "Under-funded"
+      },
+      "overText": "you are past your target by {{amount}}",
+      "metText": "your target is met, to the cent",
+      "underText": "you are {{amount}} short",
+      "underMotivation": "This cushion is what decides whether a surprise costs you money or only time. It comes before any investment, and it is the one line of your wealth where availability matters more than return.",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteTitle": "Delete the safety cushion",
+      "deleteBody": "Your two figures and the linked account are erased. Your accounts and their balances do not move, and you can set it up again.",
+      "deleteConfirm": "Delete",
+      "accounts": "Funded by"
+    }
+  },
+  "goal": {
+    "empty": {
+      "title": "No goal yet",
+      "help": "A goal is an envelope for a one-off project: a deposit, a car, a holiday.",
+      "examplesTitle": "To get started"
+    },
+    "add": "New goal",
+    "form": {
+      "createTitle": "New goal",
+      "editTitle": "Edit the goal",
+      "name": "Goal name",
+      "namePlaceholder": "Secure a deposit",
+      "icon": "Icon",
+      "target": "Target amount",
+      "targetPlaceholder": "40000",
+      "horizon": "Horizon",
+      "horizonMonths_one": "in {{count}} month ({{when}})",
+      "horizonMonths_other": "in {{count}} months ({{when}})",
+      "horizonYears_one": "in {{count}} year ({{when}})",
+      "horizonYears_other": "in {{count}} years ({{when}})",
+      "contribution": "Regular contribution (optional)",
+      "contributionHint": "You can leave both fields empty: a goal without a contribution works.",
+      "contributionAmount": "Amount",
+      "frequency": "Frequency",
+      "frequencyNone": "None",
+      "accounts": "Linked assets",
+      "accountsHint": "A goal accepts every account of yours, except a loan.",
+      "accountsNone": "You have no account to link yet.",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
+    "frequency": {
+      "week": "Per week",
+      "month": "Per month",
+      "quarter": "Per quarter",
+      "year": "Per year"
+    },
+    "examples": {
+      "deposit": "Secure a deposit",
+      "car": "Buy a car",
+      "holiday": "Plan a holiday"
+    },
+    "card": {
+      "target": "Target {{amount}}",
+      "held": "{{amount}} gathered",
+      "over": "You are past your target by {{amount}}",
+      "under": "You are {{amount}} short",
+      "state": {
+        "over": "Over-funded",
+        "met": "Funded",
+        "under": "Under-funded"
+      },
+      "standing": {
+        "reached": "Goal reached",
+        "overdue": "Past its date",
+        "running": "Running",
+        "undated": "No date"
+      },
+      "due": "Due {{when}}",
+      "overdueText": "The date you set has passed. Nothing is lost: push it back or adjust the target.",
+      "reachedText": "You have gathered what you were aiming at.",
+      "projection": "At this rhythm, the target would be met in {{when}}.",
+      "projectionAssumption": "This adds up your contributions and nothing else: no return is assumed.",
+      "accounts": "Funded by",
+      "accountsNone": "No account linked",
+      "missing_one": "{{count}} linked account no longer exists.",
+      "missing_other": "{{count}} linked accounts no longer exist.",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteTitle": "Delete \"{{name}}\"",
+      "deleteBody": "The goal is erased. Your accounts and their balances do not move.",
+      "deleteConfirm": "Delete"
+    },
+    "total": {
+      "label": "Gathered across all your goals",
+      "help": "Each euro is counted once, since an account funds a single goal."
+    }
+  },
+  "picker": {
+    "value": "{{name}} ({{institution}}) - {{amount}}",
+    "valueNoInstitution": "{{name}} - {{amount}}",
+    "selected_one": "{{count}} account linked",
+    "selected_other": "{{count}} accounts linked"
+  },
+  "icons": {
+    "Cake": "Birthday cake",
+    "Car": "Car",
+    "House": "House",
+    "ShoppingCart": "Groceries",
+    "Gift": "Gift",
+    "HeartPulse": "Health",
+    "Plane": "Plane",
+    "Luggage": "Travel",
+    "Umbrella": "Beach umbrella",
+    "GraduationCap": "Education",
+    "Baby": "Child",
+    "PawPrint": "Pet",
+    "Wrench": "Home works",
+    "Laptop": "Computing",
+    "Bike": "Bicycle",
+    "Music": "Music",
+    "Camera": "Photography",
+    "Sailboat": "Boat",
+    "TreePine": "Nature",
+    "PiggyBank": "Savings"
+  }
+}

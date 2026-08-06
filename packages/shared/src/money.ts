@@ -64,6 +64,81 @@ export function proportionalAmount(
 }
 
 /**
+ * Amounts added up without a float in the middle, as the amount a column would hold.
+ *
+ * The browser needs this the moment it puts a total in front of a reader: the funding
+ * of a goal is the sum of what its accounts hold, and `Number(a) + Number(b)` on two
+ * balances is the defect this whole codebase is written against. Here rather than in
+ * the web app because this package is where Decimal already lives and where the rule
+ * "money never floats" is stated.
+ */
+export function sumAmounts(values: readonly Decimal.Value[]): string {
+  return values
+    .reduce((total: Decimal, v) => total.plus(new Decimal(v)), new Decimal(0))
+    .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+    .toFixed(2);
+}
+
+/** One amount minus another, to the cent. Signed: the caller reads the sign. */
+export function subtractAmounts(from: Decimal.Value, amount: Decimal.Value): string {
+  return new Decimal(from)
+    .minus(new Decimal(amount))
+    .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+    .toFixed(2);
+}
+
+/**
+ * How far along an amount is toward a target, between 0 and 1.
+ *
+ * Capped at 1 because what reads it is a progress bar, and null when the target is
+ * zero, which is a ratio with nothing to divide by rather than a full bar.
+ */
+export function progressRatio(amount: Decimal.Value, target: Decimal.Value): number | null {
+  const t = new Decimal(target);
+  if (t.lte(0)) return null;
+  return Math.min(1, new Decimal(amount).div(t).toNumber());
+}
+
+/**
+ * How many times one amount fits into another, as a figure to show rather than to store.
+ *
+ * The months a cushion really covers: what the accounts hold, over what a month costs.
+ * The division happens in Decimal and only the rounded result becomes a number, so the
+ * two amounts never pass through a float on the way. Null when a month costs nothing,
+ * which is a count of months with nothing to count.
+ */
+export function amountRatio(
+  amount: Decimal.Value,
+  per: Decimal.Value,
+  decimals = 1,
+): number | null {
+  const divisor = new Decimal(per);
+  if (divisor.lte(0)) return null;
+  return new Decimal(amount)
+    .div(divisor)
+    .toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP)
+    .toNumber();
+}
+
+/** The sign of the difference between two amounts, without either becoming a float. */
+export function compareAmounts(a: Decimal.Value, b: Decimal.Value): -1 | 0 | 1 {
+  return new Decimal(a).comparedTo(new Decimal(b)) as -1 | 0 | 1;
+}
+
+/**
+ * An amount divided by a rate per unit, rounded up to the next whole unit.
+ *
+ * What a projection asks: how many months of contributions cover what is missing. The
+ * ceiling is the honest direction, since a part-month of saving has not happened yet.
+ * Null when the rate is zero or negative, which never reaches a date.
+ */
+export function unitsToCover(amount: Decimal.Value, perUnit: Decimal.Value): number | null {
+  const rate = new Decimal(perUnit);
+  if (rate.lte(0)) return null;
+  return Math.ceil(new Decimal(amount).div(rate).toNumber());
+}
+
+/**
  * Percentage change from `base` to `current`, returned as a number (e.g. 12.5 for +12.5%).
  *
  * The ratio is taken over `|base|` so the sign always belongs to the move, never

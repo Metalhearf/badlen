@@ -4,15 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../../lib/api';
 import { useAuth } from '../../auth/AuthProvider';
 import { Card, TextField, DateField, Select, CardSkeleton } from '../../components/ui';
-import { InfoDot } from '../../components/HoverCard';
-import {
-  PRO_OPTIONS,
-  ageFrom,
-  deriveProfile,
-  targetWhy,
-  type ProfileData,
-  type Situation,
-} from '../../lib/profile';
+import { PRO_OPTIONS, ageFrom, type ProfileData, type Situation } from '../../lib/profile';
 
 // The questionnaire form keeps strings for the inputs; parsed to a Situation on save.
 interface Form {
@@ -22,7 +14,6 @@ interface Form {
   salary: string;
   fixedExpenses: string;
   taxRate: string;
-  targetMonths: string;
 }
 const EMPTY_FORM: Form = {
   birthDate: '',
@@ -31,7 +22,6 @@ const EMPTY_FORM: Form = {
   salary: '',
   fixedExpenses: '',
   taxRate: '',
-  targetMonths: '',
 };
 const num = (s: string): number | undefined => {
   const t = s.trim();
@@ -49,7 +39,6 @@ function toForm(s: Situation | null): Form {
     salary: str(s.salary),
     fixedExpenses: str(s.fixedExpenses),
     taxRate: str(s.taxRate),
-    targetMonths: str(s.targetMonthsOverride),
   };
 }
 function toSituation(f: Form): Situation {
@@ -60,14 +49,19 @@ function toSituation(f: Form): Situation {
     salary: num(f.salary),
     fixedExpenses: num(f.fixedExpenses),
     taxRate: num(f.taxRate),
-    // Empty means "derive it", which is `undefined` rather than 0: the DTO floors
-    // this at 1, and 0 would assert that no emergency fund is fine.
-    targetMonthsOverride: num(f.targetMonths),
   };
 }
 
-/** Settings > Profile: only the personal situation questionnaire (stored server-side).
- * The derived risk / emergency-fund / debt views live on the Dashboard. */
+/**
+ * Settings > You: only the personal situation questionnaire, stored server-side.
+ *
+ * The safety cushion used to be asked here, as a number of months, and it left whole:
+ * it is a goal now, and it lives on /objectifs with its own two figures, its funding
+ * account and its states. What it used to write, `targetMonthsOverride`, is still what
+ * the Synthèse tile reads, and the cushion writes it from there, so this form has one
+ * fewer field and the tile lost nothing. The derived risk, emergency-fund and debt
+ * views stay on the Dashboard.
+ */
 export function ProfileTab() {
   const { t } = useTranslation('profile');
   const qc = useQueryClient();
@@ -109,23 +103,6 @@ export function ProfileTab() {
   if (!data) return <CardSkeleton lines={5} />;
 
   const age = ageFrom(form.birthDate);
-
-  // The target this field falls back to when it is left empty. Computed here, from the
-  // situation the form already holds, rather than asked of the server: `deriveProfile` is
-  // the same function the dashboard tile calls, so the figure named under the field and
-  // the figure acted upon cannot disagree, and it follows the inputs live as profession,
-  // dependents or the birth date move it. `owner` is not one of those inputs: the server
-  // derives it from owning a residence principale, so it is read off the loaded copy.
-  // `targetMonthsOverride` is cleared on purpose, since what this line names is the
-  // derived figure, including while the reader has replaced it with one of their own.
-  const derivedSituation: Situation = {
-    ...toSituation(form),
-    owner: data.situation?.owner,
-    targetMonthsOverride: undefined,
-  };
-  const derived = deriveProfile(data, derivedSituation);
-  const derivedTargetMonths = derived.targetMonths;
-  const targetIsStated = form.targetMonths.trim() !== '';
 
   return (
     <Card>
@@ -187,45 +164,6 @@ export function ProfileTab() {
           onBlur={() => commit(form)}
           placeholder={t('situation.fixedExpensesHint')}
         />
-        {/* The one field whose whole point is to be left empty, and the only one that
-            never said what leaving it empty gets you. The figure now sits under it, in
-            prose rather than as a placeholder: a placeholder holding a number would read
-            as an entered value and make the field look filled, and it would also vanish
-            the moment the reader types, which is exactly when knowing what is being
-            replaced matters. Two wordings, so "empty, therefore computed" stays visibly
-            different from "decided by me". */}
-        <div>
-          <TextField
-            id="p-target-months"
-            type="number"
-            label={t('situation.targetMonths')}
-            value={form.targetMonths}
-            onChange={(e) => set({ targetMonths: e.target.value })}
-            onBlur={() => commit(form)}
-            aria-describedby="p-target-months-derived"
-          />
-          <p id="p-target-months-derived" className="mt-1.5 text-xs text-ink-faint">
-            {t(`situation.targetMonths${targetIsStated ? 'Stated' : 'Derived'}Pre`)}
-            {/* The one part of this sentence that came out of the reader's own answers,
-                so it does not read as the generic help text around it: a step up in
-                weight and the body ink instead of the faint ink. Not an accent colour:
-                `--brand` here would read as a link and `--negative` as a warning, and
-                this is neither. Deliberately not a `<strong>`: the emphasis is that the
-                figure is computed, which is a visual cue and not one a screen reader
-                should announce as importance. The sentence around it stays faint in both
-                wordings, so "empty, therefore computed" still reads differently from
-                "decided by me" and the field never looks filled when it is not. */}
-            <span className="font-medium text-ink">
-              {t('situation.targetMonthsValue', { months: derivedTargetMonths })}
-            </span>
-            {t(`situation.targetMonths${targetIsStated ? 'Stated' : 'Derived'}Post`)}{' '}
-            {/* What moved it there, in the words the Synthèse tile already uses. An
-                InfoDot rather than a second line: this is a form, and the mark sits
-                inside the paragraph the field points at with `aria-describedby`, so its
-                text is read out with the field as well as reachable on its own by tab. */}
-            <InfoDot text={targetWhy(t, derivedSituation, derived)} />
-          </p>
-        </div>
         <TextField
           id="p-tax"
           type="number"

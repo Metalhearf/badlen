@@ -1,0 +1,185 @@
+{
+  "title": "Objectifs",
+  "subtitle": "Ce que vous mettez de côté, et pour quoi.",
+  "tabs": {
+    "goals": "Objectifs",
+    "cushion": "Matelas de sécurité"
+  },
+  "rule": {
+    "short": "Un compte ne finance qu'un objectif à la fois.",
+    "long": "Un compte ne finance qu'un objectif à la fois : son solde ne peut pas servir deux fois, donc le lier ici le retire de l'objectif qui le portait.",
+    "takenBy": "Déjà lié à « {{name}} »",
+    "takenByCushion": "Déjà lié à votre matelas de sécurité",
+    "moveHere": "Le déplacer ici"
+  },
+  "learnLink": {
+    "open": "Lire le passage du cours : {{title}}"
+  },
+  "errorFallback": "Enregistrement impossible.",
+  "cushion": {
+    "title": "Matelas de sécurité",
+    "lead": "L'argent que vous gardez disponible pour absorber un imprévu, avant tout placement.",
+    "empty": {
+      "invite": "renseigner mon matelas de sécurité",
+      "help": "Deux chiffres suffisent : ce que vous coûte un mois, et combien de mois vous voulez couvrir."
+    },
+    "form": {
+      "createTitle": "Renseigner mon matelas de sécurité",
+      "editTitle": "Modifier mon matelas de sécurité",
+      "expenses": "Dépenses mensuelles",
+      "expensesHint": "Ce que vous coûte un mois complet, loyer et courses compris.",
+      "months": "Mois couverts",
+      "monthsValue_one": "{{count}} mois",
+      "monthsValue_other": "{{count}} mois",
+      "monthsZero": "Aucun mois couvert",
+      "targetPreview": "Cible : {{amount}}",
+      "accounts": "Compte qui le finance",
+      "accountsHint": "Deux exigences : aucun risque sur le capital, et disponible immédiatement. Un compte courant et un livret cochent les deux.",
+      "accountsNone": "Vous n'avez aucun compte courant ni livret pour l'instant.",
+      "save": "Enregistrer",
+      "cancel": "Annuler"
+    },
+    "band": {
+      "exposed": {
+        "label": "Vous êtes exposé",
+        "text": "Sous trois mois de dépenses, le moindre imprévu vous oblige à vendre au mauvais moment ou à passer à découvert. C'est la première chose à construire, avant tout placement."
+      },
+      "serene": {
+        "label": "Vous êtes couvert",
+        "text": "Entre trois et neuf mois, vous avez de quoi voir venir : une panne, un arrêt de travail ou une fin de contrat se traversent sans toucher à vos placements."
+      },
+      "ample": {
+        "label": "C'est beaucoup",
+        "text": "Au-delà de neuf mois, une partie de cette épargne dort. Un capital garanti l'est en euros, pas en pouvoir d'achat : sous l'inflation, il recule chaque année sans que la ligne bouge."
+      }
+    },
+    "filled": {
+      "heading": "Matelas de sécurité, {{covered}} mois sur {{target}} couverts",
+      "coveredUnknown": "Aucun compte lié : liez un compte pour savoir combien de mois vous couvrez vraiment.",
+      "expenses": "Dépenses mensuelles : {{amount}}",
+      "targetAmount": "Cible : {{amount}}",
+      "held": "Détenu : {{amount}}",
+      "state": {
+        "over": "Surfinancé",
+        "met": "Financé",
+        "under": "Sous-financé"
+      },
+      "overText": "vous dépassez votre cible de {{amount}}",
+      "metText": "votre cible est atteinte, au centime près",
+      "underText": "il vous manque {{amount}}",
+      "underMotivation": "Ce matelas est ce qui décide si un imprévu vous coûte de l'argent ou seulement du temps. Il passe avant tout placement, et c'est la seule ligne de votre patrimoine dont le rendement compte moins que la disponibilité.",
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "deleteTitle": "Supprimer le matelas de sécurité",
+      "deleteBody": "Vos deux chiffres et le compte lié seront effacés. Vos comptes et leurs soldes ne bougent pas, et vous pourrez le renseigner à nouveau.",
+      "deleteConfirm": "Supprimer",
+      "accounts": "Financé par"
+    }
+  },
+  "goal": {
+    "empty": {
+      "title": "Aucun objectif pour l'instant",
+      "help": "Un objectif est une enveloppe pour un projet ponctuel : un apport, une voiture, des vacances.",
+      "examplesTitle": "Pour commencer"
+    },
+    "add": "Nouvel objectif",
+    "form": {
+      "createTitle": "Nouvel objectif",
+      "editTitle": "Modifier l'objectif",
+      "name": "Nom de l'objectif",
+      "namePlaceholder": "Sécuriser un apport",
+      "icon": "Icône",
+      "target": "Objectif cible",
+      "targetPlaceholder": "40000",
+      "horizon": "Horizon",
+      "horizonMonths_one": "dans {{count}} mois ({{when}})",
+      "horizonMonths_other": "dans {{count}} mois ({{when}})",
+      "horizonYears_one": "dans {{count}} an ({{when}})",
+      "horizonYears_other": "dans {{count}} ans ({{when}})",
+      "contribution": "Versement régulier (optionnel)",
+      "contributionHint": "Vous pouvez laisser ces deux champs vides : un objectif sans versement fonctionne.",
+      "contributionAmount": "Montant",
+      "frequency": "Fréquence",
+      "frequencyNone": "Aucune",
+      "accounts": "Actifs liés",
+      "accountsHint": "Un objectif accepte tous vos comptes, sauf un crédit.",
+      "accountsNone": "Vous n'avez encore aucun compte à lier.",
+      "save": "Enregistrer",
+      "cancel": "Annuler"
+    },
+    "frequency": {
+      "week": "Par semaine",
+      "month": "Par mois",
+      "quarter": "Par trimestre",
+      "year": "Par an"
+    },
+    "examples": {
+      "deposit": "Sécuriser un apport",
+      "car": "Acheter une voiture",
+      "holiday": "Préparer des vacances"
+    },
+    "card": {
+      "target": "Cible {{amount}}",
+      "held": "{{amount}} réunis",
+      "over": "Vous dépassez votre cible de {{amount}}",
+      "under": "Il vous manque {{amount}}",
+      "state": {
+        "over": "Surfinancé",
+        "met": "Financé",
+        "under": "Sous-financé"
+      },
+      "standing": {
+        "reached": "Objectif atteint",
+        "overdue": "Échéance dépassée",
+        "running": "En cours",
+        "undated": "Sans échéance"
+      },
+      "due": "Échéance {{when}}",
+      "overdueText": "L'échéance que vous aviez posée est passée. Rien n'est perdu : repoussez-la ou ajustez la cible.",
+      "reachedText": "Vous avez réuni ce que vous visiez.",
+      "projection": "À ce rythme, la cible serait atteinte en {{when}}.",
+      "projectionAssumption": "Ce calcul additionne vos versements et rien d'autre : aucun rendement n'est supposé.",
+      "accounts": "Financé par",
+      "accountsNone": "Aucun compte lié",
+      "missing_one": "{{count}} compte lié n'existe plus.",
+      "missing_other": "{{count}} comptes liés n'existent plus.",
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "deleteTitle": "Supprimer « {{name}} »",
+      "deleteBody": "L'objectif est effacé. Vos comptes et leurs soldes ne bougent pas.",
+      "deleteConfirm": "Supprimer"
+    },
+    "total": {
+      "label": "Réuni sur l'ensemble de vos objectifs",
+      "help": "Chaque euro n'est compté qu'une fois, puisqu'un compte ne finance qu'un objectif."
+    }
+  },
+  "picker": {
+    "value": "{{name}} ({{institution}}) - {{amount}}",
+    "valueNoInstitution": "{{name}} - {{amount}}",
+    "selected_one": "{{count}} compte lié",
+    "selected_other": "{{count}} comptes liés"
+  },
+  "icons": {
+    "Cake": "Gâteau d'anniversaire",
+    "Car": "Voiture",
+    "House": "Maison",
+    "ShoppingCart": "Courses",
+    "Gift": "Cadeau",
+    "HeartPulse": "Santé",
+    "Plane": "Avion",
+    "Luggage": "Voyage",
+    "Umbrella": "Parasol",
+    "GraduationCap": "Études",
+    "Baby": "Enfant",
+    "PawPrint": "Animal",
+    "Wrench": "Travaux",
+    "Laptop": "Informatique",
+    "Bike": "Vélo",
+    "Music": "Musique",
+    "Camera": "Photo",
+    "Sailboat": "Bateau",
+    "TreePine": "Nature",
+    "PiggyBank": "Épargne"
+  }
+}

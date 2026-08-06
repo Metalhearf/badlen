@@ -57,6 +57,10 @@ const WIPED: Record<string, string> = {
   Credential:
     'Deleted by userId, and this is the line that matters most: encrypted provider keys and ' +
     'wallet secrets. An erasure that leaves an exchange key behind is not an erasure.',
+  Goal:
+    'Deleted by userId. A goal is a target in euros, a monthly expense and the accounts that ' +
+    'fund it: leaving it would leave a statement of what the reader earns and spends, pointing ' +
+    'at accounts that are going, which is exactly the shape of thing this route removes.',
 };
 
 /** A model the erasure leaves alone, and why leaving it is right. */

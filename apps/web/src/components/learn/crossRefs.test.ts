@@ -3,6 +3,8 @@
 // second and a half per file on a busy machine and buys this file nothing.
 import { describe, expect, it } from 'vitest';
 import {
+  CUSHION_INFLATION,
+  CUSHION_RESERVE,
   conceptCrossRefs,
   courseCrossRefs,
   crossRefHref,
@@ -29,6 +31,10 @@ const every = (): CrossRef[] => [
   ...Object.values(CONCEPT_CROSS_REFS).flat(),
   ...Object.values(COURSE_CROSS_REFS).flat(),
   ...GLOSSARY_CROSS_REFS.flatMap((e) => e.refs),
+  // Read from the Objectifs page rather than from a Learn surface, and held to the same
+  // anchor: a retitled section fails here instead of sending a reader to its neighbour.
+  CUSHION_INFLATION,
+  CUSHION_RESERVE,
 ];
 
 const sectionTitle = (course: typeof courseFr, slug: string, index: number) =>
@@ -144,6 +150,22 @@ describe('learn to learn cross references', () => {
       expect(new Set(slugs).size, `duplicate slug in ${lng}`).toBe(slugs.length);
       expect(slugs.every((s) => /^[a-z0-9-]+$/.test(s))).toBe(true);
     }
+  });
+
+  /**
+   * The two links the safety cushion carries. The top band of its slider says part of
+   * that savings could be better invested, and the under-funded case says the cushion
+   * matters: both are claims this application already argues somewhere, so both point
+   * at the passage rather than repeating it.
+   */
+  it('sends the cushion at the passages that argue its two messages', () => {
+    expect(crossRefHref(CUSHION_INFLATION, 'fr')).toBe(
+      '/apprendre/cours/arithmetique-du-long-terme#section-1',
+    );
+    expect(crossRefHref(CUSHION_RESERVE, 'fr')).toBe(
+      '/apprendre/cours/flux-reserve-et-discipline#section-2',
+    );
+    expect(crossRefLabel(CUSHION_RESERVE, 'en')).toBe('The precautionary reserve');
   });
 
   it('translates its own wording in both languages', () => {

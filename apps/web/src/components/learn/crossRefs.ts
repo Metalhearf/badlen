@@ -62,6 +62,34 @@ export const COURSE_CROSS_REFS: Record<string, CrossRef[]> = {
 };
 
 /**
+ * The two passages the Objectifs page points at, and the only references in this file
+ * that are read from outside the Learn area.
+ *
+ * They are declared here rather than beside the page for one reason: this file carries
+ * the integrity check, so retitling either passage fails `crossRefs.test.ts` instead of
+ * quietly moving the link onto a neighbouring section. The page renders them with its
+ * own small link, since the Learn area's renderer reads the lazily loaded `learn`
+ * namespace and the Objectifs chunk has no business pulling the course text in.
+ *
+ * `CUSHION_INFLATION` is where the top band of the slider sends a reader: the section
+ * that states a guarantee covers the nominal and never the value, which is exactly what
+ * "part of that savings could be better invested" means. `CUSHION_RESERVE` is the
+ * section the whole feature is about, and it is what the under-funded case links to.
+ */
+export const CUSHION_INFLATION: CrossRef = {
+  to: 'course',
+  chapter: 'arithmetique-du-long-terme',
+  section: 1,
+  title: ["Nominal, réel, pouvoir d'achat", 'Nominal, real, purchasing power'],
+};
+export const CUSHION_RESERVE: CrossRef = {
+  to: 'course',
+  chapter: 'flux-reserve-et-discipline',
+  section: 2,
+  title: ['La réserve de précaution', 'The precautionary reserve'],
+};
+
+/**
  * Glossary cross references. Keyed by the term in both languages rather than by an index,
  * because the list is sorted alphabetically per language and so the same term sits at
  * different positions in `fr` and in `en`.

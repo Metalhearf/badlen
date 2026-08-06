@@ -31,6 +31,8 @@ export interface WipeReport {
     importBatches: number;
     stagedTransactions: number;
     mappingProfiles: number;
+    /** Goals, the safety cushion counted among them. */
+    goals: number;
     /** 1 when the questionnaire held something, 0 when it was already empty. */
     investorProfile: number;
   };
@@ -137,6 +139,7 @@ export class WipeService {
       importBatches,
       stagedTransactions,
       mappingProfiles,
+      goals,
     ] = await Promise.all([
       this.prisma.account.count({ where: { userId } }),
       this.prisma.asset.count({ where: { userId } }),
@@ -153,6 +156,7 @@ export class WipeService {
       this.prisma.importBatch.count({ where: { userId } }),
       this.prisma.stagedTransaction.count({ where: { batch: { userId } } }),
       this.prisma.mappingProfile.count({ where: { userId } }),
+      this.prisma.goal.count({ where: { userId } }),
     ]);
 
     /**
@@ -182,6 +186,9 @@ export class WipeService {
         this.prisma.importBatch.deleteMany({ where: { userId } }),
         this.prisma.mappingProfile.deleteMany({ where: { userId } }),
         this.prisma.credential.deleteMany({ where: { userId } }),
+        // A goal is a target in euros and the accounts that fund it: it names what the
+        // reader earns, spends and holds, and the accounts it points at are going.
+        this.prisma.goal.deleteMany({ where: { userId } }),
         // The questionnaire, and nothing else of the row: naming the one column keeps
         // the email, the password and the second factor out of reach of this write.
         // `DbNull` and not `null`, which Prisma reads as "leave the column alone" on a
@@ -217,6 +224,7 @@ export class WipeService {
         importBatches,
         stagedTransactions,
         mappingProfiles,
+        goals,
         investorProfile: user.investorProfile == null ? 0 : 1,
       },
     };

@@ -26,6 +26,8 @@ import { AdminService } from '../admin/admin.service';
 import { PublicApiController } from '../api-keys/public-api.controller';
 import { DataIoController } from '../data-io/data-io.controller';
 import { WipeService } from '../data-io/wipe.service';
+import { GoalsController } from '../goals/goals.controller';
+import { GoalsService } from '../goals/goals.service';
 
 /**
  * Le cloisonnement entre comptes, rejoué contre un vrai PostgreSQL.
@@ -240,6 +242,20 @@ async function world() {
       authTag: 't',
     },
   });
+  const [goalAlice] = await Promise.all([
+    prisma.goal.create({
+      data: {
+        userId: alice.id,
+        kind: 'project',
+        name: 'Vacances',
+        targetAmount: '3000.00',
+        accountIds: [accAlice.id],
+      },
+    }),
+    prisma.goal.create({
+      data: { userId: bob.id, kind: 'project', name: 'Voiture', targetAmount: '12000.00' },
+    }),
+  ]);
 
   const accountsService = new AccountsService(
     db,
@@ -275,6 +291,7 @@ async function world() {
       keyAlice: keyAlice.id,
       sessAlice: sessAlice.id,
       credAlice: credAlice.id,
+      goalAlice: goalAlice.id,
     },
     accounts,
     // The programmatic surface reaches the same service through its own controller; the
@@ -302,6 +319,7 @@ async function world() {
     ),
     transactions: new TransactionsController(new TransactionsService(db)),
     categories: new CategoriesController(new CategoriesService(db)),
+    goals: new GoalsController(new GoalsService(db)),
     apiKeys: new ApiKeysController(new ApiKeysService(db)),
     credentials: new CredentialsController(new CredentialsService(db, secrets)),
     auth: new AuthController(
@@ -448,6 +466,21 @@ const CASES: {
     intact: async (w) => {
       const row = await prisma.refreshToken.findUniqueOrThrow({ where: { id: w.ids.sessAlice } });
       expect(row.revokedAt).toBe(null);
+    },
+  },
+  {
+    route: 'PATCH /goals/:id',
+    act: (w) => w.goals.patch(w.bob, w.ids.goalAlice, { name: 'Detourne' } as never),
+    intact: async (w) => {
+      const row = await prisma.goal.findUniqueOrThrow({ where: { id: w.ids.goalAlice } });
+      expect(row.name).toBe('Vacances');
+    },
+  },
+  {
+    route: 'DELETE /goals/:id',
+    act: (w) => w.goals.remove(w.bob, w.ids.goalAlice),
+    intact: async (w) => {
+      expect(await prisma.goal.count({ where: { id: w.ids.goalAlice } })).toBe(1);
     },
   },
   {
@@ -802,6 +835,29 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
     await prisma.manualBalance.create({
       data: { accountId: livret.id, date: new Date('2026-01-31'), balance: `${12000 + n}` },
     });
+    // The cushion and one project, funded by the passbook: an erasure that left them
+    // would leave a statement of what this reader spends every month.
+    await prisma.goal.createMany({
+      data: [
+        {
+          userId: user.id,
+          kind: 'cushion',
+          name: 'cushion',
+          targetAmount: '9000.00',
+          monthlyExpenses: '1500.00',
+          monthsCovered: 6,
+          accountIds: [livret.id],
+        },
+        {
+          userId: user.id,
+          kind: 'project',
+          name: `Vacances ${nom}`,
+          targetAmount: '3000.00',
+          horizonMonths: 10,
+          accountIds: [],
+        },
+      ],
+    });
     // A parent and a child, so the erasure has to walk the SetNull on Category.parent.
     const parente = await prisma.category.create({ data: { userId: user.id, name: 'Courses' } });
     const enfant = await prisma.category.create({
@@ -937,6 +993,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
       batches,
       staged,
       mappings,
+      goals,
       course,
       achievements,
       keys,
@@ -958,6 +1015,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
       prisma.importBatch.findMany({ where: { userId }, orderBy: { id: 'asc' } }),
       prisma.stagedTransaction.findMany({ where: { batch: { userId } }, orderBy: { id: 'asc' } }),
       prisma.mappingProfile.findMany({ where: { userId }, orderBy: { name: 'asc' } }),
+      prisma.goal.findMany({ where: { userId }, orderBy: { name: 'asc' } }),
       prisma.courseProgress.findUnique({ where: { userId } }),
       prisma.userAchievement.findMany({ where: { userId }, orderBy: { key: 'asc' } }),
       prisma.apiKey.findMany({ where: { userId }, orderBy: { name: 'asc' } }),
@@ -981,6 +1039,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
         batches,
         staged,
         mappings,
+        goals,
       },
       // And the half that has to be untouched, the identity included column by column.
       garde: {
@@ -1053,6 +1112,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
       batches: 0,
       staged: 0,
       mappings: 0,
+      goals: 0,
     });
     // The answer says the same thing the database does, which is what the reader is shown.
     expect(report.deleted.accounts).toBe(avantAlice.financier.accounts.length);

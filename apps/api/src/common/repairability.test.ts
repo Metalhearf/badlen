@@ -62,6 +62,15 @@ const INVENTORY: Record<string, Surface> = {
     edit: 'POST /achievements/seen',
     remove: 'DELETE /achievements',
   },
+  // Two rows behind one model, so the inventory names both ways in and both ways out.
+  // The cushion is written by a single upsert because a reader has exactly one of it,
+  // and it is the same gesture whether it exists yet or not; a project is created,
+  // patched and deleted by id like any other line.
+  Goal: {
+    create: 'POST /goals (un projet), PUT /goals/cushion (le matelas)',
+    edit: 'PATCH /goals/:id (un projet), PUT /goals/cushion (le matelas)',
+    remove: 'DELETE /goals/:id (un projet), DELETE /goals/cushion (le matelas)',
+  },
   ApiKey: {
     create: 'POST /api-keys',
     edit: {
@@ -195,9 +204,15 @@ function schemaModels(): string[] {
   return [...schema.matchAll(/^model (\w+) \{/gm)].map((m) => m[1]!);
 }
 
-/** A declared route, minus the parenthetical that says which screen reaches it. */
-function routeOf(value: string): string {
-  return value.replace(/\s*\(.*\)$/, '');
+/**
+ * The routes a cell names, each minus the parenthetical that says which line it serves.
+ *
+ * A cell holds more than one when a model carries two kinds of row with two ways in:
+ * `Goal` is the safety cushion and the projects at once, and writing "PUT /goals/cushion"
+ * alone would leave the project routes unchecked while looking complete.
+ */
+function routesOf(value: string): string[] {
+  return value.split(/,\s*(?=[A-Z]+ \/)/).map((part) => part.replace(/\s*\(.*\)$/, '').trim());
 }
 
 describe('ce qu un lecteur cree, et ce qui peut etre repare', () => {
@@ -212,7 +227,7 @@ describe('ce qu un lecteur cree, et ce qui peut etre repare', () => {
     const named = new Set<string>();
     for (const surface of Object.values(INVENTORY)) {
       for (const value of [surface.create, surface.edit, surface.remove]) {
-        if (typeof value === 'string') named.add(routeOf(value));
+        if (typeof value === 'string') for (const route of routesOf(value)) named.add(route);
       }
     }
     expect([...named].filter((r) => !declared.includes(r))).toEqual([]);

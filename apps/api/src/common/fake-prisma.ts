@@ -59,6 +59,7 @@ const RELATIONS: Record<string, Record<string, { model: string; from: string }>>
   mappingProfile: { user: { model: 'user', from: 'userId' } },
   courseProgress: { user: { model: 'user', from: 'userId' } },
   userAchievement: { user: { model: 'user', from: 'userId' } },
+  goal: { user: { model: 'user', from: 'userId' } },
 };
 
 /**
@@ -100,6 +101,7 @@ const MODELS = [
   'mappingProfile',
   'courseProgress',
   'userAchievement',
+  'goal',
 ] as const;
 
 type ModelName = (typeof MODELS)[number];
@@ -208,6 +210,14 @@ export class FakePrisma {
         const c = cond as Row;
         if ('in' in c && !(c.in as unknown[]).some((v) => sameValue(value, v))) return false;
         if ('notIn' in c && (c.notIn as unknown[]).some((v) => sameValue(value, v))) return false;
+        // `hasSome` on a scalar list column, which is what asks "does this goal name any
+        // of these accounts". The mirror of `in`: there the column is one value and the
+        // condition a list, here the column is the list.
+        if ('hasSome' in c) {
+          const held = Array.isArray(value) ? value : [];
+          if (!(c.hasSome as unknown[]).some((v) => held.some((h) => sameValue(h, v))))
+            return false;
+        }
         if ('not' in c && sameValue(value, c.not)) return false;
         if ('lt' in c && !(compare(value, c.lt) < 0)) return false;
         if ('lte' in c && !(compare(value, c.lte) <= 0)) return false;

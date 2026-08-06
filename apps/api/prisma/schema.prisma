@@ -72,6 +72,56 @@ model User {
   categoryRules  CategoryRule[]
   courseProgress CourseProgress?
   achievements   UserAchievement[]
+  goals          Goal[]
+}
+
+// A named envelope the reader is putting money aside for.
+//
+// The safety cushion is one of these rather than a table of its own, and that is the
+// whole point of the model: it is a goal like any other, with a target and the accounts
+// that fund it, and only the way its target is produced differs. So there is one funding
+// rule, one account picker and one set of states to maintain instead of two that drift.
+//
+// `accountIds` holds the accounts that fund it, and an account funds at most ONE goal:
+// linking it here removes it from wherever it was, which is what keeps a euro from being
+// counted twice across two targets. Nothing in the database enforces that, because a
+// cross-row constraint over an array is not something PostgreSQL states; GoalsService
+// does, on every write, and goals.service.test.ts is what proves it.
+// Not a join table: the list is short, always read whole with its goal, and a join table
+// would need its own line in four inventories to say nothing more.
+model Goal {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // 'cushion' or 'project'. At most one cushion per reader, and the route that writes
+  // it upserts rather than creates, so a second one is not something a caller can ask
+  // for. Deliberately not a unique index on (userId, kind): it would also forbid a
+  // second project, which is the ordinary case.
+  kind      String   @default("project")
+  name      String
+  // Lucide icon name, from the grid the goal form offers. Null on the cushion, which
+  // carries its own mark.
+  icon      String?
+  // What the reader is aiming at, in euros. On a cushion it is a stored product of the
+  // two figures below rather than a figure of its own, recomputed on every write: the
+  // reader states monthly expenses and a number of months, never the total.
+  targetAmount          Decimal  @db.Decimal(38, 2)
+  // Cushion only: the monthly expenses to cover, and how many months of them.
+  monthlyExpenses       Decimal? @db.Decimal(38, 2)
+  monthsCovered         Int?
+  // Project only: how far away the reader put it, in months. Null means they did not say.
+  horizonMonths         Int?
+  // Optional regular effort: an amount and one of week|month|quarter|year. Both present
+  // or both absent; a goal without them is a complete goal.
+  contributionAmount    Decimal? @db.Decimal(38, 2)
+  contributionFrequency String?
+  // Accounts funding this goal, by id. Ids rather than a relation because the list is a
+  // property of the goal, and an account that disappears simply stops being counted.
+  accountIds String[] @default([])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
 }
 
 // Where a reader is in the course. Server-side so the place is kept across

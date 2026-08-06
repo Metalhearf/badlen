@@ -73,6 +73,12 @@ entity through cascading relations.
 - **PriceHistory**: dated prices per asset and currency, unique per asset, date and currency.
 - **NetWorthSnapshot**: a daily point of gross, liabilities and net worth with a JSON `breakdown`,
   unique per user and date; it powers the evolution charts.
+- **Goal**: a named envelope the reader is saving toward, with a `targetAmount` and the accounts
+  that fund it in `accountIds`. The safety cushion is one of these, `kind` of `cushion` and at
+  most one per reader, whose target is the product of `monthlyExpenses` and `monthsCovered`
+  rather than a figure of its own. An account funds at most one goal: linking it elsewhere
+  detaches it, which is what keeps a euro from being counted under two targets. `GoalsService`
+  enforces that on every write.
 - **Credential**: a per-user provider key stored as `ciphertext`, `iv` and `authTag`. The settings
   screen offers three: Moralis, CoinGecko and OpenFIGI. Only the Moralis one is read back, on a
   wallet sync; the other two are stored and never opened, because the keys CoinGecko and OpenFIGI

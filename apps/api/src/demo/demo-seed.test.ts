@@ -64,6 +64,7 @@ function recordingPrisma() {
     trade: [],
     transaction: [],
     netWorthSnapshot: [],
+    goal: [],
   };
   let n = 0;
   const create =
@@ -92,6 +93,7 @@ function recordingPrisma() {
     trade: { createMany: createMany('trade') },
     transaction: { createMany: createMany('transaction') },
     netWorthSnapshot: { createMany: createMany('netWorthSnapshot') },
+    goal: { createMany: createMany('goal') },
   } as unknown as PrismaService;
   return { prisma, rows };
 }

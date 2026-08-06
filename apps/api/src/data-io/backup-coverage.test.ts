@@ -65,6 +65,23 @@ const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> = {
     carried: { read: 'courseProgress.read', quiz: 'courseProgress.quiz' },
     leftOut: { id: SURROGATE, userId: IDENTITY, updatedAt: CLOCK },
   },
+  Goal: {
+    carried: {
+      kind: 'goals[].kind',
+      name: '',
+      icon: '',
+      targetAmount: '',
+      monthlyExpenses: '',
+      monthsCovered: '',
+      horizonMonths: '',
+      contributionAmount: '',
+      contributionFrequency: '',
+      // Ids never travel: the accounts funding a goal are named the way an export names
+      // every account, and a name it cannot match on the way back is dropped and counted.
+      accountIds: 'goals[].accountNames',
+    },
+    leftOut: { id: SURROGATE, userId: IDENTITY, createdAt: CLOCK, updatedAt: CLOCK },
+  },
   UserAchievement: {
     carried: { key: 'achievements[].key', unlockedAt: '', seenAt: '' },
     leftOut: { id: SURROGATE, userId: IDENTITY },

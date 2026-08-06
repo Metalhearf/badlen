@@ -39,6 +39,19 @@ import {
 const TX_MONTHS = 18;
 
 /**
+ * The demonstration cushion: what a month costs this household, and how many of those
+ * months it holds. Six lands in the middle band, the one the page has the most to say
+ * about, and the figure is above the questionnaire's fixed expenses because a cushion
+ * covers a whole month and not only what cannot be cut.
+ *
+ * Six times 1 800 is 10 800, under the Livret A that funds it, so the demonstration
+ * shows a cushion that is met and a project that is not: the two states a reader most
+ * needs to be able to tell apart at a glance.
+ */
+const DEMO_CUSHION_EXPENSES = 1800;
+const DEMO_CUSHION_MONTHS = 6;
+
+/**
  * Seeds a read-only demonstration account: a modest household portfolio with 16
  * years of history (checking, two savings books, PEA, life insurance, a securities
  * account, a little crypto, crowdlending, an SCPI, a home and a small rental
@@ -157,6 +170,9 @@ export class DemoSeedService implements OnApplicationBootstrap {
     await p.account.deleteMany({ where: { userId } });
     await p.asset.deleteMany({ where: { userId } });
     await p.category.deleteMany({ where: { userId } });
+    // The goals point at accounts by id, so they go with the accounts and come back
+    // with them: a goal left behind would name accounts the regeneration just replaced.
+    await p.goal.deleteMany({ where: { userId } });
   }
 
   private async createUser(): Promise<void> {
@@ -176,6 +192,9 @@ export class DemoSeedService implements OnApplicationBootstrap {
           salary: 3200,
           fixedExpenses: 1400,
           taxRate: 9,
+          // The cushion states the months now, and writes this back so the Synthèse
+          // tile and the Objectifs page name one target rather than two.
+          targetMonthsOverride: DEMO_CUSHION_MONTHS,
         },
       },
     });
@@ -518,6 +537,43 @@ export class DemoSeedService implements OnApplicationBootstrap {
     line(1, 28, 900, 'Prime annuelle', 'Revenus', 'Primes et bonus');
     line(5, 29, 180, 'Note de frais', 'Remboursements', 'Remboursement de frais');
     await this.prisma.transaction.createMany({ data: tx });
+
+    // --- goals: a funded cushion and two projects, one of each state ---
+    // The cushion is funded by the Livret A alone, the deposit goal by the LDDS: an
+    // account funds one goal, so the demonstration cannot show the same euros twice.
+    await this.prisma.goal.createMany({
+      data: [
+        {
+          userId,
+          kind: 'cushion',
+          name: 'cushion',
+          targetAmount: (DEMO_CUSHION_EXPENSES * DEMO_CUSHION_MONTHS).toFixed(2),
+          monthlyExpenses: DEMO_CUSHION_EXPENSES.toFixed(2),
+          monthsCovered: DEMO_CUSHION_MONTHS,
+          accountIds: [livretA.id],
+        },
+        {
+          userId,
+          kind: 'project',
+          name: 'Sécuriser un apport',
+          icon: 'House',
+          targetAmount: '40000.00',
+          horizonMonths: 36,
+          contributionAmount: '400.00',
+          contributionFrequency: 'month',
+          accountIds: [ldds.id],
+        },
+        {
+          userId,
+          kind: 'project',
+          name: 'Préparer des vacances',
+          icon: 'Umbrella',
+          targetAmount: '3000.00',
+          horizonMonths: 10,
+          accountIds: [],
+        },
+      ],
+    });
 
     // --- net-worth history ---
     await this.prisma.netWorthSnapshot.createMany({

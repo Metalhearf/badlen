@@ -101,6 +101,7 @@ function makeWorld(user: Partial<Row> = {}) {
     importBatch: 2,
     stagedTransaction: 30,
     mappingProfile: 1,
+    goal: 3,
   };
   let userDeleted = false;
 
@@ -141,6 +142,7 @@ function makeWorld(user: Partial<Row> = {}) {
     importBatch: table('importBatch'),
     stagedTransaction: table('stagedTransaction'),
     mappingProfile: table('mappingProfile'),
+    goal: table('goal'),
     // The erasure hands its deletions to one transaction; the promises are already
     // running by the time they arrive, which is the same thing Prisma's array form does.
     $transaction: (ops: Promise<unknown>[]) => Promise.all(ops),
@@ -177,6 +179,7 @@ function makeWorld(user: Partial<Row> = {}) {
       importBatch: 2,
       stagedTransaction: 30,
       mappingProfile: 1,
+      goal: 3,
     },
     userDeleted: () => userDeleted,
   };

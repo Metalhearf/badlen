@@ -40,6 +40,7 @@ const Projections = lazy(() =>
   import('./pages/Projections').then((m) => ({ default: m.Projections })),
 );
 const Advice = lazy(() => import('./pages/Advice').then((m) => ({ default: m.Advice })));
+const Goals = lazy(() => import('./pages/Goals').then((m) => ({ default: m.Goals })));
 const RealEstate = lazy(() =>
   import('./pages/RealEstate').then((m) => ({ default: m.RealEstate })),
 );
@@ -89,6 +90,12 @@ export function App() {
                       "fix" a path to match its component name. */}
                     <Route index element={<Dashboard />} />
                     <Route path="conseils" element={<Advice />} />
+                    {/* Two subpages, one route each, the way the learning space and the
+                        settings already do it. The segments stay French: user-visible
+                        URL. Adding a subpage means adding a line here and an entry in
+                        the tab bar the page draws. */}
+                    <Route path="objectifs" element={<Goals />} />
+                    <Route path="objectifs/matelas" element={<Goals />} />
                     <Route path="immobilier" element={<RealEstate />} />
                     <Route path="frais" element={<Fees />} />
                     {/* The three things the reader owns, at three sibling
