@@ -254,16 +254,96 @@ describe('Objectifs, le matelas de sécurité', () => {
     expect(link.getAttribute('href')).toBe('/apprendre/cours/arithmetique-du-long-terme#section-1');
   });
 
+  /** Opens the cushion's account dropdown and returns what it offers, in order. */
+  const cushionAccounts = () => {
+    fireEvent.click(screen.getByLabelText('Compte qui le finance'));
+    return within(screen.getByRole('listbox'))
+      .getAllByRole('button')
+      .map((el) => el.textContent ?? '');
+  };
+
   it("n'offre au matelas que le capital garanti et disponible", async () => {
     mount({ cushion: null, goals: [] }, '/objectifs/matelas');
     await settled();
     fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
 
-    expect(screen.getByText(/Compte Courant/)).toBeTruthy();
-    expect(screen.getByText(/Livret A/)).toBeTruthy();
+    const offered = cushionAccounts();
+    expect(offered.some((n) => n.includes('Compte Courant'))).toBe(true);
+    expect(offered.some((n) => n.includes('Livret A'))).toBe(true);
     // A PEA can be worth less on the day it is called; a loan is a debt.
-    expect(screen.queryByText(/PEA/)).toBeNull();
-    expect(screen.queryByText(/Prêt immobilier/)).toBeNull();
+    expect(offered.some((n) => n.includes('PEA'))).toBe(false);
+    expect(offered.some((n) => n.includes('Prêt immobilier'))).toBe(false);
+  });
+
+  /**
+   * One account, chosen from a closed list rather than ticked in an open one. Two
+   * things are being held here at once: the dialog stays one line tall whatever the
+   * reader holds, and a second choice replaces the first instead of adding to it,
+   * which is what "the cushion sits on one account" means once it is saved.
+   */
+  it('ne fait tenir le matelas que sur un compte, le second remplaçant le premier', async () => {
+    mount({ cushion: null, goals: [] }, '/objectifs/matelas');
+    await settled();
+    fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
+
+    // Nothing is ticked here: a list of boxes is exactly the height this replaces.
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+
+    fireEvent.click(screen.getByLabelText('Compte qui le finance'));
+    fireEvent.click(within(screen.getByRole('listbox')).getByText(/Compte Courant/));
+    fireEvent.click(screen.getByLabelText('Compte qui le finance'));
+    fireEvent.click(within(screen.getByRole('listbox')).getByText(/Livret A/));
+
+    fireEvent.change(screen.getByLabelText('Dépenses mensuelles'), { target: { value: '1500' } });
+    fireEvent.click(screen.getByText('Enregistrer'));
+    await settled();
+
+    expect(put).toHaveBeenCalledWith('/goals/cushion', {
+      monthlyExpenses: '1500',
+      monthsCovered: 5,
+      accountIds: ['acc-livret'],
+    });
+  });
+
+  /**
+   * The rule survives the shorter control: an account funding a goal is still offered,
+   * still named with the goal holding it, and choosing it still says what it costs that
+   * goal rather than moving the funding in silence.
+   */
+  it("nomme l'objectif qui détient déjà un compte, et dit ce que le choisir lui prend", async () => {
+    mount(
+      { cushion: null, goals: [project({ accountIds: ['acc-livret'] })] },
+      '/objectifs/matelas',
+    );
+    await settled();
+    fireEvent.click(screen.getByText('Renseigner mon matelas de sécurité'));
+
+    expect(
+      cushionAccounts().some(
+        (n) => n.includes('Livret A') && n.includes('déjà lié à « Préparer des vacances »'),
+      ),
+    ).toBe(true);
+
+    fireEvent.click(within(screen.getByRole('listbox')).getByText(/Livret A/));
+    expect(screen.getByText(/Ce compte quittera « Préparer des vacances »/)).toBeTruthy();
+  });
+
+  /** A cushion stored before the rule keeps its first account, and only that one. */
+  it("ne retient que le premier compte d'un matelas qui en portait plusieurs", async () => {
+    mount(
+      { cushion: cushion({ accountIds: ['acc-livret', 'acc-courant'] }), goals: [] },
+      '/objectifs/matelas',
+    );
+    await settled();
+    fireEvent.click(screen.getByLabelText('Modifier'));
+
+    fireEvent.click(screen.getByText('Enregistrer'));
+    await settled();
+    expect(put).toHaveBeenCalledWith('/goals/cushion', {
+      monthlyExpenses: '1500.00',
+      monthsCovered: 6,
+      accountIds: ['acc-livret'],
+    });
   });
 
   it('une fois rempli, dit les mois couverts et son état chiffré', async () => {

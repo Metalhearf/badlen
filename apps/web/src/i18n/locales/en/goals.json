@@ -10,7 +10,8 @@
     "long": "An account funds one goal at a time: its balance cannot serve twice, so linking it here takes it away from the goal that held it.",
     "takenBy": "Already linked to \"{{name}}\"",
     "takenByCushion": "Already linked to your safety cushion",
-    "moveHere": "Move it here"
+    "moveHere": "Move it here",
+    "movedFrom": "This account will leave \"{{name}}\": an account funds one goal at a time."
   },
   "learnLink": {
     "open": "Read the course passage: {{title}}"
@@ -38,7 +39,7 @@
       "monthsZero": "No month covered",
       "targetPreview": "Target: {{amount}}",
       "accounts": "Account funding it",
-      "accountsHint": "Two requirements: no risk to the capital, and available immediately. A current account and a savings passbook tick both.",
+      "accountsHint": "A single account, picked for two qualities: no risk to the capital, and available immediately. A current account and a savings passbook have both.",
       "accountsNone": "You have no current account or savings passbook yet.",
       "save": "Save",
       "cancel": "Cancel"
@@ -166,7 +167,9 @@
     "value": "{{name}} ({{institution}}) - {{amount}}",
     "valueNoInstitution": "{{name}} - {{amount}}",
     "selected_one": "{{count}} account linked",
-    "selected_other": "{{count}} accounts linked"
+    "selected_other": "{{count}} accounts linked",
+    "none": "No account linked",
+    "takenSuffix": "{{account}} (already linked to \"{{name}}\")"
   },
   "icons": {
     "Cake": "Birthday cake",

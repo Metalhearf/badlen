@@ -68,7 +68,11 @@ export function CushionDialog({
     cushion?.monthlyExpenses ?? (derived.monthlyNeed > 0 ? String(derived.monthlyNeed) : ''),
   );
   const [months, setMonths] = useState(cushion?.monthsCovered ?? derived.derivedMonths);
-  const [accountIds, setAccountIds] = useState<string[]>(cushion?.accountIds ?? []);
+  // The cushion is funded by one account, so the form opens on one. `slice` is the same
+  // rule the migration applied to the rows that predate it, keep the first: a cushion
+  // that still carries several here is one the migration never saw, and it is corrected
+  // the same way rather than a second way.
+  const [accountIds, setAccountIds] = useState<string[]>((cushion?.accountIds ?? []).slice(0, 1));
   const [error, setError] = useState<string | null>(null);
 
   const amount = decimalInput(expenses);
@@ -204,6 +208,7 @@ export function CushionDialog({
             <p className="mb-2 text-xs text-ink-faint">{t('cushion.form.accountsHint')}</p>
             <AccountPicker
               filter="cushion"
+              mode="single"
               accounts={accounts}
               selected={accountIds}
               onChange={setAccountIds}

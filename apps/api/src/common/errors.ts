@@ -1098,6 +1098,12 @@ const PARAMETERIZED = {
     fr: (n: string) => `Un objectif lie ${n} comptes au maximum.`,
     en: (n: string) => `A goal links ${n} accounts at the most.`,
   },
+  // The cushion is the one goal with a bound of one: splitting a reserve across
+  // several accounts buys nothing, so the reader names the account holding it.
+  'goal.cushionOneAccount': {
+    fr: (n: string) => `Le matelas de sécurité se finance sur ${n} compte, pas davantage.`,
+    en: (n: string) => `The safety cushion is funded from ${n} account, no more.`,
+  },
 
   // Provider credentials.
   'credential.valueTooShort': {

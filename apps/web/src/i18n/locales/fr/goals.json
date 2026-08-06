@@ -10,7 +10,8 @@
     "long": "Un compte ne finance qu'un objectif à la fois : son solde ne peut pas servir deux fois, donc le lier ici le retire de l'objectif qui le portait.",
     "takenBy": "Déjà lié à « {{name}} »",
     "takenByCushion": "Déjà lié à votre matelas de sécurité",
-    "moveHere": "Le déplacer ici"
+    "moveHere": "Le déplacer ici",
+    "movedFrom": "Ce compte quittera « {{name}} » : un compte ne finance qu'un objectif à la fois."
   },
   "learnLink": {
     "open": "Lire le passage du cours : {{title}}"
@@ -38,7 +39,7 @@
       "monthsZero": "Aucun mois couvert",
       "targetPreview": "Cible : {{amount}}",
       "accounts": "Compte qui le finance",
-      "accountsHint": "Deux exigences : aucun risque sur le capital, et disponible immédiatement. Un compte courant et un livret cochent les deux.",
+      "accountsHint": "Un seul compte, choisi pour deux qualités : aucun risque sur le capital, et disponible immédiatement. Un compte courant et un livret les ont toutes les deux.",
       "accountsNone": "Vous n'avez aucun compte courant ni livret pour l'instant.",
       "save": "Enregistrer",
       "cancel": "Annuler"
@@ -166,7 +167,9 @@
     "value": "{{name}} ({{institution}}) - {{amount}}",
     "valueNoInstitution": "{{name}} - {{amount}}",
     "selected_one": "{{count}} compte lié",
-    "selected_other": "{{count}} comptes liés"
+    "selected_other": "{{count}} comptes liés",
+    "none": "Aucun compte lié",
+    "takenSuffix": "{{account}} (déjà lié à « {{name}} »)"
   },
   "icons": {
     "Cake": "Gâteau d'anniversaire",

@@ -211,6 +211,7 @@ export function GoalDialog({
             <p className="mb-2 text-xs text-ink-faint">{t('goal.form.accountsHint')}</p>
             <AccountPicker
               filter="project"
+              mode="multiple"
               accounts={accounts}
               selected={accountIds}
               onChange={setAccountIds}

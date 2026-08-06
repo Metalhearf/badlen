@@ -21,6 +21,14 @@ import { says, saysLimit } from '../common/dto-message';
 const MAX_LINKED_ACCOUNTS = 12;
 
 /**
+ * How many accounts the cushion may name. One, and this one is a rule rather than a
+ * readability bound: a reserve split across four accounts is the same reserve, held in
+ * a way nobody can check at a glance, and the form that fills it offers a single choice.
+ * The column stays a list, shared with the goals, and this is what keeps it to one.
+ */
+const CUSHION_ACCOUNTS = 1;
+
+/**
  * The safety cushion, stated the only way the reader ever states it: what a month of
  * living costs, and how many of those months to hold. The target is the product, so
  * it is not a field here; the service computes and stores it.
@@ -40,7 +48,7 @@ export class CushionDto {
 
   @IsOptional()
   @IsString({ ...says('goal.accountIdsNotText'), each: true })
-  @ArrayMaxSize(MAX_LINKED_ACCOUNTS, saysLimit('goal.tooManyAccounts'))
+  @ArrayMaxSize(CUSHION_ACCOUNTS, saysLimit('goal.cushionOneAccount'))
   accountIds?: string[];
 }
 
