@@ -11,23 +11,23 @@ interface ArchivableRow {
 }
 
 /**
- * The sentence under a total that sums accounts no row on the page shows.
+ * The sentence under the accounts table, whose total sums rows the table hides.
  *
  * Archiving does not destroy value: the header figure and the net worth both keep
  * counting an archived account, which is the right answer, because a wealth that
  * drops the day an account is archived is not what archiving means. The defect was
- * the silence around it. The accounts list hides those rows by default and the
- * dashboard shows no rows at all, so the reader adds up what is on screen, lands
- * short, and has nothing to tell them why.
+ * the silence around it. The accounts list hides those rows by default, so the
+ * reader adds up what is on screen, lands short, and has nothing to tell them why.
+ *
+ * The accounts table and nowhere else. The dashboard carried the same sentence and
+ * no longer does: it lists no account at all, so there is no sum on that page for a
+ * reader to fall short of, and on a portfolio whose archived accounts come to 0,44
+ * the line spent a paragraph of the reader's attention on a rounding error.
  *
  * Written whatever the list is currently showing, and not only while the rows are
  * hidden: what the total is made of does not change when the reader presses "show
  * archived", and a sentence that comes and goes with that button would read as
  * though the figure above it had changed too.
- *
- * `basis` names which of the two figures it sits under. An archived loan is
- * subtracted from the net one and absent from the gross one, so the amount named
- * has to follow the figure rather than the accounts.
  *
  * `subtotals` is for a table that breaks the figure down by category. Those
  * subtotals count the archived accounts too, so that they never contradict the
@@ -41,25 +41,22 @@ interface ArchivableRow {
  */
 export function ArchivedTotalNote({
   accounts,
-  basis = 'net',
   subtotals = false,
   className,
 }: {
   accounts: ArchivableRow[];
-  basis?: 'net' | 'gross';
   subtotals?: boolean;
   className?: string;
 }) {
   const { t } = useTranslation('wealth');
   const share = archivedShare(accounts);
   if (!share) return null;
-  const amount = basis === 'gross' ? share.gross : share.net;
   return (
     <p role="status" className={clsx('mt-2 text-xs text-ink-soft', className)}>
       <MoneyText>
         {t(subtotals ? 'archived.inTotalAndSubtotals' : 'archived.inTotal', {
           count: share.count,
-          amount: formatEur(amount),
+          amount: formatEur(share.net),
         })}
       </MoneyText>
     </p>

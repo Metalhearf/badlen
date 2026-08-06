@@ -139,7 +139,10 @@ function makeDashboard(snapshots: unknown[]) {
       pricing: { pricedHoldings: 4, unpricedHoldings: 0, asOf: '2026-03-04' },
     }),
   };
-  const prisma = { netWorthSnapshot: { findMany: vi.fn().mockResolvedValue(snapshots) } };
+  const prisma = {
+    netWorthSnapshot: { findMany: vi.fn().mockResolvedValue(snapshots) },
+    trade: { findMany: vi.fn().mockResolvedValue([]) },
+  };
   return new DashboardService(valuation as never, prisma as never);
 }
 

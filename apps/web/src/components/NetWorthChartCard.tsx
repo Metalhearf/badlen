@@ -7,7 +7,7 @@ import { OutageDot, OutageLegendItem, hasOutagePoint, outageDash, outageSplit } 
 import { IconCaretUp } from './icons';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { chartNumber, formatEur, formatPercent, signClass } from '../lib/format';
-import { Money, usePrivacyFormat } from '../lib/privacy';
+import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { dateLocale, readDateFormat, formatDate } from '../lib/prefs';
 
 // Shared net-worth card: net/gross Select + variation pill + area chart.
@@ -20,6 +20,7 @@ export function NetWorthChartCard({
   netWorthValue,
   changeAbs,
   changePct,
+  changeContributions = 0,
   window,
   chartData,
   gradientId,
@@ -32,8 +33,16 @@ export function NetWorthChartCard({
   mode: 'net' | 'gross';
   onModeChange: (m: 'net' | 'gross') => void;
   netWorthValue: string;
+  /** The gain: what the value did over the window, less the two figures below. */
   changeAbs: number;
   changePct: number;
+  /**
+   * What the reader themselves paid in over the window (negative when they took
+   * money out), already excluded from the two figures above. Named under them when
+   * there is one, because the pair is not the pair the reader saw yesterday and a
+   * number that changes without saying why is a number that stops being believed.
+   */
+  changeContributions?: number;
   window: TimeWindow;
   /**
    * `incomplete` says the point was taken while at least one line had no price, so its
@@ -98,6 +107,17 @@ export function NetWorthChartCard({
           {window === 'all' ? t('netWorth.variationSinceStart') : t('netWorth.variationOverPeriod')}
         </span>
       </div>
+
+      {/* Whole euros: the amount is named inside a sentence, where cents are noise. */}
+      {changeContributions !== 0 && (
+        <p className="mt-1.5 text-xs text-ink-soft">
+          <MoneyText>
+            {t(changeContributions > 0 ? 'netWorth.exDeposits' : 'netWorth.exWithdrawals', {
+              amount: formatEur(Math.abs(changeContributions), { decimals: 0 }),
+            })}
+          </MoneyText>
+        </p>
+      )}
 
       {note}
 

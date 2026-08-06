@@ -3,6 +3,7 @@ import {
   computeWindowChange,
   windowStart,
   ACCOUNT_CATEGORY,
+  type PeriodFlow,
   type TimeWindow,
 } from '@badlen/shared';
 import { Decimal } from 'decimal.js';
@@ -44,6 +45,10 @@ export class DashboardService {
       return { date, net: s.net.toString(), gross: s.gross.toString(), incomplete };
     });
 
+    // What the reader themselves paid into the accounts on screen, dated, so the
+    // variation below can be what the market did and nothing else.
+    const flows = await this.contributions(userId, category);
+
     // One change per curve, so the pill matches the curve the header is showing.
     const now = new Date();
     const changeOver = (pick: (p: (typeof series)[number]) => string) =>
@@ -51,6 +56,7 @@ export class DashboardService {
         series.map((s) => ({ date: s.date, value: pick(s) })),
         window,
         now,
+        flows,
       );
     const change = changeOver((s) => s.net);
     const changeGross = changeOver((s) => s.gross);
@@ -120,5 +126,41 @@ export class DashboardService {
       change,
       changeGross,
     };
+  }
+
+  /**
+   * The money the reader moved into or out of one category, on the day they moved it.
+   *
+   * A dated lot is the only movement of this kind the product records: the reconstructed
+   * history values a line at the quantity its lots say was held that day (see
+   * SnapshotsService.reconstruct), so the day a buy lands the category steps up by what
+   * was bought, with no market move behind it. That step is exactly what has to come out
+   * of a variation before it can be called a gain, and it is the same quantity the
+   * performance page already subtracts to separate `gainEur` from `apports`, so the two
+   * pages cannot disagree about what a contribution is.
+   *
+   * Scoped to the accounts of the selected category, because that is the boundary the
+   * money crossed. Whole-portfolio (`category` null) gets nothing on purpose: a buy takes
+   * cash out of a current account the same reader is tracking, so the net worth already
+   * nets it out, and subtracting it again would take a real 24 205 down to 14 195 and
+   * count the transfer twice. What a whole net worth would need is the household savings
+   * that came in from outside every tracked account, and nothing in this product records
+   * those with a date. The performance page names that split (`apports` against `gainEur`)
+   * off the invested bucket, which is where it can be told honestly.
+   */
+  private async contributions(userId: string, category: string | null): Promise<PeriodFlow[]> {
+    if (!category) return [];
+    const types = Object.keys(ACCOUNT_CATEGORY).filter((t) => ACCOUNT_CATEGORY[t] === category);
+    if (types.length === 0) return [];
+    const trades = await this.prisma.trade.findMany({
+      where: { userId, account: { type: { in: types } } },
+      orderBy: { date: 'asc' },
+      select: { date: true, side: true, amount: true },
+    });
+    // A buy is money in, a sell money out, and the stored amount is unsigned on both.
+    return trades.map((t) => {
+      const amount = new Decimal(t.amount.toString()).abs();
+      return { date: t.date, amount: (t.side === 'sell' ? amount.neg() : amount).toString() };
+    });
   }
 }

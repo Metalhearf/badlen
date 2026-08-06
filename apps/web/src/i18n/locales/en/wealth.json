@@ -315,6 +315,8 @@
     "gross": "Gross worth",
     "variationSinceStart": "Change since inception",
     "variationOverPeriod": "Change over the period",
+    "exDeposits": "Excluding your deposits of {{amount}}.",
+    "exWithdrawals": "Excluding your withdrawals of {{amount}}.",
     "tooltipLabel": "Net worth"
   },
   "add": {

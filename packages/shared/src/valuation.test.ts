@@ -268,18 +268,15 @@ describe('archivedShare', () => {
     expect(archivedShare([acc(false, '1000'), acc(true, '250.55'), acc(true, '99.45')])).toEqual({
       count: 2,
       net: '350',
-      gross: '350',
     });
   });
 
-  // An archived loan is subtracted from net worth and absent from gross assets,
-  // exactly like a live one. Naming its amount under the gross figure would
-  // describe a share that number does not contain.
-  it('keeps an archived debt out of the gross share and in the net one', () => {
+  // An archived loan is subtracted from the total exactly like a live one, so the
+  // share carries the debt with its sign rather than dropping it.
+  it('subtracts an archived debt from the share', () => {
     expect(archivedShare([acc(true, '5000'), acc(true, '-2000')])).toEqual({
       count: 2,
       net: '3000',
-      gross: '5000',
     });
   });
 

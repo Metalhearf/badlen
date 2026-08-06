@@ -343,7 +343,10 @@ describe('DashboardService: the freshness describes the figure on screen', () =>
         },
       }),
     };
-    const prisma = { netWorthSnapshot: { findMany: vi.fn().mockResolvedValue([]) } };
+    const prisma = {
+      netWorthSnapshot: { findMany: vi.fn().mockResolvedValue([]) },
+      trade: { findMany: vi.fn().mockResolvedValue([]) },
+    };
     return new DashboardService(valuation as never, prisma as never);
   }
 

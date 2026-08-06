@@ -315,6 +315,8 @@
     "gross": "Patrimoine brut",
     "variationSinceStart": "Variation depuis le début",
     "variationOverPeriod": "Variation sur la période",
+    "exDeposits": "Hors vos versements de {{amount}}.",
+    "exWithdrawals": "Hors vos retraits de {{amount}}.",
     "tooltipLabel": "Patrimoine"
   },
   "add": {

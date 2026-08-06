@@ -1,0 +1,96 @@
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { installLocalStorage } from '../test/localStorage';
+
+installLocalStorage();
+
+const { NetWorthChartCard } = await import('./NetWorthChartCard');
+const { PREF_LANG_KEY } = await import('../lib/prefs');
+const i18n = (await import('../i18n')).default;
+
+/**
+ * The sentence comes from i18next and the amount inside it from the stored language
+ * preference, which is what `formatEur` reads. Both have to move together, or the
+ * English test reads an English sentence around a French number.
+ */
+async function speak(locale: 'fr' | 'en') {
+  localStorage.setItem(PREF_LANG_KEY, locale);
+  await i18n.changeLanguage(locale);
+}
+
+/** recharts measures its box on mount; jsdom lays nothing out and has no observer. */
+class ResizeObserverStub {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+globalThis.ResizeObserver ??= ResizeObserverStub as never;
+
+function card(changeContributions: number) {
+  return (
+    <NetWorthChartCard
+      mode="net"
+      onModeChange={() => {}}
+      netWorthValue="105168.85"
+      changeAbs={13069.43}
+      changePct={14.8368}
+      changeContributions={changeContributions}
+      window="ytd"
+      chartData={[{ date: '2026-01-01', value: 82089.3, incomplete: false }]}
+      gradientId="t"
+      chartHeightClass="h-72"
+    />
+  );
+}
+
+/**
+ * The euros and the percentage beside them are the market's work and no longer the
+ * reader's own transfers. That is not the pair they saw yesterday, so the card says
+ * what came out of it: a figure that changes without saying why is a figure that
+ * stops being believed.
+ */
+describe('NetWorthChartCard: la phrase sous la variation', () => {
+  beforeAll(async () => {
+    await speak('fr');
+  });
+  afterEach(cleanup);
+
+  it('nomme le montant des versements exclus, en vouvoyant', () => {
+    render(card(10010.12));
+    // Whole euros: the amount is named inside a sentence, where cents are noise.
+    // Intl separates the thousands with a narrow no-break space.
+    expect(screen.getByText(/Hors vos versements de/).textContent).toMatch(
+      /Hors vos versements de 10\s010\s€\./,
+    );
+  });
+
+  it('parle de retraits quand le lecteur a repris de l argent', () => {
+    render(card(-4000));
+    const note = screen.getByText(/Hors vos retraits de/);
+    expect(note.textContent).toMatch(/Hors vos retraits de 4\s000\s€\./);
+  });
+
+  it('ne dit rien sur une periode sans mouvement', () => {
+    render(card(0));
+    expect(screen.queryByText(/Hors vos/)).toBeNull();
+  });
+
+  it('le dit en anglais', async () => {
+    await speak('en');
+    try {
+      render(card(10010.12));
+      expect(screen.getByText(/Excluding your/).textContent).toBe(
+        'Excluding your deposits of €10,010.',
+      );
+    } finally {
+      await speak('fr');
+    }
+  });
+
+  it('parle dans l encre douce, pas dans celle de l alerte', () => {
+    render(card(10010.12));
+    const note = screen.getByText(/Hors vos versements de/);
+    expect(note.className).toContain('text-ink-soft');
+    expect(note.getAttribute('role')).not.toBe('alert');
+  });
+});

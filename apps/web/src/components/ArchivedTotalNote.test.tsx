@@ -6,10 +6,11 @@ import { ArchivedTotalNote } from './ArchivedTotalNote';
 const acc = (archived: boolean, valueEur: string) => ({ archived, valueEur });
 
 /**
- * The sentence under a total that sums rows the page does not show. Archiving keeps
- * the value counted, which is the decision; the silence around it is what is fixed
- * here, since the accounts list hides those rows by default and the dashboard shows
- * none at all.
+ * The sentence under the accounts total, which sums rows the table does not show.
+ * Archiving keeps the value counted, which is the decision; the silence around it is
+ * what is fixed here, since the accounts list hides those rows by default. The
+ * dashboard carried the same sentence and no longer does: it lists no account for a
+ * reader to add up.
  */
 describe('ArchivedTotalNote', () => {
   beforeAll(async () => {
@@ -50,20 +51,10 @@ describe('ArchivedTotalNote', () => {
     expect(note.textContent).not.toMatch(/1\s000/);
   });
 
-  // The gross figure holds no debt, so the amount named under it must hold none
-  // either: an archived loan belongs to the net sentence and to no other.
-  it('sort la dette archivee du montant annonce sous le brut', () => {
-    const accounts = [acc(true, '5000'), acc(true, '-2000')];
-    const { unmount } = render(<ArchivedTotalNote accounts={accounts} basis="net" />);
-    expect(screen.getByRole('status').textContent).toMatch(/3\s000,00\s€/);
-    unmount();
-    render(<ArchivedTotalNote accounts={accounts} basis="gross" />);
-    expect(screen.getByRole('status').textContent).toMatch(/5\s000,00\s€/);
-  });
-
-  // The accounts table names no basis: its header figure is the signed sum of
-  // every account, so the sentence under it has to be the net one.
-  it('parle du net quand la surface ne precise rien', () => {
+  // The header figure of the accounts table is the signed sum of every account, so
+  // the sentence under it names a signed amount: an archived loan is subtracted from
+  // that total exactly like a live one.
+  it('soustrait la dette archivee du montant annonce', () => {
     render(<ArchivedTotalNote accounts={[acc(true, '5000'), acc(true, '-2000')]} />);
     expect(screen.getByRole('status').textContent).toMatch(/3\s000,00\s€/);
   });

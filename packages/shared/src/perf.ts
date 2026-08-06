@@ -108,22 +108,67 @@ export interface SeriesPoint {
   value: Decimal.Value;
 }
 
+/**
+ * Money the reader themselves moved across the boundary of what the series values,
+ * on the day it moved. Positive is money in, negative money out, and the sign is
+ * the only difference between a deposit and a withdrawal anywhere below.
+ *
+ * Never a market move: a price that doubles is not a flow, and a flow is not a gain.
+ * Telling the two apart is the whole subject of this file's `computeWindowChange`.
+ */
+export interface PeriodFlow {
+  date: string | Date;
+  amount: Decimal.Value;
+}
+
 export interface WindowChange {
   startValue: string;
   endValue: string;
+  /** Net of the flows counted inside the period. '0' when none were handed in. */
+  contributions: string;
+  /** The gain: what the value did, less what the reader put in or took out. */
   abs: string;
   pct: number;
 }
 
 /**
- * Compute the change of a value series over a window.
+ * Compute the change of a value series over a window, net of the reader's own flows.
+ *
  * The baseline is the last point at or before the window start (or the first point if none),
  * which correctly handles sparse daily snapshots.
+ *
+ * `flows` are the deposits and withdrawals that landed inside the period. Their net is
+ * subtracted from the euro figure, because a reader who transfers 10 000 in has not
+ * gained 10 000: without this the number reads as a performance and is the one thing it
+ * is not. Handing in no flow leaves both figures exactly what they were, which is what
+ * a series nothing was paid into deserves.
+ *
+ * The ratio is Modified Dietz, the industry form:
+ *
+ *     R = (V_end - V_start - C) / (V_start + SUM(w_i * C_i)),  w_i = (T - t_i) / T
+ *
+ * i.e. the gain over the capital that was really at work, each contribution weighted by
+ * the share of the period it was there for: one paid in on the first day counts whole,
+ * one paid in on the last day counts for nothing. Dividing by the opening value alone
+ * would credit a December deposit with a whole year of return, and dividing by opening
+ * plus the full contributions would charge it a whole year of it; this sits between the
+ * two on purpose, so the same portfolio does not read better or worse for when its owner
+ * happened to buy. The three answers differ, and perf.test.ts pins the difference.
+ *
+ * `T` runs from the baseline point to the last point, not from the window's nominal
+ * start: `V_start` is what the baseline point was worth, so the period the weights
+ * describe has to be the one the two values were measured over. Flows on the baseline
+ * day itself are already inside `V_start` and are left out for that reason.
+ *
+ * The denominator's sign is dropped (`pctChange` divides by `|base|`), so the ratio
+ * always agrees in sign with the euros beside it: a net worth in the red climbing
+ * towards zero reads as the gain it is.
  */
 export function computeWindowChange(
   points: SeriesPoint[],
   w: TimeWindow,
   now: Date,
+  flows: PeriodFlow[] = [],
 ): WindowChange | null {
   if (points.length === 0) return null;
   const sorted = [...points].sort((a, b) => asTime(a.date) - asTime(b.date));
@@ -139,11 +184,30 @@ export function computeWindowChange(
 
   const startValue = new Decimal(baseline.value);
   const endValue = new Decimal(end.value);
+
+  const from = asTime(baseline.date);
+  const to = asTime(end.date);
+  const span = to - from;
+  let contributions = new Decimal(0);
+  let weighted = new Decimal(0);
+  for (const flow of flows) {
+    const at = asTime(flow.date);
+    if (at <= from || at > to) continue;
+    const amount = new Decimal(flow.amount);
+    contributions = contributions.plus(amount);
+    // span is strictly positive here: `at` cannot be both after `from` and at or
+    // before `to` unless the two points are apart.
+    weighted = weighted.plus(amount.mul(to - at).div(span));
+  }
+
+  const gain = endValue.minus(startValue).minus(contributions);
+  const invested = startValue.plus(weighted);
   return {
     startValue: startValue.toString(),
     endValue: endValue.toString(),
-    abs: endValue.minus(startValue).toString(),
-    pct: pctChange(startValue, endValue),
+    contributions: contributions.toString(),
+    abs: gain.toString(),
+    pct: pctChange(invested, invested.plus(gain)),
   };
 }
 

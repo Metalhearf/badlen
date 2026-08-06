@@ -19,7 +19,6 @@ import {
   type SeriesGap,
 } from '../components/PriceFreshness';
 import { SeriesAssumptionNote, type SeriesAssumption } from '../components/SeriesAssumptionNote';
-import { ArchivedTotalNote } from '../components/ArchivedTotalNote';
 
 // Order of the category filter dropdown. Values are the API's account categories
 // (ACCOUNT_CATEGORY in @badlen/shared), so they keep its spelling.
@@ -52,7 +51,6 @@ interface DashboardData {
     assetClass: AssetClass;
     valueEur: string;
     gainPct: number | null;
-    archived: boolean;
   }[];
   // `incomplete` is what that point recorded about the day it was taken: false when
   // every line had a price, true when at least one did not and the figure is
@@ -74,6 +72,8 @@ interface DashboardData {
 interface WindowChange {
   startValue: string;
   endValue: string;
+  /** What the reader paid in over the window, already out of `abs` and `pct`. */
+  contributions: string;
   abs: string;
   pct: number;
 }
@@ -113,6 +113,7 @@ export function Dashboard() {
   const change = mode === 'gross' ? data.changeGross : data.change;
   const changePct = change?.pct ?? 0;
   const changeAbs = Number(change?.abs ?? 0);
+  const changeContributions = Number(change?.contributions ?? 0);
   const chartData = data.series.map((s) => ({
     date: s.date,
     value: Number(s[mode]),
@@ -139,6 +140,7 @@ export function Dashboard() {
           netWorthValue={data.netWorth[mode]}
           changeAbs={changeAbs}
           changePct={changePct}
+          changeContributions={changeContributions}
           window={window}
           chartData={chartData}
           gradientId="nw"
@@ -170,11 +172,6 @@ export function Dashboard() {
                 <p className="mt-2 text-xs text-ink-faint">{t('dashboard.snapshotNote')}</p>
               )}
               <PriceFreshnessNote pricing={data.pricing} />
-              {/* Net worth counts the archived accounts, and this page shows no row
-                  at all: without this sentence that part of the figure answers for
-                  nothing the reader can see. The basis follows the toggle, since an
-                  archived loan weighs on the net figure and not on the gross one. */}
-              <ArchivedTotalNote accounts={data.accounts} basis={mode} />
               <SeriesGapNote gap={data.seriesGap} />
               <SeriesAssumptionNote assumption={data.seriesAssumption} />
             </>

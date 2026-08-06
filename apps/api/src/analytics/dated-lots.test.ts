@@ -57,7 +57,15 @@ type Handling =
    * reader stated for the line stands, unchanged and untouched by anything here: that is
    * the whole of the rule, and the screen names which of the two figures it shows.
    */
-  | 'stated-quantity';
+  | 'stated-quantity'
+  /**
+   * Reads them as the money the reader paid in over a window, so it can be taken back
+   * out of the variation on screen. With none there is no known contribution: the
+   * figure is the whole change of value, exactly what it was before any of this, and
+   * the sentence naming an exclusion is not written, so nothing claims a subtraction
+   * that did not happen.
+   */
+  | 'nothing-to-exclude';
 
 interface LotReader {
   file: string;
@@ -85,6 +93,11 @@ const LOT_READERS: LotReader[] = [
     file: 'accounts/accounts.service.ts',
     handling: 'stated-quantity',
     why: 'the repair route asks whether the line carries a lot before it lets a hand-typed quantity through: with none it writes it as it always did, with one it answers 400 and names the lot table as the place to correct it',
+  },
+  {
+    file: 'accounts/dashboard.service.ts',
+    handling: 'nothing-to-exclude',
+    why: "the variation pill of a filtered category subtracts the lots dated inside the window, so it reads the market's work rather than the reader's own transfers; with no lot the contribution is zero, the pill is the whole change of value as it always was, and the sentence naming an exclusion is absent",
   },
   {
     file: 'accounts/snapshots.service.ts',

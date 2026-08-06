@@ -185,7 +185,13 @@ describe('computeWindowChange: cas limites', () => {
 
   it('reports a flat change on a single point', () => {
     const change = computeWindowChange([{ date: '2026-07-01', value: '1200' }], '7d', NOW)!;
-    expect(change).toEqual({ startValue: '1200', endValue: '1200', abs: '0', pct: 0 });
+    expect(change).toEqual({
+      startValue: '1200',
+      endValue: '1200',
+      contributions: '0',
+      abs: '0',
+      pct: 0,
+    });
   });
 
   it('accepts Date objects and numbers as well as strings', () => {
@@ -251,5 +257,131 @@ describe('computeWindowChange: cas limites', () => {
       NOW,
     )!;
     expect(change.endValue).toBe('1600');
+  });
+});
+
+/**
+ * The shape the defect was reported on, with the owner's own figures: an invested
+ * bucket worth 82 089,30 on 1 January and 105 168,85 on 6 August, into which he paid
+ * 5 008,64 on 5 February and 5 001,48 on 20 May. The page read +23 079,55 and +28 %,
+ * which is his own two transfers counted as a performance.
+ *
+ * The two contributions land at different points of the period on purpose. All three
+ * conventions agree when everything is paid in on the first day, so a fixture built
+ * that way proves nothing about which one is implemented.
+ */
+describe('computeWindowChange: la variation ne compte pas les versements du lecteur', () => {
+  const NOW_YTD = new Date('2026-08-06T12:00:00Z');
+  const points = [
+    { date: '2026-01-01', value: '82089.30' },
+    { date: '2026-05-20', value: '95000.00' },
+    { date: '2026-08-06', value: '105168.85' },
+  ];
+  const deposits = [
+    { date: '2026-02-05', amount: '5008.64' },
+    { date: '2026-05-20', amount: '5001.48' },
+  ];
+
+  it('retranche les versements de la periode du montant', () => {
+    const change = computeWindowChange(points, 'ytd', NOW_YTD, deposits)!;
+    // 105 168,85 - 82 089,30 = 23 079,55, of which 10 010,12 is his own money.
+    expect(change.startValue).toBe('82089.3');
+    expect(change.endValue).toBe('105168.85');
+    expect(change.contributions).toBe('10010.12');
+    expect(change.abs).toBe('13069.43');
+  });
+
+  // Modified Dietz: each contribution weighted by the share of the period it was
+  // there for. 5 008,64 landed 35 days into a 217-day period and counts for 182/217
+  // of itself; 5 001,48 landed on day 139 and counts for 78/217. Average capital at
+  // work: 82 089,30 + 5 998,56 = 88 087,86.
+  it('rapporte le gain au capital moyen reellement investi', () => {
+    const change = computeWindowChange(points, 'ytd', NOW_YTD, deposits)!;
+    expect(change.pct).toBeCloseTo(14.8368, 4);
+  });
+
+  // The point of the fixture. Both rejected conventions are computable from the same
+  // three numbers, and neither gives 14,84: dividing by the opening value alone reads
+  // 15,92, because it credits two mid-year deposits with a whole year of return, and
+  // dividing by the opening value plus the whole contributions reads 14,19, because it
+  // charges a 20 May deposit for the seven months before it existed.
+  it('donne un chiffre distinct des deux conventions ecartees', () => {
+    const { pct } = computeWindowChange(points, 'ytd', NOW_YTD, deposits)!;
+    const gain = 13069.43;
+    const overStart = (gain / 82089.3) * 100;
+    const overStartPlusAll = (gain / (82089.3 + 10010.12)) * 100;
+    expect(overStart).toBeCloseTo(15.921, 3);
+    expect(overStartPlusAll).toBeCloseTo(14.1906, 4);
+    expect(pct).not.toBeCloseTo(overStart, 2);
+    expect(pct).not.toBeCloseTo(overStartPlusAll, 2);
+    // And it sits between them, which is the property the owner chose it for.
+    expect(pct).toBeGreaterThan(overStartPlusAll);
+    expect(pct).toBeLessThan(overStart);
+  });
+
+  // Regression: the figure a reader who paid nothing in saw yesterday is the figure
+  // they see today. Same series, same window, no flow: +23 079,55 over 82 089,30.
+  it('laisse une periode sans versement exactement ou elle etait', () => {
+    const before = computeWindowChange(points, 'ytd', NOW_YTD)!;
+    const withEmpty = computeWindowChange(points, 'ytd', NOW_YTD, [])!;
+    expect(before.abs).toBe('23079.55');
+    expect(before.pct).toBeCloseTo(28.1152, 4);
+    expect(before.contributions).toBe('0');
+    expect(withEmpty).toEqual(before);
+  });
+
+  // A withdrawal is the same arithmetic with the other sign: taking 4 000 out of a
+  // book that ended 1 000 lower means the market made 3 000, not lost 1 000. And it
+  // shrinks the capital at work for the rest of the period rather than growing it.
+  it('compte un retrait avec le signe oppose', () => {
+    const change = computeWindowChange(
+      [
+        { date: '2026-01-01', value: '20000' },
+        { date: '2026-08-06', value: '19000' },
+      ],
+      'ytd',
+      NOW_YTD,
+      [{ date: '2026-03-02', amount: '-4000' }],
+    )!;
+    expect(change.contributions).toBe('-4000');
+    expect(change.abs).toBe('3000');
+    // 60 days in, so 157/217 of the withdrawal is out of the working capital:
+    // 20 000 - 4 000 * 157/217 = 17 105,99.
+    const weighted = 20000 - 4000 * (157 / 217);
+    expect(change.pct).toBeCloseTo((3000 / weighted) * 100, 4);
+    expect(change.pct).toBeGreaterThan(0);
+  });
+
+  // Flows are read against the baseline point and the last point, never against the
+  // window's nominal start: `startValue` is what the baseline was worth, and a
+  // contribution outside that stretch is either already inside it or not yet in the
+  // end value. One before the baseline, one after the last point, both ignored.
+  it('ignore un mouvement hors de l intervalle des deux points lus', () => {
+    const change = computeWindowChange(points, 'ytd', NOW_YTD, [
+      { date: '2025-12-20', amount: '1000' },
+      { date: '2026-01-01', amount: '900' },
+      { date: '2026-02-05', amount: '5008.64' },
+      { date: '2026-09-01', amount: '800' },
+    ])!;
+    expect(change.contributions).toBe('5008.64');
+  });
+
+  // Money and only money: the amounts are decimal strings end to end, so a
+  // contribution of 0,1 plus one of 0,2 is 0,3 and not 0.30000000000000004.
+  it('additionne les versements sans derive flottante', () => {
+    const change = computeWindowChange(
+      [
+        { date: '2026-01-01', value: '0' },
+        { date: '2026-08-06', value: '0.3' },
+      ],
+      'ytd',
+      NOW_YTD,
+      [
+        { date: '2026-02-01', amount: '0.1' },
+        { date: '2026-03-01', amount: '0.2' },
+      ],
+    )!;
+    expect(change.contributions).toBe('0.3');
+    expect(change.abs).toBe('0');
   });
 });

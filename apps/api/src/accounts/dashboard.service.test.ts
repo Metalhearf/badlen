@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 import { Decimal } from 'decimal.js';
 import { DashboardService } from './dashboard.service';
 
@@ -8,7 +8,7 @@ import { DashboardService } from './dashboard.service';
  * review: a 240 000 home, a 123 323,87 loan and a current account, so gross and
  * net are two clearly different numbers.
  */
-function makeService(snapshots: unknown[]) {
+function makeService(snapshots: unknown[], trades: unknown[] = []) {
   const valuation = {
     computeForUser: vi.fn().mockResolvedValue({
       netWorth: { gross: '260500.00', liabilities: '123323.87', net: '137176.13' },
@@ -47,9 +47,18 @@ function makeService(snapshots: unknown[]) {
   };
   const prisma = {
     netWorthSnapshot: { findMany: vi.fn().mockResolvedValue(snapshots) },
+    trade: { findMany: vi.fn().mockResolvedValue(trades) },
   };
   return new DashboardService(valuation as never, prisma as never);
 }
+
+/** A dated lot as the service selects it: the day, the direction and the amount. */
+const buy = (date: string, amount: string) => ({
+  date: new Date(`${date}T00:00:00.000Z`),
+  side: 'buy',
+  amount: new Decimal(amount),
+});
+const sell = (date: string, amount: string) => ({ ...buy(date, amount), side: 'sell' });
 
 const snap = (date: string, gross: number, liabilities: number, byCat: Record<string, string>) => ({
   date: new Date(`${date}T00:00:00.000Z`),
@@ -154,7 +163,10 @@ describe('DashboardService.build', () => {
         pricing: { pricedHoldings: 0, unpricedHoldings: 0, asOf: null },
       }),
     };
-    const prisma = { netWorthSnapshot: { findMany: vi.fn().mockResolvedValue([]) } };
+    const prisma = {
+      netWorthSnapshot: { findMany: vi.fn().mockResolvedValue([]) },
+      trade: { findMany: vi.fn().mockResolvedValue([]) },
+    };
     const svc = new DashboardService(valuation as never, prisma as never);
 
     const res = await svc.build('user-1', 'all', 'courant');
@@ -173,5 +185,83 @@ describe('DashboardService.build', () => {
     expect(res.series.map((s) => s.net)).toEqual(['0', '0', '0']);
     expect(res.netWorth).toEqual({ gross: '0.00', liabilities: '0.00', net: '0.00' });
     expect(res.change).toMatchObject({ startValue: '0', endValue: '0', abs: '0', pct: 0 });
+  });
+});
+
+/**
+ * The defect the owner reported, on his own figures. His invested bucket was worth
+ * 82 089,30 on 1 January and 105 168,85 on 6 August, and he had paid 5 008,64 into it
+ * on 5 February and 5 001,48 on 20 May. The card read +23 079,55 and +28 %, which is
+ * his own two transfers presented to him as a performance.
+ */
+describe('DashboardService: la variation ne compte pas les versements du lecteur', () => {
+  const ytd = () => [
+    snap('2026-01-01', 166754.95, 0, { investissement: '82089.30', courant: '45953.73' }),
+    snap('2026-05-20', 180000.0, 0, { investissement: '95000.00', courant: '47000.00' }),
+    snap('2026-08-06', 190960.47, 0, { investissement: '105168.85', courant: '49638.00' }),
+  ];
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-06T12:00:00.000Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('retire les achats de la periode du gain affiche sur les actions', async () => {
+    const svc = makeService(ytd(), [buy('2026-02-05', '5008.64'), buy('2026-05-20', '5001.48')]);
+    const res = await svc.build('user-1', 'ytd', 'investissement');
+
+    expect(res.change!.contributions).toBe('10010.12');
+    // 105 168,85 - 82 089,30 - 10 010,12, and not the 23 079,55 that was on screen.
+    expect(res.change!.abs).toBe('13069.43');
+    // Modified Dietz over the capital really at work: 82 089,30 + 5 008,64 x 182/217
+    // + 5 001,48 x 78/217 = 88 087,86. Not the 28,1 % the old ratio gave.
+    expect(res.change!.pct).toBeCloseTo(14.8368, 4);
+    // The gross curve of a category is the same number, so it gets the same answer.
+    expect(res.changeGross!.abs).toBe('13069.43');
+  });
+
+  it('lit les lots des seuls comptes de la categorie demandee', async () => {
+    const svc = makeService(ytd(), []);
+    await svc.build('user-1', 'ytd', 'investissement');
+    const where = (svc as unknown as { prisma: { trade: { findMany: Mock } } }).prisma.trade
+      .findMany.mock.calls[0]![0].where;
+    expect(where.userId).toBe('user-1');
+    expect(where.account.type.in.sort()).toEqual(['av', 'cto', 'pea']);
+  });
+
+  // A whole net worth is not asked for its lots at all: the cash a buy takes out of a
+  // current account the same reader is tracking is already in the figure, so counting
+  // the buy again would subtract the same transfer twice. The household savings that
+  // did come in from outside carry no date anywhere in this product; the performance
+  // page is where that split is named.
+  it('ne retranche rien du patrimoine entier, ou l achat est un virement interne', async () => {
+    const svc = makeService(ytd(), [buy('2026-02-05', '5008.64')]);
+    const res = await svc.build('user-1', 'ytd', null);
+
+    expect(res.change!.contributions).toBe('0');
+    expect(res.change!.abs).toBe('24205.52');
+    expect(
+      (svc as unknown as { prisma: { trade: { findMany: Mock } } }).prisma.trade.findMany,
+    ).not.toHaveBeenCalled();
+  });
+
+  // Regression: a category nothing was paid into reads exactly what it read before.
+  it('laisse une categorie sans mouvement exactement ou elle etait', async () => {
+    const res = await makeService(ytd(), []).build('user-1', 'ytd', 'investissement');
+    expect(res.change!.contributions).toBe('0');
+    expect(res.change!.abs).toBe('23079.55');
+    expect(res.change!.pct).toBeCloseTo(28.1152, 4);
+  });
+
+  // A sale is money out, so the market made more than the value shows, not less.
+  it('compte une vente avec le signe oppose', async () => {
+    const res = await makeService(ytd(), [sell('2026-05-20', '3000.00')]).build(
+      'user-1',
+      'ytd',
+      'investissement',
+    );
+    expect(res.change!.contributions).toBe('-3000');
+    expect(res.change!.abs).toBe('26079.55');
   });
 });
