@@ -84,19 +84,44 @@ const FROM_COST_BASIS = {
 };
 
 /**
+ * An index comparison, so the card that carries it renders. Two points is enough: nothing
+ * here reads the curve, only where the card sits and what it shares its row with.
+ */
+const BENCHMARK = {
+  label: 'MSCI World',
+  series: [
+    { date: '2025-01-31', index: 100, portfolio: 100 },
+    { date: '2026-01-31', index: 112, portfolio: 108 },
+  ],
+  indexReturnPct: 12,
+  portfolioReturnPct: 8,
+};
+
+/**
+ * The first card of the page. Named in either language, so it can be found in the
+ * English pass as well. The heading sits in the header row of the card, and the tiles
+ * are that row's sibling.
+ */
+function investmentsCard(): HTMLElement {
+  const heading =
+    screen.queryByText('Performance des investissements') ??
+    screen.getByText('Investment performance');
+  return heading.closest('div')!.parentElement!;
+}
+
+/**
  * The whole text of one tile of the investments card, found by its label. Scoped to
  * that card because the page repeats amounts further down. The heatmap chips no longer
  * collide with these labels: each one now names its scope and its unit.
  */
 function tile(label: string): string {
-  // The heading sits in the header row of the card; the tiles are its sibling. Named in
-  // either language, so a tile can be read in the English pass as well.
-  const heading0 =
-    screen.queryByText('Performance des investissements') ??
-    screen.getByText('Investment performance');
-  const card = heading0.closest('div')!.parentElement!;
-  const heading = within(card).getByText(label);
+  const heading = within(investmentsCard()).getByText(label);
   return (heading.closest('div')?.textContent ?? '').replace(/\s/g, ' ');
+}
+
+/** The visible block headings, in the order the page lays them out. */
+function blockOrder(): string[] {
+  return screen.getAllByRole('heading', { level: 2 }).map((h) => (h.textContent ?? '').trim());
 }
 
 function renderPage() {
@@ -260,5 +285,102 @@ describe('Performance', () => {
     // starts, which is the question the labels alone could not answer.
     fireEvent.click(within(scope).getByRole('button', { name: 'Portefeuille investi (%)' }));
     expect(screen.getByText(/La grille commence au premier mois investi/)).toBeTruthy();
+  });
+
+  /**
+   * A year whose rise really is split between the two drivers, which the covered fixture
+   * above is not: its whole 7 000 EUR is market gain and nothing was paid in, so a bridge
+   * built on it could print the contributions figure as a zero and look right.
+   */
+  const SPLIT_YEAR = {
+    ...COVERED,
+    annual: [{ year: 2026, start: 40000, end: 47000, perfPct: 5, gainEur: 2000, apports: 5000 }],
+  };
+
+  /**
+   * « Cascade du patrimoine » was a card of its own drawing two bars: the year's variation
+   * split into contributions and market gain. That split is the last bar of « Apports vs
+   * gains par année », and its four euro figures are the last row of the annual table, so
+   * the chart went and the figures moved into the first card, where a reader looks for a
+   * headline. The variation, the only one of them written nowhere else, is what this pins.
+   */
+  it('garde les trois chiffres de la cascade dans le premier cadre, sans le cadre', async () => {
+    get.mockResolvedValue(SPLIT_YEAR);
+    renderPage();
+    await screen.findByText('Performance des investissements');
+
+    // No heading of its own any more, in either language.
+    expect(screen.queryByText('Cascade du patrimoine')).toBeNull();
+    expect(screen.queryByText('Net worth bridge')).toBeNull();
+
+    const strip = within(investmentsCard()).getByText('Patrimoine 2026').parentElement!;
+    const text = (strip.textContent ?? '').replace(/\s/g, ' ');
+    // The variation, then the two drivers that add up to it, under the labels the yearly
+    // chart uses for the same two quantities.
+    expect(text).toContain('Variation');
+    expect(text).toContain('+7 000,00 €');
+    expect(text).toContain('Apports nets');
+    expect(text).toContain('+5 000,00 €');
+    expect(text).toContain('Gains');
+    expect(text).toContain('+2 000,00 €');
+  });
+
+  it('ne montre pas la variation quand le partage est inconnu', async () => {
+    // No dated lot, so nothing tells a market gain from money paid in: the annual table
+    // reads two dashes on that year and the strip has no split to state either.
+    get.mockResolvedValue(UNCOVERED);
+    renderPage();
+    await screen.findByText('Performance des investissements');
+    expect(within(investmentsCard()).queryByText('Patrimoine 2026')).toBeNull();
+  });
+
+  /**
+   * The order is a decision, not an accident. The index comparison answers the question a
+   * reader of a performance page came with, so it comes first after the summary rather
+   * than third, and the drawdown rides beside it because a return is only worth what the
+   * fall it survived cost. The two dense blocks that carry the history stay last.
+   */
+  it('classe les blocs dans l ordre decide', async () => {
+    get.mockResolvedValue({ ...SPLIT_YEAR, benchmark: BENCHMARK });
+    renderPage();
+    await screen.findByText('Performance des investissements');
+
+    expect(blockOrder()).toEqual([
+      'Performance des investissements',
+      'Performance vs indice mondial',
+      'Baisse depuis le sommet',
+      'Apports vs gains par année',
+      'Performances mensuelles',
+      'Bilan annuel',
+    ]);
+  });
+
+  /**
+   * Two charts of the same shape over the same axis, and neither needs a full row: side by
+   * side they cost one row instead of two, and the pair reads as one answer. The grid is
+   * what has to stack them on a narrow viewport, so the class that does it is the assertion.
+   */
+  it('met les deux graphiques sur une ligne, empilee en etroit', async () => {
+    get.mockResolvedValue({ ...COVERED, benchmark: BENCHMARK });
+    renderPage();
+    await screen.findByText('Performance vs indice mondial');
+
+    const row = screen.getByText('Performance vs indice mondial').closest('div.grid')!;
+    expect(row.className).toContain('grid-cols-2');
+    expect(row.className).toContain('max-lg:grid-cols-1');
+    // Both cards in it, and nothing else.
+    expect(within(row as HTMLElement).getByText('Baisse depuis le sommet')).toBeTruthy();
+    expect(row.children).toHaveLength(2);
+  });
+
+  it('laisse la baisse prendre toute la ligne sans indice a comparer', async () => {
+    // No benchmark: a lone card in a two-column grid would sit in half a row for nothing.
+    get.mockResolvedValue({ ...COVERED, benchmark: null });
+    renderPage();
+    await screen.findByText('Baisse depuis le sommet');
+
+    const row = screen.getByText('Baisse depuis le sommet').closest('div.grid')!;
+    expect(row.className).not.toContain('grid-cols-2');
+    expect(row.children).toHaveLength(1);
   });
 });

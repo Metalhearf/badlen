@@ -120,11 +120,8 @@
     "title": "Performance",
     "subtitle": "IRR, volatility, index comparison and annual summary of your invested portfolio."
   },
-  "cascade": {
-    "title": "Net worth bridge",
-    "contrib": "Contributions",
-    "gains": "Gains",
-    "variation": "Change over the year",
-    "fromTo": "{{start}} → {{end}}"
+  "bridge": {
+    "scope": "Net worth {{year}}",
+    "variation": "Change"
   }
 }

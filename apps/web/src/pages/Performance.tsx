@@ -22,7 +22,7 @@ import { IN_FRONT } from '../lib/chart';
 import { Card, Chip, Loading, StatTile } from '../components/ui';
 import { InfoDot } from '../components/HoverCard';
 import { formatEur, formatPct, signClass } from '../lib/format';
-import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
+import { Money, usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/prefs';
 import {
   perfNum2,
@@ -51,6 +51,24 @@ interface DrawdownPoint {
   dd: number;
 }
 
+/**
+ * The month x-axis of the two charts that share a row, so the pair reads as one figure.
+ *
+ * The gap is 44 px rather than the 40 px a full-width chart can afford. Half a row is
+ * about 350 px of plot for sixteen years of month-end points, and a tick is not always the
+ * short "juin 17" of the locale format: the date-format preference can set it to 30/06/2017,
+ * half again as wide. Recharts measures the rendered label before it thins, so one number
+ * covers both formats, and 44 is what keeps four ticks in the short one and three in the
+ * long one with neither touching its neighbour.
+ */
+const MONTH_AXIS = {
+  dataKey: 'date',
+  tickLine: false,
+  axisLine: false,
+  tick: { fill: 'var(--ink-faint)', fontSize: 11 },
+  minTickGap: 44,
+} as const;
+
 export function Performance() {
   const { t, i18n } = useTranslation('analytics');
   // The invested-portfolio caveat note is localized server side.
@@ -74,9 +92,15 @@ export function Performance() {
       ) : (
         <>
           <PerformanceInvestmentsCard perf={perf} />
-          <CascadeCard annual={perf.annual} />
-          {perf.benchmark && <BenchmarkCard benchmark={perf.benchmark} formatTick={formatTick} />}
-          <DrawdownCard drawdown={perf.drawdownPerf} formatTick={formatTick} />
+          {/* Return and risk on one row, and second on the page rather than third and
+              fourth: whether the portfolio beat the index is the question a reader of
+              this page came with, and how far it fell is what that answer cost. Two
+              columns wide, one column narrow; the grid collapses to nothing when the
+              benchmark is missing, so the drawdown then keeps the full width. */}
+          <div className={clsx('grid gap-6', perf.benchmark && 'grid-cols-2 max-lg:grid-cols-1')}>
+            {perf.benchmark && <BenchmarkCard benchmark={perf.benchmark} formatTick={formatTick} />}
+            <DrawdownCard drawdown={perf.drawdownPerf} formatTick={formatTick} />
+          </div>
           <ContributionsVsGainsCard annual={perf.annual} />
           <MonthlyHeatmapCard
             monthly={perf.monthly}
@@ -90,60 +114,54 @@ export function Performance() {
   );
 }
 
-/* What moved net worth this year: the variation split into its two drivers,
- * contributions (money you added) and market gains, as proportional bars. */
-function CascadeCard({ annual }: { annual: PerformanceAnnual[] }) {
+/**
+ * The current year's net-worth change and its two drivers, on one line.
+ *
+ * This used to be a card of its own, « Cascade du patrimoine », spending some 260 px of
+ * height and a whole heading on two bars. The split it drew is the last row of
+ * « Apports vs gains par année » below, and its four euro figures are the last row of
+ * the annual table: on the demonstration account the card read 205 653,84 €, 218 669,67 €,
+ * +12 381,21 € and +634,62 €, and the table prints those same four in its 2026 row. Only
+ * the variation, the sum of the two drivers, was written nowhere else, which is why the
+ * three figures moved here rather than being dropped with the chart.
+ *
+ * It sits under the invested-portfolio grid and not inside it: the scope is the whole net
+ * worth, not the invested lines, so it names that scope and stands behind its own rule.
+ */
+function NetWorthBridge({ annual }: { annual: PerformanceAnnual[] }) {
   const { t } = useTranslation('analytics');
   if (annual.length === 0) return null;
   const y = annual[annual.length - 1]!;
-  // The whole card is the split between the two drivers. Without the dated lots
-  // there is no split to draw: every euro of the rise would land on the market bar
-  // and the contributions bar would sit at zero. The note on the card above says why.
+  // Without the dated lots there is no split: every euro of the rise would be booked as a
+  // market gain and the contributions would read zero. The notes above say why.
   if (y.gainEur === null || y.apports === null) return null;
   const gainEur = y.gainEur;
-  const apports = y.apports;
   const variation = y.end - y.start;
   const sign = (n: number) => `${n >= 0 ? '+' : '-'}${formatEur(Math.abs(n))}`;
-  const maxAbs = Math.max(Math.abs(apports), Math.abs(gainEur), 1);
-  const driver = (label: string, value: number, color: string) => (
-    <div className="flex items-center gap-3 text-sm">
-      <span className="flex w-24 shrink-0 items-center gap-2 text-ink-soft">
-        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color }} />
-        {label}
-      </span>
-      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-2">
-        <div
-          className="h-full rounded-full"
-          style={{ width: `${Math.max((Math.abs(value) / maxAbs) * 100, 2)}%`, background: color }}
-        />
-      </div>
-      <span className={clsx('w-28 shrink-0 text-right tnum font-medium', signClass(value))}>
+  const figure = (label: string, value: number, color?: string) => (
+    <span className="flex items-center gap-2">
+      {color && <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color }} />}
+      <span className="text-ink-soft">{label}</span>
+      <span className={clsx('tnum font-medium', signClass(value))}>
         <Money>{sign(value)}</Money>
       </span>
-    </div>
+    </span>
   );
   return (
-    <Card className="animate-rise">
-      <div className="mb-4 flex items-baseline justify-between">
-        <h2 className="font-display text-lg tracking-tight">{t('cascade.title')}</h2>
-        <span className="text-xs uppercase tracking-wider text-ink-faint">{y.year}</span>
-      </div>
-      <p className={clsx('font-display text-3xl tracking-tight tnum', signClass(variation))}>
-        <Money>{sign(variation)}</Money>
-      </p>
-      <p className="mb-5 text-xs uppercase tracking-wider text-ink-faint">
-        {t('cascade.variation')}
-      </p>
-      <div className="flex flex-col gap-3">
-        {driver(t('cascade.contrib'), apports, 'var(--c-cash)')}
-        {driver(t('cascade.gains'), gainEur, gainEur >= 0 ? 'var(--positive)' : 'var(--negative)')}
-      </div>
-      <p className="mt-5 border-t border-line pt-3 text-xs text-ink-faint">
-        <MoneyText>
-          {t('cascade.fromTo', { start: formatEur(y.start), end: formatEur(y.end) })}
-        </MoneyText>
-      </p>
-    </Card>
+    <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-4 text-sm">
+      <span className="text-xs uppercase tracking-wider text-ink-faint">
+        {t('bridge.scope', { year: y.year })}
+      </span>
+      {figure(t('bridge.variation'), variation)}
+      {/* The same two labels and the same two colours as the legend of the yearly chart
+          further down, because these are that chart's last bar read out. */}
+      {figure(t('evolution.contrib.netContributions'), y.apports, 'var(--c-other)')}
+      {figure(
+        t('evolution.contrib.gains'),
+        gainEur,
+        gainEur >= 0 ? 'var(--positive)' : 'var(--negative)',
+      )}
+    </div>
   );
 }
 
@@ -236,6 +254,11 @@ function PerformanceInvestmentsCard({ perf }: { perf: PerformanceData | undefine
             coverage={perf.lotCoverage}
             contributionsSource={perf.summary.contributionsSource}
           />
+          {/* Last, under the rule: the headline figures of the whole net worth, which the
+              waterfall card used to carry on its own. Below the invested notes rather than
+              between them and their grid, so nothing separates a caveat from what it
+              qualifies. */}
+          <NetWorthBridge annual={perf.annual} />
         </>
       )}
     </Card>
@@ -270,18 +293,11 @@ function BenchmarkCard({
           </span>
         </div>
       </div>
-      <div className="h-72">
+      <div className="h-64">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={benchmark.series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
             <CartesianGrid vertical={false} stroke="var(--line)" />
-            <XAxis
-              dataKey="date"
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-              minTickGap={40}
-              tickFormatter={formatTick}
-            />
+            <XAxis {...MONTH_AXIS} tickFormatter={formatTick} />
             <YAxis
               width={44}
               tickLine={false}
@@ -393,21 +409,17 @@ function DrawdownCard({
               </linearGradient>
             </defs>
             <CartesianGrid vertical={false} stroke="var(--line)" />
-            <XAxis
-              dataKey="date"
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-              minTickGap={40}
-              tickFormatter={formatTick}
-            />
+            <XAxis {...MONTH_AXIS} tickFormatter={formatTick} />
             <YAxis
               width={44}
               domain={['dataMin', 0]}
               tickLine={false}
               axisLine={false}
               tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-              tickFormatter={(v: number) => `${Math.round(v)} %`}
+              // Non-breaking, like the two figures in the header above: recharts hands the
+              // axis width to the label as a wrap width, and 44 px is narrow enough that a
+              // plain space broke "-28 %" over two lines.
+              tickFormatter={(v: number) => `${Math.round(v)}\u00a0%`}
             />
             <Tooltip content={<DrawdownTooltip />} />
             <Area
@@ -427,10 +439,19 @@ function DrawdownCard({
                 stroke="var(--surface)"
                 strokeWidth={2}
                 {...IN_FRONT}
+                // Above the dot, not below it: the trough is the lowest point of the series
+                // and the domain starts there, so the dot sits on the floor of the plot and
+                // a label under it landed in the band the x-axis writes into, swallowing a
+                // tick whole. Above the dot it sits on the deep end of the area gradient
+                // instead, where a terracotta figure on a terracotta wash drops under
+                // 4.5:1, which is why it is drawn in ink.
                 label={{
-                  value: `${oneDecimal(trough.dd)} %`,
-                  position: 'bottom',
-                  fill: 'var(--negative)',
+                  value: `${oneDecimal(trough.dd)}\u00a0%`,
+                  position: 'top',
+                  // And nudged clear of the spike itself: the trough of a drawdown is the
+                  // point of a V, so anything centred over the dot gets a stroke through it.
+                  dx: 26,
+                  fill: 'var(--ink)',
                   fontSize: 11,
                 }}
               />

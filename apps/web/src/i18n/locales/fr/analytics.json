@@ -120,11 +120,8 @@
     "title": "Performance",
     "subtitle": "TRI, volatilité, comparaison à l'indice et bilan annuel de votre portefeuille investi."
   },
-  "cascade": {
-    "title": "Cascade du patrimoine",
-    "contrib": "Apports",
-    "gains": "Gains",
-    "variation": "Variation sur l'année",
-    "fromTo": "{{start}} → {{end}}"
+  "bridge": {
+    "scope": "Patrimoine {{year}}",
+    "variation": "Variation"
   }
 }

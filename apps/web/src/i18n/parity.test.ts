@@ -139,8 +139,6 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'analytics:projections.title',
     'analytics:projections.scenarioMid',
     'analytics:performance.title',
-    'analytics:cascade.gains',
-    'analytics:cascade.fromTo',
     'auth:field.email',
     'common:nav.positions',
     'common:nav.transactions',
