@@ -3,8 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { installLocalStorage } from '../../test/localStorage';
-import learnFr from '../../i18n/locales/fr/learn.json';
-import learnEn from '../../i18n/locales/en/learn.json';
+import toolsFr from '../../i18n/locales/fr/tools.json';
+import toolsEn from '../../i18n/locales/en/tools.json';
 
 installLocalStorage();
 
@@ -16,10 +16,6 @@ vi.mock('../../lib/api', () => ({
 
 const i18n = (await import('../../i18n')).default;
 await i18n.changeLanguage('fr');
-// The `learn` namespace is left out of the eager locale glob and registered by the
-// lazily loaded Learn chunk. Importing it here is what the page's own route does, and
-// without it every string below resolves to its key.
-await import('./bundles');
 const { MonteCarlo } = await import('./MonteCarlo');
 
 /**
@@ -176,9 +172,8 @@ describe('MonteCarlo', () => {
    * one leaf: it cannot see one language carrying four of them and the other five.
    */
   it('énumère les mêmes limites dans les deux langues', async () => {
-    // Read off the files rather than off i18n: only the language in use is registered.
-    const fr = learnFr.monteCarlo.limits.list;
-    const en = learnEn.monteCarlo.limits.list;
+    const fr = toolsFr.monteCarlo.limits.list;
+    const en = toolsEn.monteCarlo.limits.list;
     expect(fr).toHaveLength(5);
     expect(en).toHaveLength(fr.length);
     expect(fr.map((l) => l.title)).not.toEqual(en.map((l) => l.title));

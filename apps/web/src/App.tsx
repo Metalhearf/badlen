@@ -131,7 +131,6 @@ export function App() {
                     <Route path="apprendre/concepts" element={<Learn />} />
                     <Route path="apprendre/glossaire" element={<Learn />} />
                     <Route path="apprendre/pyramide" element={<Learn />} />
-                    <Route path="apprendre/monte-carlo" element={<Learn />} />
                     <Route path="progression" element={<Progression />} />
                     {/* One route per settings tab, the way /apprendre/* already
                       works. The segments are listed in pages/Settings.tsx; adding

@@ -34,11 +34,11 @@ export type CrossRef =
     }
   | { to: 'glossary'; term: [fr: string, en: string] }
   /**
-   * The Monte Carlo tab, `/apprendre/monte-carlo`. A whole surface rather than a
-   * passage inside one, so it carries no index: its title is both the label and the
-   * anchor, and it is `learn.monteCarlo.title` in the locale files.
+   * A simulator, by the registry slug `/outils/:slug` resolves. The only kind of
+   * reference that leaves the Learn area, and the only one whose title is not a
+   * passage: it is the tool's own heading, `tools.registry.<key>.title`.
    */
-  | { to: 'monteCarlo'; title: [fr: string, en: string] };
+  | { to: 'tool'; slug: string; title: [fr: string, en: string] };
 
 const WITHDRAWAL_RATE: CrossRef = {
   to: 'glossary',
@@ -61,17 +61,26 @@ const HORIZON_AND_SEQUENCE: CrossRef = {
   title: ['Horizon, séquence et désensibilisation', 'Horizon, sequence and de-risking'],
 };
 /**
- * The Monte Carlo page, offered from every passage that states the 4 % rule or names
- * the sequence. Those passages say that the order of the returns decides the outcome;
- * this is where a reader watches it happen on their own net worth.
+ * The Monte Carlo simulator, offered from every passage that states the 4 % rule or
+ * names the sequence. Those passages say that the order of the returns decides the
+ * outcome; that is where a reader watches it happen on their own net worth.
+ *
+ * A reference rather than a bridge (`bridges.ts`), even though it points at a tool,
+ * because the two glossary terms have to offer it as well and a bridge only knows how
+ * to hang off a course section or a concept card.
  */
 const MONTE_CARLO: CrossRef = {
-  to: 'monteCarlo',
+  to: 'tool',
+  slug: 'monte-carlo',
   title: ['Et si les marchés ne font pas la moyenne ?', 'What if the markets do not average out?'],
 };
 
 /** Concept-card cross references, keyed by the index of the card in `learn.concepts.list`. */
 export const CONCEPT_CROSS_REFS: Record<number, CrossRef[]> = {
+  // "Horizon et risque". The card says equities swing in the short term and rise in the
+  // long one, which is the claim the simulator draws: the spread of where a portfolio
+  // lands, and how much of it the horizon closes.
+  6: [MONTE_CARLO],
   // "La règle des 4 %". The card states the rule and now its 3 % counterpart; the section
   // is where the arithmetic is worked, the two terms are where the withdrawal rate is
   // defined and where the reason 3 % is safer already lives, and the Monte Carlo page is
@@ -179,6 +188,6 @@ export function crossRefHref(ref: CrossRef, lang: string): string {
   if (ref.to === 'course') {
     return `/apprendre/cours/${ref.chapter}#${sectionAnchorId(ref.section)}`;
   }
-  if (ref.to === 'monteCarlo') return '/apprendre/monte-carlo';
+  if (ref.to === 'tool') return `/outils/${ref.slug}`;
   return `/apprendre/glossaire?terme=${termSlug(crossRefLabel(ref, lang))}`;
 }

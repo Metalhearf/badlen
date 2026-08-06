@@ -53,6 +53,7 @@ import {
   StickyNote,
   Search,
   Telescope,
+  Dices,
   type LucideProps,
 } from 'lucide-react';
 
@@ -115,6 +116,13 @@ export const IconWallet = make(Wallet);
 export const IconCoins = make(Coins);
 export const IconCircle = make(Circle);
 export const IconArrowUpRight = make(ArrowUpRight);
+
+/**
+ * The Monte Carlo simulator, in the rail beside the other calculators. Dice rather
+ * than another chart glyph: the method is named after the casino, and every neighbour
+ * in that rail is already a curve, a bar or a percent sign.
+ */
+export const IconDice = make(Dices);
 /**
  * Next to the link to the repository. lucide carries no GitHub mark, and not by
  * omission: it leaves brand logos out on purpose, so a generic icon is the only

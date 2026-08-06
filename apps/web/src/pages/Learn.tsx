@@ -9,7 +9,6 @@ import { CourseIndex, CourseChapterView } from '../components/learn/CourseView';
 import { conceptBridge } from '../components/learn/bridges';
 import { conceptCrossRefs, glossaryCrossRefs, termSlug } from '../components/learn/crossRefs';
 import { CrossRefs } from '../components/learn/CrossRefs';
-import { MonteCarlo } from '../components/learn/MonteCarlo';
 import { ToolBridge } from '../components/learn/ToolBridge';
 // Registers the `learn` and `course` locale bundles this page reads.
 import '../components/learn/bundles';
@@ -24,29 +23,25 @@ interface Term {
   def: string;
 }
 
-// Learning space: one page, five tabs (Course, Concepts, Glossary, Pyramid, Monte
-// Carlo), URL-driven so each is deep-linkable. The course is the landing tab since
-// it is the substance of the section. Reading a chapter (/apprendre/cours/:slug)
-// drops the page title and the tab strip: the chapter carries its own compact bar,
-// so the reader is not three levels deep in chrome.
+// Learning space: one page, four tabs (Course, Concepts, Glossary, Pyramid),
+// URL-driven so each is deep-linkable. The course is the landing tab since it is
+// the substance of the section. Reading a chapter (/apprendre/cours/:slug) drops
+// the page title and the tab strip: the chapter carries its own compact bar, so
+// the reader is not three levels deep in chrome.
 export function Learn() {
   const { t } = useTranslation('learn');
   const { pathname } = useLocation();
   const { slug } = useParams();
 
   // The path segments stay French (they are bookmarked URLs); the view ids they
-  // map to are English. "monte-carlo" is a proper noun and reads the same in both,
-  // so it is the one segment where they coincide. Do not "fix" one side to match
-  // the other.
+  // map to are English. Do not "fix" one side to match the other.
   const view = pathname.endsWith('/concepts')
     ? 'concepts'
     : pathname.endsWith('/glossaire')
       ? 'glossary'
       : pathname.endsWith('/pyramide')
         ? 'pyramid'
-        : pathname.endsWith('/monte-carlo')
-          ? 'monteCarlo'
-          : 'course';
+        : 'course';
 
   // Two of the discovery achievements: the pyramid and the concept cards are only
   // ever seen from here, and the API cannot know a tab was opened.
@@ -71,7 +66,6 @@ export function Learn() {
           { key: 'concepts', label: t('tabs.concepts'), to: '/apprendre/concepts' },
           { key: 'glossary', label: t('tabs.glossary'), to: '/apprendre/glossaire' },
           { key: 'pyramid', label: t('tabs.pyramid'), to: '/apprendre/pyramide' },
-          { key: 'monteCarlo', label: t('tabs.monteCarlo'), to: '/apprendre/monte-carlo' },
         ]}
       />
 
@@ -79,7 +73,6 @@ export function Learn() {
       {view === 'concepts' && <ConceptsView />}
       {view === 'glossary' && <GlossaryView />}
       {view === 'pyramid' && <PyramidView />}
-      {view === 'monteCarlo' && <MonteCarlo />}
     </div>
   );
 }

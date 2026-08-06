@@ -31,16 +31,30 @@ import {
   type OrderingPoint,
 } from '../../lib/monteCarlo';
 import { Button, Card, Loading } from '../ui';
-import { CrossRefs } from './CrossRefs';
-import { MONTE_CARLO_SOURCES } from './crossRefs';
+import { IconArrowRight } from '../icons';
+import {
+  MONTE_CARLO_SOURCES,
+  crossRefHref,
+  crossRefLabel,
+  type CrossRef,
+} from '../learn/crossRefs';
 
 /**
  * "And what if the markets do not average out?"
  *
- * The fifth surface of the Learn area, beside the pyramid. The other four teach the
- * 4 % rule against an average return; this one is where the reader finds out that the
- * average almost never happens and that the *order* of the good and the bad years
- * decides the outcome as much as their mean does.
+ * The eighth simulator, and it sits with the others rather than in the Learn area for
+ * the reason every one of them does: it answers "what happens to my money if", from
+ * the reader's own net worth and from a rate and a horizon they set. A lesson does not
+ * change when your figures change; this does.
+ *
+ * What it teaches is still the course's business, and the course is where it is offered
+ * from: the section on spending the capital, the one on horizon and sequence, and the
+ * two glossary terms all carry a link to it (see `learn/crossRefs.ts`), and it links
+ * back to them at the foot.
+ *
+ * The 4 % rule rests on an average return. Here the reader finds out that the average
+ * almost never happens and that the *order* of the good and the bad years decides the
+ * outcome as much as their mean does.
  *
  * Every number on it is drawn by `lib/monteCarlo`, from assumptions the course already
  * states and the page repeats on screen. It is deliberately not a forecast: the success
@@ -99,17 +113,16 @@ const MARGIN = { top: 4, right: 4, bottom: 0, left: 0 } as const;
  * and the fan and the ruin curve read as two unrelated axes.
  */
 function useYearAxis(years: number) {
-  const { t } = useTranslation('learn');
+  const { t } = useTranslation('tools');
   return {
     ticks: [...new Set([0, 1, 2, 3, 4].map((n) => Math.round((years / 4) * n)))],
-    format: (value: number) =>
-      value === 0 ? '0' : `${value} ${t('monteCarlo.yearsUnit', { count: value })}`,
+    format: (value: number) => (value === 0 ? '0' : `${value} ${t('common.unitYears')}`),
     label: (value: unknown) => t('monteCarlo.yearLabel', { years: chartNumber(value).toString() }),
   };
 }
 
 export function MonteCarlo() {
-  const { t } = useTranslation('learn');
+  const { t } = useTranslation('tools');
 
   // The shortest window there is: the headline net worth does not depend on it, and
   // this page has no use for the series the window sizes.
@@ -164,10 +177,7 @@ export function MonteCarlo() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <p className="max-w-[80ch] text-sm text-ink-soft">{t('monteCarlo.intro', { scenarios })}</p>
-        <CrossRefs refs={MONTE_CARLO_SOURCES} className="mt-3" />
-      </div>
+      <p className="max-w-[80ch] text-sm text-ink-soft">{t('monteCarlo.intro', { scenarios })}</p>
 
       <Card className="animate-rise flex flex-col gap-5">
         {/* The two charts share a row and the same year axis. */}
@@ -249,7 +259,7 @@ export function MonteCarlo() {
           />
           <Slider
             label={t('monteCarlo.controls.horizon')}
-            display={`${years} ${t('monteCarlo.yearsUnit', { count: years })}`}
+            display={`${years} ${t('common.unitYears')}`}
             min={10}
             max={MAX_YEARS}
             step={1}
@@ -361,6 +371,50 @@ export function MonteCarlo() {
           </ul>
         </Card>
       </div>
+
+      <Sources />
+    </div>
+  );
+}
+
+/**
+ * The way back to the lesson this simulator puts to the test.
+ *
+ * Shaped like the Learn area's own `CrossRefs` row and deliberately not using it: that
+ * component reads its wording from the `learn` namespace, which is registered lazily by
+ * the Learn chunk and carries the whole course text, so rendering it here would either
+ * show raw keys or drag several hundred kilobytes of chapters into a simulator. The
+ * references themselves are the shared ones, declared where the integrity check lives,
+ * exactly as the Objectifs page does it in `goals/LearnLink`.
+ */
+function Sources() {
+  const { t, i18n } = useTranslation('tools');
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <span className="font-mono text-xs tracking-wide text-ink-faint uppercase">
+        {t('monteCarlo.sources.label')}
+      </span>
+      {MONTE_CARLO_SOURCES.map((reference: CrossRef) => {
+        const label = crossRefLabel(reference, i18n.language);
+        return (
+          <Link
+            key={label}
+            to={crossRefHref(reference, i18n.language)}
+            // The title alone does not say what it leads to, so the kind is repeated in
+            // the accessible name, the way both other renderers of a reference do it.
+            aria-label={t(
+              reference.to === 'course'
+                ? 'monteCarlo.sources.openSection'
+                : 'monteCarlo.sources.openTerm',
+              { title: label },
+            )}
+            className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line px-2.5 py-1 text-xs font-medium text-ink-soft transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-ink"
+          >
+            {label}
+            <IconArrowRight width={12} height={12} className="text-ink-faint" />
+          </Link>
+        );
+      })}
     </div>
   );
 }
@@ -372,7 +426,7 @@ export function MonteCarlo() {
  * catch up rather than once per frame of the drag.
  */
 const FanChart = memo(function FanChart({ band }: { band: BandPoint[] }) {
-  const { t } = useTranslation('learn');
+  const { t } = useTranslation('tools');
   const pf = usePrivacyFormat();
   const axis = useYearAxis(band[band.length - 1]?.year ?? 0);
   const compact = (value: number) => formatEur(value, { compact: true });
@@ -441,7 +495,7 @@ const FanChart = memo(function FanChart({ band }: { band: BandPoint[] }) {
 
 /** How the risk accumulates: the share of scenarios already exhausted at each year. */
 const RuinChart = memo(function RuinChart({ band }: { band: BandPoint[] }) {
-  const { t } = useTranslation('learn');
+  const { t } = useTranslation('tools');
   const axis = useYearAxis(band[band.length - 1]?.year ?? 0);
 
   return (
@@ -490,7 +544,7 @@ const RuinChart = memo(function RuinChart({ band }: { band: BandPoint[] }) {
 
 /** One market, two orders. The whole reason the page exists, in one picture. */
 const OrderingChart = memo(function OrderingChart({ points }: { points: OrderingPoint[] }) {
-  const { t } = useTranslation('learn');
+  const { t } = useTranslation('tools');
   const pf = usePrivacyFormat();
   const axis = useYearAxis(points[points.length - 1]?.year ?? 0);
 
@@ -548,7 +602,7 @@ const CalibrationTable = memo(function CalibrationTable({
   rows: CalibrationRow[];
   current: number;
 }) {
-  const { t } = useTranslation('learn');
+  const { t } = useTranslation('tools');
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[30rem] text-sm">
@@ -599,7 +653,7 @@ const CalibrationTable = memo(function CalibrationTable({
 
 /** Nothing owned yet: a sentence and a way out, rather than an empty pair of axes. */
 function EmptyWealth() {
-  const { t } = useTranslation('learn');
+  const { t } = useTranslation('tools');
   return (
     <Card className="animate-rise flex flex-col items-start gap-3">
       <h3 className="font-display text-base tracking-tight">{t('monteCarlo.empty.title')}</h3>

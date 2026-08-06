@@ -160,10 +160,6 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'course:chapters.7.slug',
     'learn:tabs.concepts',
     'learn:glossary.list.25.term',
-    // Two one-word labels of the Monte Carlo page. "Horizon" and "Inflation" are the
-    // same word in both languages, as they already are under goals and tools above.
-    'learn:monteCarlo.controls.horizon',
-    'learn:monteCarlo.assumptions.inflationTerm',
     // The label on the palette row. Same word in both languages, and the entries
     // under it are proper nouns the app never translates, so they carry no key.
     // "Horizon" is the same word in both languages, and the two tool calculators
@@ -201,6 +197,10 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'settings:admin.sessions_one',
     'settings:admin.sessions_other',
     'tools:inflation.field.horizon',
+    // Two one-word labels of the Monte Carlo simulator. "Horizon" and "Inflation" are
+    // the same word in both languages, as the two entries around this one already are.
+    'tools:monteCarlo.controls.horizon',
+    'tools:monteCarlo.assumptions.inflationTerm',
     'tools:savings.field.horizon',
     'tools:savings.tooltipCapital',
     'tools:budget.node.budget',

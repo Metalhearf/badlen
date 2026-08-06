@@ -1,5 +1,6 @@
 import { lazy, type ComponentType, type ReactNode } from 'react';
 import {
+  IconDice,
   IconPercent,
   IconBarChart,
   IconLandmark,
@@ -29,6 +30,7 @@ const BudgetSankey = lazy(() =>
 const RuleOf72 = lazy(() => import('./RuleOf72').then((m) => ({ default: m.RuleOf72 })));
 const Inflation = lazy(() => import('./Inflation').then((m) => ({ default: m.Inflation })));
 const SavingsGoal = lazy(() => import('./SavingsGoal').then((m) => ({ default: m.SavingsGoal })));
+const MonteCarlo = lazy(() => import('./MonteCarlo').then((m) => ({ default: m.MonteCarlo })));
 
 export interface ToolDef {
   slug: string;
@@ -68,6 +70,16 @@ export const TOOLS: ToolDef[] = [
     descKey: 'registry.savings.desc',
     icon: IconTrophy,
     render: () => <SavingsGoal />,
+  },
+  // Straight after the two that project a capital forward, because it is what they
+  // leave out: they compound one average, this one draws thousands of markets around it.
+  {
+    slug: 'monte-carlo',
+    labelKey: 'registry.monteCarlo.label',
+    titleKey: 'registry.monteCarlo.title',
+    descKey: 'registry.monteCarlo.desc',
+    icon: IconDice,
+    render: () => <MonteCarlo />,
   },
   {
     slug: 'pret-immobilier',

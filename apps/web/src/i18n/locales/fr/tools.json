@@ -51,6 +51,11 @@
       "label": "Capacité d'emprunt",
       "title": "Calculateur de capacité d'emprunt",
       "desc": "Estimez la mensualité maximale et le montant empruntable à partir de vos revenus, avec la règle des 35 % d'endettement."
+    },
+    "monteCarlo": {
+      "label": "Monte-Carlo",
+      "title": "Et si les marchés ne font pas la moyenne ?",
+      "desc": "Rejouez votre patrimoine sur des milliers de marchés tirés au sort, et voyez ce que valent vraiment 3, 4 ou 5 % de retrait par an."
     }
   },
   "compound": {
@@ -232,5 +237,119 @@
   "hub": {
     "title": "Simulateurs",
     "subtitle": "Des calculateurs indépendants pour tester des scénarios. Choisissez-en un."
+  },
+  "monteCarlo": {
+    "intro": "La règle des 4 % repose sur un rendement moyen. Or la moyenne n'arrive presque jamais, et l'ordre des bonnes et des mauvaises années compte autant que leur moyenne: deux portefeuilles au même rendement moyen finissent l'un à sec et l'autre riche, selon que la mauvaise décennie tombe au début ou à la fin. Cette page rejoue votre patrimoine sur {{scenarios}} marchés tirés au sort et montre où ils atterrissent.",
+    "loading": "Lecture de votre patrimoine…",
+    "yearLabel": "Année {{years}}",
+    "range": "{{low}} à {{high}}",
+    "empty": {
+      "title": "Rien à faire tourner pour l'instant",
+      "body": "Le faisceau part de votre patrimoine, et vos comptes n'en affichent aucun. Ajoutez un compte, ou renseignez la valeur de ceux que vous avez déjà, et la page tirera ses scénarios à partir de ce montant.",
+      "cta": "Ajouter un compte"
+    },
+    "fan": {
+      "title": "Le faisceau des trajectoires",
+      "hint": "Chaque scénario part de votre patrimoine, en retire la même somme chaque année et traverse un marché différent. Les zones disent où atterrit la masse des scénarios, pas ce qui vous attend.",
+      "outer": "Huit cas sur dix",
+      "inner": "Un cas sur deux",
+      "median": "La médiane",
+      "edges": "Au-delà de la zone claire, un cas sur dix finit plus haut et un cas sur dix finit plus bas.",
+      "capitalAxis": "Capital restant"
+    },
+    "success": {
+      "label": "Scénarios qui tiennent",
+      "sub": "sur {{scenarios}} tirages, un scénario tient si le capital n'a jamais atteint zéro",
+      "verdict": {
+        "high": "Presque tous les scénarios tiennent, sous ces hypothèses.",
+        "good": "Solide sous ces hypothèses, mais l'échec reste assez fréquent pour compter.",
+        "weak": "Les échecs sont trop nombreux pour appeler cela une marge de sécurité.",
+        "poor": "Ce taux épuise le capital dans une part importante des scénarios."
+      },
+      "median": "Dans la moitié des scénarios, il reste plus de {{amount}} au bout de {{years}} ans.",
+      "lowest": "Dans le dixième le plus défavorable, moins de {{amount}}.",
+      "lowestDry": "Le dixième le plus défavorable est déjà à sec: {{depleted}} scénarios sur 100 tombent à zéro avant la fin.",
+      "notAPromise": "Ce chiffre compare des taux de retrait entre eux. Il ne prédit pas votre vie.",
+      "sizeless": "Il ne dépend pas non plus de la taille de votre capital: le même taux appliqué à dix millions échoue exactement aussi souvent qu'appliqué à dix mille."
+    },
+    "controls": {
+      "title": "Vos hypothèses",
+      "rate": "Taux de retrait",
+      "ratePerYear": "{{amount}} par an",
+      "horizon": "Horizon",
+      "volatility": "Volatilité",
+      "capital": "Capital de départ",
+      "capitalFrom": "Repris de votre patrimoine net. Vous pouvez le changer pour voir un autre montant."
+    },
+    "ruin": {
+      "title": "Quand le risque arrive",
+      "hint": "Un taux de réussite est un chiffre de fin de parcours. Cette courbe dit quand les échecs se produisent: la part des scénarios déjà épuisés à chaque année. Elle partage son axe des années avec le faisceau, à côté, pour qu'une année lue sur l'un se retrouve sur l'autre.",
+      "series": "Scénarios épuisés",
+      "when": "Aucun scénario n'est à sec avant l'année {{first}}, et la moitié des échecs se sont produits avant l'année {{half}}.",
+      "never": "Aucun scénario n'épuise le capital sur cet horizon."
+    },
+    "ordering": {
+      "title": "Le même marché, dans deux ordres",
+      "hint": "Voici l'un des marchés tirés, avec ses {{years}} rendements annuels rangés de deux façons: les mauvaises années d'abord, puis les bonnes années d'abord. Même jeu de rendements, même retrait, et un rendement composé de {{mean}} par an dans les deux cas, qui n'est pas exactement les 5 % supposés parce qu'un marché tiré ne tombe presque jamais sur la moyenne.",
+      "worstFirst": "Les mauvaises années d'abord",
+      "bestFirst": "Les bonnes années d'abord",
+      "result": "Au bout de {{years}} ans, le premier finit à {{worst}} et le second à {{best}}.",
+      "proof": "Sans aucun retrait, ces mêmes rendements donnent {{amount}} dans les deux cas: une multiplication ne dépend pas de l'ordre de ses facteurs. C'est le retrait qui rend l'ordre décisif, parce qu'une mauvaise année précoce ampute un capital dont il reste ensuite moins pour capter le rebond."
+    },
+    "table": {
+      "title": "Calibrer votre taux de retrait",
+      "hint": "Le même capital, le même horizon, les mêmes marchés tirés. Seul le taux bouge, ce qui est la seule façon honnête de comparer deux taux.",
+      "rate": "Taux de retrait",
+      "withdrawal": "Retrait annuel",
+      "holds": "Scénarios qui tiennent",
+      "medianEnd": "Capital médian à la fin",
+      "current": "votre réglage",
+      "note": "Ces lignes servent à situer un taux par rapport à un autre. Aucune ne promet un résultat."
+    },
+    "assumptions": {
+      "title": "Ce que ce calcul suppose",
+      "returnTerm": "Rendement réel",
+      "returnDef": "5 % par an, au sens de la médiane composée. C'est le chiffre que le cours retient pour les actions des pays développés sur plus d'un siècle.",
+      "volatilityTerm": "Volatilité",
+      "volatilityDef": "{{value}} par an. Le cours situe un portefeuille d'actions mondiales entre 15 et 20 %.",
+      "inflationTerm": "Inflation",
+      "inflationDef": "Neutralisée. Tous les montants de cette page sont en euros d'aujourd'hui, et le retrait suit l'inflation, donc votre pouvoir d'achat reste constant.",
+      "withdrawalTerm": "Retrait",
+      "withdrawalDef": "{{amount}} par an, prélevé en début d'année, avant le rendement de l'année. C'est le calendrier défavorable, et c'est celui de quelqu'un qui vit dessus.",
+      "drawTerm": "Tirage",
+      "drawDef": "{{scenarios}} scénarios, issus d'une graine fixe. La page dessine la même chose à chaque ouverture: ce qui change est ce que vous changez.",
+      "ignored": "Ne sont comptés nulle part: la fiscalité, les frais, et tout changement de vos propres dépenses."
+    },
+    "limits": {
+      "title": "Quand ne pas s'y fier",
+      "hint": "Chacune de ces lignes décrit ce que la page que vous venez de lire ne sait pas faire.",
+      "list": [
+        {
+          "title": "Les krachs sont sous-estimés",
+          "body": "Les rendements annuels sont tirés d'une courbe en cloche, dont les extrêmes sont bien plus rares que ceux d'un vrai marché. Les très mauvaises années sont donc trop peu nombreuses ici, et le taux d'échec réel est plus élevé que celui affiché."
+        },
+        {
+          "title": "La moyenne et la volatilité ne bougent jamais",
+          "body": "Le modèle leur donne une valeur unique pour tout l'horizon. Aucun marché n'a jamais eu ni l'une ni l'autre constante, et une décennie entière peut passer loin de la moyenne d'un siècle."
+        },
+        {
+          "title": "L'ordre des années est purement aléatoire",
+          "body": "Chaque année est tirée indépendamment de la précédente. Les marchés réels enchaînent des périodes calmes et des périodes agitées, ce qu'un tirage indépendant ne reproduit pas."
+        },
+        {
+          "title": "Fiscalité, frais et dépenses sont absents",
+          "body": "Aucun impôt, aucun frais de gestion, et un retrait qui ne varie jamais. Vos dépenses réelles, elles, changeront."
+        },
+        {
+          "title": "Ce n'est pas votre vie",
+          "body": "Un taux de réussite décrit une population de scénarios, pas la trajectoire unique que vous vivrez. Badlen ne donne aucun conseil en investissement, et cette page moins que tout le reste."
+        }
+      ]
+    },
+    "sources": {
+      "label": "D'où cela vient",
+      "openSection": "Ouvrir le passage du cours « {{title}} »",
+      "openTerm": "Voir la définition de « {{title}} » dans le glossaire"
+    }
   }
 }

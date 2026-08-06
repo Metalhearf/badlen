@@ -51,6 +51,11 @@
       "label": "Borrowing capacity",
       "title": "Borrowing capacity calculator",
       "desc": "Estimate the maximum monthly payment and the amount you can borrow from your income, using the 35 % debt-to-income rule."
+    },
+    "monteCarlo": {
+      "label": "Monte Carlo",
+      "title": "What if the markets do not average out?",
+      "desc": "Replay your wealth across thousands of randomly drawn markets, and see what 3, 4 or 5 % of withdrawal a year is really worth."
     }
   },
   "compound": {
@@ -232,5 +237,119 @@
   "hub": {
     "title": "Simulators",
     "subtitle": "Standalone calculators to test scenarios. Pick one."
+  },
+  "monteCarlo": {
+    "intro": "The 4 % rule rests on an average return. The average almost never happens, and the order in which the good and the bad years arrive matters as much as their mean: two portfolios with the same average return end one broke and one rich, depending on whether the bad decade falls early or late. This page replays your wealth across {{scenarios}} randomly drawn markets and shows where they land.",
+    "loading": "Reading your wealth…",
+    "yearLabel": "Year {{years}}",
+    "range": "{{low}} to {{high}}",
+    "empty": {
+      "title": "Nothing to run yet",
+      "body": "The fan starts from your wealth, and your accounts show none. Add an account, or fill in a value on the ones you already have, and the page will draw its scenarios from that amount.",
+      "cta": "Add an account"
+    },
+    "fan": {
+      "title": "The fan of trajectories",
+      "hint": "Every scenario starts from your wealth, takes the same amount out each year and lives through a different market. The shaded areas say where the mass of scenarios lands, not what awaits you.",
+      "outer": "Eight cases in ten",
+      "inner": "One case in two",
+      "median": "The median",
+      "edges": "Past the lighter area, one case in ten ends higher and one case in ten ends lower.",
+      "capitalAxis": "Capital left"
+    },
+    "success": {
+      "label": "Scenarios that hold",
+      "sub": "out of {{scenarios}} draws, a scenario holds if the capital never reached zero",
+      "verdict": {
+        "high": "Almost every scenario holds, under these assumptions.",
+        "good": "Solid under these assumptions, but failure stays frequent enough to matter.",
+        "weak": "The failures are too many to call this a margin of safety.",
+        "poor": "This rate exhausts the capital in a large share of the scenarios."
+      },
+      "median": "In half of the scenarios, more than {{amount}} is left after {{years}} years.",
+      "lowest": "In the worst tenth, less than {{amount}}.",
+      "lowestDry": "The worst tenth is already dry: {{depleted}} scenarios in 100 fall to zero before the end.",
+      "notAPromise": "This figure compares withdrawal rates against each other. It does not forecast your life.",
+      "sizeless": "Nor does it depend on how big your capital is: the same rate applied to ten million fails exactly as often as it does applied to ten thousand."
+    },
+    "controls": {
+      "title": "Your assumptions",
+      "rate": "Withdrawal rate",
+      "ratePerYear": "{{amount}} a year",
+      "horizon": "Horizon",
+      "volatility": "Volatility",
+      "capital": "Starting capital",
+      "capitalFrom": "Taken from your net wealth. You can change it to try another amount."
+    },
+    "ruin": {
+      "title": "When the danger arrives",
+      "hint": "A success rate is an end-of-the-road figure. This curve says when the failures happen: the share of scenarios already exhausted at each year. It shares its year axis with the fan beside it, so a year read on one is found on the other.",
+      "series": "Exhausted scenarios",
+      "when": "No scenario is dry before year {{first}}, and half of the failures have happened before year {{half}}.",
+      "never": "No scenario exhausts the capital over this horizon."
+    },
+    "ordering": {
+      "title": "The same market, in two orders",
+      "hint": "Here is one of the drawn markets, with its {{years}} yearly returns arranged two ways: the bad years first, then the good years first. Same set of returns, same withdrawal, and a compound return of {{mean}} a year in both cases, which is not exactly the 5 % assumed because a drawn market almost never lands on the average.",
+      "worstFirst": "Bad years first",
+      "bestFirst": "Good years first",
+      "result": "After {{years}} years, the first ends at {{worst}} and the second at {{best}}.",
+      "proof": "With no withdrawal at all, those same returns give {{amount}} in both cases: a product does not depend on the order of its factors. It is the withdrawal that makes the order decisive, because an early bad year cuts into a capital that then has less left to catch the rebound."
+    },
+    "table": {
+      "title": "Calibrating your withdrawal rate",
+      "hint": "The same capital, the same horizon, the same drawn markets. Only the rate moves, which is the only honest way to compare two rates.",
+      "rate": "Withdrawal rate",
+      "withdrawal": "Yearly withdrawal",
+      "holds": "Scenarios that hold",
+      "medianEnd": "Median capital at the end",
+      "current": "your setting",
+      "note": "These rows place one rate next to another. None of them promises a result."
+    },
+    "assumptions": {
+      "title": "What this calculation assumes",
+      "returnTerm": "Real return",
+      "returnDef": "5 % a year, as a compounded median. That is the figure the course keeps for developed-market equities over more than a century.",
+      "volatilityTerm": "Volatility",
+      "volatilityDef": "{{value}} a year. The course places a world equity portfolio between 15 and 20 %.",
+      "inflationTerm": "Inflation",
+      "inflationDef": "Netted out. Every amount on this page is in today's euros, and the withdrawal follows inflation, so your purchasing power stays constant.",
+      "withdrawalTerm": "Withdrawal",
+      "withdrawalDef": "{{amount}} a year, taken at the start of the year, before that year's return. That is the unfavourable timing, and it is the one of somebody living off it.",
+      "drawTerm": "Draw",
+      "drawDef": "{{scenarios}} scenarios, from a fixed seed. The page draws the same thing every time you open it: what changes is what you change.",
+      "ignored": "Counted nowhere: tax, fees, and any change in your own spending."
+    },
+    "limits": {
+      "title": "When not to trust it",
+      "hint": "Each of these lines describes something the page you have just read cannot do.",
+      "list": [
+        {
+          "title": "Crashes are understated",
+          "body": "Yearly returns are drawn from a bell curve, whose extremes are far rarer than a real market's. Very bad years are therefore too scarce here, and the true failure rate is higher than the one shown."
+        },
+        {
+          "title": "The mean and the volatility never move",
+          "body": "The model gives each a single value for the whole horizon. No market has ever held either constant, and a whole decade can sit far away from a century's average."
+        },
+        {
+          "title": "The order of the years is purely random",
+          "body": "Each year is drawn independently of the one before. Real markets string together calm stretches and turbulent ones, which an independent draw does not reproduce."
+        },
+        {
+          "title": "Tax, fees and spending are absent",
+          "body": "No tax, no management charge, and a withdrawal that never varies. Your real spending, on the other hand, will change."
+        },
+        {
+          "title": "This is not your life",
+          "body": "A success rate describes a population of scenarios, not the single trajectory you will live. Badlen gives no investment advice, and this page least of all."
+        }
+      ]
+    },
+    "sources": {
+      "label": "Where this comes from",
+      "openSection": "Open the course passage \"{{title}}\"",
+      "openTerm": "See the glossary definition of \"{{title}}\""
+    }
   }
 }

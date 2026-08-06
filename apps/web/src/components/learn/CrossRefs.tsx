@@ -12,13 +12,13 @@ import { crossRefHref, crossRefLabel, type CrossRef } from './crossRefs';
  *
  * The link text is the passage's own title, which out of context does not say what it
  * leads to, so the kind is repeated in the accessible name: a glossary entry announces
- * itself as a definition, a course section as a chapter passage, and the Monte Carlo
- * tab as a page.
+ * itself as a definition, a course section as a chapter passage, and a simulator as a
+ * simulator, which is the one that leaves the Learn area altogether.
  */
 const OPENS: Record<CrossRef['to'], string> = {
   course: 'crossRef.openSection',
   glossary: 'crossRef.openTerm',
-  monteCarlo: 'crossRef.openPage',
+  tool: 'crossRef.openTool',
 };
 
 export function CrossRefs({ refs, className }: { refs: CrossRef[]; className?: string }) {

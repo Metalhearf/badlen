@@ -18,14 +18,17 @@ import {
   GLOSSARY_CROSS_REFS,
   type CrossRef,
 } from './crossRefs';
+import { TOOLS } from '../tools/registry';
 import courseFr from '../../i18n/locales/fr/course.json';
 import courseEn from '../../i18n/locales/en/course.json';
 import learnFr from '../../i18n/locales/fr/learn.json';
 import learnEn from '../../i18n/locales/en/learn.json';
+import toolsFr from '../../i18n/locales/fr/tools.json';
+import toolsEn from '../../i18n/locales/en/tools.json';
 
 const LOCALES = [
-  { lng: 'fr', course: courseFr, learn: learnFr, at: 0 },
-  { lng: 'en', course: courseEn, learn: learnEn, at: 1 },
+  { lng: 'fr', course: courseFr, learn: learnFr, tools: toolsFr, at: 0 },
+  { lng: 'en', course: courseEn, learn: learnEn, tools: toolsEn, at: 1 },
 ] as const;
 
 const every = (): CrossRef[] => [
@@ -51,7 +54,7 @@ describe('learn to learn cross references', () => {
   // careful of them, so it is the one that has to point at the rest.
   it('connects the four surfaces that cover the 4 % rule', () => {
     const fromCard = conceptCrossRefs(10);
-    expect(fromCard.map((r) => r.to)).toEqual(['course', 'glossary', 'glossary', 'monteCarlo']);
+    expect(fromCard.map((r) => r.to)).toEqual(['course', 'glossary', 'glossary', 'tool']);
     expect(fromCard.map((r) => crossRefLabel(r, 'fr'))).toEqual([
       'Consommer le capital',
       'Taux de retrait',
@@ -75,33 +78,45 @@ describe('learn to learn cross references', () => {
   });
 
   /**
-   * The fifth surface. It is the only cross reference that points at a whole tab rather
-   * than at a passage inside one, and the only one whose anchor is a locale key rather
-   * than a course title, so it gets its own case.
+   * The one reference that leaves the Learn area. The simulator lives under /outils
+   * because it answers "what happens to my money if" from figures the reader sets, so
+   * the lesson has to carry every way in to it: the section that states the rule, the
+   * one on horizon and sequence, the concept card of the same name, and both terms.
    */
-  it('offers Monte Carlo wherever the 4 % rule or the sequence is named', () => {
+  it('offers the simulator wherever the 4 % rule or the sequence is named', () => {
     const monteCarlo = conceptCrossRefs(10)[3]!;
-    expect(crossRefHref(monteCarlo, 'fr')).toBe('/apprendre/monte-carlo');
+    expect(crossRefHref(monteCarlo, 'fr')).toBe('/outils/monte-carlo');
     // A route, so it stays the same path in English; only the label follows the reader.
-    expect(crossRefHref(monteCarlo, 'en')).toBe('/apprendre/monte-carlo');
+    expect(crossRefHref(monteCarlo, 'en')).toBe('/outils/monte-carlo');
     expect(crossRefLabel(monteCarlo, 'en')).toBe('What if the markets do not average out?');
 
-    // The passage on the sequence, which is what the page draws, offers it too.
-    expect(courseCrossRefs('risque-horizon-allocation', 3).map((r) => r.to)).toEqual([
-      'monteCarlo',
-    ]);
+    expect(courseCrossRefs('risque-horizon-allocation', 5).at(-1)).toBe(monteCarlo);
+    expect(courseCrossRefs('risque-horizon-allocation', 3)).toEqual([monteCarlo]);
+    expect(conceptCrossRefs(6)).toEqual([monteCarlo]);
     expect(glossaryCrossRefs('Sequence risk').map((r) => r.to)).toEqual([
       'course',
       'glossary',
-      'monteCarlo',
+      'tool',
     ]);
 
-    // And the page is not a dead end either.
+    // And the simulator is not a dead end either.
     expect(MONTE_CARLO_SOURCES.map((r) => crossRefLabel(r, 'fr'))).toEqual([
       'Consommer le capital',
       'Horizon, séquence et désensibilisation',
       'Risque de séquence',
     ]);
+  });
+
+  /**
+   * The slug is the one part of a tool reference no locale check can catch: a typo
+   * renders a chip that quietly lands on the simulators hub and its first calculator.
+   */
+  it('names a simulator the registry actually carries', () => {
+    const slugs = TOOLS.map((tool) => tool.slug);
+    for (const ref of every()) {
+      if (ref.to !== 'tool') continue;
+      expect(slugs, ref.slug).toContain(ref.slug);
+    }
   });
 
   it('carries the 3 % nuance on the card, and does not copy the rest', () => {
@@ -131,16 +146,16 @@ describe('learn to learn cross references', () => {
   // Keys and indices are positional, so retitling or reordering a passage has to fail
   // here rather than move a link onto its neighbour.
   it('keys still point at the passage each reference was written for', () => {
-    for (const { lng, course, learn, at } of LOCALES) {
+    for (const { lng, course, learn, tools, at } of LOCALES) {
       for (const ref of every()) {
         if (ref.to === 'course') {
           expect(sectionTitle(course, ref.chapter, ref.section), `${ref.chapter} in ${lng}`).toBe(
             ref.title[at],
           );
-        } else if (ref.to === 'monteCarlo') {
-          // The tab has no course title to anchor on, so its own heading is the anchor:
-          // retitling the page fails here rather than leaving a link that lies.
-          expect(learn.monteCarlo.title, `monte carlo in ${lng}`).toBe(ref.title[at]);
+        } else if (ref.to === 'tool') {
+          // A tool has no course title to anchor on, so its own heading is the anchor:
+          // retitling the simulator fails here rather than leaving a link that lies.
+          expect(tools.registry.monteCarlo.title, `monte carlo in ${lng}`).toBe(ref.title[at]);
         } else {
           expect(terms(learn), `${ref.term[at]} in ${lng}`).toContain(ref.term[at]);
         }
