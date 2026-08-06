@@ -36,14 +36,9 @@ export class SituationDto {
   @Min(0, saysLimit('profile.taxRateTooSmall'))
   @Max(100, saysLimit('profile.taxRateTooLarge'))
   taxRate?: number;
-  // Months of expenses to hold, when the user would rather set it than have it derived.
-  // Floor of 1 rather than 0: zero would read as "no emergency fund is fine", which is
-  // not something this app should let a form assert. Ceiling of 24 is past any advice
-  // it gives. Absent means the target stays derived.
 
-  @IsOptional()
-  @IsNumber({}, says('profile.targetMonthsNotNumber'))
-  @Min(1, saysLimit('profile.targetMonthsTooSmall'))
-  @Max(24, saysLimit('profile.targetMonthsTooMany'))
-  targetMonthsOverride?: number;
+  // The months of expenses to hold are deliberately absent from this questionnaire.
+  // They are the safety cushion's figure, stated on /objectifs and read back onto the
+  // profile response from the cushion row, so the form that cannot state it also cannot
+  // contradict it. See the field's comment in profile.service.ts.
 }

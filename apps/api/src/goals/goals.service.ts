@@ -61,6 +61,11 @@ const CUSHION_NAME = 'cushion';
  *  - **The cushion's target is a product, not a field.** The reader states a monthly
  *    expense and a number of months; `targetAmount` is written from those two and can
  *    never disagree with them.
+ *
+ * The cushion's `monthsCovered` is also the only place the reader's chosen number of
+ * months is kept. The Synthèse tile targets that same figure, and `GET /profile` reads
+ * it off this row rather than being sent a copy to store: nothing here writes to the
+ * investor profile, so there is no copy to fall out of step.
  */
 @Injectable()
 export class GoalsService {
@@ -96,10 +101,6 @@ export class GoalsService {
       : (await this.prisma.goal.create({ data: { ...data, userId, kind: 'cushion' } })).id;
 
     await this.detachElsewhere(userId, id, accountIds);
-    // The Synthèse tile derives its emergency-fund target from the questionnaire, and
-    // the number of months now lives here. Writing it back keeps the one figure the two
-    // screens share in step without either of them reading the other's table.
-    await this.syncTargetMonths(userId, dto.monthsCovered);
     return this.list(userId);
   }
 
@@ -107,7 +108,6 @@ export class GoalsService {
     const existing = await this.prisma.goal.findFirst({ where: { userId, kind: 'cushion' } });
     if (!existing) throw new NotFoundException(msg('goal.cushionNotFound'));
     await this.prisma.goal.delete({ where: { id: existing.id } });
-    await this.syncTargetMonths(userId, null);
     return this.list(userId);
   }
 
@@ -226,29 +226,6 @@ export class GoalsService {
     }
   }
 
-  /** Keep `investorProfile.targetMonthsOverride` equal to the cushion's months. */
-  private async syncTargetMonths(userId: string, months: number | null): Promise<void> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { investorProfile: true },
-    });
-    const stored = (user?.investorProfile ?? {}) as Record<string, unknown>;
-    // The questionnaire floors its own field at one month: zero there would assert that
-    // holding nothing is fine, which is a claim the cushion makes on its own screen with
-    // a warning beside it and the tile has no room for. So zero clears the override and
-    // the tile goes back to deriving a target, which is what it did before any of this.
-    const next = months !== null && months > 0 ? months : undefined;
-    if (stored.targetMonthsOverride === next) return;
-    const { targetMonthsOverride: _dropped, ...rest } = stored;
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        investorProfile: (next === undefined
-          ? rest
-          : { ...rest, targetMonthsOverride: next }) as object,
-      },
-    });
-  }
 }
 
 /** Whether the request actually carried a key, `null` included. */

@@ -29,8 +29,19 @@ export interface Situation {
   taxRate?: number;
   /**
    * Months of expenses the user chose to hold, replacing the target the web app
-   * derives. Stored, never read here: the personalization stays client-side, as the
-   * comment on buildResponse below says.
+   * derives.
+   *
+   * Not a questionnaire answer, and not stored in this blob: it is the safety
+   * cushion's own `monthsCovered`, read off the goal row below on the way out. The
+   * figure therefore has one home, and the one screen that edits it is the cushion.
+   *
+   * It used to be mirrored here by the cushion route, and `saveSituation` replaces the
+   * blob wholesale: since the questionnaire form does not carry the key, every save of
+   * a birth date or a salary dropped the mirror, and the Synthèse tile fell back to a
+   * derived target while /objectifs still showed the reader's own. Two screens, two
+   * numbers for one fact. A leftover value from that era is ignored rather than read as
+   * a fallback: no screen has been able to edit it since the cushion moved, and the
+   * cushion the reader states on /objectifs is a figure they can still change.
    */
   targetMonthsOverride?: number;
 }
@@ -77,12 +88,28 @@ export class ProfileService {
       select: { investorProfile: true },
     });
 
+    // The months the reader stated, read where they stated them. Zero is a thing the
+    // cushion's slider can say and the derivation cannot: it means "I hold nothing",
+    // which that page answers with a warning band of its own. Here it leaves the target
+    // derived, since a form asserting that no emergency fund is fine is not something
+    // this response should hand to a tile with no room to argue.
+    const cushion = await this.prisma.goal.findFirst({
+      where: { userId, kind: 'cushion' },
+      select: { monthsCovered: true },
+    });
+    const statedMonths =
+      cushion !== null && cushion.monthsCovered !== null && cushion.monthsCovered > 0
+        ? cushion.monthsCovered
+        : undefined;
+
     // Home ownership is not asked in the questionnaire anymore: it is derived from
     // owning a "residence principale" in the real-estate section.
     const ownsHome = re.properties.some((p) => p.kind === 'residence_principale');
     const stored = (user?.investorProfile as Situation | null) ?? null;
     const situation: Situation | null =
-      stored || ownsHome ? { ...(stored ?? {}), owner: ownsHome } : null;
+      stored || ownsHome || statedMonths !== undefined
+        ? { ...(stored ?? {}), owner: ownsHome, targetMonthsOverride: statedMonths }
+        : null;
 
     return {
       risk: { score: round2(score), byClass },

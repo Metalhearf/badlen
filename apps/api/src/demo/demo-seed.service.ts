@@ -192,9 +192,8 @@ export class DemoSeedService implements OnApplicationBootstrap {
           salary: 3200,
           fixedExpenses: 1400,
           taxRate: 9,
-          // The cushion states the months now, and writes this back so the Synthèse
-          // tile and the Objectifs page name one target rather than two.
-          targetMonthsOverride: DEMO_CUSHION_MONTHS,
+          // No number of months here: the cushion goal seeded below states it, and
+          // GET /profile reads it off that row for the Synthèse tile.
         },
       },
     });

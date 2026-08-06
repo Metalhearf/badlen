@@ -300,8 +300,6 @@ const FR = {
   'profile.salaryNotNumber': 'Le revenu se transmet en nombre.',
   'profile.fixedExpensesNotNumber': 'Les charges fixes se transmettent en nombre.',
   'profile.taxRateNotNumber': "Le taux d'imposition se transmet en nombre.",
-  'profile.targetMonthsNotNumber':
-    "L'objectif d'épargne de précaution se transmet en nombre de mois.",
 
   // Objectifs et matelas de sécurité (/goals)
   'goal.notFound': 'Objectif introuvable',
@@ -573,7 +571,6 @@ const EN: Record<keyof typeof FR, string> = {
   'profile.salaryNotNumber': 'The income travels as a number.',
   'profile.fixedExpensesNotNumber': 'The fixed expenses travel as a number.',
   'profile.taxRateNotNumber': 'The tax rate travels as a number.',
-  'profile.targetMonthsNotNumber': 'The emergency-fund target travels as a number of months.',
 
   'goal.notFound': 'Goal not found',
   'goal.cushionNotFound': 'There is no safety cushion to delete',
@@ -1064,14 +1061,6 @@ const PARAMETERIZED = {
   'profile.taxRateTooLarge': {
     fr: (n: string) => `Le taux d'imposition plafonne à ${n} %.`,
     en: (n: string) => `The tax rate stops at ${n}%.`,
-  },
-  'profile.targetMonthsTooSmall': {
-    fr: (n: string) => `L'objectif d'épargne de précaution part de ${n} mois.`,
-    en: (n: string) => `The emergency-fund target starts at ${n} month(s).`,
-  },
-  'profile.targetMonthsTooMany': {
-    fr: (n: string) => `L'objectif d'épargne de précaution plafonne à ${n} mois.`,
-    en: (n: string) => `The emergency-fund target stops at ${n} months.`,
   },
   'goal.nameTooShort': {
     fr: (n: string) => `Le nom de l'objectif fait ${frChars(n)} au minimum.`,

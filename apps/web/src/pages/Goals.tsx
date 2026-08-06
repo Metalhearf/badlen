@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
 import type { AccountRow } from '../lib/accounts';
 import { fundingOf, sumFunded, type Goal, type GoalsResponse } from '../lib/goals';
+import type { ProfileData } from '../lib/profile';
 import { formatEur } from '../lib/format';
 import { MoneyText } from '../lib/privacy';
 import { Button, Card, CardSkeleton, TabsBar } from '../components/ui';
@@ -40,6 +41,13 @@ export function Goals() {
     queryKey: ['accounts'],
     queryFn: () => api.get<AccountRow[]>('/accounts'),
   });
+  // The cushion form opens on the months the situation comes to, and says so: the same
+  // query the Synthèse tile reads, so the estimate on both screens is one figure. Only
+  // the cushion side of the page waits for it, below.
+  const { data: profile } = useQuery({
+    queryKey: ['profile'],
+    queryFn: () => api.get<ProfileData>('/profile'),
+  });
 
   const [cushionOpen, setCushionOpen] = useState(false);
   const [draft, setDraft] = useState<GoalDraft | null>(null);
@@ -48,9 +56,8 @@ export function Goals() {
   const refresh = () => {
     setError(null);
     void qc.invalidateQueries({ queryKey: ['goals'] });
-    // The cushion writes the reader's target months back onto the questionnaire, which
-    // the Synthèse tile reads: refreshing it here keeps the two screens in step without
-    // either of them knowing about the other's table.
+    // The reader's target months live on the cushion row, and GET /profile reads them
+    // off it: a saved cushion changes what that endpoint answers, so its cache goes too.
     void qc.invalidateQueries({ queryKey: ['profile'] });
   };
 
@@ -92,7 +99,10 @@ export function Goals() {
         </p>
       )}
 
-      {!data ? (
+      {/* The cushion waits for the questionnaire too, since its form opens on the
+          estimate derived from it and a slider cannot start on a figure that has not
+          arrived. The projects do not, so nothing else on the page pays for that. */}
+      {!data || (view === 'cushion' && !profile) ? (
         <CardSkeleton lines={5} />
       ) : view === 'cushion' ? (
         cushion ? (
@@ -194,11 +204,12 @@ export function Goals() {
         </div>
       )}
 
-      {cushionOpen && (
+      {cushionOpen && profile && (
         <CushionDialog
           cushion={cushion}
           accounts={rows}
           otherGoals={goals}
+          profile={profile}
           onClose={() => setCushionOpen(false)}
           onSaved={refresh}
         />

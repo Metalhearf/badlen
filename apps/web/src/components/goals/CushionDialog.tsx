@@ -7,6 +7,7 @@ import { api, ApiError } from '../../lib/api';
 import { decimalInput } from '../../lib/decimal';
 import { formatEur } from '../../lib/format';
 import type { AccountRow } from '../../lib/accounts';
+import { deriveProfile, targetWhy, type ProfileData } from '../../lib/profile';
 import {
   BAND_COLOR,
   CUSHION_MAX_MONTHS,
@@ -26,23 +27,47 @@ import { AccountPicker } from './AccountPicker';
  * so the reader watches it move rather than being told afterwards. The band message
  * changes with the handle for the same reason, and the top band carries the link out to
  * the passage that says why a guaranteed capital still loses ground.
+ *
+ * Both figures open on what the profile already knows, and both stay the reader's to
+ * change. The months start on the estimate `lib/profile` derives from the situation,
+ * which is the same number the Synthèse tile targets and the same sentence it explains
+ * it with; the monthly cost starts on the questionnaire's own answer. Nothing here
+ * computes either one: a second scale beside the one in `lib/profile` is exactly how the
+ * app would come to show two targets for one cushion, which is what it used to do.
  */
 export function CushionDialog({
   cushion,
   accounts,
   otherGoals,
+  profile,
   onClose,
   onSaved,
 }: {
   cushion: Goal | null;
   accounts: AccountRow[];
   otherGoals: Goal[];
+  profile: ProfileData;
   onClose: () => void;
   onSaved: () => void;
 }) {
   const { t } = useTranslation('goals');
-  const [expenses, setExpenses] = useState(cushion?.monthlyExpenses ?? '');
-  const [months, setMonths] = useState(cushion?.monthsCovered ?? 6);
+  const { t: tp } = useTranslation('profile');
+
+  const situation = profile.situation ?? {};
+  const derived = deriveProfile(profile, situation);
+  // The estimate explains itself by the factors that produced it, so it is asked for
+  // the derived figure rather than for whichever figure won: see targetWhy.
+  const why = targetWhy(tp, situation, { age: derived.age, targetIsCustom: false });
+  // An estimate only means something once the reader has said something. With no
+  // employment status on file the scale falls back to its own "autre", and printing
+  // "based on your situation" over that would be the app quoting a situation it was
+  // never told.
+  const estimated = situation.pro !== undefined;
+
+  const [expenses, setExpenses] = useState(
+    cushion?.monthlyExpenses ?? (derived.monthlyNeed > 0 ? String(derived.monthlyNeed) : ''),
+  );
+  const [months, setMonths] = useState(cushion?.monthsCovered ?? derived.derivedMonths);
   const [accountIds, setAccountIds] = useState<string[]>(cushion?.accountIds ?? []);
   const [error, setError] = useState<string | null>(null);
 
@@ -97,6 +122,25 @@ export function CushionDialog({
                 {t('cushion.form.months')}
               </span>
             </label>
+
+            {/* What the app would have suggested, and why, above the handle that is free
+                to disagree with it. Read straight off lib/profile so the figure and the
+                sentence are the ones the Synthèse tile shows, and said to be indicative
+                because the number the reader leaves below is the one that counts. */}
+            <div className="mb-3 rounded-[var(--radius-sm)] bg-surface-2 px-3 py-2.5">
+              {estimated ? (
+                <>
+                  <p className="text-sm font-medium">
+                    {t('cushion.form.estimate', { count: derived.derivedMonths })}
+                  </p>
+                  <p className="mt-1 text-sm text-ink-soft">{why}</p>
+                </>
+              ) : (
+                <p className="text-sm text-ink-soft">{t('cushion.form.estimateUnknown')}</p>
+              )}
+              <p className="mt-1.5 text-xs text-ink-faint">{t('cushion.form.estimateAdvisory')}</p>
+            </div>
+
             <input
               id="cushion-months"
               type="range"

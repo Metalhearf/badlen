@@ -12,8 +12,11 @@ export interface Situation {
   /**
    * Months of expenses to hold, when the reader would rather say than be told. Unset
    * means the figure is derived below from profession, ownership, dependents and age.
-   * Bounded 1 to 24 by the DTO: zero would read as "no emergency fund is fine", and
-   * two years of expenses is past any advice this app gives.
+   *
+   * Not part of the questionnaire the Profile tab saves: it is the safety cushion's
+   * `monthsCovered`, which /objectifs states and `GET /profile` reads off that row. So
+   * the reader has one field for it, on the page where the cushion lives, and the two
+   * screens that show a target read the same number.
    */
   targetMonthsOverride?: number;
 }
@@ -76,6 +79,15 @@ export const STATUS_COLOR: Record<EmergencyFundStatus, string> = {
 
 export interface DerivedProfile {
   age: number | null;
+  /**
+   * What the situation alone comes to, before the reader's own figure replaces it.
+   *
+   * Exposed rather than kept local because the cushion form shows it beside the field
+   * that overrides it, as an estimate the reader is free to ignore: it is the same
+   * arithmetic `targetMonths` already runs, named so that a second copy of the scale
+   * never has to exist to answer "what would you have suggested?".
+   */
+  derivedMonths: number;
   targetMonths: number;
   /** True when `targetMonths` is the reader's own figure rather than the derived one. */
   targetIsCustom: boolean;
@@ -97,10 +109,15 @@ type Translate = (key: string, params?: Record<string, unknown>) => string;
  * factors no longer produce it, so it says whose number it is and where to change
  * it instead of reciting reasons that became false.
  *
- * It lives here rather than in the tile that first needed it because the Profile
- * tab names the same figure under the field that overrides it, and two copies of
- * this list would drift apart the first time the formula above gained a factor.
- * Keys come from the `profile` namespace.
+ * It lives here rather than in the tile that first needed it because the cushion form
+ * names the same figure beside the field that overrides it, and two copies of this list
+ * would drift apart the first time the formula above gained a factor. Keys come from
+ * the `profile` namespace.
+ *
+ * A caller labelling the derived figure itself, rather than whichever figure won, passes
+ * `targetIsCustom: false`: the factors are exactly what produced the number it is
+ * labelling, so they explain it whether or not the reader has stated one of their own.
+ * That is what the cushion form does, and it is why the tile still goes quiet.
  */
 export function targetWhy(
   t: Translate,
@@ -130,7 +147,8 @@ export function deriveProfile(data: ProfileData, sit: Situation): DerivedProfile
   // can stop explaining the number by factors that no longer produce it.
   const override = sit.targetMonthsOverride;
   const targetIsCustom = typeof override === 'number' && override > 0;
-  const targetMonths = targetIsCustom ? Math.round(override) : Math.round(target);
+  const derivedMonths = Math.round(target);
+  const targetMonths = targetIsCustom ? Math.round(override) : derivedMonths;
 
   const fixed = sit.fixedExpenses ?? 0;
   const monthlyNeed = fixed > 0 ? fixed + data.loanMonthly : data.monthlyExpenses;
@@ -152,6 +170,7 @@ export function deriveProfile(data: ProfileData, sit: Situation): DerivedProfile
 
   return {
     age,
+    derivedMonths,
     targetMonths,
     targetIsCustom,
     monthlyNeed,
