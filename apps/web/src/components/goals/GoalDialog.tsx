@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { clsx } from 'clsx';
 import { CONTRIBUTION_FREQUENCIES, type ContributionFrequency } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
 import { decimalInput } from '../../lib/decimal';
@@ -16,7 +15,8 @@ import {
 import { formatMonthYear, formatYear } from '../../lib/goalDates';
 import { Button, Select, TextField } from '../ui';
 import { AccountPicker } from './AccountPicker';
-import { GOAL_ICONS, GoalGlyph, type GoalIcon } from './goalIcons';
+import { IconPicker } from './IconPicker';
+import type { GoalIcon } from './goalIcons';
 
 /** What the page hands the form: a blank goal, prefilled or not, or one to correct. */
 export type GoalDraft =
@@ -110,47 +110,22 @@ export function GoalDialog({
         </h2>
 
         <div className="flex flex-col gap-4">
-          <TextField
-            id="goal-name"
-            label={t('goal.form.name')}
-            placeholder={t('goal.form.namePlaceholder')}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-
-          {/* Five by four, the shape the marks were asked for. A radio group rather
-              than twenty buttons, so arrow keys walk it and a screen reader announces
-              one control with a chosen value instead of twenty unrelated toggles. */}
-          <fieldset>
-            <legend className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
-              {t('goal.form.icon')}
-            </legend>
-            <div className="grid grid-cols-5 gap-1.5">
-              {GOAL_ICONS.map((name_) => (
-                <label
-                  key={name_}
-                  title={t(`icons.${name_}`)}
-                  className={clsx(
-                    'flex aspect-square cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors',
-                    icon === name_
-                      ? 'border-brand bg-brand-soft text-brand'
-                      : 'border-line text-ink-soft hover:border-line-strong hover:bg-surface-2',
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="goal-icon"
-                    className="sr-only"
-                    value={name_}
-                    checked={icon === name_}
-                    onChange={() => setIcon(name_)}
-                    aria-label={t(`icons.${name_}`)}
-                  />
-                  <GoalGlyph icon={name_ as GoalIcon} />
-                </label>
-              ))}
+          {/* The mark and the name on one line, in that order, which is how the card
+              will show them. The picker holds the twenty choices behind a square the
+              height of the field beside it, so the form opens on the two things a goal
+              cannot do without rather than on a grid. */}
+          <div className="flex items-end gap-3">
+            <IconPicker value={icon} onChange={setIcon} />
+            <div className="min-w-0 flex-1">
+              <TextField
+                id="goal-name"
+                label={t('goal.form.name')}
+                placeholder={t('goal.form.namePlaceholder')}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
             </div>
-          </fieldset>
+          </div>
 
           <TextField
             id="goal-target"

@@ -240,6 +240,40 @@ describe('Objectifs, le matelas de sécurité', () => {
 });
 
 describe('Objectifs, les projets', () => {
+  /**
+   * The invitation and the action are one thing: the empty card carries the button, and
+   * there is no second one above it to compete with. A goal existing puts the button
+   * back at the top right, and every state has exactly one.
+   */
+  it("porte l'appel à l'action dans le cadre vide, et nulle part ailleurs", async () => {
+    mount({ cushion: null, goals: [] });
+    await settled();
+
+    const buttons = screen.getAllByRole('button', { name: 'Nouvel objectif' });
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]!.closest('article, section, div')?.textContent).toContain(
+      "Aucun objectif pour l'instant",
+    );
+  });
+
+  it('garde le bouton une fois un objectif créé, le cadre vide ayant disparu', async () => {
+    mount({ cushion: null, goals: [project()] });
+    await settled();
+
+    expect(screen.queryByText("Aucun objectif pour l'instant")).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Nouvel objectif' })).toHaveLength(1);
+  });
+
+  it('montre devant chaque exemple la marque qu il préremplit', async () => {
+    mount({ cushion: null, goals: [] });
+    await settled();
+
+    for (const name of ['Sécuriser un apport', 'Acheter une voiture', 'Préparer des vacances']) {
+      const button = screen.getByRole('button', { name });
+      expect(button.querySelector('svg')).toBeTruthy();
+    }
+  });
+
   it('propose trois exemples qui préremplissent le formulaire', async () => {
     mount({ cushion: null, goals: [] });
     await settled();
@@ -249,17 +283,43 @@ describe('Objectifs, les projets', () => {
       'value',
       'Préparer des vacances',
     );
-    // The mark that goes with the example is already lit, and nothing is saved yet.
-    expect(screen.getByLabelText('Parasol')).toHaveProperty('checked', true);
+    // The mark that goes with the example is already on the picker's square, and
+    // nothing is saved yet.
+    expect(screen.getByLabelText('Icône : Parasol')).toBeTruthy();
     expect(post).not.toHaveBeenCalled();
   });
 
-  it('offre une grille de vingt icônes, cinq par quatre', async () => {
+  it("garde la grille de vingt icônes, cinq par quatre, derrière le carré de l'en-tête", async () => {
     mount({ cushion: null, goals: [] });
     await settled();
     fireEvent.click(screen.getByText('Nouvel objectif'));
 
+    // Closed, the form shows one square and no grid: the twenty are one press away.
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    const trigger = screen.getByLabelText('Icône : aucune');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(trigger);
     expect(screen.getAllByRole('radio')).toHaveLength(20);
+    // Each choice is named, so a keyboard reader hears the mark rather than a glyph.
+    expect(screen.getByLabelText('Maison')).toBeTruthy();
+  });
+
+  it('referme la grille sur un choix à la souris, et la laisse ouverte sous les flèches', async () => {
+    mount({ cushion: null, goals: [] });
+    await settled();
+    fireEvent.click(screen.getByText('Nouvel objectif'));
+    fireEvent.click(screen.getByLabelText('Icône : aucune'));
+
+    // A browser dispatches a click with `detail` at 0 for an arrow key, which moves the
+    // selection without ending the walk.
+    fireEvent.click(screen.getByLabelText('Vélo'));
+    expect(screen.getAllByRole('radio')).toHaveLength(20);
+    expect(screen.getByLabelText('Icône : Vélo')).toBeTruthy();
+
+    fireEvent.click(screen.getByLabelText('Maison'), { detail: 1 });
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    expect(screen.getByLabelText('Icône : Maison')).toBeTruthy();
   });
 
   it('se crée avec un nom, une cible, un horizon et des comptes liés', async () => {
@@ -271,7 +331,8 @@ describe('Objectifs, les projets', () => {
       target: { value: 'Sécuriser un apport' },
     });
     fireEvent.change(screen.getByLabelText('Objectif cible'), { target: { value: '40000' } });
-    fireEvent.click(screen.getByLabelText('Maison'));
+    fireEvent.click(screen.getByLabelText('Icône : aucune'));
+    fireEvent.click(screen.getByLabelText('Maison'), { detail: 1 });
     // Position 35 is the annual half of the scale: fourteen years out.
     fireEvent.change(screen.getByLabelText('Horizon'), { target: { value: '35' } });
     fireEvent.click(screen.getByRole('checkbox', { name: /PEA/ }));

@@ -14,6 +14,7 @@ import { CushionDialog } from '../components/goals/CushionDialog';
 import { GoalCard } from '../components/goals/GoalCard';
 import { GoalDialog, type GoalDraft } from '../components/goals/GoalDialog';
 import { EXAMPLE_GOALS } from '../components/goals/examples';
+import { GoalGlyph } from '../components/goals/goalIcons';
 
 /**
  * Two subpages under one heading: the projects, and the safety cushion, which is a goal
@@ -115,34 +116,47 @@ export function Goals() {
         )
       ) : (
         <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {goals.length > 0 && (
+          {/* The invitation and the action are one thing while there is nothing to show,
+              so the empty card carries the button itself, the way the cushion's does.
+              Once a goal exists the card is gone and the button takes the top right,
+              beside the total: one button, moving with the state, and no state in which
+              a reader cannot add a goal. */}
+          {goals.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-ink-soft">
                 <MoneyText>
                   {`${t('goal.total.label')} : ${formatEur(sumFunded(everyGoal, rows))}`}
                 </MoneyText>
                 <span className="ml-2 text-xs text-ink-faint">{t('goal.total.help')}</span>
               </p>
-            )}
-            <Button
-              className="ml-auto"
-              onClick={() => setDraft({ mode: 'create', name: '', icon: null, targetAmount: '' })}
-            >
-              <IconPlus width={16} height={16} />
-              {t('goal.add')}
-            </Button>
-          </div>
+              <Button
+                className="ml-auto"
+                onClick={() => setDraft({ mode: 'create', name: '', icon: null, targetAmount: '' })}
+              >
+                <IconPlus width={16} height={16} />
+                {t('goal.add')}
+              </Button>
+            </div>
+          )}
 
           {goals.length === 0 ? (
             <Card className="animate-rise">
               <h2 className="font-display text-lg tracking-tight">{t('goal.empty.title')}</h2>
               <p className="mt-1 text-sm text-ink-soft">{t('goal.empty.help')}</p>
-              <p className="mt-4 text-xs font-medium uppercase tracking-wider text-ink-faint">
+              <Button
+                className="mt-4"
+                onClick={() => setDraft({ mode: 'create', name: '', icon: null, targetAmount: '' })}
+              >
+                <IconPlus width={16} height={16} />
+                {t('goal.add')}
+              </Button>
+              <p className="mt-5 text-xs font-medium uppercase tracking-wider text-ink-faint">
                 {t('goal.empty.examplesTitle')}
               </p>
               {/* The examples are a way in, not a template: picking one opens the same
                   form with the name and the mark already filled, and every field still
-                  editable. Nothing is created until the reader saves. */}
+                  editable. Nothing is created until the reader saves. Each wears the
+                  mark it prefills, so the choice is shown rather than described. */}
               <div className="mt-2 flex flex-wrap gap-2">
                 {EXAMPLE_GOALS.map((example) => (
                   <Button
@@ -157,6 +171,7 @@ export function Goals() {
                       })
                     }
                   >
+                    <GoalGlyph icon={example.icon} size={16} />
                     {t(`goal.examples.${example.key}`)}
                   </Button>
                 ))}

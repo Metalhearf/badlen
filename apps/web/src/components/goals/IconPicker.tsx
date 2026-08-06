@@ -1,0 +1,142 @@
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { clsx } from 'clsx';
+import { GOAL_ICONS, GoalGlyph, type GoalIcon } from './goalIcons';
+
+/**
+ * The mark a goal wears, chosen from a dropdown rather than from a grid laid out in the
+ * form.
+ *
+ * The grid is unchanged, five by four; what moved is where it lives. Open on the page it
+ * took some two fifths of the dialog's height for a field most readers leave alone, and
+ * it pushed the name away from the mark it goes with. Folded into a square the size of
+ * the input beside it, the reader sees the pair the way the card will show it, and the
+ * twenty choices are one press away.
+ *
+ * The square is built from the input's own recipe rather than from a chosen number,
+ * `p-2.5` around a 20px glyph inside a 1px border, which is how a `text-sm` input's
+ * 42px comes about: the two align because they are the same sum, and they keep aligning
+ * if that sum ever changes.
+ *
+ * Still a radio group inside, which is what makes it walkable: arrow keys move through
+ * the twenty, each announces its own name, and a screen reader hears one control with a
+ * chosen value instead of twenty unrelated toggles. That is also why selecting does not
+ * always close the panel. A keyboard arrow moves the selection, and the browser
+ * dispatches a click for it with `detail` at 0; closing on that would end the walk on
+ * its first step. So the panel closes on a click that a pointer really made, or on
+ * Enter, or on Escape, and arrow keys are free to wander.
+ */
+export function IconPicker({
+  value,
+  onChange,
+}: {
+  value: string | null;
+  onChange: (icon: GoalIcon) => void;
+}) {
+  const { t } = useTranslation('goals');
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  const close = () => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  };
+
+  // Opening puts the focus on the chosen mark, so the arrow keys start from where the
+  // reader is rather than from the top left.
+  useEffect(() => {
+    if (!open) return;
+    const panel = panelRef.current;
+    const radios = panel?.querySelectorAll<HTMLInputElement>('input[type="radio"]');
+    const target = radios && (Array.from(radios).find((r) => r.checked) ?? radios[0]);
+    target?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      triggerRef.current?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  // Narrowed by lookup rather than by cast, so a mark this build no longer offers falls
+  // back to the empty square instead of asking for a glyph that is not there.
+  const chosen = GOAL_ICONS.find((name) => name === value) ?? null;
+
+  return (
+    <div className="relative shrink-0">
+      <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
+        {t('goal.form.icon')}
+      </span>
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-haspopup="true"
+        aria-expanded={open}
+        aria-label={t('goal.form.iconTrigger', {
+          name: chosen ? t(`icons.${chosen}`) : t('goal.form.iconNone'),
+        })}
+        onClick={() => setOpen((v) => !v)}
+        className={clsx(
+          'flex aspect-square items-center justify-center rounded-[var(--radius-sm)] border p-2.5 transition-colors',
+          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+          chosen
+            ? 'border-brand bg-brand-soft text-brand'
+            : 'border-line-strong bg-surface text-ink-soft hover:bg-surface-2',
+        )}
+      >
+        <GoalGlyph icon={chosen ?? 'PiggyBank'} />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+          <div
+            ref={panelRef}
+            className="absolute left-0 z-20 mt-1 w-[16.5rem] max-w-[calc(100vw-5rem)] rounded-[var(--radius-sm)] border border-line bg-surface p-1.5 shadow-[var(--shadow-card)]"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                close();
+              }
+            }}
+          >
+            {/* Five by four, the shape the marks were asked for. */}
+            <fieldset>
+              <legend className="sr-only">{t('goal.form.icon')}</legend>
+              <div className="grid grid-cols-5 gap-1.5">
+                {GOAL_ICONS.map((name) => (
+                  <label
+                    key={name}
+                    title={t(`icons.${name}`)}
+                    onClick={(e) => {
+                      if (e.detail !== 0) close();
+                    }}
+                    className={clsx(
+                      'flex aspect-square cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors',
+                      'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand',
+                      chosen === name
+                        ? 'border-brand bg-brand-soft text-brand'
+                        : 'border-line text-ink-soft hover:border-line-strong hover:bg-surface-2',
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="goal-icon"
+                      className="sr-only"
+                      value={name}
+                      checked={chosen === name}
+                      onChange={() => onChange(name)}
+                      aria-label={t(`icons.${name}`)}
+                    />
+                    <GoalGlyph icon={name} />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

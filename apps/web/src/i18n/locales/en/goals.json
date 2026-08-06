@@ -89,6 +89,8 @@
       "name": "Goal name",
       "namePlaceholder": "Secure a deposit",
       "icon": "Icon",
+      "iconTrigger": "Icon: {{name}}",
+      "iconNone": "none",
       "target": "Target amount",
       "targetPlaceholder": "40000",
       "horizon": "Horizon",

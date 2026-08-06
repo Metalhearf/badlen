@@ -89,6 +89,8 @@
       "name": "Nom de l'objectif",
       "namePlaceholder": "Sécuriser un apport",
       "icon": "Icône",
+      "iconTrigger": "Icône : {{name}}",
+      "iconNone": "aucune",
       "target": "Objectif cible",
       "targetPlaceholder": "40000",
       "horizon": "Horizon",

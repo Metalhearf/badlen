@@ -113,8 +113,15 @@ export function GoalBubble({
   );
 }
 
-/** The glyph alone, for the grid cells, which draw their own frame. */
+/**
+ * The glyph alone, for the callers that draw their own frame: the picker's cells and
+ * its trigger, and the starter examples, which wear it beside their name.
+ *
+ * Always `aria-hidden`, because a mark says nothing on its own: every call site already
+ * carries the name, as the label of a radio, as the trigger's `aria-label`, or as the
+ * text of the button it sits in. A second announcement would only repeat it as "image".
+ */
 export function GoalGlyph({ icon, size = 20 }: { icon: GoalIcon; size?: number }) {
   const Glyph = GLYPHS[icon];
-  return <Glyph size={size} strokeWidth={1.6} absoluteStrokeWidth />;
+  return <Glyph aria-hidden="true" size={size} strokeWidth={1.6} absoluteStrokeWidth />;
 }
