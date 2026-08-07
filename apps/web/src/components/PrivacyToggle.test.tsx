@@ -149,12 +149,13 @@ const menuPanel = () => screen.getByRole('button', { name: 'Se déconnecter' }).
  * How the two controls read right now. Named the same way when they agree, which is
  * the whole point: two doors, one setting.
  *
- * By role, and it stays by role whatever it costs, which is the most expensive thing left
- * in this file: 679 ms on the run's first call, 20-230 ms after. What the file claims is
- * that a reader reaches both doors and finds them called the same thing, and a
- * `querySelectorAll` would not be claiming it, so this is not a cost to take out. The
- * buttons come back rather than a count so a test that then clicks one clicks what it just
- * asserted about, instead of walking the document a second time to find it again.
+ * By role, and it stays by role whatever it costs: what the file claims is that a reader
+ * reaches both doors and finds them called the same thing, and a `querySelectorAll` would
+ * not be claiming it. It is the dearest call left here, at 20-230 ms, and the block below
+ * takes the first one of a run off a test's hands rather than making this one cheaper.
+ *
+ * The buttons come back rather than a count so a test that then clicks one clicks what it
+ * just asserted about, instead of walking the document a second time to find it again.
  */
 const named = (label: string) => screen.queryAllByRole('button', { name: label });
 
