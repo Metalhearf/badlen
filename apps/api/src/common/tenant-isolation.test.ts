@@ -6,6 +6,7 @@ import { ForbiddenException, NotFoundException, UnauthorizedException } from '@n
 import { FakePrisma } from './fake-prisma';
 import { AccountsController } from '../accounts/accounts.controller';
 import { AccountsService } from '../accounts/accounts.service';
+import { AccountPerformanceService } from '../accounts/account-performance.service';
 import { PositionsController } from '../positions/positions.controller';
 import { PositionsService } from '../positions/positions.service';
 import { QuoteRefreshService } from '../positions/quote-refresh.service';
@@ -55,6 +56,7 @@ const ROUTES_WITH_AN_IDENTIFIER = [
   'PATCH /accounts/:id/holdings/:holdingId',
   'DELETE /accounts/:id/holdings/:holdingId',
   'GET /accounts/:id/balances',
+  'GET /accounts/:id/performance',
   'PATCH /accounts/:id/balance/:balanceId',
   'DELETE /accounts/:id/balance/:balanceId',
   'POST /accounts/:id/crypto-holding',
@@ -119,6 +121,11 @@ function world() {
     },
     { id: 'asset-bob', userId: BOB, name: 'S&P 500', kind: 'etf', ticker: 'ESE.PA', ter: 0.15 },
   ]);
+  // `createdAt` is not decoration: the column is non-null on the model, and anything that
+  // values a line on a past day reads it as the day the line entered the portfolio when
+  // the reader stated no entry date. A double omitting it is a row the database cannot
+  // hold, and the route that draws one account's curve fell over it rather than on the
+  // ownership check it is here to prove.
   db.seed('holding', [
     {
       id: 'hold-alice',
@@ -126,6 +133,7 @@ function world() {
       assetId: 'asset-alice',
       quantity: '10',
       costBasis: '4000',
+      createdAt: new Date('2025-01-02T00:00:00.000Z'),
     },
     {
       id: 'hold-bob',
@@ -133,6 +141,7 @@ function world() {
       assetId: 'asset-bob',
       quantity: '5',
       costBasis: '2000',
+      createdAt: new Date('2025-01-02T00:00:00.000Z'),
     },
   ]);
   // One dated lot each, so a reader trying to correct or delete the other's lot has a
@@ -363,7 +372,8 @@ function accountsController(db: FakePrisma) {
   );
   const snapshots = { runForUser: vi.fn(), backfillForUser: vi.fn() };
   const valuation = { computeForUser: vi.fn().mockResolvedValue({ accounts: [] }) };
-  return new AccountsController(service, valuation as never, snapshots as never);
+  const performance = new AccountPerformanceService(db.client());
+  return new AccountsController(service, performance, valuation as never, snapshots as never);
 }
 
 describe('Cloisonnement: /accounts', () => {
@@ -466,6 +476,17 @@ describe('Cloisonnement: /accounts', () => {
     );
     const own = await accountsController(db).listBalances(bob, 'acc-bob');
     expect(own.map((b: { id: string }) => b.id)).toEqual(['bal-bob']);
+  });
+
+  it('GET /accounts/:id/performance ne rend pas la courbe d un autre', async () => {
+    const db = world();
+    await expect(
+      accountsController(db).accountPerformance(bob, 'acc-alice', '1y'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    // And answers for his own, which is what proves the refusal above is the ownership
+    // check and not the route failing on every id it is handed.
+    const own = await accountsController(db).accountPerformance(bob, 'acc-bob', '1y');
+    expect(own.accountId).toBe('acc-bob');
   });
 
   it('PATCH /accounts/:id/balance/:balanceId refuse le solde d un autre', async () => {

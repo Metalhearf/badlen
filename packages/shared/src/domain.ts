@@ -273,6 +273,51 @@ export function isLiabilityCategory(key: string): boolean {
   return types.length > 0 && types.every(isLiabilityAccount);
 }
 
+/**
+ * The account types whose money in and money out this application knows the date of.
+ *
+ * This is the question a return has to answer before it can be stated at all. A value
+ * that rises by a thousand euros has either gained a thousand or been paid a thousand,
+ * and the only record in this product that tells the two apart is the dated lot: a buy
+ * or a sell, on a day, on a security held inside an account. `computeWindowChange` in
+ * perf.ts takes exactly those as its flows and weights them by the share of the period
+ * they were there for; with none handed in it degrades to the raw difference between
+ * two values, which is the one thing a performance must never be.
+ *
+ * The four named are the types whose value comes from the lines they hold, which is
+ * where a lot can exist: a PEA, a life-insurance contract, a securities account and a
+ * crypto wallet. The other seven carry a balance somebody typed. Typing 8 000 where
+ * 7 500 stood records neither a deposit nor a month of interest, and nothing else on
+ * those accounts records it either, so their return is not something this product is
+ * in a position to state. Saying so is the honest answer; dividing the difference by
+ * the opening balance would be a figure, and a false one.
+ *
+ * Named rather than derived, like OPENING_DATE_ACCOUNT_TYPES below: a type added to
+ * ACCOUNT_TYPES is out of this answer until somebody points at what records its flows.
+ */
+export const DATED_FLOW_ACCOUNT_TYPES = ['pea', 'av', 'cto', 'crypto_wallet'] as const;
+
+/** Whether this account type's deposits and withdrawals are dated. See the list above. */
+export function recordsDatedFlows(type: string): boolean {
+  return (DATED_FLOW_ACCOUNT_TYPES as readonly string[]).includes(type);
+}
+
+/**
+ * The same question of a whole category, which it answers yes to only when every type
+ * filed under it does.
+ *
+ * Not "at least one": a category is read as one pot, so a single account whose deposits
+ * go unrecorded pollutes the whole. Were `livret` and `pea` ever grouped together, the
+ * pot's rise would be a real market gain plus an unknown amount of savings, and a
+ * return computed over it would credit the market with the savings. All-or-nothing is
+ * what keeps the figure meaning what its label says, and it is the same shape as
+ * `isLiabilityCategory` above for the same reason.
+ */
+export function categoryRecordsDatedFlows(key: string): boolean {
+  const types = Object.keys(ACCOUNT_CATEGORY).filter((t) => ACCOUNT_CATEGORY[t] === key);
+  return types.length > 0 && types.every(recordsDatedFlows);
+}
+
 const CATEGORY_LABELS: Localized<Record<string, string>> = {
   fr: {
     courant: 'Comptes courants',

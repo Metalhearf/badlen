@@ -1,6 +1,8 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { TIME_WINDOWS, type TimeWindow } from '@badlen/shared';
 import { CurrentUser, type AuthUser } from '../auth/decorators';
 import { AccountsService } from './accounts.service';
+import { AccountPerformanceService } from './account-performance.service';
 import { ValuationService } from './valuation.service';
 import { SnapshotsService } from './snapshots.service';
 import {
@@ -17,6 +19,7 @@ import {
 export class AccountsController {
   constructor(
     private readonly accounts: AccountsService,
+    private readonly performance: AccountPerformanceService,
     private readonly valuation: ValuationService,
     private readonly snapshots: SnapshotsService,
   ) {}
@@ -43,6 +46,24 @@ export class AccountsController {
     await this.accounts.remove(user.id, id);
     await this.snapshots.runForUser(user.id);
     return { ok: true };
+  }
+
+  // One account's own value curve and its Modified Dietz return over a window, for the
+  // Performance tab of the accounts screen. A category answers the same question from
+  // the dashboard route, which already reads the stored per-category history; an account
+  // has no stored history of its own and is valued instead, by the rule that history is
+  // written with. An unknown window falls back to a year, exactly as the dashboard's
+  // does: a typo means the default rather than an error on a screen of figures.
+  @Get(':id/performance')
+  accountPerformance(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Query('window') windowParam?: string,
+  ) {
+    const window: TimeWindow = TIME_WINDOWS.includes(windowParam as TimeWindow)
+      ? (windowParam as TimeWindow)
+      : '1y';
+    return this.performance.forAccount(user.id, id, window);
   }
 
   @Post(':id/sync')

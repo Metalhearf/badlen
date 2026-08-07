@@ -100,6 +100,11 @@ const LOT_READERS: LotReader[] = [
     why: "the variation pill of a filtered category subtracts the lots dated inside the window, so it reads the market's work rather than the reader's own transfers; with no lot the contribution is zero, the pill is the whole change of value as it always was, and the sentence naming an exclusion is absent",
   },
   {
+    file: 'accounts/account-performance.service.ts',
+    handling: 'shows-nothing',
+    why: 'the Performance tab of one account states a return only for the account types whose money in and out is dated (recordsDatedFlows in the shared domain), which are exactly the ones a lot can exist on; on those, a line carrying no lot keeps its stated quantity as everywhere else, and on a passbook or a current account the tab draws the value curve, names its euro variation as a variation and says in one sentence that no performance is stated and why',
+  },
+  {
     file: 'accounts/snapshots.service.ts',
     handling: 'documented-fallback',
     why: 'reconstruction holds the quantity constant for an asset without lots instead of ramping it up, which is written at the point of use and never presented as a measured past',
