@@ -127,9 +127,28 @@ export function NetWorthOverviewCard({
       controls={
         <div className="flex flex-wrap items-center gap-2">
           {controls}
-          <div className="flex gap-1 rounded-full border border-line bg-surface p-1">
+          {/* Seven windows is the longest chip row in the app, and the only one that
+              cannot simply take a 44px minimum on each: seven of them are 308px, and
+              308px is the whole card at 390px, before this pill's own border, padding
+              and six gaps. So below `lg` the row is given the card's full width and
+              the padding is paid back to the chips, which then share it evenly and
+              land on 44 square. The pill keeps its border and its shape; what goes is
+              the 4px of inset that was never doing anything a thumb could use.
+
+              Above `lg` it is the pill it always was: `w-auto`, `p-1`, `gap-1`, chips
+              sized by their labels. */}
+          <div className="flex gap-1 rounded-full border border-line bg-surface p-1 max-lg:w-full max-lg:gap-0 max-lg:p-0">
             {TIME_WINDOWS.map((w) => (
-              <Chip key={w} active={w === window} onClick={() => onWindowChange(w)}>
+              <Chip
+                key={w}
+                active={w === window}
+                onClick={() => onWindowChange(w)}
+                // `flex-1` is `flex: 1 1 0%`, so the seven share the row evenly rather
+                // than by label length: "24h" and "Tout" get the same 44px. The chip's
+                // own `min-w-11` is the floor under that share, not a second opinion
+                // about it, and it is what the two of them agree on here.
+                className="max-lg:flex-1"
+              >
                 {windowLabels[w]}
               </Chip>
             ))}

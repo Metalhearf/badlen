@@ -33,7 +33,13 @@ export function ValueAgeMark({
   // default would quietly win or lose depending on the stylesheet order. A table
   // row wants the smallest ink there is; a property card sits under a 2xl figure
   // and would lose it.
-  className = 'text-[10px]',
+  //
+  // The phone floor rides in the default rather than beside it, for that same
+  // reason: it is one string, so a caller that passes its own size replaces both
+  // halves and no two sizes ever meet on this element. Callers that pass `text-xs`
+  // are already at the floor and lose nothing. The default is what "aujourd'hui"
+  // was rendered at on a phone, 10px, in every money table that shows an age.
+  className = 'text-[10px] max-md:text-xs',
 }: {
   date: string | null;
   className?: string;

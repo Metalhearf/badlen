@@ -102,8 +102,13 @@ export function PriceRefreshButton({
         disabled={waiting || refresh.isPending}
         aria-label={label}
         title={label}
+        // `roomy` says the caller drew a record list for a thumb and wants 44px at
+        // every width. Without it the button is 22px square, which is a table's
+        // density and a pointer's target both — so the floor still applies below
+        // `lg`, where the same table is being read on a tablet or a phone. Above
+        // `lg` the compact button is unchanged, `p-1` and all.
         className={`inline-flex items-center justify-center gap-1 rounded-[var(--radius-sm)] text-ink-faint hover:bg-surface-2 hover:text-ink disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-ink-faint ${
-          roomy ? 'min-h-11 min-w-11' : 'p-1'
+          roomy ? 'min-h-11 min-w-11' : 'p-1 max-lg:min-h-11 max-lg:min-w-11'
         }`}
       >
         <IconRefresh width={14} height={14} className={refresh.isPending ? 'animate-spin' : ''} />

@@ -43,7 +43,8 @@ export function ProgressBlock({
       onClick={onNavigate}
       title={collapsed ? t('title') : undefined}
       className={clsx(
-        'flex items-center gap-2.5 rounded-[var(--radius-sm)] border border-line transition-colors hover:border-line-strong hover:bg-surface-2',
+        // Folded, ring and padding come to 42px square, two short of the floor.
+        'flex items-center gap-2.5 rounded-[var(--radius-sm)] border border-line transition-colors hover:border-line-strong hover:bg-surface-2 max-lg:min-h-11 max-lg:min-w-11',
         collapsed ? 'justify-center p-1.5' : 'px-2.5 py-2',
         className,
       )}

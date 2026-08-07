@@ -49,7 +49,9 @@ export function PrivacyToggleButton({ className }: { className?: string }) {
         aria-label={label}
         title={label}
         className={clsx(
-          'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+          // 28px beside a figure a reader wants to hide in a hurry. The eye keeps its
+          // size; only the circle around it grows, and only below `lg`.
+          'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand max-lg:h-11 max-lg:w-11',
           className,
         )}
       >

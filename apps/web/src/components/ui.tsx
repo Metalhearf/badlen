@@ -41,7 +41,7 @@ export function Button({
   return (
     <button
       className={clsx(
-        'inline-flex items-center justify-center rounded-[var(--radius-sm)] font-medium max-md:min-h-11',
+        'inline-flex items-center justify-center rounded-[var(--radius-sm)] font-medium max-lg:min-h-11',
         size === 'md' && 'gap-2 px-4 py-2.5 text-sm',
         size === 'sm' && 'gap-1.5 px-3 py-2 text-xs',
         'transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
@@ -81,12 +81,21 @@ export interface TabItem<T extends string> {
 const folderTab = (isActive: boolean) =>
   clsx(
     'inline-flex shrink-0 items-center justify-center rounded-t-[var(--radius-sm)] border border-line px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors',
-    // 38px of tab is a mouse target, not a thumb one. The floor is a minimum under
-    // the phone breakpoint only, so nothing above it moves: at every width where a
-    // pointer is the tool the box is still exactly its padding plus its line.
+    // 38px of tab is a mouse target, not a thumb one, so it takes the 44px floor.
+    //
+    // `max-lg:` is where that floor stops, and the line is the project's own, not a
+    // guess about screens. `NARROW_VIEWPORT` in AppLayout draws md-to-lg and calls
+    // it "the tablet in portrait, and the phone in landscape"; the sidebar folds to
+    // its rail by default across that band, and the collapse toggle is revealed
+    // there by `pointer-coarse:` precisely because there is no pointer to hover
+    // with. So md-to-lg is a thumb's band by this app's own reckoning, and a floor
+    // that stopped at `md` left every control in it at its pointer size: measured at
+    // 768px, tabs 36px, chips 24px, sidebar entries 34px. Above `lg` nothing moves,
+    // which is the width the desktop rendering is promised at.
+    //
     // `inline-flex` is what lets the minimum grow the box around a centred label
     // rather than leave it sitting on the top edge; it draws the same at 38px.
-    'max-md:min-h-11',
+    'max-lg:min-h-11',
     isActive
       ? 'border-b-transparent bg-surface text-ink'
       : 'bg-surface-2 text-ink-soft hover:text-ink',
@@ -225,7 +234,7 @@ const railTab = (isActive: boolean) =>
     // Same 44px floor as the folder tab above, and for the same reason: under `md`
     // the rail is the two-column grid a thumb works, above it the column a pointer
     // does. `flex items-center` keeps the label where it already was.
-    'max-md:min-h-11',
+    'max-lg:min-h-11',
     isActive ? 'bg-brand-soft font-medium text-brand' : 'text-ink-soft hover:bg-surface-2',
   );
 
@@ -323,7 +332,7 @@ export function TextField({
           className={clsx(
             'w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink',
             // 42px, two short of the floor, on every form in the app.
-            'max-md:min-h-11',
+            'max-lg:min-h-11',
             'placeholder:text-ink-faint focus:border-brand focus:outline-none',
             isNumber && 'no-spinner pr-9',
             isPassword && 'pr-10',
@@ -350,7 +359,9 @@ export function TextField({
             tabIndex={-1}
             aria-label={reveal ? t('password.hide') : t('password.show')}
             onClick={() => setReveal((v) => !v)}
-            className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-ink-faint hover:bg-surface-2 hover:text-ink"
+            // 28px, and it fits: the field it sits in is 44px below `lg`, and the
+            // `pr-10` that reserves its lane is wider than the eye either way.
+            className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-ink-faint hover:bg-surface-2 hover:text-ink max-lg:h-11 max-lg:w-11"
           >
             {reveal ? <IconEyeOff width={16} height={16} /> : <IconEye width={16} height={16} />}
           </button>
@@ -630,7 +641,7 @@ export function Select<T extends string>({
           // deliberate size quietly stops being one.
           buttonClassName ??
             clsx(
-              'max-md:min-h-11',
+              'max-lg:min-h-11',
               fullWidth
                 ? 'flex w-full items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink'
                 : 'inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink-soft hover:text-ink',
@@ -801,14 +812,16 @@ export function Switch({
  * height exceeds the content, hence `inline-flex`, which draws identically at the
  * size the chip already was.
  *
- * The height only, and the arithmetic is why. Seven windows at a 44px minimum width
- * need 340px; a 390px screen leaves 308px inside the card that holds them, and 308
- * is what seven 44px chips take with no gaps and no padding at all. Asked for it,
- * the row wrapped and left "Tout" alone on a second line inside a `rounded-full`
- * pill — one measured defect traded for another. Without the minimum the chips
- * shrink as they always did, to between 35 and 45px wide, and a 35 by 44 target is
- * what this row can actually be. Raising it further is a question about how many
- * windows belong over one chart, not about the size of a chip.
+ * The width takes the minimum too, and every row of chips in the app has room for
+ * it: three modes in Preferences, two on Performance, two in the Sankey, five plus
+ * a sixth in Budget, which comes to 244px of the 308px a 390px card offers.
+ *
+ * The seven windows over the wealth curve are the one row that does not, and they
+ * are handled where they are laid out rather than here: seven 44px chips are 308px
+ * with no gaps and no padding at all, which is the whole card. `NetWorthOverviewCard`
+ * gives that row the card's full width and drops the pill's own padding to pay for
+ * it. A chip that is given no room to reach 44px shrinks as it always did, which is
+ * the honest failure mode: it stays a chip instead of wrapping onto a second line.
  */
 export function Chip({
   active,
@@ -819,7 +832,7 @@ export function Chip({
     <button
       className={clsx(
         'inline-flex items-center justify-center rounded-full px-3 py-1 text-xs font-medium tabular-nums transition-colors',
-        'max-md:min-h-11',
+        'max-lg:min-h-11 max-lg:min-w-11',
         active ? 'bg-ink text-paper' : 'text-ink-soft hover:bg-surface-2',
         className,
       )}
