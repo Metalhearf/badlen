@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { compareAmounts } from '@badlen/shared';
-import { Card, TabsBar } from '../ui';
+import { TabsBar } from '../ui';
 import { formatEur } from '../../lib/format';
 import { Money } from '../../lib/privacy';
 import { IconArrowLeft } from '../icons';
@@ -85,15 +85,5 @@ export function TabbedDetail({
         {children}
       </div>
     </div>
-  );
-}
-
-/** A tab that exists, is named, and says what it will hold and that it holds none of it yet. */
-export function PendingTab({ what }: { what: string }) {
-  const { t } = useTranslation('wealth');
-  return (
-    <Card>
-      <p className="max-w-prose text-sm text-ink-soft">{t('v2.pending', { what })}</p>
-    </Card>
   );
 }

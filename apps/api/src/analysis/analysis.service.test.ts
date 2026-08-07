@@ -116,10 +116,7 @@ describe('AnalysisService: what a scope costs', () => {
 describe('AnalysisService: what a scope is made of', () => {
   it('weighs each fund by its value and adds the sectors they share', async () => {
     const { service } = makeService(
-      [
-        pos({ id: 'h1', value: 30000 }),
-        pos({ id: 'h2', accountType: 'cto', value: 10000 }),
-      ],
+      [pos({ id: 'h1', value: 30000 }), pos({ id: 'h2', accountType: 'cto', value: 10000 })],
       { h1: 'world-etf', h2: 'tech-etf' },
       world(),
     );
@@ -180,10 +177,7 @@ describe('AnalysisService: what a scope is made of', () => {
 
   it('asks about one security once, however many lines hold it', async () => {
     const { service, compositionForAsset } = makeService(
-      [
-        pos({ id: 'h1', value: 30000 }),
-        pos({ id: 'h2', accountType: 'cto', value: 10000 }),
-      ],
+      [pos({ id: 'h1', value: 30000 }), pos({ id: 'h2', accountType: 'cto', value: 10000 })],
       { h1: 'world-etf', h2: 'world-etf' },
       world(),
     );

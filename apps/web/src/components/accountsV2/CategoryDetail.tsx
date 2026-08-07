@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { compareAmounts } from '@badlen/shared';
@@ -12,8 +13,9 @@ import { ValueAgeMark } from '../ValueAge';
 import { IconArrowRight } from '../icons';
 import { CategoryDistribution } from './DistributionTab';
 import { MovementsTab } from './MovementsTab';
-import { PendingTab, TabbedDetail } from './TabbedDetail';
+import { TabbedDetail } from './TabbedDetail';
 import { PerformanceTab } from './PerformanceTab';
+import { AnalysisTab } from './AnalysisTab';
 import {
   ACCOUNTS_V2_PATH,
   CATEGORY_TABS,
@@ -27,12 +29,11 @@ import {
 /**
  * One category, opened: what it is worth, and the five tabs it answers on.
  *
- * Only the first tab is built. The other four are drawn, named and reachable by URL
- * because they are the shape of the screen rather than a promise about it, and each
- * says in one sentence what it will hold and that nothing is computed yet. What they
- * deliberately do not do is show a placeholder chart or a "coming soon": on a screen
- * of figures, a drawing that means nothing is worse than an empty panel, because the
- * reader has no way of knowing it means nothing.
+ * All five are built as of the Analyse tab, so there is no longer a panel that names
+ * what it will hold one day. What the five have in common is that none of them draws a
+ * figure it cannot stand behind: on a screen of money, a chart that means nothing is
+ * worse than a sentence saying there is nothing to draw, because the reader has no way
+ * of knowing the chart means nothing.
  */
 export function CategoryDetail({
   group,
@@ -57,24 +58,45 @@ export function CategoryDetail({
       }))}
       tab={tab}
     >
-      {tab === 'assets' ? (
-        <AccountList group={group} />
-      ) : tab === 'performance' ? (
-        // The same component the account one level down draws, on the same rule: what
-        // this pot did once what its owner paid into it is taken back out.
-        <PerformanceTab scope={{ kind: 'category', categoryKey: group.key }} />
-      ) : tab === 'transactions' ? (
-        // The whole category as one perimeter: the movements of every account it holds,
-        // interleaved in one calendar rather than listed account by account. That is the
-        // question a reader asks of a category, and the route takes a set for that reason.
-        <MovementsTab accounts={group.accounts} />
-      ) : tab === 'distribution' ? (
-        <CategoryDistribution group={group} />
-      ) : (
-        <PendingTab what={t(`v2.pendingWhat.${tab}`)} />
-      )}
+      <CategoryPanel group={group} tab={tab} />
     </TabbedDetail>
   );
+}
+
+/**
+ * The panel behind one tab of the category.
+ *
+ * A `switch` returning `ReactElement` rather than a chain of ternaries ending on a
+ * fallback: with every tab built, a fallback would be a branch nothing can reach, and
+ * the day a sixth tab is added to CATEGORY_TABS it would silently draw the fifth one's
+ * panel under the new name. Here the compiler refuses the file until the new key has an
+ * answer, which is the same bargain the route inventories in the API make.
+ */
+function CategoryPanel({
+  group,
+  tab,
+}: {
+  group: AccountCategoryGroup;
+  tab: CategoryTabKey;
+}): ReactElement {
+  switch (tab) {
+    case 'assets':
+      return <AccountList group={group} />;
+    case 'performance':
+      // The same component the account one level down draws, on the same rule: what
+      // this pot did once what its owner paid into it is taken back out.
+      return <PerformanceTab scope={{ kind: 'category', categoryKey: group.key }} />;
+    case 'analysis':
+      // And the same again for what the pot costs to hold and what it is made of.
+      return <AnalysisTab scope={{ kind: 'category', categoryKey: group.key }} />;
+    case 'transactions':
+      // The whole category as one perimeter: the movements of every account it holds,
+      // interleaved in one calendar rather than listed account by account. That is the
+      // question a reader asks of a category, and the route takes a set for that reason.
+      return <MovementsTab accounts={group.accounts} />;
+    case 'distribution':
+      return <CategoryDistribution group={group} />;
+  }
 }
 
 /**

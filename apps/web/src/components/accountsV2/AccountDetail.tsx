@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accountTypeLabel } from '../../lib/assetClasses';
 import type { AccountRow } from '../../lib/accounts';
@@ -6,8 +7,9 @@ import { ValueAgeMark } from '../ValueAge';
 import { AccountContents } from './AccountContents';
 import { AccountDistribution } from './DistributionTab';
 import { MovementsTab } from './MovementsTab';
-import { PendingTab, TabbedDetail } from './TabbedDetail';
+import { TabbedDetail } from './TabbedDetail';
 import { PerformanceTab } from './PerformanceTab';
+import { AnalysisTab } from './AnalysisTab';
 import {
   accountTabPath,
   accountTabs,
@@ -82,25 +84,50 @@ export function AccountDetail({
       }))}
       tab={tab}
     >
-      {tab === 'assets' ? (
-        <AccountContents account={account} />
-      ) : tab === 'performance' ? (
-        // The category's own tab draws this same component: one account and the category
-        // it sits in are the same question a scale apart, and a reader who has read the
-        // figure at one level must not have to learn it again at the other.
+      <AccountPanel account={account} tab={tab} />
+    </TabbedDetail>
+  );
+}
+
+/**
+ * The panel behind one tab of the account.
+ *
+ * Exhaustive over the five keys for the same reason the category's own panel is, and
+ * over all five rather than over the ones this account shows: which tabs are drawn is
+ * `accountTabs`' answer and it depends on the account's type, so narrowing here as well
+ * would put that decision in two places. An address for a tab this account does not
+ * show never reaches this component, because AccountsV2 redirects it to the first tab
+ * before rendering anything.
+ */
+function AccountPanel({
+  account,
+  tab,
+}: {
+  account: AccountRow;
+  tab: CategoryTabKey;
+}): ReactElement {
+  switch (tab) {
+    case 'assets':
+      return <AccountContents account={account} />;
+    case 'performance':
+      // The category's own tab draws this same component: one account and the category
+      // it sits in are the same question a scale apart, and a reader who has read the
+      // figure at one level must not have to learn it again at the other.
+      return (
         <PerformanceTab
           scope={{ kind: 'account', accountId: account.id, accountType: account.type }}
         />
-      ) : tab === 'transactions' ? (
-        // A perimeter of one, through the same component the category above uses: the two
-        // levels ask the same question of the same route, and the only difference is how
-        // many accounts the answer is about.
-        <MovementsTab accounts={[account]} />
-      ) : tab === 'distribution' ? (
-        <AccountDistribution account={account} />
-      ) : (
-        <PendingTab what={t(`v2.accountPendingWhat.${tab}`)} />
-      )}
-    </TabbedDetail>
-  );
+      );
+    case 'analysis':
+      // The category's tab draws this one too, for the same reason: the cost of holding
+      // a pot and what it is made of are one question at either scale.
+      return <AnalysisTab scope={{ kind: 'account', accountId: account.id }} />;
+    case 'transactions':
+      // A perimeter of one, through the same component the category above uses: the two
+      // levels ask the same question of the same route, and the only difference is how
+      // many accounts the answer is about.
+      return <MovementsTab accounts={[account]} />;
+    case 'distribution':
+      return <AccountDistribution account={account} />;
+  }
 }

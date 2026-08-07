@@ -285,11 +285,54 @@ const STATED_PERF = {
   change: { startValue: '5000', endValue: '5500', contributions: '0', abs: '500', pct: 10 },
 };
 
+/**
+ * What the Analyse tab reads for the investment category: a rate under the threshold,
+ * a sector split covering three quarters of the value, and the projection that goes
+ * with them. Enough sectors for the fourth onwards to be folded into one line.
+ */
+const ANALYSIS = {
+  heldLines: 2,
+  investedLines: 2,
+  investedValue: 10000,
+  ratedValue: 8000,
+  avgTer: 0.25,
+  projected: { years: 20, ter: 0.25, amount: 500 },
+  costCurve: Array.from({ length: 21 }, (_, year) => ({ year, cost: year * 25 })),
+  sectors: [
+    { key: 'technology', pct: 31 },
+    { key: 'financial_services', pct: 16 },
+    { key: 'industrials', pct: 11 },
+    { key: 'healthcare', pct: 22 },
+    { key: 'energy', pct: 20 },
+  ],
+  sectorCoverageValue: 7500,
+  sectorCoverage: 75,
+  sectorsAsOf: '2026-08-01T00:00:00.000Z',
+};
+
+/** A category of passbooks: no line at all, so the tab has nothing it could say. */
+const ANALYSIS_NO_LINES = {
+  ...ANALYSIS,
+  heldLines: 0,
+  investedLines: 0,
+  investedValue: 0,
+  ratedValue: 0,
+  avgTer: null,
+  projected: { years: 20, ter: 0.2, amount: 0 },
+  sectors: [],
+  sectorCoverageValue: 0,
+  sectorCoverage: 0,
+  sectorsAsOf: null,
+};
+
 /** The answers this screen can ask for, told apart by their path. */
 function answer(path: string) {
   if (path === '/positions') return POSITIONS;
   if (path.startsWith('/movements')) return MOVEMENTS;
   if (path.endsWith('/balances')) return BALANCES;
+  if (path.startsWith('/analysis')) {
+    return path.includes('livret') || path.includes('acc-3') ? ANALYSIS_NO_LINES : ANALYSIS;
+  }
   if (path.includes('/performance')) return path.includes('acc-3') ? STATED_PERF : ACCOUNT_PERF;
   if (path.startsWith('/accounts')) return ACCOUNTS;
   // The whole wealth at the top of the page, or one category on its Performance tab.
@@ -372,17 +415,25 @@ describe('La page Comptes V2', () => {
     expect(screen.getByRole('tab', { name: 'Actifs' }).getAttribute('aria-selected')).toBe('true');
   });
 
-  it('laisse un onglet non construit dire ce qu il montrera, sans rien dessiner', async () => {
-    renderAt('/comptes-v2/investissement/analyse');
-    await settle();
+  /**
+   * The five tabs used to include one that only named what it would hold, and this test
+   * was the one that held it to saying so. With Analyse built there is no such tab left,
+   * so what replaces it is the stronger claim: every one of the five answers, and none
+   * of them promises. A sixth tab added to CATEGORY_TABS lands here with nothing behind
+   * it and fails on its own name.
+   */
+  it.each(['actifs', 'performance', 'analyse', 'transactions', 'distribution'])(
+    'repond sur l onglet %s de la categorie, sans rien promettre',
+    async (slug) => {
+      renderAt(`/comptes-v2/investissement/${slug}`);
+      await settle();
 
-    const panel = screen.getByRole('tabpanel');
-    expect(panel.textContent).toContain("Cet onglet n'est pas encore construit");
-    expect(panel.textContent).toContain('exposition sectorielle');
-    // No drawing at all, rather than one that would mean nothing.
-    expect(panel.querySelector('svg')).toBeNull();
-    expect(screen.getByRole('tab', { name: 'Analyse' }).getAttribute('aria-selected')).toBe('true');
-  });
+      const panel = screen.getByRole('tabpanel');
+      expect(panel.textContent).not.toContain("n'est pas encore construit");
+      // Something was drawn or something was said; an empty panel is the failure here.
+      expect((panel.textContent ?? '').length).toBeGreaterThan(20);
+    },
+  );
 
   it('ramene a la liste des categories sans passer par le bouton du navigateur', async () => {
     renderAt('/comptes-v2/investissement/actifs');
@@ -455,18 +506,18 @@ describe('Un compte de Comptes V2', () => {
     ]);
   });
 
-  it('laisse un onglet non construit du compte dire ce qu il montrera', async () => {
-    // Analyse, which is the tab still to be built. Its two neighbours were the ones this
-    // test named before they were filled, and it is worth keeping on the last of them: a
-    // named tab that says what it will hold is the promise this screen makes about itself.
-    renderAt(`${PEA}/analyse`);
-    await settle();
+  /** The same claim one level down, over the five tabs a PEA shows. */
+  it.each(['actifs', 'performance', 'analyse', 'transactions', 'distribution'])(
+    'repond sur l onglet %s du compte, sans rien promettre',
+    async (slug) => {
+      renderAt(`${PEA}/${slug}`);
+      await settle();
 
-    const panel = screen.getByRole('tabpanel');
-    expect(panel.textContent).toContain("Cet onglet n'est pas encore construit");
-    expect(panel.textContent).toContain('exposition sectorielle');
-    expect(panel.querySelector('svg')).toBeNull();
-  });
+      const panel = screen.getByRole('tabpanel');
+      expect(panel.textContent).not.toContain("n'est pas encore construit");
+      expect((panel.textContent ?? '').length).toBeGreaterThan(20);
+    },
+  );
 
   it('ouvre les mouvements du compte sur son onglet Transactions', async () => {
     renderAt(`${PEA}/transactions`);
@@ -647,5 +698,96 @@ describe('L onglet Performance de Comptes V2', () => {
 
     await click(screen.getByRole('button', { name: '3M' }));
     expect(get.mock.calls.map((c) => c[0])).toContain('/accounts/acc-1/performance?window=3m');
+  });
+});
+
+describe('L onglet Analyse de Comptes V2', () => {
+  beforeAll(() => {
+    get.mockImplementation((path: string) => Promise.resolve(answer(path)));
+  });
+
+  it('dit sur quoi porte le taux, et le juge en mots autant qu en couleur', async () => {
+    renderAt('/comptes-v2/investissement/analyse');
+    await settle();
+
+    const panel = screen.getByRole('tabpanel');
+    expect(panel.textContent).toContain('0,25 %');
+    // The judgement is a word before it is a colour, and the sentence beside it names
+    // what the percentage is an average of rather than leaving the reader to assume.
+    expect(panel.textContent).toContain('Optimisé');
+    expect(panel.textContent).toContain('par an sur les fonds et actions de cette catégorie');
+    expect(panel.textContent).toContain('80,0 % de sa valeur investie');
+  });
+
+  it('projette le cout de ces frais, au taux et sur la duree qu il annonce', async () => {
+    renderAt('/comptes-v2/investissement/analyse');
+    await settle();
+
+    const panel = screen.getByRole('tabpanel');
+    expect(panel.textContent).toContain('de frais sur 20 ans');
+    // 10 000 € charged 0.25 % for twenty years, which is the last point of the curve.
+    expect(panel.textContent).toContain('500,00');
+    expect(panel.textContent).toContain('0,25 % par an');
+  });
+
+  it('nomme les trois premiers secteurs et replie le reste sous Autres', async () => {
+    renderAt('/comptes-v2/investissement/analyse');
+    await settle();
+
+    const shares = [...screen.getByRole('tabpanel').querySelectorAll('li')].map(
+      (li) => li.textContent,
+    );
+    // Largest first as the server sorted them, then one explicit line for the rest, so
+    // the four still add up to the whole of what was analysed: 31 + 16 + 11 + 42.
+    expect(shares).toEqual([
+      'Technologie31,0 %',
+      'Finance16,0 %',
+      'Industrie11,0 %',
+      'Autres42,0 %',
+    ]);
+  });
+
+  it('dit quelle part de la valeur investie ces secteurs couvrent', async () => {
+    renderAt('/comptes-v2/investissement/analyse');
+    await settle();
+
+    // The shares add up to 100 % of three quarters of the category, and the reader is
+    // told which three quarters rather than left to read 31 % as 31 % of everything.
+    expect(screen.getByRole('tabpanel').textContent).toContain(
+      'Ces parts portent sur 75,0 % de la valeur investie de cette catégorie',
+    );
+  });
+
+  it('n avance aucune exposition geographique, et dit qu elle attend une source', async () => {
+    renderAt('/comptes-v2/investissement/analyse');
+    await settle();
+
+    const panel = screen.getByRole('tabpanel');
+    expect(panel.textContent).toContain('Exposition géographique');
+    expect(panel.textContent).toContain('Aucune source de ce produit ne donne la répartition');
+    expect(panel.textContent).toContain('attend une source');
+    // And no figure invented from a fund's name or its domicile.
+    expect(panel.textContent).not.toContain('États-Unis70');
+  });
+
+  it('dit en une phrase qu une categorie sans titre n a rien a analyser', async () => {
+    renderAt('/comptes-v2/livret/analyse');
+    await settle();
+
+    const panel = screen.getByRole('tabpanel');
+    expect(panel.textContent).toContain('ne détient de titre');
+    // Not three cards of zeros: no chart, no bar, no threshold to judge against.
+    expect(panel.querySelector('svg')).toBeNull();
+    expect(panel.textContent).not.toContain('Exposition sectorielle');
+  });
+
+  it('lit l analyse d un compte a son adresse, pas celle de sa categorie', async () => {
+    renderAt(`${PEA}/analyse`);
+    await settle();
+
+    expect(get.mock.calls.map((c) => c[0])).toContain('/analysis/account/acc-1');
+    expect(screen.getByRole('tabpanel').textContent).toContain(
+      'par an sur les fonds et actions de ce compte',
+    );
   });
 });

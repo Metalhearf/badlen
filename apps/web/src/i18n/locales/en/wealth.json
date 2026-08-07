@@ -537,14 +537,63 @@
         "account": "No history over this period: this account is worth the balance you typed, on the day you typed it. Its curve builds up as you record new ones."
       }
     },
-    "pending": "This tab is not built yet: it will show {{what}}. Nothing is computed for now, so nothing is shown here rather than a chart that would mean nothing.",
-    "pendingWhat": {
-      "analysis": "the category's fee scanner, its sector exposure and its geographic exposure",
-      "distribution": "each account's share of the category total"
-    },
-    "accountPendingWhat": {
-      "analysis": "this account's fee scanner, its sector exposure and its geographic exposure",
-      "distribution": "each line's share of this account's total"
+    "analysis": {
+      "noLines": {
+        "category": "No account in this category holds any security: their value is a balance you enter. There are no ongoing charges and no sectors to read here.",
+        "account": "This account holds no lines: there are no ongoing charges and no sectors to read here."
+      },
+      "noFunds": {
+        "category": "No line in this category is a fund, an ETF or a share: none carries an ongoing charge, none belongs to a sector. Nothing is shown here rather than a row of zeros.",
+        "account": "No line in this account is a fund, an ETF or a share: none carries an ongoing charge, none belongs to a sector. Nothing is shown here rather than a row of zeros."
+      },
+      "fees": {
+        "title": "Ongoing charges",
+        "optimised": "Optimised",
+        "notOptimised": "Worth a look",
+        "perYear": {
+          "category": "a year on the funds and shares of this category",
+          "account": "a year on the funds and shares of this account"
+        },
+        "threshold": {
+          "title": "Where this threshold comes from",
+          "text": "This page calls average ongoing charges of {{threshold}} a year or less “optimised”. The threshold is this application's own: neither a standard nor advice. It places an order of magnitude, a broad index ETF often costing less than 0.30 % a year and an actively managed fund often more than 1.50 %. The average is weighted by each line's value rather than by their number: a large cheap line weighs more in it than a small expensive one."
+        },
+        "restsOn": {
+          "category": "Weighted by the value of the lines, over the {{amount}} of this category ({{share}} of its invested value) whose line states an ongoing charge.",
+          "account": "Weighted by the value of the lines, over the {{amount}} of this account ({{share}} of its invested value) whose line states an ongoing charge."
+        },
+        "noneEntered": {
+          "category": "No line in this category states an ongoing charge, so there is nothing to judge here. You can enter them line by line from the Fees page.",
+          "account": "No line in this account states an ongoing charge, so there is nothing to judge here. You can enter them line by line from the Fees page."
+        },
+        "projected": "in charges over {{years}} years",
+        "projectedNote": "Today's invested value, held flat and charged at {{ter}} a year for {{years}} years. It is an order of magnitude and not a sum you will pay: neither your future contributions nor the rise or fall of your lines are in it.",
+        "projectedNoteDefault": "No ongoing charge entered: the projection runs at the default rate of {{ter}} a year, applied to today's invested value held flat for {{years}} years. Enter your real charges for this figure to be about you.",
+        "yearTick_one": "{{count}} yr",
+        "yearTick_other": "{{count}} yrs",
+        "yearLabel_one": "After {{count}} year",
+        "yearLabel_other": "After {{count}} years",
+        "tooltipLabel": "Charges so far"
+      },
+      "sectors": {
+        "title": "Sector exposure",
+        "none": {
+          "category": "No source gives a sector breakdown for the lines of this category: that is the case for shares held directly and for funds the source does not cover.",
+          "account": "No source gives a sector breakdown for the lines of this account: that is the case for shares held directly and for funds the source does not cover."
+        },
+        "coversAll": {
+          "category": "These shares cover the whole invested value of this category, that is {{amount}}.",
+          "account": "These shares cover the whole invested value of this account, that is {{amount}}."
+        },
+        "coversPart": {
+          "category": "These shares cover {{share}} of the invested value of this category, that is {{amount}}. The rest is made of lines no source gives a breakdown for: shares held directly, or funds the source does not cover.",
+          "account": "These shares cover {{share}} of the invested value of this account, that is {{amount}}. The rest is made of lines no source gives a breakdown for: shares held directly, or funds the source does not cover."
+        }
+      },
+      "geo": {
+        "title": "Geographic exposure",
+        "noSource": "No source in this product gives a country breakdown. The one behind the sectors above exposes a fund's sectors and its largest lines, never its geographic split. Nothing is shown here rather than an approximation drawn from a fund's name or its domicile: a MSCI World is domiciled in Ireland and puts about 70 % of its money in the United States, so the approximation would be at its most wrong exactly where it matters most. This tab is waiting for a source."
+      }
     },
     "dist": {
       "accountsTitle": "Each account's share",

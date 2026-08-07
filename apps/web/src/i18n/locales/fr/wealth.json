@@ -537,14 +537,63 @@
         "account": "Aucun historique sur cette période : ce compte vaut le solde que vous avez saisi, à la date où vous l'avez saisi. Sa courbe se construit à mesure que vous en saisissez de nouveaux."
       }
     },
-    "pending": "Cet onglet n'est pas encore construit : il montrera {{what}}. Rien n'est calculé pour l'instant, donc rien n'est affiché ici plutôt qu'un graphe qui ne voudrait rien dire.",
-    "pendingWhat": {
-      "analysis": "le scanner de frais de la catégorie, son exposition sectorielle et son exposition géographique",
-      "distribution": "la part de chaque compte dans le total de la catégorie"
-    },
-    "accountPendingWhat": {
-      "analysis": "le scanner de frais de ce compte, son exposition sectorielle et son exposition géographique",
-      "distribution": "la part de chaque ligne dans le total de ce compte"
+    "analysis": {
+      "noLines": {
+        "category": "Aucun compte de cette catégorie ne détient de titre : leur valeur est un solde que vous saisissez. Il n'y a donc ni frais courants ni secteurs à lire ici.",
+        "account": "Ce compte ne détient aucune ligne : il n'y a ni frais courants ni secteurs à lire ici."
+      },
+      "noFunds": {
+        "category": "Aucune ligne de cette catégorie n'est un fonds, un ETF ou une action : aucune ne porte de frais courants, aucune n'appartient à un secteur. Rien n'est affiché ici plutôt que des zéros.",
+        "account": "Aucune ligne de ce compte n'est un fonds, un ETF ou une action : aucune ne porte de frais courants, aucune n'appartient à un secteur. Rien n'est affiché ici plutôt que des zéros."
+      },
+      "fees": {
+        "title": "Frais courants",
+        "optimised": "Optimisé",
+        "notOptimised": "À regarder",
+        "perYear": {
+          "category": "par an sur les fonds et actions de cette catégorie",
+          "account": "par an sur les fonds et actions de ce compte"
+        },
+        "threshold": {
+          "title": "D'où vient ce seuil",
+          "text": "Cette page appelle « optimisé » des frais courants moyens inférieurs ou égaux à {{threshold}} par an. Ce seuil est celui de cette application : ni une norme, ni un conseil. Il situe un ordre de grandeur, un ETF indiciel large coûtant souvent moins de 0,30 % par an et un fonds géré activement souvent plus de 1,50 %. La moyenne est pondérée par la valeur de chaque ligne et non par leur nombre : une grosse ligne bon marché y pèse plus qu'une petite ligne chère."
+        },
+        "restsOn": {
+          "category": "Moyenne pondérée par la valeur des lignes, calculée sur les {{amount}} de cette catégorie ({{share}} de sa valeur investie) dont la ligne indique des frais courants.",
+          "account": "Moyenne pondérée par la valeur des lignes, calculée sur les {{amount}} de ce compte ({{share}} de sa valeur investie) dont la ligne indique des frais courants."
+        },
+        "noneEntered": {
+          "category": "Aucune ligne de cette catégorie n'indique de frais courants : il n'y a donc rien à juger ici. Vous pouvez les saisir ligne par ligne depuis la page Frais.",
+          "account": "Aucune ligne de ce compte n'indique de frais courants : il n'y a donc rien à juger ici. Vous pouvez les saisir ligne par ligne depuis la page Frais."
+        },
+        "projected": "de frais sur {{years}} ans",
+        "projectedNote": "Votre valeur investie d'aujourd'hui, tenue constante et prélevée à {{ter}} par an pendant {{years}} ans. C'est un ordre de grandeur et pas une somme que vous paierez : ni vos versements à venir ni la hausse ou la baisse de vos lignes n'y sont.",
+        "projectedNoteDefault": "Aucun frais courant saisi : la projection tourne au taux par défaut de {{ter}} par an, appliqué à votre valeur investie d'aujourd'hui tenue constante pendant {{years}} ans. Saisissez vos frais réels pour que ce montant vous concerne.",
+        "yearTick_one": "{{count}} an",
+        "yearTick_other": "{{count}} ans",
+        "yearLabel_one": "Au bout d'{{count}} an",
+        "yearLabel_other": "Au bout de {{count}} ans",
+        "tooltipLabel": "Frais cumulés"
+      },
+      "sectors": {
+        "title": "Exposition sectorielle",
+        "none": {
+          "category": "Aucune source ne donne la répartition sectorielle des lignes de cette catégorie : c'est le cas des actions détenues en direct et des fonds que la source ne couvre pas.",
+          "account": "Aucune source ne donne la répartition sectorielle des lignes de ce compte : c'est le cas des actions détenues en direct et des fonds que la source ne couvre pas."
+        },
+        "coversAll": {
+          "category": "Ces parts portent sur la totalité de la valeur investie de cette catégorie, soit {{amount}}.",
+          "account": "Ces parts portent sur la totalité de la valeur investie de ce compte, soit {{amount}}."
+        },
+        "coversPart": {
+          "category": "Ces parts portent sur {{share}} de la valeur investie de cette catégorie, soit {{amount}}. Le reste est fait de lignes dont aucune source ne donne la répartition : des actions détenues en direct, ou des fonds que la source ne couvre pas.",
+          "account": "Ces parts portent sur {{share}} de la valeur investie de ce compte, soit {{amount}}. Le reste est fait de lignes dont aucune source ne donne la répartition : des actions détenues en direct, ou des fonds que la source ne couvre pas."
+        }
+      },
+      "geo": {
+        "title": "Exposition géographique",
+        "noSource": "Aucune source de ce produit ne donne la répartition par pays. Celle qui alimente les secteurs ci-dessus expose les secteurs d'un fonds et ses principales lignes, jamais son découpage géographique. Rien n'est affiché ici plutôt qu'une approximation déduite du nom ou du domicile d'un fonds : un MSCI World est domicilié en Irlande et place environ 70 % de son argent aux États-Unis, l'approximation serait donc la plus fausse là où elle compte le plus. Cet onglet attend une source."
+      }
     },
     "dist": {
       "accountsTitle": "Part de chaque compte",

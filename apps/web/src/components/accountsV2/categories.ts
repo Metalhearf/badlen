@@ -5,8 +5,8 @@ import { accountCategory } from '../accountsTable';
 /**
  * The five tabs a category opens on, in the order they are drawn, and their URL
  * segments. French on purpose: these are user-visible URL, like every other path in
- * this app. `assets` is the landing tab and the only one built so far; the four
- * others are named here because the shape of the screen is what this page is, and a
+ * this app. `assets` is the landing tab; the four others are named here whether they
+ * are built yet or not, because the shape of the screen is what this page is, and a
  * tab appearing later would move the ones already beside it.
  */
 export const CATEGORY_TABS = [
