@@ -352,10 +352,17 @@ export function Transactions() {
                         )}
                       </td>
                       <td className="py-2.5">
+                        {/* Capped, and that cap is what makes `min-w-[40rem]` above true.
+                          A `<select>` is as wide as its longest option, and the eighty-seven
+                          entries of the category tree made this one 407px: the table's real
+                          minimum was 825px, so at 1024 it scrolled sideways inside its card
+                          exactly the way a phone does, with the amount 119px out of sight.
+                          The box shows the current category and `title` carries the rest. */}
                         <CategorySelect
                           tx={tx}
                           options={catOptions}
                           onChange={(categoryId) => setCategory.mutate({ id: tx.id, categoryId })}
+                          className="max-w-[13rem] truncate"
                         />
                       </td>
                       <td className={`py-2.5 text-right tnum ${signClass(Number(tx.amount))}`}>
@@ -469,6 +476,10 @@ function TransactionCharges({ tx }: { tx: TxRow }) {
  * row, so without it the control reaches a screen reader as an unnamed combo box
  * repeated once per operation, which axe reports critical. It is also what tells
  * the 189 of them apart when they are read one after another.
+ *
+ * `title` carries the whole category whatever the box is wide enough to draw: in the
+ * table the caller caps this at 13rem, and `Loisirs et sorties > Sorties culturelles`
+ * does not fit in 13rem.
  */
 function CategorySelect({
   tx,
@@ -482,9 +493,11 @@ function CategorySelect({
   className?: string;
 }) {
   const { t } = useTranslation('pages');
+  const current = options.find((o) => o.value === tx.categoryId);
   return (
     <select
       aria-label={t('transactions.categoryOf', { label: tx.label })}
+      title={current?.label ?? t('transactions.uncategorized')}
       value={tx.categoryId ?? ''}
       onChange={(e) => onChange(e.target.value || null)}
       className={`rounded-[var(--radius-sm)] border border-line bg-surface px-2 py-1 text-xs text-ink-soft ${className ?? ''}`}
