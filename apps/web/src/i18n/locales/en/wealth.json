@@ -88,6 +88,7 @@
     "actionDelete": "Delete",
     "addToggleHide": "Hide",
     "addToggleShow": "Add an account or a line",
+    "foldedCount": "Accounts folded",
     "actionAddLine": "Add a line"
   },
   "editDialog": {

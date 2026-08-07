@@ -18,6 +18,8 @@ import { formatEur, signClass } from '../lib/format';
 import { Money } from '../lib/privacy';
 import { categoryOptions } from '../lib/categoryTree';
 import { TransactionSearchBar } from '../components/TransactionSearchBar';
+import { RecordCard, RecordFact, RecordList } from '../components/recordList';
+import { useNarrowerThan } from '../lib/useNarrowerThan';
 import {
   filtersFromParams,
   filtersToParams,
@@ -27,6 +29,9 @@ import {
   transactionsQuery,
   type TransactionFilters,
 } from '../lib/transactionFilters';
+
+/** What the table needs to hold its five columns. Under it, it stops being a table. */
+const TABLE_MIN_WIDTH = 40 * 16;
 
 interface Category {
   id: string;
@@ -186,6 +191,11 @@ export function Transactions() {
       setDeleteError(e instanceof ApiError ? e.message : t('transactions.form.error')),
   });
 
+  // Which of the two shapes the list card has room for. Measured on the card and not
+  // on the window: from `md` up the sidebar takes 248px of the window, so a 768px one
+  // leaves this box narrower than a 700px one does.
+  const { ref: listCardRef, narrow } = useNarrowerThan(TABLE_MIN_WIDTH);
+
   const [autoResult, setAutoResult] = useState<string | null>(null);
   const autoCategorize = useMutation<AutoCategorizeResult, Error>({
     mutationFn: () => api.post<AutoCategorizeResult>('/transactions/auto-categorize', {}),
@@ -235,7 +245,7 @@ export function Transactions() {
           </div>
         </Card>
       ) : txs.length > 0 ? (
-        <Card className="animate-rise overflow-hidden !p-0">
+        <Card className="animate-rise overflow-hidden !p-0" ref={listCardRef}>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
             <h2 className="font-display text-lg tracking-tight">{t('transactions.operations')}</h2>
             <div className="flex items-center gap-3">
@@ -276,130 +286,98 @@ export function Transactions() {
               </span>
             </div>
           </div>
-          <div className="max-h-[32rem] overflow-auto">
-            <table className="w-full min-w-[40rem] text-sm">
-              <tbody>
+          {narrow ? (
+            /* The same window as the table below, and only the axis changes: `overflow-y`
+              rather than `overflow`, since a record has nothing to scroll sideways any
+              more. Dropping the window here was tried and is wrong on a phone: 200
+              records is 30 000px of page, and it puts "load more" — the one control that
+              answers the count in the header — three quarters of an hour of thumb away. */
+            <div className="max-h-[32rem] overflow-y-auto">
+              <RecordList label={t('transactions.operations')}>
                 {txs.map((tx) => (
-                  <tr key={tx.id} className="border-b border-line last:border-0 hover:bg-surface-2">
-                    <td className="py-2.5 pl-5 tnum text-ink-faint">{tx.date}</td>
-                    <td className="py-2.5">
-                      {tx.label}
-                      <span className="ml-2 text-xs text-ink-faint">{tx.accountName}</span>
-                      {(Number(tx.fee ?? 0) !== 0 || Number(tx.tax ?? 0) !== 0) && (
-                        <div className="mt-0.5 text-xs text-ink-faint">
-                          {Number(tx.fee ?? 0) !== 0 && (
-                            <span>{t('transactions.fee', { amount: formatEur(tx.fee!) })}</span>
-                          )}
-                          {Number(tx.fee ?? 0) !== 0 && Number(tx.tax ?? 0) !== 0 && (
-                            <span> · </span>
-                          )}
-                          {Number(tx.tax ?? 0) !== 0 && (
-                            <span>{t('transactions.tax', { amount: formatEur(tx.tax!) })}</span>
-                          )}
-                        </div>
-                      )}
-                      {/* An occasional annotation, so it takes room only when there is one
-                        to show: no empty box, no placeholder line, nothing added to the
-                        5303 rows that carry no note. Under the label because that is where
-                        the row already says the things the amount does not. */}
-                      {noting === tx.id ? (
-                        <NoteEditor
+                  <TransactionCard
+                    key={tx.id}
+                    tx={tx}
+                    categories={catOptions}
+                    onCategory={(categoryId) => setCategory.mutate({ id: tx.id, categoryId })}
+                    noting={noting === tx.id}
+                    onNote={() => setNoting(tx.id)}
+                    onNoteClose={() => setNoting(null)}
+                    onNoteSaved={() => {
+                      setNoting(null);
+                      invalidate();
+                    }}
+                    onEdit={() => setDialog(tx)}
+                    onDelete={() => {
+                      setDeleteError(null);
+                      setToDelete(tx);
+                    }}
+                  />
+                ))}
+              </RecordList>
+            </div>
+          ) : (
+            <div className="max-h-[32rem] overflow-auto">
+              <table className="w-full min-w-[40rem] text-sm">
+                <tbody>
+                  {txs.map((tx) => (
+                    <tr
+                      key={tx.id}
+                      className="border-b border-line last:border-0 hover:bg-surface-2"
+                    >
+                      <td className="py-2.5 pl-5 tnum text-ink-faint">{tx.date}</td>
+                      <td className="py-2.5">
+                        {tx.label}
+                        <span className="ml-2 text-xs text-ink-faint">{tx.accountName}</span>
+                        <TransactionCharges tx={tx} />
+                        {/* An occasional annotation, so it takes room only when there is one
+                          to show: no empty box, no placeholder line, nothing added to the
+                          5303 rows that carry no note. Under the label because that is where
+                          the row already says the things the amount does not. */}
+                        {noting === tx.id ? (
+                          <NoteEditor
+                            tx={tx}
+                            onClose={() => setNoting(null)}
+                            onSaved={() => {
+                              setNoting(null);
+                              invalidate();
+                            }}
+                          />
+                        ) : (
+                          tx.note && (
+                            <p className="mt-0.5 text-xs whitespace-pre-line text-ink-soft">
+                              {tx.note}
+                            </p>
+                          )
+                        )}
+                      </td>
+                      <td className="py-2.5">
+                        <CategorySelect
                           tx={tx}
-                          onClose={() => setNoting(null)}
-                          onSaved={() => {
-                            setNoting(null);
-                            invalidate();
-                          }}
+                          options={catOptions}
+                          onChange={(categoryId) => setCategory.mutate({ id: tx.id, categoryId })}
                         />
-                      ) : (
-                        tx.note && (
-                          <p className="mt-0.5 text-xs whitespace-pre-line text-ink-soft">
-                            {tx.note}
-                          </p>
-                        )
-                      )}
-                    </td>
-                    <td className="py-2.5">
-                      <select
-                        // The table has no header row, so this control reaches a
-                        // screen reader as an unnamed combo box repeated once per
-                        // operation: axe reports it critical. Named after the
-                        // operation it categorises, which is also what tells the
-                        // 189 of them apart when read one after another. Nothing
-                        // here is displayed.
-                        aria-label={t('transactions.categoryOf', { label: tx.label })}
-                        value={tx.categoryId ?? ''}
-                        onChange={(e) =>
-                          setCategory.mutate({ id: tx.id, categoryId: e.target.value || null })
-                        }
-                        className="rounded-[var(--radius-sm)] border border-line bg-surface px-2 py-1 text-xs text-ink-soft"
-                      >
-                        <option value="">{t('transactions.uncategorized')}</option>
-                        {/* Each child named after its parent, as the dialog and the
-                          rules dropdown do. Listed by their own names, the tree's
-                          eighty-seven children reach this box as one alphabetical run
-                          where `Assurance`, `Eau` and `Hébergement` say nothing and
-                          sit pages away from the family that gives them meaning. */}
-                        {catOptions.map((o) => (
-                          <option key={o.value} value={o.value}>
-                            {o.label}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className={`py-2.5 text-right tnum ${signClass(Number(tx.amount))}`}>
-                      <Money>{formatEur(tx.amount)}</Money>
-                    </td>
-                    <td className="py-2.5 pr-5 pl-3 text-right">
-                      {/* Named after the operation, for the same reason as the combo box
-                        above: two identical "Edit" buttons per row, repeated 189 times,
-                        name nothing a screen reader can tell apart. */}
-                      <div className="flex justify-end gap-0.5">
-                        {/* The way in, for a row that has no note to click on yet. It sits
-                          in the group of buttons the row already had rather than in a
-                          column of its own, so nothing widens and no row grows a box it
-                          will never be given anything to hold. The label says which of the
-                          two gestures it is, because "write" and "correct" are not the
-                          same thing to someone hearing the row read out. */}
-                        <button
-                          aria-label={t(
-                            tx.note ? 'transactions.noteEditOf' : 'transactions.noteAddOf',
-                            { label: tx.label },
-                          )}
-                          title={t(tx.note ? 'transactions.noteEdit' : 'transactions.noteAdd')}
-                          onClick={() => setNoting(tx.id)}
-                          className={`rounded p-2 transition-colors hover:bg-surface-2 hover:text-ink ${
-                            tx.note ? 'text-ink' : 'text-ink-soft'
-                          }`}
-                        >
-                          <IconNote width={16} height={16} />
-                        </button>
-                        <button
-                          aria-label={t('transactions.editOf', { label: tx.label })}
-                          title={t('transactions.edit')}
-                          onClick={() => setDialog(tx)}
-                          className="rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
-                        >
-                          <IconEdit width={16} height={16} />
-                        </button>
-                        <button
-                          aria-label={t('transactions.deleteOf', { label: tx.label })}
-                          title={t('transactions.delete')}
-                          onClick={() => {
+                      </td>
+                      <td className={`py-2.5 text-right tnum ${signClass(Number(tx.amount))}`}>
+                        <Money>{formatEur(tx.amount)}</Money>
+                      </td>
+                      <td className="py-2.5 pr-5 pl-3 text-right">
+                        <TransactionButtons
+                          tx={tx}
+                          onNote={() => setNoting(tx.id)}
+                          onEdit={() => setDialog(tx)}
+                          onDelete={() => {
                             setDeleteError(null);
                             setToDelete(tx);
                           }}
-                          className="rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-negative"
-                        >
-                          <IconTrash width={16} height={16} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
           {/* Outside the scrolling area, so it stays in view: the reader who reached the
             last row is exactly the reader who needs to know the list did not end there and
             what to do about it. The count above says how many are missing; this is where
@@ -466,6 +444,191 @@ export function Transactions() {
         />
       )}
     </div>
+  );
+}
+
+/** What the operation cost on top of its amount, when it cost anything. */
+function TransactionCharges({ tx }: { tx: TxRow }) {
+  const { t } = useTranslation('pages');
+  const fee = Number(tx.fee ?? 0) !== 0;
+  const tax = Number(tx.tax ?? 0) !== 0;
+  if (!fee && !tax) return null;
+  return (
+    <div className="mt-0.5 text-xs text-ink-faint">
+      {fee && <span>{t('transactions.fee', { amount: formatEur(tx.fee!) })}</span>}
+      {fee && tax && <span> · </span>}
+      {tax && <span>{t('transactions.tax', { amount: formatEur(tx.tax!) })}</span>}
+    </div>
+  );
+}
+
+/**
+ * The category of one operation, changed where it is read.
+ *
+ * Named after the operation it categorises: neither shape of this list has a header
+ * row, so without it the control reaches a screen reader as an unnamed combo box
+ * repeated once per operation, which axe reports critical. It is also what tells
+ * the 189 of them apart when they are read one after another.
+ */
+function CategorySelect({
+  tx,
+  options,
+  onChange,
+  className,
+}: {
+  tx: TxRow;
+  options: { value: string; label: string }[];
+  onChange: (categoryId: string | null) => void;
+  className?: string;
+}) {
+  const { t } = useTranslation('pages');
+  return (
+    <select
+      aria-label={t('transactions.categoryOf', { label: tx.label })}
+      value={tx.categoryId ?? ''}
+      onChange={(e) => onChange(e.target.value || null)}
+      className={`rounded-[var(--radius-sm)] border border-line bg-surface px-2 py-1 text-xs text-ink-soft ${className ?? ''}`}
+    >
+      <option value="">{t('transactions.uncategorized')}</option>
+      {/* Each child named after its parent, as the dialog and the rules dropdown do.
+        Listed by their own names, the tree's eighty-seven children reach this box as
+        one alphabetical run where `Assurance`, `Eau` and `Hébergement` say nothing and
+        sit pages away from the family that gives them meaning. */}
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/**
+ * The three gestures an operation accepts, wherever it is drawn.
+ *
+ * Each named after the operation, for the same reason as the combo box above: two
+ * identical "Edit" buttons per row, repeated 189 times, name nothing a screen reader
+ * can tell apart.
+ */
+function TransactionButtons({
+  tx,
+  onNote,
+  onEdit,
+  onDelete,
+  roomy = false,
+}: {
+  tx: TxRow;
+  onNote: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+  /** Thumb-sized targets, for the record list. */
+  roomy?: boolean;
+}) {
+  const { t } = useTranslation('pages');
+  const pad = roomy ? 'p-2.5' : 'p-2';
+  return (
+    <div className={roomy ? 'flex gap-1' : 'flex justify-end gap-0.5'}>
+      {/* The way in, for a row that has no note to click on yet. It sits in the group
+        of buttons the row already had rather than in a column of its own, so nothing
+        widens and no row grows a box it will never be given anything to hold. The
+        label says which of the two gestures it is, because "write" and "correct" are
+        not the same thing to someone hearing the row read out. */}
+      <button
+        aria-label={t(tx.note ? 'transactions.noteEditOf' : 'transactions.noteAddOf', {
+          label: tx.label,
+        })}
+        title={t(tx.note ? 'transactions.noteEdit' : 'transactions.noteAdd')}
+        onClick={onNote}
+        className={`rounded ${pad} transition-colors hover:bg-surface-2 hover:text-ink ${
+          tx.note ? 'text-ink' : 'text-ink-soft'
+        }`}
+      >
+        <IconNote width={16} height={16} />
+      </button>
+      <button
+        aria-label={t('transactions.editOf', { label: tx.label })}
+        title={t('transactions.edit')}
+        onClick={onEdit}
+        className={`rounded ${pad} text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink`}
+      >
+        <IconEdit width={16} height={16} />
+      </button>
+      <button
+        aria-label={t('transactions.deleteOf', { label: tx.label })}
+        title={t('transactions.delete')}
+        onClick={onDelete}
+        className={`rounded ${pad} text-ink-soft transition-colors hover:bg-surface-2 hover:text-negative`}
+      >
+        <IconTrash width={16} height={16} />
+      </button>
+    </div>
+  );
+}
+
+/**
+ * One operation, as a record rather than a table row.
+ *
+ * The label and the amount share the first line, and that is the whole repair: the
+ * amount column of this table sat 250px past the right edge of a phone, so a reader
+ * scrolling their operations could see what they spent money on and never how much.
+ * The date and the account go underneath, and the category box gets the full width
+ * of the record, which is the first time on a phone it has been wide enough to read
+ * `Loisirs et sorties > Restaurants` without cutting it in half.
+ */
+function TransactionCard({
+  tx,
+  categories,
+  onCategory,
+  noting,
+  onNote,
+  onNoteClose,
+  onNoteSaved,
+  onEdit,
+  onDelete,
+}: {
+  tx: TxRow;
+  categories: { value: string; label: string }[];
+  onCategory: (categoryId: string | null) => void;
+  noting: boolean;
+  onNote: () => void;
+  onNoteClose: () => void;
+  onNoteSaved: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const { t } = useTranslation('pages');
+  return (
+    <RecordCard
+      title={<span className="text-sm font-medium">{tx.label}</span>}
+      amount={
+        <RecordFact
+          label={t('transactions.form.amount')}
+          className={`tnum text-sm font-medium ${signClass(Number(tx.amount))}`}
+        >
+          <Money>{formatEur(tx.amount)}</Money>
+        </RecordFact>
+      }
+      meta={
+        <span className="min-w-0 break-words">
+          <RecordFact label={t('transactions.form.date')} className="tnum">
+            {tx.date}
+          </RecordFact>
+          {' · '}
+          <RecordFact label={t('transactions.form.account')}>{tx.accountName}</RecordFact>
+        </span>
+      }
+    >
+      <TransactionCharges tx={tx} />
+      {noting ? (
+        <NoteEditor tx={tx} onClose={onNoteClose} onSaved={onNoteSaved} />
+      ) : (
+        tx.note && <p className="mt-0.5 text-xs whitespace-pre-line text-ink-soft">{tx.note}</p>
+      )}
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <CategorySelect tx={tx} options={categories} onChange={onCategory} className="min-w-0" />
+        <TransactionButtons tx={tx} roomy onNote={onNote} onEdit={onEdit} onDelete={onDelete} />
+      </div>
+    </RecordCard>
   );
 }
 

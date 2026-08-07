@@ -88,6 +88,7 @@
     "actionDelete": "Supprimer",
     "addToggleHide": "Masquer",
     "addToggleShow": "Ajouter un compte ou une ligne",
+    "foldedCount": "Comptes repliés",
     "actionAddLine": "Ajouter une ligne"
   },
   "editDialog": {

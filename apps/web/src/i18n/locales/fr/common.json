@@ -55,5 +55,10 @@
   "nav.pyramid": "Pyramide",
   "nav.concepts": "Concepts",
   "nav.learn": "Apprendre",
-  "date.pattern": "JJ/MM/AAAA"
+  "date.pattern": "JJ/MM/AAAA",
+  "sort.by": "Trier par",
+  "sort.ascending": "Ordre croissant",
+  "sort.descending": "Ordre décroissant",
+  "sort.toAscending": "Trier par ordre croissant",
+  "sort.toDescending": "Trier par ordre décroissant"
 }

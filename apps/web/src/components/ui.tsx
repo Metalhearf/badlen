@@ -493,15 +493,24 @@ export function Card({
   className,
   children,
   id,
+  ref,
 }: {
   className?: string;
   children: ReactNode;
   /** Set only when the card is a link target, so a fragment can land on it. */
   id?: string;
+  /**
+   * Set only when the card's own width is what decides what it draws. `overflow-hidden`
+   * belongs on any card that is measured this way: it is what zeroes a flex item's
+   * automatic minimum size, so the content can no longer push the box it is measured
+   * against.
+   */
+  ref?: Ref<HTMLDivElement>;
 }) {
   return (
     <div
       id={id}
+      ref={ref}
       className={clsx(
         'rounded-card border border-line bg-surface p-5 shadow-[var(--shadow-card)]',
         className,

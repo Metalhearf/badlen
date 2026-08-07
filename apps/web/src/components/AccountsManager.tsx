@@ -11,9 +11,15 @@ import { usePersistentState } from '../lib/usePersistentState';
 import { IconPlus } from './icons';
 import { useAccountSort, SortHeader, accountCategory } from './accountsTable';
 import { AccountGroupRow, AccountTableRow, type AccountGroup } from './accountRows';
+import { AccountCard, AccountGroupCards } from './accountCards';
+import { RecordList, SortMenu } from './recordList';
 import { AccountEditDialog } from './AccountEditDialog';
 import { aggregatePricing, PriceFreshnessNote } from './PriceFreshness';
 import { ArchivedTotalNote } from './ArchivedTotalNote';
+import { useNarrowerThan } from '../lib/useNarrowerThan';
+
+/** What the table needs to hold its six columns. Under it, it stops being a table. */
+const TABLE_MIN_WIDTH = 42 * 16;
 
 export function AccountsManager() {
   const { t } = useTranslation('wealth');
@@ -105,25 +111,36 @@ export function AccountsManager() {
   // Share denominator = positive (asset) categories only; debts are shown but not shared.
   const assetTotal = groups.reduce((s, g) => s + Math.max(0, g.total), 0);
 
+  // The gestures a row offers, identical whichever of the two shapes draws it.
+  const rowActions = (a: AccountRow) => ({
+    onSync: () => syncMut.mutate(a.id),
+    syncing: syncMut.isPending,
+    onEdit: () => setToEdit(a),
+    onArchive: () => archiveMut.mutate({ id: a.id, archived: !a.archived }),
+    archiving: archiveMut.isPending,
+    onDelete: () => setToDelete(a),
+  });
+
   const renderRow = (a: AccountRow, inGroup = false): ReactNode => (
-    <AccountTableRow
-      key={a.id}
-      account={a}
-      inGroup={inGroup}
-      onSync={() => syncMut.mutate(a.id)}
-      syncing={syncMut.isPending}
-      onEdit={() => setToEdit(a)}
-      onArchive={() => archiveMut.mutate({ id: a.id, archived: !a.archived })}
-      archiving={archiveMut.isPending}
-      onDelete={() => setToDelete(a)}
-    />
+    <AccountTableRow key={a.id} account={a} inGroup={inGroup} {...rowActions(a)} />
   );
+  const renderCard = (a: AccountRow, inGroup = false): ReactNode => (
+    <AccountCard key={a.id} account={a} indented={inGroup} {...rowActions(a)} />
+  );
+
+  // Which of the two the card has room for. Measured on the card and not on the
+  // window: the sidebar takes 248px of it from `md` up, so a 768px window leaves
+  // this box narrower than a 700px one does.
+  const { ref: cardRef, narrow } = useNarrowerThan(TABLE_MIN_WIDTH);
 
   return (
     <div className="flex flex-col gap-6">
-      <Card className="animate-rise overflow-hidden !p-0">
-        <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <div>
+      <Card className="animate-rise overflow-hidden !p-0" ref={cardRef}>
+        {/* Wrapping, because at 358px of card the four things in here cannot sit on
+            one line: the subtitle was coming out one word tall and the total, which
+            is the figure the page is opened for, was the item being squeezed. */}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-line px-5 py-4">
+          <div className="min-w-0">
             <h2 className="font-display text-lg tracking-tight">{t('manager.title')}</h2>
             <p className="text-xs text-ink-faint">{t('manager.subtitle')}</p>
             <PriceFreshnessNote pricing={pricing} className="mt-1" />
@@ -133,7 +150,7 @@ export function AccountsManager() {
                 once for the whole table rather than six times, once per category. */}
             <ArchivedTotalNote accounts={accounts ?? []} subtotals={grouped} className="mt-1" />
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {archivedCount > 0 && (
               <button
                 onClick={() => setShowArchived((v) => !v)}
@@ -170,6 +187,47 @@ export function AccountsManager() {
           </div>
         ) : (accounts ?? []).length === 0 ? (
           <p className="px-5 py-6 text-sm text-ink-faint">{t('manager.empty')}</p>
+        ) : narrow ? (
+          <>
+            {/* The sort the column headers carry, for a list that has none. */}
+            <div className="border-b border-line px-5 py-2.5">
+              <SortMenu
+                options={[
+                  { value: 'name' as const, label: t('accountsCol.name') },
+                  { value: 'category' as const, label: t('accountsCol.category') },
+                  { value: 'institution' as const, label: t('accountsCol.institution') },
+                  { value: 'valueEur' as const, label: t('accountsCol.value') },
+                  { value: 'gainPct' as const, label: t('accountsCol.gain') },
+                ]}
+                value={sort.key}
+                dir={sort.dir}
+                // `toggleSort` on the key already held flips the direction, which is
+                // exactly what the two controls each need and neither has to know.
+                onChange={(key) => key !== sort.key && toggleSort(key)}
+                onToggleDir={() => toggleSort(sort.key)}
+              />
+            </div>
+            <RecordList label={t('manager.title')}>
+              {grouped
+                ? groups.map((g) => {
+                    const open = !(groupCollapsed[g.key] ?? false);
+                    return (
+                      <AccountGroupCards
+                        key={g.key}
+                        group={g}
+                        assetTotal={assetTotal}
+                        open={open}
+                        onToggle={() =>
+                          setGroupCollapsed((p) => ({ ...p, [g.key]: !(p[g.key] ?? false) }))
+                        }
+                      >
+                        {g.accounts.map((a) => renderCard(a, true))}
+                      </AccountGroupCards>
+                    );
+                  })
+                : sorted.map((a) => renderCard(a))}
+            </RecordList>
+          </>
         ) : (
           <>
             <div className="overflow-x-auto">

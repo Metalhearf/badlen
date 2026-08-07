@@ -121,43 +121,82 @@ export function AccountTableRow({
         )}
       </td>
       <td className="py-3 pr-5 pl-4 text-right">
-        <div className="flex justify-end gap-0.5">
-          {/* Containers get a direct route to their own "add a line" form. */}
-          {LINE_FORM[a.type] && !a.archived && (
-            <Link
-              to={`/ajouter/${LINE_FORM[a.type]}?account=${a.id}`}
-              aria-label={t('manager.actionAddLine')}
-              title={t('manager.actionAddLine')}
-              className="rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
-            >
-              <IconPlus width={16} height={16} />
-            </Link>
-          )}
-          {a.type === 'crypto_wallet' && (
-            <IconBtn label={t('manager.actionSync')} onClick={onSync} disabled={syncing}>
-              <IconRefresh width={16} height={16} />
-            </IconBtn>
-          )}
-          <IconBtn label={t('manager.actionEdit')} onClick={onEdit}>
-            <IconEdit width={16} height={16} />
-          </IconBtn>
-          <IconBtn
-            label={a.archived ? t('manager.actionUnarchive') : t('manager.actionArchive')}
-            onClick={onArchive}
-            disabled={archiving}
-          >
-            {a.archived ? (
-              <IconArchiveRestore width={16} height={16} />
-            ) : (
-              <IconArchive width={16} height={16} />
-            )}
-          </IconBtn>
-          <IconBtn label={t('manager.actionDelete')} danger onClick={onDelete}>
-            <IconTrash width={16} height={16} />
-          </IconBtn>
-        </div>
+        <AccountActions
+          account={a}
+          onSync={onSync}
+          syncing={syncing}
+          onEdit={onEdit}
+          onArchive={onArchive}
+          archiving={archiving}
+          onDelete={onDelete}
+        />
       </td>
     </tr>
+  );
+}
+
+/** What an account row lets the reader do, wherever the row is drawn. Shared by
+ * the table and by the record list the same accounts become on a narrow screen, so
+ * neither presentation can quietly end up with fewer gestures than the other. */
+export function AccountActions({
+  account: a,
+  onSync,
+  syncing,
+  onEdit,
+  onArchive,
+  archiving,
+  onDelete,
+  /** Thumb-sized targets, for the record list. */
+  roomy = false,
+}: {
+  account: AccountRow;
+  onSync: () => void;
+  syncing: boolean;
+  onEdit: () => void;
+  onArchive: () => void;
+  archiving: boolean;
+  onDelete: () => void;
+  roomy?: boolean;
+}) {
+  const { t } = useTranslation('wealth');
+  const pad = roomy ? 'p-2.5' : 'p-2';
+  return (
+    <div className={roomy ? 'flex gap-1' : 'flex justify-end gap-0.5'}>
+      {/* Containers get a direct route to their own "add a line" form. */}
+      {LINE_FORM[a.type] && !a.archived && (
+        <Link
+          to={`/ajouter/${LINE_FORM[a.type]}?account=${a.id}`}
+          aria-label={t('manager.actionAddLine')}
+          title={t('manager.actionAddLine')}
+          className={`rounded ${pad} text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink`}
+        >
+          <IconPlus width={16} height={16} />
+        </Link>
+      )}
+      {a.type === 'crypto_wallet' && (
+        <IconBtn label={t('manager.actionSync')} onClick={onSync} disabled={syncing} pad={pad}>
+          <IconRefresh width={16} height={16} />
+        </IconBtn>
+      )}
+      <IconBtn label={t('manager.actionEdit')} onClick={onEdit} pad={pad}>
+        <IconEdit width={16} height={16} />
+      </IconBtn>
+      <IconBtn
+        label={a.archived ? t('manager.actionUnarchive') : t('manager.actionArchive')}
+        onClick={onArchive}
+        disabled={archiving}
+        pad={pad}
+      >
+        {a.archived ? (
+          <IconArchiveRestore width={16} height={16} />
+        ) : (
+          <IconArchive width={16} height={16} />
+        )}
+      </IconBtn>
+      <IconBtn label={t('manager.actionDelete')} danger onClick={onDelete} pad={pad}>
+        <IconTrash width={16} height={16} />
+      </IconBtn>
+    </div>
   );
 }
 
@@ -214,7 +253,7 @@ export function AccountGroupRow({
  * category's share of assets, with the percentage in the centre. Pure CSS
  * (conic-gradient), no chart lib. `pct` null (e.g. a debt) shows a plain dot.
  */
-function CategoryRing({ pct, color }: { pct: number | null; color: string }) {
+export function CategoryRing({ pct, color }: { pct: number | null; color: string }) {
   if (pct === null) {
     return <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: color }} />;
   }
@@ -235,12 +274,14 @@ function IconBtn({
   onClick,
   disabled,
   danger,
+  pad,
   children,
 }: {
   label: string;
   onClick: () => void;
   disabled?: boolean;
   danger?: boolean;
+  pad: string;
   children: ReactNode;
 }) {
   return (
@@ -249,7 +290,7 @@ function IconBtn({
       disabled={disabled}
       aria-label={label}
       title={label}
-      className={`rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 disabled:opacity-40 ${
+      className={`rounded ${pad} text-ink-soft transition-colors hover:bg-surface-2 disabled:opacity-40 ${
         danger ? 'hover:text-negative' : 'hover:text-ink'
       }`}
     >

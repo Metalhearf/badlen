@@ -39,6 +39,12 @@ import { PriceRefreshButton } from '../components/PriceRefreshButton';
 // The rows this page reads, and the accounts screen reads too: one declaration of
 // what /positions answers rather than two that could drift.
 import { formatQty, type Movement, type PositionRow, type PositionsData } from '../lib/positions';
+import { RecordCard, RecordFact, RecordList, SortMenu } from '../components/recordList';
+import { useNarrowerThan } from '../lib/useNarrowerThan';
+
+/** What each of the two tables on this page needs to hold all of its columns. */
+const POSITIONS_MIN_WIDTH = 52 * 16;
+const MOVEMENTS_MIN_WIDTH = 40 * 16;
 
 interface PositionDetail {
   history: { date: string; value: number }[];
@@ -131,6 +137,11 @@ export function PositionsView({ openLine }: { openLine?: string | null }) {
     });
   }, [data, sort]);
 
+  // Which of the two shapes the card has room for. The measurement is on the card
+  // and not on the window: from `md` up the sidebar takes 248px of the window, so a
+  // 768px one leaves this box narrower than a 700px one does.
+  const { ref: tableCardRef, narrow } = useNarrowerThan(POSITIONS_MIN_WIDTH);
+
   if (isLoading || !data) return <Loading label={t('loading')} />;
 
   return (
@@ -156,9 +167,9 @@ export function PositionsView({ openLine }: { openLine?: string | null }) {
         <SummaryCard title={t('positions.summaryTotal')} value={data.summary.total} tone />
       </div>
 
-      <Card className="animate-rise overflow-hidden !p-0">
-        <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <div>
+      <Card className="animate-rise overflow-hidden !p-0" ref={tableCardRef}>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-4">
+          <div className="min-w-0">
             <h2 className="font-display text-lg tracking-tight">{t('positions.tableTitle')}</h2>
             <p className="text-xs text-ink-faint">{t('positions.tableSubtitle')}</p>
             <PriceFreshnessNote pricing={data.pricing} className="mt-1" />
@@ -170,6 +181,36 @@ export function PositionsView({ openLine }: { openLine?: string | null }) {
 
         {sorted.length === 0 ? (
           <p className="px-5 py-6 text-sm text-ink-faint">{t('positions.empty')}</p>
+        ) : narrow ? (
+          <>
+            {/* The sort the column headers carry, for a list that has none. */}
+            <div className="border-b border-line px-5 py-2.5">
+              <SortMenu
+                options={[
+                  { value: 'name' as const, label: t('positions.colName') },
+                  { value: 'kind' as const, label: t('positions.colKind') },
+                  { value: 'quantity' as const, label: t('positions.colQuantity') },
+                  { value: 'costBasisUnit' as const, label: t('positions.colCostBasis') },
+                  { value: 'price' as const, label: t('positions.colPrice') },
+                  { value: 'value' as const, label: t('positions.colValue') },
+                  { value: 'weight' as const, label: t('positions.colWeight') },
+                  { value: 'gainAbs' as const, label: t('positions.colGainAbs') },
+                  { value: 'gainPct' as const, label: t('positions.colGainPct') },
+                ]}
+                value={sort.key}
+                dir={sort.dir}
+                // `toggleSort` on the key already held flips the direction, which is
+                // exactly what the two controls each need and neither has to know.
+                onChange={(key) => key !== sort.key && toggleSort(key)}
+                onToggleDir={() => toggleSort(sort.key)}
+              />
+            </div>
+            <RecordList label={t('positions.tableTitle')}>
+              {sorted.map((p) => (
+                <PositionCard key={p.id} position={p} onOpen={() => setExpanded(p.id)} />
+              ))}
+            </RecordList>
+          </>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[52rem] text-sm">
@@ -264,41 +305,7 @@ export function PositionsView({ openLine }: { openLine?: string | null }) {
                       {p.costBasisUnit !== null ? <Money>{formatEur(p.costBasisUnit)}</Money> : '—'}
                     </td>
                     <td className="py-3 text-right tnum">
-                      {p.price !== null ? (
-                        <span className="inline-flex items-center justify-end gap-1.5">
-                          <Money>{formatEur(p.price)}</Money>
-                          <PriceAgeMark date={p.priceDate} kind={p.kind} />
-                          {/* Next to the warning that the price is old, because that is
-                              where the reader is looking when they want a new one. */}
-                          <PriceRefreshButton holdingId={p.id} />
-                        </span>
-                      ) : p.worthlessAt ? (
-                        // Not a missing price: a declared one. The value cell next to
-                        // it shows a real 0 rather than a dash, so the row says "worth
-                        // nothing" where the others say "we do not know".
-                        <span
-                          className="text-ink-soft"
-                          title={t('freshness.worthlessOn', { date: formatDate(p.worthlessAt) })}
-                        >
-                          {t('freshness.worthless')}
-                        </span>
-                      ) : p.quoteCurrency ? (
-                        // Not the same fact as "no price": this one is known, stored
-                        // and unusable, and the reader has nothing to retry.
-                        <span
-                          className="text-negative"
-                          title={t('freshness.quotedIn', { currency: p.quoteCurrency })}
-                        >
-                          {t('freshness.quotedIn', { currency: p.quoteCurrency })}
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center justify-end gap-1.5">
-                          <span className="text-negative" title={t('freshness.noPrice')}>
-                            {t('freshness.noPrice')}
-                          </span>
-                          <PriceRefreshButton holdingId={p.id} />
-                        </span>
-                      )}
+                      <PositionPrice position={p} />
                     </td>
                     <td className="py-3 text-right tnum font-medium">
                       {p.value !== null ? <Money>{formatEur(p.value)}</Money> : '—'}
@@ -435,8 +442,9 @@ export function PositionsView({ openLine }: { openLine?: string | null }) {
  */
 function MovementsCard({ movements }: { movements: Movement[] }) {
   const { t } = useTranslation('wealth');
+  const { ref, narrow } = useNarrowerThan(MOVEMENTS_MIN_WIDTH);
   return (
-    <Card className="animate-rise overflow-hidden !p-0">
+    <Card className="animate-rise overflow-hidden !p-0" ref={ref}>
       <div className="border-b border-line px-5 py-4">
         <h2 className="font-display text-lg tracking-tight">{t('positions.movementsTitle')}</h2>
         <p className="text-xs text-ink-faint">{t('positions.movementsSubtitle')}</p>
@@ -450,6 +458,56 @@ function MovementsCard({ movements }: { movements: Movement[] }) {
             {t('positions.movementsEmptyCash')}
           </p>
         </div>
+      ) : narrow ? (
+        <RecordList label={t('positions.movementsTitle')}>
+          {movements.map((m, i) => (
+            <RecordCard
+              key={`${m.date}-${i}`}
+              title={
+                <span className="text-sm">
+                  <span className="font-medium">
+                    {m.name ?? <span className="text-ink-faint">{t('positions.movUnnamed')}</span>}
+                  </span>
+                  <span
+                    className={clsx(
+                      'ml-2 rounded-full px-2 py-0.5 text-xs uppercase tracking-wide',
+                      m.side === 'sell'
+                        ? 'bg-negative/10 text-negative'
+                        : 'bg-brand-soft text-brand',
+                    )}
+                  >
+                    {m.side === 'sell' ? t('positions.lotSell') : t('positions.lotBuy')}
+                  </span>
+                </span>
+              }
+              amount={
+                <RecordFact label={t('positions.movAmount')} className="tnum text-sm font-medium">
+                  <Money>{formatEur(m.amount)}</Money>
+                </RecordFact>
+              }
+              meta={
+                <>
+                  <span className="min-w-0 break-words">
+                    <RecordFact label={t('positions.lotDate')} className="tnum">
+                      {formatDate(m.date)}
+                    </RecordFact>
+                    {' · '}
+                    <RecordFact label={t('positions.movAccount')}>{m.accountName}</RecordFact>
+                  </span>
+                  <span>
+                    <RecordFact label={t('positions.lotQuantity')} className="tnum">
+                      {formatQty(m.quantity)}
+                    </RecordFact>
+                    {' × '}
+                    <RecordFact label={t('positions.lotUnitPrice')} className="tnum">
+                      <Money>{formatEur(m.unitPrice)}</Money>
+                    </RecordFact>
+                  </span>
+                </>
+              }
+            />
+          ))}
+        </RecordList>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[40rem] text-sm">
@@ -628,6 +686,151 @@ function SummaryCard({
       sub={note}
       subClass="text-ink-faint"
     />
+  );
+}
+
+/**
+ * What a line is quoted at, and the four different things "no figure here" means.
+ *
+ * Shared by the table and by the record the same line becomes on a narrow screen:
+ * the distinction between a price nobody has, a price the reader declared worth
+ * nothing and a price quoted in a currency nothing converts is the whole content of
+ * this cell, and it is not a distinction to re-derive in a second place.
+ */
+function PositionPrice({ position: p }: { position: PositionRow }) {
+  const { t } = useTranslation('wealth');
+  if (p.price !== null) {
+    return (
+      <span className="inline-flex items-center justify-end gap-1.5">
+        <Money>{formatEur(p.price)}</Money>
+        <PriceAgeMark date={p.priceDate} kind={p.kind} />
+        {/* Next to the warning that the price is old, because that is where the
+            reader is looking when they want a new one. */}
+        <PriceRefreshButton holdingId={p.id} />
+      </span>
+    );
+  }
+  if (p.worthlessAt) {
+    // Not a missing price: a declared one. The value beside it shows a real 0
+    // rather than a dash, so the line says "worth nothing" where the others say
+    // "we do not know".
+    return (
+      <span
+        className="text-ink-soft"
+        title={t('freshness.worthlessOn', { date: formatDate(p.worthlessAt) })}
+      >
+        {t('freshness.worthless')}
+      </span>
+    );
+  }
+  if (p.quoteCurrency) {
+    // Not the same fact as "no price": this one is known, stored and unusable, and
+    // the reader has nothing to retry.
+    return (
+      <span
+        className="text-negative"
+        title={t('freshness.quotedIn', { currency: p.quoteCurrency })}
+      >
+        {t('freshness.quotedIn', { currency: p.quoteCurrency })}
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center justify-end gap-1.5">
+      <span className="text-negative" title={t('freshness.noPrice')}>
+        {t('freshness.noPrice')}
+      </span>
+      <PriceRefreshButton holdingId={p.id} />
+    </span>
+  );
+}
+
+/**
+ * One line, as a record rather than a table row.
+ *
+ * Ten columns do not fit on a phone and never will, so they are ranked instead of
+ * squeezed: the name and what the line is worth on the first line, what it is made
+ * of underneath, and the gain where the eye already is, beside the value. The
+ * trend keeps its sparkline, at the full width of the record rather than in a
+ * 96px column.
+ *
+ * The whole record opens the detail, which is what the table row does. It is not
+ * a `<button>` around everything, because the price already carries one: the name
+ * is the button and its `::after` covers the record, so a press anywhere lands on
+ * it and the refresh button, raised above that overlay, keeps its own press.
+ */
+function PositionCard({ position: p, onOpen }: { position: PositionRow; onOpen: () => void }) {
+  const { t } = useTranslation('wealth');
+  return (
+    <RecordCard
+      className="relative"
+      title={
+        <span className="text-sm">
+          <button
+            type="button"
+            onClick={onOpen}
+            className="text-left font-medium after:absolute after:inset-0 after:content-['']"
+          >
+            {p.name}
+          </button>
+          {p.ticker && <span className="ml-2 text-xs text-ink-faint">{p.ticker}</span>}
+          <span className="ml-2 inline-block rounded-full border border-line px-2 py-0.5 text-xs uppercase tracking-wide text-ink-soft">
+            {t(`positions.kind.${p.kind}`, { defaultValue: p.kind })}
+          </span>
+        </span>
+      }
+      amount={
+        <>
+          <RecordFact label={t('positions.colValue')} className="tnum text-sm font-medium">
+            {p.value !== null ? <Money>{formatEur(p.value)}</Money> : '—'}
+          </RecordFact>
+          <RecordFact
+            label={t('positions.colGainAbs')}
+            className={clsx(
+              'mt-0.5 block text-xs tnum',
+              p.gainAbs !== null ? signClass(p.gainAbs) : 'text-ink-faint',
+            )}
+          >
+            {p.gainAbs !== null ? (
+              <>
+                {p.gainAbs >= 0 ? '+' : ''}
+                <Money>{formatEur(p.gainAbs)}</Money>
+                {p.gainPct !== null && ` ${formatPct(p.gainPct)}`}
+              </>
+            ) : (
+              '—'
+            )}
+          </RecordFact>
+        </>
+      }
+      meta={
+        <>
+          <span className="min-w-0 break-words">
+            <RecordFact label={t('positions.colQuantity')} className="tnum">
+              {formatQty(p.quantity)}
+            </RecordFact>
+            {' · '}
+            <RecordFact label={t('positions.colCostBasis')} className="tnum">
+              {p.costBasisUnit !== null ? <Money>{formatEur(p.costBasisUnit)}</Money> : '—'}
+            </RecordFact>
+          </span>
+          <RecordFact label={t('positions.colWeight')} className="tnum">
+            {formatWeight(p.weight)}
+          </RecordFact>
+        </>
+      }
+    >
+      <div className="mt-1.5 flex items-center justify-between gap-3 text-xs text-ink-soft">
+        {/* Raised above the overlay that makes the record open its detail, so the
+            one control inside it keeps its own press. */}
+        <RecordFact label={t('positions.colPrice')} className="relative z-10 tnum">
+          <PositionPrice position={p} />
+        </RecordFact>
+        <div className="h-7 w-24 shrink-0">
+          <Sparkline data={p.spark} up={(p.gainAbs ?? 0) >= 0} />
+        </div>
+      </div>
+    </RecordCard>
   );
 }
 
