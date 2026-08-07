@@ -25,6 +25,18 @@ import { GOAL_ICONS, GoalGlyph, type GoalIcon } from './goalIcons';
  * dispatches a click for it with `detail` at 0; closing on that would end the walk on
  * its first step. So the panel closes on a click that a pointer really made, or on
  * Enter, or on Escape, and arrow keys are free to wander.
+ *
+ * The two paths name the choice in two different places, and that split is the point.
+ * A pointer click closes the panel, and closing unmounts the input inside the same
+ * gesture: measured in Chromium, the label's own click handler runs first, the panel
+ * leaves the document while that very click is still being dispatched, and the label's
+ * activation then flips the radio's `checked` on a node React has already removed. No
+ * `change` is emitted at all there, not on the input and not at the document, so a
+ * selection left to `onChange` never reaches the group and no mark is ever set. The
+ * pointer therefore names its own choice in the label's click, before the close. The
+ * keyboard unmounts nothing, so it keeps the radio's own `change`, which is what makes
+ * an arrow walk announce itself; `detail` at 0 tells the two apart, so neither fires
+ * twice.
  */
 export function IconPicker({
   value,
@@ -82,7 +94,12 @@ export function IconPicker({
         })}
         onClick={() => setOpen((v) => !v)}
         className={clsx(
-          'flex aspect-square items-center justify-center rounded-[var(--radius-sm)] border p-2.5 transition-colors',
+          // Above the backdrop while the panel is open, so a click meant for the square
+          // reaches the square. Under the backdrop it still closed the panel, by landing
+          // on the backdrop instead, but the square was then not hoverable, not a target
+          // for anything that aims at it, and a press that reads as one thing did
+          // another. A disclosure closes from its own button.
+          'relative z-20 flex aspect-square items-center justify-center rounded-[var(--radius-sm)] border p-2.5 transition-colors',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
           chosen
             ? 'border-brand bg-brand-soft text-brand'
@@ -117,7 +134,12 @@ export function IconPicker({
                     key={name}
                     title={t(`icons.${name}`)}
                     onClick={(e) => {
-                      if (e.detail !== 0) close();
+                      // A pointer click, which is about to unmount this input: say the
+                      // choice here, where the input is still React's, rather than
+                      // leaving it to a `change` the close makes sure never happens.
+                      if (e.detail === 0) return;
+                      onChange(name);
+                      close();
                     }}
                     className={clsx(
                       'flex aspect-square cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors',
