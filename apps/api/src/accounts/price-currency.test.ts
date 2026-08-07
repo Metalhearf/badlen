@@ -389,6 +389,11 @@ const PRICE_FILES: FileDecision[] = [
     why: "one account's own curve, valued from the stored quotes of the securities it holds: it reads the euro rows only, exactly as the rebuilt net-worth history does, because a curve that added a dollar close to a euro one would draw a number in no currency at all",
   },
   {
+    file: 'movements/movements.service.ts',
+    decisions: ['reads-valuation-currency'],
+    why: 'the month-by-month movement list reads back the last euro price of each security a purchase named, so a line quoted elsewhere shows no performance rather than one this build has no rate to compute',
+  },
+  {
     file: 'api-keys/public-api.controller.ts',
     decisions: ['reads-valuation-currency'],
     why: 'the price series a program reads over /v1, in the one currency the rest of /v1 reports',

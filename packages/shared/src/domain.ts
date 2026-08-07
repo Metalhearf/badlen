@@ -60,6 +60,20 @@ export const TRANSACTIONS_PAGE_SIZE = 200;
 export const TRANSACTIONS_MAX_PAGE_SIZE = 1000;
 
 /**
+ * How many movements one request for a perimeter's month-by-month list brings back.
+ *
+ * Smaller than a page of the operations list, and for a different reason: that list is a
+ * flat run a reader scrolls down, this one is cut into months a reader reads. Sixty rows
+ * is several months on a current account and years of orders on a PEA, which is what a
+ * reader opening a compte is looking through. Shared, like the number above, because the
+ * API stops reading at it and the browser needs the same figure to offer the rest.
+ */
+export const MOVEMENTS_PAGE_SIZE = 60;
+
+/** The most movements one request ever brings back, whatever it asks for. */
+export const MOVEMENTS_MAX_PAGE_SIZE = 600;
+
+/**
  * How long an operation's note may be.
  *
  * Room for a sentence or three, which is what the field is for: who the dinner was with,

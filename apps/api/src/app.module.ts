@@ -16,6 +16,7 @@ import { ImportModule } from './import/import.module';
 import { CredentialsModule } from './credentials/credentials.module';
 import { CategoriesModule } from './categories/categories.module';
 import { TransactionsModule } from './transactions/transactions.module';
+import { MovementsModule } from './movements/movements.module';
 import { InsightsModule } from './insights/insights.module';
 import { BudgetModule } from './budget/budget.module';
 import { AnalyticsModule } from './analytics/analytics.module';
@@ -54,6 +55,7 @@ import { AchievementsModule } from './achievements/achievements.module';
     CredentialsModule,
     CategoriesModule,
     TransactionsModule,
+    MovementsModule,
     InsightsModule,
     BudgetModule,
     AnalyticsModule,

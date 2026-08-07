@@ -248,6 +248,10 @@ const FR = {
   'transaction.overwriteNotBoolean':
     "L'option « écraser les catégories déjà posées » se transmet en booléen.",
 
+  // Mouvements d'un périmètre de comptes
+  'movement.accountsNotText': 'Les identifiants des comptes se transmettent en texte.',
+  'movement.limitNotInteger': 'Le nombre de mouvements par page se transmet en nombre entier.',
+
   // Catégories et règles de catégorisation
   'category.nameNotText': 'Le nom de la catégorie se transmet en texte.',
   'category.parentIdNotText': "L'identifiant de la catégorie parente se transmet en texte.",
@@ -526,6 +530,9 @@ const EN: Record<keyof typeof FR, string> = {
   'transaction.afterNotText': 'The paging cursor travels as text.',
   'transaction.overwriteNotBoolean':
     'The "overwrite the categories already filed" option travels as a boolean.',
+
+  'movement.accountsNotText': 'The account ids travel as text.',
+  'movement.limitNotInteger': 'The number of movements per page travels as a whole number.',
 
   'category.nameNotText': 'The category name travels as text.',
   'category.parentIdNotText': 'The parent category id travels as text.',
@@ -936,6 +943,20 @@ const PARAMETERIZED = {
   'transaction.limitTooLarge': {
     fr: (n: string) => `Une page porte ${n} opérations au maximum.`,
     en: (n: string) => `A page holds ${n} operations at the most.`,
+  },
+
+  // Movements of a perimeter of accounts.
+  'movement.accountsTooLong': {
+    fr: (n: string) => `La liste des comptes fait ${frChars(n)} au maximum.`,
+    en: (n: string) => `The list of accounts is ${enChars(n)} at the longest.`,
+  },
+  'movement.limitTooSmall': {
+    fr: (n: string) => `Une page porte ${n} mouvement au minimum.`,
+    en: (n: string) => `A page holds ${n} movement at the least.`,
+  },
+  'movement.limitTooLarge': {
+    fr: (n: string) => `Une page porte ${n} mouvements au maximum.`,
+    en: (n: string) => `A page holds ${n} movements at the most.`,
   },
 
   // Categories and categorization rules.
