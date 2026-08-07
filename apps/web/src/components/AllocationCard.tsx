@@ -308,7 +308,7 @@ function TreeCell(props: CellProps) {
             {seg.label}
           </text>
           <text x={x + 8} y={y + 33} fill="var(--paper)" fontSize={10} opacity={0.85}>
-            {seg.pct?.toFixed(0)} %
+            {props.pct === undefined ? '' : formatPercent(props.pct, 0)}
           </text>
         </>
       )}
@@ -329,7 +329,7 @@ function SegTooltip({
     <div className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-xs shadow-[var(--shadow-card)]">
       <p className="font-medium text-ink">{s.label}</p>
       <p className="tnum text-ink-soft">
-        <Money>{formatEur(s.value)}</Money> · {s.pct.toFixed(1)} %
+        <Money>{formatEur(s.value)}</Money> · {formatPercent(s.pct)}
       </p>
     </div>
   );

@@ -20,7 +20,14 @@ import { PALETTE } from '../lib/assetClasses';
 import { api } from '../lib/api';
 import { IN_FRONT, TOOLTIP_STYLE } from '../lib/chart';
 import { Card, Loading, StatTile } from '../components/ui';
-import { chartNumber, formatEur, formatNumber, formatPct, signClass } from '../lib/format';
+import {
+  chartNumber,
+  formatEur,
+  formatNumber,
+  formatPct,
+  formatPercent,
+  signClass,
+} from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
 import { dateLocale, readDateFormat, formatDate } from '../lib/prefs';
 import { IconArrowUp, IconArrowDown, IconClose } from '../components/icons';
@@ -113,7 +120,7 @@ function formatQty(q: number): string {
   return formatNumber(q, { maxDecimals: 4 });
 }
 function formatWeight(w: number): string {
-  return `${w.toFixed(1).replace('.', ',')} %`;
+  return formatPercent(w);
 }
 
 // The positions screen, at /positions. It used to be the second tab of a

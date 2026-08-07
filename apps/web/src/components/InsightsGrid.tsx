@@ -244,7 +244,7 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
               {t('emergencyFund.targetShort', { months: d.targetMonths })}
             </HintText>
             {covered >= d.targetMonths * 1.5 &&
-              ` · ${t('emergencyFund.multiple', { x: (covered / d.targetMonths).toFixed(1) })}`}
+              ` · ${t('emergencyFund.multiple', { x: formatNumber(covered / d.targetMonths, { maxDecimals: 1 }) })}`}
           </p>
         </>
       ),
@@ -266,7 +266,7 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
         ) : (
           <>
             <p className="font-display text-xl tracking-tight tnum">
-              {t('debt.ratio', { ratio: d.debtRatio.toFixed(1) })}
+              {t('debt.ratio', { ratio: formatNumber(d.debtRatio, { decimals: 1 }) })}
             </p>
             <Bar
               pct={(d.debtRatio / 35) * 100}

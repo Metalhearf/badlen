@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import { Card } from '../../components/ui';
-import { formatEur } from '../../lib/format';
+import { formatEur, formatNumber } from '../../lib/format';
 import { Money } from '../../lib/privacy';
 import { DPE_COLOR, DPE_INK, type PropertyRow, type RealEstateDetails } from '../../lib/realEstate';
 import { LoanBlock } from './LoanBlock';
@@ -91,7 +91,7 @@ export function PropertyCard({
               />
             </div>
             <p className="mt-1.5 text-xs text-ink-faint">
-              {t('prop.ltv', { ltv: (p.ltv ?? 0).toFixed(0) })}
+              {t('prop.ltv', { ltv: formatNumber(p.ltv ?? 0) })}
             </p>
           </div>
         )}

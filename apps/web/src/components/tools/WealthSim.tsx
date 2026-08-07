@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { formatEur } from '../../lib/format';
+import { formatEur, formatNumber } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, SplitSlider, ToolShell, TOOL_COLORS } from './toolkit';
 
@@ -294,7 +294,7 @@ export function WealthSim() {
             <Stat label={t('sim.stat.monthlyIncome')} value={formatEur(monthly)} />
           </div>
           <p className="mt-3 text-center text-xs text-ink-faint">
-            {t('sim.inflationNote', { inflation: inflation.toString().replace('.', ',') })}
+            {t('sim.inflationNote', { inflation: formatNumber(inflation, { maxDecimals: 2 }) })}
           </p>
         </>
       }

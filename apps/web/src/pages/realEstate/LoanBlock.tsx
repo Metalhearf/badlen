@@ -70,7 +70,7 @@ export function LoanBlock({ loan }: { loan: LoanAmortization }) {
           </div>
           <div className="text-ink-faint">
             {t('loan.remaining', { months: loan.monthsRemaining })} ·{' '}
-            {t('loan.rate', { rate: frRate(loan.ratePct) })}
+            {t('loan.rate', { rate: formatRate(loan.ratePct) })}
           </div>
         </div>
       </div>
@@ -79,7 +79,7 @@ export function LoanBlock({ loan }: { loan: LoanAmortization }) {
       <div>
         <div className="mb-1.5 flex items-center justify-between text-xs">
           <span className="text-ink-soft">
-            {t('loan.progress', { pct: loan.progressPct.toFixed(0) })}
+            {t('loan.progress', { pct: formatNumber(loan.progressPct) })}
           </span>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-surface-2">
@@ -215,6 +215,6 @@ export function LoanBlock({ loan }: { loan: LoanAmortization }) {
   );
 }
 
-function frRate(rate: number): string {
+function formatRate(rate: number): string {
   return formatNumber(rate, { decimals: 2 });
 }

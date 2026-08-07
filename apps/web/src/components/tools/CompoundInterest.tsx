@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { formatEur } from '../../lib/format';
+import { formatEur, formatNumber } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
 
@@ -156,7 +156,7 @@ export function CompoundInterest() {
                 initial: formatEur(initial),
                 monthly: formatEur(monthly),
                 years,
-                rate: rate.toString().replace('.', ','),
+                rate: formatNumber(rate, { maxDecimals: 2 }),
                 final: formatEur(last.value),
               }}
               components={{ b: <b className="text-ink" /> }}

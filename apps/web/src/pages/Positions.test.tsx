@@ -2,6 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { installLocalStorage } from '../test/localStorage';
+import { PREF_LANG_KEY } from '../lib/prefs';
 
 installLocalStorage();
 
@@ -479,5 +480,43 @@ describe('une quantite corrigee et la plus-value qui se lit au-dessus', () => {
 
     expect(stored).toEqual({ quantity: '10', costBasis: '15000.00' });
     await waitFor(() => expect(tile('Plus-value latente')).toContain('-13 000,00 €'));
+  });
+});
+
+/**
+ * The share of the biggest line is a percentage a reader meets on the page, and it
+ * used to be spelled `w.toFixed(1).replace('.', ',')`: a comma forced on every
+ * reader, which is right in French by accident and wrong in English on purpose.
+ * It goes through the locale-aware formatter now, so the punctuation follows the
+ * language the way the euro amounts beside it already do.
+ *
+ * The figures read the stored preference rather than i18next (`lib/format` is
+ * imported by i18next itself), so switching language here means writing both.
+ */
+describe('la ponctuation du pourcentage suit la langue', () => {
+  async function useLang(lang: 'fr' | 'en') {
+    localStorage.setItem(PREF_LANG_KEY, lang);
+    await i18n.changeLanguage(lang);
+  }
+
+  afterEach(async () => {
+    localStorage.removeItem(PREF_LANG_KEY);
+    await i18n.changeLanguage('fr');
+  });
+
+  it('ecrit la virgule en francais', async () => {
+    await useLang('fr');
+    get.mockResolvedValue(payload({ unrealized: 500, realized: 0, total: 500 }));
+    renderPage();
+    await screen.findByText('Vos lignes');
+    expect(tile('Diversification')).toContain('100,0 %');
+  });
+
+  it('garde le point en anglais', async () => {
+    await useLang('en');
+    get.mockResolvedValue(payload({ unrealized: 500, realized: 0, total: 500 }));
+    renderPage();
+    await screen.findByText('Your holdings');
+    expect(tile('Diversification')).toContain('100.0 %');
   });
 });

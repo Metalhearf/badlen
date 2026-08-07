@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { computeWindowChange, formatEur, assetClassPhrase } from '@badlen/shared';
+import {
+  computeWindowChange,
+  formatEur,
+  formatNumber,
+  formatPct,
+  assetClassPhrase,
+} from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
 import { CategoriesService, EXCLUDE_NON_EXPENSE } from '../categories/categories.service';
@@ -135,7 +141,9 @@ export class InsightsService {
           id: 'year-change',
           title: m.yearChangeTitle,
           value: `${abs.gte(0) ? '+' : ''}${this.eur(change.abs, locale)}`,
-          detail: m.yearChangeDetail(`${change.pct >= 0 ? '+' : ''}${change.pct.toFixed(1)}`),
+          detail: m.yearChangeDetail(
+            `${change.pct >= 0 ? '+' : ''}${this.num1(change.pct, locale)}`,
+          ),
           tone: abs.gte(0) ? 'positive' : 'negative',
         });
       }
@@ -159,8 +167,8 @@ export class InsightsService {
         value: `${gain.gte(0) ? '+' : ''}${this.eur(gain.toFixed(2), locale)}`,
         detail: withGap(
           gain.gt(0)
-            ? m.investDetailPos(pct.toFixed(1), months.toFixed(1))
-            : m.investDetailFlat(pct.toFixed(1)),
+            ? m.investDetailPos(this.num1(pct, locale), this.num1(months, locale))
+            : m.investDetailFlat(this.num1(pct, locale)),
         ),
         tone: gain.gte(0) ? 'positive' : 'negative',
       });
@@ -172,7 +180,7 @@ export class InsightsService {
       cards.push({
         id: 'allocation',
         title: m.allocationTitle,
-        value: `${top.pct.toFixed(0)} %`,
+        value: formatPct(top.pct, { decimals: 0, locale }),
         detail: withGap(
           m.allocationDetail(
             this.classLabel(top.assetClass, locale),
@@ -265,6 +273,13 @@ export class InsightsService {
 
   private eur(v: Decimal.Value, locale: Locale = 'fr'): string {
     return formatEur(v, { locale });
+  }
+
+  // A figure named inside a sentence that already carries its own "%": the
+  // separator has to follow the reader's language, so the number goes through the
+  // shared formatter rather than through toFixed, which always writes a point.
+  private num1(v: Decimal.Value, locale: Locale = 'fr'): string {
+    return formatNumber(v, { decimals: 1, locale });
   }
 
   // Sentence form: the card reads "Les liquidités pèsent le plus", so French

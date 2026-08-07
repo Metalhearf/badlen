@@ -14,7 +14,7 @@ import {
 import { api } from '../lib/api';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { Card, StatTile } from '../components/ui';
-import { chartNumber, formatEur } from '../lib/format';
+import { chartNumber, formatEur, formatNumber } from '../lib/format';
 import { usePrivacyFormat } from '../lib/privacy';
 import { dateLocale } from '../lib/prefs';
 
@@ -48,7 +48,7 @@ interface AnalyticsResponse {
 function formatThreshold(v: number): string {
   if (v >= 1_000_000) {
     const m = v / 1_000_000;
-    return `${(Number.isInteger(m) ? String(m) : m.toFixed(1)).replace('.', ',')} M€`;
+    return `${formatNumber(m, { maxDecimals: 1 })} M€`;
   }
   return `${Math.round(v / 1000)} k€`;
 }
@@ -279,7 +279,7 @@ export function Projections() {
                 style={{ background: 'var(--brand)' }}
               />
               <span>
-                {t('projections.scenarioMid')} ({rate.toString().replace('.', ',')} %)
+                {t('projections.scenarioMid')} ({formatNumber(rate, { maxDecimals: 2 })} %)
               </span>
             </li>
             <li className="flex items-center gap-2">

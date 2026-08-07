@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Area, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { TOOLTIP_STYLE } from '../../lib/chart';
-import { chartNumber, formatEur } from '../../lib/format';
+import { chartNumber, formatEur, formatNumber } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
 
@@ -69,7 +69,7 @@ export function Inflation() {
             {t('inflation.resultSubtitle', {
               capital: formatEur(capital),
               years,
-              rate: rate.toString().replace('.', ','),
+              rate: formatNumber(rate, { maxDecimals: 2 }),
               residual: formatEur(residual),
             })}
           </p>
