@@ -194,7 +194,10 @@ export function Budget() {
         <>
           {/* Stat row */}
           <Card className="animate-rise">
-            <div className="grid grid-cols-4 gap-4 max-md:grid-cols-2">
+            {/* Four across only from lg. The break was at md, where the columns are 140 px
+              * and a `text-2xl` amount wants 151: `-2 384,00 €` lost its € sign on a tablet
+              * in portrait, measurably, by 11 px. Two across there is 296 px each. */}
+            <div className="grid grid-cols-4 gap-4 max-lg:grid-cols-2">
               <Figure
                 label={t('budget.stat.income')}
                 money
