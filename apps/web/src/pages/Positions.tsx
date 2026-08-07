@@ -631,11 +631,18 @@ function FiscalCard({ estimate }: { estimate: { taxNow: number; taxMatured: numb
           came out 53px each and the third one's info dot sat past the right edge
           of the page. 26rem is the width at which the tiles clear 115px. */}
       <div className="grid grid-cols-1 gap-3 @[26rem]:grid-cols-3">
+        {/* The rates the whole card runs on hang off the first figure rather than
+            closing the card in grey type: they are what turns a gain into this amount,
+            and four lines of tax law under three tiles was the largest thing on the
+            block while being the least read. The mark sits on "if sold today" because
+            that is the figure the rates are applied to in full; the other two are that
+            same arithmetic with the income-tax share removed. */}
         <StatTile
           label={t('positions.fiscalToday')}
           money
           value={formatEur(taxNow)}
           valueClass="text-negative"
+          info={t('positions.fiscalNote')}
         />
         <StatTile label={t('positions.fiscalMatured')} money value={formatEur(taxMatured)} />
         <StatTile
@@ -646,7 +653,6 @@ function FiscalCard({ estimate }: { estimate: { taxNow: number; taxMatured: numb
           info={t('positions.fiscalSavingInfo')}
         />
       </div>
-      <p className="mt-4 text-xs text-ink-faint">{t('positions.fiscalNote')}</p>
     </Card>
   );
 }

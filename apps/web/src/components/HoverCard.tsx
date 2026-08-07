@@ -106,7 +106,16 @@ function HoverCard({
     // Above by preference, because a card that covers what sits below the trigger
     // hides the rest of the sentence it explains. Below when above does not fit.
     const above = w.top - GAP - top0 >= c.height || w.top - top0 >= bottom0 - w.bottom;
-    const top = above ? w.top - GAP - c.height : w.bottom + GAP;
+    // Then clamped into the box, the way `left` already is. Choosing a side only
+    // settles which end of the trigger the card starts from, and a tall card starting
+    // below a trigger low on the page runs off the bottom exactly as the "Repli
+    // maximal" card once ran off the right. The risk-profile explanation, which lists
+    // seven weights and four bands, is the first card tall enough for that to show.
+    // `Math.max` on the ceiling for the same reason as above: a card taller than its
+    // box would otherwise be pinned to the bottom rather than to the top, hiding its
+    // first line instead of its last.
+    const wanted0 = above ? w.top - GAP - c.height : w.bottom + GAP;
+    const top = Math.min(Math.max(wanted0, top0), Math.max(top0, bottom0 - c.height));
 
     setPlaced({ left: left - w.left, top: top - w.top });
   }, [align]);
@@ -159,7 +168,13 @@ function HoverCard({
           {title ? (
             <span className="font-display text-sm tracking-tight text-ink">{title}</span>
           ) : null}
-          <span className="text-xs leading-relaxed font-normal tracking-normal text-ink-soft">
+          {/* `whitespace-pre-line` so a card explaining several things at once can
+              separate them with a blank line instead of running them into one block.
+              The risk / tax explanations both list bands or rates, and a wall of prose
+              at this width is a thing the reader gives up on rather than reads. It
+              cannot affect the short hints: JSX folds the newlines of its own source
+              into spaces, so only a `\n` written inside a string reaches the DOM. */}
+          <span className="text-xs leading-relaxed font-normal tracking-normal whitespace-pre-line text-ink-soft">
             {body}
           </span>
         </span>

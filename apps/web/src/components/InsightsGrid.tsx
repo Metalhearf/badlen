@@ -6,7 +6,7 @@ import { clsx } from 'clsx';
 import type { AssetClass } from '@badlen/shared';
 import { api } from '../lib/api';
 import { usePreference } from '../lib/preferences';
-import { HintText } from './HoverCard';
+import { HintText, InfoDot } from './HoverCard';
 import { Card } from './ui';
 import { formatEur, formatNumber, formatPercent } from '../lib/format';
 import { Money, MoneyText } from '../lib/privacy';
@@ -98,6 +98,15 @@ interface Item {
   id: string;
   title: string;
   body: ReactNode;
+  /**
+   * What the tile's figure is, for a tile whose figure is not self-explanatory.
+   *
+   * Shown behind the same information mark the rest of the app uses, hanging off the
+   * title rather than sitting under the body: a tile is a few lines tall by design, and
+   * a paragraph of explanation in it would be the tile. The insight cards leave this
+   * unset, since their titles already name what they count.
+   */
+  info?: string;
 }
 
 function EyeIcon({ open }: { open: boolean }) {
@@ -179,6 +188,13 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
   items.push({
     id: 'profile:risk',
     title: t('risk.title'),
+    // What the score is made of, band by band. The reader asked to understand the
+    // ranking and to tell whether their own choices are good ones; the first half of
+    // that is arithmetic and is answered here in full, the second half is not the
+    // product's to answer, so the text says which band suits whom rather than which
+    // band is best. `--positive` on Équilibré and `--negative` on Offensif already
+    // suggest otherwise; that is a palette decision, not one to settle from here.
+    info: t('risk.info'),
     body: (
       <>
         <p className="font-display text-xl tracking-tight" style={{ color: band.color }}>
@@ -453,8 +469,9 @@ export function InsightsGrid({ title }: { title?: string }) {
                     <EyeIcon open={!isHidden} />
                   </button>
                 )}
-                <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">
+                <p className="flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-ink-faint">
                   {c.title}
+                  {c.info && <InfoDot text={c.info} title={c.title} />}
                 </p>
                 {c.body}
               </Card>
