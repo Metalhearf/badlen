@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
+  categoryRecordsDatedFlows,
+  recordsDatedFlows,
   accountAssetClass,
   accountTypeLabel,
   ACCOUNT_CATEGORY,
@@ -54,6 +56,54 @@ describe('labels', () => {
         const category = ACCOUNT_CATEGORY[type]!;
         expect(categoryLabel(category, locale), `${category}/${locale}`).not.toBe(category);
       }
+    }
+  });
+});
+
+/**
+ * Which scopes can be asked for a return, and which cannot.
+ *
+ * The predicate decides whether a screen may divide a rise by anything at all. Getting
+ * it wrong in one direction hides a real performance; in the other it prints a passbook's
+ * savings as a market gain, which is the defect it exists for. So the answer is pinned
+ * account type by account type and category by category, and the tests name the eleven
+ * and the nine rather than looping over the list they are derived from.
+ */
+describe('the scopes whose money in and out is dated', () => {
+  it('answers yes for the four types a dated lot can live on', () => {
+    for (const type of ['pea', 'av', 'cto', 'crypto_wallet']) {
+      expect(recordsDatedFlows(type), type).toBe(true);
+    }
+  });
+
+  it('answers no for the seven that carry a balance somebody typed', () => {
+    for (const type of [
+      'checking',
+      'savings',
+      'crowdlending',
+      'real_estate',
+      'loan',
+      'object',
+      'other',
+    ]) {
+      expect(recordsDatedFlows(type), type).toBe(false);
+    }
+    // Covers every type the app files, so a twelfth added to ACCOUNT_CATEGORY without a
+    // line here reddens this rather than quietly joining one of the two families.
+    expect(Object.keys(ACCOUNT_CATEGORY)).toHaveLength(11);
+  });
+
+  it('answers no to a type nobody has ever mapped', () => {
+    expect(recordsDatedFlows('nonsense')).toBe(false);
+    expect(categoryRecordsDatedFlows('nonsense')).toBe(false);
+  });
+
+  it('answers for a category only when every account filed in it answers yes', () => {
+    // investissement is pea, av and cto: three yeses, so the category is one.
+    expect(categoryRecordsDatedFlows('investissement')).toBe(true);
+    expect(categoryRecordsDatedFlows('crypto')).toBe(true);
+    for (const key of ['courant', 'livret', 'crowdlending', 'immobilier', 'passif', 'objets']) {
+      expect(categoryRecordsDatedFlows(key), key).toBe(false);
     }
   });
 });

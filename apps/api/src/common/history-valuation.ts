@@ -70,7 +70,7 @@ export interface HistoryPrice {
  * its own answer needs: the net-worth walk adds them up by category and splits assets
  * from debts by the sign of each part, one account's curve adds up its own.
  */
-export interface ValuedPart {
+interface ValuedPart {
   accountId: string;
   value: Decimal;
 }

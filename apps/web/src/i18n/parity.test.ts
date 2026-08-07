@@ -239,6 +239,9 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'wealth:v2.tab.performance',
     'wealth:v2.tab.transactions',
     'wealth:v2.tab.distribution',
+    // The heading of the card inside that tab, which is the tab's own name repeated
+    // where a card needs one. The eleven sentences under it are translated.
+    'wealth:v2.perf.title',
   ].sort(),
 );
 

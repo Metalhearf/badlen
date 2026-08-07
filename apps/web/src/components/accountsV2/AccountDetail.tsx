@@ -5,6 +5,7 @@ import { PriceFreshnessMark } from '../PriceFreshness';
 import { ValueAgeMark } from '../ValueAge';
 import { AccountContents } from './AccountContents';
 import { PendingTab, TabbedDetail } from './TabbedDetail';
+import { PerformanceTab } from './PerformanceTab';
 import {
   accountTabPath,
   accountTabs,
@@ -81,6 +82,13 @@ export function AccountDetail({
     >
       {tab === 'assets' ? (
         <AccountContents account={account} />
+      ) : tab === 'performance' ? (
+        // The category's own tab draws this same component: one account and the category
+        // it sits in are the same question a scale apart, and a reader who has read the
+        // figure at one level must not have to learn it again at the other.
+        <PerformanceTab
+          scope={{ kind: 'account', accountId: account.id, accountType: account.type }}
+        />
       ) : (
         <PendingTab what={t(`v2.accountPendingWhat.${tab}`)} />
       )}

@@ -11,6 +11,7 @@ import { PriceFreshnessMark } from '../PriceFreshness';
 import { ValueAgeMark } from '../ValueAge';
 import { IconArrowRight } from '../icons';
 import { PendingTab, TabbedDetail } from './TabbedDetail';
+import { PerformanceTab } from './PerformanceTab';
 import {
   ACCOUNTS_V2_PATH,
   CATEGORY_TABS,
@@ -56,6 +57,10 @@ export function CategoryDetail({
     >
       {tab === 'assets' ? (
         <AccountList group={group} />
+      ) : tab === 'performance' ? (
+        // The same component the account one level down draws, on the same rule: what
+        // this pot did once what its owner paid into it is taken back out.
+        <PerformanceTab scope={{ kind: 'category', categoryKey: group.key }} />
       ) : (
         <PendingTab what={t(`v2.pendingWhat.${tab}`)} />
       )}

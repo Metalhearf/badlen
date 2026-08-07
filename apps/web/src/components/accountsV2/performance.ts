@@ -1,0 +1,113 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { categoryRecordsDatedFlows, type TimeWindow } from '@badlen/shared';
+import { api } from '../../lib/api';
+import { useDashboardData, type WindowChange } from '../NetWorthOverviewCard';
+import type { SeriesGap } from '../PriceFreshness';
+import type { SeriesAssumption } from '../SeriesAssumptionNote';
+
+/** Which of the two levels of the accounts screen is asking. */
+export type PerformanceScope =
+  | { kind: 'category'; categoryKey: string }
+  | { kind: 'account'; accountId: string; accountType: string };
+
+/** What GET /accounts/:id/performance answers. */
+interface AccountPerformanceData {
+  flowsKnown: boolean;
+  series: { date: string; value: string; incomplete: boolean }[];
+  change: WindowChange | null;
+  seriesGap: SeriesGap | null;
+  seriesAssumption: SeriesAssumption | null;
+}
+
+/**
+ * One scope's performance over a window, in the one shape the tab draws.
+ *
+ * Both levels answer the same question and both are drawn by the same component, so
+ * the difference between them has to end here rather than in the drawing.
+ */
+export interface ScopePerformance {
+  /** The value curve over the window, oldest first. */
+  series: { date: string; value: number; incomplete: boolean }[];
+  /** Modified Dietz over the window. Null when the scope has no history to measure. */
+  change: WindowChange | null;
+  /**
+   * Whether this scope's deposits and withdrawals are on file with dates, and so
+   * whether the ratio in `change` is a return or merely the difference between two
+   * values divided by the first. The tab shows the percentage only when it is the
+   * former, and says why when it is not.
+   */
+  flowsKnown: boolean;
+  seriesGap: SeriesGap | null;
+  seriesAssumption: SeriesAssumption | null;
+}
+
+/**
+ * The performance of a category or of one account, from whichever route answers it.
+ *
+ * A category has a stored history: `GET /dashboard?category=…` reads the per-category
+ * breakdown of every stored net-worth point, which is the same curve the top of the
+ * screen draws for the whole wealth, so a reader stepping down into a category meets
+ * the same numbers they were just looking at. An account has no stored history of its
+ * own — a point breaks a day down by category and by nothing finer — so
+ * `GET /accounts/:id/performance` values it, by the rule that history is written with.
+ *
+ * Both hooks are declared on every render and one of them is left idle, because a hook
+ * cannot be called conditionally. The idle one costs no request.
+ */
+export function useScopePerformance(
+  scope: PerformanceScope,
+  window: TimeWindow,
+): { data: ScopePerformance | undefined; isLoading: boolean } {
+  const isCategory = scope.kind === 'category';
+  const category = useDashboardData(window, isCategory ? scope.categoryKey : 'all', isCategory);
+  const account = useQuery({
+    queryKey: ['accountPerformance', scope.kind === 'account' ? scope.accountId : '', window],
+    queryFn: () =>
+      api.get<AccountPerformanceData>(
+        `/accounts/${scope.kind === 'account' ? scope.accountId : ''}/performance?window=${window}`,
+      ),
+    enabled: !isCategory,
+    // Without it, `data` drops to undefined on every chip the reader presses and the
+    // whole block unmounts and remounts under their cursor.
+    placeholderData: keepPreviousData,
+  });
+
+  if (isCategory) {
+    const d = category.data;
+    return {
+      isLoading: category.isLoading,
+      data: d && {
+        // The net curve, which for a category is also its gross one: a category holds
+        // either things owned or debts, never both, and the two stored columns are the
+        // same figure there. `passif` is drawn as the negative value it is.
+        series: d.series.map((s) => ({
+          date: s.date,
+          value: Number(s.net),
+          incomplete: s.incomplete,
+        })),
+        change: d.change,
+        flowsKnown: categoryRecordsDatedFlows(scope.categoryKey),
+        seriesGap: d.seriesGap,
+        seriesAssumption: d.seriesAssumption,
+      },
+    };
+  }
+
+  const d = account.data;
+  return {
+    isLoading: account.isLoading,
+    data: d && {
+      series: d.series.map((s) => ({
+        date: s.date,
+        value: Number(s.value),
+        incomplete: s.incomplete,
+      })),
+      change: d.change,
+      // The server has already answered this off the account's type; asking the shared
+      // rule again here would be a second place for the answer to be wrong in.
+      flowsKnown: d.flowsKnown,
+      seriesGap: d.seriesGap,
+      seriesAssumption: d.seriesAssumption,
+    },
+  };
+}

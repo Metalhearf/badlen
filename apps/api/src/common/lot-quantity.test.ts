@@ -4,6 +4,7 @@ import { FakePrisma } from './fake-prisma';
 import { AccountsController } from '../accounts/accounts.controller';
 import { AccountsService } from '../accounts/accounts.service';
 import { ValuationService } from '../accounts/valuation.service';
+import { AccountPerformanceService } from '../accounts/account-performance.service';
 import { PositionsController } from '../positions/positions.controller';
 import { PositionsService } from '../positions/positions.service';
 import { LotsService } from '../positions/lots.service';
@@ -114,6 +115,7 @@ function screens(db: FakePrisma) {
       null as never,
       null as never,
     ),
+    new AccountPerformanceService(db.client()),
     new ValuationService(db.client()),
     snapshots as never,
   );

@@ -145,7 +145,7 @@ function controller(db: FakePrisma) {
   const snapshots = { runForUser: vi.fn(), backfillForUser: vi.fn(), rewriteFrom: vi.fn() };
   const valuation = { computeForUser: vi.fn() };
   return {
-    api: new AccountsController(service, valuation as never, snapshots as never),
+    api: new AccountsController(service, unreachable, valuation as never, snapshots as never),
     snapshots,
   };
 }

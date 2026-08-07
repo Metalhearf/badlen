@@ -219,11 +219,51 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-/** The four answers this screen can ask for, told apart by their path. */
+/**
+ * One category, opened on its Performance tab: the same dashboard payload one scope down,
+ * carrying a contribution so the sentence that names an exclusion has something to name.
+ */
+const CATEGORY_DASHBOARD = {
+  ...DASHBOARD,
+  category: 'investissement',
+  series: [
+    { date: '2026-06-30', net: '7000.00', gross: '7000.00', incomplete: false },
+    { date: '2026-07-31', net: '8000.00', gross: '8000.00', incomplete: false },
+  ],
+  change: { startValue: '7000', endValue: '8000', contributions: '500', abs: '500', pct: 6.85 },
+};
+
+/** What the performance route answers for acc-1, a PEA whose lots date every euro in. */
+const ACCOUNT_PERF = {
+  flowsKnown: true,
+  series: [
+    { date: '2026-06-30', value: '7000.00', incomplete: false },
+    { date: '2026-07-31', value: '8000.00', incomplete: false },
+  ],
+  change: { startValue: '7000', endValue: '8000', contributions: '500', abs: '500', pct: 6.85 },
+  seriesGap: null,
+  seriesAssumption: null,
+};
+
+/**
+ * And for acc-3, a livret, whose value is a balance somebody typed.
+ * Two points, so there is a curve to draw, and no flow on file, so there is no return to
+ * state over it. The server says which of the two it is; the tab must not guess.
+ */
+const STATED_PERF = {
+  ...ACCOUNT_PERF,
+  flowsKnown: false,
+  change: { startValue: '5000', endValue: '5500', contributions: '0', abs: '500', pct: 10 },
+};
+
+/** The answers this screen can ask for, told apart by their path. */
 function answer(path: string) {
   if (path === '/positions') return POSITIONS;
   if (path.endsWith('/balances')) return BALANCES;
+  if (path.includes('/performance')) return path.includes('acc-3') ? STATED_PERF : ACCOUNT_PERF;
   if (path.startsWith('/accounts')) return ACCOUNTS;
+  // The whole wealth at the top of the page, or one category on its Performance tab.
+  if (path.startsWith('/dashboard') && !path.includes('category=all')) return CATEGORY_DASHBOARD;
   return DASHBOARD;
 }
 
@@ -332,6 +372,10 @@ describe('La page Comptes V2', () => {
   });
 });
 
+/** The two accounts the last two blocks of this file open, as addresses. */
+const PEA = '/comptes-v2/investissement/compte/acc-1';
+const LIVRET = '/comptes-v2/livret/compte/acc-3';
+
 /**
  * The level below: one account, on its own five tabs.
  *
@@ -344,9 +388,6 @@ describe('Un compte de Comptes V2', () => {
   beforeAll(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
-
-  const PEA = '/comptes-v2/investissement/compte/acc-1';
-  const LIVRET = '/comptes-v2/livret/compte/acc-3';
 
   it('ouvre le compte au clic sur sa ligne, a une adresse a lui', async () => {
     renderAt('/comptes-v2/investissement/actifs');
@@ -385,12 +426,12 @@ describe('Un compte de Comptes V2', () => {
   });
 
   it('laisse un onglet non construit du compte dire ce qu il montrera', async () => {
-    renderAt(`${PEA}/performance`);
+    renderAt(`${PEA}/transactions`);
     await settle();
 
     const panel = screen.getByRole('tabpanel');
     expect(panel.textContent).toContain("Cet onglet n'est pas encore construit");
-    expect(panel.textContent).toContain('la performance de ce compte');
+    expect(panel.textContent).toContain('les mouvements de ce compte');
     expect(panel.querySelector('svg')).toBeNull();
   });
 
@@ -470,5 +511,95 @@ describe('Un compte de Comptes V2', () => {
 
     expect(screen.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Livret A', level: 1 })).toBeNull();
+  });
+});
+
+/**
+ * The Performance tab, at both levels, and what it refuses to say.
+ *
+ * The figure is Modified Dietz: the value's move less the money the reader moved, over
+ * the capital that was really at work. What these hold is the part a screenshot cannot
+ * prove — that the same component answers a category and an account, that the euros and
+ * the ratio come from the one answer rather than from a subtraction done here, and above
+ * all that the ratio is *absent* wherever the flows are not dated. A percentage shown
+ * there would read as a return on a passbook whose rise is a transfer, which is the one
+ * defect this tab was built to avoid.
+ */
+describe('L onglet Performance de Comptes V2', () => {
+  beforeAll(() => {
+    get.mockImplementation((path: string) => Promise.resolve(answer(path)));
+  });
+
+  it('mesure une categorie dont les flux sont dates, ratio compris', async () => {
+    renderAt('/comptes-v2/investissement/performance');
+    await settle();
+
+    const panel = screen.getByRole('tabpanel');
+    expect(panel.textContent).toContain('+500,00');
+    expect(panel.textContent).toContain('6,85');
+    expect(panel.textContent).toContain('de gain sur la période');
+    // The deposits are out of both figures, and the sentence says so with the amount.
+    expect(panel.textContent).toContain('Hors vos versements de 500');
+    // And there is a curve, which is what the maintainer asked the tab for.
+    expect(panel.querySelector('svg')).toBeTruthy();
+  });
+
+  it('retient le ratio sur une categorie de soldes saisis, et dit pourquoi', async () => {
+    renderAt('/comptes-v2/livret/performance');
+    await settle();
+
+    const panel = screen.getByRole('tabpanel');
+    // The euro move of the value is a fact and stays; it is named as a variation.
+    expect(panel.textContent).toContain('+500,00');
+    expect(panel.textContent).toContain('de variation de la valeur sur la période');
+    expect(panel.textContent).not.toContain('6,85');
+    expect(panel.textContent).toContain("Aucun pourcentage n'est affiché ici");
+    expect(panel.textContent).toContain('peut être un virement');
+    // Nothing claims an exclusion that did not happen.
+    expect(panel.textContent).not.toContain('Hors vos versements');
+    expect(panel.querySelector('svg')).toBeTruthy();
+  });
+
+  it('mesure un compte de la meme façon, un niveau plus bas', async () => {
+    renderAt(`${PEA}/performance`);
+    await settle();
+
+    const panel = screen.getByRole('tabpanel');
+    expect(panel.textContent).toContain('+500,00');
+    expect(panel.textContent).toContain('6,85');
+    expect(panel.textContent).toContain('Hors vos versements de 500');
+    expect(get.mock.calls.map((c) => c[0])).toContain('/accounts/acc-1/performance?window=1y');
+  });
+
+  it('retient le ratio sur un compte dont le serveur dit que les flux manquent', async () => {
+    renderAt(`${LIVRET}/performance`);
+    await settle();
+
+    const panel = screen.getByRole('tabpanel');
+    expect(panel.textContent).toContain('de variation de la valeur sur la période');
+    expect(panel.textContent).toContain("Aucun pourcentage n'est affiché ici");
+    expect(panel.textContent).not.toContain('10,00');
+  });
+
+  it('offre les sept periodes et redemande la mesure sur celle qu on choisit', async () => {
+    renderAt(`${PEA}/performance`);
+    await settle();
+
+    // The seven the shared selector offers, "Tout" included: the same control as the bar
+    // at the top of the screen, so a reader whose stored default is Tout finds it lit.
+    const chips = screen.getByRole('group', { name: 'Période mesurée' });
+    expect([...chips.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
+      '24h',
+      '7J',
+      '1M',
+      '3M',
+      'YTD',
+      '1A',
+      'Tout',
+    ]);
+    expect(screen.getByRole('button', { name: '1A' }).getAttribute('aria-pressed')).toBe('true');
+
+    await click(screen.getByRole('button', { name: '3M' }));
+    expect(get.mock.calls.map((c) => c[0])).toContain('/accounts/acc-1/performance?window=3m');
   });
 });

@@ -1,0 +1,235 @@
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { clsx } from 'clsx';
+import { Area, AreaChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import type { TimeWindow } from '@badlen/shared';
+import { Card, Loading } from '../ui';
+import { InfoDot } from '../HoverCard';
+import { WindowChips } from '../WindowChips';
+import {
+  OutageDot,
+  OutageLegendItem,
+  hasOutagePoint,
+  outageDash,
+  outageSplit,
+} from '../OutageMark';
+import { SeriesGapNote } from '../PriceFreshness';
+import { SeriesAssumptionNote } from '../SeriesAssumptionNote';
+import { TOOLTIP_STYLE } from '../../lib/chart';
+import { chartNumber, formatEur, formatPercent, signClass } from '../../lib/format';
+import { Money, MoneyText, usePrivacyFormat } from '../../lib/privacy';
+import { dateLocale, formatDate, readDateFormat, readDefaultWindow } from '../../lib/prefs';
+import { useScopePerformance, type PerformanceScope } from './performance';
+
+/**
+ * The Performance tab, at both levels of the accounts screen.
+ *
+ * One component for a category and for one account, because it is one question asked at
+ * two scales: what did this pot do, once what its owner paid into it is taken back out.
+ * That is what lets a reader follow a total down from the wealth curve to Actions & Fonds
+ * to their PEA and read the same figure the same way all the way, which is the whole
+ * reason the frame around it is a component too (see TabbedDetail).
+ *
+ * **What the percentage is.** Modified Dietz, `computeWindowChange` in the shared
+ * package: the value's move over the window, less the deposits and withdrawals the reader
+ * made inside it, over the capital that was really at work — each flow weighted by the
+ * share of the period it was there for. It is the same function, on the same flows, as
+ * the variation pill under the wealth curve at the top of this screen, and as the
+ * monthly returns of the Performance page. One definition, so the day it is corrected it
+ * is corrected once. A reader who transfers 1 000 euros in has not performed 1 000
+ * euros, and a naive difference of two values is the one thing this tab must never show.
+ *
+ * **When it is withheld.** The flows this rests on are the dated lots, and those exist
+ * only on accounts whose value comes from the securities held inside them
+ * (`recordsDatedFlows`, and `categoryRecordsDatedFlows` one level up, which asks it of
+ * every account filed in the category). A passbook going from 7 500 to 8 000 records
+ * neither a deposit nor a month of interest: on the demonstration account the naive
+ * reading of the savings category is +5.84 % over a year on a passbook paying 1.7 %, the
+ * difference being money paid in. So the curve and the euro variation of the value are
+ * still drawn, named as a variation of a value, and the percentage is not shown at all,
+ * with one sentence saying why. An honest absence beats a figure nobody can trust.
+ */
+export function PerformanceTab({ scope }: { scope: PerformanceScope }) {
+  const { t } = useTranslation('wealth');
+  const [window, setWindow] = useState<TimeWindow>(readDefaultWindow);
+  const { data, isLoading } = useScopePerformance(scope, window);
+  const level = scope.kind === 'category' ? 'category' : 'account';
+
+  return (
+    <Card className="animate-rise">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-lg tracking-tight">{t('v2.perf.title')}</h2>
+        <WindowChips window={window} onChange={setWindow} label={t('v2.perf.windowLabel')} />
+      </div>
+
+      {isLoading || !data ? (
+        <Loading label={t('loading')} />
+      ) : data.series.length < 2 ? (
+        // One point is a value, not a history: there is nothing to measure between and
+        // nothing to draw. Which of the two sentences depends on where the history of
+        // this scope would come from, because that is what the reader can act on.
+        <p className="max-w-prose text-sm text-ink-soft">
+          {t(data.flowsKnown ? 'v2.perf.tooShort' : `v2.perf.tooShortStated.${level}`)}
+        </p>
+      ) : (
+        <PerformanceBody data={data} level={level} window={window} />
+      )}
+    </Card>
+  );
+}
+
+function PerformanceBody({
+  data,
+  level,
+  window,
+}: {
+  data: NonNullable<ReturnType<typeof useScopePerformance>['data']>;
+  level: 'category' | 'account';
+  window: TimeWindow;
+}) {
+  const { t } = useTranslation('wealth');
+  const pf = usePrivacyFormat();
+  const dateFmt = readDateFormat();
+  const { change, flowsKnown } = data;
+  // The gain when the flows are known, and the plain move of the value when they are
+  // not. Same arithmetic either way: `computeWindowChange` subtracts a contribution of
+  // zero when it was handed none, so this is the difference between the two ends of the
+  // curve. What changes is what it is allowed to be called.
+  const abs = Number(change?.abs ?? 0);
+  const contributions = Number(change?.contributions ?? 0);
+
+  // The dashed overlay carrying the points taken while a source was down, the same
+  // second key the wealth curve uses, so a hole left by an outage cannot read as a fall.
+  const rows = useMemo(() => outageSplit(data.series, (p) => p.value), [data.series]);
+  const marked = hasOutagePoint(data.series);
+  const formatTick = (v: string) =>
+    dateFmt === 'locale'
+      ? new Intl.DateTimeFormat(dateLocale(), { day: '2-digit', month: 'short' }).format(
+          new Date(v),
+        )
+      : formatDate(v, dateFmt);
+
+  return (
+    <>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <p className={clsx('tnum font-display text-3xl tracking-tight', signClass(abs))}>
+          {abs >= 0 ? '+' : ''}
+          <Money>{formatEur(abs)}</Money>
+        </p>
+        {/* The ratio, and only where it is one. Beside the euros rather than under them:
+            the two are one answer, and the pill is what the reader compares between two
+            accounts of very different sizes. */}
+        {flowsKnown && change && (
+          <span
+            className={clsx(
+              'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium tnum',
+              change.pct >= 0 ? 'bg-positive/10 text-positive' : 'bg-negative/10 text-negative',
+            )}
+          >
+            {change.pct >= 0 ? '+' : '-'}
+            {formatPercent(Math.abs(change.pct), 2)}
+          </span>
+        )}
+        <span className="inline-flex items-center gap-1 text-sm text-ink-faint">
+          {t(
+            flowsKnown
+              ? window === 'all'
+                ? 'v2.perf.gainSinceStart'
+                : 'v2.perf.gainOverPeriod'
+              : window === 'all'
+                ? 'v2.perf.moveSinceStart'
+                : 'v2.perf.moveOverPeriod',
+          )}
+          <InfoDot
+            title={t(flowsKnown ? 'v2.perf.method.title' : 'v2.perf.noReturn.title')}
+            text={t(flowsKnown ? 'v2.perf.method.text' : `v2.perf.noReturn.${level}`)}
+          />
+        </span>
+      </div>
+
+      {/* Whole euros: the amount is named inside a sentence, where cents are noise. */}
+      {flowsKnown && contributions !== 0 && (
+        <p className="mt-1.5 text-xs text-ink-soft">
+          <MoneyText>
+            {t(contributions > 0 ? 'v2.perf.exDeposits' : 'v2.perf.exWithdrawals', {
+              amount: formatEur(Math.abs(contributions), { decimals: 0 }),
+            })}
+          </MoneyText>
+        </p>
+      )}
+
+      {/* The same 11 px ticks, 40 px minimum gap and 48 px axis as the wealth curve above
+          it: those are the numbers that keep a six-figure amount and a date legible side
+          by side inside a card on a 390 px screen. */}
+      <div className="mt-4 h-56 sm:h-72">
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+            <defs>
+              <linearGradient id="v2-perf" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.22} />
+                <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <XAxis
+              dataKey="date"
+              tickLine={false}
+              axisLine={false}
+              tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+              minTickGap={40}
+              tickFormatter={formatTick}
+            />
+            <YAxis
+              width={48}
+              tickLine={false}
+              axisLine={false}
+              tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+              // A category of debts is drawn where it belongs, below zero, so the domain
+              // is the data's own and never anchored at zero.
+              domain={['auto', 'auto']}
+              tickFormatter={(v: number) => pf.axis(formatEur(v, { compact: true }))}
+            />
+            <Tooltip
+              cursor={{ stroke: 'var(--line-strong)' }}
+              contentStyle={TOOLTIP_STYLE}
+              labelFormatter={(label) => formatDate(String(label))}
+              formatter={(v) => [pf.amount(formatEur(chartNumber(v))), t('v2.perf.tooltipLabel')]}
+            />
+            <Area
+              type="monotone"
+              dataKey="value"
+              stroke="var(--brand)"
+              strokeWidth={2}
+              fill="url(#v2-perf)"
+              isAnimationActive={false}
+            />
+            <Line
+              type="monotone"
+              dataKey="outageValue"
+              stroke="var(--ink)"
+              strokeWidth={2}
+              strokeDasharray={outageDash}
+              dot={<OutageDot stroke="var(--ink)" />}
+              activeDot={false}
+              connectNulls={false}
+              isAnimationActive={false}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+
+      {marked && (
+        <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-ink-soft">
+          <OutageLegendItem color="var(--ink)" />
+        </ul>
+      )}
+
+      {/* Under the chart and not in a tooltip: a reader who cannot be shown a return has
+          to be told so where the missing figure would have been, and told once. */}
+      {!flowsKnown && (
+        <p className="mt-3 max-w-prose text-xs text-ink-faint">{t(`v2.perf.noReturn.${level}`)}</p>
+      )}
+      <SeriesGapNote gap={data.seriesGap} />
+      <SeriesAssumptionNote assumption={data.seriesAssumption} />
+    </>
+  );
+}

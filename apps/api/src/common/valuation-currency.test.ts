@@ -126,6 +126,7 @@ describe('who reads a price filed in another currency', () => {
     const reads = priceHistoryReads();
 
     expect(reads).toEqual([
+      { file: 'accounts/account-performance.service.ts', verb: 'findMany', filters: true },
       { file: 'accounts/accounts.service.ts', verb: 'findFirst', filters: false },
       { file: 'accounts/snapshots.service.ts', verb: 'findMany', filters: true },
       { file: 'accounts/valuation.service.ts', verb: 'groupBy', filters: true },
@@ -138,9 +139,9 @@ describe('who reads a price filed in another currency', () => {
       { file: 'positions/quote-refresh.service.ts', verb: 'findFirst', filters: true },
     ]);
 
-    // Six of the ten statements narrow on the constant. The other four are the ones the
-    // reasons below explain, and none of them can put a foreign row into a total.
-    expect(reads.filter((r) => r.filters)).toHaveLength(6);
+    // Seven of the eleven statements narrow on the constant. The other four are the ones
+    // the reasons below explain, and none of them can put a foreign row into a total.
+    expect(reads.filter((r) => r.filters)).toHaveLength(7);
     for (const read of reads.filter((r) => !r.filters)) {
       expect(UNFILTERED_REASON[read.file]).toBeTruthy();
     }

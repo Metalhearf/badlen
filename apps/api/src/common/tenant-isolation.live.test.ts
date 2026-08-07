@@ -8,6 +8,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 import { collectRoutes } from './controller-routes';
 import { AccountsController } from '../accounts/accounts.controller';
 import { AccountsService } from '../accounts/accounts.service';
+import { AccountPerformanceService } from '../accounts/account-performance.service';
 import { PositionsController } from '../positions/positions.controller';
 import { PositionsService } from '../positions/positions.service';
 import { QuoteRefreshService } from '../positions/quote-refresh.service';
@@ -268,7 +269,12 @@ async function world() {
     unreachable,
   );
   const snapshots = { runForUser: async () => undefined, backfillForUser: async () => undefined };
-  const accounts = new AccountsController(accountsService, unreachable, snapshots as never);
+  const accounts = new AccountsController(
+    accountsService,
+    new AccountPerformanceService(db),
+    unreachable,
+    snapshots as never,
+  );
 
   return {
     alice: { id: alice.id } as never,
@@ -407,6 +413,16 @@ const CASES: {
     intact: async (w) => {
       const own = await w.accounts.listBalances(w.bob, w.ids.accBob);
       expect(own.map((b) => String(b.balance))).toEqual(['900']);
+    },
+  },
+  {
+    route: 'GET /accounts/:id/performance',
+    act: (w) => w.accounts.accountPerformance(w.bob, w.ids.accAlice, '1y'),
+    intact: async (w) => {
+      // His own answers, and it answers for his account and no other: the curve is
+      // valued from the holdings and balances of the account named in the path.
+      const own = await w.accounts.accountPerformance(w.bob, w.ids.accBob, '1y');
+      expect(own.accountId).toBe(w.ids.accBob);
     },
   },
   {

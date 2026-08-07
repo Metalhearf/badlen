@@ -1,10 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { TIME_WINDOWS, type AssetClass, type TimeWindow } from '@badlen/shared';
+import type { AssetClass, TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
-import { Chip } from './ui';
-import { windowLabelsShort } from '../lib/windows';
+import { WindowChips } from './WindowChips';
 import { NetWorthChartCard } from './NetWorthChartCard';
 import { PriceFreshnessNote, SeriesGapNote, type Pricing, type SeriesGap } from './PriceFreshness';
 import { SeriesAssumptionNote, type SeriesAssumption } from './SeriesAssumptionNote';
@@ -47,7 +46,8 @@ export interface DashboardData {
   changeGross: WindowChange | null;
 }
 
-interface WindowChange {
+/** A value's move over a window, net of the flows the reader themselves made. */
+export interface WindowChange {
   startValue: string;
   endValue: string;
   /** What the reader paid in over the window, already out of `abs` and `pct`. */
@@ -60,12 +60,17 @@ interface WindowChange {
  * The one query behind the wealth curve, so that two pages drawing the same curve
  * ask for it the same way and share one cache entry rather than each holding their
  * own copy of the key.
+ *
+ * `enabled` is for the caller that has two possible sources and knows which one it
+ * wants: a hook cannot be called conditionally, so the one that is not wanted is
+ * declared and left idle rather than moved behind an `if`.
  */
-export function useDashboardData(window: TimeWindow, category = 'all') {
+export function useDashboardData(window: TimeWindow, category = 'all', enabled = true) {
   return useQuery({
     queryKey: ['dashboard', window, category],
     queryFn: () => api.get<DashboardData>(`/dashboard?window=${window}&category=${category}`),
     placeholderData: keepPreviousData,
+    enabled,
   });
 }
 
@@ -98,7 +103,6 @@ export function NetWorthOverviewCard({
   controls?: ReactNode;
 }) {
   const { t } = useTranslation('wealth');
-  const windowLabels = windowLabelsShort();
   const [mode, setMode] = useState<'net' | 'gross'>('net');
 
   const change = mode === 'gross' ? data.changeGross : data.change;
@@ -127,32 +131,7 @@ export function NetWorthOverviewCard({
       controls={
         <div className="flex flex-wrap items-center gap-2">
           {controls}
-          {/* Seven windows is the longest chip row in the app, and the only one that
-              cannot simply take a 44px minimum on each: seven of them are 308px, and
-              308px is the whole card at 390px, before this pill's own border, padding
-              and six gaps. So below `lg` the row is given the card's full width and
-              the padding is paid back to the chips, which then share it evenly and
-              land on 44 square. The pill keeps its border and its shape; what goes is
-              the 4px of inset that was never doing anything a thumb could use.
-
-              Above `lg` it is the pill it always was: `w-auto`, `p-1`, `gap-1`, chips
-              sized by their labels. */}
-          <div className="flex gap-1 rounded-full border border-line bg-surface p-1 max-lg:w-full max-lg:gap-0 max-lg:p-0">
-            {TIME_WINDOWS.map((w) => (
-              <Chip
-                key={w}
-                active={w === window}
-                onClick={() => onWindowChange(w)}
-                // `flex-1` is `flex: 1 1 0%`, so the seven share the row evenly rather
-                // than by label length: "24h" and "Tout" get the same 44px. The chip's
-                // own `min-w-11` is the floor under that share, not a second opinion
-                // about it, and it is what the two of them agree on here.
-                className="max-lg:flex-1"
-              >
-                {windowLabels[w]}
-              </Chip>
-            ))}
-          </div>
+          <WindowChips window={window} onChange={onWindowChange} />
         </div>
       }
       note={

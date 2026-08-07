@@ -9,6 +9,7 @@ import {
   type WindowChange,
 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
+import { msg } from '../common/errors';
 import { historyValuer } from '../common/history-valuation';
 import { ymd } from '../common/date-utc';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
@@ -20,7 +21,7 @@ import {
 } from './snapshot-pricing';
 
 /** One day of one account's own curve. `incomplete` has the meaning it has everywhere. */
-export interface AccountSeriesPoint {
+interface AccountSeriesPoint {
   date: string;
   value: string;
   incomplete: boolean;
@@ -75,7 +76,7 @@ export class AccountPerformanceService {
       where: { id: accountId, userId },
       select: { id: true, type: true },
     });
-    if (!account) throw new NotFoundException('Account not found');
+    if (!account) throw new NotFoundException(msg('account.notFound'));
 
     const holdings = await this.prisma.holding.findMany({
       where: { accountId: account.id },

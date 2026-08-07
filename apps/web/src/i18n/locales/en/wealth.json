@@ -319,7 +319,8 @@
     "variationOverPeriod": "Change over the period",
     "exDeposits": "Excluding your deposits of {{amount}}.",
     "exWithdrawals": "Excluding your withdrawals of {{amount}}.",
-    "tooltipLabel": "Net worth"
+    "tooltipLabel": "Net worth",
+    "windowLabel": "Period shown"
   },
   "add": {
     "title": "Complete my wealth",
@@ -511,15 +512,38 @@
       "transactions": "Transactions",
       "distribution": "Distribution"
     },
+    "perf": {
+      "title": "Performance",
+      "windowLabel": "Period measured",
+      "tooltipLabel": "Value",
+      "gainOverPeriod": "gained over the period",
+      "gainSinceStart": "gained since the start",
+      "moveOverPeriod": "change in value over the period",
+      "moveSinceStart": "change in value since the start",
+      "exDeposits": "Excluding your deposits of {{amount}} over the period.",
+      "exWithdrawals": "Excluding your withdrawals of {{amount}} over the period.",
+      "method": {
+        "title": "Modified Dietz",
+        "text": "The value moved, your deposits and withdrawals are taken back out of that move, and what is left is measured against the capital that was really at work: each deposit counts for the share of the period it was there for. Paying in 1,000 EUR is therefore not a gain of 1,000 EUR. This is the same calculation as the variation pill on the chart at the top of this page, and as the Performance page."
+      },
+      "noReturn": {
+        "title": "No performance shown",
+        "category": "No percentage is shown here: this category holds accounts whose value is a balance you type, and nothing there dates the money you pay in. A passbook going from 7,500 EUR to 8,000 EUR may have earned nothing at all: the difference can be a transfer. The amount above is therefore the change in value, not a gain.",
+        "account": "No percentage is shown here: this account's value is a balance you type, and nothing dates the money you pay into it. A balance going from 7,500 EUR to 8,000 EUR may have earned nothing at all: the difference can be a transfer. The amount above is therefore the change in value, not a gain."
+      },
+      "tooShort": "Not enough history yet to measure anything over this period: comparing needs two points. Pick a wider period.",
+      "tooShortStated": {
+        "category": "No history over this period: the accounts in this category are worth the balance you typed, on the day you typed it. Their curve builds up as you record new ones.",
+        "account": "No history over this period: this account is worth the balance you typed, on the day you typed it. Its curve builds up as you record new ones."
+      }
+    },
     "pending": "This tab is not built yet: it will show {{what}}. Nothing is computed for now, so nothing is shown here rather than a chart that would mean nothing.",
     "pendingWhat": {
-      "performance": "the category's performance over 24h, 7D, 1M, 3M, YTD, 1Y and since the start",
       "analysis": "the category's fee scanner, its sector exposure and its geographic exposure",
       "transactions": "the category's movements, grouped by month, with their label, their amount and their performance",
       "distribution": "each account's share of the category total"
     },
     "accountPendingWhat": {
-      "performance": "this account's performance over 24h, 7D, 1M, 3M, YTD, 1Y and since the start",
       "analysis": "this account's fee scanner, its sector exposure and its geographic exposure",
       "transactions": "this account's movements, grouped by month, with their label, their amount and their performance",
       "distribution": "each line's share of this account's total"

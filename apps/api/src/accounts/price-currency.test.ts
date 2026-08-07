@@ -384,6 +384,11 @@ const PRICE_FILES: FileDecision[] = [
     why: 'the hand-made refresh of one line: files the quote in the currency it came in, then reads back the euro row the row will show, so a dollar close is stored and not passed off as a new value',
   },
   {
+    file: 'accounts/account-performance.service.ts',
+    decisions: ['reads-valuation-currency'],
+    why: "one account's own curve, valued from the stored quotes of the securities it holds: it reads the euro rows only, exactly as the rebuilt net-worth history does, because a curve that added a dollar close to a euro one would draw a number in no currency at all",
+  },
+  {
     file: 'api-keys/public-api.controller.ts',
     decisions: ['reads-valuation-currency'],
     why: 'the price series a program reads over /v1, in the one currency the rest of /v1 reports',
