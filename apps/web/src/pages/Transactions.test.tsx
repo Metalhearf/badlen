@@ -166,7 +166,29 @@ function answer(total: number, notes: Record<number, string> = {}) {
  * `Assurance` is a category of the default tree and a loose `/sur/` matched its option too.
  */
 const count = () => screen.getByText(/^\d+ (chargées|sur \d+)$/).textContent;
-const loadMore = () => screen.queryByRole('button', { name: /Charger les suivantes/ });
+
+/**
+ * The next-page button, found by its text rather than by its accessible name.
+ *
+ * The one place in this file where that trade is worth making, and it is a measured one. A
+ * `*ByRole` query walks the whole document and works out a role, a visibility and an
+ * accessible name for every candidate it meets; over the sixty rows this file builds, each
+ * carrying a combo box and three named buttons, that is 186 buttons a call and it measured
+ * 74 ms against 1 ms for the sweep below. The walk down to the last operation asks for this
+ * button five times.
+ *
+ * Nothing is given up by it, because the button being a reachable button is asserted where it
+ * is the subject rather than the transport: `propose la suite en disant combien il en reste`
+ * finds it by role, reads its name, and checks that this is the same element. Here it is only
+ * the thing to click.
+ */
+const loadMore = () =>
+  [...document.querySelectorAll('button')].find((b) =>
+    b.textContent?.startsWith('Charger les suivantes'),
+  ) ?? null;
+
+/** The rows on screen, counted without a document-wide role query. See `clickMore`. */
+const rowCount = () => document.querySelectorAll('tbody tr').length;
 
 /** The same figure once a filter is on, where it counts matches instead of operations. */
 const results = () => screen.getByText(/^(\d+ résultats?|\d+ sur \d+ résultats)$/).textContent;
@@ -174,13 +196,30 @@ const results = () => screen.getByText(/^(\d+ résultats?|\d+ sur \d+ résultats
 const noteBoxes = () => screen.queryAllByRole('textbox', { name: /^Note de / });
 const searchBox = () => screen.getByRole('searchbox', { name: 'Rechercher une opération' });
 
-/** Asks for the next page and waits for it to be on screen. */
+/**
+ * Asks for the next page and waits for it to be on screen.
+ *
+ * The wait is a bounded run of macrotask turns rather than a `waitFor`, and that is the other
+ * half of the cost this file used to carry. `waitFor` polls on a 50 ms interval, so a walk of
+ * three pages spent most of its time asleep between turns, and every poll re-ran the
+ * document-wide role query the count above already avoids. React Query resolves a fetched
+ * page on a `setTimeout(0)` a few microtask hops away, so the table is one or two turns behind
+ * the click and never more: turning the loop by hand costs those turns and nothing else.
+ *
+ * Bounded rather than open, and asserted rather than merely exhausted, so a page that never
+ * arrives fails here on a row count a reader can act on instead of timing the test out.
+ */
 async function clickMore() {
-  const before = screen.getAllByRole('row').length;
+  const before = rowCount();
   await act(async () => {
     loadMore()!.click();
   });
-  await waitFor(() => expect(screen.getAllByRole('row').length).toBeGreaterThan(before));
+  for (let turn = 0; turn < 20 && rowCount() === before; turn++) {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  }
+  expect(rowCount()).toBeGreaterThan(before);
 }
 
 /** The address, as the router holds it. `MemoryRouter` never touches `window.location`. */
@@ -277,7 +316,14 @@ describe('le chargement progressif', () => {
     answer(60);
     await renderPage();
 
-    expect(loadMore()!.textContent).toBe('Charger les suivantes (35 restantes)');
+    // By role here and by text everywhere else, which is where the whole of this file's
+    // accessibility claim on this control now rests: this is the test that has the button
+    // for a subject, so this is where a control that stopped being reachable, or stopped
+    // being named after what it loads, has to be caught. The last line ties the cheap
+    // lookup to it, so the two can never drift onto different buttons.
+    const button = screen.getByRole('button', { name: /^Charger les suivantes/ });
+    expect(button.textContent).toBe('Charger les suivantes (35 restantes)');
+    expect(loadMore()).toBe(button);
   });
 
   it('ajoute la page suivante sous celles deja lues, sans les rejouer', async () => {
