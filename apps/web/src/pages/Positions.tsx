@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 import { clsx } from 'clsx';
 import {
   Area,
@@ -31,74 +32,14 @@ import {
 import { Money, usePrivacyFormat } from '../lib/privacy';
 import { dateLocale, readDateFormat, formatDate } from '../lib/prefs';
 import { IconArrowUp, IconArrowDown, IconClose } from '../components/icons';
-import { HoldingRepairForm, type EditableHolding } from '../components/HoldingRepairForm';
+import { HoldingRepairForm } from '../components/HoldingRepairForm';
 import { LotsEditor, type PositionLot } from '../components/LotsEditor';
-import { PriceAgeMark, PriceFreshnessNote, type Pricing } from '../components/PriceFreshness';
+import { PriceAgeMark, PriceFreshnessNote } from '../components/PriceFreshness';
 import { PriceRefreshButton } from '../components/PriceRefreshButton';
+// The rows this page reads, and the accounts screen reads too: one declaration of
+// what /positions answers rather than two that could drift.
+import { formatQty, type Movement, type PositionRow, type PositionsData } from '../lib/positions';
 
-interface PositionRow {
-  id: string;
-  name: string;
-  ticker: string | null;
-  isin: string | null;
-  kind: string;
-  accountId: string;
-  accountName: string;
-  accountType: string;
-  accountOpenedAt: string | null;
-  // How many units are held, and whether that figure is the signed sum of the line's
-  // dated lots or the quantity somebody typed. As soon as a lot exists the lots decide,
-  // and the screen has to say so rather than let the number change on its own.
-  quantity: number;
-  quantityFromLots: boolean;
-  /** What the held units cost in total, and per unit. Both from the lots when there are any. */
-  costBasis: number | null;
-  costBasisUnit: number | null;
-  // Null when no price is known for the security: the line cannot be valued, and
-  // saying zero would read as a line that is worth nothing.
-  price: number | null;
-  value: number | null;
-  priceDate: string | null;
-  // The day the reader declared the line worth nothing, null when they never did.
-  // On such a line there is no price and the value is a real zero: the only place
-  // where a null price sits next to a value, because the amount is known.
-  worthlessAt: string | null;
-  // The currency the line is quoted in when it is not the euro, null otherwise. It
-  // is the reason this line has no price: the quote exists and nothing converts it.
-  quoteCurrency: string | null;
-  weight: number;
-  gainAbs: number | null;
-  gainPct: number | null;
-  feesTotal: number | null;
-  spark: number[];
-  // The stored values the correction form starts from, never the rounded ones above.
-  editable: EditableHolding;
-}
-/**
- * A dated order on a security: a buy or a sell lot, the same row the lot history
- * of a line shows. Not a cash movement — a deposit, a withdrawal, a dividend are
- * transactions on an account, with a signed euro amount, and they are the
- * Transactions page. `amount` below is the gross cost or the gross proceeds of an
- * order, always positive, with the direction in `side`.
- */
-interface Movement {
-  date: string;
-  side: 'buy' | 'sell';
-  /** Null when the lot named no security at all, which a restored file can do. */
-  name: string | null;
-  accountName: string;
-  quantity: number;
-  unitPrice: number;
-  amount: number;
-}
-interface PositionsData {
-  // realized and total are null when no dated lot is on file: unknown, not zero.
-  summary: { unrealized: number; realized: number | null; total: number | null };
-  positions: PositionRow[];
-  /** The ten most recent orders, newest first. Empty for most readers. */
-  movements: Movement[];
-  pricing: Pricing;
-}
 interface PositionDetail {
   history: { date: string; value: number }[];
   lots: PositionLot[];
@@ -115,10 +56,6 @@ type SortKey =
   | 'gainAbs'
   | 'gainPct';
 
-// A quantity of shares or coins: up to 4 decimals, in the reader's punctuation.
-function formatQty(q: number): string {
-  return formatNumber(q, { maxDecimals: 4 });
-}
 function formatWeight(w: number): string {
   return formatPercent(w);
 }
@@ -128,13 +65,17 @@ function formatWeight(w: number): string {
 // choice now, so the page keeps the heading and drops the bar.
 export function Positions() {
   const { t } = useTranslation('wealth');
+  // `?ligne=<id>` opens that line's detail on arrival. Read here rather than in the view
+  // below, which the tests render without a router on purpose. The segment is French,
+  // like every other user-visible piece of URL in this app.
+  const [params] = useSearchParams();
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="font-display text-3xl tracking-tight">{t('positions.title')}</h1>
         <p className="mt-1 text-sm text-ink-soft">{t('positions.subtitle')}</p>
       </div>
-      <PositionsView />
+      <PositionsView openLine={params.get('ligne')} />
     </div>
   );
 }
@@ -142,7 +83,7 @@ export function Positions() {
 // The positions body: summary tiles, the positions table and the expandable
 // detail. Kept apart from the page header above so the tests can render the
 // figures without a router.
-export function PositionsView() {
+export function PositionsView({ openLine }: { openLine?: string | null }) {
   const { t } = useTranslation('wealth');
   const { data, isLoading } = useQuery({
     queryKey: ['positions'],
@@ -152,7 +93,14 @@ export function PositionsView() {
     key: 'value',
     dir: 'desc',
   });
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(openLine ?? null);
+
+  // A line asked for by address opens on arrival, and again if the address changes
+  // without this component being rebuilt: the accounts screen sends the reader here to
+  // correct one line, and landing on a table of sixty would be the same as no link.
+  useEffect(() => {
+    if (openLine) setExpanded(openLine);
+  }, [openLine]);
 
   // Close the position detail on Escape.
   useEffect(() => {

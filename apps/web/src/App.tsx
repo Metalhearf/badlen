@@ -112,6 +112,14 @@ export function App() {
                     <Route path="comptes-v2" element={<AccountsV2 />} />
                     <Route path="comptes-v2/:category" element={<AccountsV2 />} />
                     <Route path="comptes-v2/:category/:tab" element={<AccountsV2 />} />
+                    {/* One account of that category, on its own tabs. The `compte`
+                      segment is what tells the fourth segment apart from a tab slug,
+                      and it is French for the same reason the rest of the path is. */}
+                    <Route path="comptes-v2/:category/compte/:accountId" element={<AccountsV2 />} />
+                    <Route
+                      path="comptes-v2/:category/compte/:accountId/:tab"
+                      element={<AccountsV2 />}
+                    />
                     <Route path="positions" element={<Positions />} />
                     <Route path="ajouter" element={<Add />} />
                     <Route path="ajouter/:kind" element={<Add />} />

@@ -36,3 +36,32 @@ export interface AccountRow {
    * in. Those lines have a stored price nothing here can convert. */
   foreignCurrency?: string[];
 }
+
+/**
+ * The form that adds a line to an account, keyed by account type.
+ *
+ * The keys are also the answer to a second question the app asks in several places:
+ * which accounts hold lines at all. The two are the same fact rather than two lists
+ * that could drift, which is why `holdsLines` below reads this map instead of naming
+ * four types again. The values are the French segments of /ajouter/:kind: user-visible
+ * URL, and they stay French like every other path in this app.
+ */
+export const LINE_FORM: Record<string, string> = {
+  pea: 'titres',
+  av: 'titres',
+  cto: 'titres',
+  crypto_wallet: 'crypto',
+};
+
+/**
+ * Whether this account's value comes from the lines held inside it, rather than from a
+ * balance somebody stated.
+ *
+ * A PEA, an assurance vie, a CTO and a crypto wallet hold lines; a current account, a
+ * livret, a property, a loan carry one figure and its history. The valuation route adds
+ * both when both are there, so this is about where an account's value normally comes
+ * from and not about what it is forbidden to carry.
+ */
+export function holdsLines(type: string): boolean {
+  return type in LINE_FORM;
+}

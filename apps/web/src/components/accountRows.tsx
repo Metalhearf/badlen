@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { ReactNode } from 'react';
-import type { AccountRow } from '../lib/accounts';
+import { LINE_FORM, type AccountRow } from '../lib/accounts';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { Money } from '../lib/privacy';
 import { accountTypeLabel, CATEGORY_COLOR } from '../lib/assetClasses';
@@ -29,15 +29,6 @@ export interface AccountGroup {
   /** What the group's total rests on, rolled up over the same set it counts. */
   pricing: Pricing;
 }
-
-// Account types that hold lines, mapped to the slug of the /ajouter sub-page that
-// adds one. The slugs are user-visible URL, so they stay French on purpose.
-const LINE_FORM: Record<string, string> = {
-  pea: 'titres',
-  av: 'titres',
-  cto: 'titres',
-  crypto_wallet: 'crypto',
-};
 
 /** One account: its identity, value, gain and the actions it accepts. `inGroup`
  * indents it under a category header and moves the category to that header. */

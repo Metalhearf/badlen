@@ -10,9 +10,12 @@ import { readDefaultWindow } from '../lib/prefs';
 import { NetWorthOverviewCard, useDashboardData } from '../components/NetWorthOverviewCard';
 import { CategoryCard } from '../components/accountsV2/CategoryCard';
 import { CategoryDetail } from '../components/accountsV2/CategoryDetail';
+import { AccountDetail } from '../components/accountsV2/AccountDetail';
 import {
   ACCOUNTS_V2_PATH,
   CATEGORY_TABS,
+  accountTabPath,
+  accountTabs,
   categoryTabPath,
   splitAccountsByCategory,
   type CategoryTabKey,
@@ -25,18 +28,21 @@ import {
  * one the owner uses every day, and this one is being built over several passes. The
  * two live side by side until this one is the better of the two.
  *
- * Three views behind one component, told apart by the URL:
- *   /comptes-v2                     the wealth curve, then the categories as cards
- *   /comptes-v2/:category           the same as below, landing on its first tab
- *   /comptes-v2/:category/:tab      one category, on one of its five tabs
+ * Five views behind one component, told apart by the URL:
+ *   /comptes-v2                                    the wealth curve, then the categories
+ *   /comptes-v2/:category                          the same as below, on its first tab
+ *   /comptes-v2/:category/:tab                     one category, on one of its five tabs
+ *   /comptes-v2/:category/compte/:accountId        the same as below, on its first tab
+ *   /comptes-v2/:category/compte/:accountId/:tab   one account, on one of its own tabs
  *
- * The category and the tab are in the address rather than in state, so a reader can
- * be sent a tab, reload on it, and walk back out of it with the browser as well as
- * with the link the screen itself carries.
+ * The category, the account and the tab are in the address rather than in state, so a
+ * reader can be sent a tab of one account, reload on it, and walk back out of it with
+ * the browser as well as with the links the screen itself carries. `compte` is what
+ * keeps the fourth segment from being an account id and a tab slug at once.
  */
 export function AccountsV2() {
   const { t } = useTranslation('wealth');
-  const { category, tab } = useParams();
+  const { category, accountId, tab } = useParams();
   const [window, setWindow] = useState<TimeWindow>(readDefaultWindow);
 
   // The list of accounts, not the dashboard's own abridged copy: this screen needs
@@ -56,6 +62,23 @@ export function AccountsV2() {
     // A category nobody has an account in has no card, so this address can only be
     // reached by hand. Back to the list rather than a page explaining a typo.
     if (!group) return <Navigate to={ACCOUNTS_V2_PATH} replace />;
+
+    if (accountId) {
+      // The account is looked for inside its category rather than in the whole list, so
+      // an id borrowed from another category lands on the category it was asked under
+      // instead of drawing a compte under a heading it does not belong to.
+      const account = group.accounts.find((a) => a.id === accountId);
+      if (!account)
+        return <Navigate to={categoryTabPath(group.key, CATEGORY_TABS[0].slug)} replace />;
+      const tabs = accountTabs(account.type);
+      const onTab = tabs.find((it) => it.slug === tab);
+      // A tab this account can never answer is not drawn, so its address is not one
+      // either: it lands on the first tab, like a slug nobody ever minted.
+      if (!onTab)
+        return <Navigate to={accountTabPath(group.key, account.id, tabs[0]!.slug)} replace />;
+      return <AccountDetail group={group} account={account} tab={onTab.key} />;
+    }
+
     const known = CATEGORY_TABS.find((it) => it.slug === tab);
     if (!known) return <Navigate to={categoryTabPath(group.key, CATEGORY_TABS[0].slug)} replace />;
     return <CategoryDetail group={group} tab={known.key as CategoryTabKey} />;

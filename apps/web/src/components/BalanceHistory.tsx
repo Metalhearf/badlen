@@ -119,8 +119,11 @@ export function BalanceHistory({
                 </div>
               </div>
             ) : (
-              <div className="flex items-center justify-between gap-3">
-                <span className="tnum text-ink-soft">{formatDate(row.date)}</span>
+              // Wrapping, and the date never broken inside itself: this list was written
+              // for a dialog and now also sits on a page, where at 390px "07 août 2026"
+              // was split over three lines to keep two buttons on the same one.
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <span className="whitespace-nowrap tnum text-ink-soft">{formatDate(row.date)}</span>
                 <span className="tnum">
                   <Money>{formatEur(row.balance)}</Money>
                 </span>

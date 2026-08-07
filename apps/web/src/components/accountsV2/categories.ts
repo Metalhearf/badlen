@@ -1,5 +1,5 @@
 import { compareAmounts, isLiabilityCategory, sumAmounts } from '@badlen/shared';
-import type { AccountRow } from '../../lib/accounts';
+import { holdsLines, type AccountRow } from '../../lib/accounts';
 import { accountCategory } from '../accountsTable';
 
 /**
@@ -25,6 +25,47 @@ export const ACCOUNTS_V2_PATH = '/comptes-v2';
 /** One tab of one category, as an address. The routes in `App.tsx` mirror this shape. */
 export function categoryTabPath(categoryKey: string, tabSlug: string): string {
   return `${ACCOUNTS_V2_PATH}/${categoryKey}/${tabSlug}`;
+}
+
+/**
+ * The segment that tells one account's view apart from a tab of its category.
+ *
+ * It has to be there: without it `/comptes-v2/investissement/<id>` would be an
+ * account id sitting exactly where a tab slug sits, and the screen would have to
+ * guess which of the two it was handed. French, like the rest of these paths.
+ */
+const ACCOUNT_SEGMENT = 'compte';
+
+/** One tab of one account, as an address, under the category it is filed in. */
+export function accountTabPath(categoryKey: string, accountId: string, tabSlug: string): string {
+  return `${ACCOUNTS_V2_PATH}/${categoryKey}/${ACCOUNT_SEGMENT}/${accountId}/${tabSlug}`;
+}
+
+/**
+ * The two tabs an account holding no lines could never fill, whatever is added to it.
+ *
+ * `distribution` answers what share of the account each of its lines is, and an
+ * account whose value is one stated balance has one line: the answer is a hundred
+ * percent, drawn as a full bar, and it says nothing. `analysis` answers sector and
+ * geography exposure, which are properties of held securities and of nothing else.
+ *
+ * They are hidden on such an account rather than shown with an apology, and that is
+ * the one place this screen departs from the four pending tabs above: those are empty
+ * until somebody builds them, which is a promise being kept late. These two would be
+ * empty forever, and a tab that can never answer its own name is worse than a tab
+ * that is not there. `performance` and `transactions` stay: a balance has a history
+ * to compare and a current account is exactly where movements live.
+ */
+const NO_LINES_CANNOT_ANSWER = new Set<CategoryTabKey>(['analysis', 'distribution']);
+
+/**
+ * The tabs one account opens on: the same five as its category, minus the ones its own
+ * shape can never fill. Same order, same labels, so a reader who has learnt the bar on
+ * a category finds it again on a compte.
+ */
+export function accountTabs(type: string): readonly (typeof CATEGORY_TABS)[number][] {
+  if (holdsLines(type)) return CATEGORY_TABS;
+  return CATEGORY_TABS.filter((it) => !NO_LINES_CANNOT_ANSWER.has(it.key));
 }
 
 /** The accounts of one category, and what the category is worth. */

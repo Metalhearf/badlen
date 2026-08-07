@@ -500,6 +500,7 @@
     "accountCount_other": "{{count}} comptes",
     "shareOfAssets": "{{pct}} des actifs",
     "back": "Retour aux catégories",
+    "backToCategory": "Retour à {{category}}",
     "empty": "Aucun compte pour l'instant.",
     "categoryEmpty": "Aucun compte dans cette catégorie.",
     "tab": {
@@ -515,6 +516,22 @@
       "analysis": "le scanner de frais de la catégorie, son exposition sectorielle et son exposition géographique",
       "transactions": "les mouvements de la catégorie, regroupés par mois, avec leur libellé, leur montant et leur performance",
       "distribution": "la part de chaque compte dans le total de la catégorie"
-    }
+    },
+    "accountPendingWhat": {
+      "performance": "la performance de ce compte sur 1J, 7J, 1M, 3M, YTD, 1A et depuis le début",
+      "analysis": "le scanner de frais de ce compte, son exposition sectorielle et son exposition géographique",
+      "transactions": "les mouvements de ce compte, regroupés par mois, avec leur libellé, leur montant et leur performance",
+      "distribution": "la part de chaque ligne dans le total de ce compte"
+    },
+    "quantityHeld": "{{qty}} détenus",
+    "correctLine": "Corriger",
+    "correctLineOf": "Corriger la ligne {{name}}",
+    "noLines": "Ce compte ne contient aucune ligne pour l'instant.",
+    "linesAndBalance": "Ce compte porte aussi un solde saisi à la main, qui s'ajoute à ses lignes dans le montant ci-dessus.",
+    "balanceTitle": "Solde de ce compte",
+    "balanceHint": "Aucune source ne rafraîchit ce montant : il vaut ce que vous avez saisi, à la date où vous l'avez saisi.",
+    "balanceAdd": "Saisir un solde",
+    "balanceSaved": "Solde enregistré.",
+    "noBalance": "Aucun solde daté sur ce compte : son montant reste à zéro jusqu'à ce que vous en saisissiez un."
   }
 }

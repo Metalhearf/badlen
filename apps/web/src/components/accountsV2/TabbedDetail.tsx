@@ -1,0 +1,99 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { compareAmounts } from '@badlen/shared';
+import { Card, TabsBar } from '../ui';
+import { formatEur } from '../../lib/format';
+import { Money } from '../../lib/privacy';
+import { IconArrowLeft } from '../icons';
+import type { CategoryTabKey } from './categories';
+
+/**
+ * The frame a category and an account are both opened in: the way back, what the thing
+ * is worth, and the tabs it answers on.
+ *
+ * One component and not two, because the two levels are the same screen a level apart.
+ * The maintainer's shape has an account carrying "its own tabs 1 to 5", which only works
+ * if a tab bar means the same thing wherever it is: same order, same labels, same
+ * folder look, and a figure in the same corner. Written twice, the two would drift the
+ * first time one of them gained a tab.
+ *
+ * What differs between the levels is passed in and nothing else: the trail, the name,
+ * the line under it, the amount, which tabs are shown, and the panel itself.
+ */
+export function TabbedDetail({
+  back,
+  title,
+  subtitle,
+  amount,
+  note,
+  tabs,
+  tab,
+  children,
+}: {
+  /** The immediate parent, named: an account goes back to its category, a category to the list. */
+  back: { to: string; label: string };
+  title: string;
+  subtitle: string;
+  /** A decimal string, formatted here so both levels round and colour it the same way. */
+  amount: string;
+  /** What the amount rests on, when it rests on something worth qualifying. */
+  note?: ReactNode;
+  tabs: readonly { key: CategoryTabKey; slug: string; label: string; to: string }[];
+  tab: CategoryTabKey;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation('wealth');
+  const active = tabs.find((it) => it.key === tab);
+
+  return (
+    <div className="flex flex-col gap-6">
+      {/* The way back, above the heading and reachable from the keyboard: a reader who
+          opened this from the list must not need the browser's own button to leave it.
+          One step at a time and up the same path they came down, so an account leads to
+          its category and the category to the categories. The padding is what makes it
+          44px tall for a thumb, and the negative margins put the text back where it
+          would sit without it. */}
+      <Link
+        to={back.to}
+        className="-mx-2 -my-3 inline-flex items-center gap-1.5 self-start px-2 py-3 text-sm text-ink-soft hover:text-ink"
+      >
+        <IconArrowLeft width={16} height={16} />
+        {back.label}
+      </Link>
+
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <div className="min-w-0">
+          <h1 className="break-words font-display text-3xl tracking-tight">{title}</h1>
+          <p className="mt-1 text-sm text-ink-soft">{subtitle}</p>
+        </div>
+        <div className="text-right">
+          <p
+            className={`tnum font-display text-2xl tracking-tight ${
+              compareAmounts(amount, '0') < 0 ? 'text-negative' : ''
+            }`}
+          >
+            <Money>{formatEur(amount)}</Money>
+          </p>
+          {note}
+        </div>
+      </div>
+
+      <TabsBar items={tabs.map((it) => ({ key: it.key, label: it.label, to: it.to }))} />
+
+      <div role="tabpanel" aria-label={active?.label ?? t('v2.tab.assets')}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** A tab that exists, is named, and says what it will hold and that it holds none of it yet. */
+export function PendingTab({ what }: { what: string }) {
+  const { t } = useTranslation('wealth');
+  return (
+    <Card>
+      <p className="max-w-prose text-sm text-ink-soft">{t('v2.pending', { what })}</p>
+    </Card>
+  );
+}

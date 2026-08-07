@@ -1,17 +1,21 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { compareAmounts } from '@badlen/shared';
-import { Card, TabsBar } from '../ui';
+import { Card } from '../ui';
 import { formatEur } from '../../lib/format';
 import { Money } from '../../lib/privacy';
 import { accountTypeLabel } from '../../lib/assetClasses';
+import type { AccountRow } from '../../lib/accounts';
 import { AccountColorDot, ArchivedBadge } from '../accountsTable';
 import { PriceFreshnessMark } from '../PriceFreshness';
 import { ValueAgeMark } from '../ValueAge';
-import { IconArrowLeft } from '../icons';
+import { IconArrowRight } from '../icons';
+import { PendingTab, TabbedDetail } from './TabbedDetail';
 import {
   ACCOUNTS_V2_PATH,
   CATEGORY_TABS,
+  accountTabPath,
+  accountTabs,
   categoryTabPath,
   type AccountCategoryGroup,
   type CategoryTabKey,
@@ -35,65 +39,32 @@ export function CategoryDetail({
   tab: CategoryTabKey;
 }) {
   const { t } = useTranslation('wealth');
-  const tabLabels: Record<CategoryTabKey, string> = {
-    assets: t('v2.tab.assets'),
-    performance: t('v2.tab.performance'),
-    analysis: t('v2.tab.analysis'),
-    transactions: t('v2.tab.transactions'),
-    distribution: t('v2.tab.distribution'),
-  };
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* The way back, above the heading and reachable from the keyboard: a reader who
-          opened a category from the list must not need the browser's own button to
-          leave it. The padding is what makes it 44px tall for a thumb, and the
-          negative margins put the text back where it would sit without it. */}
-      <Link
-        to={ACCOUNTS_V2_PATH}
-        className="-mx-2 -my-3 inline-flex items-center gap-1.5 self-start px-2 py-3 text-sm text-ink-soft hover:text-ink"
-      >
-        <IconArrowLeft width={16} height={16} />
-        {t('v2.back')}
-      </Link>
-
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <div>
-          <h1 className="font-display text-3xl tracking-tight">{group.label}</h1>
-          <p className="mt-1 text-sm text-ink-soft">
-            {t('v2.accountCount', { count: group.accounts.length })}
-          </p>
-        </div>
-        <p
-          className={`tnum font-display text-2xl tracking-tight ${
-            compareAmounts(group.total, '0') < 0 ? 'text-negative' : ''
-          }`}
-        >
-          <Money>{formatEur(group.total)}</Money>
-        </p>
-      </div>
-
-      <TabsBar
-        items={CATEGORY_TABS.map((it) => ({
-          key: it.key,
-          label: tabLabels[it.key],
-          to: categoryTabPath(group.key, it.slug),
-        }))}
-      />
-
-      <div role="tabpanel" aria-label={tabLabels[tab]}>
-        {tab === 'assets' ? (
-          <AccountList group={group} />
-        ) : (
-          <PendingTab what={t(`v2.pendingWhat.${tab}`)} />
-        )}
-      </div>
-    </div>
+    <TabbedDetail
+      back={{ to: ACCOUNTS_V2_PATH, label: t('v2.back') }}
+      title={group.label}
+      subtitle={t('v2.accountCount', { count: group.accounts.length })}
+      amount={group.total}
+      tabs={CATEGORY_TABS.map((it) => ({
+        key: it.key,
+        slug: it.slug,
+        label: t(`v2.tab.${it.key}`),
+        to: categoryTabPath(group.key, it.slug),
+      }))}
+      tab={tab}
+    >
+      {tab === 'assets' ? (
+        <AccountList group={group} />
+      ) : (
+        <PendingTab what={t(`v2.pendingWhat.${tab}`)} />
+      )}
+    </TabbedDetail>
   );
 }
 
 /**
- * The accounts of the category, one line each, largest first.
+ * The accounts of the category, one line each, largest first, and each one a way in.
  *
  * A list and not a table, and that is the point rather than a shortcut: the table on
  * the older screen is 42rem wide at its narrowest and cuts amounts in half on a
@@ -102,7 +73,8 @@ export function CategoryDetail({
  *
  * Archived accounts are listed with the rest, faded and badged, because the total
  * above counts them: hiding them behind a filter would leave a heading claiming a
- * figure the rows below do not add up to.
+ * figure the rows below do not add up to. They open like any other: an account being
+ * closed is a reason to read its lines, not a reason to be unable to.
  */
 function AccountList({ group }: { group: AccountCategoryGroup }) {
   const { t } = useTranslation('wealth');
@@ -114,62 +86,61 @@ function AccountList({ group }: { group: AccountCategoryGroup }) {
   return (
     <Card className="!p-0">
       <ul>
-        {group.accounts.map((a) => {
-          const typeLabel = accountTypeLabel(a.type);
-          const details = [typeLabel, a.institution].filter(Boolean).join(' · ');
-          return (
-            <li
-              key={a.id}
-              className={`flex items-start justify-between gap-3 border-b border-line px-4 py-3 last:border-0 ${
-                a.archived ? 'opacity-55' : ''
-              }`}
-            >
-              <div className="min-w-0">
-                <p className="break-words font-medium">
-                  <AccountColorDot assetClass={a.assetClass} />
-                  {a.name}
-                  {a.archived && <ArchivedBadge />}
-                </p>
-                <p className="mt-0.5 text-xs text-ink-faint">{details}</p>
-              </div>
-              <div
-                className={`shrink-0 text-right tnum font-medium ${
-                  compareAmounts(a.valueEur, '0') < 0 ? 'text-negative' : ''
-                }`}
-              >
-                <Money>{formatEur(a.valueEur)}</Money>
-                {/* The same two qualifiers the older table carries, for the same
-                    reason: a figure resting on a price nobody refreshed, or on a
-                    balance somebody typed months ago, must not read as current. */}
-                <PriceFreshnessMark
-                  pricing={{
-                    pricedHoldings: a.pricedHoldings,
-                    unpricedHoldings: a.unpricedHoldings,
-                    asOf: a.priceAsOf,
-                    asOfByKind: a.priceAsOfByKind,
-                    foreignCurrency: a.foreignCurrency,
-                  }}
-                />
-                {a.balanceAsOf && (
-                  <div>
-                    <ValueAgeMark date={a.balanceAsOf} />
-                  </div>
-                )}
-              </div>
-            </li>
-          );
-        })}
+        {group.accounts.map((a) => (
+          <li key={a.id} className="border-b border-line last:border-0">
+            <AccountLink account={a} categoryKey={group.key} />
+          </li>
+        ))}
       </ul>
     </Card>
   );
 }
 
-/** A tab that exists, is named, and says what it will hold and that it holds none of it yet. */
-function PendingTab({ what }: { what: string }) {
-  const { t } = useTranslation('wealth');
+/** One account of the category, as the whole width of its own click target. */
+function AccountLink({ account: a, categoryKey }: { account: AccountRow; categoryKey: string }) {
+  const details = [accountTypeLabel(a.type), a.institution].filter(Boolean).join(' · ');
   return (
-    <Card>
-      <p className="max-w-prose text-sm text-ink-soft">{t('v2.pending', { what })}</p>
-    </Card>
+    <Link
+      to={accountTabPath(categoryKey, a.id, accountTabs(a.type)[0]!.slug)}
+      className={`flex items-start justify-between gap-3 px-4 py-3 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${
+        a.archived ? 'opacity-55' : ''
+      }`}
+    >
+      <div className="min-w-0">
+        <p className="break-words font-medium">
+          <AccountColorDot assetClass={a.assetClass} />
+          {a.name}
+          {a.archived && <ArchivedBadge />}
+        </p>
+        <p className="mt-0.5 text-xs text-ink-faint">{details}</p>
+      </div>
+      <div className="flex shrink-0 items-start gap-2">
+        <div
+          className={`text-right tnum font-medium ${
+            compareAmounts(a.valueEur, '0') < 0 ? 'text-negative' : ''
+          }`}
+        >
+          <Money>{formatEur(a.valueEur)}</Money>
+          {/* The same two qualifiers the older table carries, for the same reason: a
+              figure resting on a price nobody refreshed, or on a balance somebody typed
+              months ago, must not read as current. */}
+          <PriceFreshnessMark
+            pricing={{
+              pricedHoldings: a.pricedHoldings,
+              unpricedHoldings: a.unpricedHoldings,
+              asOf: a.priceAsOf,
+              asOfByKind: a.priceAsOfByKind,
+              foreignCurrency: a.foreignCurrency,
+            }}
+          />
+          {a.balanceAsOf && (
+            <div>
+              <ValueAgeMark date={a.balanceAsOf} />
+            </div>
+          )}
+        </div>
+        <IconArrowRight width={16} height={16} className="mt-0.5 shrink-0 text-ink-faint" />
+      </div>
+    </Link>
   );
 }

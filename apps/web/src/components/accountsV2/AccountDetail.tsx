@@ -1,0 +1,89 @@
+import { useTranslation } from 'react-i18next';
+import { accountTypeLabel } from '../../lib/assetClasses';
+import type { AccountRow } from '../../lib/accounts';
+import { PriceFreshnessMark } from '../PriceFreshness';
+import { ValueAgeMark } from '../ValueAge';
+import { AccountContents } from './AccountContents';
+import { PendingTab, TabbedDetail } from './TabbedDetail';
+import {
+  accountTabPath,
+  accountTabs,
+  categoryTabPath,
+  CATEGORY_TABS,
+  type AccountCategoryGroup,
+  type CategoryTabKey,
+} from './categories';
+
+/**
+ * One account, opened: what it is worth, what it holds, and the tabs it answers on.
+ *
+ * The level below a category, and deliberately the same screen: a reader following a
+ * total down from the categories to Actions & Fonds to their PEA finds one bar in one
+ * place all the way, which is the whole reason the frame is a component and not a
+ * layout repeated twice. What changes here is which tabs are drawn -- an account with
+ * no lines inside it cannot answer two of the five, and `accountTabs` is where that is
+ * decided and said -- and that the first tab is somewhere to act rather than only to
+ * read.
+ *
+ * The way back names the category rather than the list, and the category's own way
+ * back leads to the list: two steps up the path the reader came down, neither of them
+ * the browser's button.
+ */
+export function AccountDetail({
+  group,
+  account,
+  tab,
+}: {
+  group: AccountCategoryGroup;
+  account: AccountRow;
+  tab: CategoryTabKey;
+}) {
+  const { t } = useTranslation('wealth');
+  const details = [accountTypeLabel(account.type), account.institution].filter(Boolean).join(' · ');
+
+  return (
+    <TabbedDetail
+      back={{
+        to: categoryTabPath(group.key, CATEGORY_TABS[0].slug),
+        label: t('v2.backToCategory', { category: group.label }),
+      }}
+      title={account.name}
+      subtitle={details}
+      amount={account.valueEur}
+      note={
+        <>
+          {/* Both qualifiers the list one level up carries, kept beside the figure they
+              qualify: this is the screen where the reader decides whether to type a new
+              value, so the reason to do so belongs next to the value. */}
+          <PriceFreshnessMark
+            pricing={{
+              pricedHoldings: account.pricedHoldings,
+              unpricedHoldings: account.unpricedHoldings,
+              asOf: account.priceAsOf,
+              asOfByKind: account.priceAsOfByKind,
+              foreignCurrency: account.foreignCurrency,
+            }}
+          />
+          {account.balanceAsOf && (
+            <div>
+              <ValueAgeMark date={account.balanceAsOf} />
+            </div>
+          )}
+        </>
+      }
+      tabs={accountTabs(account.type).map((it) => ({
+        key: it.key,
+        slug: it.slug,
+        label: t(`v2.tab.${it.key}`),
+        to: accountTabPath(group.key, account.id, it.slug),
+      }))}
+      tab={tab}
+    >
+      {tab === 'assets' ? (
+        <AccountContents account={account} />
+      ) : (
+        <PendingTab what={t(`v2.accountPendingWhat.${tab}`)} />
+      )}
+    </TabbedDetail>
+  );
+}

@@ -500,6 +500,7 @@
     "accountCount_other": "{{count}} accounts",
     "shareOfAssets": "{{pct}} of assets",
     "back": "Back to the categories",
+    "backToCategory": "Back to {{category}}",
     "empty": "No account yet.",
     "categoryEmpty": "No account in this category.",
     "tab": {
@@ -515,6 +516,22 @@
       "analysis": "the category's fee scanner, its sector exposure and its geographic exposure",
       "transactions": "the category's movements, grouped by month, with their label, their amount and their performance",
       "distribution": "each account's share of the category total"
-    }
+    },
+    "accountPendingWhat": {
+      "performance": "this account's performance over 24h, 7D, 1M, 3M, YTD, 1Y and since the start",
+      "analysis": "this account's fee scanner, its sector exposure and its geographic exposure",
+      "transactions": "this account's movements, grouped by month, with their label, their amount and their performance",
+      "distribution": "each line's share of this account's total"
+    },
+    "quantityHeld": "{{qty}} held",
+    "correctLine": "Correct",
+    "correctLineOf": "Correct the {{name}} line",
+    "noLines": "This account holds no line yet.",
+    "linesAndBalance": "This account also carries a balance stated by hand, which adds to its lines in the figure above.",
+    "balanceTitle": "This account's balance",
+    "balanceHint": "No source refreshes this figure: it is worth what you stated, on the day you stated it.",
+    "balanceAdd": "State a balance",
+    "balanceSaved": "Balance saved.",
+    "noBalance": "No dated balance on this account: its figure stays at zero until you state one."
   }
 }

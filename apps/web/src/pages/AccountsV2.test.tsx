@@ -92,6 +92,85 @@ const DASHBOARD = {
   },
 };
 
+/** The one line the demo's PEA holds, as GET /positions hands it over. */
+const POSITIONS = {
+  summary: { unrealized: 0, realized: null, total: null },
+  movements: [],
+  pricing: { pricedHoldings: 1, unpricedHoldings: 0, asOf: null },
+  positions: [
+    {
+      id: 'pos-1',
+      name: 'iShares Core MSCI World',
+      ticker: 'IWDA.AS',
+      isin: 'IE00B4L5Y983',
+      kind: 'etf',
+      accountId: 'acc-1',
+      accountName: 'PEA Boursobank',
+      accountType: 'pea',
+      accountOpenedAt: null,
+      quantity: 42.5,
+      quantityFromLots: false,
+      costBasis: 6000,
+      costBasisUnit: 141.17,
+      price: 188.14,
+      value: 7996,
+      priceDate: '2026-08-07',
+      worthlessAt: null,
+      quoteCurrency: null,
+      weight: 53.3,
+      gainAbs: 1996,
+      gainPct: 33.3,
+      feesTotal: null,
+      spark: [],
+      editable: {
+        quantity: '42.5',
+        costBasis: '6000',
+        feesTotal: null,
+        ter: null,
+        worthlessAt: null,
+        entryDate: null,
+      },
+    },
+    // A line of another account, so filtering to this one can be asserted.
+    {
+      id: 'pos-2',
+      name: 'Amundi CAC 40',
+      ticker: null,
+      isin: null,
+      kind: 'etf',
+      accountId: 'acc-2',
+      accountName: 'Linxea AV',
+      accountType: 'av',
+      accountOpenedAt: null,
+      quantity: 10,
+      quantityFromLots: false,
+      costBasis: null,
+      costBasisUnit: null,
+      price: 200,
+      value: 2000,
+      priceDate: '2026-08-07',
+      worthlessAt: null,
+      quoteCurrency: null,
+      weight: 13.3,
+      gainAbs: null,
+      gainPct: null,
+      feesTotal: null,
+      spark: [],
+      editable: {
+        quantity: '10',
+        costBasis: null,
+        feesTotal: null,
+        ter: null,
+        worthlessAt: null,
+        entryDate: null,
+      },
+    },
+  ],
+};
+
+/** One dated balance, which is the whole of what a livret carries. */
+const BALANCES = [{ id: 'bal-1', date: '2026-07-31', balance: '5000.00', currency: 'EUR' }];
+
 function renderAt(path: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -101,6 +180,11 @@ function renderAt(path: string) {
           <Route path="/comptes-v2" element={<AccountsV2 />} />
           <Route path="/comptes-v2/:category" element={<AccountsV2 />} />
           <Route path="/comptes-v2/:category/:tab" element={<AccountsV2 />} />
+          <Route path="/comptes-v2/:category/compte/:accountId" element={<AccountsV2 />} />
+          <Route path="/comptes-v2/:category/compte/:accountId/:tab" element={<AccountsV2 />} />
+          {/* Where the correction of a line leads. Not rendered: what is asserted is the
+              address the account view sends the reader to. */}
+          <Route path="/positions" element={<p>positions</p>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -135,11 +219,17 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+/** The four answers this screen can ask for, told apart by their path. */
+function answer(path: string) {
+  if (path === '/positions') return POSITIONS;
+  if (path.endsWith('/balances')) return BALANCES;
+  if (path.startsWith('/accounts')) return ACCOUNTS;
+  return DASHBOARD;
+}
+
 describe('La page Comptes V2', () => {
   beforeAll(() => {
-    get.mockImplementation((path: string) =>
-      Promise.resolve(path.startsWith('/accounts') ? ACCOUNTS : DASHBOARD),
-    );
+    get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
 
   it('montre le graphe patrimoine et ses periodes au-dessus des categories', async () => {
@@ -239,5 +329,146 @@ describe('La page Comptes V2', () => {
     await settle();
 
     expect(screen.getByRole('heading', { name: 'Actifs', level: 2 })).toBeTruthy();
+  });
+});
+
+/**
+ * The level below: one account, on its own five tabs.
+ *
+ * What these hold the screen to is the shape rather than the drawing: that a compte is
+ * an address and not a state, that its first tab lists what that one account holds and
+ * nothing of its neighbours, that the way out leads up the path the reader came down,
+ * and that a tab this account could never answer is neither drawn nor reachable.
+ */
+describe('Un compte de Comptes V2', () => {
+  beforeAll(() => {
+    get.mockImplementation((path: string) => Promise.resolve(answer(path)));
+  });
+
+  const PEA = '/comptes-v2/investissement/compte/acc-1';
+  const LIVRET = '/comptes-v2/livret/compte/acc-3';
+
+  it('ouvre le compte au clic sur sa ligne, a une adresse a lui', async () => {
+    renderAt('/comptes-v2/investissement/actifs');
+    await settle();
+
+    await click(screen.getByRole('link', { name: /PEA Boursobank/ }));
+
+    // The account's own heading, and the category's demoted to the way back.
+    expect(screen.getByRole('heading', { name: 'PEA Boursobank', level: 1 })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Retour à Actions & Fonds' })).toBeTruthy();
+  });
+
+  it('liste dans son premier onglet les lignes de ce compte, et de lui seul', async () => {
+    renderAt(`${PEA}/actifs`);
+    await settle();
+
+    const panel = screen.getByRole('tabpanel');
+    expect(panel.textContent).toContain('iShares Core MSCI World');
+    expect(panel.textContent).toContain('42,5');
+    expect(panel.textContent).toContain('7 996,00');
+    // The other account's line, which /positions answers with and this tab must not show.
+    expect(panel.textContent).not.toContain('Amundi CAC 40');
+  });
+
+  it('porte les memes cinq onglets que sa categorie quand il tient des lignes', async () => {
+    renderAt(`${PEA}/actifs`);
+    await settle();
+
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Actifs',
+      'Performance',
+      'Analyse',
+      'Transactions',
+      'Distribution',
+    ]);
+  });
+
+  it('laisse un onglet non construit du compte dire ce qu il montrera', async () => {
+    renderAt(`${PEA}/performance`);
+    await settle();
+
+    const panel = screen.getByRole('tabpanel');
+    expect(panel.textContent).toContain("Cet onglet n'est pas encore construit");
+    expect(panel.textContent).toContain('la performance de ce compte');
+    expect(panel.querySelector('svg')).toBeNull();
+  });
+
+  it('mene a la ligne elle-meme pour la corriger, la ou elle est modifiable', async () => {
+    renderAt(`${PEA}/actifs`);
+    await settle();
+
+    const correct = screen.getByRole('link', { name: /^Corriger la ligne iShares/ });
+    expect(correct.getAttribute('href')).toBe('/positions?ligne=pos-1');
+  });
+
+  it('offre d ajouter une ligne a ce compte, avec ce compte deja choisi', async () => {
+    renderAt(`${PEA}/actifs`);
+    await settle();
+
+    const add = screen.getByRole('link', { name: 'Ajouter une ligne' });
+    expect(add.getAttribute('href')).toBe('/ajouter/titres?account=acc-1');
+  });
+
+  it('cache les deux onglets qu un compte sans lignes ne pourra jamais remplir', async () => {
+    renderAt(`${LIVRET}/actifs`);
+    await settle();
+
+    // Distribution divides one balance by itself, Analyse reads sectors of securities
+    // this account holds none of: neither will ever have an answer here.
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Actifs',
+      'Performance',
+      'Transactions',
+    ]);
+  });
+
+  it('ramene au premier onglet une adresse d onglet que ce compte n a pas', async () => {
+    renderAt(`${LIVRET}/distribution`);
+    await settle();
+
+    expect(screen.getByRole('tab', { name: 'Actifs' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.queryByRole('tab', { name: 'Distribution' })).toBeNull();
+  });
+
+  it('montre le solde d un compte qui en porte un, et la façon d en saisir un autre', async () => {
+    renderAt(`${LIVRET}/actifs`);
+    await settle();
+
+    const panel = screen.getByRole('tabpanel');
+    expect(panel.textContent).toContain('Solde de ce compte');
+    // The dated balance the account carries, correctable where it is listed.
+    expect(panel.textContent).toContain('5 000,00');
+    expect(screen.getByRole('button', { name: 'Saisir un solde' })).toBeTruthy();
+  });
+
+  it('ouvre le formulaire de saisie du solde au clic, pas avant', async () => {
+    renderAt(`${LIVRET}/actifs`);
+    await settle();
+
+    expect(screen.queryByLabelText('Montant')).toBeNull();
+    await click(screen.getByRole('button', { name: 'Saisir un solde' }));
+    expect(screen.getByLabelText('Montant')).toBeTruthy();
+    expect(screen.getByLabelText('Date')).toBeTruthy();
+  });
+
+  it('remonte du compte a sa categorie, puis de la aux categories', async () => {
+    renderAt(`${PEA}/actifs`);
+    await settle();
+
+    await click(screen.getByRole('link', { name: 'Retour à Actions & Fonds' }));
+    expect(screen.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeTruthy();
+
+    await click(screen.getByRole('link', { name: 'Retour aux catégories' }));
+    expect(screen.getByRole('heading', { name: 'Actifs', level: 2 })).toBeTruthy();
+  });
+
+  it('renvoie a la categorie un compte qui n est pas dans celle qu on demande', async () => {
+    // acc-3 is the livret: asked for under Actions & Fonds it must not be drawn there.
+    renderAt('/comptes-v2/investissement/compte/acc-3/actifs');
+    await settle();
+
+    expect(screen.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Livret A', level: 1 })).toBeNull();
   });
 });
