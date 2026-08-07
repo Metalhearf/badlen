@@ -131,7 +131,7 @@ export function BalanceHistory({
                   <button
                     type="button"
                     onClick={() => start(row)}
-                    className="rounded-[var(--radius-sm)] px-2 py-1 text-xs text-ink-soft hover:bg-surface hover:text-ink"
+                    className="-my-2 rounded-[var(--radius-sm)] px-2 py-3 text-xs text-ink-soft hover:bg-surface hover:text-ink"
                   >
                     {t('balances.edit')}
                   </button>
@@ -139,7 +139,7 @@ export function BalanceHistory({
                     type="button"
                     onClick={() => remove.mutate(row.id)}
                     disabled={remove.isPending}
-                    className="rounded-[var(--radius-sm)] px-2 py-1 text-xs text-ink-soft hover:bg-surface hover:text-negative"
+                    className="-my-2 rounded-[var(--radius-sm)] px-2 py-3 text-xs text-ink-soft hover:bg-surface hover:text-negative"
                   >
                     {t('balances.delete')}
                   </button>

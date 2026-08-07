@@ -160,7 +160,10 @@ function HeldLine({ line: p, account }: { line: PositionRow; account: AccountRow
               // Named for a reader who hears the links rather than sees the rows: five
               // "Corriger" in a list are five identical announcements otherwise.
               aria-label={t('v2.correctLineOf', { name: p.name })}
-              className="-mr-2 rounded-[var(--radius-sm)] px-2 py-1 text-ink-soft hover:bg-surface-2 hover:text-ink"
+              // The vertical padding is what makes it 44px tall for a thumb, and the
+              // negative margins put it back where it would sit without it, like the way
+              // back at the top of the screen.
+              className="-mr-2 -my-3 rounded-[var(--radius-sm)] px-2 py-3.5 text-ink-soft hover:bg-surface-2 hover:text-ink"
             >
               {t('v2.correctLine')}
             </Link>
@@ -289,7 +292,6 @@ function StatedBalance({ account, onChanged }: { account: AccountRow; onChanged:
         {!account.archived && (
           <Button
             variant="outline"
-            size="sm"
             aria-expanded={open}
             onClick={() => {
               setOpen((it) => !it);
@@ -334,10 +336,10 @@ function StatedBalance({ account, onChanged }: { account: AccountRow; onChanged:
             </p>
           )}
           <div className="flex gap-2">
-            <Button type="submit" size="sm" disabled={mut.isPending}>
+            <Button type="submit" disabled={mut.isPending}>
               {t('save')}
             </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
+            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
               {t('cancel')}
             </Button>
           </div>
