@@ -168,6 +168,35 @@ const POSITIONS = {
   ],
 };
 
+/** One month of movements on the PEA: a dated order, which is what an investment account moves. */
+const MOVEMENTS = {
+  total: 1,
+  months: [
+    {
+      month: '2026-08',
+      cashNet: null,
+      invested: '250.00',
+      movements: [
+        {
+          kind: 'lot',
+          id: 'lot-1',
+          date: '2026-08-01',
+          label: 'iShares Core MSCI World',
+          amount: '250.00',
+          accountId: 'acc-1',
+          accountName: 'PEA Boursobank',
+          side: 'buy',
+          quantity: '2.5',
+          unitPrice: '100.00',
+          fee: null,
+          holdingId: 'pos-1',
+          perfSince: 8.4,
+        },
+      ],
+    },
+  ],
+};
+
 /** One dated balance, which is the whole of what a livret carries. */
 const BALANCES = [{ id: 'bal-1', date: '2026-07-31', balance: '5000.00', currency: 'EUR' }];
 
@@ -259,6 +288,7 @@ const STATED_PERF = {
 /** The answers this screen can ask for, told apart by their path. */
 function answer(path: string) {
   if (path === '/positions') return POSITIONS;
+  if (path.startsWith('/movements')) return MOVEMENTS;
   if (path.endsWith('/balances')) return BALANCES;
   if (path.includes('/performance')) return path.includes('acc-3') ? STATED_PERF : ACCOUNT_PERF;
   if (path.startsWith('/accounts')) return ACCOUNTS;
@@ -426,13 +456,29 @@ describe('Un compte de Comptes V2', () => {
   });
 
   it('laisse un onglet non construit du compte dire ce qu il montrera', async () => {
-    renderAt(`${PEA}/transactions`);
+    // Analyse, which is the tab still to be built. Its two neighbours were the ones this
+    // test named before they were filled, and it is worth keeping on the last of them: a
+    // named tab that says what it will hold is the promise this screen makes about itself.
+    renderAt(`${PEA}/analyse`);
     await settle();
 
     const panel = screen.getByRole('tabpanel');
     expect(panel.textContent).toContain("Cet onglet n'est pas encore construit");
-    expect(panel.textContent).toContain('les mouvements de ce compte');
+    expect(panel.textContent).toContain('exposition sectorielle');
     expect(panel.querySelector('svg')).toBeNull();
+  });
+
+  it('ouvre les mouvements du compte sur son onglet Transactions', async () => {
+    renderAt(`${PEA}/transactions`);
+    await settle();
+
+    const panel = screen.getByRole('tabpanel');
+    // The month as a heading, and the order under it: the shape the tab was asked for.
+    expect(panel.querySelector('h2')!.textContent).toBe('Août 2026');
+    expect(panel.textContent).toContain('iShares Core MSCI World');
+    expect(panel.textContent).toContain('250,00');
+    // An order is corrected on its line, so the row is a way there and not a form here.
+    expect(panel.querySelector('a')!.getAttribute('href')).toBe('/positions?ligne=pos-1');
   });
 
   it('mene a la ligne elle-meme pour la corriger, la ou elle est modifiable', async () => {
