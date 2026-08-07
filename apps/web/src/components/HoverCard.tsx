@@ -80,8 +80,12 @@ function HoverCard({
     // was cut off entirely, on screen and still invisible.
     let left0 = EDGE;
     let right0 = vw - EDGE;
-    let top0 = 0;
-    let bottom0 = vh;
+    // The same margin vertically, now that the clamp below can land a card on this
+    // edge: the risk-profile card is taller than the room above its tile and came to
+    // rest flush against the top of the window, which reads as clipped rather than as
+    // placed. Nothing lost while no card was tall enough to reach it.
+    let top0 = EDGE;
+    let bottom0 = vh - EDGE;
     for (let el = wrap.parentElement; el && el !== document.body; el = el.parentElement) {
       const cs = getComputedStyle(el);
       if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
