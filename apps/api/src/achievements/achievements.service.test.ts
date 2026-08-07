@@ -220,7 +220,12 @@ describe('AchievementsService', () => {
     // whose eight dated accounts earned the old line still holds it on the day one of
     // them is archived or its date is cleared. The stored row answers, not the count.
     const { service } = makeService({
-      counts: { accounts: 8, openAccounts: 8, accountsNeedingOpenedAt: 3, accountsMissingOpenedAt: 3 },
+      counts: {
+        accounts: 8,
+        openAccounts: 8,
+        accountsNeedingOpenedAt: 3,
+        accountsMissingOpenedAt: 3,
+      },
       rows: [{ key: 'accounts_opened_at', unlockedAt: new Date('2026-01-01'), seenAt: new Date() }],
     });
     const res = await service.build('u1');

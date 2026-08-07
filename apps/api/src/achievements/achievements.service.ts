@@ -10,7 +10,7 @@ import { DEFAULT_SUB_CATEGORY_NAMES } from '../categories/default-taxonomy';
 const NEEDS_OPENED_AT = {
   archivedAt: null,
   type: { in: [...OPENING_DATE_ACCOUNT_TYPES] },
-} as const;
+};
 
 interface AchievementState {
   key: string;
