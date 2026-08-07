@@ -73,6 +73,10 @@ export class AchievementsService {
       this.stored(userId),
     ]);
 
+    // Criteria met right now only because the reader has nothing to do about them. They
+    // are shown as met and left off the file, so the line goes back to being asked for
+    // on the day it starts applying. See `nothingToDo` in the registry.
+    const unearned = new Set<string>();
     const states: AchievementState[] = ACHIEVEMENTS.map((def) => {
       const progress = def.progress?.(facts);
       const derived = def.done ?? (progress ? () => progress.current >= progress.target : null);
@@ -93,6 +97,7 @@ export class AchievementsService {
       // done this once" and it stays true. Starting over is a deliberate gesture, the
       // reset below, and it is the only thing that empties the list.
       const done = stored.has(def.key) || (derived ? derived(facts) : false);
+      if (!stored.has(def.key) && def.nothingToDo?.(facts)) unearned.add(def.key);
       const row = stored.get(def.key);
       return {
         key: def.key,
@@ -108,7 +113,9 @@ export class AchievementsService {
     // Date the unlocks we have just observed, and decide whether they are worth a card.
     // The demo account is read-only, so nothing is written for it: its criteria are
     // still evaluated against its real seeded data, they just carry no date.
-    const fresh = user.isDemo ? [] : states.filter((s) => s.done && !stored.has(s.key));
+    const fresh = user.isDemo
+      ? []
+      : states.filter((s) => s.done && !stored.has(s.key) && !unearned.has(s.key));
     if (fresh.length) {
       const now = new Date();
       // An existing reader can satisfy a dozen criteria the first time the page opens,

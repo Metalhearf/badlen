@@ -196,16 +196,43 @@ describe('AchievementsService', () => {
     });
   });
 
-  it('ticks the line for a reader who owns no account whose date it reads', async () => {
+  it('ticks the line for a reader who owns no account whose date it reads, without banking it', async () => {
     // A current account and a passbook, both dated by nothing. There is no date to ask
     // for, so the criterion is met, and the bar is left off rather than shown at 0/0.
     // Requiring one of the three types would be a criterion satisfied by opening a
     // product, which is the one thing this list never asks for.
-    const { service } = makeService({ counts: { accounts: 2, openAccounts: 2 } });
+    const { service, createMany } = makeService({ counts: { accounts: 2, openAccounts: 2 } });
     const res = await service.build('u1');
 
     expect(find(res, 'accounts_opened_at').done).toBe(true);
     expect(find(res, 'accounts_opened_at').target).toBeUndefined();
+
+    // And it is not written down. Banking it here is what put a tick beside "date your
+    // PEA, life-insurance and loan accounts" on an account holding one undated loan:
+    // the line was taken for good on the first current account, months before the loan
+    // arrived, and no revocation could ever give it back. Nothing is revoked by leaving
+    // it off the file, because nothing was ever done to earn it.
+    const banked = createMany.mock.calls.flatMap((c) =>
+      c[0].data.map((r: { key: string }) => r.key),
+    );
+    expect(banked).not.toContain('accounts_opened_at');
+    expect(banked).toContain('account_created');
+  });
+
+  it('asks the line again on the day the reader owns something to date', async () => {
+    // The same reader, one undated loan later. Nothing was banked, so the line goes back
+    // to being asked for rather than sitting ticked over an undated loan.
+    const { service } = makeService({
+      counts: {
+        accounts: 3,
+        openAccounts: 3,
+        accountsNeedingOpenedAt: 1,
+        accountsMissingOpenedAt: 1,
+      },
+    });
+    const res = await service.build('u1');
+
+    expect(find(res, 'accounts_opened_at')).toMatchObject({ current: 0, target: 1, done: false });
   });
 
   it('leaves the line unticked for a reader who owns no account at all', async () => {

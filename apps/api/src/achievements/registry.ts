@@ -58,6 +58,19 @@ export interface AchievementDef {
   progress?: (f: Facts) => { current: number; target: number };
   /** Yes/no criteria. Absent on both fields = reported by the client as a signal. */
   done?: (f: Facts) => boolean;
+  /**
+   * True when the criterion is met only because the reader has nothing to do about it.
+   * Shown as met, and deliberately never banked.
+   *
+   * An earned line is kept for good (see `AchievementsService.build`), and that rule is
+   * what made this field necessary rather than what it fights. A criterion that is
+   * vacuously true on a reader who owns nothing it applies to would be banked on the
+   * first read and then hold through the day they own something and leave it undone,
+   * telling them they had already done it. Nothing is revoked by leaving it unbanked:
+   * there was never a gesture to take back, and the line reads as met right up to the
+   * moment there is something to do.
+   */
+  nothingToDo?: (f: Facts) => boolean;
 }
 
 /** Share of categorized transactions, 0 when there is nothing to categorize yet. */
@@ -105,10 +118,14 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     //
     // `openAccounts >= 1` stays, and it deliberately measures a different population
     // than the count beside it: a reader owning no PEA, no life-insurance contract and
-    // no loan has nothing to date, and the line ticks once they own any account at all.
-    // Requiring one of the three would be a criterion met by buying a product rather
-    // than by using the application, which is the one thing this list never does.
+    // no loan has nothing to date, and the line reads as met once they own any account
+    // at all. Requiring one of the three would be a criterion met by buying a product
+    // rather than by using the application, which is the one thing this list never does.
     done: (f) => f.openAccounts >= 1 && f.accountsMissingOpenedAt === 0,
+    // And that reader has not earned it, so it is not banked. Without this the line was
+    // taken for good on the first current account, and the day a loan arrived it sat
+    // ticked next to an undated loan the reader could see on their own accounts page.
+    nothingToDo: (f) => f.accountsNeedingOpenedAt === 0,
     progress: (f) => ({
       current: f.accountsNeedingOpenedAt - f.accountsMissingOpenedAt,
       target: f.accountsNeedingOpenedAt,
