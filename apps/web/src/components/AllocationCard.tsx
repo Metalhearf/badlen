@@ -9,6 +9,7 @@ import {
   type AssetClass,
 } from '@badlen/shared';
 import { Card, Select } from './ui';
+import { DonutTooltip } from './DonutTooltip';
 import { IconPie, IconGrid } from './icons';
 import { formatEur, formatPercent } from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
@@ -196,7 +197,7 @@ export function AllocationCard({
                   />
                 ))}
               </Pie>
-              <Tooltip content={<SegTooltip />} />
+              <Tooltip content={<DonutTooltip />} />
             </PieChart>
           ) : (
             <Treemap
@@ -206,7 +207,7 @@ export function AllocationCard({
               isAnimationActive={false}
               content={<TreeCell active={active} />}
             >
-              <Tooltip content={<SegTooltip />} />
+              <Tooltip content={<DonutTooltip />} />
             </Treemap>
           )}
         </ResponsiveContainer>
@@ -337,24 +338,5 @@ function TreeCell(props: CellProps) {
         </>
       )}
     </g>
-  );
-}
-
-function SegTooltip({
-  active,
-  payload,
-}: {
-  active?: boolean;
-  payload?: Array<{ payload: Segment }>;
-}) {
-  if (!active || !payload?.length) return null;
-  const s = payload[0]!.payload;
-  return (
-    <div className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-xs shadow-[var(--shadow-card)]">
-      <p className="font-medium text-ink">{s.label}</p>
-      <p className="tnum text-ink-soft">
-        <Money>{formatEur(s.value)}</Money> · {formatPercent(s.pct)}
-      </p>
-    </div>
   );
 }

@@ -4,6 +4,7 @@ import type { AccountRow } from '../../lib/accounts';
 import { PriceFreshnessMark } from '../PriceFreshness';
 import { ValueAgeMark } from '../ValueAge';
 import { AccountContents } from './AccountContents';
+import { AccountDistribution } from './DistributionTab';
 import { PendingTab, TabbedDetail } from './TabbedDetail';
 import { PerformanceTab } from './PerformanceTab';
 import {
@@ -89,6 +90,8 @@ export function AccountDetail({
         <PerformanceTab
           scope={{ kind: 'account', accountId: account.id, accountType: account.type }}
         />
+      ) : tab === 'distribution' ? (
+        <AccountDistribution account={account} />
       ) : (
         <PendingTab what={t(`v2.accountPendingWhat.${tab}`)} />
       )}

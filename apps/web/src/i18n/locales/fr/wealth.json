@@ -548,6 +548,23 @@
       "transactions": "les mouvements de ce compte, regroupés par mois, avec leur libellé, leur montant et leur performance",
       "distribution": "la part de chaque ligne dans le total de ce compte"
     },
+    "dist": {
+      "accountsTitle": "Part de chaque compte",
+      "linesTitle": "Part de chaque ligne",
+      "total": "Total",
+      "owed": "Dû",
+      "owedNote": "Une part de camembert ne peut pas être négative : les parts ci-dessus sont donc celles de ce que vous devez, chaque prêt rapporté au total dû, et non des parts de vos actifs.",
+      "singleAccount": "Un seul compte pèse dans cette catégorie, {{name}} : il en représente la totalité. Un camembert d'une seule part est un disque plein, qui n'apprendrait rien.",
+      "singleLine": "Une seule ligne pèse dans ce compte, {{name}} : elle en représente la totalité. Un camembert d'une seule part est un disque plein, qui n'apprendrait rien.",
+      "nothingAccounts": "Rien à répartir : aucun compte de cette catégorie ne pèse quoi que ce soit aujourd'hui.",
+      "nothingLines": "Rien à répartir : aucune ligne de ce compte ne pèse quoi que ce soit aujourd'hui.",
+      "others_one": "{{count}} autre",
+      "others_other": "{{count}} autres",
+      "asideTitle": "Hors du camembert",
+      "inTheRed": "Solde négatif : une part ne peut pas être négative, donc ce montant reste hors du cercle.",
+      "worthNothing": "Vaut zéro : il n'y a pas de part à en tirer.",
+      "linesOnly": "Les parts ci-dessus sont celles des lignes. Le montant de ce compte comprend aussi un solde saisi à la main, qui n'entre dans aucune d'elles."
+    },
     "quantityHeld": "{{qty}} détenus",
     "correctLine": "Corriger",
     "correctLineOf": "Corriger la ligne {{name}}",

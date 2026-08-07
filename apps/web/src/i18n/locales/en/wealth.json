@@ -548,6 +548,23 @@
       "transactions": "this account's movements, grouped by month, with their label, their amount and their performance",
       "distribution": "each line's share of this account's total"
     },
+    "dist": {
+      "accountsTitle": "Each account's share",
+      "linesTitle": "Each line's share",
+      "total": "Total",
+      "owed": "Owed",
+      "owedNote": "A pie slice cannot be negative, so the shares above are shares of what you owe, each loan against the total owed, and not shares of your assets.",
+      "singleAccount": "One account carries this whole category, {{name}}: it is all of it. A pie of one slice is a full disc, and would teach nothing.",
+      "singleLine": "One line carries this whole account, {{name}}: it is all of it. A pie of one slice is a full disc, and would teach nothing.",
+      "nothingAccounts": "Nothing to split: no account in this category weighs anything today.",
+      "nothingLines": "Nothing to split: no line in this account weighs anything today.",
+      "others_one": "{{count}} other",
+      "others_other": "{{count}} others",
+      "asideTitle": "Outside the pie",
+      "inTheRed": "Negative balance: a share cannot be negative, so this amount stays outside the ring.",
+      "worthNothing": "Worth zero: there is no share to draw from it.",
+      "linesOnly": "The shares above are the lines'. This account's figure also includes a balance stated by hand, which is in none of them."
+    },
     "quantityHeld": "{{qty}} held",
     "correctLine": "Correct",
     "correctLineOf": "Correct the {{name}} line",

@@ -10,6 +10,7 @@ import { AccountColorDot, ArchivedBadge } from '../accountsTable';
 import { PriceFreshnessMark } from '../PriceFreshness';
 import { ValueAgeMark } from '../ValueAge';
 import { IconArrowRight } from '../icons';
+import { CategoryDistribution } from './DistributionTab';
 import { PendingTab, TabbedDetail } from './TabbedDetail';
 import { PerformanceTab } from './PerformanceTab';
 import {
@@ -61,6 +62,8 @@ export function CategoryDetail({
         // The same component the account one level down draws, on the same rule: what
         // this pot did once what its owner paid into it is taken back out.
         <PerformanceTab scope={{ kind: 'category', categoryKey: group.key }} />
+      ) : tab === 'distribution' ? (
+        <CategoryDistribution group={group} />
       ) : (
         <PendingTab what={t(`v2.pendingWhat.${tab}`)} />
       )}

@@ -242,6 +242,10 @@ const IDENTICAL_ON_PURPOSE = new Set(
     // The heading of the card inside that tab, which is the tab's own name repeated
     // where a card needs one. The eleven sentences under it are translated.
     'wealth:v2.perf.title',
+    // The caption inside the distribution ring. "Total" is the same word in both
+    // languages, and the caption it alternates with on a category of debts, Dû
+    // against Owed, is not: the pair was looked at together.
+    'wealth:v2.dist.total',
   ].sort(),
 );
 
