@@ -158,6 +158,22 @@ const menuPanel = () => screen.getByRole('button', { name: 'Se déconnecter' }).
  */
 const named = (label: string) => screen.queryAllByRole('button', { name: label });
 
+/**
+ * Mounts once and asks one role question here, at file load, for the same reason the module
+ * graph runs here: both are one-off costs of the tooling rather than work any test does.
+ * `dom-accessibility-api` and the role tables behind it are built on first use, so the first
+ * `*ByRole` call of a run measured 679 ms against 20 ms for the next one on the same
+ * document, and React and jsdom warm up on a first `render` the same way. Paid here, every
+ * test gets the warm price; the first one no longer pays for all of them.
+ *
+ * Nothing carries over. The mount is thrown away by `cleanup`, the next `mountBoth` resets
+ * the modules again, and this asserts nothing, so what it drew and what it found are not
+ * anybody's subject.
+ */
+await mountBoth();
+named('Masquer les montants');
+cleanup();
+
 /** `formatEur` groups thousands with a narrow no-break space. Queries normalise it away,
  * a raw `textContent` read does not, so anything compared by hand goes through here. */
 const plain = (s: string | null) => (s ?? '').replace(/\s/g, ' ');
