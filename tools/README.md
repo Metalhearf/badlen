@@ -101,9 +101,17 @@ Both were learned from false positives:
 
 ### Where it was wrong before
 
-It lived outside the repository until it was ported here, and it carried three defects
-that the file's own header now documents in detail. In short: it measured at `networkidle`,
-which is before a `useQuery` has answered, so it once measured a loading skeleton and
-reported "no defect" on an account view it had never seen; it asked whether the _document_
-overflowed, so it stayed silent while amounts were painted outside a scrolling card; and
-it signed in at every width until the rate limiter refused it.
+It lived outside the repository until it was ported here, and it carried four defects that
+the file's own header documents in detail. In short: it measured at `networkidle`, which is
+before a `useQuery` has answered, so it once measured a loading skeleton and reported "no
+defect" on an account view it had never seen; it asked whether the _document_ overflowed, so
+it stayed silent while amounts were painted outside a scrolling card; it signed in at every
+width until the rate limiter refused it; and its sign-in click was itself racy, counting the
+demo button before React had drawn it, so some runs measured the login form under all forty
+route names and called it clean.
+
+That last one is why signing in here is a chain of assertions ending in a call to
+`/api/auth/me`, and why a route that lands on `/connexion` mid-run stops the whole sweep
+with a message and a non-zero exit rather than measuring what it finds there. **A report
+this tool prints is evidence that it signed in.** A run that could not stops without
+printing one.

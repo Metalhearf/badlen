@@ -38,6 +38,14 @@
  *
  * And it signed in at every width, which got it refused by the rate limiter on the
  * eighth demo login. It signs in once now and replays that storage state.
+ *
+ * The sign-in click was subject to the same race as the measure, and worse. It chose its
+ * path with `if (await demo.count())` right after `networkidle`, and the demo button only
+ * exists once `GET /auth/config` has answered, so the count was sometimes 0, the click
+ * never happened, and every route was then measured as the login form and reported as
+ * having no defect. Intermittently, so a good run and a blind one printed the same shape
+ * of report. Signing in is now a chain of assertions ending in a call to the API, and a
+ * session that is not there stops the run instead of being measured around.
  */
 import { createRequire } from 'node:module';
 import { mkdir } from 'node:fs/promises';
@@ -375,13 +383,26 @@ async function waitForContent(page, timeout) {
 
 /* ------------------------------------------------------------- the browsing -- */
 
+/** Thrown when the session is gone. It stops the run rather than being reported. */
+class SessionLost extends Error {}
+
 /**
  * Signs in once as the seeded demo visitor and returns the storage state.
  *
  * Once, not per width: the rate limiter refused the eighth demo login of a full run.
- * The wait is on the URL leaving /connexion rather than on a sidebar link, because that
- * link is inside a closed drawer at 390 px and the wait would time out on exactly the
- * narrow widths this tool is for.
+ *
+ * Every step here is an assertion, because a sweep that failed to sign in does not fail:
+ * it measures the login form under all forty route names and reports nothing wrong. The
+ * previous version chose its path with `if (await demo.count())` immediately after
+ * `networkidle`, and the demo button only exists once `GET /auth/config` has answered, so
+ * the count was sometimes 0 and the click never happened. Intermittently, which is the
+ * worst kind: a run that measured real pages and a run that measured the login form
+ * printed the same shape of report. The tell was that every page came back exactly as tall
+ * as the viewport with "Mot de passe oublié ?" among its small targets.
+ *
+ * So the button is waited for rather than counted, and the session is then proved against
+ * the API instead of inferred from the URL: a URL leaving /connexion says React routed,
+ * not that a cookie works, and it lands before React commits anyway.
  */
 async function signInOnce(browser) {
   const context = await browser.newContext({ locale: 'fr-FR' });
@@ -389,12 +410,17 @@ async function signInOnce(browser) {
     const page = await context.newPage();
     await page.goto(`${BASE}/connexion`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
     const demo = page.getByRole('button', { name: /d[ée]mo/i }).first();
-    if (await demo.count()) {
+    const offered = await demo.waitFor({ state: 'visible', timeout: 15_000 }).then(
+      () => true,
+      () => false,
+    );
+    if (offered) {
       await demo.click();
     } else {
-      // No demo button: the instance was started without DEMO_SEED_ENABLED. Addressed by
-      // id, because `getByLabel` matches nothing here (the label is "Email ou nom
-      // d'utilisateur") and the password field holds a reveal button of its own.
+      // No demo button after waiting for it: this instance was started without
+      // DEMO_SEED_ENABLED, so sign in with credentials. Addressed by id, because
+      // `getByLabel` matches nothing here (the label is "Email ou nom d'utilisateur") and
+      // the password field holds a reveal button carrying an aria-label of its own.
       await page.locator('#identifier').fill(process.env.BADLEN_USER ?? 'demo');
       await page.locator('#password').fill(process.env.BADLEN_PASSWORD ?? 'demo');
       await page
@@ -402,7 +428,18 @@ async function signInOnce(browser) {
         .first()
         .click();
     }
-    await page.waitForURL((url) => !url.pathname.startsWith('/connexion'), { timeout: 30_000 });
+    await page
+      .waitForURL((url) => !url.pathname.startsWith('/connexion'), { timeout: 30_000 })
+      .catch(() => {});
+    const me = await page.request.get(`${BASE}/api/auth/me`);
+    if (!me.ok()) {
+      throw new SessionLost(
+        `sign-in failed: GET /api/auth/me answered HTTP ${me.status()} after ` +
+          `${offered ? 'clicking the demo button' : 'submitting credentials'}, and the ` +
+          `browser is on ${page.url()}. Refusing to measure: every page would be the ` +
+          `login form, reported under another name.`,
+      );
+    }
     return await context.storageState();
   } finally {
     await context.close();
@@ -461,60 +498,85 @@ const shooting = await mkdir(OUT_DIR, { recursive: true }).then(
   },
 );
 const browser = await chromium.launch({ executablePath: CHROMIUM_PATH });
-const session = await signInOnce(browser);
-
-let routes = ROUTES_OVERRIDE;
-if (!routes) {
-  const context = await browser.newContext({ storageState: session, locale: 'fr-FR' });
-  const page = await context.newPage();
-  const discovered = await discoverRoutes(page).catch(() => []);
-  await context.close();
-  routes = [...STATIC_ROUTES, ...discovered];
-  console.log(`${discovered.length} address(es) discovered under /comptes-v2:`);
-  for (const route of discovered) console.log(`  /${route}`);
-}
-
 const results = [];
+let routes = ROUTES_OVERRIDE;
+// A lost session is not a finding to print at the end: it means nothing measured after it
+// can be trusted, so it ends the run with a message and a non-zero exit.
+let stopped = null;
 
-for (const vp of WIDTHS) {
-  const context = await browser.newContext({
-    storageState: session,
-    viewport: { width: vp.w, height: vp.h },
-    locale: 'fr-FR',
-    hasTouch: vp.w < 900,
-    isMobile: vp.w < 900,
-  });
-  const page = await context.newPage();
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(String(e).slice(0, 120)));
+try {
+  const session = await signInOnce(browser);
 
-  for (const route of routes) {
-    const label = (route || 'dashboard').replace(/\//g, '-');
-    try {
-      await page.goto(`${BASE}/${route}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-      const { ready, why } = await waitForContent(page, CONTENT_TIMEOUT);
-      if (!ready) {
-        results.push({ page: label, width: vp.w, unmeasured: why, errors: errors.splice(0) });
-        if (shooting) {
-          await page.screenshot({ path: join(OUT_DIR, `unmeasured-${label}-${vp.w}.png`) });
-        }
-        continue;
-      }
-      // Content is there; charts still animate in.
-      await page.waitForLoadState('networkidle').catch(() => {});
-      await page.waitForTimeout(600);
-      const m = await page.evaluate(measurePage, vp.w);
-      results.push({ page: label, width: vp.w, ...m, errors: errors.splice(0) });
-      if (shooting && (m.overflows || m.clipped.length || m.outOfFrame.length)) {
-        await page.screenshot({ path: join(OUT_DIR, `${label}-${vp.w}.png`), fullPage: true });
-      }
-    } catch (e) {
-      results.push({ page: label, width: vp.w, failed: String(e).split('\n')[0].slice(0, 120) });
-    }
+  if (!routes) {
+    const context = await browser.newContext({ storageState: session, locale: 'fr-FR' });
+    const page = await context.newPage();
+    const discovered = await discoverRoutes(page).catch(() => []);
+    await context.close();
+    routes = [...STATIC_ROUTES, ...discovered];
+    console.log(`${discovered.length} address(es) discovered under /comptes-v2:`);
+    for (const route of discovered) console.log(`  /${route}`);
   }
-  await context.close();
+
+  for (const vp of WIDTHS) {
+    const context = await browser.newContext({
+      storageState: session,
+      viewport: { width: vp.w, height: vp.h },
+      locale: 'fr-FR',
+      hasTouch: vp.w < 900,
+      isMobile: vp.w < 900,
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e).slice(0, 120)));
+
+    for (const route of routes) {
+      const label = (route || 'dashboard').replace(/\//g, '-');
+      try {
+        await page.goto(`${BASE}/${route}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+        // The session can go while a run is in flight (a rate limiter, an expired cookie, an
+        // API restart), and the app answers that by routing to the sign-in screen. Measuring
+        // it would file the login form under this route's name and report no defect, so the
+        // run stops here loudly instead of quietly measuring the wrong page.
+        if (new URL(page.url()).pathname.startsWith('/connexion')) {
+          throw new SessionLost(
+            `/${route} @ ${vp.w}px sent the browser to /connexion: the session is gone. ` +
+              `Stopping rather than measuring the login form under ${routes.length} route names.`,
+          );
+        }
+        const { ready, why } = await waitForContent(page, CONTENT_TIMEOUT);
+        if (!ready) {
+          results.push({ page: label, width: vp.w, unmeasured: why, errors: errors.splice(0) });
+          if (shooting) {
+            await page.screenshot({ path: join(OUT_DIR, `unmeasured-${label}-${vp.w}.png`) });
+          }
+          continue;
+        }
+        // Content is there; charts still animate in.
+        await page.waitForLoadState('networkidle').catch(() => {});
+        await page.waitForTimeout(600);
+        const m = await page.evaluate(measurePage, vp.w);
+        results.push({ page: label, width: vp.w, ...m, errors: errors.splice(0) });
+        if (shooting && (m.overflows || m.clipped.length || m.outOfFrame.length)) {
+          await page.screenshot({ path: join(OUT_DIR, `${label}-${vp.w}.png`), fullPage: true });
+        }
+      } catch (e) {
+        if (e instanceof SessionLost) throw e;
+        results.push({ page: label, width: vp.w, failed: String(e).split('\n')[0].slice(0, 120) });
+      }
+    }
+    await context.close();
+  }
+} catch (e) {
+  if (!(e instanceof SessionLost)) throw e;
+  stopped = e;
+} finally {
+  await browser.close();
 }
-await browser.close();
+
+if (stopped) {
+  console.error(`\nSTOPPED, nothing reported: ${stopped.message}`);
+  process.exit(1);
+}
 
 /* ------------------------------------------------------------- the report -- */
 
