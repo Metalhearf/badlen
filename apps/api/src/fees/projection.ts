@@ -26,7 +26,16 @@ import { round2 } from '../common/num';
 const DEFAULT_TER_PCT = 0.2;
 
 /** How far ahead the cost of ongoing charges is carried. */
-export const PROJECTION_YEARS = 20;
+const PROJECTION_YEARS = 20;
+
+/**
+ * The line kinds an ongoing charge and a sector breakdown can be read off.
+ *
+ * A crypto line has neither: no fund charges an annual percentage for holding bitcoin,
+ * and a coin sits in no sector. It is left out of both readings rather than counted as
+ * a zero, which would put a portfolio's average charge below what it really pays.
+ */
+export const INVESTED_KINDS = ['etf', 'fund', 'stock'];
 
 /** One line the projection weighs: what it is worth, and what it declares it costs. */
 export interface RatedLine {

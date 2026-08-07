@@ -4,10 +4,7 @@ import { ACCOUNT_CATEGORY } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { PositionsService } from '../positions/positions.service';
 import { round2 } from '../common/num';
-import { projectOngoingCharges } from './projection';
-
-/** The line kinds an ongoing charge and a sector breakdown can be read off. */
-export const INVESTED_KINDS = ['etf', 'fund', 'stock'];
+import { INVESTED_KINDS, projectOngoingCharges } from './projection';
 
 export interface FeesResponse {
   totalPaid: number;

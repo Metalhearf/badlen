@@ -16,6 +16,15 @@ export interface CompositionResponse extends EtfComposition {
   fetchedAt: string;
 }
 
+/** The columns of an Asset the composition lookup reads, and no more. */
+export interface CompositionAsset {
+  id: string;
+  kind: string;
+  ticker: string | null;
+  composition: unknown;
+  compositionFetchedAt: Date | null;
+}
+
 interface PositionRow {
   id: string; // holding id
   name: string;
@@ -231,7 +240,18 @@ export class PositionsService {
       include: { asset: true },
     });
     if (!holding) throw new NotFoundException(msg('holding.notFound'));
-    const asset = holding.asset;
+    return this.compositionForAsset(holding.asset);
+  }
+
+  /**
+   * The same answer for a security whose ownership the caller has already established.
+   *
+   * Split out for the Analyse tab, which asks it of every security a category or an
+   * account holds and would otherwise re-read each line's row to reach the same asset.
+   * The cache, its week, and the fall back to a stale copy are here rather than at both
+   * call sites: a second copy of that decision would refresh on its own schedule.
+   */
+  async compositionForAsset(asset: CompositionAsset): Promise<CompositionResponse | null> {
     if (!['etf', 'fund', 'stock'].includes(asset.kind) || !asset.ticker) return null;
 
     const fresh =

@@ -25,6 +25,8 @@ import { DataIoController } from '../data-io/data-io.controller';
 import { WipeService } from '../data-io/wipe.service';
 import { GoalsController } from '../goals/goals.controller';
 import { GoalsService } from '../goals/goals.service';
+import { AnalysisController } from '../analysis/analysis.controller';
+import { AnalysisService } from '../analysis/analysis.service';
 
 /**
  * Cloisonnement entre comptes, route par route.
@@ -72,6 +74,8 @@ const ROUTES_WITH_AN_IDENTIFIER = [
   'DELETE /categories/:id',
   'PUT /credentials/:provider',
   'DELETE /credentials/:provider',
+  'GET /analysis/category/:key',
+  'GET /analysis/account/:id',
   'GET /positions/:id',
   'GET /positions/:id/composition',
   'POST /positions/:id/refresh',
@@ -616,6 +620,45 @@ describe('Cloisonnement: /positions', () => {
       NotFoundException,
     );
     expect(db.rows('trade').map((t) => t.id)).toContain('lot-alice');
+  });
+});
+
+describe('Cloisonnement: /analysis', () => {
+  /**
+   * The composition source is a double that records what it was asked for rather than
+   * `unreachable`, because this scope is answered by looking every held security up:
+   * what has to be proved is not only that a foreign scope answers nothing, but that
+   * asking for one costs no lookup on a security the reader does not hold.
+   */
+  function controller(db: FakePrisma, asked: string[]) {
+    const composition = {
+      fetch: (symbol: string) => {
+        asked.push(symbol);
+        return Promise.resolve(null);
+      },
+    } as never;
+    return new AnalysisController(
+      new AnalysisService(db.client(), new PositionsService(db.client(), composition)),
+    );
+  }
+
+  it('GET /analysis/account/:id refuse le compte d un autre, sans interroger sa ligne', async () => {
+    const asked: string[] = [];
+    await expect(controller(world(), asked).account(bob, 'acc-alice')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(asked).toEqual([]);
+  });
+
+  it('GET /analysis/category/:key ne pese que les lignes du lecteur', async () => {
+    const asked: string[] = [];
+    const res = await controller(world(), asked).category(bob, 'investissement');
+    // Bob holds five units at 600, charged 0.15 %: his own line and nothing of Alice's
+    // 4 500 at 0.38 %, which would have moved every one of these three figures.
+    expect(res.investedLines).toBe(1);
+    expect(res.investedValue).toBe(3000);
+    expect(res.avgTer).toBe(0.15);
+    expect(asked).toEqual(['ESE.PA']);
   });
 });
 
