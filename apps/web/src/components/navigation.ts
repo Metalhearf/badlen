@@ -2,7 +2,6 @@ import type { ComponentType } from 'react';
 import {
   IconDashboard,
   IconList,
-  IconPie,
   IconBudget,
   IconAward,
   IconLayers,
@@ -69,7 +68,6 @@ export const SECTIONS: NavSection[] = [
     collapsible: true,
     items: [
       { to: '/transactions', labelKey: 'nav.transactions', icon: IconList },
-      { to: '/categories', labelKey: 'nav.categories', icon: IconPie },
       { to: '/budget', labelKey: 'nav.budget', icon: IconBudget },
     ],
   },

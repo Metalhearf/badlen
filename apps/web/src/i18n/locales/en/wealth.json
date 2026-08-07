@@ -479,5 +479,13 @@
     "delete": "Delete",
     "badAmount": "An amount is expected, with two decimals at most",
     "badDate": "A date is expected, as DD/MM/YYYY"
-  }
+  },
+  "expenses.title": "Spending",
+  "expenses.loading": "Loading…",
+  "expenses.empty": "No spending over this period.",
+  "expenses.others": "Others",
+  "expenses.over_one": "{{window}} · {{count}} operation",
+  "expenses.over_other": "{{window}} · {{count}} operations",
+  "expenses.fewOperations_one": "{{count}} operation over this period: that share describes one purchase, not your habits.",
+  "expenses.fewOperations_other": "{{count}} operations over this period: those shares describe a handful of purchases, not your habits."
 }

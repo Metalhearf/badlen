@@ -172,15 +172,14 @@ const IDENTICAL_ON_PURPOSE = new Set(
     // The tooltip on one mark of the icon grid. Same word in both languages.
     'goals:icons.TreePine',
     'settings:preferences.skin.label',
+    // The rightmost column header of the categorisation rules table. Same word in
+    // both languages, as it was when the table lived on its own page.
+    'settings:categories.table.action',
     'pages:transactions.title',
     'pages:transactions.form.date',
     // The label on the free-text field of an operation. Same word in both languages.
     'pages:transactions.form.note',
-    'pages:categories.table.action',
     'pages:budget.title',
-    'pages:categories.window.1m',
-    'pages:categories.window.3m',
-    'pages:categories.window.6m',
     'progress:tiers.4.name',
     'realEstate:sheet.sections.options',
     'realEstate:sheet.description',

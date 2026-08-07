@@ -17,9 +17,10 @@ import { SecurityTab } from './settings/SecurityTab';
 import { AboutCard } from './settings/AboutTab';
 import { ProfileTab } from './settings/ProfileTab';
 import { AdminTab } from './settings/AdminTab';
+import { CategoriesTab } from './settings/CategoriesTab';
 
 /**
- * Six tabs, one subject each, so a reader looking for something has one place to
+ * Seven tabs, one subject each, so a reader looking for something has one place to
  * look rather than a guess between two.
  *
  * The word "Profile" is deliberately absent, as a tab name and as a section title:
@@ -37,6 +38,12 @@ import { AdminTab } from './settings/AdminTab';
  * account itself. Both destructive cards also offer the backup inside their own
  * confirmation, where the offer is adjacent to the gesture rather than to the tab.
  *
+ * "Categories" is the newest, and arrived by the same rule: the tree of categories
+ * and the rules that file operations into it are how the reader asks the app to sort
+ * their money, which is a setting they choose and not a figure it computes. They were
+ * two thirds of a `/categories` page whose remaining third, the spending donut, is
+ * analysis and went to the synthesis instead. The page is gone; App.tsx redirects it.
+ *
  * "About" keeps a tab of its own as a still-open question rather than a settled
  * placement, so it stays one entry to move elsewhere later. "Administration" stays
  * inside the settings for the reason recorded in AppLayout.tsx; the account menu
@@ -52,6 +59,9 @@ import { AdminTab } from './settings/AdminTab';
 const TABS = [
   { id: 'you', segment: '' },
   { id: 'appearance', segment: 'apparence' },
+  // Beside "Appearance" because both answer the same question, how the app should
+  // behave for this reader, one about what it looks like and one about how it files.
+  { id: 'categories', segment: 'categories' },
   { id: 'security', segment: 'securite' },
   { id: 'data', segment: 'donnees' },
   { id: 'about', segment: 'apropos' },
@@ -135,6 +145,7 @@ export function Settings() {
             </>
           )}
           {tab === 'appearance' && <PreferencesCard windowLabels={windowLabelsLong()} />}
+          {tab === 'categories' && <CategoriesTab />}
           {tab === 'security' && (
             <>
               <PasswordCard />

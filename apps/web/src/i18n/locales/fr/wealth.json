@@ -479,5 +479,13 @@
     "delete": "Supprimer",
     "badAmount": "Montant attendu, avec deux décimales au plus",
     "badDate": "Date attendue au format JJ/MM/AAAA"
-  }
+  },
+  "expenses.title": "Dépenses",
+  "expenses.loading": "Chargement…",
+  "expenses.empty": "Aucune dépense sur cette période.",
+  "expenses.others": "Autres",
+  "expenses.over_one": "{{window}} · {{count}} opération",
+  "expenses.over_other": "{{window}} · {{count}} opérations",
+  "expenses.fewOperations_one": "{{count}} opération sur cette période : cette part décrit un achat, pas vos habitudes.",
+  "expenses.fewOperations_other": "{{count}} opérations sur cette période : ces parts décrivent quelques achats, pas vos habitudes."
 }

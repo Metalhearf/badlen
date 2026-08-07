@@ -1,0 +1,114 @@
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import type { TimeWindow } from '@badlen/shared';
+import { installLocalStorage } from '../test/localStorage';
+
+installLocalStorage();
+
+const get = vi.fn();
+
+vi.mock('../lib/api', () => ({
+  api: { get: (path: string) => get(path) },
+  ApiError: class extends Error {},
+}));
+
+// recharts is heavy enough that a `lazy` boundary over it costs most of a test's
+// budget; this component imports it directly, so the module is pulled in here before
+// anything renders and the first render finds it warm.
+await import('recharts');
+const { ExpensesDonutCard } = await import('./ExpensesDonutCard');
+const i18n = (await import('../i18n')).default;
+
+interface Row {
+  categoryId: string | null;
+  name: string;
+  total: string;
+  count: number;
+}
+
+/**
+ * Renders and settles, without spending a wall clock on it.
+ *
+ * The answer is held here rather than only inside the mock so it can be awaited: once
+ * it has resolved, react-query has queued its notification, and only then is the
+ * `setTimeout(0)` below queued behind it. Ticking first and hoping is what leaves the
+ * card on its loading line.
+ */
+async function renderCard(window: TimeWindow, rows: Row[] = []) {
+  const answered = Promise.resolve(rows);
+  get.mockReturnValue(answered);
+
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <ExpensesDonutCard window={window} />
+    </QueryClientProvider>,
+  );
+  await act(async () => {
+    await answered;
+    await new Promise((r) => setTimeout(r, 0));
+  });
+}
+
+beforeAll(async () => {
+  await i18n.changeLanguage('fr');
+});
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+/**
+ * This card lost its own period selector and follows the page's, which hands it two
+ * windows it had never been asked to draw. Over 24 hours a breakdown is usually
+ * nothing at all, and occasionally one purchase filling the ring, and neither may be
+ * shown as a description of the reader's spending.
+ */
+describe('la carte des depenses, sur la fenetre de la page', () => {
+  it('demande un instant, pas un jour, pour que 24h veuille dire 24 heures', async () => {
+    await renderCard('24h');
+
+    const asked = get.mock.calls[0]![0] as string;
+    const from = decodeURIComponent(new URL(asked, 'http://x').searchParams.get('from')!);
+    // A date-only bound would round a 24 hour window to somewhere between 0 and 24
+    // hours wide, depending on the time of day it was read at.
+    expect(from).toMatch(/T\d{2}:\d{2}/);
+    const hours = (Date.now() - Date.parse(from)) / 3_600_000;
+    expect(Math.round(hours)).toBe(24);
+  });
+
+  it('ne demande aucune borne basse sur « Tout »', async () => {
+    await renderCard('all');
+
+    expect(get.mock.calls[0]![0]).toBe('/categories/summary');
+  });
+
+  it('dit qu’il ne s’est rien passe, plutot que de dessiner un anneau vide', async () => {
+    await renderCard('7d');
+
+    expect(screen.getByText(/aucune dépense sur cette période/i)).toBeTruthy();
+    // Naming the window is what tells the reader the emptiness is that of a week.
+    expect(screen.getByText('7 jours')).toBeTruthy();
+  });
+
+  it('refuse de laisser une seule operation passer pour une habitude', async () => {
+    await renderCard('24h', [{ categoryId: 'home', name: 'Logement', total: '900.00', count: 1 }]);
+
+    // The ring does say 100 %, because that is the arithmetic of the window. What
+    // it may not do is leave that figure standing alone.
+    expect(screen.getByText(/100/)).toBeTruthy();
+    expect(screen.getByText(/pas vos habitudes/i)).toBeTruthy();
+  });
+
+  it('se tait sur les habitudes des que la fenetre en porte assez', async () => {
+    await renderCard('1y', [
+      { categoryId: 'home', name: 'Logement', total: '900.00', count: 4 },
+      { categoryId: 'daily', name: 'Vie quotidienne', total: '300.00', count: 22 },
+    ]);
+
+    expect(screen.queryByText(/pas vos habitudes/i)).toBeNull();
+    expect(screen.getByText(/1 an · 26 opérations/)).toBeTruthy();
+  });
+});

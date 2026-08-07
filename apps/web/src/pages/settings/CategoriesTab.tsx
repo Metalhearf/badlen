@@ -1,0 +1,560 @@
+import { useCallback, useMemo, useState, type FormEvent } from 'react';
+import { clsx } from 'clsx';
+import { useTranslation } from 'react-i18next';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, ApiError } from '../../lib/api';
+import { Button, Card, Select, TextField, type SelectOption } from '../../components/ui';
+import { categoryOptions, groupCategories } from '../../lib/categoryTree';
+import { IconCaretUp, IconEdit, IconPlus, IconSearch, IconTrash } from '../../components/icons';
+
+interface Category {
+  id: string;
+  name: string;
+  parentId: string | null;
+}
+
+interface Rule {
+  id: string;
+  pattern: string;
+  priority: number;
+  categoryId: string;
+  categoryName: string;
+  parentName: string | null;
+}
+
+interface AutoCategorizeResult {
+  scanned: number;
+  categorized: number;
+  byCategory: Record<string, number>;
+}
+
+/** Lowercased and stripped of its accents, so `energie` finds `Énergie`. */
+const fold = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+
+/**
+ * How this account files its own spending: the rules that do the filing, and the tree
+ * they file into.
+ *
+ * This was a page of its own, `/categories`, three unrelated blocks and 3975 px tall.
+ * The donut that answered "where does my money go" is analysis and went to the
+ * synthesis; these two answer "how should the app sort things", which is a setting the
+ * reader chooses, so they are here.
+ *
+ * The order is deliberate and is the reverse of the page's: the rules act, the tree is
+ * inventory, and the rules used to sit below 2600 px of it. Everything a reader comes
+ * to this tab to *do* is now above the fold.
+ */
+export function CategoriesTab() {
+  const { t } = useTranslation('settings');
+  const qc = useQueryClient();
+
+  const { data: categories, isLoading: catLoading } = useQuery({
+    queryKey: ['categories'],
+    queryFn: () => api.get<Category[]>('/categories'),
+  });
+  const { data: rules, isLoading: rulesLoading } = useQuery({
+    queryKey: ['categories', 'rules'],
+    queryFn: () => api.get<Rule[]>('/categories/rules'),
+  });
+
+  /**
+   * The one banner these cards answer with, for their six mutations alike. It carries
+   * whether it is a refusal: a plain `div` announces nothing, so the 409 that says a
+   * category already bears that name was seen by the eye only. A failure speaks as
+   * `alert` (interrupting), a success as `status` (polite).
+   */
+  const [toast, setToast] = useState<{ text: string; failed: boolean } | null>(null);
+  const notify = useCallback(
+    (text: string, failed = false) => setToast({ text, failed }),
+    [setToast],
+  );
+
+  const autoCategorize = useMutation<AutoCategorizeResult, Error>({
+    mutationFn: () => api.post<AutoCategorizeResult>('/transactions/auto-categorize', {}),
+    onSuccess: (res) => {
+      notify(
+        res.categorized > 0
+          ? t('categories.toast.recategorized', { n: res.categorized })
+          : t('categories.toast.recategorizeNone'),
+      );
+      void qc.invalidateQueries({ queryKey: ['transactions'] });
+      void qc.invalidateQueries({ queryKey: ['categories'] });
+    },
+    onError: (e) =>
+      notify(e instanceof ApiError ? e.message : t('categories.toast.recategorizeFailed'), true),
+  });
+
+  const grouped = useMemo(() => groupCategories(categories ?? []), [categories]);
+  const catOptions = useMemo(() => categoryOptions(categories ?? []), [categories]);
+
+  return (
+    <>
+      {toast && (
+        <div
+          role={toast.failed ? 'alert' : 'status'}
+          className={clsx(
+            'flex items-center justify-between rounded-[var(--radius-sm)] border px-4 py-2.5 text-sm',
+            toast.failed
+              ? 'border-negative/40 bg-negative/5 text-negative'
+              : 'border-line bg-surface-2 text-ink-soft',
+          )}
+        >
+          <span>{toast.text}</span>
+          <button
+            onClick={() => setToast(null)}
+            className="text-ink-faint hover:text-ink"
+            aria-label={t('categories.close')}
+          >
+            ×
+          </button>
+        </div>
+      )}
+
+      <RulesCard
+        rules={rules ?? []}
+        loading={rulesLoading}
+        catOptions={catOptions}
+        onToast={notify}
+        onRecategorize={() => autoCategorize.mutate()}
+        recategorizing={autoCategorize.isPending}
+      />
+
+      <OrganisationCard grouped={grouped} loading={catLoading} onToast={notify} />
+    </>
+  );
+}
+
+function OrganisationCard({
+  grouped,
+  loading,
+  onToast,
+}: {
+  grouped: ReturnType<typeof groupCategories<Category>>;
+  loading: boolean;
+  onToast: (msg: string, failed?: boolean) => void;
+}) {
+  const { t } = useTranslation('settings');
+  const qc = useQueryClient();
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const [addingFor, setAddingFor] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
+
+  // Renaming is the only way to repair a category: deleting one detaches every
+  // operation it carried, so a mistyped name used to cost the categorisation work
+  // done under it.
+  const rename = useMutation({
+    mutationFn: ({ id, name }: { id: string; name: string }) =>
+      api.patch(`/categories/${id}`, { name }),
+    onSuccess: () => {
+      setRenaming(null);
+      onToast(t('categories.toast.renamed'));
+      void qc.invalidateQueries({ queryKey: ['categories'] });
+    },
+    onError: (e) =>
+      onToast(e instanceof ApiError ? e.message : t('categories.toast.renameFailed'), true),
+  });
+
+  const addSub = useMutation({
+    mutationFn: ({ name, parentId }: { name: string; parentId: string }) =>
+      api.post('/categories', { name, parentId }),
+    onSuccess: () => {
+      setAddingFor(null);
+      onToast(t('categories.toast.subAdded'));
+      void qc.invalidateQueries({ queryKey: ['categories'] });
+    },
+    onError: (e) =>
+      onToast(e instanceof ApiError ? e.message : t('categories.toast.addFailed'), true),
+  });
+
+  const total = useMemo(() => grouped.reduce((n, g) => n + 1 + g.children.length, 0), [grouped]);
+
+  /**
+   * What the search leaves standing. A parent whose own name matches keeps all of its
+   * children, since the reader asked for that branch; a parent kept only because a
+   * child matched shows that child alone, which is what makes 87 sub-categories
+   * findable without reading them.
+   */
+  const shown = useMemo(() => {
+    const needle = fold(query.trim());
+    if (!needle) return grouped;
+    return grouped.flatMap(({ parent, children }) => {
+      if (fold(parent.name).includes(needle)) return [{ parent, children }];
+      const hits = children.filter((c) => fold(c.name).includes(needle));
+      return hits.length ? [{ parent, children: hits }] : [];
+    });
+  }, [grouped, query]);
+
+  const searching = query.trim().length > 0;
+  const shownCount = useMemo(() => shown.reduce((n, g) => n + 1 + g.children.length, 0), [shown]);
+
+  /**
+   * A category's name, or the field that repairs it. A function rather than a nested
+   * component: a component declared here would be a fresh type on every render of the
+   * card, and the field would lose what was being typed into it whenever the list
+   * refetched.
+   */
+  const renameForm = (category: Category) => (
+    <form
+      onSubmit={(e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const name = String(new FormData(e.currentTarget).get('name')).trim();
+        if (name) rename.mutate({ id: category.id, name });
+      }}
+      className="flex flex-col gap-2 py-1"
+    >
+      <TextField
+        id={`rename-${category.id}`}
+        name="name"
+        label={t('categories.rename.label')}
+        defaultValue={category.name}
+        autoFocus
+        required
+      />
+      <div className="flex gap-2">
+        <Button type="submit" disabled={rename.isPending}>
+          {rename.isPending ? '…' : t('categories.rename.save')}
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => setRenaming(null)}>
+          {t('categories.cancel')}
+        </Button>
+      </div>
+    </form>
+  );
+
+  return (
+    <Card className="animate-rise">
+      <div className="mb-4">
+        <h2 className="font-display text-lg tracking-tight">
+          {t('categories.organisation.title')}
+        </h2>
+        <p className="text-xs text-ink-faint">{t('categories.organisation.desc')}</p>
+      </div>
+
+      {!loading && grouped.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <TextField
+            id="category-search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.currentTarget.value)}
+            label={t('categories.search.label')}
+            placeholder={t('categories.search.placeholder')}
+            className="w-64 max-sm:w-full"
+            trailing={<IconSearch width={15} height={15} className="text-ink-faint" />}
+          />
+          <p className="pb-2.5 text-xs text-ink-faint">
+            {searching
+              ? t('categories.search.matches', { shown: shownCount, total })
+              : t('categories.search.total', { count: total })}
+          </p>
+        </div>
+      )}
+
+      {loading ? (
+        <p className="py-6 text-sm text-ink-faint">{t('categories.loading')}</p>
+      ) : grouped.length === 0 ? (
+        <p className="py-6 text-sm text-ink-faint">{t('categories.organisation.empty')}</p>
+      ) : shown.length === 0 ? (
+        <p className="py-6 text-sm text-ink-faint">{t('categories.search.none')}</p>
+      ) : (
+        /* Short names in a wide page: one column left about sixty percent of it empty
+           and made the list four screens long. Parents start folded, so the reader sees
+           nineteen headings rather than a hundred and six lines. */
+        <ul className="grid items-start gap-x-6 gap-y-1 sm:grid-cols-2 xl:grid-cols-3">
+          {shown.map(({ parent, children }) => {
+            // A search result opens itself: hiding the child that matched behind a
+            // fold would make the search useless.
+            const expanded = searching || open.has(parent.id);
+            return (
+              <li key={parent.id} className="min-w-0 border-b border-line py-1.5">
+                {renaming === parent.id ? (
+                  renameForm(parent)
+                ) : (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-expanded={expanded}
+                      /* Read from the content, the two spans give "Logement3": they
+                         are adjacent elements and nothing puts a space between them.
+                         Spelt out here instead, and it still opens on the visible
+                         name, which is what a voice-control user will say. */
+                      aria-label={t('categories.parentToggle', {
+                        name: parent.name,
+                        count: children.length,
+                      })}
+                      onClick={() =>
+                        setOpen((prev) => {
+                          const next = new Set(prev);
+                          if (next.has(parent.id)) next.delete(parent.id);
+                          else next.add(parent.id);
+                          return next;
+                        })
+                      }
+                      className="flex min-w-0 flex-1 items-center gap-1.5 rounded-[var(--radius-sm)] px-1 py-1 text-left text-sm font-medium hover:bg-surface-2"
+                    >
+                      <IconCaretUp
+                        width={13}
+                        height={13}
+                        className={clsx(
+                          'shrink-0 text-ink-faint transition-transform',
+                          !expanded && 'rotate-180',
+                        )}
+                      />
+                      <span className="min-w-0 truncate" title={parent.name}>
+                        {parent.name}
+                      </span>
+                      {children.length > 0 && (
+                        <span className="shrink-0 tnum text-xs text-ink-faint">
+                          {children.length}
+                        </span>
+                      )}
+                    </button>
+                    {/* Both controls beside the name they act on. The add used to sit
+                        at the right edge of a full-width row, 500 px from its parent. */}
+                    <button
+                      type="button"
+                      onClick={() => setRenaming(parent.id)}
+                      aria-label={t('categories.renameOne', { name: parent.name })}
+                      title={t('categories.renameOne', { name: parent.name })}
+                      className="shrink-0 rounded p-1.5 text-ink-faint hover:bg-surface-2 hover:text-ink"
+                    >
+                      <IconEdit width={14} height={14} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddingFor(addingFor === parent.id ? null : parent.id);
+                        setOpen((prev) => new Set(prev).add(parent.id));
+                      }}
+                      aria-label={t('categories.addSubTo', { name: parent.name })}
+                      title={t('categories.addSubTo', { name: parent.name })}
+                      className="shrink-0 rounded p-1.5 text-ink-faint hover:bg-surface-2 hover:text-ink"
+                    >
+                      <IconPlus width={14} height={14} />
+                    </button>
+                  </div>
+                )}
+
+                {expanded && children.length > 0 && (
+                  <ul className="mb-1 ml-2.5 mt-1 space-y-0.5 border-l border-line pl-3">
+                    {children.map((c) => (
+                      <li key={c.id} className="text-sm text-ink-soft">
+                        {renaming === c.id ? (
+                          renameForm(c)
+                        ) : (
+                          /* A child row has nothing to expand, so its name stays the
+                             rename target it has always been rather than growing a
+                             button of its own on eighty-seven rows. */
+                          <button
+                            type="button"
+                            onClick={() => setRenaming(c.id)}
+                            title={t('categories.renameOne', { name: c.name })}
+                            className="block w-full truncate rounded-[var(--radius-sm)] px-1 py-0.5 text-left hover:bg-surface-2"
+                          >
+                            {c.name}
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {addingFor === parent.id && (
+                  <form
+                    onSubmit={(e: FormEvent<HTMLFormElement>) => {
+                      e.preventDefault();
+                      const name = String(new FormData(e.currentTarget).get('name')).trim();
+                      if (name) addSub.mutate({ name, parentId: parent.id });
+                    }}
+                    className="ml-2.5 mt-1 flex flex-col gap-2 border-l border-line pb-1 pl-3"
+                  >
+                    <TextField
+                      id={`sub-${parent.id}`}
+                      name="name"
+                      label={t('categories.subName.label')}
+                      placeholder={t('categories.subName.placeholder')}
+                      autoFocus
+                      required
+                    />
+                    <div className="flex gap-2">
+                      <Button type="submit" disabled={addSub.isPending}>
+                        {addSub.isPending ? '…' : t('categories.add')}
+                      </Button>
+                      <Button type="button" variant="ghost" onClick={() => setAddingFor(null)}>
+                        {t('categories.cancel')}
+                      </Button>
+                    </div>
+                  </form>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function RulesCard({
+  rules,
+  loading,
+  catOptions,
+  onToast,
+  onRecategorize,
+  recategorizing,
+}: {
+  rules: Rule[];
+  loading: boolean;
+  catOptions: SelectOption<string>[];
+  onToast: (msg: string, failed?: boolean) => void;
+  onRecategorize: () => void;
+  recategorizing: boolean;
+}) {
+  const { t } = useTranslation('settings');
+  const qc = useQueryClient();
+  const [categoryId, setCategoryId] = useState('');
+
+  const invalidateRules = () => qc.invalidateQueries({ queryKey: ['categories', 'rules'] });
+
+  const addRule = useMutation({
+    mutationFn: (body: { pattern: string; categoryId: string; priority?: number }) =>
+      api.post<Rule>('/categories/rules', body),
+    onSuccess: () => {
+      void invalidateRules();
+      onToast(t('categories.toast.ruleAdded'));
+      // Re-run categorization so the user sees the rule take effect immediately.
+      onRecategorize();
+    },
+    onError: (e) =>
+      onToast(e instanceof ApiError ? e.message : t('categories.toast.ruleAddFailed'), true),
+  });
+
+  const deleteRule = useMutation({
+    mutationFn: (id: string) => api.del(`/categories/rules/${id}`),
+    onSuccess: () => {
+      void invalidateRules();
+    },
+    onError: (e) =>
+      onToast(e instanceof ApiError ? e.message : t('categories.toast.deleteFailed'), true),
+  });
+
+  const selectedCat = categoryId || catOptions[0]?.value || '';
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const pattern = String(f.get('pattern')).trim();
+    const priorityRaw = Number(f.get('priority'));
+    if (!pattern || !selectedCat) return;
+    addRule.mutate({
+      pattern,
+      categoryId: selectedCat,
+      priority: Number.isNaN(priorityRaw) || priorityRaw === 0 ? undefined : priorityRaw,
+    });
+    e.currentTarget.reset();
+  }
+
+  return (
+    <Card className="animate-rise">
+      <div className="mb-4 flex items-baseline justify-between gap-4">
+        <div>
+          <h2 className="font-display text-lg tracking-tight">{t('categories.rules.title')}</h2>
+          <p className="text-xs text-ink-faint">{t('categories.rules.desc')}</p>
+        </div>
+        <Button
+          variant="outline"
+          onClick={onRecategorize}
+          disabled={recategorizing}
+          className="shrink-0"
+        >
+          {recategorizing ? t('categories.recategorizing') : t('categories.recategorize')}
+        </Button>
+      </div>
+
+      {loading ? (
+        <p className="py-6 text-sm text-ink-faint">{t('categories.loading')}</p>
+      ) : rules.length === 0 ? (
+        <p className="py-4 text-sm text-ink-faint">{t('categories.rules.empty')}</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[32rem] text-sm">
+            <thead>
+              <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
+                <th className="py-2.5 text-left font-medium">{t('categories.table.keyword')}</th>
+                <th className="py-2.5 text-left font-medium">{t('categories.table.category')}</th>
+                <th className="py-2.5 text-right font-medium">{t('categories.table.priority')}</th>
+                <th className="py-2.5 pl-4 text-right font-medium">
+                  {t('categories.table.action')}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rules.map((r) => (
+                <tr key={r.id} className="border-b border-line last:border-0 hover:bg-surface-2">
+                  <td className="py-3 font-medium">{r.pattern}</td>
+                  <td className="py-3 text-ink-soft">
+                    {r.parentName ? `${r.parentName} / ${r.categoryName}` : r.categoryName}
+                  </td>
+                  <td className="py-3 text-right tnum text-ink-faint">{r.priority}</td>
+                  <td className="py-3 pl-4 text-right">
+                    <button
+                      onClick={() => deleteRule.mutate(r.id)}
+                      disabled={deleteRule.isPending}
+                      aria-label={t('categories.deleteRule')}
+                      title={t('categories.deleteRule')}
+                      className="rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-negative disabled:opacity-40"
+                    >
+                      <IconTrash width={16} height={16} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <form
+        onSubmit={submit}
+        className="mt-5 flex flex-wrap items-end gap-3 border-t border-line pt-5"
+      >
+        <TextField
+          id="rule-pattern"
+          name="pattern"
+          label={t('categories.keyword.label')}
+          placeholder={t('categories.keyword.placeholder')}
+          className="w-48"
+          required
+        />
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-faint">
+            {t('categories.table.category')}
+          </span>
+          <Select
+            value={selectedCat}
+            onChange={setCategoryId}
+            options={catOptions}
+            ariaLabel={t('categories.ruleCategory.aria')}
+          />
+        </label>
+        <TextField
+          id="rule-priority"
+          name="priority"
+          type="number"
+          step="1"
+          label={t('categories.table.priority')}
+          placeholder="0"
+          className="w-24"
+        />
+        <Button type="submit" disabled={addRule.isPending || catOptions.length === 0}>
+          {addRule.isPending ? t('categories.adding') : t('categories.add')}
+        </Button>
+      </form>
+    </Card>
+  );
+}

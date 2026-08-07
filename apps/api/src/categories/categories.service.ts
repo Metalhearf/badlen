@@ -55,6 +55,14 @@ export interface CategorySummaryRow {
   categoryId: string | null;
   name: string;
   total: string;
+  /**
+   * How many operations the total was added up from. A share is only a habit when
+   * it rests on enough of them: over a day or a week the breakdown can be one
+   * purchase filling the whole ring, and a reader shown "100 %" with nothing else
+   * reads a lifetime of spending off a single receipt. The caller states this
+   * beside the share rather than leaving it to be assumed.
+   */
+  count: number;
 }
 
 export interface CategoryRuleRow {
@@ -287,6 +295,7 @@ export class CategoriesService {
       by: ['categoryId'],
       where: { account: { userId }, amount: { lt: 0 }, ...dateFilter },
       _sum: { amount: true },
+      _count: { _all: true },
     });
 
     const cats = await this.prisma.category.findMany({ where: { userId } });
@@ -300,20 +309,31 @@ export class CategoriesService {
 
     // Sum into the top-level bucket, so two sub-categories of one parent land on the
     // same row rather than on two rows the reader has to add up.
-    const totals = new Map<string, { categoryId: string | null; name: string; total: Decimal }>();
+    const totals = new Map<
+      string,
+      { categoryId: string | null; name: string; total: Decimal; count: number }
+    >();
     for (const g of grouped) {
       const top = g.categoryId ? topLevel(g.categoryId) : null;
       const key = top?.id ?? (g.categoryId ? `?${g.categoryId}` : 'none');
       const name = top ? top.name : g.categoryId ? 'Inconnue' : 'Non catégorisé';
       const amount = new Decimal(g._sum.amount?.toString() ?? '0').abs();
+      const seen = g._count._all;
       const row = totals.get(key);
-      if (row) row.total = row.total.plus(amount);
-      else totals.set(key, { categoryId: top?.id ?? null, name, total: amount });
+      if (row) {
+        row.total = row.total.plus(amount);
+        row.count += seen;
+      } else totals.set(key, { categoryId: top?.id ?? null, name, total: amount, count: seen });
     }
 
     return [...totals.values()]
       .filter((r) => r.total.gt(0) && !NON_EXPENSE_CATEGORIES.has(r.name))
-      .map((r) => ({ categoryId: r.categoryId, name: r.name, total: r.total.toFixed(2) }))
+      .map((r) => ({
+        categoryId: r.categoryId,
+        name: r.name,
+        total: r.total.toFixed(2),
+        count: r.count,
+      }))
       .sort((a, b) => new Decimal(b.total).comparedTo(new Decimal(a.total)));
   }
 

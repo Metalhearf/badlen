@@ -48,10 +48,11 @@ describe('the spending breakdown, once categories have children', () => {
     const rows = await new CategoriesService(prisma).summary('u1');
 
     // Two rows, not four: the parent is the level the reader budgets in, and the
-    // donut on the categories screen carries ten colours, not eighty-seven.
+    // donut on the synthesis carries ten colours, not eighty-seven. `count` adds up
+    // the same way the total does, so the row says how many operations it rests on.
     expect(rows).toEqual([
-      { categoryId: 'daily', name: 'Vie quotidienne', total: '500.00' },
-      { categoryId: 'car', name: 'Auto et moto', total: '100.00' },
+      { categoryId: 'daily', name: 'Vie quotidienne', total: '500.00', count: 2 },
+      { categoryId: 'car', name: 'Auto et moto', total: '100.00', count: 2 },
     ]);
   });
 
@@ -65,7 +66,9 @@ describe('the spending breakdown, once categories have children', () => {
 
     // The 300 put on a brokerage account is a move, not spending. Only the
     // groceries are, and the name the exclusion knows is one level above `stocks`.
-    expect(rows).toEqual([{ categoryId: 'daily', name: 'Vie quotidienne', total: '50.00' }]);
+    expect(rows).toEqual([
+      { categoryId: 'daily', name: 'Vie quotidienne', total: '50.00', count: 1 },
+    ]);
   });
 });
 

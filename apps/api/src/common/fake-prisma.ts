@@ -333,7 +333,12 @@ export class FakePrisma {
         return taken.map((r) => this.hydrate(model, r, asRelations(args)));
       },
       count: async (args: Row = {}) => find(args).length,
-      /** Only the shapes this codebase asks for: `by` on scalars, `_min`, `_max` and `_sum`. */
+      /**
+       * Only the shapes this codebase asks for: `by` on scalars, `_min`, `_max`,
+       * `_sum` and `_count`. The last one counts rows rather than values, so it is
+       * built apart from the three that reduce a field: `_all` is the whole group,
+       * a named field is how many rows carry a value for it.
+       */
       groupBy: async (args: Row) => {
         const by = args.by as string[];
         const groups = new Map<string, Row[]>();
@@ -356,6 +361,15 @@ export class FakePrisma {
                 if (agg === '_max') return [field, sorted[sorted.length - 1]];
                 return [field, values.reduce((a, b) => Number(a) + Number(b), 0)];
               }),
+            );
+          }
+          const counted = args._count as Row | undefined;
+          if (counted) {
+            out._count = Object.fromEntries(
+              Object.keys(counted).map((field) => [
+                field,
+                field === '_all' ? rows.length : rows.filter((r) => r[field] != null).length,
+              ]),
             );
           }
           return out;

@@ -9,6 +9,7 @@ import { readDefaultWindow } from '../lib/prefs';
 import { windowLabelsShort } from '../lib/windows';
 import { categoryLabel } from '../lib/assetClasses';
 import { AllocationCard } from '../components/AllocationCard';
+import { ExpensesDonutCard } from '../components/ExpensesDonutCard';
 import { NetWorthChartCard } from '../components/NetWorthChartCard';
 import { InsightsGrid } from '../components/InsightsGrid';
 import { OnboardingCard } from '../components/progress/OnboardingCard';
@@ -185,6 +186,14 @@ export function Dashboard() {
           className="h-full lg:col-span-3"
         />
       </div>
+
+      {/* Where the money went, over the same window the row above is set to.
+          A row of its own rather than a third card beside the allocation: the two
+          rings answer different questions on different denominators, one a stock of
+          what is owned today and the other a flow over a period, and side by side
+          they read as two halves of one split. The window selector on the net-worth
+          card drives both, which is why this sits directly under it. */}
+      <ExpensesDonutCard window={window} />
 
       {/* Investor profile + headline figures (one personalizable grid) */}
       <InsightsGrid title={t('dashboard.insightsTitle')} />

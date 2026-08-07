@@ -192,8 +192,10 @@ export const ACHIEVEMENT_LINKS: Record<string, string> = {
   tool_used: '/outils',
   course_chapter_1: '/apprendre',
   totp_enabled: '/reglages/securite',
-  category_rule: '/categories',
-  sub_category: '/categories',
+  // Both criteria are met in the settings tab that now holds the rules and the tree;
+  // /categories is gone and only redirects there.
+  category_rule: '/reglages/categories',
+  sub_category: '/reglages/categories',
   categorized_80: '/transactions',
   accounts_opened_at: '/comptes',
   course_chapters_4: '/apprendre',

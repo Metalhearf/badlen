@@ -24,9 +24,6 @@ const Transactions = lazy(() =>
   import('./pages/Transactions').then((m) => ({ default: m.Transactions })),
 );
 const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
-const Categories = lazy(() =>
-  import('./pages/Categories').then((m) => ({ default: m.Categories })),
-);
 const Budget = lazy(() => import('./pages/Budget').then((m) => ({ default: m.Budget })));
 const Accounts = lazy(() => import('./pages/Accounts').then((m) => ({ default: m.Accounts })));
 const Positions = lazy(() => import('./pages/Positions').then((m) => ({ default: m.Positions })));
@@ -115,7 +112,14 @@ export function App() {
                     />
                     <Route path="patrimoine" element={<Navigate to="/comptes" replace />} />
                     <Route path="transactions" element={<Transactions />} />
-                    <Route path="categories" element={<Categories />} />
+                    {/* /categories was a page of three unrelated blocks: its donut is
+                      on the dashboard now and its tree and rules are a settings tab.
+                      The address is in bookmarks, so it lands on the two thirds that
+                      moved together rather than on a 404. */}
+                    <Route
+                      path="categories"
+                      element={<Navigate to="/reglages/categories" replace />}
+                    />
                     <Route path="budget" element={<Budget />} />
                     <Route path="evolution" element={<Evolution />} />
                     <Route path="performance" element={<Performance />} />
@@ -137,6 +141,7 @@ export function App() {
                       a tab means adding a line here too. */}
                     <Route path="reglages" element={<Settings />} />
                     <Route path="reglages/apparence" element={<Settings />} />
+                    <Route path="reglages/categories" element={<Settings />} />
                     <Route path="reglages/securite" element={<Settings />} />
                     <Route path="reglages/donnees" element={<Settings />} />
                     <Route path="reglages/apropos" element={<Settings />} />
