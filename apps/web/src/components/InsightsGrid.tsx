@@ -290,6 +290,29 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
   return { items, complete: d.complete, loaded: true };
 }
 
+/**
+ * The classes that keep the last row of the grid full.
+ *
+ * The grid is three columns wide, two below `lg` and one below `md`, and the number
+ * of tiles is whatever the account happens to produce (ten, on a complete one), so a
+ * last row holding a single tile beside two thirds of nothing is the ordinary case
+ * rather than the edge one. When that happens the last tile takes the whole row
+ * instead: its figure is the same figure, drawn wider, which is honest in a way that
+ * an invented eleventh tile would not be.
+ *
+ * Both widths are decided here, and the one-column width is restated at every step,
+ * because a span set for three columns still applies at two unless something says
+ * otherwise. The four class names are written out in full: Tailwind reads the source
+ * for literals and would never see a name this function assembled.
+ */
+function lastTileSpan(count: number): string {
+  return clsx(
+    count % 3 === 1 && 'col-span-3',
+    count % 2 === 1 ? 'max-lg:col-span-2' : 'max-lg:col-span-1',
+    'max-md:col-span-1',
+  );
+}
+
 // Headline figures + investor-profile tiles in one personalizable grid. An
 // optional title sits on the same row as the "personalize" toggle so it hugs the
 // cards. Each tile can be hidden (persisted locally) via that toggle.
@@ -389,7 +412,7 @@ export function InsightsGrid({ title }: { title?: string }) {
         </Card>
       ) : (
         <div className="grid grid-cols-3 gap-5 max-lg:grid-cols-2 max-md:grid-cols-1">
-          {shown.map((c) => {
+          {shown.map((c, i) => {
             const isHidden = hiddenSet.has(c.id);
             return (
               <Card
@@ -405,6 +428,7 @@ export function InsightsGrid({ title }: { title?: string }) {
                   // counts as well as hover: the trigger is focusable on purpose and
                   // the keyboard path opens the card the same way.
                   'animate-rise relative flex flex-col gap-2 hover:z-10 focus-within:z-10',
+                  i === shown.length - 1 && lastTileSpan(shown.length),
                   isHidden && 'opacity-45',
                 )}
               >

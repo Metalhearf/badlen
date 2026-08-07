@@ -172,28 +172,35 @@ export function CushionDialog({
             {/* The band message. A live region because the handle changes it without
                 moving focus, so a reader listening rather than looking would otherwise
                 drag the slider through three different pieces of advice in silence. */}
-            {/* The rule down the side is the one place the band's colour is spent, and
-                it is an inline style rather than a class because the value is one of
-                three read from a table: a generated class per band would be three
-                strings a build could not see. */}
+            {/* The band's colour is spent on a dot in front of its label and on the tint
+                behind the block, not on a rule down the side. Both are inline styles
+                rather than classes because the value is one of three read from a table:
+                a generated class per band would be three strings a build could not see. */}
             <div
               aria-live="polite"
-              className="mt-3 rounded-[var(--radius-sm)] border-l-2 bg-surface-2 px-3 py-2.5"
-              style={{ borderLeftColor: BAND_COLOR[band] }}
+              className="mt-3 rounded-[var(--radius-sm)] px-3 py-2.5"
+              style={{
+                background: `color-mix(in srgb, ${BAND_COLOR[band]} 10%, var(--surface-2))`,
+              }}
             >
-              {/* The colour is carried by the rule down the side, not by the words.
-                  `--c-cash` is a chart colour, mid luminance and never tuned to hold
-                  text, which AppLayout already learned the hard way; the two bands that
-                  do have a semantic token use it, and the third stays body ink beside a
-                  coloured rule rather than being drawn in a blue that reads as a link. */}
+              {/* The colour is carried by the dot, not by the words. `--c-cash` is a
+                  chart colour, mid luminance and never tuned to hold text, which
+                  AppLayout already learned the hard way; the two bands that do have a
+                  semantic token use it, and the third stays body ink beside a coloured
+                  dot rather than being drawn in a blue that reads as a link. */}
               <p
                 className={clsx(
-                  'text-sm font-medium',
+                  'flex items-center gap-2 text-sm font-medium',
                   band === 'exposed' && 'text-negative',
                   band === 'serene' && 'text-positive',
                   band === 'ample' && 'text-ink',
                 )}
               >
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-2 w-2 shrink-0 rounded-full"
+                  style={{ background: BAND_COLOR[band] }}
+                />
                 {t(`cushion.band.${band}.label`)}
               </p>
               <p className="mt-1 text-sm text-ink-soft">{t(`cushion.band.${band}.text`)}</p>

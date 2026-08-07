@@ -79,6 +79,17 @@
   },
   "glossary": {
     "note": "Le vocabulaire du cours, expliqué en une ligne. Les termes suivis d'un pointillé dans les chapitres ouvrent leur définition au survol.",
+    "search": {
+      "label": "Rechercher un terme",
+      "placeholder": "Rechercher un terme ou une définition",
+      "clear": "Effacer la recherche",
+      "count": "{{shown}} sur {{total}}",
+      "empty": "Aucun terme ne correspond à « {{query}} ».",
+      "emptyHint": "Essayez un mot de la définition plutôt que le terme exact, ou une orthographe plus courte."
+    },
+    "letters": {
+      "label": "Aller à"
+    },
     "list": [
       {
         "term": "Abattement pour durée de détention",

@@ -114,7 +114,13 @@ export function Advice() {
                   <div
                     key={r.id}
                     className="rounded-card border border-line bg-surface p-4 shadow-[var(--shadow-card)]"
-                    style={{ borderLeft: `3px solid ${sev.color}` }}
+                    // Severity is already spelled out twice inside the card, by the icon
+                    // and by the tint behind it, so it does not need a rule down the side
+                    // as well. It is kept at the edge all the same, as the card's own
+                    // border tinted towards the severity colour: the whole perimeter
+                    // rather than one thick side, which reads at a glance down a list
+                    // without turning every recommendation into a tab.
+                    style={{ borderColor: `color-mix(in srgb, ${sev.color} 45%, var(--line))` }}
                   >
                     <div className="flex items-start gap-3">
                       <span

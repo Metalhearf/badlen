@@ -79,6 +79,17 @@
   },
   "glossary": {
     "note": "The vocabulary used in the course, explained in one line. Terms dotted-underlined in a chapter open their definition on hover.",
+    "search": {
+      "label": "Search for a term",
+      "placeholder": "Search a term or a definition",
+      "clear": "Clear the search",
+      "count": "{{shown}} of {{total}}",
+      "empty": "No term matches \"{{query}}\".",
+      "emptyHint": "Try a word from the definition rather than the exact term, or a shorter spelling."
+    },
+    "letters": {
+      "label": "Jump to"
+    },
     "list": [
       {
         "term": "Annual percentage rate (APR)",

@@ -29,6 +29,7 @@ const MSG = {
     allocationDetail: (cls: string, val: string) =>
       `${cls} pèse le plus dans votre patrimoine (${val}).`,
     topExpenseTitle: 'Plus grosses dépenses',
+    expenseGrouped: (label: string, n: number) => `${label} · ${n} opérations`,
     topCategoryTitle: 'Postes de dépense principaux',
     completenessTitle: 'Données catégorisées',
     completenessDetail: (rem: number, total: number) =>
@@ -51,6 +52,7 @@ const MSG = {
     allocationDetail: (cls: string, val: string) =>
       `${cls} weighs the most in your wealth (${val}).`,
     topExpenseTitle: 'Biggest expenses',
+    expenseGrouped: (label: string, n: number) => `${label} · ${n} transactions`,
     topCategoryTitle: 'Main spending categories',
     completenessTitle: 'Categorized data',
     completenessDetail: (rem: number, total: number) =>
@@ -176,29 +178,40 @@ export class InsightsService {
       });
     }
 
-    // 5. Biggest expenses (largest individual outflows). Exclude non-expense
-    // categories (internal transfers, savings/investment moves) so a euro
-    // shuffled between your own accounts does not read as your biggest spend.
-    const expenses = await this.prisma.transaction.findMany({
+    // 5. Biggest expenses, grouped on the label rather than one line per transaction.
+    // The question a top-three answers is "what costs me the most", not "which single
+    // payment was largest", and paid one way the two instalments of the property tax
+    // took two of the three slots to say the same word twice. Summed per label, the
+    // slots hold three different things. Exclude non-expense categories (internal
+    // transfers, savings/investment moves) so a euro shuffled between your own
+    // accounts does not read as your biggest spend.
+    const expenses = await this.prisma.transaction.groupBy({
+      by: ['label'],
       where: {
         account: { userId },
         amount: { lt: 0 },
         // Keep uncategorized outflows, drop only the non-expense categories.
         ...EXCLUDE_NON_EXPENSE,
       },
-      orderBy: { amount: 'asc' }, // most negative first
+      _sum: { amount: true },
+      _count: { _all: true },
+      orderBy: { _sum: { amount: 'asc' } }, // most negative total first
       take: 3,
-      select: { label: true, amount: true, date: true },
     });
     if (expenses.length > 0) {
       const abs = (v: Decimal.Value) =>
         this.eur(new Decimal(v.toString()).abs().toFixed(2), locale);
       const short = (s: string) => (s.length > 34 ? `${s.slice(0, 33)}…` : s);
-      const items = expenses.map((e) => ({ value: abs(e.amount), label: short(e.label) }));
+      // A summed line says how many payments it sums, so a total can never be read as
+      // one payment. A line standing for a single transaction says nothing extra.
+      const items = expenses.map((e) => ({
+        value: abs(e._sum.amount ?? 0),
+        label: e._count._all > 1 ? m.expenseGrouped(short(e.label), e._count._all) : short(e.label),
+      }));
       cards.push({
         id: 'top-expense',
         title: m.topExpenseTitle,
-        value: abs(expenses[0]!.amount),
+        value: abs(expenses[0]!._sum.amount ?? 0),
         detail: '',
         tone: 'neutral',
         items,

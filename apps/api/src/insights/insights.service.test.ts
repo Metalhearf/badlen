@@ -10,10 +10,24 @@ import { InsightsService } from './insights.service';
 
 const PRICED = { pricedHoldings: 4, unpricedHoldings: 0, asOf: '2026-03-02' };
 
-function makeService(pricing: { pricedHoldings: number; unpricedHoldings: number; asOf: string }) {
+/** One row as `transaction.groupBy` answers it for the biggest-expenses card. */
+interface ExpenseGroup {
+  label: string;
+  _sum: { amount: string };
+  _count: { _all: number };
+}
+
+function makeService(
+  pricing: { pricedHoldings: number; unpricedHoldings: number; asOf: string },
+  expenses: ExpenseGroup[] = [],
+) {
   const prisma = {
     netWorthSnapshot: { findMany: () => Promise.resolve([]) },
-    transaction: { findMany: () => Promise.resolve([]), count: () => Promise.resolve(0) },
+    transaction: {
+      findMany: () => Promise.resolve([]),
+      count: () => Promise.resolve(0),
+      groupBy: () => Promise.resolve(expenses),
+    },
   };
   const valuation = {
     computeForUser: () =>
@@ -76,5 +90,47 @@ describe('insight cards resting on an understated total', () => {
     expect(many['net-worth']).toBe(
       'Spread across 2 accounts. 2 lines with no price are not counted in it.',
     );
+  });
+});
+
+/**
+ * The biggest-expenses card used to be the three largest single transactions, and on a
+ * property tax paid in two instalments it spent two of its three lines on the same word.
+ * Grouping is done in the database; what is checked here is what the card then says
+ * about a line that stands for several payments rather than one.
+ */
+describe('the biggest expenses, grouped on the label', () => {
+  const itemsOf = async (expenses: ExpenseGroup[], locale: 'fr' | 'en' = 'fr') => {
+    const { cards } = await makeService(PRICED, expenses).build('u1', locale);
+    return cards.find((c) => c.id === 'top-expense')?.items;
+  };
+
+  it('names how many payments a summed line stands for', async () => {
+    const items = await itemsOf([
+      { label: 'Taxe foncière', _sum: { amount: '-2330.00' }, _count: { _all: 2 } },
+      { label: 'Voyage', _sum: { amount: '-900.00' }, _count: { _all: 1 } },
+    ]);
+    expect(items?.[0]?.label).toBe('Taxe foncière · 2 opérations');
+    expect(items?.[0]?.value).toContain('2');
+    // A line standing for one payment says nothing extra.
+    expect(items?.[1]?.label).toBe('Voyage');
+  });
+
+  it('says the same in English', async () => {
+    const items = await itemsOf(
+      [{ label: 'Property tax', _sum: { amount: '-2330.00' }, _count: { _all: 2 } }],
+      'en',
+    );
+    expect(items?.[0]?.label).toBe('Property tax · 2 transactions');
+  });
+
+  it('never repeats a label', async () => {
+    const items = await itemsOf([
+      { label: 'Taxe foncière', _sum: { amount: '-2330.00' }, _count: { _all: 2 } },
+      { label: 'Voyage', _sum: { amount: '-900.00' }, _count: { _all: 1 } },
+      { label: 'Assurance', _sum: { amount: '-620.00' }, _count: { _all: 4 } },
+    ]);
+    const labels = (items ?? []).map((i) => i.label.split(' · ')[0]);
+    expect(new Set(labels).size).toBe(labels.length);
   });
 });
