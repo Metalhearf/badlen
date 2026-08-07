@@ -91,7 +91,7 @@ export function ExpensesDonutCard({
   }, [rows, t]);
 
   return (
-    <Card className={`animate-rise ${className ?? ''}`}>
+    <Card className={`@container animate-rise ${className ?? ''}`}>
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div>
           <h2 className="font-display text-lg tracking-tight">{t('expenses.title')}</h2>
@@ -119,8 +119,16 @@ export function ExpensesDonutCard({
         <p className="py-6 text-sm text-ink-faint">{t('expenses.empty')}</p>
       ) : (
         <>
-          <div className="flex items-center gap-8 max-md:flex-col max-md:items-start">
-            <div className="h-52 w-52 shrink-0 max-md:self-center">
+          {/* The window this row splits on is the card's own width, not the
+              viewport's: this card is drawn full width on the dashboard and half
+              width beside another one, so the same viewport gives it two very
+              different widths. A ring of 208px beside a legend whose shortest
+              readable line is about 325px needs 565px; below that the two stack,
+              which is what the phone already did and what a 768px tablet needs
+              too. Read against `md:`, the legend was squeezed to 190px there and
+              its amounts ran 90px past the right edge of the page. */}
+          <div className="flex flex-col items-start gap-8 @[36rem]:flex-row @[36rem]:items-center">
+            <div className="h-52 w-52 shrink-0 self-center @[36rem]:self-auto">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
@@ -142,33 +150,43 @@ export function ExpensesDonutCard({
             </div>
             {/* Two columns rather than one row of text across a full-width card:
                 `columns` fills them top to bottom, so the ranking still reads down
-                the page instead of zig-zagging as a grid would make it. */}
-            <ul className="flex-1 self-stretch gap-8 lg:columns-2">
-              {slices.map((r, i) => {
-                const pct = total > 0 ? (Number(r.total) / total) * 100 : 0;
-                return (
-                  <li
-                    key={r.categoryId ?? 'none'}
-                    className="flex break-inside-avoid items-center gap-3 py-1.5 text-sm"
-                  >
-                    <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{ background: PALETTE[i] }}
-                    />
-                    <span className="min-w-0 flex-1 truncate text-ink-soft" title={r.name}>
-                      {r.name}
-                    </span>
-                    {/* Through the shared formatter, so the share carries the
-                        reader's own decimal separator the way every other figure
-                        on this page does. */}
-                    <span className="shrink-0 tnum text-ink-faint">{formatPercent(pct, 0)}</span>
-                    <span className="w-24 shrink-0 text-right tnum font-medium">
-                      <Money>{formatEur(r.total)}</Money>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+                the page instead of zig-zagging as a grid would make it.
+
+                A CSS column never widens for its contents, so the split has to be
+                measured against the legend's own width rather than the viewport's:
+                one line needs about 325px, so two of them plus the gap need 672px.
+                Under `lg:` this asked for two columns at 1024px, where the legend
+                is 448px wide, and the amounts ran 191px past the edge of the page.
+                Hence the extra element: a container cannot query itself, so the
+                width the columns answer to is this wrapper's. */}
+            <div className="@container min-w-0 flex-1 self-stretch">
+              <ul className="gap-8 @[42rem]:columns-2">
+                {slices.map((r, i) => {
+                  const pct = total > 0 ? (Number(r.total) / total) * 100 : 0;
+                  return (
+                    <li
+                      key={r.categoryId ?? 'none'}
+                      className="flex break-inside-avoid items-center gap-3 py-1.5 text-sm"
+                    >
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ background: PALETTE[i] }}
+                      />
+                      <span className="min-w-0 flex-1 truncate text-ink-soft" title={r.name}>
+                        {r.name}
+                      </span>
+                      {/* Through the shared formatter, so the share carries the
+                          reader's own decimal separator the way every other figure
+                          on this page does. */}
+                      <span className="shrink-0 tnum text-ink-faint">{formatPercent(pct, 0)}</span>
+                      <span className="w-24 shrink-0 text-right tnum font-medium">
+                        <Money>{formatEur(r.total)}</Money>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           </div>
           {operations < FEW_OPERATIONS && (
             <p className="mt-4 text-xs leading-snug text-ink-faint">

@@ -618,14 +618,19 @@ function FiscalCard({ estimate }: { estimate: { taxNow: number; taxMatured: numb
   const { t } = useTranslation('wealth');
   const { taxNow, taxMatured } = estimate;
   return (
-    <Card className="animate-rise">
+    <Card className="@container animate-rise">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 className="font-display text-lg tracking-tight">{t('positions.fiscalTitle')}</h2>
         <span className="text-xs uppercase tracking-wider text-ink-faint">
           {t('positions.fiscalSubtitle')}
         </span>
       </div>
-      <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
+      {/* Three across only when this card really is wide, which is not the same
+          question as whether the viewport is. The card sits in a two-column row,
+          so at 768px it is 226px wide and `md:` still asked for three tiles: they
+          came out 53px each and the third one's info dot sat past the right edge
+          of the page. 26rem is the width at which the tiles clear 115px. */}
+      <div className="grid grid-cols-1 gap-3 @[26rem]:grid-cols-3">
         <StatTile
           label={t('positions.fiscalToday')}
           money

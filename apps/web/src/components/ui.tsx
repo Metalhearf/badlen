@@ -589,7 +589,10 @@ export function Select<T extends string>({
   const [open, setOpen] = useState(false);
   const current = options.find((o) => o.value === value);
   return (
-    <div className={clsx('relative', fullWidth ? 'block w-full' : 'inline-block')}>
+    // `min-w-0` here and on the label below: the button already truncates, but a
+    // flex item's automatic minimum is its content, so the truncation never got a
+    // chance and the control simply overflowed whatever held it.
+    <div className={clsx('relative min-w-0', fullWidth ? 'block w-full' : 'inline-block')}>
       <button
         type="button"
         aria-label={ariaLabel}
@@ -601,7 +604,7 @@ export function Select<T extends string>({
               : 'inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink-soft hover:text-ink'),
         )}
       >
-        <span className="truncate">{current?.label ?? value}</span>
+        <span className="min-w-0 truncate">{current?.label ?? value}</span>
         <IconCaretUp
           width={13}
           height={13}
@@ -798,8 +801,13 @@ export function StatTile({
 }) {
   const body = (
     <>
+      {/* The label in its own element rather than as bare text: a text node in a
+          flex row is an anonymous item that will not shrink below its longest
+          word, so on a narrow tile it pushed the info dot out of the tile and,
+          on /positions, off the page. Wrapped and allowed to break, the pair
+          stays inside whatever width the tile ends up with. */}
       <p className="flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-ink-faint">
-        {label}
+        <span className="min-w-0 wrap-anywhere">{label}</span>
         {info && <InfoDot text={info} title={label} />}
       </p>
       <p

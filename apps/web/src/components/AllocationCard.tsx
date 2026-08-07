@@ -125,7 +125,10 @@ export function AllocationCard({
     <Card className={`animate-rise ${className ?? ''}`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-lg tracking-tight">{t('allocation.title')}</h2>
-        <div className="flex items-center gap-2">
+        {/* The row wraps under its title when it must, but wrapping alone left the
+            pair at the width of its contents: half the dashboard is narrower than
+            that, and the two view buttons sat past the right edge of the page. */}
+        <div className="flex min-w-0 items-center gap-2">
           <Select
             value={group}
             onChange={setGroup}

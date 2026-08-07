@@ -7,7 +7,11 @@ export function AboutCard() {
   return (
     <Card className="animate-rise">
       <h2 className="mb-4 font-display text-lg tracking-tight">{t('about.title')}</h2>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+      {/* `minmax(0, 1fr)` rather than `1fr`: a `1fr` track never shrinks below the
+          min-content of what it holds, and the repository address in the last row
+          is one unbreakable word. The track held its 217px inside a 230px card and
+          carried every value in the column off the page at 768px. */}
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
         <dt className="text-ink-faint">{t('about.application')}</dt>
         {/* Composed from the tagline the shell already shows under the product name,
             rather than written out a second time here. There was a second sentence
@@ -30,10 +34,13 @@ export function AboutCard() {
             href="https://github.com/Metalhearf/badlen"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 font-medium text-brand hover:underline"
+            className="inline-flex max-w-full items-center gap-1.5 font-medium text-brand hover:underline"
           >
-            <IconGitFork aria-hidden width={14} height={14} />
-            github.com/Metalhearf/badlen
+            <IconGitFork aria-hidden className="shrink-0" width={14} height={14} />
+            {/* An address has no spaces to break at, so it needs permission to break
+                anywhere. In its own element, too: bare text in a flex row is an
+                anonymous item, and there is no way to style one. */}
+            <span className="min-w-0 wrap-anywhere">github.com/Metalhearf/badlen</span>
           </a>
         </dd>
       </dl>

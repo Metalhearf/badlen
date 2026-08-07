@@ -68,7 +68,11 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
           label={t('preferences.skin.label')}
           help={t('preferences.skin.help')}
         >
-          <div className="flex items-center gap-2">
+          {/* `min-w-0`, or this pair keeps the width of its contents: `max-w-full`
+              on the select measures itself against this row, so without it the row
+              stayed 322px wide inside a 230px column and the list ran off the page
+              at 768px. With it the select gives back what the preview does not use. */}
+          <div className="flex min-w-0 items-center gap-2">
             <SkinPreview />
             <select
               id="pref-skin"
@@ -84,7 +88,9 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
                 signalAchievement('theme_picked');
                 setSkin(next.id);
               }}
-              className="w-[210px] max-w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+              // `min-w-0` beside the width: a form control's automatic minimum is
+              // its intrinsic size, which no `max-w-full` can talk it out of.
+              className="w-[210px] min-w-0 max-w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
             >
               {SKINS.map((s) => (
                 // `label` is a proper noun the app never translates, in either locale, so
