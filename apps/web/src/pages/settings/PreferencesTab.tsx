@@ -245,7 +245,14 @@ function SkinPreview() {
           both locales, so 104px will break "+7,4 %" across two lines given the chance,
           and a swatch two lines tall stops being a swatch. */}
       <div className="flex items-baseline justify-between gap-[2px] whitespace-nowrap px-[4px] pt-[3px] text-[8px] leading-tight">
-        <span className="text-[10px] max-md:text-xs font-medium tracking-tight text-ink">
+        {/* The one place the 12px phone floor is refused. This is not text to read,
+            it is a drawing of the app at 104 by 58px, marked `aria-hidden` because a
+            screen reader has nothing to get from a picture of colours. The three
+            figures are `nowrap` inside 104px, which the comment above says is
+            already tight: at 12px the total alone runs the row past the box and
+            `overflow-hidden` cuts it. Raising it would mean redrawing the swatch,
+            which is a decision about the palette preview, not about a text floor. */}
+        <span className="text-[10px] font-medium tracking-tight text-ink">
           {formatEur(PREVIEW_TOTAL, { compact: true, decimals: 0 })}
         </span>
         <span className="text-positive">{formatPct(PREVIEW_GAIN)}</span>
