@@ -233,7 +233,8 @@ function measurePage(viewportW) {
       if (r.left < edge - 1) {
         // Straddling the edge: the worst of the two, the figure is cut mid-character.
         cut += 1;
-        if (examples.length < 3) examples.push(`« ${label} » cut at ${Math.round(edge - r.left)} px`);
+        if (examples.length < 3)
+          examples.push(`« ${label} » cut at ${Math.round(edge - r.left)} px`);
       } else {
         beyond += 1;
         if (examples.length < 3) {
@@ -396,7 +397,10 @@ async function signInOnce(browser) {
       // d'utilisateur") and the password field holds a reveal button of its own.
       await page.locator('#identifier').fill(process.env.BADLEN_USER ?? 'demo');
       await page.locator('#password').fill(process.env.BADLEN_PASSWORD ?? 'demo');
-      await page.getByRole('button', { name: /se connecter/i }).first().click();
+      await page
+        .getByRole('button', { name: /se connecter/i })
+        .first()
+        .click();
     }
     await page.waitForURL((url) => !url.pathname.startsWith('/connexion'), { timeout: 30_000 });
     return await context.storageState();
@@ -405,32 +409,41 @@ async function signInOnce(browser) {
   }
 }
 
+/** The links a page offers under /comptes-v2, once it has really rendered. */
+async function linksUnderAccountsV2(page, from) {
+  await page.goto(`${BASE}${from}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+  const { ready } = await waitForContent(page, CONTENT_TIMEOUT);
+  if (!ready) return [];
+  return page.evaluate(() =>
+    [...document.querySelectorAll('a[href^="/comptes-v2/"]')].map((a) => a.getAttribute('href')),
+  );
+}
+
 /**
- * The addresses under /comptes-v2 that only the seeded data knows: its categories, their
- * tabs, and the first account of the first category with its own tabs.
+ * The addresses under /comptes-v2 that only the seeded data knows: every category, the
+ * tabs of the first one, and the first account of each.
  *
- * Followed rather than written down because they carry account ids. Bounded to `limit`
- * addresses and to three hops, so this stays a sweep and not a crawl.
+ * Followed rather than written down because they carry account ids. One account per
+ * category on purpose: a first attempt walked breadth-first from the landing page and came
+ * back with three accounts of the same category and none of the one holding lines, which
+ * is the screen the skeleton bug was caught on.
+ *
+ * Bounded to `limit` addresses: this is a sweep, not a crawl.
  */
-async function discoverRoutes(page, limit = 12) {
-  const found = [];
-  const seen = new Set(['/comptes-v2']);
-  const queue = ['/comptes-v2'];
-  for (let hop = 0; hop < 3 && queue.length && found.length < limit; hop += 1) {
-    const from = queue.shift();
-    await page.goto(`${BASE}${from}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-    const { ready } = await waitForContent(page, CONTENT_TIMEOUT);
-    if (!ready) break;
-    const links = await page.evaluate(() =>
-      [...document.querySelectorAll('a[href^="/comptes-v2/"]')].map((a) => a.getAttribute('href')),
-    );
-    // Deepest first: an account address is worth more than another category tab, and the
-    // limit below is what decides which ones survive.
-    for (const href of links.sort((a, b) => b.split('/').length - a.split('/').length)) {
-      if (seen.has(href)) continue;
-      seen.add(href);
-      if (found.length < limit) found.push(href);
-      queue.push(href);
+async function discoverRoutes(page, limit = 20) {
+  const isAccount = (href) => href.includes('/compte/');
+  const landing = await linksUnderAccountsV2(page, '/comptes-v2');
+  const categories = [...new Set(landing.filter((href) => !isAccount(href)))];
+  const found = [...categories];
+  for (const [index, category] of categories.entries()) {
+    if (found.length >= limit) break;
+    const links = await linksUnderAccountsV2(page, category);
+    // The other tabs of one category are worth visiting once; visiting them for all
+    // seven would be seven times the same screen with a different total in it.
+    const tabs = index === 0 ? links.filter((h) => !isAccount(h) && !found.includes(h)) : [];
+    const account = links.find(isAccount);
+    for (const href of [...tabs, ...(account ? [account] : [])]) {
+      if (!found.includes(href) && found.length < limit) found.push(href);
     }
   }
   return found.map((href) => href.replace(/^\//, ''));
@@ -526,7 +539,9 @@ const failed = results.filter((r) => r.failed);
 const seen = results.length - unmeasured.length - failed.length;
 
 console.log(`\n${results.length} measures: ${routes.length} pages x ${WIDTHS.length} widths`);
-console.log(`${seen} page(s) actually seen, ${unmeasured.length} never showed content, ${failed.length} failed\n`);
+console.log(
+  `${seen} page(s) actually seen, ${unmeasured.length} never showed content, ${failed.length} failed\n`,
+);
 
 // First, because it is the only section that says what this run does NOT know. A page
 // listed here is not a clean page: it is a page that was never seen.
