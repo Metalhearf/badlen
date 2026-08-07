@@ -133,7 +133,7 @@ export function Advice() {
                         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                           <div className="flex items-center gap-2">
                             <h2 className="font-medium">{r.title}</h2>
-                            <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-ink-soft">
+                            <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs md:text-[11px] font-medium text-ink-soft">
                               {t(`category.${r.category}`)}
                             </span>
                           </div>

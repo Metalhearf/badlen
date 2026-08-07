@@ -47,12 +47,12 @@ function Achievement({ item }: { item: AchievementState }) {
         {/* The fraction alone: it says how many are missing, which a bar of the same
             share never did, and it leaves the page with no bar on it. */}
         {counted && !item.done ? (
-          <p className="mt-1 font-mono text-[0.7rem] text-ink-faint">
+          <p className="mt-1 font-mono text-xs md:text-[0.7rem] text-ink-faint">
             {item.current}/{item.target}
           </p>
         ) : null}
         {item.done && item.unlockedAt ? (
-          <p className="mt-0.5 font-mono text-[0.7rem] text-ink-faint">
+          <p className="mt-0.5 font-mono text-xs md:text-[0.7rem] text-ink-faint">
             {t('unlockedOn', { date: formatDate(item.unlockedAt) })}
           </p>
         ) : null}
@@ -128,7 +128,7 @@ function Tier({ tier, open, onToggle }: { tier: TierState; open: boolean; onTogg
               benefit there would put the empty promise straight back. */}
           <div className="rounded-[var(--radius-sm)] bg-surface-2/70 px-3 py-2">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="font-mono text-[0.7rem] tracking-wide text-ink-faint uppercase">
+              <span className="font-mono text-xs md:text-[0.7rem] tracking-wide text-ink-faint uppercase">
                 {t('capability')}
               </span>
               {tier.complete ? (

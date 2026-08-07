@@ -218,7 +218,7 @@ export function Add() {
                     <h3 className="flex items-center gap-2 font-display text-base tracking-tight">
                       {t(`add.tiles.${id}.title`)}
                       {todo && (
-                        <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-ink-faint">
+                        <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs md:text-[10px] font-medium uppercase tracking-wider text-ink-faint">
                           {t('add.todo')}
                         </span>
                       )}

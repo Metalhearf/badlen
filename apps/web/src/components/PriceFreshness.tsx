@@ -175,7 +175,7 @@ function InlineMark({
   className: string;
 }) {
   return (
-    <span className={clsx('ml-1 text-[10px] font-normal', className)} title={label}>
+    <span className={clsx('ml-1 text-xs md:text-[10px] font-normal', className)} title={label}>
       <span aria-hidden="true">{token}</span>
       <span className="sr-only">{label}</span>
     </span>

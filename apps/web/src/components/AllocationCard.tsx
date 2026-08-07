@@ -137,18 +137,22 @@ export function AllocationCard({
               label: t(GROUP_LABEL_KEY[g]),
             }))}
           />
+          {/* 28px square each, and the two of them 4px apart: the smallest pair of
+              targets on Synthèse. Same 44px floor as the rest of the shell, under
+              the phone breakpoint only, so the pair keeps its compact look beside
+              the grouping select wherever a pointer is the tool. */}
           <div className="flex gap-1 rounded-[var(--radius-sm)] border border-line p-0.5">
             <button
               onClick={() => setView('pie')}
               aria-label={t('allocation.viewPie')}
-              className={`rounded p-1.5 ${view === 'pie' ? 'bg-surface-2 text-ink' : 'text-ink-faint'}`}
+              className={`inline-flex items-center justify-center rounded p-1.5 max-md:min-h-11 max-md:min-w-11 ${view === 'pie' ? 'bg-surface-2 text-ink' : 'text-ink-faint'}`}
             >
               <IconPie width={16} height={16} />
             </button>
             <button
               onClick={() => setView('treemap')}
               aria-label={t('allocation.viewTreemap')}
-              className={`rounded p-1.5 ${view === 'treemap' ? 'bg-surface-2 text-ink' : 'text-ink-faint'}`}
+              className={`inline-flex items-center justify-center rounded p-1.5 max-md:min-h-11 max-md:min-w-11 ${view === 'treemap' ? 'bg-surface-2 text-ink' : 'text-ink-faint'}`}
             >
               <IconGrid width={16} height={16} />
             </button>
@@ -161,7 +165,7 @@ export function AllocationCard({
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
             {/* Not "total": this is the assets only, and the net worth shown next to
                 it is a different, smaller number. */}
-            <span className="text-[0.6rem] font-medium uppercase tracking-wider text-ink-faint">
+            <span className="text-xs md:text-[0.6rem] font-medium uppercase tracking-wider text-ink-faint">
               {t('allocation.assets')}
             </span>
             <span className="tnum font-display text-base leading-none tracking-tight">
@@ -228,10 +232,19 @@ export function AllocationCard({
             <span className="min-w-0 flex-1 truncate text-ink-soft" title={s.label}>
               {s.label}
             </span>
-            <span className="w-14 shrink-0 whitespace-nowrap text-right tnum text-ink-faint">
+            {/* A minimum, not a width, and that is the whole fix. Both columns hold
+                mono figures whose length is not bounded by the class that sizes
+                them: `290,3 k €` is 9 glyphs of JetBrains Mono at 14px, some 75px,
+                and a fixed 64px box clipped the euro sign clean off at 390px and at
+                768px alike. As minima they still line the two columns up down the
+                list, which is what the fixed widths were for, and give way to the
+                figure when one runs long. The name is the flexible column and
+                already truncates with its full form in a `title`, so the row cannot
+                grow past the card either way. */}
+            <span className="min-w-14 shrink-0 whitespace-nowrap text-right tnum text-ink-faint">
               {formatPercent(s.pct)}
             </span>
-            <span className="w-16 shrink-0 whitespace-nowrap text-right tnum text-ink">
+            <span className="min-w-16 shrink-0 whitespace-nowrap text-right tnum text-ink">
               <Money>{formatEur(s.value, { compact: true })}</Money>
             </span>
           </li>
@@ -253,10 +266,10 @@ export function AllocationCard({
             <span className="min-w-0 flex-1 truncate text-ink-soft" title={s.label}>
               {s.label}
             </span>
-            <span className="w-14 shrink-0 whitespace-nowrap text-right tnum text-negative">
+            <span className="min-w-14 shrink-0 whitespace-nowrap text-right tnum text-negative">
               {formatPercent(s.pct)}
             </span>
-            <span className="w-16 shrink-0 whitespace-nowrap text-right tnum text-negative">
+            <span className="min-w-16 shrink-0 whitespace-nowrap text-right tnum text-negative">
               <Money>{formatEur(s.value, { compact: true })}</Money>
             </span>
           </li>
@@ -306,6 +319,14 @@ function TreeCell(props: CellProps) {
         fillOpacity={opacity}
       />
       {show && (
+        // Left under the 12px floor, with the chart axes and for the same reason:
+        // these two lines are drawn inside a treemap cell, and `show` above only
+        // lets them out at 60 by 30px. The second baseline already sits at y+33 of
+        // those 30, so a bigger type step does not overflow a box that can be
+        // resized, it overflows the smallest cell the threshold admits. Raising
+        // both would mean raising the threshold too, which hides labels rather
+        // than enlarging them, and that is a decision about the chart, not about
+        // the text floor.
         <>
           <text x={x + 8} y={y + 18} fill="var(--paper)" fontSize={11} fontWeight={600}>
             {seg.label}

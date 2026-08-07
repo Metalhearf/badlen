@@ -49,6 +49,10 @@ export function ProgressBlock({
       )}
     >
       <TierRing pct={pct} size={collapsed ? 30 : 34} stroke={3}>
+        {/* Left under the 12px text floor on purpose: this is the tier's medal, a
+            glyph sized to the ring it sits inside and `aria-hidden` because the
+            name beside it already says which tier this is. Nothing here is read,
+            so there is no reading size to hold to, and the ring is 34px across. */}
         <span className="text-[0.7rem] leading-none" aria-hidden>
           {tierMedal(tier.tier)}
         </span>
@@ -60,7 +64,7 @@ export function ProgressBlock({
               is what keeps the longest of them off the ellipsis. Rounded, because
               the chip is a glance and the page it links to carries the exact count;
               `tnum` so it does not jitter as the share moves. */}
-          <span className="flex items-baseline gap-1.5 text-[0.65rem] font-semibold uppercase leading-tight tracking-wider text-ink-faint">
+          <span className="flex items-baseline gap-1.5 text-xs font-semibold uppercase leading-tight tracking-wider text-ink-faint md:text-[0.65rem]">
             <span className="min-w-0 flex-1 truncate">{t('title')}</span>
             <span className="shrink-0 tnum">{t('percent', { pct: Math.round(pct) })}</span>
           </span>

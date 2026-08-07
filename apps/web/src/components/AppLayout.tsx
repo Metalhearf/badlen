@@ -35,7 +35,7 @@ function DemoBadge() {
   return (
     <span
       title={`${t('demo.badgeTitle')} · ${t('demo.badgeSub')}`}
-      className="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.65rem] font-semibold tracking-wide uppercase"
+      className="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-semibold tracking-wide uppercase md:text-[0.65rem]"
       style={{
         background: 'color-mix(in srgb, var(--c-cash) 15%, transparent)',
         // Ink rather than the accent itself. `--c-*` are the chart colours, mid
@@ -83,7 +83,7 @@ function AddAction({
       title={collapsed ? label : undefined}
       className={clsx(
         'flex items-center gap-2.5 rounded-[var(--radius-sm)] bg-brand font-medium text-paper transition-all duration-150 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:brightness-95',
-        collapsed ? 'justify-center p-2' : 'px-3 py-2.5 text-sm',
+        collapsed ? 'justify-center p-2' : 'px-3 py-2.5 text-sm max-md:min-h-11',
         className,
       )}
     >
@@ -149,7 +149,14 @@ function NavList({
               <button
                 type="button"
                 onClick={() => setOpen((p) => ({ ...p, [section.titleKey!]: !isOpen }))}
-                className="flex items-center gap-1 px-3 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-faint hover:text-ink-soft"
+                // 20px is the smallest control in the shell and the one a thumb has
+                // to hit exactly, since the entries it folds sit 2px below it. Under
+                // the phone breakpoint the box takes the 44px floor and the caret
+                // stays put; the desktop header keeps the 20px the section list was
+                // spaced for. `text-xs md:` rather than `max-md:text-xs` because
+                // there is a competing size on the same element, and mobile-first
+                // leaves no question about which of the two wins.
+                className="flex items-center gap-1 px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-ink-faint hover:text-ink-soft max-md:min-h-11 md:text-[0.65rem]"
               >
                 {t(section.titleKey)}
                 <IconCaretUp
@@ -159,7 +166,7 @@ function NavList({
                 />
               </button>
             ) : (
-              <span className="px-3 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-faint">
+              <span className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-ink-faint md:text-[0.65rem]">
                 {t(section.titleKey)}
               </span>
             )}
@@ -176,6 +183,15 @@ function NavList({
                     className={({ isActive }) =>
                       clsx(
                         'flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors',
+                        // The most-used control in the app, at 36px on every one of
+                        // the 26 pages. Below `md` this list is only ever the drawer,
+                        // which is the one place a finger navigates, so the floor
+                        // lands exactly there: the sidebar is `hidden md:flex` and
+                        // cannot be reached at a width where this applies. The rows
+                        // are 8px apart at 44px instead of 36px and the nav already
+                        // scrolls (`overflow-y-auto`), so the list lengthens rather
+                        // than crowds.
+                        'max-md:min-h-11',
                         collapsed && 'justify-center px-0',
                         isActive
                           ? 'bg-brand-soft font-medium text-brand'
@@ -219,7 +235,7 @@ function UserMenu({
           onClick={() => setMenuOpen((v) => !v)}
           title={collapsed ? user?.username : undefined}
           className={clsx(
-            'group flex items-center gap-2 rounded-[var(--radius-sm)] py-1.5 text-left transition-colors hover:bg-surface-2',
+            'group flex items-center gap-2 rounded-[var(--radius-sm)] py-1.5 text-left transition-colors hover:bg-surface-2 max-md:min-h-11',
             collapsed ? 'justify-center px-1.5' : 'min-w-0 flex-1 px-2',
             menuOpen && 'bg-surface-2',
           )}
@@ -261,7 +277,7 @@ function UserMenu({
               onClick={() => {
                 toggle();
               }}
-              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"
+              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink max-md:min-h-11"
             >
               {theme === 'dark' ? (
                 <IconSun width={16} height={16} />
@@ -272,7 +288,7 @@ function UserMenu({
             </button>
             <button
               onClick={togglePrivacy}
-              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"
+              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink max-md:min-h-11"
             >
               <svg
                 width={16}
@@ -310,7 +326,7 @@ function UserMenu({
                   setMenuOpen(false);
                   onNavigate?.();
                 }}
-                className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"
+                className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink max-md:min-h-11"
               >
                 <svg
                   width={16}
@@ -334,7 +350,7 @@ function UserMenu({
                 setMenuOpen(false);
                 onNavigate?.();
               }}
-              className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink"
+              className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink max-md:min-h-11"
             >
               <IconSettings width={16} height={16} /> {t('menu.settings')}
             </NavLink>
@@ -343,7 +359,7 @@ function UserMenu({
                 setMenuOpen(false);
                 void logout();
               }}
-              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-negative hover:bg-negative/10"
+              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-negative hover:bg-negative/10 max-md:min-h-11"
             >
               <IconLogout width={16} height={16} /> {t('menu.logout')}
             </button>
@@ -499,19 +515,27 @@ export function AppLayout() {
           )}
         >
           <div className="mb-4 flex items-center justify-between gap-2">
+            {/* The wordmark is a link home and was 28px of it. The baseline that
+                sets the brand dot against the word moves to an inner span so the
+                link itself can be a 44px box: aligning to the baseline inside a
+                taller box would have pinned the pair to the top edge. The drawer
+                only exists below `md`, so this box is never drawn on a desktop and
+                needs no breakpoint of its own. */}
             <Link
               to="/"
               aria-label="Badlen"
               onClick={() => setDrawerOpen(false)}
-              className="flex items-baseline gap-2"
+              className="flex min-h-11 items-center"
             >
-              <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
-              <span className="h-1.5 w-1.5 rounded-full bg-brand" />
+              <span className="flex items-baseline gap-2">
+                <span className="font-display text-2xl font-semibold tracking-tight">Badlen</span>
+                <span className="h-1.5 w-1.5 rounded-full bg-brand" />
+              </span>
             </Link>
             <button
               onClick={() => setDrawerOpen(false)}
               aria-label={t('menu.closeMenu')}
-              className="rounded-[var(--radius-sm)] p-2 text-ink-soft hover:bg-surface-2 hover:text-ink"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-sm)] p-2 text-ink-soft hover:bg-surface-2 hover:text-ink"
             >
               <IconClose width={20} height={20} />
             </button>
@@ -527,17 +551,22 @@ export function AppLayout() {
         {/* Mobile top app bar, below md only */}
         <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-surface px-3 py-3 md:hidden">
           {/* Hamburger on the left, where the drawer slides in from. */}
+          {/* The bar is `md:hidden`, so everything in it is a thumb target by
+              construction and takes the 44px floor outright rather than under a
+              breakpoint. The icon keeps its 22px and its 8px of padding; only the
+              box around it grows, and `justify-center` is what holds the glyph
+              where it already sat. */}
           <button
             onClick={() => setDrawerOpen(true)}
             aria-label={t('menu.openMenu')}
-            className="-ml-1 rounded-[var(--radius-sm)] p-2 text-ink-soft hover:bg-surface-2 hover:text-ink"
+            className="-ml-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-sm)] p-2 text-ink-soft hover:bg-surface-2 hover:text-ink"
           >
             <IconMenu width={22} height={22} />
           </button>
           <Link
             to="/"
             aria-label="Badlen"
-            className="font-display text-xl font-semibold tracking-tight"
+            className="flex min-h-11 items-center font-display text-xl font-semibold tracking-tight"
           >
             Badlen
           </Link>

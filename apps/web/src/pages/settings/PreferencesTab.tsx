@@ -245,7 +245,7 @@ function SkinPreview() {
           both locales, so 104px will break "+7,4 %" across two lines given the chance,
           and a swatch two lines tall stops being a swatch. */}
       <div className="flex items-baseline justify-between gap-[2px] whitespace-nowrap px-[4px] pt-[3px] text-[8px] leading-tight">
-        <span className="text-[10px] font-medium tracking-tight text-ink">
+        <span className="text-xs md:text-[10px] font-medium tracking-tight text-ink">
           {formatEur(PREVIEW_TOTAL, { compact: true, decimals: 0 })}
         </span>
         <span className="text-positive">{formatPct(PREVIEW_GAIN)}</span>

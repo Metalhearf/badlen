@@ -75,7 +75,13 @@ export interface TabItem<T extends string> {
 }
 const folderTab = (isActive: boolean) =>
   clsx(
-    'shrink-0 rounded-t-[var(--radius-sm)] border border-line px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors',
+    'inline-flex shrink-0 items-center justify-center rounded-t-[var(--radius-sm)] border border-line px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors',
+    // 38px of tab is a mouse target, not a thumb one. The floor is a minimum under
+    // the phone breakpoint only, so nothing above it moves: at every width where a
+    // pointer is the tool the box is still exactly its padding plus its line.
+    // `inline-flex` is what lets the minimum grow the box around a centred label
+    // rather than leave it sitting on the top edge; it draws the same at 38px.
+    'max-md:min-h-11',
     isActive
       ? 'border-b-transparent bg-surface text-ink'
       : 'bg-surface-2 text-ink-soft hover:text-ink',
@@ -210,7 +216,11 @@ export function TabsRail<T extends string>({
  */
 const railTab = (isActive: boolean) =>
   clsx(
-    'rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors',
+    'flex items-center rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors',
+    // Same 44px floor as the folder tab above, and for the same reason: under `md`
+    // the rail is the two-column grid a thumb works, above it the column a pointer
+    // does. `flex items-center` keeps the label where it already was.
+    'max-md:min-h-11',
     isActive ? 'bg-brand-soft font-medium text-brand' : 'text-ink-soft hover:bg-surface-2',
   );
 
@@ -765,6 +775,20 @@ export function Switch({
   );
 }
 
+/**
+ * The small pill that switches a view: the window chips over the wealth curve,
+ * net/invested on Performance, grouped/flat on the accounts table.
+ *
+ * `24 × 34` is the whole control on a phone, and a thumb aiming at "1M" between
+ * "7J" and "1A" has 4px of gap on either side to spare. The floor takes both axes
+ * to 44px under the phone breakpoint and neither above it, so the row of seven
+ * windows keeps the density it was drawn with wherever a pointer is the tool.
+ *
+ * The box grows, the pill does not: same type step, same padding, same radius. A
+ * `<button>` centres its label horizontally on its own but not vertically once a
+ * minimum height exceeds the content, hence `inline-flex`, which draws identically
+ * at the size the chip already was.
+ */
 export function Chip({
   active,
   className,
@@ -773,7 +797,8 @@ export function Chip({
   return (
     <button
       className={clsx(
-        'rounded-full px-3 py-1 text-xs font-medium tabular-nums transition-colors',
+        'inline-flex items-center justify-center rounded-full px-3 py-1 text-xs font-medium tabular-nums transition-colors',
+        'max-md:min-h-11 max-md:min-w-11',
         active ? 'bg-ink text-paper' : 'text-ink-soft hover:bg-surface-2',
         className,
       )}
