@@ -1,5 +1,6 @@
 import type { ContributionFrequency } from '@badlen/shared';
 import {
+  amountRatio,
   compareAmounts,
   contributionsPerMonth,
   multiplyToCents,
@@ -105,6 +106,44 @@ export function sumFunded(goals: Goal[], accounts: AccountRow[]): string {
 /* -------------------------------------------------------------------------- */
 /* The cushion's months, and what each band has to say                        */
 /* -------------------------------------------------------------------------- */
+
+/** What the cushion covers, and out of what. Amounts stay decimal strings. */
+export interface CushionCoverage {
+  /** The linked accounts against the target, as any goal is measured. */
+  funding: Funding;
+  /** What a month costs, as the cushion states it. */
+  monthlyExpenses: string;
+  /** The months the reader is aiming to hold. */
+  target: number;
+  /** The months the linked money really covers, to one decimal. Null below. */
+  covered: number | null;
+}
+
+/**
+ * How many months of expenses the cushion covers, from the money the reader named.
+ *
+ * The only place the web app divides one by the other, and that is the point of it. The
+ * cushion card and the Synthèse tile both read this, so one reader cannot get two answers
+ * to one question. They did: the tile divided every liquid euro by a month of expenses
+ * and said 99 months while this page said 66,2, because the reader had linked one of his
+ * two accounts. The product asks which account funds the cushion and holds him to one; a
+ * tile counting the passbook he left out answers a question he was never asked.
+ *
+ * `covered` is null rather than zero when there is nothing to divide: no linked account
+ * left, or a month that costs nothing. Zero months is a statement about the reader's
+ * money, and a deleted link is not that statement. An archived account is not gone: it
+ * still holds what it holds and still appears in the accounts list, so it still funds.
+ */
+export function cushionCoverage(cushion: Goal, accounts: AccountRow[]): CushionCoverage {
+  const funding = fundingOf(cushion, accounts);
+  const monthlyExpenses = cushion.monthlyExpenses ?? '0';
+  return {
+    funding,
+    monthlyExpenses,
+    target: cushion.monthsCovered ?? 0,
+    covered: funding.accounts.length === 0 ? null : amountRatio(funding.funded, monthlyExpenses),
+  };
+}
 
 export type CushionBand = 'exposed' | 'serene' | 'ample';
 

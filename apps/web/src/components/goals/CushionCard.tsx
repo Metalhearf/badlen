@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
-import { amountRatio } from '@badlen/shared';
 import { formatEur, formatNumber } from '../../lib/format';
 import { MoneyText } from '../../lib/privacy';
 import type { AccountRow } from '../../lib/accounts';
-import { BAND_COLOR, cushionBand, fundingOf, type Goal } from '../../lib/goals';
+import { BAND_COLOR, cushionBand, cushionCoverage, type Goal } from '../../lib/goals';
 import { Button, Card } from '../ui';
 import { IconEdit, IconShieldCheck, IconTrash } from '../icons';
 import { CUSHION_RESERVE } from '../learn/crossRefs';
@@ -36,15 +35,15 @@ export function CushionCard({
 }) {
   const { t } = useTranslation('goals');
   const [confirm, setConfirm] = useState(false);
-  const funding = fundingOf(cushion, accounts);
-  const target = cushion.monthsCovered ?? 0;
-  const expenses = cushion.monthlyExpenses ?? '0';
-
-  // Months the held amount really covers, to one decimal, and null when a month costs
-  // nothing: a cushion at zero expenses covers no measurable number of months. Read off
-  // what the linked accounts hold and never off the slider, which says what the reader
-  // wants rather than what they have.
-  const covered = amountRatio(funding.funded, expenses);
+  // Months the held amount really covers, read off what the linked accounts hold and
+  // never off the slider, which says what the reader wants rather than what they have.
+  // The Synthèse tile reads the same function, so the two screens cannot disagree.
+  const {
+    funding,
+    monthlyExpenses: expenses,
+    target,
+    covered,
+  } = cushionCoverage(cushion, accounts);
   const band = cushionBand(target);
 
   return (
@@ -144,7 +143,14 @@ export function CushionCard({
           {t('cushion.filled.accounts')}
         </p>
         {funding.accounts.length === 0 ? (
-          <p className="mt-1 text-sm text-ink-soft">{t('cushion.filled.coveredUnknown')}</p>
+          // A cushion pointing at an account that has since been deleted says so, rather
+          // than reading as one nobody ever linked: the reader chose an account, and what
+          // changed is that it is gone.
+          <p className="mt-1 text-sm text-ink-soft">
+            {t(
+              funding.missing > 0 ? 'cushion.filled.accountGone' : 'cushion.filled.coveredUnknown',
+            )}
+          </p>
         ) : (
           <ul className="mt-1.5 flex flex-col gap-1 text-sm text-ink-soft">
             {funding.accounts.map((a) => (

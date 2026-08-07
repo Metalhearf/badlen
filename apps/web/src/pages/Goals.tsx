@@ -55,6 +55,9 @@ export function Goals() {
 
   const refresh = () => {
     setError(null);
+    // This key also feeds the Synthèse tile, which reads the cushion and the account
+    // funding it to state the months covered: invalidating it is what makes a cushion
+    // saved here show up there, with no reload beyond the refetch that follows.
     void qc.invalidateQueries({ queryKey: ['goals'] });
     // The reader's target months live on the cushion row, and GET /profile reads them
     // off it: a saved cushion changes what that endpoint answers, so its cache goes too.

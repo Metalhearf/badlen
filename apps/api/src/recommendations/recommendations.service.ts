@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import type { Locale } from '@badlen/shared';
+import { amountRatio, type Locale } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
-import { ValuationService } from '../accounts/valuation.service';
+import { ValuationService, type UserValuation } from '../accounts/valuation.service';
 import { PositionsService } from '../positions/positions.service';
 import { EXCLUDE_NON_EXPENSE } from '../categories/categories.service';
 import { COPY, fmt } from './messages';
@@ -58,7 +58,7 @@ export class RecommendationsService {
 
     const t: Copy = { c, f };
     this.diversification(pos, add, t);
-    await this.liquidity(userId, net, classValue('cash'), add, t);
+    await this.liquidity(userId, net, classValue('cash'), v.accounts, add, t);
     await this.regularity(userId, add, t);
     this.crypto(classShare('crypto'), add, t);
     this.tax(v.accounts, add, t);
@@ -121,19 +121,20 @@ export class RecommendationsService {
     }
   }
 
-  /** Emergency fund: how many months of expenses the cash covers. */
+  /** Emergency fund: how many months of expenses the reader's reserve covers. */
   private async liquidity(
     userId: string,
     net: Decimal,
     cash: Decimal,
+    accounts: UserValuation['accounts'],
     add: (r: Recommendation, health?: number) => void,
     { c, f }: Copy,
   ): Promise<void> {
-    const monthly = await this.avgMonthlyExpenses(userId);
     const cashShare = net.gt(0) ? cash.div(net).mul(100).toNumber() : 0;
+    const reserve = await this.reserveMonths(userId, cash, accounts);
 
-    if (monthly.gt(0)) {
-      const months = cash.div(monthly).toNumber();
+    if (reserve !== null) {
+      const { months, fromCushion } = reserve;
       if (months < 3) {
         add(
           {
@@ -142,7 +143,9 @@ export class RecommendationsService {
             severity: 'warning',
             title: c.liquidity.lowTitle,
             metric: c.liquidity.months(f.num1(months)),
-            detail: c.liquidity.low(f.num1(months)),
+            detail: fromCushion
+              ? c.liquidity.cushionLow(f.num1(months))
+              : c.liquidity.low(f.num1(months)),
           },
           0.4,
         );
@@ -154,7 +157,24 @@ export class RecommendationsService {
             severity: 'info',
             title: c.liquidity.highTitle,
             metric: c.liquidity.months(String(Math.round(months))),
-            detail: c.liquidity.high(Math.round(months), f.pct0(cashShare)),
+            detail: fromCushion
+              ? c.liquidity.cushionHigh(Math.round(months), f.pct0(cashShare))
+              : c.liquidity.high(Math.round(months), f.pct0(cashShare)),
+          },
+          0.7,
+        );
+      } else if (fromCushion && cashShare > 40) {
+        // The cushion is the right size and the reader still holds a lot of idle money,
+        // which the months of a designated reserve cannot say any more: that is what the
+        // share below is for, and it is the same sentence this rule already had for it.
+        add(
+          {
+            id: 'liquidity',
+            category: 'liquidity',
+            severity: 'info',
+            title: c.liquidity.shareTitle,
+            metric: f.pct0(cashShare),
+            detail: c.liquidity.share(f.pct0(cashShare)),
           },
           0.7,
         );
@@ -166,7 +186,9 @@ export class RecommendationsService {
             severity: 'good',
             title: c.liquidity.goodTitle,
             metric: c.liquidity.months(String(Math.round(months))),
-            detail: c.liquidity.good(Math.round(months)),
+            detail: fromCushion
+              ? c.liquidity.cushionGood(Math.round(months))
+              : c.liquidity.good(Math.round(months)),
           },
           1,
         );
@@ -384,6 +406,46 @@ export class RecommendationsService {
       metric: f.eur(fees.toFixed(2)),
       detail: c.fees.detail(f.eur(fees.toFixed(2)), f.pct1(pct)),
     });
+  }
+
+  /**
+   * The months of expenses the reader's reserve covers, and whose money that is.
+   *
+   * The cushion first, whenever they have stated one: it names the account that funds it
+   * and what a month costs them, and those two figures are the ones /objectifs/matelas
+   * and the Synthèse tile both show. Advice quoting a third figure, from every liquid
+   * account instead, would contradict both screens while wearing the same words.
+   *
+   * A cushion whose account has since been deleted, or which costs nothing a month, gives
+   * no figure at all rather than falling back on that liquid total: the fallback is
+   * exactly the fault being removed. The caller then judges on the cash share, which
+   * counts no months and so cannot disagree with any.
+   *
+   * With no cushion, no screen states a rival figure, and the reader still gets the
+   * reserve advice they always had: everything liquid over what a month really costs.
+   */
+  private async reserveMonths(
+    userId: string,
+    cash: Decimal,
+    accounts: UserValuation['accounts'],
+  ): Promise<{ months: number; fromCushion: boolean } | null> {
+    const cushion = await this.prisma.goal.findFirst({
+      where: { userId, kind: 'cushion' },
+      select: { accountIds: true, monthlyExpenses: true },
+    });
+    if (cushion) {
+      const linked = accounts.filter((a) => cushion.accountIds.includes(a.id));
+      const funded = linked.reduce((s, a) => s.plus(new Decimal(a.valueEur)), new Decimal(0));
+      const months =
+        linked.length === 0 || cushion.monthlyExpenses === null
+          ? null
+          : amountRatio(funded.toFixed(2), cushion.monthlyExpenses.toString());
+      return months === null ? null : { months, fromCushion: true };
+    }
+
+    const monthly = await this.avgMonthlyExpenses(userId);
+    if (monthly.lte(0)) return null;
+    return { months: cash.div(monthly).toNumber(), fromCushion: false };
   }
 
   /** Average monthly expense over the last 12 months (real spend, internal transfers excluded). */

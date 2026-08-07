@@ -6,6 +6,7 @@ import {
   CUSHION_MAX_MONTHS,
   HORIZON_STEPS,
   cushionBand,
+  cushionCoverage,
   dueDate,
   fundingOf,
   horizonIsOffScale,
@@ -124,6 +125,53 @@ describe('un compte lié deux fois ne compte pas deux fois', () => {
     const a = goal({ id: 'a', accountIds: ['livret'] });
     const b = goal({ id: 'b', accountIds: ['courant'] });
     expect(sumFunded([a, b], two)).toBe('21500.00');
+  });
+});
+
+/**
+ * Les mois que le matelas couvre, calculés une fois pour les deux écrans qui les
+ * montrent. La carte du matelas et la tuile Synthèse lisent cette fonction : c'est
+ * l'endroit unique qui remplace les deux divisions qui répondaient 66,2 et 99 à la même
+ * question, l'une sur le compte lié, l'autre sur toutes les liquidités du lecteur.
+ */
+describe('les mois que le matelas couvre', () => {
+  const cushion = (patch: Partial<Goal> = {}): Goal =>
+    goal({
+      kind: 'cushion',
+      targetAmount: '2250.00',
+      monthlyExpenses: '750.00',
+      monthsCovered: 3,
+      accountIds: ['courant'],
+      ...patch,
+    });
+
+  // Les deux comptes liquides du propriétaire, dont un seul finance le matelas.
+  const accounts = [account('courant', '49638.00'), account('livret', '24979.22')];
+
+  it('divise par le compte lié, et par lui seul', () => {
+    const c = cushionCoverage(cushion(), accounts);
+    expect(c.covered).toBe(66.2);
+    expect(c.funding.funded).toBe('49638.00');
+    expect(c.target).toBe(3);
+    // 74 617,22 / 750 ferait 99,5 : le livret que le lecteur n a pas désigné ne compte pas.
+    expect(c.covered).not.toBe(99.5);
+  });
+
+  it('ne compte pas zéro mois quand le compte lié a disparu', () => {
+    const c = cushionCoverage(cushion({ accountIds: ['compte-efface'] }), accounts);
+    // Zéro mois est une affirmation sur l argent du lecteur ; un lien rompu n en est pas une.
+    expect(c.covered).toBeNull();
+    expect(c.funding.missing).toBe(1);
+  });
+
+  it('ne compte rien non plus sans compte lié, ni sans mois à diviser', () => {
+    expect(cushionCoverage(cushion({ accountIds: [] }), accounts).covered).toBeNull();
+    expect(cushionCoverage(cushion({ monthlyExpenses: '0.00' }), accounts).covered).toBeNull();
+  });
+
+  it('compte un compte archivé, qui détient toujours ce qu il détient', () => {
+    const archived = [{ ...accounts[0]!, archived: true }, accounts[1]!];
+    expect(cushionCoverage(cushion(), archived).covered).toBe(66.2);
   });
 });
 

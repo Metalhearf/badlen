@@ -2,12 +2,15 @@ import { describe, it, expect, vi } from 'vitest';
 import { Decimal } from 'decimal.js';
 import { RecommendationsService } from './recommendations.service';
 
+/** The cushion row this reader has stated, if any: one account, and what a month costs. */
+type Cushion = { accountIds: string[]; monthlyExpenses: Decimal | null } | null;
+
 /**
  * Builds the service with faked ValuationService, PositionsService and Prisma.
  * Trade dates are generated relative to now so the "last 12 months" window stays
  * valid over time.
  */
-function makeService() {
+function makeService(cushion: Cushion = null) {
   const now = new Date();
   // Seven distinct recent months of buys -> "regular" investing.
   const buys = Array.from({ length: 7 }, (_, i) => ({
@@ -69,6 +72,7 @@ function makeService() {
     transaction: {
       findMany: vi.fn().mockResolvedValue([{ amount: new Decimal('-24000') }]),
     },
+    goal: { findFirst: vi.fn().mockResolvedValue(cushion) },
   };
   const valuation = { computeForUser: vi.fn().mockResolvedValue(userVal) };
   const positions = { computeForUser: vi.fn().mockResolvedValue(posVal) };
@@ -161,6 +165,7 @@ describe('RecommendationsService.build', () => {
       trade: { findMany: vi.fn().mockResolvedValue(buys) },
       transaction: { findMany: vi.fn().mockResolvedValue([]) },
       holding: { findMany: vi.fn().mockResolvedValue([]) },
+      goal: { findFirst: vi.fn().mockResolvedValue(null) },
     };
     const valuation = {
       computeForUser: vi.fn().mockResolvedValue({
@@ -199,6 +204,7 @@ describe('RecommendationsService.build', () => {
       trade: { findMany: vi.fn().mockResolvedValue([]) },
       transaction: { findMany: vi.fn().mockResolvedValue([]) },
       holding: { findMany: vi.fn().mockResolvedValue([]) },
+      goal: { findFirst: vi.fn().mockResolvedValue(null) },
     };
     const valuation = {
       computeForUser: vi.fn().mockResolvedValue({
@@ -218,5 +224,88 @@ describe('RecommendationsService.build', () => {
     const res = await svc.build('user-1');
     expect(res.recommendations).toHaveLength(0);
     expect(res.score).toBe(100);
+  });
+});
+
+/**
+ * La reserve dont ce conseil parle est celle que le lecteur a designee.
+ *
+ * Deux comptes liquides, un seul lie au matelas : 49 638 € sur 750 € par mois font 66,2
+ * mois, la ligne que /objectifs/matelas et la tuile Synthese affichent toutes les deux.
+ * Diviser les 74 617 € des deux comptes par ce meme mois donnerait 99, et ce conseil
+ * porte le mot « matelas » : il aurait contredit les deux ecrans avec leurs propres mots.
+ */
+describe('RecommendationsService : les mois de reserve', () => {
+  const cashAccount = (id: string, name: string, type: string, valueEur: string) => ({
+    id,
+    name,
+    type,
+    institution: null,
+    assetClass: 'cash',
+    valueEur,
+    gainAbs: null,
+    gainPct: null,
+    costBasis: null,
+    archived: false,
+    openedAt: null,
+  });
+
+  function ownerService(cushion: { accountIds: string[]; monthlyExpenses: Decimal } | null) {
+    const prisma = {
+      trade: { findMany: vi.fn().mockResolvedValue([]) },
+      // 9 000 € sur douze mois : 750 € par mois, le meme mois que le matelas.
+      transaction: { findMany: vi.fn().mockResolvedValue([{ amount: new Decimal('-9000') }]) },
+      holding: { findMany: vi.fn().mockResolvedValue([]) },
+      goal: { findFirst: vi.fn().mockResolvedValue(cushion) },
+    };
+    const valuation = {
+      computeForUser: vi.fn().mockResolvedValue({
+        netWorth: { gross: '74617.22', liabilities: '0', net: '74617.22' },
+        allocation: [{ assetClass: 'cash', valueEur: '74617.22', pct: 100 }],
+        accounts: [
+          cashAccount('courant', 'BoursoBank', 'checking', '49638.00'),
+          cashAccount('livret', 'Livret A', 'savings', '24979.22'),
+        ],
+      }),
+    };
+    const positions = {
+      computeForUser: vi.fn().mockResolvedValue({
+        summary: { unrealized: 0, realized: 0, total: 0 },
+        positions: [],
+      }),
+    };
+    return new RecommendationsService(prisma as never, valuation as never, positions as never);
+  }
+
+  const liquidity = async (svc: RecommendationsService) =>
+    (await svc.build('user-1')).recommendations.find((r) => r.id === 'liquidity');
+
+  it('compte le compte lie au matelas, pas les liquidites entieres', async () => {
+    const card = await liquidity(
+      ownerService({ accountIds: ['courant'], monthlyExpenses: new Decimal('750.00') }),
+    );
+    expect(card?.metric).toBe('66 mois');
+    expect(card?.detail).toContain('66 mois');
+    expect(card?.detail).toContain('matelas de sécurité');
+    // Le chiffre des deux comptes reunis, celui que ce conseil donnait.
+    expect(card?.detail).not.toContain('99');
+  });
+
+  it('parle des liquidites entieres tant qu aucun matelas n est renseigne', async () => {
+    const card = await liquidity(ownerService(null));
+    // 74 617,22 / 750 : les 99 mois du proprietaire. Aucun autre ecran n avance de
+    // chiffre concurrent tant que le lecteur n a designe aucun compte.
+    expect(card?.metric).toBe('99 mois');
+    expect(card?.detail).toContain('Vos liquidités');
+  });
+
+  it('ne retombe pas sur les liquidites quand le compte lie a disparu', async () => {
+    const card = await liquidity(
+      ownerService({ accountIds: ['compte-efface'], monthlyExpenses: new Decimal('750.00') }),
+    );
+    // Aucun mois n'est avance : la part des liquidites, qui ne compte pas de mois et ne
+    // peut donc contredire aucun ecran.
+    expect(card?.detail).not.toContain('mois');
+    expect(card?.title).toBe('Part de liquidités élevée');
   });
 });

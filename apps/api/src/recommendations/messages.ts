@@ -43,6 +43,12 @@ interface Copy {
     high: (months: number, share: string) => string;
     goodTitle: string;
     good: (months: number) => string;
+    // The same three verdicts once the reader has stated a cushion: the figure is then
+    // the one their own accounts cover, so the sentence names the cushion rather than
+    // their liquidities at large. Two subjects, and never two figures for one subject.
+    cushionLow: (months: string) => string;
+    cushionHigh: (months: number, share: string) => string;
+    cushionGood: (months: number) => string;
     shareTitle: string;
     share: (share: string) => string;
     months: (months: string) => string;
@@ -99,6 +105,12 @@ const FR: Copy = {
     goodTitle: 'Matelas de sécurité sain',
     good: (months) =>
       `Vos liquidités couvrent environ ${months} mois de dépenses: une réserve saine sans excès dormant.`,
+    cushionLow: (months) =>
+      `Le compte qui finance votre matelas de sécurité couvre environ ${months} mois de dépenses. Viser 3 à 6 mois offre une réserve confortable avant d'investir davantage.`,
+    cushionHigh: (months, share) =>
+      `Le compte qui finance votre matelas de sécurité couvre environ ${months} mois de dépenses, bien au-delà d'un matelas de 3 à 6 mois, et vos liquidités représentent ${share} du patrimoine. Investir l'excédent le ferait travailler plutôt que de dormir.`,
+    cushionGood: (months) =>
+      `Le compte qui finance votre matelas de sécurité couvre environ ${months} mois de dépenses: une réserve saine sans excès dormant.`,
     shareTitle: 'Part de liquidités élevée',
     share: (share) =>
       `Les liquidités représentent ${share} de votre patrimoine. Une fois votre matelas de sécurité constitué, investir l'excédent le ferait travailler.`,
@@ -163,6 +175,12 @@ const EN: Copy = {
     goodTitle: 'Healthy emergency fund',
     good: (months) =>
       `Your cash covers about ${months} months of expenses: a sound buffer with nothing idle.`,
+    cushionLow: (months) =>
+      `The account funding your emergency fund covers about ${months} months of expenses. Aiming for 3 to 6 months gives you a comfortable buffer before investing more.`,
+    cushionHigh: (months, share) =>
+      `The account funding your emergency fund covers about ${months} months of expenses, well beyond a 3 to 6 month buffer, and cash is ${share} of your wealth. Investing the excess would put it to work instead of leaving it idle.`,
+    cushionGood: (months) =>
+      `The account funding your emergency fund covers about ${months} months of expenses: a sound buffer with nothing idle.`,
     shareTitle: 'High share of cash',
     share: (share) =>
       `Cash is ${share} of your wealth. Once your emergency fund is set, investing the excess would put it to work.`,

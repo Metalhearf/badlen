@@ -2,7 +2,7 @@
 // Nothing here renders, so nothing here needs a browser. Building one costs about a
 // second and a half per file on a busy machine and buys this file nothing.
 import { describe, it, expect } from 'vitest';
-import { deriveProfile, type ProfileData, type Situation } from './profile';
+import { deriveProfile, emergencyFundStatus, type ProfileData, type Situation } from './profile';
 
 /**
  * The emergency-fund target and everything reading it. The derived formula is pinned
@@ -11,9 +11,7 @@ import { deriveProfile, type ProfileData, type Situation } from './profile';
  */
 const data = (over: Partial<ProfileData> = {}): ProfileData => ({
   risk: { score: 50, byClass: [] },
-  cash: 12_000,
   monthlyExpenses: 2_000,
-  monthsCovered: 6,
   loanMonthly: 0,
   situation: null,
   ...over,
@@ -26,6 +24,10 @@ describe('deriveProfile : la cible derivee', () => {
   // voulu : trois mois est le point ou le cours dit couvert plutot qu expose.
   it('part du bareme de la profession', () => {
     expect(deriveProfile(data(), sit({ pro: 'cdi' })).targetMonths).toBe(3);
+    // Six mois pour un contrat court, la valeur que retient le conseil financier
+    // francais, et non le cinq qu un decalage mecanique du bareme y avait laisse.
+    expect(deriveProfile(data(), sit({ pro: 'cdd' })).targetMonths).toBe(6);
+    expect(deriveProfile(data(), sit({ pro: 'interim' })).targetMonths).toBe(6);
     expect(deriveProfile(data(), sit({ pro: 'independant' })).targetMonths).toBe(7);
     expect(deriveProfile(data(), sit({ pro: 'sans_emploi' })).targetMonths).toBe(8);
     // Une profession inconnue retombe sur le bareme 'autre'.
@@ -71,17 +73,6 @@ describe('deriveProfile : la cible fixee par le lecteur', () => {
     expect(derivee.targetMonths).toBe(4);
   });
 
-  it('entraine le statut du matelas avec elle', () => {
-    // 12 000 de liquidites, 2 000 de depenses mensuelles : six mois couverts.
-    const base = data({ cash: 12_000, monthlyExpenses: 2_000, monthsCovered: 6 });
-    // Cible derivee a 3 mois : six mois couverts la depassent, donc confortable.
-    expect(deriveProfile(base, sit({ pro: 'cdi' })).emergencyFundStatus).toBe('good');
-    // Portee a 10 : six mois font 60 % de la cible, la borne exacte du palier 'ok'.
-    expect(deriveProfile(base, sit({ targetMonthsOverride: 10 })).emergencyFundStatus).toBe('ok');
-    // Portee a 12 : six mois n'en font plus que 50 %, sous la borne, donc faible.
-    expect(deriveProfile(base, sit({ targetMonthsOverride: 12 })).emergencyFundStatus).toBe('low');
-  });
-
   it('arrondit une valeur fractionnaire comme le fait la cible derivee', () => {
     expect(deriveProfile(data(), sit({ targetMonthsOverride: 6.4 })).targetMonths).toBe(6);
     expect(deriveProfile(data(), sit({ targetMonthsOverride: 6.5 })).targetMonths).toBe(7);
@@ -100,13 +91,34 @@ describe('deriveProfile : la cible fixee par le lecteur', () => {
 
   it('laisse le reste du profil intact', () => {
     const p = deriveProfile(
-      data({ cash: 9_000, loanMonthly: 500 }),
+      data({ loanMonthly: 500 }),
       sit({ salary: 3_000, fixedExpenses: 1_500, targetMonthsOverride: 3 }),
     );
-    // monthlyNeed = depenses incompressibles + mensualites de credit.
+    // monthlyNeed = depenses incompressibles + mensualites de credit. Le formulaire du
+    // matelas s ouvre dessus ; plus rien ne divise d argent par cette valeur.
     expect(p.monthlyNeed).toBe(2_000);
-    expect(p.covered).toBeCloseTo(4.5, 5);
     // 500 / 3 000 : le taux d endettement ne depend pas de la cible.
     expect(p.debtRatio).toBeCloseTo(16.667, 2);
+  });
+});
+
+/**
+ * Le verdict, qui ne connait plus que deux nombres.
+ *
+ * Il se calculait dans `deriveProfile`, a partir d un total de liquidites que le lecteur
+ * n a jamais designe : il portait donc sur de l argent que le matelas ne detient pas. Il
+ * recoit maintenant les mois que le compte lie couvre vraiment, ceux que `cushionCoverage`
+ * produit pour les deux ecrans a la fois.
+ */
+describe('emergencyFundStatus', () => {
+  it('classe la couverture par rapport a la cible', () => {
+    // Six mois couverts pour une cible de trois : la cible est depassee.
+    expect(emergencyFundStatus(6, 3)).toBe('good');
+    // Dix de cible : six mois font 60 % de la cible, la borne exacte du palier 'ok'.
+    expect(emergencyFundStatus(6, 10)).toBe('ok');
+    // Douze de cible : six mois n'en font plus que 50 %, sous la borne, donc faible.
+    expect(emergencyFundStatus(6, 12)).toBe('low');
+    // La cible atteinte au mois pres reste confortable.
+    expect(emergencyFundStatus(3, 3)).toBe('good');
   });
 });

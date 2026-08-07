@@ -68,9 +68,7 @@ const ACCOUNTS = [
  */
 const PROFILE: ProfileData = {
   risk: { score: 50, byClass: [] },
-  cash: 22_300,
   monthlyExpenses: 1_400,
-  monthsCovered: 6,
   loanMonthly: 0,
   situation: { pro: 'cdi', owner: true, dependents: 2, fixedExpenses: 1_400 },
 };

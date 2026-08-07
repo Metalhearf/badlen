@@ -21,11 +21,17 @@ export interface Situation {
   targetMonthsOverride?: number;
 }
 
+/**
+ * What `GET /profile` answers.
+ *
+ * It carries no months of cover, and no liquid total to divide into one. That figure has
+ * a single home, `cushionCoverage` in lib/goals, which reads the account the reader
+ * linked to their cushion: an endpoint that also answered it, from every liquid account
+ * instead, is how the Synthèse tile came to say 99 months where /objectifs said 66,2.
+ */
 export interface ProfileData {
   risk: { score: number; byClass: { assetClass: string; pct: number }[] };
-  cash: number;
   monthlyExpenses: number;
-  monthsCovered: number | null;
   loanMonthly: number;
   situation: Situation | null;
 }
@@ -48,11 +54,15 @@ export const PRO_OPTIONS = [
  * below where it started so that it does: three is the point the course calls covered
  * rather than exposed, which is where the steadiest situation should begin. The
  * adjustments below move a reader up from here; nothing moves them under three.
+ *
+ * A fixed-term contract and an assignment sit at six, which is the figure French
+ * financial advice states for them, and not at the five a mechanical shift of the whole
+ * scale had left them on. Every other line here is a chosen value already.
  */
 const TARGET_BASE: Record<string, number> = {
   cdi: 3,
-  cdd: 5,
-  interim: 5,
+  cdd: 6,
+  interim: 6,
   independant: 7,
   sans_emploi: 8,
   retraite: 4,
@@ -84,6 +94,19 @@ export const STATUS_COLOR: Record<EmergencyFundStatus, string> = {
   low: 'var(--negative)',
 };
 
+/**
+ * Where a cushion stands against its target.
+ *
+ * A function of the two figures and nothing else, so it can be applied to the months the
+ * cushion really covers. It used to be computed inside `deriveProfile`, from a liquid
+ * total the reader never designated, which is how the verdict came to be about money the
+ * cushion does not hold.
+ */
+export function emergencyFundStatus(covered: number, targetMonths: number): EmergencyFundStatus {
+  if (covered >= targetMonths) return 'good';
+  return covered >= targetMonths * 0.6 ? 'ok' : 'low';
+}
+
 export interface DerivedProfile {
   age: number | null;
   /**
@@ -98,9 +121,14 @@ export interface DerivedProfile {
   targetMonths: number;
   /** True when `targetMonths` is the reader's own figure rather than the derived one. */
   targetIsCustom: boolean;
+  /**
+   * What a month of living costs, for the cushion form to open on.
+   *
+   * A target and not a measurement: it is the reader's stated fixed expenses plus their
+   * loan payments, falling back to what they really spent. Nothing divides money by it
+   * any more, because the months of cover are the cushion's own two figures.
+   */
   monthlyNeed: number;
-  covered: number | null;
-  emergencyFundStatus: EmergencyFundStatus | null;
   debtRatio: number | null;
   complete: boolean;
 }
@@ -162,16 +190,6 @@ export function deriveProfile(data: ProfileData, sit: Situation): DerivedProfile
 
   const fixed = sit.fixedExpenses ?? 0;
   const monthlyNeed = fixed > 0 ? fixed + data.loanMonthly : data.monthlyExpenses;
-  const covered =
-    fixed > 0 ? (monthlyNeed > 0 ? data.cash / monthlyNeed : null) : data.monthsCovered;
-  const emergencyFundStatus: EmergencyFundStatus | null =
-    covered === null
-      ? null
-      : covered >= targetMonths
-        ? 'good'
-        : covered >= targetMonths * 0.6
-          ? 'ok'
-          : 'low';
 
   const salary = sit.salary ?? 0;
   const debtRatio = salary > 0 && data.loanMonthly > 0 ? (data.loanMonthly / salary) * 100 : null;
@@ -184,8 +202,6 @@ export function deriveProfile(data: ProfileData, sit: Situation): DerivedProfile
     targetMonths,
     targetIsCustom,
     monthlyNeed,
-    covered,
-    emergencyFundStatus,
     debtRatio,
     complete,
   };

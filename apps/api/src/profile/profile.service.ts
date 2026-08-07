@@ -46,17 +46,24 @@ export interface Situation {
   targetMonthsOverride?: number;
 }
 
+/**
+ * What this endpoint answers, and one thing it deliberately does not.
+ *
+ * No months of cover, and no liquid total to divide into one. That figure belongs to the
+ * cushion, which names the account funding it, and the web app computes it there from
+ * that account: this response used to answer it too, from every liquid account the
+ * reader owns, and the Synthèse tile reading it showed 99 months where /objectifs/matelas
+ * showed 66,2 for the same reader. One question cannot have two endpoints.
+ */
 export interface ProfileResponse {
   risk: { score: number; byClass: { assetClass: string; pct: number }[] };
-  cash: number;
   monthlyExpenses: number;
-  monthsCovered: number | null;
   loanMonthly: number;
   situation: Situation | null;
 }
 
-/** Investor profile facts: a risk score from the real allocation, plus the numbers
- * the emergency-fund and debt-ratio views need (the personalization is client-side). */
+/** Investor profile facts: a risk score from the real allocation, plus the numbers the
+ * debt-ratio view and the cushion form need (the personalization is client-side). */
 @Injectable()
 export class ProfileService {
   constructor(
@@ -76,9 +83,7 @@ export class ProfileService {
       return { assetClass: a.assetClass, pct: round2(pct) };
     });
 
-    const cash = new Decimal(v.allocation.find((a) => a.assetClass === 'cash')?.valueEur ?? 0);
     const monthly = await this.avgMonthlyExpenses(userId);
-    const monthsCovered = monthly.gt(0) ? round2(cash.div(monthly).toNumber()) : null;
 
     const re = await this.realEstate.computeForUser(userId);
     const loanMonthly = re.loans.reduce((s, l) => s + l.monthlyPayment, 0);
@@ -113,9 +118,7 @@ export class ProfileService {
 
     return {
       risk: { score: round2(score), byClass },
-      cash: round2(cash.toNumber()),
       monthlyExpenses: round2(monthly.toNumber()),
-      monthsCovered,
       loanMonthly: round2(loanMonthly),
       situation,
     };

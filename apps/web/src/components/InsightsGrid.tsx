@@ -8,10 +8,19 @@ import { api } from '../lib/api';
 import { usePreference } from '../lib/preferences';
 import { HintText } from './HoverCard';
 import { Card } from './ui';
-import { formatEur, formatPercent } from '../lib/format';
+import { formatEur, formatNumber, formatPercent } from '../lib/format';
 import { Money, MoneyText } from '../lib/privacy';
 import { ASSET_CLASS_COLOR, assetClassLabel } from '../lib/assetClasses';
-import { deriveProfile, riskBand, STATUS_COLOR, targetWhy, type ProfileData } from '../lib/profile';
+import type { AccountRow } from '../lib/accounts';
+import { cushionCoverage, type CushionCoverage, type GoalsResponse } from '../lib/goals';
+import {
+  deriveProfile,
+  emergencyFundStatus,
+  riskBand,
+  STATUS_COLOR,
+  targetWhy,
+  type ProfileData,
+} from '../lib/profile';
 
 type Tone = 'positive' | 'negative' | 'neutral' | 'brand';
 
@@ -122,6 +131,24 @@ function Bar({ pct, color, title }: { pct: number; color: string; title?: string
   );
 }
 
+/**
+ * What the emergency-fund tile says when it has no number to show, and it always says
+ * which of these it is.
+ *
+ * A reader with no cushion is invited to state one. The tile never falls back to the
+ * liquid cash it can see: that silent fallback is what made it answer 99 months where
+ * /objectifs/matelas answered 66,2, and a figure nobody chose is worse than an
+ * invitation on a tile that already links to the page where the choice is made. The
+ * other three name what is missing, since the reader mends each in a different field of
+ * that same page.
+ */
+function cushionPrompt(coverage: CushionCoverage | null): string {
+  if (coverage === null) return 'emergencyFund.noCushion';
+  if (coverage.funding.missing > 0) return 'emergencyFund.accountGone';
+  if (coverage.funding.accounts.length === 0) return 'emergencyFund.noAccount';
+  return 'emergencyFund.coveredUnknown';
+}
+
 // Builds the investor-profile tiles (risk, emergency fund, debt) so they live in
 // the same personalizable grid as the headline figures.
 function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean } {
@@ -130,7 +157,18 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
     queryKey: ['profile'],
     queryFn: () => api.get<ProfileData>('/profile'),
   });
-  if (!data) return { items: [], complete: true, loaded: false };
+  // The cushion and the accounts funding it, under the same keys /objectifs reads, so
+  // saving a cushion there refreshes this tile with it and the emergency-fund figure
+  // below is the very one that page shows.
+  const { data: goals } = useQuery({
+    queryKey: ['goals'],
+    queryFn: () => api.get<GoalsResponse>('/goals'),
+  });
+  const { data: accounts } = useQuery({
+    queryKey: ['accounts'],
+    queryFn: () => api.get<AccountRow[]>('/accounts'),
+  });
+  if (!data || !goals || !accounts) return { items: [], complete: true, loaded: false };
 
   const sit = data.situation ?? {};
   const band = riskBand(data.risk.score);
@@ -166,8 +204,12 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
     ),
   });
 
-  // Emergency fund
-  const barTitle = `${t('emergencyFund.cash', { amount: formatEur(data.cash) })} · ${t('emergencyFund.need', { amount: formatEur(d.monthlyNeed) })}`;
+  // Emergency fund. The months come from the account the reader linked to their cushion
+  // and from the monthly cost they stated there, which is what /objectifs/matelas shows:
+  // one question, one figure, and the same function producing it on both screens.
+  const coverage = goals.cushion ? cushionCoverage(goals.cushion, accounts) : null;
+  const covered = coverage?.covered ?? null;
+  const status = covered === null ? null : emergencyFundStatus(covered, d.targetMonths);
   // Why this many months. Built by lib/profile so the Profile tab, which names the
   // same figure under the field that overrides it, says it the same way.
   const why = targetWhy(t, sit, d);
@@ -177,30 +219,32 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
     id: 'profile:matelas',
     title: t('emergencyFund.title'),
     body:
-      d.covered === null ? (
-        <Link to="/reglages" className="text-sm text-brand hover:underline">
-          {t('emergencyFund.coveredUnknown')}
+      coverage === null || covered === null || status === null ? (
+        <Link to="/objectifs/matelas" className="text-sm text-brand hover:underline">
+          {t(cushionPrompt(coverage))}
         </Link>
       ) : (
         <>
           <p className="font-display text-xl tracking-tight">
-            {t('emergencyFund.covered', { months: d.covered.toFixed(1) })}
+            {/* Through the app's own formatter, as the cushion card does, so the two
+                screens print one figure one way: 66,2 in French, 66.2 in English. */}
+            {t('emergencyFund.covered', { months: formatNumber(covered, { maxDecimals: 1 }) })}
           </p>
           <Bar
-            pct={(d.covered / d.targetMonths) * 100}
-            color={STATUS_COLOR[d.emergencyFundStatus!]}
-            title={barTitle}
+            pct={(covered / d.targetMonths) * 100}
+            color={STATUS_COLOR[status]}
+            title={`${t('emergencyFund.held', { amount: formatEur(coverage.funding.funded) })} · ${t('emergencyFund.need', { amount: formatEur(coverage.monthlyExpenses) })}`}
           />
           <p className="text-xs text-ink-faint">
-            <span className="font-medium" style={{ color: STATUS_COLOR[d.emergencyFundStatus!] }}>
-              {t(`emergencyFund.${d.emergencyFundStatus}`)}
+            <span className="font-medium" style={{ color: STATUS_COLOR[status] }}>
+              {t(`emergencyFund.${status}`)}
             </span>
             {' · '}
             <HintText text={why}>
               {t('emergencyFund.targetShort', { months: d.targetMonths })}
             </HintText>
-            {d.covered >= d.targetMonths * 1.5 &&
-              ` · ${t('emergencyFund.multiple', { x: (d.covered / d.targetMonths).toFixed(1) })}`}
+            {covered >= d.targetMonths * 1.5 &&
+              ` · ${t('emergencyFund.multiple', { x: (covered / d.targetMonths).toFixed(1) })}`}
           </p>
         </>
       ),
