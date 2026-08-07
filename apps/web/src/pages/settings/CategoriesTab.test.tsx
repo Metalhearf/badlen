@@ -53,6 +53,20 @@ function answerQueries(categories = CATEGORIES) {
   });
 }
 
+/**
+ * Two ticks, and the second one is the point. react-query batches its notifications
+ * through `setTimeout(cb, 0)`, but only reaches that call after several microtask hops
+ * of its own, so a single tick races them and the tab stays on its loading line often
+ * enough to redden the gate at random. Crossing one macrotask boundary drains every
+ * pending microtask, which is what puts react-query's timer on the queue; the second
+ * tick runs it. Not a poll: nothing here waits for an assertion to come true.
+ */
+const settle = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+  });
+
 async function renderTab() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const view = render(
@@ -60,12 +74,7 @@ async function renderTab() {
       <CategoriesTab />
     </QueryClientProvider>,
   );
-  // react-query notifies through setTimeout(cb, 0), so the render carrying the
-  // answered queries is one macrotask behind the promise; `act` alone leaves the
-  // card on its loading line.
-  await act(async () => {
-    await new Promise((r) => setTimeout(r, 0));
-  });
+  await settle();
   return view;
 }
 
@@ -154,6 +163,25 @@ describe('trouver une categorie parmi les autres', () => {
     expect(screen.getByText('Énergie')).toBeTruthy();
     expect(screen.queryByText('Eau')).toBeNull();
     expect(screen.queryByRole('button', { name: /^Loisirs, 1 sous-catégorie$/ })).toBeNull();
+  });
+
+  /**
+   * The counter beside the field is plural, so it is looked up with `count`, and a
+   * lookup missing it falls back to a base key that does not exist: i18next then
+   * prints `categories.search.matches` on screen and nothing fails. That shipped once
+   * already, which is why the assertion is on the sentence and not on the call.
+   */
+  it('compte ce qui reste, en toutes lettres', async () => {
+    answerQueries();
+    await renderTab();
+
+    expect(screen.getByText('6 catégories')).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText(/rechercher/i), { target: { value: 'energie' } });
+    expect(screen.getByText('2 catégories sur 6')).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText(/rechercher/i), { target: { value: 'Eau' } });
+    expect(screen.getByText('2 catégories sur 6')).toBeTruthy();
   });
 
   it('dit quand aucun nom ne correspond', async () => {

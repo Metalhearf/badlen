@@ -30,14 +30,22 @@ interface Row {
 /**
  * Renders and settles, without spending a wall clock on it.
  *
- * The answer is held here rather than only inside the mock so it can be awaited: once
- * it has resolved, react-query has queued its notification, and only then is the
- * `setTimeout(0)` below queued behind it. Ticking first and hoping is what leaves the
- * card on its loading line.
+ * Two ticks, and the second one is the point. react-query batches its notifications
+ * through `setTimeout(cb, 0)`, but only reaches that call after several microtask
+ * hops of its own, so a single tick races them: the timer this file registers can be
+ * queued ahead of react-query's and fire while the card is still on its loading line.
+ * Crossing one macrotask boundary drains every pending microtask, which is what puts
+ * react-query's own timer on the queue; the second tick runs it. Bounded and
+ * deterministic, and not a poll: nothing here waits for an assertion to come true.
  */
+const settle = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+  });
+
 async function renderCard(window: TimeWindow, rows: Row[] = []) {
-  const answered = Promise.resolve(rows);
-  get.mockReturnValue(answered);
+  get.mockResolvedValue(rows);
 
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
@@ -45,10 +53,7 @@ async function renderCard(window: TimeWindow, rows: Row[] = []) {
       <ExpensesDonutCard window={window} />
     </QueryClientProvider>,
   );
-  await act(async () => {
-    await answered;
-    await new Promise((r) => setTimeout(r, 0));
-  });
+  await settle();
 }
 
 beforeAll(async () => {

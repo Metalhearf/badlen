@@ -244,12 +244,15 @@ function OrganisationCard({
             onChange={(e) => setQuery(e.currentTarget.value)}
             label={t('categories.search.label')}
             placeholder={t('categories.search.placeholder')}
-            className="w-64 max-sm:w-full"
-            trailing={<IconSearch width={15} height={15} className="text-ink-faint" />}
+            /* `no-native-clear` for the reason index.css gives: a search box draws a
+               cross of its own in the browser's colours, and it lands exactly where
+               the magnifier sits. `pr-9` keeps a long name out from under it. */
+            className="no-native-clear w-64 pr-9 max-sm:w-full"
+            trailing={<IconSearch width={15} height={15} aria-hidden className="text-ink-faint" />}
           />
           <p className="pb-2.5 text-xs text-ink-faint">
             {searching
-              ? t('categories.search.matches', { shown: shownCount, total })
+              ? t('categories.search.matches', { count: shownCount, total })
               : t('categories.search.total', { count: total })}
           </p>
         </div>
