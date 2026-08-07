@@ -200,6 +200,12 @@ function PerformanceBody({
               stroke="var(--brand)"
               strokeWidth={2}
               fill="url(#v2-perf)"
+              // The band hangs under the curve, whatever sign the curve has. Recharts
+              // fills from zero by default, and zero is off the top of the plot on a
+              // category of debts: the wash then filled everything *above* the line and
+              // read as the quantity, when the quantity is the line. Measured on the
+              // demonstration loans, whose domain runs from -165 k to -153 k.
+              baseValue="dataMin"
               isAnimationActive={false}
             />
             <Line
