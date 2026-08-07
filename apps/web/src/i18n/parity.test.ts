@@ -218,6 +218,9 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'wealth:positions.kind.etf',
     'wealth:positions.kind.crypto',
     'wealth:balances.date',
+    // The label on the net of a month of movements. Same word in both languages, like
+    // the column header of the rules table above.
+    'wealth:v2.movements.net',
     'wealth:positions.lotDate',
     'wealth:positions.lotType',
     'wealth:positions.lotEdit.actions',

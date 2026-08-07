@@ -540,12 +540,10 @@
     "pending": "This tab is not built yet: it will show {{what}}. Nothing is computed for now, so nothing is shown here rather than a chart that would mean nothing.",
     "pendingWhat": {
       "analysis": "the category's fee scanner, its sector exposure and its geographic exposure",
-      "transactions": "the category's movements, grouped by month, with their label, their amount and their performance",
       "distribution": "each account's share of the category total"
     },
     "accountPendingWhat": {
       "analysis": "this account's fee scanner, its sector exposure and its geographic exposure",
-      "transactions": "this account's movements, grouped by month, with their label, their amount and their performance",
       "distribution": "each line's share of this account's total"
     },
     "dist": {
@@ -574,6 +572,26 @@
     "balanceHint": "No source refreshes this figure: it is worth what you stated, on the day you stated it.",
     "balanceAdd": "State a balance",
     "balanceSaved": "Balance saved.",
-    "noBalance": "No dated balance on this account: its figure stays at zero until you state one."
+    "noBalance": "No dated balance on this account: its figure stays at zero until you state one.",
+    "movements": {
+      "empty": "No movement in this perimeter: no cash operation, and no dated order.",
+      "net": "Net",
+      "invested": "Invested",
+      "buy": "Buy",
+      "sell": "Sell",
+      "since": "since this purchase",
+      "atUnitPrice": "{{qty}} at {{price}}",
+      "edit": "Edit",
+      "editOf": "Edit the operation {{label}}",
+      "delete": "Delete",
+      "deleteOf": "Delete the operation {{label}}",
+      "correctLot": "Correct",
+      "correctLotOf": "Correct the order of {{date}} on {{name}}",
+      "orphanLot": "On no line",
+      "unnamedLot": "Unknown security",
+      "partial": "{{shown}} movements shown out of {{total}}: the oldest month above may be incomplete.",
+      "more": "Show more months",
+      "perfNote": "On a purchase, the percentage compares its unit price to the last known price of the security: what the units bought that day are worth now. A sale carries none, and a cash movement has none."
+    }
   }
 }

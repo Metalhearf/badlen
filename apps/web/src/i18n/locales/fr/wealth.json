@@ -540,12 +540,10 @@
     "pending": "Cet onglet n'est pas encore construit : il montrera {{what}}. Rien n'est calculé pour l'instant, donc rien n'est affiché ici plutôt qu'un graphe qui ne voudrait rien dire.",
     "pendingWhat": {
       "analysis": "le scanner de frais de la catégorie, son exposition sectorielle et son exposition géographique",
-      "transactions": "les mouvements de la catégorie, regroupés par mois, avec leur libellé, leur montant et leur performance",
       "distribution": "la part de chaque compte dans le total de la catégorie"
     },
     "accountPendingWhat": {
       "analysis": "le scanner de frais de ce compte, son exposition sectorielle et son exposition géographique",
-      "transactions": "les mouvements de ce compte, regroupés par mois, avec leur libellé, leur montant et leur performance",
       "distribution": "la part de chaque ligne dans le total de ce compte"
     },
     "dist": {
@@ -574,6 +572,26 @@
     "balanceHint": "Aucune source ne rafraîchit ce montant : il vaut ce que vous avez saisi, à la date où vous l'avez saisi.",
     "balanceAdd": "Saisir un solde",
     "balanceSaved": "Solde enregistré.",
-    "noBalance": "Aucun solde daté sur ce compte : son montant reste à zéro jusqu'à ce que vous en saisissiez un."
+    "noBalance": "Aucun solde daté sur ce compte : son montant reste à zéro jusqu'à ce que vous en saisissiez un.",
+    "movements": {
+      "empty": "Aucun mouvement sur ce périmètre : ni opération de trésorerie, ni ordre daté.",
+      "net": "Net",
+      "invested": "Investi",
+      "buy": "Achat",
+      "sell": "Vente",
+      "since": "depuis cet achat",
+      "atUnitPrice": "{{qty}} à {{price}}",
+      "edit": "Modifier",
+      "editOf": "Modifier l'opération {{label}}",
+      "delete": "Supprimer",
+      "deleteOf": "Supprimer l'opération {{label}}",
+      "correctLot": "Corriger",
+      "correctLotOf": "Corriger l'ordre du {{date}} sur {{name}}",
+      "orphanLot": "Sur aucune ligne",
+      "unnamedLot": "Titre inconnu",
+      "partial": "{{shown}} mouvements affichés sur {{total}} : le mois le plus ancien ci-dessus est peut-être incomplet.",
+      "more": "Afficher plus de mois",
+      "perfNote": "Sur un achat, le pourcentage compare son prix unitaire au dernier cours connu du titre : c'est ce que valent aujourd'hui les parts achetées ce jour-là. Une vente n'en porte pas, et un mouvement de trésorerie n'en a pas."
+    }
   }
 }

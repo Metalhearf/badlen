@@ -94,6 +94,10 @@ export function LotsEditor({
     // still says their money in is unknown.
     void qc.invalidateQueries({ queryKey: ['analytics'] });
     void qc.invalidateQueries({ queryKey: ['fees'] });
+    // The Transactions tab of a compte and of its category lists these very lots, month by
+    // month, and it is where a reader is sent from to reach this table: coming back to a
+    // row still showing the price they just corrected is the one thing that walk must not do.
+    void qc.invalidateQueries({ queryKey: ['movements'] });
   };
 
   const fail = (e: unknown) => setError(e instanceof ApiError ? e.message : t('errorFallback'));

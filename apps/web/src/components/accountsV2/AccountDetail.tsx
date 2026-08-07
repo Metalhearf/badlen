@@ -5,6 +5,7 @@ import { PriceFreshnessMark } from '../PriceFreshness';
 import { ValueAgeMark } from '../ValueAge';
 import { AccountContents } from './AccountContents';
 import { AccountDistribution } from './DistributionTab';
+import { MovementsTab } from './MovementsTab';
 import { PendingTab, TabbedDetail } from './TabbedDetail';
 import { PerformanceTab } from './PerformanceTab';
 import {
@@ -90,6 +91,11 @@ export function AccountDetail({
         <PerformanceTab
           scope={{ kind: 'account', accountId: account.id, accountType: account.type }}
         />
+      ) : tab === 'transactions' ? (
+        // A perimeter of one, through the same component the category above uses: the two
+        // levels ask the same question of the same route, and the only difference is how
+        // many accounts the answer is about.
+        <MovementsTab accounts={[account]} />
       ) : tab === 'distribution' ? (
         <AccountDistribution account={account} />
       ) : (

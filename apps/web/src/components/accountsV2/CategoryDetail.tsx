@@ -11,6 +11,7 @@ import { PriceFreshnessMark } from '../PriceFreshness';
 import { ValueAgeMark } from '../ValueAge';
 import { IconArrowRight } from '../icons';
 import { CategoryDistribution } from './DistributionTab';
+import { MovementsTab } from './MovementsTab';
 import { PendingTab, TabbedDetail } from './TabbedDetail';
 import { PerformanceTab } from './PerformanceTab';
 import {
@@ -62,6 +63,11 @@ export function CategoryDetail({
         // The same component the account one level down draws, on the same rule: what
         // this pot did once what its owner paid into it is taken back out.
         <PerformanceTab scope={{ kind: 'category', categoryKey: group.key }} />
+      ) : tab === 'transactions' ? (
+        // The whole category as one perimeter: the movements of every account it holds,
+        // interleaved in one calendar rather than listed account by account. That is the
+        // question a reader asks of a category, and the route takes a set for that reason.
+        <MovementsTab accounts={group.accounts} />
       ) : tab === 'distribution' ? (
         <CategoryDistribution group={group} />
       ) : (
