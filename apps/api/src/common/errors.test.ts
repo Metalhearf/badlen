@@ -7,6 +7,7 @@ import { currentLocale, localeContext, runWithLocale } from './request-locale';
 import { AnalyticsQueryDto, PerformanceQueryDto } from '../analytics/dto';
 import { BudgetQueryDto, BudgetSeriesQueryDto } from '../budget/dto';
 import { ListTransactionsQueryDto, RuleSuggestionQueryDto } from '../transactions/dto';
+import { ListMovementsQueryDto } from '../movements/dto';
 
 describe('user-facing messages', () => {
   it('falls back to French outside a request', () => {
@@ -153,14 +154,16 @@ describe('what the request locale is really resolved from', () => {
     expect([...calls].sort()).toEqual(['/analytics', '/analytics/performance', '/insights']);
   });
 
-  it('refuses the parameter on the four bound queries that do not declare it', async () => {
-    // Six routes bind their query to a DTO, and they are the only places the pipe has
+  it('refuses the parameter on the five bound queries that do not declare it', async () => {
+    // Seven routes bind their query to a DTO, and they are the only places the pipe has
     // a class to validate against. Everywhere else `?lang=` is nobody's business to
     // refuse and the middleware simply reads it.
     //
-    // The last two are on `/transactions`: the list, which bound its query when it gained
-    // a limit and a cursor, and the merchant-rule suggestion. Neither is a route the
-    // browser ever puts `?lang=` on: they answer rows and counts, not sentences.
+    // Two of them are on `/transactions`: the list, which bound its query when it gained
+    // a limit and a cursor, and the merchant-rule suggestion. `/movements` is the third of
+    // that shape, the month-by-month movements of a perimeter of accounts. None of the
+    // three is a route the browser ever puts `?lang=` on: they answer rows and counts, not
+    // sentences.
     const bound: string[] = [];
     for (const file of sources(API_SRC).filter((f) => f.endsWith('.controller.ts'))) {
       const source = code(file);
@@ -172,6 +175,7 @@ describe('what the request locale is really resolved from', () => {
       'analytics:PerformanceQueryDto',
       'budget:BudgetQueryDto',
       'budget:BudgetSeriesQueryDto',
+      'movements:ListMovementsQueryDto',
       'transactions:ListTransactionsQueryDto',
       'transactions:RuleSuggestionQueryDto',
     ]);
@@ -191,17 +195,19 @@ describe('what the request locale is really resolved from', () => {
       return refused;
     };
 
-    // The two that declare it take it, the four that do not name it back.
+    // The two that declare it take it, the five that do not name it back.
     expect(await refuse(AnalyticsQueryDto, { lang: 'en' })).toEqual([]);
     expect(await refuse(PerformanceQueryDto, { lang: 'en' })).toEqual([]);
     expect(await refuse(BudgetQueryDto, { lang: 'en' })).toEqual(['lang']);
     expect(await refuse(BudgetSeriesQueryDto, { lang: 'en' })).toEqual(['lang']);
     expect(await refuse(ListTransactionsQueryDto, { lang: 'en' })).toEqual(['lang']);
+    expect(await refuse(ListMovementsQueryDto, { lang: 'en' })).toEqual(['lang']);
     expect(await refuse(RuleSuggestionQueryDto, { label: 'CB RELAY', lang: 'en' })).toEqual([
       'lang',
     ]);
     expect(await refuse(BudgetQueryDto, { window: '3m' })).toEqual([]);
     expect(await refuse(ListTransactionsQueryDto, { limit: '50', after: 'tx1' })).toEqual([]);
+    expect(await refuse(ListMovementsQueryDto, { accounts: 'a,b', limit: '60' })).toEqual([]);
     expect(await refuse(RuleSuggestionQueryDto, { label: 'CB RELAY', pattern: 'RELAY' })).toEqual(
       [],
     );

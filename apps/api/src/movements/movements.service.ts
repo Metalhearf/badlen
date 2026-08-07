@@ -240,7 +240,7 @@ export class MovementsService {
 }
 
 /** One month of movements, newest first inside it, with what the month did. */
-export interface MovementMonth {
+interface MovementMonth {
   /** `2026-05`. The month is named by the caller, in the reader's own language. */
   month: string;
   movements: MovementRow[];
@@ -267,7 +267,7 @@ interface MovementCommon {
 }
 
 /** A cash flow, carrying every field its edit form reads. */
-export interface CashMovementRow extends MovementCommon {
+interface CashMovementRow extends MovementCommon {
   kind: 'transaction';
   label: string;
   currency: string;
@@ -280,7 +280,7 @@ export interface CashMovementRow extends MovementCommon {
 }
 
 /** A dated order on a security, carrying the line it is corrected on. */
-export interface LotMovementRow extends MovementCommon {
+interface LotMovementRow extends MovementCommon {
   kind: 'lot';
   /** Null on an order that resolved to no security, which a restored file can carry. */
   label: string | null;
@@ -342,7 +342,7 @@ interface PersistedLot {
  * keeps that order inside it: nothing is re-sorted here, which is what keeps the answer's
  * order the single decision made by the two `orderBy` above.
  */
-export function groupByMonth(rows: MovementRow[]): MovementMonth[] {
+function groupByMonth(rows: MovementRow[]): MovementMonth[] {
   const months: MovementMonth[] = [];
   const at = new Map<string, MovementMonth>();
   for (const row of rows) {

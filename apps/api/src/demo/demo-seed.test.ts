@@ -149,10 +149,14 @@ describe('Trade.source, what the application writes into it', () => {
     // keyed on the asset, which credited two lines of one security with each other's lots.
     expect(reads.filter((r) => r.body.includes('prisma.trade.groupBy'))).toEqual([]);
     // A `count` brings back no column at all, so it is narrow by construction rather than
-    // by naming its columns: the financial erasure counts the lots it is about to take and
-    // could not read this one if it wanted to.
+    // by naming its columns: the financial erasure counts the lots it is about to take, and
+    // the movement list counts them to say how much of a perimeter's past it left out.
+    // Neither could read this one if it wanted to.
     const counted = reads.filter((r) => r.body.includes('prisma.trade.count'));
-    expect(counted.map((r) => r.file)).toEqual(['data-io/wipe.service.ts']);
+    expect(counted.map((r) => r.file)).toEqual([
+      'data-io/wipe.service.ts',
+      'movements/movements.service.ts',
+    ]);
     // Whole rows are read in one place only, the restore, which counts the lots the
     // account already holds and carries the column back in without ever looking at it.
     const wide = reads

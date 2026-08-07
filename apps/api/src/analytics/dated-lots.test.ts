@@ -125,6 +125,11 @@ const LOT_READERS: LotReader[] = [
     why: 'writes the sample lots the demo holdings were computed from, which is why the demonstration account is the one that shows every lot-derived figure filled in',
   },
   {
+    file: 'movements/movements.service.ts',
+    handling: 'shows-nothing',
+    why: 'the month-by-month movements of a perimeter list the lots beside the cash flows, so an empty table draws no order row, no sum invested on any month and no percentage anywhere: a current account is a list of cash flows and says nothing about orders it does not have. The one figure derived per row, the percentage since a purchase, is null on a security carrying no euro price and absent on every row that is not a purchase',
+  },
+  {
     file: 'positions/lots.service.ts',
     handling: 'writes-them',
     why: "the three routes that add, correct and delete a lot from the positions screen; it reads the line's own lots only to refuse a sell larger than what the line ever bought, and derives no figure from them",
