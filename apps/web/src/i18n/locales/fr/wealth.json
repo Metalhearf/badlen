@@ -592,7 +592,7 @@
       },
       "geo": {
         "title": "Exposition géographique",
-        "noSource": "Aucune source de ce produit ne donne la répartition par pays. Celle qui alimente les secteurs ci-dessus expose les secteurs d'un fonds et ses principales lignes, jamais son découpage géographique. Rien n'est affiché ici plutôt qu'une approximation déduite du nom ou du domicile d'un fonds : un MSCI World est domicilié en Irlande et place environ 70 % de son argent aux États-Unis, l'approximation serait donc la plus fausse là où elle compte le plus. Cet onglet attend une source."
+        "noSource": "Aucune source de ce produit ne donne la répartition par pays. Celle qui alimente l'exposition sectorielle expose les secteurs d'un fonds et ses principales lignes, jamais son découpage géographique. Rien n'est affiché ici plutôt qu'une approximation déduite du nom ou du domicile d'un fonds : un MSCI World est domicilié en Irlande et place environ 70 % de son argent aux États-Unis, l'approximation serait donc la plus fausse là où elle compte le plus. Cet onglet attend une source."
       }
     },
     "dist": {

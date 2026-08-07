@@ -592,7 +592,7 @@
       },
       "geo": {
         "title": "Geographic exposure",
-        "noSource": "No source in this product gives a country breakdown. The one behind the sectors above exposes a fund's sectors and its largest lines, never its geographic split. Nothing is shown here rather than an approximation drawn from a fund's name or its domicile: a MSCI World is domiciled in Ireland and puts about 70 % of its money in the United States, so the approximation would be at its most wrong exactly where it matters most. This tab is waiting for a source."
+        "noSource": "No source in this product gives a country breakdown. The one behind the sector exposure exposes a fund's sectors and its largest lines, never its geographic split. Nothing is shown here rather than an approximation drawn from a fund's name or its domicile: a MSCI World is domiciled in Ireland and puts about 70 % of its money in the United States, so the approximation would be at its most wrong exactly where it matters most. This tab is waiting for a source."
       }
     },
     "dist": {

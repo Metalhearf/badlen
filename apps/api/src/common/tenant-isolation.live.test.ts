@@ -29,6 +29,8 @@ import { DataIoController } from '../data-io/data-io.controller';
 import { WipeService } from '../data-io/wipe.service';
 import { GoalsController } from '../goals/goals.controller';
 import { GoalsService } from '../goals/goals.service';
+import { AnalysisController } from '../analysis/analysis.controller';
+import { AnalysisService } from '../analysis/analysis.service';
 
 /**
  * Le cloisonnement entre comptes, rejoué contre un vrai PostgreSQL.
@@ -323,6 +325,13 @@ async function world() {
       // never reach it.
       unreachable,
     ),
+    // The Analyse tab reaches the composition source once per security held, so this
+    // one double answers "nothing known" rather than staying `unreachable`: what has to
+    // hold is that a foreign scope never gets that far, and a scope of one's own weighs
+    // one's own lines only.
+    analysis: new AnalysisController(
+      new AnalysisService(db, new PositionsService(db, { fetch: () => null } as never)),
+    ),
     transactions: new TransactionsController(new TransactionsService(db)),
     categories: new CategoriesController(new CategoriesService(db)),
     goals: new GoalsController(new GoalsService(db)),
@@ -529,6 +538,16 @@ const CASES: {
     },
   },
   {
+    route: 'GET /analysis/account/:id',
+    act: (w) => w.analysis.account(w.bob, w.ids.accAlice),
+    intact: async (w) => {
+      // His own answers, over his own line and no other: the fee reading of Alice's
+      // account would be a different figure, and reading it is the whole risk here.
+      const own = await w.analysis.account(w.bob, w.ids.accBob);
+      expect(own.investedLines).toBe(1);
+    },
+  },
+  {
     route: 'GET /positions/:id',
     act: (w) => w.positions.detail(w.bob, w.ids.holdAlice),
     intact: async () => undefined,
@@ -597,8 +616,16 @@ const CASES: {
  * has to hold is that it writes Bob's line and never reaches Alice's.
  * `DELETE /admin/users/:id` is an administration route and is covered by the cascade
  * block below, where what it really erases is the question.
+ * `GET /analysis/category/:key` carries an identifier that identifies nothing anybody
+ * owns: a category is a grouping of account types, shared vocabulary like a provider
+ * name, and asking for one is always legitimate. What has to hold is that it weighs the
+ * reader's own lines and no others, which is asserted in the same block below.
  */
-const ROUTES_PROVED_ELSEWHERE = ['PUT /credentials/:provider', 'DELETE /admin/users/:id'];
+const ROUTES_PROVED_ELSEWHERE = [
+  'PUT /credentials/:provider',
+  'DELETE /admin/users/:id',
+  'GET /analysis/category/:key',
+];
 
 describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
   beforeAll(() => {
@@ -627,6 +654,17 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
       const alices = await prisma.credential.findUniqueOrThrow({ where: { id: w.ids.credAlice } });
       expect(alices.label).toBe('Alice');
       expect(await prisma.credential.count({ where: { userId: w.ids.bob } })).toBe(1);
+    });
+
+    it('GET /analysis/category/:key ne pese que les lignes du lecteur', async () => {
+      const w = await world();
+      // Both readers hold one line in a PEA, so both are in this category. A count read
+      // off the whole table would answer two to each of them, and every figure under it
+      // would be the two portfolios added together.
+      const bobs = await w.analysis.category(w.bob, 'investissement');
+      const alices = await w.analysis.category(w.alice, 'investissement');
+      expect(bobs.heldLines).toBe(1);
+      expect(alices.heldLines).toBe(1);
     });
 
     it('les listes ne rendent que les lignes du lecteur', async () => {

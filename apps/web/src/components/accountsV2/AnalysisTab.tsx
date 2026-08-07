@@ -323,7 +323,12 @@ function SectorSection({ data, level }: { data: ScopeAnalysis; level: 'category'
 /**
  * Geographic exposure, which this product cannot state.
  *
- * The section exists and is empty on purpose. The keyless source behind the sector
+ * The section exists and is empty on purpose. Its copy names the sector exposure
+ * rather than "the sectors above", because there are scopes with no sector split to be
+ * above it: an assurance vie holding one fund the source does not cover draws this
+ * panel under a sector panel that is itself an absence.
+ *
+ * The keyless source behind the sector
  * split gives a fund's sectors and its top holdings and no country breakdown, and
  * nothing else in the product records where a line's money is invested. What could be
  * built from what is here is a guess off a fund's name or its domicile, and a MSCI
