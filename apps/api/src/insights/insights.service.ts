@@ -29,7 +29,8 @@ const MSG = {
     allocationDetail: (cls: string, val: string) =>
       `${cls} pèse le plus dans votre patrimoine (${val}).`,
     topExpenseTitle: 'Plus grosses dépenses',
-    expenseGrouped: (label: string, n: number) => `${label} · ${n} opérations`,
+    expenseCount: (n: number) => `\u00d7${n}`,
+    expenseCountHint: (n: number) => `${n} opérations`,
     topCategoryTitle: 'Postes de dépense principaux',
     completenessTitle: 'Données catégorisées',
     completenessDetail: (rem: number, total: number) =>
@@ -52,7 +53,8 @@ const MSG = {
     allocationDetail: (cls: string, val: string) =>
       `${cls} weighs the most in your wealth (${val}).`,
     topExpenseTitle: 'Biggest expenses',
-    expenseGrouped: (label: string, n: number) => `${label} · ${n} transactions`,
+    expenseCount: (n: number) => `\u00d7${n}`,
+    expenseCountHint: (n: number) => `${n} transactions`,
     topCategoryTitle: 'Main spending categories',
     completenessTitle: 'Categorized data',
     completenessDetail: (rem: number, total: number) =>
@@ -70,9 +72,12 @@ export interface InsightCard {
   value: string;
   detail: string;
   tone: Tone;
-  // Optional ranked list (e.g. top expenses): rendered as a medal podium
-  // instead of the value + detail line.
-  items?: { label: string; value: string }[];
+  // Optional ranked list (e.g. top expenses): rendered as a medal podium instead
+  // of the value + detail line. A line can carry a marker qualifying its figure:
+  // `note` is the short form that is drawn beside the label without being part of
+  // it, so it survives the truncation a long label meets, and `noteHint` is the
+  // same thing said in full, for the tooltip and for whoever is listening.
+  items?: { label: string; value: string; note?: string; noteHint?: string }[];
 }
 
 @Injectable()
@@ -203,10 +208,15 @@ export class InsightsService {
         this.eur(new Decimal(v.toString()).abs().toFixed(2), locale);
       const short = (s: string) => (s.length > 34 ? `${s.slice(0, 33)}…` : s);
       // A summed line says how many payments it sums, so a total can never be read as
-      // one payment. A line standing for a single transaction says nothing extra.
+      // one payment. Beside the label rather than inside it, because the label is the
+      // part that gets truncated when it is long, and a count is what would be lost.
+      // A line standing for a single transaction says nothing extra.
       const items = expenses.map((e) => ({
         value: abs(e._sum.amount ?? 0),
-        label: e._count._all > 1 ? m.expenseGrouped(short(e.label), e._count._all) : short(e.label),
+        label: short(e.label),
+        ...(e._count._all > 1
+          ? { note: m.expenseCount(e._count._all), noteHint: m.expenseCountHint(e._count._all) }
+          : {}),
       }));
       cards.push({
         id: 'top-expense',

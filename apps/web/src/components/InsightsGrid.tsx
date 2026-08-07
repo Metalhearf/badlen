@@ -30,7 +30,7 @@ interface InsightCard {
   value: string;
   detail: string;
   tone: Tone;
-  items?: { label: string; value: string }[];
+  items?: { label: string; value: string; note?: string; noteHint?: string }[];
 }
 
 const MEDALS = ['🥇', '🥈', '🥉'];
@@ -350,6 +350,17 @@ export function InsightsGrid({ title }: { title?: string }) {
                 {it.value.includes('\u20ac') ? <Money>{it.value}</Money> : it.value}
               </span>
               <span className="truncate text-ink-soft">{it.label}</span>
+              {/* How many operations the line sums, when it sums more than one. Outside
+                  the truncating span, so a long label eats into itself rather than into
+                  the marker that qualifies its total, and short enough that it costs the
+                  label almost nothing. Said in full to the tooltip and to a screen
+                  reader, because "×18" is a shorthand and not a sentence. */}
+              {it.note && (
+                <span className="shrink-0 text-xs text-ink-faint tnum" title={it.noteHint}>
+                  <span aria-hidden>{it.note}</span>
+                  <span className="sr-only">{it.noteHint}</span>
+                </span>
+              )}
             </li>
           ))}
         </ul>

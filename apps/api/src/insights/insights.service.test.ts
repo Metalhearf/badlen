@@ -110,10 +110,13 @@ describe('the biggest expenses, grouped on the label', () => {
       { label: 'Taxe foncière', _sum: { amount: '-2330.00' }, _count: { _all: 2 } },
       { label: 'Voyage', _sum: { amount: '-900.00' }, _count: { _all: 1 } },
     ]);
-    expect(items?.[0]?.label).toBe('Taxe foncière · 2 opérations');
+    expect(items?.[0]?.label).toBe('Taxe foncière');
+    expect(items?.[0]?.note).toBe('\u00d72');
+    expect(items?.[0]?.noteHint).toBe('2 opérations');
     expect(items?.[0]?.value).toContain('2');
     // A line standing for one payment says nothing extra.
     expect(items?.[1]?.label).toBe('Voyage');
+    expect(items?.[1]?.note).toBeUndefined();
   });
 
   it('says the same in English', async () => {
@@ -121,7 +124,8 @@ describe('the biggest expenses, grouped on the label', () => {
       [{ label: 'Property tax', _sum: { amount: '-2330.00' }, _count: { _all: 2 } }],
       'en',
     );
-    expect(items?.[0]?.label).toBe('Property tax · 2 transactions');
+    expect(items?.[0]?.note).toBe('\u00d72');
+    expect(items?.[0]?.noteHint).toBe('2 transactions');
   });
 
   it('never repeats a label', async () => {
@@ -130,7 +134,7 @@ describe('the biggest expenses, grouped on the label', () => {
       { label: 'Voyage', _sum: { amount: '-900.00' }, _count: { _all: 1 } },
       { label: 'Assurance', _sum: { amount: '-620.00' }, _count: { _all: 4 } },
     ]);
-    const labels = (items ?? []).map((i) => i.label.split(' · ')[0]);
+    const labels = (items ?? []).map((i) => i.label);
     expect(new Set(labels).size).toBe(labels.length);
   });
 });
