@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { isOpeningDateMeaningful } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
 import { decimalInput } from '../lib/decimal';
 import type { AccountRow } from '../lib/accounts';
@@ -22,10 +23,14 @@ export function AccountEditDialog({
   const { t } = useTranslation('wealth');
   const { t: tRe } = useTranslation('realEstate');
   const isRealEstate = account.type === 'real_estate';
-  // Cost basis and a fiscal opening date only make sense for invested accounts.
-  // On livrets, loans or cash they are meaningless and editing them risks desync.
+  // A cost basis only makes sense for invested accounts. On livrets, loans or cash it
+  // is meaningless and editing it risks desync.
   const showCostBasis = ['pea', 'av', 'cto', 'crowdlending'].includes(account.type);
-  const showOpenedAt = account.type === 'pea' || account.type === 'av';
+  // The opening date, on exactly the types the application reads it for. A loan is one
+  // of them and had no field: a loan created from the manual card starts undated, and
+  // only the property dialog could date one, so a car loan or a consumer credit was a
+  // date the progression criterion asked for and no form let the reader type.
+  const showOpenedAt = isOpeningDateMeaningful(account.type);
   // Physical/collectible assets are revalued by hand: expose a current-value field.
   const isObject = account.type === 'object';
   const [name, setName] = useState(account.name);
@@ -105,7 +110,7 @@ export function AccountEditDialog({
           {showOpenedAt && (
             <DateField
               id="edit-openedat"
-              label={t('editDialog.openedAt')}
+              label={t(account.type === 'loan' ? 'editDialog.openedAtLoan' : 'editDialog.openedAt')}
               value={openedAt}
               onChange={setOpenedAt}
             />

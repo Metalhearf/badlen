@@ -239,6 +239,7 @@ describe('le navigateur et le registre nomment les memes signaux', () => {
     const zero: Facts = {
       accounts: 0,
       valuedAccounts: 0,
+      accountsNeedingOpenedAt: 0,
       accountsMissingOpenedAt: 0,
       openAccounts: 0,
       transactions: 0,
@@ -250,9 +251,10 @@ describe('le navigateur et le registre nomment les memes signaux', () => {
       daysTracked: 0,
     };
     const real = ACHIEVEMENTS.map((a) => {
-      // `accounts_opened_at` counts the reader's own open accounts, so on an empty
-      // account its target is 0 and the service leaves the bar off the answer
-      // entirely. The fixture states the same thing by carrying no target.
+      // `accounts_opened_at` counts the reader's own accounts whose opening date the
+      // application reads, so on an empty account its target is 0 and the service
+      // leaves the bar off the answer entirely. The fixture states the same thing by
+      // carrying no target.
       const target = a.progress?.(zero).target;
       return { key: a.key, tier: a.tier as number, target: target || undefined };
     });

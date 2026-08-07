@@ -118,8 +118,8 @@
       "help": "Below that, the budget stays an approximation."
     },
     "accounts_opened_at": {
-      "label": "Date the opening of your open accounts",
-      "help": "That date drives the tax maturity of a brokerage plan or a life-insurance policy. Closed accounts are left out."
+      "label": "Date your PEA, life-insurance and loan accounts",
+      "help": "That date drives the tax maturity of a PEA (5 years) and of a life-insurance policy (8 years), and it is where a loan's schedule starts. Other account types and closed accounts are left out."
     },
     "tracked_6m": {
       "label": "Six months of history",

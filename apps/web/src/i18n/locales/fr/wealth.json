@@ -99,6 +99,7 @@
     "costBasisPlaceholder": "Montant investi de votre poche",
     "saving": "…",
     "openedAt": "Date d'ouverture (fiscalité PEA/AV)",
+    "openedAtLoan": "Date de départ (échéancier du prêt)",
     "currentValue": "Valeur actuelle (€)"
   },
   "deleteDialog": {

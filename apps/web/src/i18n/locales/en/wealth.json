@@ -99,6 +99,7 @@
     "costBasisPlaceholder": "Amount invested out of pocket",
     "saving": "…",
     "openedAt": "Opening date (PEA/AV tax)",
+    "openedAtLoan": "Start date (loan schedule)",
     "currentValue": "Current value (€)"
   },
   "deleteDialog": {

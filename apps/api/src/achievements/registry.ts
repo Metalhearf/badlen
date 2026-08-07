@@ -31,10 +31,14 @@ export interface Facts {
   accounts: number;
   /** Accounts carrying at least one position or one balance. */
   valuedAccounts: number;
-  /** Open accounts with no opening date. Closed ones are left out: their date is
-   * often unknown, and it no longer drives anything. */
+  /** Open accounts of a type whose opening date the application reads
+   * (`OPENING_DATE_ACCOUNT_TYPES`), the denominator the reader is shown. Closed ones
+   * are left out: their date is often unknown, and it no longer drives anything. */
+  accountsNeedingOpenedAt: number;
+  /** Those among them with no date on file yet. */
   accountsMissingOpenedAt: number;
-  /** Open accounts, the denominator for the one above. */
+  /** Open accounts, of any type. Only the criterion below reads it, and only to know
+   * the reader owns an account at all. */
   openAccounts: number;
   transactions: number;
   categorizedTransactions: number;
@@ -93,11 +97,21 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     key: 'accounts_opened_at',
     tier: 3,
-    // Opening dates drive the PEA 5-year and life-insurance 8-year tax switch.
+    // Only the accounts whose date the application reads: the PEA 5-year and
+    // life-insurance 8-year tax switch, and the month a loan's schedule starts from.
+    // It used to ask every open account, which asked for the opening day of a crypto
+    // wallet or a passbook to unlock anything, and a reader who does not know that day
+    // was held at "6/8" for good.
+    //
+    // `openAccounts >= 1` stays, and it deliberately measures a different population
+    // than the count beside it: a reader owning no PEA, no life-insurance contract and
+    // no loan has nothing to date, and the line ticks once they own any account at all.
+    // Requiring one of the three would be a criterion met by buying a product rather
+    // than by using the application, which is the one thing this list never does.
     done: (f) => f.openAccounts >= 1 && f.accountsMissingOpenedAt === 0,
     progress: (f) => ({
-      current: f.openAccounts - f.accountsMissingOpenedAt,
-      target: f.openAccounts,
+      current: f.accountsNeedingOpenedAt - f.accountsMissingOpenedAt,
+      target: f.accountsNeedingOpenedAt,
     }),
   },
   { key: 'course_chapters_4', tier: 3 },

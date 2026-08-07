@@ -393,3 +393,34 @@ export function isCushionEligibleAccount(type: string): boolean {
 export function isGoalEligibleAccount(type: string): boolean {
   return !isLiabilityAccount(type);
 }
+
+/**
+ * The account types whose opening date the application actually reads.
+ *
+ * `openedAt` is a column on every account, and the criterion that asks the reader to
+ * fill it used to ask for all eleven types. Three of them are the ones where the answer
+ * changes something computed:
+ *
+ * - `pea`: five years from the opening is when a withdrawal stops costing income tax,
+ *   read by `RecommendationsService.tax` and by the positions page's fiscal estimate.
+ * - `av`: the same switch at eight years, with its own rate of social levies.
+ * - `loan`: the first instalment, from which the amortization schedule is walked
+ *   (`RealEstateService.amortize`). Without it there is no schedule at all: no payoff
+ *   date, no principal/interest split, and the equity on the property it funds is
+ *   computed as if the debt were already repaid.
+ *
+ * The other eight are deliberately out, including the two where the column does carry a
+ * real-world meaning: a property's purchase date and an object's. Both are stored and
+ * handed back to their own form, and nothing computes with either. Asking a reader for
+ * the day a crypto wallet or a passbook was opened is asking a question this
+ * application has no use for, and one they may have no way to answer.
+ *
+ * Derived from ACCOUNT_TYPES by naming the three that are in, so a type added to the
+ * list is left out until somebody points at the code that reads its date.
+ */
+export const OPENING_DATE_ACCOUNT_TYPES = ['pea', 'av', 'loan'] as const;
+
+/** Whether this account's opening date drives anything. See the list above. */
+export function isOpeningDateMeaningful(type: string): boolean {
+  return (OPENING_DATE_ACCOUNT_TYPES as readonly string[]).includes(type);
+}

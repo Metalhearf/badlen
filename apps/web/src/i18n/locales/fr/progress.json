@@ -118,8 +118,8 @@
       "help": "En dessous, le budget reste une approximation."
     },
     "accounts_opened_at": {
-      "label": "Dater l'ouverture de vos comptes ouverts",
-      "help": "C'est cette date qui déclenche la maturité fiscale du PEA et de l'assurance-vie. Les comptes clôturés ne comptent pas."
+      "label": "Dater vos PEA, assurances-vie et prêts",
+      "help": "C'est cette date qui déclenche la maturité fiscale du PEA (5 ans) et de l'assurance-vie (8 ans), et qui fait partir l'échéancier d'un prêt. Les autres types de comptes et les comptes clôturés ne comptent pas."
     },
     "tracked_6m": {
       "label": "Six mois d'historique",

@@ -8,6 +8,7 @@ interface FakeCounts {
   accounts?: number;
   valuedAccounts?: number;
   openAccounts?: number;
+  accountsNeedingOpenedAt?: number;
   accountsMissingOpenedAt?: number;
   transactions?: number;
   categorizedTransactions?: number;
@@ -50,12 +51,13 @@ function makeService(opts: {
       updateMany,
     },
     account: {
-      // Four distinct account counts, in the order gatherFacts awaits them.
+      // Five distinct account counts, in the order gatherFacts awaits them.
       count: vi
         .fn()
         .mockResolvedValueOnce(c.accounts ?? 0)
         .mockResolvedValueOnce(c.valuedAccounts ?? 0)
         .mockResolvedValueOnce(c.openAccounts ?? c.accounts ?? 0)
+        .mockResolvedValueOnce(c.accountsNeedingOpenedAt ?? 0)
         .mockResolvedValueOnce(c.accountsMissingOpenedAt ?? 0),
     },
     netWorthSnapshot: {
@@ -76,6 +78,7 @@ function makeService(opts: {
 
   return {
     service: new AchievementsService(prisma as never),
+    accountCount: prisma.account.count,
     createMany,
     upsert,
     updateMany,
@@ -160,17 +163,69 @@ describe('AchievementsService', () => {
     expect(find(res, 'tracked_6m')).toMatchObject({ current: 2, target: 180, done: false });
   });
 
-  it('asks for an opening date on open accounts only, and hides the bar when there are none', async () => {
-    // 4 accounts, one of them closed: only the 3 open ones are asked for a date.
+  it('asks for an opening date on the accounts whose date it reads, and counts only those', async () => {
+    // 8 accounts, 7 of them open, and 3 of those are a PEA, a contract or a loan: the
+    // bar is out of 3 and not out of 7. The denominator is the number the reader reads
+    // as the size of the job, and while it counted every open account it announced a
+    // date for a passbook and a wallet that no screen would ever ask for.
     const withAccounts = makeService({
-      counts: { accounts: 4, openAccounts: 3, accountsMissingOpenedAt: 1 },
+      counts: {
+        accounts: 8,
+        openAccounts: 7,
+        accountsNeedingOpenedAt: 3,
+        accountsMissingOpenedAt: 1,
+      },
     });
     const res = await withAccounts.service.build('u1');
     expect(find(res, 'accounts_opened_at')).toMatchObject({ current: 2, target: 3, done: false });
 
-    const empty = makeService({});
-    const res2 = await empty.service.build('u1');
-    expect(find(res2, 'accounts_opened_at').target).toBeUndefined();
+    // And the narrowing is in the query, not only in the arithmetic: both counts name
+    // the three types. A positional mock would return the same numbers for a `where`
+    // that had dropped the filter.
+    const wheres = withAccounts.accountCount.mock.calls.map((c) => c[0]?.where);
+    expect(wheres[3]).toEqual({
+      userId: 'u1',
+      archivedAt: null,
+      type: { in: ['pea', 'av', 'loan'] },
+    });
+    expect(wheres[4]).toEqual({
+      userId: 'u1',
+      archivedAt: null,
+      type: { in: ['pea', 'av', 'loan'] },
+      openedAt: null,
+    });
+  });
+
+  it('ticks the line for a reader who owns no account whose date it reads', async () => {
+    // A current account and a passbook, both dated by nothing. There is no date to ask
+    // for, so the criterion is met, and the bar is left off rather than shown at 0/0.
+    // Requiring one of the three types would be a criterion satisfied by opening a
+    // product, which is the one thing this list never asks for.
+    const { service } = makeService({ counts: { accounts: 2, openAccounts: 2 } });
+    const res = await service.build('u1');
+
+    expect(find(res, 'accounts_opened_at').done).toBe(true);
+    expect(find(res, 'accounts_opened_at').target).toBeUndefined();
+  });
+
+  it('leaves the line unticked for a reader who owns no account at all', async () => {
+    const { service } = makeService({});
+    const res = await service.build('u1');
+
+    expect(find(res, 'accounts_opened_at').done).toBe(false);
+  });
+
+  it('keeps the opening-date line for a reader who earned it under the wider rule', async () => {
+    // Q53, no revocation: the narrowing can only ever make this easier, but the reader
+    // whose eight dated accounts earned the old line still holds it on the day one of
+    // them is archived or its date is cleared. The stored row answers, not the count.
+    const { service } = makeService({
+      counts: { accounts: 8, openAccounts: 8, accountsNeedingOpenedAt: 3, accountsMissingOpenedAt: 3 },
+      rows: [{ key: 'accounts_opened_at', unlockedAt: new Date('2026-01-01'), seenAt: new Date() }],
+    });
+    const res = await service.build('u1');
+
+    expect(find(res, 'accounts_opened_at')).toMatchObject({ current: 0, target: 3, done: true });
   });
 
   it('resolves signal criteria from what was reported, not from the data', async () => {
