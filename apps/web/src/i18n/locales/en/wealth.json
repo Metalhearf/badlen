@@ -488,5 +488,33 @@
   "expenses.over_one": "{{window}} · {{count}} operation",
   "expenses.over_other": "{{window}} · {{count}} operations",
   "expenses.fewOperations_one": "{{count}} operation over this period: that share describes one purchase, not your habits.",
-  "expenses.fewOperations_other": "{{count}} operations over this period: those shares describe a handful of purchases, not your habits."
+  "expenses.fewOperations_other": "{{count}} operations over this period: those shares describe a handful of purchases, not your habits.",
+  "v2": {
+    "title": "Accounts",
+    "badge": "V2",
+    "subtitle": "Your wealth by category: what each one weighs, and the accounts it holds.",
+    "assetsTitle": "Assets",
+    "liabilitiesTitle": "Liabilities",
+    "liabilitiesNote": "A debt is not an asset: it is listed apart and counts towards none of the shares above. It is exactly what separates the gross figure from the net one on the chart.",
+    "accountCount_one": "{{count}} account",
+    "accountCount_other": "{{count}} accounts",
+    "shareOfAssets": "{{pct}} of assets",
+    "back": "Back to the categories",
+    "empty": "No account yet.",
+    "categoryEmpty": "No account in this category.",
+    "tab": {
+      "assets": "Assets",
+      "performance": "Performance",
+      "analysis": "Analysis",
+      "transactions": "Transactions",
+      "distribution": "Distribution"
+    },
+    "pending": "This tab is not built yet: it will show {{what}}. Nothing is computed for now, so nothing is shown here rather than a chart that would mean nothing.",
+    "pendingWhat": {
+      "performance": "the category's performance over 24h, 7D, 1M, 3M, YTD, 1Y and since the start",
+      "analysis": "the category's fee scanner, its sector exposure and its geographic exposure",
+      "transactions": "the category's movements, grouped by month, with their label, their amount and their performance",
+      "distribution": "each account's share of the category total"
+    }
+  }
 }

@@ -258,6 +258,21 @@ export const ACCOUNT_CATEGORY: Record<AccountType, string> & Record<string, stri
   other: 'autre',
 };
 
+/**
+ * Whether a category holds debts rather than things the reader owns.
+ *
+ * Derived from the mapping above by asking `isLiabilityAccount` of every type filed
+ * under the category, rather than by naming `passif`: a second debt type added to
+ * ACCOUNT_CATEGORY joins this answer the moment it is mapped, and a debt type filed
+ * alongside assets makes the category read as an asset one, which is what it would
+ * then be. A screen that lists what is owned uses this to leave those categories out
+ * of that list instead of adding a debt to a total of assets.
+ */
+export function isLiabilityCategory(key: string): boolean {
+  const types = Object.keys(ACCOUNT_CATEGORY).filter((t) => ACCOUNT_CATEGORY[t] === key);
+  return types.length > 0 && types.every(isLiabilityAccount);
+}
+
 const CATEGORY_LABELS: Localized<Record<string, string>> = {
   fr: {
     courant: 'Comptes courants',

@@ -26,6 +26,9 @@ const Transactions = lazy(() =>
 const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
 const Budget = lazy(() => import('./pages/Budget').then((m) => ({ default: m.Budget })));
 const Accounts = lazy(() => import('./pages/Accounts').then((m) => ({ default: m.Accounts })));
+const AccountsV2 = lazy(() =>
+  import('./pages/AccountsV2').then((m) => ({ default: m.AccountsV2 })),
+);
 const Positions = lazy(() => import('./pages/Positions').then((m) => ({ default: m.Positions })));
 const Add = lazy(() => import('./pages/Add').then((m) => ({ default: m.Add })));
 const Tools = lazy(() => import('./pages/Tools').then((m) => ({ default: m.Tools })));
@@ -102,6 +105,13 @@ export function App() {
                       absorbed them, and the two redirects below simply point the
                       other way now that the hub is gone. */}
                     <Route path="comptes" element={<Accounts />} />
+                    {/* The same accounts, rebuilt around their categories, at an
+                      address of its own so that /comptes keeps working while this
+                      one is filled in. The category and the tab are segments and
+                      not state: a tab has to survive a reload and be sendable. */}
+                    <Route path="comptes-v2" element={<AccountsV2 />} />
+                    <Route path="comptes-v2/:category" element={<AccountsV2 />} />
+                    <Route path="comptes-v2/:category/:tab" element={<AccountsV2 />} />
                     <Route path="positions" element={<Positions />} />
                     <Route path="ajouter" element={<Add />} />
                     <Route path="ajouter/:kind" element={<Add />} />

@@ -488,5 +488,33 @@
   "expenses.over_one": "{{window}} · {{count}} opération",
   "expenses.over_other": "{{window}} · {{count}} opérations",
   "expenses.fewOperations_one": "{{count}} opération sur cette période : cette part décrit un achat, pas vos habitudes.",
-  "expenses.fewOperations_other": "{{count}} opérations sur cette période : ces parts décrivent quelques achats, pas vos habitudes."
+  "expenses.fewOperations_other": "{{count}} opérations sur cette période : ces parts décrivent quelques achats, pas vos habitudes.",
+  "v2": {
+    "title": "Comptes",
+    "badge": "V2",
+    "subtitle": "Votre patrimoine par catégorie : ce que chacune pèse, et les comptes qu'elle contient.",
+    "assetsTitle": "Actifs",
+    "liabilitiesTitle": "Passifs",
+    "liabilitiesNote": "Une dette n'est pas un actif : elle est listée à part et n'entre dans aucune part ci-dessus. L'écart entre le brut et le net du graphe, c'est elle.",
+    "accountCount_one": "{{count}} compte",
+    "accountCount_other": "{{count}} comptes",
+    "shareOfAssets": "{{pct}} des actifs",
+    "back": "Retour aux catégories",
+    "empty": "Aucun compte pour l'instant.",
+    "categoryEmpty": "Aucun compte dans cette catégorie.",
+    "tab": {
+      "assets": "Actifs",
+      "performance": "Performance",
+      "analysis": "Analyse",
+      "transactions": "Transactions",
+      "distribution": "Distribution"
+    },
+    "pending": "Cet onglet n'est pas encore construit : il montrera {{what}}. Rien n'est calculé pour l'instant, donc rien n'est affiché ici plutôt qu'un graphe qui ne voudrait rien dire.",
+    "pendingWhat": {
+      "performance": "la performance de la catégorie sur 1J, 7J, 1M, 3M, YTD, 1A et depuis le début",
+      "analysis": "le scanner de frais de la catégorie, son exposition sectorielle et son exposition géographique",
+      "transactions": "les mouvements de la catégorie, regroupés par mois, avec leur libellé, leur montant et leur performance",
+      "distribution": "la part de chaque compte dans le total de la catégorie"
+    }
+  }
 }
