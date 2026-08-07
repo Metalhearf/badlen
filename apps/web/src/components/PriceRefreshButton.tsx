@@ -109,7 +109,7 @@ export function PriceRefreshButton({
         <IconRefresh width={14} height={14} className={refresh.isPending ? 'animate-spin' : ''} />
         {/* The remaining wait, in the button itself: the reader sees why the click
             does nothing instead of finding out by clicking twice. */}
-        {waiting && <span className="tnum text-xs md:text-[11px]">{left}&nbsp;s</span>}
+        {waiting && <span className="tnum text-[11px] max-md:text-xs">{left}&nbsp;s</span>}
       </button>
       {/* Only the cases the row itself cannot state, so this is rare and short-lived.
           Its width is fixed rather than left to the sentence: a cell that grows with
@@ -117,7 +117,7 @@ export function PriceRefreshButton({
       {message && (
         <span
           role="status"
-          className={`ml-1.5 block w-36 text-left text-xs md:text-[11px] leading-snug ${
+          className={`ml-1.5 block w-36 text-left text-[11px] max-md:text-xs leading-snug ${
             failed ? 'text-negative' : 'text-ink-soft'
           }`}
         >

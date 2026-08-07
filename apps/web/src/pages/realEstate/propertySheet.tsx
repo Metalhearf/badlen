@@ -335,10 +335,10 @@ export function PropertySheet({
         </p>
         <div className="grid grid-cols-[1fr_1fr_1fr] items-center gap-x-2 gap-y-2">
           <span />
-          <span className="text-xs md:text-[11px] font-medium uppercase tracking-wider text-ink-faint">
+          <span className="text-[11px] max-md:text-xs font-medium uppercase tracking-wider text-ink-faint">
             {t('sheet.quality')}
           </span>
-          <span className="text-xs md:text-[11px] font-medium uppercase tracking-wider text-ink-faint">
+          <span className="text-[11px] max-md:text-xs font-medium uppercase tracking-wider text-ink-faint">
             {t('sheet.condition')}
           </span>
           {AMENITY_KEYS.map((k) => (

@@ -44,7 +44,7 @@ export function PropertyCard({
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-display text-xl tracking-tight">{p.name}</h2>
               {p.kind && (
-                <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs md:text-[11px] font-medium text-ink-soft">
+                <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] max-md:text-xs font-medium text-ink-soft">
                   {t(`kind.${p.kind}`)}
                 </span>
               )}
@@ -132,7 +132,7 @@ export function PaperCard({
           {p.institution && <p className="mt-0.5 text-xs text-ink-faint">{p.institution}</p>}
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs md:text-[11px] font-medium text-ink-soft">
+          <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] max-md:text-xs font-medium text-ink-soft">
             {t('kind.scpi')}
           </span>
           {canEdit && <EditButton onClick={onEdit} label={t('edit.button')} />}
@@ -155,7 +155,7 @@ function DetailsSummary({ details }: { details: Record<string, unknown> | null }
     chips.push(
       <span
         key={key}
-        className="rounded-full bg-surface-2 px-2 py-0.5 text-xs md:text-[11px] font-medium text-ink-soft"
+        className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] max-md:text-xs font-medium text-ink-soft"
       >
         {node}
       </span>,
@@ -165,7 +165,7 @@ function DetailsSummary({ details }: { details: Record<string, unknown> | null }
     chips.push(
       <span
         key="dpe"
-        className="rounded-full px-2 py-0.5 text-xs md:text-[11px] font-semibold"
+        className="rounded-full px-2 py-0.5 text-[11px] max-md:text-xs font-semibold"
         // Both colours fixed, neither from the palette: the grade scale is the label's
         // convention, and `--paper` on it was the app's worst contrast at 1.97:1. See
         // DPE_COLOR.

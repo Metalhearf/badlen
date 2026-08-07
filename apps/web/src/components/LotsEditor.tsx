@@ -227,7 +227,7 @@ export function LotsEditor({
                   <td className="py-2">
                     <span
                       className={clsx(
-                        'rounded-full px-2 py-0.5 text-xs md:text-[10px] uppercase tracking-wide',
+                        'rounded-full px-2 py-0.5 text-[10px] max-md:text-xs uppercase tracking-wide',
                         l.type === 'sell'
                           ? 'bg-negative/10 text-negative'
                           : 'bg-brand-soft text-brand',

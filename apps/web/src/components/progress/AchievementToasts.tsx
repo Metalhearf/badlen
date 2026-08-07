@@ -84,7 +84,7 @@ export function AchievementToasts() {
             {tierMedal(tier)}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-mono text-xs md:text-[0.7rem] tracking-wide text-brand uppercase">
+            <p className="font-mono text-[0.7rem] max-md:text-xs tracking-wide text-brand uppercase">
               {t('toast.title', { count: keys.length })}
             </p>
             {/* A single unlock is worth naming; several are only worth counting, and

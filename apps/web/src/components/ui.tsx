@@ -23,6 +23,11 @@ import { useTranslation } from 'react-i18next';
  * control that must read as secondary next to a full-size button: shorter (32 px
  * against 40 px), tighter and one type step down, while keeping enough of a box to
  * stay tappable.
+ *
+ * "Enough of a box" was true of a pointer and not of a thumb: 40px at `md` and 32px
+ * at `sm`, both under the platform floor. Both take a 44px minimum below the phone
+ * breakpoint and neither changes above it, so the two sizes still read as primary
+ * and secondary side by side on a desktop, at exactly the heights they had.
  */
 export function Button({
   variant = 'primary',
@@ -36,7 +41,7 @@ export function Button({
   return (
     <button
       className={clsx(
-        'inline-flex items-center justify-center rounded-[var(--radius-sm)] font-medium',
+        'inline-flex items-center justify-center rounded-[var(--radius-sm)] font-medium max-md:min-h-11',
         size === 'md' && 'gap-2 px-4 py-2.5 text-sm',
         size === 'sm' && 'gap-1.5 px-3 py-2 text-xs',
         'transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
@@ -317,6 +322,8 @@ export function TextField({
           id={id}
           className={clsx(
             'w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink',
+            // 42px, two short of the floor, on every form in the app.
+            'max-md:min-h-11',
             'placeholder:text-ink-faint focus:border-brand focus:outline-none',
             isNumber && 'no-spinner pr-9',
             isPassword && 'pr-10',
@@ -617,10 +624,17 @@ export function Select<T extends string>({
         aria-label={ariaLabel}
         onClick={() => setOpen((v) => !v)}
         className={clsx(
+          // The 44px floor rides with the default trigger only. A caller passing
+          // `buttonClassName` is drawing its own control (the large net/gross
+          // display), and inheriting a minimum it never asked for is how a
+          // deliberate size quietly stops being one.
           buttonClassName ??
-            (fullWidth
-              ? 'flex w-full items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink'
-              : 'inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink-soft hover:text-ink'),
+            clsx(
+              'max-md:min-h-11',
+              fullWidth
+                ? 'flex w-full items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink'
+                : 'inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink-soft hover:text-ink',
+            ),
         )}
       >
         <span className="min-w-0 truncate">{current?.label ?? value}</span>
@@ -779,15 +793,22 @@ export function Switch({
  * The small pill that switches a view: the window chips over the wealth curve,
  * net/invested on Performance, grouped/flat on the accounts table.
  *
- * `24 × 34` is the whole control on a phone, and a thumb aiming at "1M" between
- * "7J" and "1A" has 4px of gap on either side to spare. The floor takes both axes
- * to 44px under the phone breakpoint and neither above it, so the row of seven
- * windows keeps the density it was drawn with wherever a pointer is the tool.
+ * 24px tall on a phone, which is a pointer's target and not a thumb's. The floor
+ * takes the height to 44px under the phone breakpoint and nothing above it, so the
+ * row keeps the density it was drawn with wherever a pointer is the tool. The box
+ * grows, the pill does not: same type step, same padding, same radius. A `<button>`
+ * centres its label horizontally on its own but not vertically once a minimum
+ * height exceeds the content, hence `inline-flex`, which draws identically at the
+ * size the chip already was.
  *
- * The box grows, the pill does not: same type step, same padding, same radius. A
- * `<button>` centres its label horizontally on its own but not vertically once a
- * minimum height exceeds the content, hence `inline-flex`, which draws identically
- * at the size the chip already was.
+ * The height only, and the arithmetic is why. Seven windows at a 44px minimum width
+ * need 340px; a 390px screen leaves 308px inside the card that holds them, and 308
+ * is what seven 44px chips take with no gaps and no padding at all. Asked for it,
+ * the row wrapped and left "Tout" alone on a second line inside a `rounded-full`
+ * pill — one measured defect traded for another. Without the minimum the chips
+ * shrink as they always did, to between 35 and 45px wide, and a 35 by 44 target is
+ * what this row can actually be. Raising it further is a question about how many
+ * windows belong over one chart, not about the size of a chip.
  */
 export function Chip({
   active,
@@ -798,7 +819,7 @@ export function Chip({
     <button
       className={clsx(
         'inline-flex items-center justify-center rounded-full px-3 py-1 text-xs font-medium tabular-nums transition-colors',
-        'max-md:min-h-11 max-md:min-w-11',
+        'max-md:min-h-11',
         active ? 'bg-ink text-paper' : 'text-ink-soft hover:bg-surface-2',
         className,
       )}

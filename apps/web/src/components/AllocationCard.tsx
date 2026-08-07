@@ -165,7 +165,7 @@ export function AllocationCard({
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
             {/* Not "total": this is the assets only, and the net worth shown next to
                 it is a different, smaller number. */}
-            <span className="text-xs md:text-[0.6rem] font-medium uppercase tracking-wider text-ink-faint">
+            <span className="text-[0.6rem] max-md:text-xs font-medium uppercase tracking-wider text-ink-faint">
               {t('allocation.assets')}
             </span>
             <span className="tnum font-display text-base leading-none tracking-tight">

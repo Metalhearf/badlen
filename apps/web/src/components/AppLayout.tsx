@@ -35,7 +35,7 @@ function DemoBadge() {
   return (
     <span
       title={`${t('demo.badgeTitle')} · ${t('demo.badgeSub')}`}
-      className="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-semibold tracking-wide uppercase md:text-[0.65rem]"
+      className="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.65rem] font-semibold tracking-wide uppercase max-md:text-xs"
       style={{
         background: 'color-mix(in srgb, var(--c-cash) 15%, transparent)',
         // Ink rather than the accent itself. `--c-*` are the chart colours, mid
@@ -153,10 +153,16 @@ function NavList({
                 // to hit exactly, since the entries it folds sit 2px below it. Under
                 // the phone breakpoint the box takes the 44px floor and the caret
                 // stays put; the desktop header keeps the 20px the section list was
-                // spaced for. `text-xs md:` rather than `max-md:text-xs` because
-                // there is a competing size on the same element, and mobile-first
-                // leaves no question about which of the two wins.
-                className="flex items-center gap-1 px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-ink-faint hover:text-ink-soft max-md:min-h-11 md:text-[0.65rem]"
+                // spaced for.
+                //
+                // The text floor is the `max-md:` variant and not a mobile-first
+                // pair, which is not a style choice: `text-xs` carries a line-height
+                // *ratio*, and `text-xs md:text-[0.65rem]` restores the desktop size
+                // while leaving that ratio behind it. Measured against the default
+                // branch, that took every section header from 19.61px to 17.88px and
+                // walked the whole column up with it. As a variant the desktop
+                // declaration is the one that was already there, untouched.
+                className="flex items-center gap-1 px-3 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-faint hover:text-ink-soft max-md:min-h-11 max-md:text-xs"
               >
                 {t(section.titleKey)}
                 <IconCaretUp
@@ -166,7 +172,7 @@ function NavList({
                 />
               </button>
             ) : (
-              <span className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-ink-faint md:text-[0.65rem]">
+              <span className="px-3 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-faint max-md:text-xs">
                 {t(section.titleKey)}
               </span>
             )}
