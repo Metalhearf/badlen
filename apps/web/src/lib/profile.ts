@@ -69,11 +69,29 @@ const TARGET_BASE: Record<string, number> = {
   autre: 4,
 };
 
+/**
+ * Which band a score falls in, and the colour that says so.
+ *
+ * The four colours are the asset-class ramp, in the order `RISK_WEIGHT` on the API side
+ * ranks those classes: cash at weight 0, bonds at 0.25, equities at 0.85, crypto at 1.
+ * So the colour of a band is the colour of the holding that puts a reader in it, and
+ * the legend under this tile, which paints the same classes from `ASSET_CLASS_COLOR`,
+ * agrees with the band above it rather than running on a second scale.
+ *
+ * Two of them used to be `--positive` and `--negative`. That painted Équilibré as good
+ * and Offensif as bad, which is a verdict this product does not have: the right band is
+ * the one matching the reader's horizon and the fall they can sit through, which is
+ * what `risk.info` now says in full. It also contradicted the tile's own words, which
+ * call the figure an exposure computed from an allocation, and `settings:about.
+ * disclaimer`, which says nothing here is investment advice. Colour is the last part of
+ * a tile a reader reads as an opinion and the first they take one from, so a measure
+ * gets a ramp and not a traffic light.
+ */
 export function riskBand(score: number): { key: string; color: string } {
   if (score < 25) return { key: 'cautious', color: 'var(--c-cash)' };
-  if (score < 50) return { key: 'balanced', color: 'var(--positive)' };
-  if (score < 75) return { key: 'dynamic', color: 'var(--c-bonds)' };
-  return { key: 'aggressive', color: 'var(--negative)' };
+  if (score < 50) return { key: 'balanced', color: 'var(--c-bonds)' };
+  if (score < 75) return { key: 'dynamic', color: 'var(--c-equities)' };
+  return { key: 'aggressive', color: 'var(--c-crypto)' };
 }
 
 export function ageFrom(birthDate?: string): number | null {

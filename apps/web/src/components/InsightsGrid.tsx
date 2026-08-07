@@ -192,8 +192,7 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
     // ranking and to tell whether their own choices are good ones; the first half of
     // that is arithmetic and is answered here in full, the second half is not the
     // product's to answer, so the text says which band suits whom rather than which
-    // band is best. `--positive` on Équilibré and `--negative` on Offensif already
-    // suggest otherwise; that is a palette decision, not one to settle from here.
+    // band is best. `riskBand` carries the same restraint in its colours.
     info: t('risk.info'),
     body: (
       <>

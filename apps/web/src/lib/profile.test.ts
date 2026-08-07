@@ -2,7 +2,13 @@
 // Nothing here renders, so nothing here needs a browser. Building one costs about a
 // second and a half per file on a busy machine and buys this file nothing.
 import { describe, it, expect } from 'vitest';
-import { deriveProfile, emergencyFundStatus, type ProfileData, type Situation } from './profile';
+import {
+  deriveProfile,
+  emergencyFundStatus,
+  riskBand,
+  type ProfileData,
+  type Situation,
+} from './profile';
 
 /**
  * The emergency-fund target and everything reading it. The derived formula is pinned
@@ -120,5 +126,40 @@ describe('emergencyFundStatus', () => {
     expect(emergencyFundStatus(6, 12)).toBe('low');
     // La cible atteinte au mois pres reste confortable.
     expect(emergencyFundStatus(3, 3)).toBe('good');
+  });
+});
+
+/**
+ * La couleur d'une bande de risque est une mesure, pas une note.
+ *
+ * Deux des quatre portaient `--positive` et `--negative` : la tuile disait donc en
+ * couleur qu'Équilibré est bien et qu'Offensif est mauvais, alors que le produit
+ * n'a pas cet avis. `risk.info` l'écrit désormais noir sur blanc, et un avertissement
+ * qu'un vert et un rouge contredisent à trois lignes de distance ne vaut rien. Les
+ * quatre suivent maintenant l'ordre de `RISK_WEIGHT` côté API, dans les couleurs de
+ * classes d'actifs que la légende sous la tuile emploie déjà.
+ *
+ * Le test porte sur les tokens et non sur des hex : les palettes vivent dans
+ * `index.css`, et une valeur recopiée ici cesserait d'être la vraie au premier
+ * changement de thème.
+ */
+describe('les couleurs des bandes de risque', () => {
+  const BANDS = [10, 40, 60, 90].map(riskBand);
+
+  it('ne portent aucun jugement', () => {
+    for (const band of BANDS) {
+      expect(band.color).not.toContain('--positive');
+      expect(band.color).not.toContain('--negative');
+    }
+  });
+
+  it('suivent la rampe d exposition, des liquidites a la crypto', () => {
+    expect(BANDS.map((b) => b.key)).toEqual(['cautious', 'balanced', 'dynamic', 'aggressive']);
+    expect(BANDS.map((b) => b.color)).toEqual([
+      'var(--c-cash)',
+      'var(--c-bonds)',
+      'var(--c-equities)',
+      'var(--c-crypto)',
+    ]);
   });
 });
