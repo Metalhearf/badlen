@@ -54,6 +54,11 @@ This is a pnpm workspace with four packages.
 - **`packages/mcp`**: a standalone MCP server bridging a Claude client to the scoped `/api/v1`
   surface. It is not part of the app runtime; see its own [README](./packages/mcp/README.md).
 
+`tools/` sits beside those four and is not a package: it holds things you run against a live
+instance when you want to know something, starting with the responsive sweep (`pnpm responsive`).
+They need a server that is up and take minutes, so none of them is part of `pnpm test`. See
+[tools/README.md](./tools/README.md).
+
 ## Quality gate
 
 Run the same checks the CI runs (`.github/workflows/ci.yml`):
