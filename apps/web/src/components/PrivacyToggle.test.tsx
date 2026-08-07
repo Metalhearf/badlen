@@ -45,14 +45,40 @@ vi.mock('../auth/AuthProvider', () => ({
   useAuth: () => ({ user: { id: 'u1', username: 'lecteur', isDemo: false }, logout: () => {} }),
 }));
 
+/**
+ * The shell's modules, fresh.
+ *
+ * Each test is a page load and has to be one. Three of the modules below keep state in
+ * module scope that a page load is what clears: `lib/preferences` seeds its store from
+ * localStorage once at import, `lib/queryClient` is one client for the whole app, and
+ * `lib/achievements` reports a signal at most once per load, which is the very thing the
+ * last test asserts happens.
+ */
+async function shellModules() {
+  vi.resetModules();
+  return {
+    AppLayout: (await import('./AppLayout')).AppLayout,
+    NetWorthChartCard: (await import('./NetWorthChartCard')).NetWorthChartCard,
+    ThemeProvider: (await import('../theme/ThemeProvider')).ThemeProvider,
+    PrivacyProvider: (await import('../lib/privacy')).PrivacyProvider,
+    queryClient: (await import('../lib/queryClient')).queryClient,
+  };
+}
+
+/**
+ * Runs that graph once here, at file load, and this is the larger half of what this file
+ * used to cost. Transforming and first-running the shell's modules measured 1660 ms, and
+ * it was billed to whichever test mounted first: 1762 ms inside the first test against
+ * ~100 ms for each later run of the same bodies. Nothing is skipped by moving it, because
+ * `vi.resetModules()` re-runs every body either way; only vite's transform and the first
+ * execution are paid twice, and now they are paid where no test's clock is running.
+ */
+await shellModules();
+
 /** The shell (menu control) with the net-worth card (figure control) inside it. */
 async function mountBoth() {
-  vi.resetModules();
-  const { AppLayout } = await import('./AppLayout');
-  const { NetWorthChartCard } = await import('./NetWorthChartCard');
-  const { ThemeProvider } = await import('../theme/ThemeProvider');
-  const { PrivacyProvider } = await import('../lib/privacy');
-  const { queryClient } = await import('../lib/queryClient');
+  const { AppLayout, NetWorthChartCard, ThemeProvider, PrivacyProvider, queryClient } =
+    await shellModules();
   const card = (
     <NetWorthChartCard
       mode="net"
@@ -85,10 +111,29 @@ async function mountBoth() {
   });
 }
 
+/**
+ * The trigger under the reader's name, found by its text rather than by its accessible
+ * name.
+ *
+ * A measured trade, and the same one the walk down the operations list makes: a `*ByRole`
+ * query walks the whole document and works out a role, a visibility and an accessible name
+ * for every candidate it meets, which over the shell's buttons measured 114-189 ms against
+ * under 5 ms for the sweep below. Here the trigger is only the door to the menu, never the
+ * subject.
+ *
+ * Nothing is given up by it. `depuis le menu` opens that door for a living, so it is where
+ * the claim now rests: it finds the trigger by role, reads the reader's name off it, and
+ * checks this lookup returns the same element, so the two cannot drift onto different
+ * buttons. The shell draws the menu twice (sidebar and mobile drawer); the first is the
+ * sidebar's, which is the one this file is about.
+ */
+const menuTrigger = () =>
+  [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('lecteur')) ?? null;
+
 /** Opens the menu under the reader's name, where the sidebar's control lives. */
 const openMenu = async () => {
   await act(async () => {
-    fireEvent.click(screen.getAllByRole('button', { name: /lecteur/i })[0]!);
+    fireEvent.click(menuTrigger()!);
   });
 };
 
@@ -100,9 +145,18 @@ const openMenu = async () => {
  */
 const menuPanel = () => screen.getByRole('button', { name: 'Se déconnecter' }).parentElement!;
 
-/** How the two controls read right now. Named the same way when they agree, which is
- * the whole point: two doors, one setting. */
-const named = (label: string) => screen.queryAllByRole('button', { name: label }).length;
+/**
+ * How the two controls read right now. Named the same way when they agree, which is
+ * the whole point: two doors, one setting.
+ *
+ * By role, and it stays by role whatever it costs, which is the most expensive thing left
+ * in this file: 679 ms on the run's first call, 20-230 ms after. What the file claims is
+ * that a reader reaches both doors and finds them called the same thing, and a
+ * `querySelectorAll` would not be claiming it, so this is not a cost to take out. The
+ * buttons come back rather than a count so a test that then clicks one clicks what it just
+ * asserted about, instead of walking the document a second time to find it again.
+ */
+const named = (label: string) => screen.queryAllByRole('button', { name: label });
 
 /** `formatEur` groups thousands with a narrow no-break space. Queries normalise it away,
  * a raw `textContent` read does not, so anything compared by hand goes through here. */
@@ -131,29 +185,37 @@ describe('les deux commandes du mode prive', () => {
   it('depuis le gros chiffre, met le menu de la barre laterale dans le meme etat', async () => {
     await mountBoth();
     // The menu is shut, so the only control offering to hide is the figure's.
-    expect(named('Masquer les montants')).toBe(1);
+    const toHide = named('Masquer les montants');
+    expect(toHide).toHaveLength(1);
     // Two copies of the amount: the one on show and the invisible one holding the
     // cell open (see the width test below).
     expect(screen.getAllByText('123 456,78 €')).toHaveLength(2);
 
-    await click(screen.getByRole('button', { name: 'Masquer les montants' }));
+    await click(toHide[0]!);
 
     expect(localStorage.getItem('badlen:pref:hideAmounts')).toBe('true');
     await openMenu();
     // Both of them, and nothing still offering to hide what is already hidden.
-    expect(named('Afficher les montants')).toBe(2);
-    expect(named('Masquer les montants')).toBe(0);
+    expect(named('Afficher les montants')).toHaveLength(2);
+    expect(named('Masquer les montants')).toHaveLength(0);
   });
 
   it('depuis le menu, met la commande du gros chiffre dans le meme etat', async () => {
     await mountBoth();
+    // By role here and by text in `menuTrigger`, which is where this file's claim on the
+    // sidebar's door rests: this is the test that goes through it, so this is where a
+    // trigger that stopped being a reachable button, or stopped carrying the reader's
+    // name, has to be caught. The second line ties the cheap lookup to it, so the two can
+    // never drift onto different buttons.
+    const trigger = screen.getAllByRole('button', { name: /lecteur/i })[0]!;
+    expect(menuTrigger()).toBe(trigger);
     await openMenu();
 
     await click(within(menuPanel()).getByRole('button', { name: 'Masquer les montants' }));
 
     expect(localStorage.getItem('badlen:pref:hideAmounts')).toBe('true');
-    expect(named('Afficher les montants')).toBe(2);
-    expect(named('Masquer les montants')).toBe(0);
+    expect(named('Afficher les montants')).toHaveLength(2);
+    expect(named('Masquer les montants')).toHaveLength(0);
   });
 
   it('masque le chiffre sans changer la largeur de sa ligne', async () => {
