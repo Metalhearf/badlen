@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
@@ -6,7 +6,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useTheme } from '../theme/ThemeProvider';
 import { usePrivacyToggle } from './PrivacyToggle';
 import { usePersistentState } from '../lib/usePersistentState';
-import { usePreference } from '../lib/preferences';
+import { getPreferences, setPreference, subscribeToPreferences } from '../lib/preferences';
 import { Skeleton, CardSkeleton } from './ui';
 import { RouteErrorBoundary } from './ErrorBoundary';
 import {
@@ -354,12 +354,63 @@ function UserMenu({
   );
 }
 
+/**
+ * Wide enough for the sidebar to be there at all, too narrow for it to be wide: Tailwind's
+ * `md` up to, and not including, its `lg`. That is the tablet in portrait, and the phone in
+ * landscape.
+ *
+ * Written in rem and as `not (min-width: …)`, for two reasons. The units are the ones
+ * Tailwind states its own breakpoints in, so a reader who enlarges their default font size
+ * moves this line exactly where it moves `md:flex`'s. And negating the upper bound leaves no
+ * gap at a fractional viewport width, which `max-width: 1023px` would: 1023.5 px is a real
+ * width on a scaled display, and it belongs on the narrow side of the same line `lg` draws.
+ */
+const NARROW_VIEWPORT = '(min-width: 48rem) and (not (min-width: 64rem))';
+
+/** Whether the viewport matches, now and on every later change to it. */
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const list = window.matchMedia(query);
+    // The viewport may have moved between the first render and this effect.
+    setMatches(list.matches);
+    const onChange = (e: MediaQueryListEvent) => setMatches(e.matches);
+    list.addEventListener('change', onChange);
+    return () => list.removeEventListener('change', onChange);
+  }, [query]);
+  return matches;
+}
+
+/**
+ * Folded or open, and which of the two is the default here.
+ *
+ * The sidebar appears at `md`, which is 768 px, and it kept its 248 px there: a tablet in
+ * portrait was left 520 px of content for pages drawn for far more, and ten families of
+ * text were measurably cut, amounts losing their € among them. The narrow rail already
+ * exists and carries the same navigation in 72 px, so it is the better default at that
+ * width — worth 176 px of content, where the widest of those cuts was 142 px.
+ *
+ * A default is not a choice, though, and the two have to be told apart. `sidebarCollapsed`
+ * is absent from the store until the reader works the toggle; once it is there it wins at
+ * every width, so a reader who opens the sidebar at 800 px keeps it open, and one who opens
+ * it at their desk does not find it folded on returning. Only the never-chosen case reads
+ * the viewport, and above `lg` that answers false, which is what it always was.
+ */
+function useSidebarCollapsed(): [boolean, (next: boolean) => void] {
+  // Follows the account, seeded from the same `badlen-sidebar` key it always used so the
+  // sidebar opens in the state it was left in, on the very first paint.
+  const chosen = useSyncExternalStore(
+    subscribeToPreferences,
+    () => getPreferences().sidebarCollapsed,
+  );
+  const narrow = useMediaQuery(NARROW_VIEWPORT);
+  return [chosen ?? narrow, (next) => setPreference('sidebarCollapsed', next)];
+}
+
 export function AppLayout() {
   const location = useLocation();
   const { t } = useTranslation();
-  // Follows the account, seeded from the same `badlen-sidebar` key it always used so the
-  // sidebar opens in the state it was left in, on the very first paint.
-  const [collapsed, setCollapsed] = usePreference('sidebarCollapsed', false);
+  const [collapsed, setCollapsed] = useSidebarCollapsed();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   // Close the mobile drawer whenever the route changes.
@@ -378,7 +429,7 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-screen">
-      {/* Desktop sidebar, hidden below md, unchanged at >= md */}
+      {/* Sidebar, hidden below md, a 72 px rail by default from md to lg, unchanged above */}
       <aside
         className={clsx(
           // z-30 so the user-menu popover (and collapse toggle) paint above the main
@@ -387,11 +438,20 @@ export function AppLayout() {
           collapsed ? 'w-[72px] px-2' : 'w-[248px] px-4',
         )}
       >
-        {/* Collapse toggle, hidden until the sidebar is hovered */}
+        {/* Collapse toggle, hidden until the sidebar is hovered.
+         *
+         * Two ways in besides hovering, and the rail default is what makes them matter:
+         * this is now the only way back to the wide sidebar between md and lg, and that
+         * band is the tablet and the phone in landscape, where there is no pointer to
+         * hover with. Tailwind compiles `group-hover:` under `@media (hover: hover)`, so
+         * on a touch screen the reveal never fires and the control would stay at opacity
+         * 0 — invisible, yet still taking the tap. `pointer-coarse:` shows it outright
+         * there, and `focus-visible:` does the same for the keyboard, which could reach it
+         * by tab and see nothing either. */}
         <button
-          onClick={() => setCollapsed((c) => !c)}
+          onClick={() => setCollapsed(!collapsed)}
           aria-label={collapsed ? t('menu.expand') : t('menu.collapse')}
-          className="absolute -right-3 top-8 z-10 grid h-6 w-6 place-items-center rounded-full border border-line-strong bg-surface text-ink-soft opacity-0 transition-opacity hover:text-ink group-hover:opacity-100"
+          className="absolute -right-3 top-8 z-10 grid h-6 w-6 place-items-center rounded-full border border-line-strong bg-surface text-ink-soft opacity-0 transition-opacity group-hover:opacity-100 hover:text-ink focus-visible:opacity-100 pointer-coarse:opacity-100"
         >
           <IconChevronLeft
             width={14}
