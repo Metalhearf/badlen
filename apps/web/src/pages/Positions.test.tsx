@@ -520,3 +520,45 @@ describe('la ponctuation du pourcentage suit la langue', () => {
     expect(tile('Diversification')).toContain('100.0 %');
   });
 });
+
+/**
+ * Les taux qui produisent le montant d'impôt, et où ils se lisent.
+ *
+ * Ils fermaient la carte en petit gris : le plus gros bloc de la carte, et le moins lu.
+ * Ils sont maintenant derrière la marque d'information de la première tuile. Un bloc
+ * caché derrière une marque que personne ne peut atteindre serait pire que le
+ * paragraphe, donc les deux moitiés sont vérifiées ici : le texte a quitté la carte,
+ * et le clavier seul le fait revenir.
+ */
+describe('la note fiscale derriere sa marque dinformation', () => {
+  const NOTE = /Estimation simplifiée sur les plus-values latentes positives/;
+
+  it('a quitte le bas de carte pour le chiffre quelle explique', async () => {
+    get.mockResolvedValue(payload({ unrealized: 500, realized: 0, total: 500 }));
+    renderPage();
+    await screen.findByText('Vos lignes');
+
+    // Plus une ligne de texte en clair sur la carte.
+    expect(screen.queryByText(NOTE)).toBeNull();
+
+    // La marque porte le texte comme nom, donc un lecteur d'écran l'annonce, et elle
+    // est posée sur « Si vente aujourd'hui » : le montant auquel les taux s'appliquent
+    // en entier, les deux autres tuiles étant ce calcul moins la part d'impôt.
+    const mark = screen.getByRole('img', { name: NOTE });
+    expect(mark.closest('p')?.textContent).toContain('Si vente aujourd');
+  });
+
+  it('souvre au clavier seul', async () => {
+    get.mockResolvedValue(payload({ unrealized: 500, realized: 0, total: 500 }));
+    renderPage();
+    await screen.findByText('Vos lignes');
+
+    const mark = screen.getByRole('img', { name: NOTE });
+    expect(mark.getAttribute('tabindex')).toBe('0');
+    act(() => mark.focus());
+
+    const card = screen.getByRole('tooltip');
+    expect(card.textContent).toContain('18,6% pour le PEA');
+    expect(card.textContent).toContain("17,2% pour l'assurance-vie");
+  });
+});
