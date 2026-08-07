@@ -41,6 +41,9 @@ apps/web/test-results/
 apps/web/playwright-report/
 apps/web/.playwright/
 
+# responsive sweep: the screenshots it takes of the pages it found something on
+tools/responsive-out/
+
 # Agent notes: kept local, deliberately not published.
 the project notes
 the project notes
