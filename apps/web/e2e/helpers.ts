@@ -121,6 +121,11 @@ export const APP_ROUTES = [
   '/immobilier',
   '/frais',
   '/comptes',
+  // The categories screen: its list, and one category opened on its first tab. The
+  // second entry is what walks the tab bar and the account list, which the list of
+  // cards never renders.
+  '/comptes-v2',
+  '/comptes-v2/investissement/actifs',
   '/positions',
   '/ajouter',
   '/ajouter/courant',

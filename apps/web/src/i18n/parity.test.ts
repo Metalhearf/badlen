@@ -230,6 +230,15 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'wealth:add.tiles.crypto.title',
     'wealth:add.addObject.cat.art',
     'wealth:add.addObject.cat.collection',
+    // The version marker beside the heading of the rebuilt accounts screen. It is
+    // not a word, it is "V2", and translating it would be inventing one.
+    'wealth:v2.badge',
+    // Three of the five category tabs. Each is the same word in both languages, and
+    // the two that are not (Actifs/Assets, Analyse/Analysis) sit right beside them
+    // in the same block, which is what says these three were looked at.
+    'wealth:v2.tab.performance',
+    'wealth:v2.tab.transactions',
+    'wealth:v2.tab.distribution',
   ].sort(),
 );
 

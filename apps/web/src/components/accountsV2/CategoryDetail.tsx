@@ -47,10 +47,11 @@ export function CategoryDetail({
     <div className="flex flex-col gap-6">
       {/* The way back, above the heading and reachable from the keyboard: a reader who
           opened a category from the list must not need the browser's own button to
-          leave it. */}
+          leave it. The padding is what makes it 44px tall for a thumb, and the
+          negative margins put the text back where it would sit without it. */}
       <Link
         to={ACCOUNTS_V2_PATH}
-        className="inline-flex items-center gap-1.5 self-start text-sm text-ink-soft hover:text-ink"
+        className="-mx-2 -my-3 inline-flex items-center gap-1.5 self-start px-2 py-3 text-sm text-ink-soft hover:text-ink"
       >
         <IconArrowLeft width={16} height={16} />
         {t('v2.back')}

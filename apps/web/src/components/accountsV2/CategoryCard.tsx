@@ -8,6 +8,19 @@ import { IconArrowRight } from '../icons';
 import { CATEGORY_TABS, categoryTabPath, type AccountCategoryGroup } from './categories';
 
 /**
+ * A share of the assets, in whole percent, except when whole percent would call it
+ * nothing. A 1 000 € wallet next to 375 000 € of everything else is 0.27 % and the
+ * card said "0 % des actifs" over a bar that was visibly not empty: the reader is
+ * being told the category weighs nothing while being shown that it does. One decimal
+ * below the percent buys the honest figure and costs a character on six cards in a
+ * hundred.
+ */
+function sharePercent(ratio: number): string {
+  const pct = ratio * 100;
+  return formatPercent(pct, pct < 1 ? 1 : 0);
+}
+
+/**
  * One category, as a card the whole of which is the click target.
  *
  * It is meant to be worth reading before it is opened, which is why the figure and
@@ -62,9 +75,7 @@ export function CategoryCard({
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs text-ink-faint">
         <span>{t('v2.accountCount', { count: group.accounts.length })}</span>
         {ratio !== null && (
-          <span className="tnum">
-            {t('v2.shareOfAssets', { pct: formatPercent(ratio * 100, 0) })}
-          </span>
+          <span className="tnum">{t('v2.shareOfAssets', { pct: sharePercent(ratio) })}</span>
         )}
       </div>
 
