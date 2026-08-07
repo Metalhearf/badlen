@@ -26,7 +26,14 @@ interface RefreshResult {
  * was reloaded and the browser forgot the wait, is refused by the server: the sentence
  * it answers with is shown here, and the seconds it carries restart the countdown.
  */
-export function PriceRefreshButton({ holdingId }: { holdingId: string }) {
+export function PriceRefreshButton({
+  holdingId,
+  roomy = false,
+}: {
+  holdingId: string;
+  /** 44px of target, for the record list a thumb drives. The table keeps the small one. */
+  roomy?: boolean;
+}) {
   const { t } = useTranslation('wealth');
   const qc = useQueryClient();
   const [until, setUntil] = useState<number | null>(null);
@@ -95,7 +102,9 @@ export function PriceRefreshButton({ holdingId }: { holdingId: string }) {
         disabled={waiting || refresh.isPending}
         aria-label={label}
         title={label}
-        className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] p-1 text-ink-faint hover:bg-surface-2 hover:text-ink disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-ink-faint"
+        className={`inline-flex items-center justify-center gap-1 rounded-[var(--radius-sm)] text-ink-faint hover:bg-surface-2 hover:text-ink disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-ink-faint ${
+          roomy ? 'min-h-11 min-w-11' : 'p-1'
+        }`}
       >
         <IconRefresh width={14} height={14} className={refresh.isPending ? 'animate-spin' : ''} />
         {/* The remaining wait, in the button itself: the reader sees why the click

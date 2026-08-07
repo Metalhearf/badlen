@@ -538,9 +538,11 @@ function TransactionButtons({
   roomy?: boolean;
 }) {
   const { t } = useTranslation('pages');
-  const pad = roomy ? 'p-2.5' : 'p-2';
+  // 44 by 44 in the record list, for the same reason as the account actions: that is
+  // the size the platform guide asks of anything a thumb has to hit.
+  const pad = roomy ? 'flex h-11 w-11 items-center justify-center' : 'p-2';
   return (
-    <div className={roomy ? 'flex gap-1' : 'flex justify-end gap-0.5'}>
+    <div className={roomy ? 'flex flex-wrap gap-0.5' : 'flex justify-end gap-0.5'}>
       {/* The way in, for a row that has no note to click on yet. It sits in the group
         of buttons the row already had rather than in a column of its own, so nothing
         widens and no row grows a box it will never be given anything to hold. The
@@ -638,7 +640,15 @@ function TransactionCard({
         tx.note && <p className="mt-0.5 text-xs whitespace-pre-line text-ink-soft">{tx.note}</p>
       )}
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <CategorySelect tx={tx} options={categories} onChange={onCategory} className="min-w-0" />
+        {/* Tall enough to be pressed with a thumb, and given the whole width of the
+          record: it is the first time on a phone this box has been wide enough to read
+          `Loisirs et sorties > Sorties culturelles` without cutting it in half. */}
+        <CategorySelect
+          tx={tx}
+          options={categories}
+          onChange={onCategory}
+          className="min-h-11 min-w-0 flex-1 py-2"
+        />
         <TransactionButtons tx={tx} roomy onNote={onNote} onEdit={onEdit} onDelete={onDelete} />
       </div>
     </RecordCard>

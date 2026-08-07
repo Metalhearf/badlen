@@ -159,9 +159,12 @@ export function AccountActions({
   roomy?: boolean;
 }) {
   const { t } = useTranslation('wealth');
-  const pad = roomy ? 'p-2.5' : 'p-2';
+  // 44 by 44 in the record list, which is the size the platform guide asks of anything
+  // a thumb has to hit. The table keeps its 32px targets: a pointer is not a thumb, and
+  // six columns have no room to spare.
+  const pad = roomy ? 'flex h-11 w-11 items-center justify-center' : 'p-2';
   return (
-    <div className={roomy ? 'flex gap-1' : 'flex justify-end gap-0.5'}>
+    <div className={roomy ? 'flex flex-wrap gap-0.5' : 'flex justify-end gap-0.5'}>
       {/* Containers get a direct route to their own "add a line" form. */}
       {LINE_FORM[a.type] && !a.archived && (
         <Link

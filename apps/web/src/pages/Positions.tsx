@@ -697,7 +697,7 @@ function SummaryCard({
  * nothing and a price quoted in a currency nothing converts is the whole content of
  * this cell, and it is not a distinction to re-derive in a second place.
  */
-function PositionPrice({ position: p }: { position: PositionRow }) {
+function PositionPrice({ position: p, roomy }: { position: PositionRow; roomy?: boolean }) {
   const { t } = useTranslation('wealth');
   if (p.price !== null) {
     return (
@@ -706,7 +706,7 @@ function PositionPrice({ position: p }: { position: PositionRow }) {
         <PriceAgeMark date={p.priceDate} kind={p.kind} />
         {/* Next to the warning that the price is old, because that is where the
             reader is looking when they want a new one. */}
-        <PriceRefreshButton holdingId={p.id} />
+        <PriceRefreshButton holdingId={p.id} roomy={roomy} />
       </span>
     );
   }
@@ -740,7 +740,7 @@ function PositionPrice({ position: p }: { position: PositionRow }) {
       <span className="text-negative" title={t('freshness.noPrice')}>
         {t('freshness.noPrice')}
       </span>
-      <PriceRefreshButton holdingId={p.id} />
+      <PriceRefreshButton holdingId={p.id} roomy={roomy} />
     </span>
   );
 }
@@ -766,10 +766,13 @@ function PositionCard({ position: p, onOpen }: { position: PositionRow; onOpen: 
       className="relative"
       title={
         <span className="text-sm">
+          {/* 44px tall, like every other target in a record: the press that counts is
+              the one on the whole card, through the `::after` below, and the measure
+              can only see the box of the button itself. */}
           <button
             type="button"
             onClick={onOpen}
-            className="text-left font-medium after:absolute after:inset-0 after:content-['']"
+            className="inline-flex min-h-11 items-center text-left font-medium after:absolute after:inset-0 after:content-['']"
           >
             {p.name}
           </button>
@@ -824,7 +827,7 @@ function PositionCard({ position: p, onOpen }: { position: PositionRow; onOpen: 
         {/* Raised above the overlay that makes the record open its detail, so the
             one control inside it keeps its own press. */}
         <RecordFact label={t('positions.colPrice')} className="relative z-10 tnum">
-          <PositionPrice position={p} />
+          <PositionPrice position={p} roomy />
         </RecordFact>
         <div className="h-7 w-24 shrink-0">
           <Sparkline data={p.spark} up={(p.gainAbs ?? 0) >= 0} />
