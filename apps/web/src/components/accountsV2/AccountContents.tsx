@@ -151,8 +151,11 @@ function HeldLine({ line: p, account }: { line: PositionRow; account: AccountRow
         </p>
         {/* One row for everything said about the figure: why it is what it is, the way
             to refresh what it rests on, and the way in to correcting the line. Stacked,
-            they left a column of three lonely items taller than the line's own name. */}
-        <p className="mt-0.5 flex flex-wrap items-center justify-end gap-x-2 text-xs">
+            they left a column of three lonely items taller than the line's own name.
+            A row and not a paragraph: `ValueQualifier` below is a `<p>` of its own, and
+            a `<p>` inside a `<p>` is a `<p>` the browser closes early, which React said
+            so on the console of every account holding lines. */}
+        <div className="mt-0.5 flex flex-wrap items-center justify-end gap-x-2 text-xs">
           <ValueQualifier line={p} />
           {!account.archived && (
             <Link
@@ -168,7 +171,7 @@ function HeldLine({ line: p, account }: { line: PositionRow; account: AccountRow
               {t('v2.correctLine')}
             </Link>
           )}
-        </p>
+        </div>
       </div>
     </div>
   );

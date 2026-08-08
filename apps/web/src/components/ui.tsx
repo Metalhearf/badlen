@@ -60,17 +60,29 @@ export function Button({
  * Shared "folder" tab bar: bordered tabs sitting on a base line, the active one
  * filled and connected to the content below. One consistent pattern for both
  * URL-driven tabs (pass `to`) and state-driven tabs (pass `active`/`onSelect`).
- * Scrolls horizontally when the tabs overflow (mobile-friendly).
  *
- * The base line lives on an outer wrapper and the scrolling happens one level in,
- * and that split is the whole reason the wrapper exists. When the scroller also
- * carried the line, the tabs' `-mb-px` (what makes the active one cover it) left
- * one pixel of content below the scrollport, and `overflow-x: auto` turns the
- * other axis from `visible` into `auto`: that one pixel was permanently
- * scrollable, so a system with classic scrollbars drew a vertical bar next to
- * seven tabs that fit with 361 px to spare. Pulling the line out lets the
- * scroller end exactly where its tabs end, so it only ever scrolls when the tabs
- * genuinely do not fit, which at 1366 px they do and at 390 px they do not.
+ * The base line lives on an outer wrapper and the folder row one level in, and
+ * that split is the whole reason the wrapper exists. When the row also carried
+ * the line, the tabs' `-mb-px` (what makes the active one cover it) left one
+ * pixel of content below the scrollport, and `overflow-x: auto` turns the other
+ * axis from `visible` into `auto`: that one pixel was permanently scrollable, so
+ * a system with classic scrollbars drew a vertical bar next to seven tabs that
+ * fit with 361 px to spare.
+ *
+ * Under `sm` it is not a folder row at all: it is the two-column grid `TabsRail`
+ * becomes at the same width, and for the same reason. The folder row's answer to
+ * tabs that do not fit was to scroll, and a scroller with no visible edge hides
+ * whatever it holds: measured on a 390 px phone, the five tabs of `/comptes-v2`
+ * ran 514 px wide inside 358 px, so "Transactions" was severed mid-word and
+ * "Distribution" sat 63 px past the edge, on all 13 pages of that screen, with
+ * nothing on screen to say so. Five tabs will not sit side by side on a phone
+ * whatever is done to them, so the row wraps instead of scrolling, and the form
+ * it wraps into is the one this app already uses for a tab list with no room:
+ * every entry visible, no horizontal scrolling, targets around 172 px wide.
+ *
+ * The folder look starts at `sm` and nothing above it moves: 608 px of content at
+ * 640 px holds the widest of these bars with room to spare, and `overflow-x-auto`
+ * stays there as the last resort of a bar nobody has measured yet.
  */
 export interface TabItem<T extends string> {
   key: T;
@@ -78,9 +90,14 @@ export interface TabItem<T extends string> {
   to?: string;
   end?: boolean;
 }
-const folderTab = (isActive: boolean) =>
+/**
+ * One entry of the rail beside the content, which is also what a tab of the bar
+ * above draws below `sm`. The same shape as the app's own sidebar entry, because
+ * it is the same kind of thing: a list of places, one of them the one you are on.
+ */
+const railTab = (isActive: boolean) =>
   clsx(
-    'inline-flex shrink-0 items-center justify-center rounded-t-[var(--radius-sm)] border border-line px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors',
+    'flex items-center rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors',
     // 38px of tab is a mouse target, not a thumb one, so it takes the 44px floor.
     //
     // `max-lg:` is where that floor stops, and the line is the project's own, not a
@@ -92,13 +109,28 @@ const folderTab = (isActive: boolean) =>
     // that stopped at `md` left every control in it at its pointer size: measured at
     // 768px, tabs 36px, chips 24px, sidebar entries 34px. Above `lg` nothing moves,
     // which is the width the desktop rendering is promised at.
-    //
-    // `inline-flex` is what lets the minimum grow the box around a centred label
-    // rather than leave it sitting on the top edge; it draws the same at 38px.
     'max-lg:min-h-11',
+    isActive ? 'bg-brand-soft font-medium text-brand' : 'text-ink-soft hover:bg-surface-2',
+  );
+/**
+ * A tab of the bar: the rail's entry on a phone, the folder tab from `sm` up.
+ *
+ * Written as the rail entry plus what `sm` puts over it rather than as two class
+ * lists chosen by a ternary, so the two forms cannot drift apart and the phone
+ * form is literally the rail's. Every `sm:` here overrides exactly one utility
+ * from the line above it, which is why the folder tab draws today what it drew
+ * before: `inline-flex` is what lets the 44px minimum grow the box around a
+ * centred label rather than leave it sitting on the top edge, the border and the
+ * wider padding are the folder's own, and `rounded-b-none` is what turns the
+ * rail's four rounded corners into the folder's two.
+ */
+const barTab = (isActive: boolean) =>
+  clsx(
+    railTab(isActive),
+    'sm:inline-flex sm:shrink-0 sm:justify-center sm:rounded-b-none sm:border sm:border-line sm:px-4 sm:font-medium sm:whitespace-nowrap',
     isActive
-      ? 'border-b-transparent bg-surface text-ink'
-      : 'bg-surface-2 text-ink-soft hover:text-ink',
+      ? 'sm:border-b-transparent sm:bg-surface sm:text-ink'
+      : 'sm:bg-surface-2 sm:hover:text-ink',
   );
 export function TabsBar<T extends string>({
   items,
@@ -112,11 +144,15 @@ export function TabsBar<T extends string>({
   className?: string;
 }) {
   return (
-    <div className={clsx('border-b border-line', className)}>
-      <div role="tablist" className="-mb-px flex gap-1 overflow-x-auto">
+    <div className={clsx('sm:border-b sm:border-line', className)}>
+      {/* A grid on a phone and the folder row from `sm` up. The base line and the
+          `-mb-px` that covers it belong to the row only: there is no line to cover
+          under a grid, and the tabs of its last row would be the only ones sitting
+          on one. */}
+      <div role="tablist" className="grid grid-cols-2 gap-1 sm:-mb-px sm:flex sm:overflow-x-auto">
         {items.map((it) =>
           it.to != null ? (
-            <TabLink key={it.key} item={it} styleFor={folderTab} />
+            <TabLink key={it.key} item={it} styleFor={barTab} />
           ) : (
             <button
               key={it.key}
@@ -124,7 +160,7 @@ export function TabsBar<T extends string>({
               role="tab"
               aria-selected={active === it.key}
               onClick={() => onSelect?.(it.key)}
-              className={folderTab(active === it.key)}
+              className={barTab(active === it.key)}
             >
               {it.label}
             </button>
@@ -139,12 +175,13 @@ export function TabsBar<T extends string>({
  * A column of tabs beside the content, rather than a strip above it.
  *
  * A separate component from TabsBar rather than an `orientation` prop on it, and
- * deliberately: nothing they draw is shared. The folder look is horizontal to the
- * bone (rounded top corners, a transparent bottom border, `-mb-px` covering a base
- * line held by an outer wrapper whose whole documented reason is a scrollport that
- * has no meaning here) and a column wants none of it. One prop would have made
- * TabsBar two components stitched together with ternaries, with a comment true of
- * one branch only. They share what actually is shared: `TabItem` and `TabLink`.
+ * deliberately: the folder look is horizontal to the bone (rounded top corners, a
+ * transparent bottom border, `-mb-px` covering a base line held by an outer wrapper
+ * whose whole documented reason is a scrollport that has no meaning here) and a
+ * column wants none of it. One prop would have made TabsBar two components stitched
+ * together with ternaries, with a comment true of one branch only. What they do
+ * share, they share by name and not by prop: `TabItem`, `TabLink`, and `railTab`,
+ * which is this rail's entry and also what a tab of the bar draws on a phone.
  *
  * What the column buys is that the overflow question stops existing. A column
  * lengthens, it never overflows, so no scrollbar can appear beside entries that fit.
@@ -223,20 +260,6 @@ export function TabsRail<T extends string>({
     </div>
   );
 }
-
-/**
- * The same shape as the app's own sidebar entry, because it is the same kind of
- * thing: a list of places, one of them the one you are on.
- */
-const railTab = (isActive: boolean) =>
-  clsx(
-    'flex items-center rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors',
-    // Same 44px floor as the folder tab above, and for the same reason: under `md`
-    // the rail is the two-column grid a thumb works, above it the column a pointer
-    // does. `flex items-center` keeps the label where it already was.
-    'max-lg:min-h-11',
-    isActive ? 'bg-brand-soft font-medium text-brand' : 'text-ink-soft hover:bg-surface-2',
-  );
 
 /**
  * One URL-driven tab. Split out of the bars above for one reason: `aria-selected`
