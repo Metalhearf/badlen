@@ -4,7 +4,8 @@ import { compareAmounts, progressRatio } from '@badlen/shared';
 import { formatEur, formatPercent } from '../../lib/format';
 import { Money } from '../../lib/privacy';
 import { CATEGORY_COLOR } from '../../lib/assetClasses';
-import { IconArrowRight } from '../icons';
+import { CATEGORY_ICON, IconArrowRight } from '../icons';
+import { SegmentedBar } from '../SegmentedBar';
 import { CATEGORY_TABS, categoryTabPath, type AccountCategoryGroup } from './categories';
 
 /**
@@ -42,6 +43,9 @@ export function CategoryCard({
 }) {
   const { t } = useTranslation('wealth');
   const color = CATEGORY_COLOR[group.key] ?? 'var(--c-other)';
+  // Same fallback pair as the colour: a category the API grows and the web app has not
+  // been told about yet is "something else", drawn and coloured as such.
+  const Icon = CATEGORY_ICON[group.key] ?? CATEGORY_ICON.autre!;
   const sign = compareAmounts(group.total, '0');
   const ratio = sign > 0 ? progressRatio(group.total, assetTotal) : null;
 
@@ -54,11 +58,11 @@ export function CategoryCard({
         {/* `min-w-0` on the text side and `shrink-0` on the arrow: without both, a long
             category name pushes the arrow off a 390px card instead of wrapping. */}
         <div className="flex min-w-0 items-center gap-2">
-          <span
-            className="h-2.5 w-2.5 shrink-0 rounded-full"
-            style={{ background: color }}
-            aria-hidden
-          />
+          {/* Uncoloured on purpose: the hue moved to the bar, and an icon tinted with it
+              would spend the colour twice while making the name harder to read on the
+              paler skins. `text-ink-soft` keeps it a mark beside the label rather than a
+              second heading. */}
+          <Icon width={17} height={17} className="mt-px shrink-0 text-ink-soft" />
           <span className="font-medium">{group.label}</span>
         </div>
         <IconArrowRight width={16} height={16} className="mt-0.5 shrink-0 text-ink-faint" />
@@ -80,16 +84,11 @@ export function CategoryCard({
       </div>
 
       {/* The share as a length as well as a figure, so the categories can be compared
-          by eye down the column. Hidden from the reading order: it says nothing the
-          line above has not already said in words. */}
-      {ratio !== null && (
-        <span aria-hidden className="block h-1 rounded-full bg-surface-2">
-          <span
-            className="block h-1 rounded-full"
-            style={{ width: `${ratio * 100}%`, background: color }}
-          />
-        </span>
-      )}
+          by eye down the column. Still the share of the assets and nothing else: the
+          bar changed how it is drawn, not what it measures. A category worth nothing or
+          less has no bar at all, rail included — Passifs is not a share of the assets,
+          and an empty rail under it would read as a share of zero. */}
+      {ratio !== null && <SegmentedBar pct={ratio * 100} color={color} />}
     </Link>
   );
 }

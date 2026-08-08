@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react';
 import {
   LayoutDashboard,
   List,
@@ -54,6 +55,14 @@ import {
   Search,
   Telescope,
   Dices,
+  ChartCandlestick,
+  CreditCard,
+  Notebook,
+  Bitcoin,
+  HandCoins,
+  Building2,
+  Gem,
+  Shapes,
   type LucideProps,
 } from 'lucide-react';
 
@@ -169,3 +178,57 @@ export const IconSearch = make(Search);
  * a glance.
  */
 export const IconTelescope = make(Telescope);
+
+/**
+ * One drawing per account category, for the cards of the accounts screen.
+ *
+ * They replace a coloured dot, which said only "a category" and left the colour to carry
+ * the whole of the meaning. Each one is picked for what the category holds; the colour
+ * stays where it is still doing work, on the bar under the figure.
+ *
+ * Two of them are the second choice on purpose, because the sidebar spent the obvious one
+ * first: `Home` is /immobilier and `PiggyBank` is /budget, and an icon that means
+ * "Immobilier" in the menu cannot mean "Immobilier" on a card while the menu entry is on
+ * screen beside it. So a property is `Building2`, and a livret is the thing the French
+ * word names, a ring-bound notebook. `categoryIcons.test.tsx` refuses the next collision,
+ * over the drawings themselves rather than the export names.
+ *
+ * All nine were looked at as pixels at the 17px the card paints, not picked off a name.
+ * That is what ruled out `Vault` for the livret, the first choice here: its strongbox
+ * reduces to a square with a cross in it, which reads as something struck through.
+ *
+ * `Landmark` is not new here: it is the mortgage simulator's icon, so this product
+ * already spends it on "a bank loan", which is what the Prêts / passifs category is.
+ */
+const IconCandlestick = make(ChartCandlestick);
+const IconCreditCard = make(CreditCard);
+const IconPassbook = make(Notebook);
+const IconBitcoin = make(Bitcoin);
+const IconHandCoins = make(HandCoins);
+const IconBuilding = make(Building2);
+const IconGem = make(Gem);
+const IconShapes = make(Shapes);
+
+/**
+ * Which drawing belongs to which category, keyed exactly like `CATEGORY_COLOR` in
+ * `lib/assetClasses.ts`. `categoryIcons.test.tsx` holds the two together, so a category
+ * added to one and not the other reddens the gate instead of drawing a name with a gap
+ * before it.
+ *
+ * It lives here rather than beside the colours because this is where lucide is imported:
+ * `lib/` reaching into `components/` for a value would be the wrong way round.
+ */
+export const CATEGORY_ICON: Record<
+  string,
+  ComponentType<{ width?: number; height?: number; className?: string }>
+> = {
+  investissement: IconCandlestick,
+  courant: IconCreditCard,
+  livret: IconPassbook,
+  crypto: IconBitcoin,
+  crowdlending: IconHandCoins,
+  immobilier: IconBuilding,
+  objets: IconGem,
+  passif: IconLandmark,
+  autre: IconShapes,
+};
