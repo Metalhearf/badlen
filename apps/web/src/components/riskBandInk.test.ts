@@ -55,7 +55,7 @@ const TILE = read('./InsightsGrid.tsx');
  * moves out from under it the assertions on what it found go red, rather than the
  * measurements quietly emptying out.
  */
-const RISK_SOURCE = /id: 'profile:risk'[\s\S]*?\n  \}\);/.exec(TILE)?.[0] ?? '';
+const RISK_SOURCE = /id: 'profile:risk'[\s\S]*?\n {2}\}\);/.exec(TILE)?.[0] ?? '';
 
 const BANDS = [10, 40, 60, 90].map(riskBand);
 
