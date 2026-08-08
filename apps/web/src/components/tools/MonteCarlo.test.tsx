@@ -74,6 +74,53 @@ const settle = async () => {
   });
 };
 
+/**
+ * Waits for a text to be on screen, in a bounded run of macrotask turns.
+ *
+ * `findByText` would do this, and it carries a wall clock of its own: one second, which
+ * is not the five a test here is given and is not written down anywhere near them. That
+ * second is a budget nobody declared, and it is the one a test of 38 ms can exhaust
+ * while its own is nine tenths unspent, which makes the test that fails a different test
+ * from the one that is slow. It also sleeps 50 ms between tries, so the shortest wait it
+ * can serve costs more than the render it is waiting for.
+ *
+ * So the wait is counted in turns instead. The page is one turn behind the render that
+ * mounts it and never more: react-query resolves on a `setTimeout(0)`, the effect that
+ * seeds the capital lands with it, and `settle` above turns exactly that. Bounded rather
+ * than open, and asserted rather than merely exhausted, so a page that never arrives
+ * fails on the missing text with the library's own message instead of on a clock.
+ *
+ * The lookup is the same document sweep `findByText` would have run. Text queries are
+ * cheap here, 2-3 ms, unlike the role queries the two sibling fixes had to move off, so
+ * nothing about what is looked for had to change.
+ */
+async function drawn(text: string) {
+  for (let turn = 0; turn < 20 && screen.queryByText(text) === null; turn++) await settle();
+  expect(screen.getByText(text)).toBeTruthy();
+}
+
+/**
+ * Mounts the page once here, at file load, and throws it away.
+ *
+ * The same one-off cost the sibling fix on the privacy toggle moved out of its first
+ * test, and on this page it is the largest single number in the file. The first mount
+ * of a run pays React's and jsdom's warm-up and, above all, the first execution of
+ * three recharts trees: on a calm machine the first test ran at 837 ms against 214 ms
+ * for a later test doing the same mount, and the whole of that gap is paid here once,
+ * where no test's clock is running. On a busy one the gap was 2.3 s, which is what put
+ * that test at 79-88 % of its 5 s budget and over it whenever another suite shared the
+ * machine.
+ *
+ * Nothing carries over and nothing is claimed here. Each `renderPage` builds its own
+ * QueryClient, the component draws its markets from a seed rather than from module
+ * state, and this mount is cleaned up before the first test runs.
+ */
+renderPage('220000.00');
+await drawn('Le faisceau des trajectoires');
+await settle();
+cleanup();
+get.mockReset();
+
 beforeAll(async () => {
   await i18n.changeLanguage('fr');
 });
@@ -91,7 +138,7 @@ describe('MonteCarlo', () => {
    */
   it('fait bouger le taux de réussite quand on déplace le taux de retrait', async () => {
     renderPage('220000.00');
-    await screen.findByText('Le faisceau des trajectoires');
+    await drawn('Le faisceau des trajectoires');
     await settle();
 
     const at4 = successRate();
@@ -112,13 +159,13 @@ describe('MonteCarlo', () => {
   /** Reproducible: two mounts of the same net worth draw the same picture. */
   it('affiche le même tirage à chaque ouverture', async () => {
     renderPage('220000.00');
-    await screen.findByText('Le faisceau des trajectoires');
+    await drawn('Le faisceau des trajectoires');
     await settle();
     const first = successRate();
     cleanup();
 
     renderPage('220000.00');
-    await screen.findByText('Le faisceau des trajectoires');
+    await drawn('Le faisceau des trajectoires');
     await settle();
     expect(successRate()).toBe(first);
     // And not the 100 % of a page that has not run yet.
@@ -128,7 +175,7 @@ describe('MonteCarlo', () => {
   /** The fan starts from the reader's own money, not from a textbook million. */
   it('part du patrimoine du lecteur', async () => {
     renderPage('220000.00');
-    await screen.findByText('Le faisceau des trajectoires');
+    await drawn('Le faisceau des trajectoires');
     await settle();
     const capital = document.querySelector<HTMLInputElement>('input[type=number]');
     expect(capital?.value).toBe('220000');
@@ -142,7 +189,7 @@ describe('MonteCarlo', () => {
    */
   it('propose une phrase, pas un graphique vide, quand il n’y a rien', async () => {
     renderPage('0.00');
-    await screen.findByText("Rien à faire tourner pour l'instant");
+    await drawn("Rien à faire tourner pour l'instant");
     expect(screen.queryByText('Le faisceau des trajectoires')).toBeNull();
     expect(screen.getByRole('link', { name: 'Ajouter un compte' })).toBeTruthy();
   });
@@ -153,7 +200,7 @@ describe('MonteCarlo', () => {
    */
   it('affiche ses hypothèses, ses oublis, et refuse de promettre', async () => {
     renderPage('220000.00');
-    await screen.findByText('Le faisceau des trajectoires');
+    await drawn('Le faisceau des trajectoires');
     await settle();
     const text = plain(document.body.textContent);
 
@@ -175,7 +222,7 @@ describe('MonteCarlo', () => {
    */
   it('place la table de calibrage avant les deux ordres', async () => {
     renderPage('220000.00');
-    await screen.findByText('Le faisceau des trajectoires');
+    await drawn('Le faisceau des trajectoires');
     await settle();
 
     const table = screen.getByText(toolsFr.monteCarlo.table.title);
@@ -195,7 +242,7 @@ describe('MonteCarlo', () => {
     expect(fr.map((l) => l.title)).not.toEqual(en.map((l) => l.title));
 
     renderPage('220000.00');
-    await screen.findByText("Quand ne pas s'y fier");
+    await drawn("Quand ne pas s'y fier");
     for (const limit of fr) expect(screen.getByText(limit.title)).toBeTruthy();
   });
 });
