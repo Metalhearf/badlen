@@ -10,7 +10,8 @@
  *  - clipped text, measured as `scrollWidth > clientWidth`;
  *  - touch targets under 44 px, the size the platform guides ask for;
  *  - text under 12 px, unreadable on a phone;
- *  - page errors, and page height.
+ *  - everything the page threw, logged as an error, or asked for and did not get;
+ *  - and page height.
  *
  * This is NOT part of `pnpm test`. It needs a live instance and a browser, and it takes
  * minutes. It is a tool you run when you want to know, not a gate. See tools/README.md.
@@ -46,6 +47,13 @@
  * having no defect. Intermittently, so a good run and a blind one printed the same shape
  * of report. Signing in is now a chain of assertions ending in a call to the API, and a
  * session that is not there stops the run instead of being measured around.
+ *
+ * And it watched only `pageerror`, which is the half of a broken page that a browser
+ * happens to raise as an exception. A stale bundle serves its document with HTTP 200 and
+ * then fails to import a chunk: a status-code check calls that page fine, React draws
+ * "Une erreur est survenue", and a measure reads a short page with real text on it. So
+ * console errors, requests that never landed and 4xx/5xx responses are collected too, and
+ * a route showing the error boundary is filed as never measured rather than as clean.
  */
 import { createRequire } from 'node:module';
 import { mkdir } from 'node:fs/promises';
@@ -335,11 +343,22 @@ function readinessProbe() {
     if (el.children.length > 0 || !shown(el)) return false;
     return /^(chargement|loading)\b/i.test((el.textContent || '').trim());
   }).length;
+  // The route's error boundary (components/ErrorBoundary.tsx), which is what a failed
+  // lazy chunk or a thrown query renders. It has text and no skeleton, so every other
+  // signal above calls it content: this is the one that tells it apart. Matched on the
+  // title in both shipped languages, since the account's stored preference decides which
+  // one the browser gets.
+  const BROKEN = ['Une erreur est survenue', 'Something went wrong'];
+  const broken = [...document.querySelectorAll('body *')].some(
+    (el) => el.children.length === 0 && shown(el) && BROKEN.includes((el.textContent || '').trim()),
+  );
+
   const main = document.querySelector('main');
   return {
     skeletons,
     busy,
     loadingWords,
+    broken,
     // Length of the text a reader can actually see, which is what has to stop changing.
     text: main ? (main.innerText || '').trim().length : 0,
   };
@@ -348,10 +367,16 @@ function readinessProbe() {
 /**
  * Waits until the route shows content, and says why it gave up when it does not.
  *
- * Two conditions, both needed: nothing on screen still announces itself as loading, and
- * the visible text has stopped changing between two reads. The second one is what stops
- * this from measuring the first frame after a skeleton disappears, while rows are still
- * being appended.
+ * Three conditions: nothing on screen still announces itself as loading, the route's error
+ * boundary is not the thing on screen, and the visible text has stopped changing between
+ * two reads. The last one is what stops this from measuring the first frame after a
+ * skeleton disappears, while rows are still being appended.
+ *
+ * The error boundary earns its own condition because it is the one failure that looks like
+ * success from the outside. A stale bundle serves its document with HTTP 200 and its
+ * chunk fails to import, so `curl` says the page is fine, React draws "Une erreur est
+ * survenue", and everything else here reads that as a short page with real text. Measuring
+ * it would report a clean route whose content never existed.
  *
  * Returns `{ ready: true }` or `{ ready: false, why }`. A `why` is a fact about a page
  * that was never seen, and the report prints those separately: counting an unseen page
@@ -365,6 +390,10 @@ async function waitForContent(page, timeout) {
     const probe = await page.evaluate(readinessProbe).catch(() => null);
     if (probe) {
       last = probe;
+      // Broken is terminal: waiting longer cannot un-fail an import.
+      if (probe.broken) {
+        return { ready: false, why: "the route's error boundary is on screen" };
+      }
       const quiet = probe.skeletons === 0 && probe.busy === 0 && probe.loadingWords === 0;
       if (quiet && probe.text > 20 && probe.text === previous) return { ready: true };
       previous = probe.text;
@@ -526,8 +555,31 @@ try {
       isMobile: vp.w < 900,
     });
     const page = await context.newPage();
+
+    // Everything the page complains about, in one list per route.
+    //
+    // `pageerror` alone was not enough. A stale bundle serves its document with HTTP 200
+    // and then fails to import a chunk: the failure arrives as a console error and a
+    // request that never landed, and a check that only reads status codes calls the page
+    // fine. So all three are collected, and the report prints them next to the route.
     const errors = [];
-    page.on('pageerror', (e) => errors.push(String(e).slice(0, 120)));
+    const note = (line) => {
+      // A repeated console error is one defect, like everything else here.
+      if (errors.length < 12 && !errors.includes(line)) errors.push(line);
+    };
+    page.on('pageerror', (e) => note(`threw: ${String(e).replace(/\s+/g, ' ').slice(0, 140)}`));
+    page.on('console', (m) => {
+      if (m.type() === 'error') note(`console: ${m.text().replace(/\s+/g, ' ').slice(0, 140)}`);
+    });
+    page.on('requestfailed', (r) => {
+      // A navigation cancels whatever is in flight, and the next page asks again, so an
+      // abort is noise. Anything else is a file the browser wanted and did not get.
+      const why = r.failure()?.errorText ?? 'unknown';
+      if (!why.includes('ERR_ABORTED')) note(`never loaded: ${r.url().slice(-70)} (${why})`);
+    });
+    page.on('response', (r) => {
+      if (r.status() >= 400) note(`HTTP ${r.status()}: ${r.url().slice(-70)}`);
+    });
 
     for (const route of routes) {
       const label = (route || 'dashboard').replace(/\//g, '-');
@@ -598,19 +650,24 @@ function byComponent(field, width) {
 
 const unmeasured = results.filter((r) => r.unmeasured);
 const failed = results.filter((r) => r.failed);
+const errored = results.filter((r) => r.errors?.length);
 const seen = results.length - unmeasured.length - failed.length;
 
 console.log(`\n${results.length} measures: ${routes.length} pages x ${WIDTHS.length} widths`);
 console.log(
-  `${seen} page(s) actually seen, ${unmeasured.length} never showed content, ${failed.length} failed\n`,
+  `${seen} page(s) actually seen, ${unmeasured.length} never showed content, ` +
+    `${failed.length} failed, ${errored.length} complained\n`,
 );
 
 // First, because it is the only section that says what this run does NOT know. A page
-// listed here is not a clean page: it is a page that was never seen.
+// listed here is not a clean page: it is a page that was never seen. Its own errors are
+// printed under it, because that is usually the whole answer to why it was never seen.
 console.log('=== PAGES NEVER MEASURED (their silence proves nothing)');
 if (!unmeasured.length && !failed.length) console.log('  none, every page showed content');
-for (const r of unmeasured) console.log(`  ${r.page} @ ${r.width}px: ${r.unmeasured}`);
-for (const r of failed) console.log(`  ${r.page} @ ${r.width}px: ${r.failed}`);
+for (const r of [...unmeasured, ...failed]) {
+  console.log(`  ${r.page} @ ${r.width}px: ${r.unmeasured ?? r.failed}`);
+  (r.errors ?? []).forEach((e) => console.log(`      ${e}`));
+}
 
 console.log('\n=== HORIZONTAL OVERFLOW');
 const over = results.filter((r) => r.overflows);
@@ -660,10 +717,15 @@ for (const g of tiny.slice(0, 12)) {
   console.log(`      e.g. ${g.example}`);
 }
 
-console.log('\n=== PAGE ERRORS');
-const errored = results.filter((r) => r.errors?.length);
-if (!errored.length) console.log('  none');
-for (const r of errored) console.log(`  ${r.page} @ ${r.width}px: ${r.errors.join(' | ')}`);
+// What the pages threw, logged as an error, or asked for and did not get. A route can be
+// measured and still be listed here: a console error is a fact about the page, not a reason
+// to withhold its numbers.
+console.log('\n=== WHAT THE PAGES COMPLAINED ABOUT');
+if (!errored.length) console.log('  nothing, at any width');
+for (const r of errored) {
+  console.log(`  ${r.page} @ ${r.width}px${r.unmeasured || r.failed ? ' (never measured)' : ''}`);
+  r.errors.forEach((e) => console.log(`      ${e}`));
+}
 
 console.log(`\n=== HEIGHT @ ${narrow}px, the longest`);
 results

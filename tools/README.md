@@ -58,11 +58,18 @@ to the seeded database. The discovered ones are printed before the sweep starts.
 ### Reading the report
 
 **`PAGES NEVER MEASURED`** comes first because it is the only section that says what the
-run does _not_ know. Each line is a page whose content never appeared within
-`CONTENT_TIMEOUT`, with the reason (skeletons still up, a "Chargement" placeholder, an
-empty `<main>`, text that never settled). **A page listed here is not a clean page.** Every
-other section below is silent about it, and that silence means nothing. The screenshot
-named `unmeasured-<page>-<width>.png` shows what the browser was looking at instead.
+run does _not_ know. Each line is a page whose content never appeared, with the reason
+(skeletons still up, a "Chargement" placeholder, an empty `<main>`, text that never settled
+within `CONTENT_TIMEOUT`, or the route's error boundary on screen), and under it whatever
+that page complained about. **A page listed here is not a clean page.** Every other section
+below is silent about it, and that silence means nothing. The screenshot named
+`unmeasured-<page>-<width>.png` shows what the browser was looking at instead.
+
+The error boundary earns its own reason because it is the failure that looks like success
+from outside the browser: a stale bundle serves its document with HTTP 200 and its chunk
+fails to import, so `curl` reports 200 while React draws "Une erreur est survenue". A
+status-code check cannot see that, and neither can a measure that only asks whether there
+is text on the page.
 
 **`HORIZONTAL OVERFLOW`** is the document being wider than the viewport, with the widest
 elements that reach past the edge and by how much. Elements an ancestor already clips are
@@ -85,8 +92,13 @@ there so an empty finding can be told from a card nobody looked inside.
 width of the run: height under 44 px is enough to bother a thumb, and a computed font size
 under 12 px is not readable on a phone.
 
-**`PAGE ERRORS`** is what the page threw while being visited. **`HEIGHT`** is the six
-longest pages, which is where a phone reader scrolls most.
+**`WHAT THE PAGES COMPLAINED ABOUT`** is four things collected together: exceptions the page
+threw, anything it logged at `console.error`, requests that never landed, and responses of
+400 or worse. A route can be measured _and_ appear here: a console error is a fact about the
+page, not a reason to withhold its numbers. Aborted requests are dropped, because a
+navigation cancels whatever was in flight and the next page asks again.
+
+**`HEIGHT`** is the six longest pages, which is where a phone reader scrolls most.
 
 Every list is grouped by component signature with the number of pages it appears on, so a
 component repeated forty times reads as one defect rather than forty.
@@ -101,14 +113,15 @@ Both were learned from false positives:
 
 ### Where it was wrong before
 
-It lived outside the repository until it was ported here, and it carried four defects that
+It lived outside the repository until it was ported here, and it carried five defects that
 the file's own header documents in detail. In short: it measured at `networkidle`, which is
 before a `useQuery` has answered, so it once measured a loading skeleton and reported "no
 defect" on an account view it had never seen; it asked whether the _document_ overflowed, so
 it stayed silent while amounts were painted outside a scrolling card; it signed in at every
-width until the rate limiter refused it; and its sign-in click was itself racy, counting the
-demo button before React had drawn it, so some runs measured the login form under all forty
-route names and called it clean.
+width until the rate limiter refused it; its sign-in click was itself racy, counting the demo
+button before React had drawn it, so some runs measured the login form under all forty route
+names and called it clean; and it watched only `pageerror`, so a page whose module failed to
+import was measured as a short page with text on it.
 
 That last one is why signing in here is a chain of assertions ending in a call to
 `/api/auth/me`, and why a route that lands on `/connexion` mid-run stops the whole sweep
