@@ -408,19 +408,31 @@ export function PositionsView({ openLine }: { openLine?: string | null }) {
                 quantity={sel.quantity}
                 quantityFromLots={sel.quantityFromLots}
               />
-              <HoldingRepairForm
-                accountId={sel.accountId}
-                holdingId={sel.id}
-                // The declared state is on the row rather than inside `editable`: the
-                // table reads it too, and sending it twice in the payload would be a
-                // second copy to keep in step for nothing.
-                editable={{ ...sel.editable, worthlessAt: sel.worthlessAt }}
-                fromLots={sel.quantityFromLots}
-                heldQuantity={formatQty(sel.quantity)}
-                heldCostBasis={sel.costBasis === null ? '—' : formatEur(sel.costBasis)}
-                heldFees={sel.feesTotal === null ? '—' : formatEur(sel.feesTotal)}
-                onDone={() => setExpanded(null)}
-              />
+              {/* The rule and the heading are drawn here rather than by the form: the
+                  form is the fields alone now, because a dialog opened over a compte
+                  frames it in the shape of a dialog. Here it closes a panel that has
+                  already shown the curve and the thread of lots, so it is a section of
+                  that panel and reads as one. */}
+              <section className="mt-6 border-t border-line pt-5">
+                <h3 className="font-display text-base tracking-tight">
+                  {t('positions.repair.title')}
+                </h3>
+                <div className="mt-1">
+                  <HoldingRepairForm
+                    accountId={sel.accountId}
+                    holdingId={sel.id}
+                    // The declared state is on the row rather than inside `editable`: the
+                    // table reads it too, and sending it twice in the payload would be a
+                    // second copy to keep in step for nothing.
+                    editable={{ ...sel.editable, worthlessAt: sel.worthlessAt }}
+                    fromLots={sel.quantityFromLots}
+                    heldQuantity={formatQty(sel.quantity)}
+                    heldCostBasis={sel.costBasis === null ? '—' : formatEur(sel.costBasis)}
+                    heldFees={sel.feesTotal === null ? '—' : formatEur(sel.feesTotal)}
+                    onDone={() => setExpanded(null)}
+                  />
+                </div>
+              </section>
             </div>
           </div>
         );

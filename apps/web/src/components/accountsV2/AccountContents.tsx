@@ -11,6 +11,7 @@ import { Money } from '../../lib/privacy';
 import { formatQty, type PositionRow, type PositionsData } from '../../lib/positions';
 import { Button, Card, DateField, Loading, TextField } from '../ui';
 import { BalanceHistory } from '../BalanceHistory';
+import { HoldingDialog } from '../HoldingRepairForm';
 import { PriceAgeMark } from '../PriceFreshness';
 import { PriceRefreshButton } from '../PriceRefreshButton';
 import { IconPlus } from '../icons';
@@ -24,10 +25,10 @@ import { IconPlus } from '../icons';
  * shown and the content below can never disagree about what kind of account this is.
  *
  * Both shapes are somewhere to act and not only somewhere to look, which is the point
- * of opening an account at all: a line can be added and reached for correction from
- * here, a price refreshed here, a balance stated and an old one repaired here. Where
- * the act already has a home the entry leads to it rather than growing a second one;
- * the balance is the exception, and it is the exception because it had no home at all.
+ * of opening an account at all: a line can be added, corrected and deleted here, a price
+ * refreshed here, a balance stated and an old one repaired here. Adding is the one act
+ * that still leads out, because the form it leads to is the one that creates a line and
+ * writing a second one would be a second set of rules about what a quantity may be.
  */
 export function AccountContents({ account }: { account: AccountRow }) {
   const { t } = useTranslation('wealth');
@@ -81,6 +82,11 @@ function HeldLines({ account }: { account: AccountRow }) {
     queryKey: ['positions'],
     queryFn: () => api.get<PositionsData>('/positions'),
   });
+  // The line being corrected, held here and not on the row, so one dialog is drawn for
+  // the list rather than one per line. The id and not the row: the write behind the
+  // dialog refreshes this query, and a row captured at opening time would go on showing
+  // the figures the reader has just corrected.
+  const [correcting, setCorrecting] = useState<string | null>(null);
 
   const lines = useMemo(
     () =>
@@ -100,21 +106,44 @@ function HeldLines({ account }: { account: AccountRow }) {
     );
   }
 
+  const onCorrection = lines.find((it) => it.id === correcting) ?? null;
+
   return (
-    <Card className="!p-0">
-      {lines.length === 0 ? (
-        <p className="px-4 py-4 text-sm text-ink-soft">{t('v2.noLines')}</p>
-      ) : (
-        <ul>
-          {lines.map((line) => (
-            <li key={line.id} className="border-b border-line last:border-0">
-              <HeldLine line={line} account={account} />
-            </li>
-          ))}
-        </ul>
+    <>
+      <Card className="!p-0">
+        {lines.length === 0 ? (
+          <p className="px-4 py-4 text-sm text-ink-soft">{t('v2.noLines')}</p>
+        ) : (
+          <ul>
+            {lines.map((line) => (
+              <li key={line.id} className="border-b border-line last:border-0">
+                <HeldLine line={line} account={account} onCorrect={() => setCorrecting(line.id)} />
+              </li>
+            ))}
+          </ul>
+        )}
+        <AddLine account={account} />
+      </Card>
+
+      {onCorrection && (
+        <HoldingDialog
+          name={onCorrection.name}
+          accountId={account.id}
+          holdingId={onCorrection.id}
+          // The declared state is on the row rather than inside `editable`, exactly as
+          // the positions screen passes it: the list reads it too, and a second copy in
+          // the payload would be one more thing to keep in step.
+          editable={{ ...onCorrection.editable, worthlessAt: onCorrection.worthlessAt }}
+          fromLots={onCorrection.quantityFromLots}
+          heldQuantity={formatQty(onCorrection.quantity)}
+          heldCostBasis={onCorrection.costBasis === null ? '—' : formatEur(onCorrection.costBasis)}
+          heldFees={onCorrection.feesTotal === null ? '—' : formatEur(onCorrection.feesTotal)}
+          // A deleted line has no row left to correct, so the dialog goes with it.
+          onDone={() => setCorrecting(null)}
+          onClose={() => setCorrecting(null)}
+        />
       )}
-      <AddLine account={account} />
-    </Card>
+    </>
   );
 }
 
@@ -122,15 +151,23 @@ function HeldLines({ account }: { account: AccountRow }) {
  * One held line: what it is, how much of it, what it is worth, and the way in to
  * correcting it.
  *
- * The correction is a link and not a form here, and that is the deliberate half of this
- * component. A line is repaired where its dated lots are, because on a line that has
- * them the quantity, the amount invested and the fees are all answered by the lots and
- * the repair form says so by pointing at the table beside it. Drawing the form here
- * without that table would leave a sentence naming something not on screen, which is
- * worse than one more click. So this is the entry, and `/positions?ligne=<id>` is where
- * it leads: the one place a line is fully editable.
+ * The correction opens here rather than on /positions, which is where it used to send
+ * the reader. The reason it did is worth keeping: on a line carrying dated lots the
+ * quantity, the amount invested and the fees are all answered by those lots, and the
+ * repair form used to say so by pointing at the lot table beside it -- a sentence that
+ * names nothing on a tab with no such table. That sentence now names the thread of lots
+ * and the Transactions tab of this very account, so it means something wherever it is
+ * read, and the form no longer needs the page it was written on.
  */
-function HeldLine({ line: p, account }: { line: PositionRow; account: AccountRow }) {
+function HeldLine({
+  line: p,
+  account,
+  onCorrect,
+}: {
+  line: PositionRow;
+  account: AccountRow;
+  onCorrect: () => void;
+}) {
   const { t } = useTranslation('wealth');
 
   return (
@@ -158,9 +195,10 @@ function HeldLine({ line: p, account }: { line: PositionRow; account: AccountRow
         <div className="mt-0.5 flex flex-wrap items-center justify-end gap-x-2 text-xs">
           <ValueQualifier line={p} />
           {!account.archived && (
-            <Link
-              to={`/positions?ligne=${p.id}`}
-              // Named for a reader who hears the links rather than sees the rows: five
+            <button
+              type="button"
+              onClick={onCorrect}
+              // Named for a reader who hears the controls rather than sees the rows: five
               // "Corriger" in a list are five identical announcements otherwise.
               aria-label={t('v2.correctLineOf', { name: p.name })}
               // The vertical padding is what makes it 44px tall for a thumb, and the
@@ -169,7 +207,7 @@ function HeldLine({ line: p, account }: { line: PositionRow; account: AccountRow
               className="-mr-2 -my-3 rounded-[var(--radius-sm)] px-2 py-3.5 text-ink-soft hover:bg-surface-2 hover:text-ink"
             >
               {t('v2.correctLine')}
-            </Link>
+            </button>
           )}
         </div>
       </div>

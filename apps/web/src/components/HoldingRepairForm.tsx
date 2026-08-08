@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { proportionalAmount } from '@badlen/shared';
@@ -6,6 +6,7 @@ import { api, ApiError } from '../lib/api';
 import { frToIso, isoToFr } from '../lib/date';
 import { formatDate } from '../lib/prefs';
 import { Button, TextField } from './ui';
+import { IconClose } from './icons';
 
 /**
  * A figure the lots answer, where a field used to be: the value, why it is not typed here,
@@ -57,20 +58,18 @@ export interface EditableHolding {
  * this form existed only the TER could be corrected, so a quantity typed with one zero
  * too many left the account as the only thing that could be deleted.
  *
+ * The fields and nothing around them: no heading, no rule above, no name of the line it
+ * is about. Two screens open it now -- the detail of a line on /positions, under the
+ * curve and the thread of lots, and a dialog over the Assets tab of a compte -- and each
+ * frames it in the shape of the place it sits in. The form that carried its own frame
+ * arrived in the dialog with a rule across the middle of nothing.
+ *
  * Every value travels as the string that was typed, punctuation normalised, and lands in
  * its Decimal column untouched. Nothing here goes through a float: eighteen decimals of
  * a crypto quantity do not survive one.
  */
-export function HoldingRepairForm({
-  accountId,
-  holdingId,
-  editable,
-  fromLots,
-  heldQuantity,
-  heldCostBasis,
-  heldFees,
-  onDone,
-}: {
+/** What repairing one line needs to know, wherever the form is being framed. */
+export interface HoldingRepairProps {
   accountId: string;
   holdingId: string;
   editable: EditableHolding;
@@ -85,8 +84,20 @@ export function HoldingRepairForm({
   heldQuantity: string;
   heldCostBasis: string;
   heldFees: string;
+  /** Called once the line is gone, so the screen showing it can stop showing it. */
   onDone: () => void;
-}) {
+}
+
+export function HoldingRepairForm({
+  accountId,
+  holdingId,
+  editable,
+  fromLots,
+  heldQuantity,
+  heldCostBasis,
+  heldFees,
+  onDone,
+}: HoldingRepairProps) {
   const { t } = useTranslation('wealth');
   const { t: tCommon } = useTranslation('common');
   const qc = useQueryClient();
@@ -111,11 +122,24 @@ export function HoldingRepairForm({
   const [saved, setSaved] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
+  /**
+   * Everything a repaired line moves. The last two are the tabs standing beside the one
+   * this form now opens over: what a line holds and what it cost decide the performance
+   * and the cost of the compte it sits in, and a reader who corrects a quantity here is
+   * one click from reading both. From another page they were stale answers nobody had on
+   * screen; from the compte's own tabs they would be stale answers on the next tab along.
+   */
   const invalidate = () => {
-    void qc.invalidateQueries({ queryKey: ['positions'] });
-    void qc.invalidateQueries({ queryKey: ['accounts'] });
-    void qc.invalidateQueries({ queryKey: ['dashboard'] });
-    void qc.invalidateQueries({ queryKey: ['fees'] });
+    for (const key of [
+      ['positions'],
+      ['accounts'],
+      ['dashboard'],
+      ['fees'],
+      ['accountPerformance'],
+      ['scopeAnalysis'],
+    ]) {
+      void qc.invalidateQueries({ queryKey: key });
+    }
   };
 
   const save = useMutation({
@@ -232,9 +256,8 @@ export function HoldingRepairForm({
   };
 
   return (
-    <section className="mt-6 border-t border-line pt-5">
-      <h3 className="font-display text-base tracking-tight">{t('positions.repair.title')}</h3>
-      <p className="mt-1 text-xs text-ink-faint">{t('positions.repair.hint')}</p>
+    <div>
+      <p className="text-xs text-ink-faint">{t('positions.repair.hint')}</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         {/* The fields of this form that can stop being fields. As soon as the line carries a
             dated lot, the lots are what it holds, what it cost and what it paid in fees, so
@@ -406,6 +429,64 @@ export function HoldingRepairForm({
           </>
         )}
       </div>
-    </section>
+    </div>
+  );
+}
+
+/**
+ * The same repair, over the screen a reader met the line on rather than on another one.
+ *
+ * The Assets tab of a compte lists what it holds, and correcting one of those lines used
+ * to be a link out to /positions: the form was already reusable, but one of its sentences
+ * sent the reader to "the table above", and on a tab with no lot table that named nothing.
+ * That sentence now names the thread of lots and the tab an order can also be corrected
+ * from, so the form travels; this is the frame it travels in.
+ *
+ * A dialog and not a form unfolded inside the row, for the reason the lot dialog beside it
+ * is one: five boxes, a checkbox and a deletion do not belong inside a list item, and at
+ * 390px they would push the line's own figures out of the way. It scrolls inside itself,
+ * because those fields plus what each of them explains are taller than a phone.
+ */
+export function HoldingDialog({
+  name,
+  onClose,
+  ...form
+}: HoldingRepairProps & {
+  /** The security, as the reader knows it: what the dialog is about. */
+  name: string;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation('wealth');
+  const titleId = useId();
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 id={titleId} className="font-display text-lg tracking-tight">
+              {t('positions.repair.title')}
+            </h2>
+            {/* The security, named, so the reader corrects a line and not a form. */}
+            <p className="mt-1 break-words text-sm text-ink-soft">{name}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('cancel')}
+            className="-mr-1 shrink-0 rounded-[var(--radius-sm)] p-1 text-ink-faint hover:bg-surface-2 hover:text-ink"
+          >
+            <IconClose width={18} height={18} />
+          </button>
+        </div>
+        <HoldingRepairForm {...form} />
+      </div>
+    </div>
   );
 }

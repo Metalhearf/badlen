@@ -534,12 +534,23 @@ describe('Un compte de Comptes V2', () => {
     expect(screen.getByLabelText(/^Corriger l'ordre du .* sur iShares/)).toBeTruthy();
   });
 
-  it('mene a la ligne elle-meme pour la corriger, la ou elle est modifiable', async () => {
+  it('corrige une ligne sur place, sans quitter le compte', async () => {
     renderAt(`${PEA}/actifs`);
     await settle();
 
-    const correct = screen.getByRole('link', { name: /^Corriger la ligne iShares/ });
-    expect(correct.getAttribute('href')).toBe('/positions?ligne=pos-1');
+    // A control and not a link: the correction happens here, so nothing leads away.
+    const correct = screen.getByRole('button', { name: /^Corriger la ligne iShares/ });
+    expect(correct.getAttribute('href')).toBeNull();
+
+    fireEvent.click(correct);
+    const dialog = screen.getByRole('dialog');
+    // The line named, so the reader corrects a security and not a form, and the stored
+    // values in the boxes rather than the rounded ones the row above shows.
+    expect(dialog.textContent).toContain('iShares Core MSCI World');
+    expect(screen.getByLabelText<HTMLInputElement>('Quantité').value).toBe('42.5');
+    expect(screen.getByLabelText<HTMLInputElement>('Montant investi').value).toBe('6000');
+    // Deleting the line is offered from here too, and asks before it happens.
+    expect(screen.getByRole('button', { name: 'Supprimer la ligne' })).toBeTruthy();
   });
 
   it('offre d ajouter une ligne a ce compte, avec ce compte deja choisi', async () => {

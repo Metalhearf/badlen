@@ -93,7 +93,9 @@ export function lotBody(draft: LotDraft): { body: LotBody } | { problem: LotProb
  * fee ledger, every figure of the performance page and every curve of the evolution page.
  * `movements` is the one on this list that only matters to the second caller, and it is the
  * one that must not be forgotten there: a reader correcting an order in the month it
- * happened in is looking at the very row the write just changed.
+ * happened in is looking at the very row the write just changed. The last two are its
+ * neighbours: on /comptes-v2 the Performance and Analysis tabs of the compte are one click
+ * from the row being corrected, and they answer from routes of their own.
  */
 export function invalidateLots(qc: QueryClient, holdingId: string): void {
   for (const key of [
@@ -104,6 +106,8 @@ export function invalidateLots(qc: QueryClient, holdingId: string): void {
     ['analytics'],
     ['fees'],
     ['movements'],
+    ['accountPerformance'],
+    ['scopeAnalysis'],
   ]) {
     void qc.invalidateQueries({ queryKey: key });
   }
