@@ -1,0 +1,141 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FakePrisma } from '../common/fake-prisma';
+import { AccountPerformanceService } from './account-performance.service';
+
+/**
+ * The variation of every account, read in one pass instead of one request per row.
+ *
+ * A table of accounts carrying a "Var. YTD" column asks the same question of every row
+ * it draws. Asking the single-account route once per row is four database round trips
+ * per account, so there is a second entry point that reads the four tables once for the
+ * whole set. The risk that creates is the one this file exists to close: two entry
+ * points into one rule are two places for the rule to be, and a reader whose row says
+ * +5.9 % while the tab it opens says +7.1 % has no way of telling which is true.
+ *
+ * So the assertion is not "the batch returns plausible figures". It is that, account by
+ * account, the batch returns *the same object* the single-account route returns. Anything
+ * that drifts in one and not the other fails here rather than on screen.
+ */
+
+const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
+
+/** An account row with the columns the walk reads. */
+const account = (id: string, userId: string, type: string) => ({
+  id,
+  userId,
+  name: id,
+  type,
+  currency: 'EUR',
+  institution: null,
+  archivedAt: null,
+  createdAt: day('2025-06-01'),
+});
+
+/**
+ * Two readers, and between them the three shapes an account comes in: one valued from
+ * securities it holds dated lots on, one valued from balances somebody typed, and one
+ * belonging to somebody else.
+ */
+function world() {
+  const db = new FakePrisma();
+  db.seed('user', [
+    { id: 'alice', email: 'a@b.test', role: 'user' },
+    { id: 'bob', email: 'b@b.test', role: 'user' },
+  ]);
+  db.seed('account', [
+    account('acc-pea', 'alice', 'pea'),
+    account('acc-livret', 'alice', 'livret'),
+    account('acc-bob', 'bob', 'pea'),
+  ]);
+  db.seed('asset', [
+    { id: 'asset-1', userId: 'alice', name: 'ETF Monde', kind: 'etf', currency: 'EUR' },
+    { id: 'asset-2', userId: 'bob', name: 'ETF Monde', kind: 'etf', currency: 'EUR' },
+  ]);
+  db.seed('holding', [
+    {
+      id: 'hold-1',
+      accountId: 'acc-pea',
+      assetId: 'asset-1',
+      quantity: '10',
+      entryDate: null,
+      createdAt: day('2025-06-01'),
+      worthlessAt: null,
+    },
+    {
+      id: 'hold-2',
+      accountId: 'acc-bob',
+      assetId: 'asset-2',
+      quantity: '4',
+      entryDate: null,
+      createdAt: day('2025-06-01'),
+      worthlessAt: null,
+    },
+  ]);
+  db.seed('priceHistory', [
+    { id: 'p1', assetId: 'asset-1', date: day('2026-01-02'), price: '100', currency: 'EUR' },
+    { id: 'p2', assetId: 'asset-1', date: day('2026-04-01'), price: '130', currency: 'EUR' },
+    { id: 'p3', assetId: 'asset-2', date: day('2026-01-02'), price: '900', currency: 'EUR' },
+    { id: 'p4', assetId: 'asset-2', date: day('2026-04-01'), price: '910', currency: 'EUR' },
+  ]);
+  db.seed('trade', [
+    {
+      id: 'lot-1',
+      userId: 'alice',
+      accountId: 'acc-pea',
+      assetId: 'asset-1',
+      date: day('2026-02-10'),
+      side: 'buy',
+      quantity: '4',
+      amount: '440',
+    },
+  ]);
+  db.seed('manualBalance', [
+    { id: 'b1', accountId: 'acc-livret', date: day('2026-01-05'), balance: '7500' },
+    { id: 'b2', accountId: 'acc-livret', date: day('2026-05-05'), balance: '7620' },
+  ]);
+  return new AccountPerformanceService(db.client());
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(day('2026-06-15'));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('La variation de tous les comptes, lue en une passe', () => {
+  it('dit de chaque compte exactement ce que sa propre route en dit', async () => {
+    const svc = world();
+
+    const batch = await svc.forAllAccounts('alice', 'ytd');
+
+    expect(batch.window).toBe('ytd');
+    for (const row of batch.accounts) {
+      const alone = await svc.forAccount('alice', row.accountId, 'ytd');
+      expect(row.flowsKnown).toBe(alone.flowsKnown);
+      expect(row.change).toEqual(alone.change);
+    }
+  });
+
+  it('rend une ligne par compte du lecteur, et aucune de celui d un autre', async () => {
+    const batch = await world().forAllAccounts('alice', 'ytd');
+
+    expect(batch.accounts.map((it) => it.accountId).sort()).toEqual(['acc-livret', 'acc-pea']);
+  });
+
+  it('garde le compte a solde saisi hors des performances, et le dit', async () => {
+    // The whole reason `flowsKnown` travels with the figure: a passbook going from 7 500
+    // to 7 620 records neither a deposit nor a month of interest, so the euro difference
+    // is true and the percentage beside it would be an invention. The surface withholds
+    // the ratio on this flag, and the flag has to survive the batch.
+    const rows = (await world().forAllAccounts('alice', 'ytd')).accounts;
+
+    expect(rows.find((it) => it.accountId === 'acc-livret')?.flowsKnown).toBe(false);
+    expect(rows.find((it) => it.accountId === 'acc-pea')?.flowsKnown).toBe(true);
+  });
+
+  it('ne rend rien du tout au lecteur qui ne possede aucun compte', async () => {
+    expect((await world().forAllAccounts('carol', 'ytd')).accounts).toEqual([]);
+  });
+});

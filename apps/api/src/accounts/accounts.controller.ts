@@ -48,6 +48,18 @@ export class AccountsController {
     return { ok: true };
   }
 
+  // Every account's variation over one window, in one figure each and without the curves.
+  // It is what a table of accounts needs to fill a "Var. YTD" column, and it exists as a
+  // route of its own because the alternative is that table asking the one below it once
+  // per row. Same rule, same function, same window fallback as the one below.
+  @Get('variations')
+  variations(@CurrentUser() user: AuthUser, @Query('window') windowParam?: string) {
+    const window: TimeWindow = TIME_WINDOWS.includes(windowParam as TimeWindow)
+      ? (windowParam as TimeWindow)
+      : '1y';
+    return this.performance.forAllAccounts(user.id, window);
+  }
+
   // One account's own value curve and its Modified Dietz return over a window, for the
   // Performance tab of the accounts screen. A category answers the same question from
   // the dashboard route, which already reads the stored per-category history; an account
