@@ -50,24 +50,6 @@ export interface EditableHolding {
   entryDate: string | null;
 }
 
-/**
- * Repair a line already held, or delete it.
- *
- * The four things a reader types by hand when adding a line are the four things that
- * come back wrong: a quantity, what it cost, the fees paid on it, the fund's TER. Until
- * this form existed only the TER could be corrected, so a quantity typed with one zero
- * too many left the account as the only thing that could be deleted.
- *
- * The fields and nothing around them: no heading, no rule above, no name of the line it
- * is about. Two screens open it now -- the detail of a line on /positions, under the
- * curve and the thread of lots, and a dialog over the Assets tab of a compte -- and each
- * frames it in the shape of the place it sits in. The form that carried its own frame
- * arrived in the dialog with a rule across the middle of nothing.
- *
- * Every value travels as the string that was typed, punctuation normalised, and lands in
- * its Decimal column untouched. Nothing here goes through a float: eighteen decimals of
- * a crypto quantity do not survive one.
- */
 /** What repairing one line needs to know, wherever the form is being framed. */
 export interface HoldingRepairProps {
   accountId: string;
@@ -88,6 +70,24 @@ export interface HoldingRepairProps {
   onDone: () => void;
 }
 
+/**
+ * Repair a line already held, or delete it.
+ *
+ * The four things a reader types by hand when adding a line are the four things that
+ * come back wrong: a quantity, what it cost, the fees paid on it, the fund's TER. Until
+ * this form existed only the TER could be corrected, so a quantity typed with one zero
+ * too many left the account as the only thing that could be deleted.
+ *
+ * The fields and nothing around them: no heading, no rule above, no name of the line it
+ * is about. Two screens open it now -- the detail of a line on /positions, under the
+ * curve and the thread of lots, and a dialog over the Assets tab of a compte -- and each
+ * frames it in the shape of the place it sits in. The form that carried its own frame
+ * arrived in the dialog with a rule across the middle of nothing.
+ *
+ * Every value travels as the string that was typed, punctuation normalised, and lands in
+ * its Decimal column untouched. Nothing here goes through a float: eighteen decimals of
+ * a crypto quantity do not survive one.
+ */
 export function HoldingRepairForm({
   accountId,
   holdingId,
