@@ -36,6 +36,8 @@ import {
 import { SeriesGapNote } from '../components/PriceFreshness';
 import { SeriesAssumptionNote, type SeriesAssumption } from '../components/SeriesAssumptionNote';
 import { LotCoverageNote } from '../components/LotCoverageNote';
+import { RecordCard, RecordFact, RecordList } from '../components/recordList';
+import { useNarrowerThan } from '../lib/useNarrowerThan';
 import {
   BENCHMARK_PROXY,
   LegendItem,
@@ -50,6 +52,22 @@ interface DrawdownPoint {
   date: string;
   dd: number;
 }
+
+/**
+ * The widths under which the two tables of this page stop being tables.
+ *
+ * Both are measured on the card and never on the window, for the reason the hook's own
+ * comment gives: the sidebar appears at `md` and takes 248px, so a 768px window leaves
+ * this box narrower than a 700px one does.
+ *
+ * The monthly one is 60rem and not the 46rem the table used to declare, because that
+ * declaration was not true. Fourteen columns of compact euros measure 954px on the
+ * demonstration account, so the table overflowed its own card at 1024px by 268px and at
+ * 1280px by 12px while claiming to need 736. A minimum that lies is a minimum nothing
+ * can be decided from: this one is the width the table actually takes.
+ */
+const MONTHLY_MIN_WIDTH = 60 * 16;
+const ANNUAL_MIN_WIDTH = 42 * 16;
 
 /**
  * The month x-axis of the two charts that share a row, so the pair reads as one figure.
@@ -612,8 +630,10 @@ function MonthlyHeatmapCard({
           ? '•••'
           : formatEur(v, { compact: true })
         : `${oneDecimal(v)} %`;
+  // Which of the two shapes this card has room for.
+  const { ref: cardRef, narrow } = useNarrowerThan(MONTHLY_MIN_WIDTH);
   return (
-    <Card className="animate-rise">
+    <Card className="animate-rise overflow-hidden" ref={cardRef}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-lg tracking-tight">{t('evolution.monthly.title')}</h2>
         {/* The two chips were "Patrimoine" and "Investi": two nouns side by side in one
@@ -636,47 +656,94 @@ function MonthlyHeatmapCard({
           </Chip>
         </div>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[46rem] border-separate border-spacing-1 text-center text-xs tnum">
-          <thead>
-            <tr className="text-ink-faint">
-              <th className="px-2 py-1 text-left font-medium uppercase tracking-wider">
-                {t('evolution.monthly.year')}
-              </th>
-              {months.map((m) => (
-                <th key={m} className="px-1 py-1 font-medium">
-                  {m}
-                </th>
-              ))}
-              <th className="px-2 py-1 font-medium uppercase tracking-wider">
-                {t('evolution.monthly.year')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.year}>
-                <td className="px-2 py-1 text-left font-medium text-ink-soft">{row.year}</td>
-                {row.values.map((v, i) => (
-                  <td
-                    key={`${row.year}-${i}`}
-                    className="rounded-[var(--radius-sm)] px-1 py-1.5 text-ink"
-                    style={tint(v)}
-                  >
-                    {fmt(v)}
-                  </td>
-                ))}
-                <td
-                  className="rounded-[var(--radius-sm)] px-2 py-1.5 font-medium text-ink"
+      {narrow ? (
+        /* Twelve columns of euros do not fit a phone, and the card they sat in scrolled
+           sideways with nothing saying so: at 390px 638px of this grid were off screen
+           and thirteen figures were severed mid-character. So the grid turns: one record
+           per year, its total on the first line beside the year, and the twelve months
+           underneath in three columns, each still carrying the tint that is what makes
+           this a calendar rather than a list of numbers. No month is dropped and no
+           figure is abbreviated further; only the reading direction changes. */
+        <RecordList label={t('evolution.monthly.title')}>
+          {rows.map((row) => (
+            <RecordCard
+              key={row.year}
+              title={<span className="text-sm font-medium">{row.year}</span>}
+              amount={
+                <span
+                  className="inline-block rounded-[var(--radius-sm)] px-2 py-0.5"
                   style={tint(row.annual)}
                 >
-                  {fmt(row.annual)}
-                </td>
+                  <RecordFact
+                    label={t('evolution.monthly.annualTotal')}
+                    className="text-sm font-medium tnum text-ink"
+                  >
+                    {fmt(row.annual)}
+                  </RecordFact>
+                </span>
+              }
+            >
+              <div className="mt-2 grid grid-cols-3 gap-1 text-xs">
+                {row.values.map((v, i) => (
+                  <div
+                    key={`${row.year}-${i}`}
+                    className="rounded-[var(--radius-sm)] px-2 py-1.5"
+                    style={tint(v)}
+                  >
+                    {/* The month is drawn, not hidden behind a label: it is the axis of
+                        the grid, and a column of figures whose months are only audible
+                        is a column nobody can read. */}
+                    <span className="block text-ink-faint">{months[i]}</span>
+                    <span className="block tnum text-ink">{fmt(v)}</span>
+                  </div>
+                ))}
+              </div>
+            </RecordCard>
+          ))}
+        </RecordList>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[60rem] border-separate border-spacing-1 text-center text-xs tnum">
+            <thead>
+              <tr className="text-ink-faint">
+                <th className="px-2 py-1 text-left font-medium uppercase tracking-wider">
+                  {t('evolution.monthly.year')}
+                </th>
+                {months.map((m) => (
+                  <th key={m} className="px-1 py-1 font-medium">
+                    {m}
+                  </th>
+                ))}
+                <th className="px-2 py-1 font-medium uppercase tracking-wider">
+                  {t('evolution.monthly.year')}
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.year}>
+                  <td className="px-2 py-1 text-left font-medium text-ink-soft">{row.year}</td>
+                  {row.values.map((v, i) => (
+                    <td
+                      key={`${row.year}-${i}`}
+                      className="rounded-[var(--radius-sm)] px-1 py-1.5 text-ink"
+                      style={tint(v)}
+                    >
+                      {fmt(v)}
+                    </td>
+                  ))}
+                  <td
+                    className="rounded-[var(--radius-sm)] px-2 py-1.5 font-medium text-ink"
+                    style={tint(row.annual)}
+                  >
+                    {fmt(row.annual)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       <div className="mt-4 flex items-center gap-2 text-xs text-ink-faint">
         <span>{t('evolution.monthly.scaleNeg')}</span>
         <span
@@ -703,89 +770,182 @@ function MonthlyHeatmapCard({
 function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: string }) {
   const { t } = useTranslation('analytics');
   const currentYear = new Date().getFullYear();
+  const { ref: cardRef, narrow } = useNarrowerThan(ANNUAL_MIN_WIDTH);
   return (
-    <Card className="animate-rise overflow-hidden !p-0">
+    <Card className="animate-rise overflow-hidden !p-0" ref={cardRef}>
       <div className="border-b border-line px-5 py-4">
         <h2 className="font-display text-lg tracking-tight">{t('evolution.annual.title')}</h2>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[42rem] text-sm">
-          <thead>
-            <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
-              <th className="py-3 pl-5 text-left font-medium">{t('evolution.annual.col.year')}</th>
-              <th className="py-3 text-right font-medium">{t('evolution.annual.col.start')}</th>
-              <th className="py-3 text-right font-medium">{t('evolution.annual.col.end')}</th>
-              <th className="py-3 text-right font-medium">
-                <span className="inline-flex items-center gap-1">
-                  {t('evolution.annual.col.gain')}
-                  <InfoDot
-                    text={t('evolution.annual.col.gainInfo')}
-                    title={t('evolution.annual.col.gain')}
-                    align="right"
-                  />
-                </span>
-              </th>
-              <th className="py-3 pr-5 text-right font-medium">
-                <span className="inline-flex items-center gap-1">
-                  {t('evolution.annual.col.netContributions')}
-                  <InfoDot
-                    text={t('evolution.annual.col.netContributionsInfo')}
-                    title={t('evolution.annual.col.netContributions')}
-                    align="right"
-                  />
-                </span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {annual.map((a) => (
-              <tr key={a.year} className="border-b border-line last:border-0 hover:bg-surface-2">
-                <td className="py-3 pl-5 font-medium">
+      {narrow ? (
+        /* Five columns of euros in 342px put the last two off the card. As a record the
+           year and the closing value share the first line, and the three columns that
+           followed drop underneath in the order they had.
+           Their names are drawn rather than hidden behind a screen-reader label, which is
+           where this list departs from the accounts and positions ones: "Début" and "Gain
+           marché" are not read off the figure the way a price or a quantity is, and two
+           signed euro amounts side by side with no name on them say nothing at all. The
+           two marks that explain what the columns mean come along for the same reason. */
+        <RecordList label={t('evolution.annual.title')}>
+          {annual.map((a) => (
+            <RecordCard
+              key={a.year}
+              title={
+                <span className="text-sm font-medium">
                   {a.year}
                   {a.year === currentYear && <span className="text-ink-faint">&nbsp;*</span>}
-                </td>
-                <td className="py-3 text-right tnum text-ink-soft">
-                  <Money>{formatEur(a.start)}</Money>
-                </td>
-                <td className="py-3 text-right tnum text-ink-soft">
-                  <Money>{formatEur(a.end)}</Money>
-                </td>
-                <td
-                  className={clsx(
-                    'py-3 text-right tnum leading-tight',
-                    a.gainEur === null ? 'text-ink-soft' : signClass(a.gainEur),
-                  )}
+                </span>
+              }
+              amount={
+                <RecordFact
+                  label={t('evolution.annual.col.end')}
+                  className="tnum text-sm font-medium"
                 >
-                  {/* A dash, not a zero: without the dated lots the year's rise
+                  <Money>{formatEur(a.end)}</Money>
+                </RecordFact>
+              }
+              meta={
+                <span className="tnum">
+                  {t('evolution.annual.col.start')} <Money>{formatEur(a.start)}</Money>
+                </span>
+              }
+            >
+              <div className="mt-1.5 space-y-1 text-xs">
+                <AnnualRecordLine
+                  label={t('evolution.annual.col.gain')}
+                  info={t('evolution.annual.col.gainInfo')}
+                  amount={a.gainEur}
+                  pct={a.perfPct}
+                />
+                <AnnualRecordLine
+                  label={t('evolution.annual.col.netContributions')}
+                  info={t('evolution.annual.col.netContributionsInfo')}
+                  amount={a.apports}
+                  pct={a.apports !== null && a.start > 0 ? (a.apports / a.start) * 100 : null}
+                />
+              </div>
+            </RecordCard>
+          ))}
+        </RecordList>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[42rem] text-sm">
+            <thead>
+              <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
+                <th className="py-3 pl-5 text-left font-medium">
+                  {t('evolution.annual.col.year')}
+                </th>
+                <th className="py-3 text-right font-medium">{t('evolution.annual.col.start')}</th>
+                <th className="py-3 text-right font-medium">{t('evolution.annual.col.end')}</th>
+                <th className="py-3 text-right font-medium">
+                  <span className="inline-flex items-center gap-1">
+                    {t('evolution.annual.col.gain')}
+                    <InfoDot
+                      text={t('evolution.annual.col.gainInfo')}
+                      title={t('evolution.annual.col.gain')}
+                      align="right"
+                    />
+                  </span>
+                </th>
+                <th className="py-3 pr-5 text-right font-medium">
+                  <span className="inline-flex items-center gap-1">
+                    {t('evolution.annual.col.netContributions')}
+                    <InfoDot
+                      text={t('evolution.annual.col.netContributionsInfo')}
+                      title={t('evolution.annual.col.netContributions')}
+                      align="right"
+                    />
+                  </span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {annual.map((a) => (
+                <tr key={a.year} className="border-b border-line last:border-0 hover:bg-surface-2">
+                  <td className="py-3 pl-5 font-medium">
+                    {a.year}
+                    {a.year === currentYear && <span className="text-ink-faint">&nbsp;*</span>}
+                  </td>
+                  <td className="py-3 text-right tnum text-ink-soft">
+                    <Money>{formatEur(a.start)}</Money>
+                  </td>
+                  <td className="py-3 text-right tnum text-ink-soft">
+                    <Money>{formatEur(a.end)}</Money>
+                  </td>
+                  <td
+                    className={clsx(
+                      'py-3 text-right tnum leading-tight',
+                      a.gainEur === null ? 'text-ink-soft' : signClass(a.gainEur),
+                    )}
+                  >
+                    {/* A dash, not a zero: without the dated lots the year's rise
                       cannot be split between the market and what was paid in. */}
-                  <div>{a.gainEur === null ? '—' : <Money>{formatEur(a.gainEur)}</Money>}</div>
-                  {/* No opacity: the sign colours are tuned to 4.5:1 exactly in
+                    <div>{a.gainEur === null ? '—' : <Money>{formatEur(a.gainEur)}</Money>}</div>
+                    {/* No opacity: the sign colours are tuned to 4.5:1 exactly in
                       every skin, so an 80% fade drops them under it. These two
                       cells were 42 of the contrast nodes on this page. */}
-                  <div className="text-xs">{perfPctSigned(a.perfPct)}</div>
-                </td>
-                <td
-                  className={clsx(
-                    'py-3 pr-5 text-right tnum leading-tight',
-                    a.apports === null ? 'text-ink-soft' : signClass(a.apports),
-                  )}
-                >
-                  <div>{a.apports === null ? '—' : <Money>{formatEur(a.apports)}</Money>}</div>
-                  <div className="text-xs">
-                    {perfPctSigned(
-                      a.apports !== null && a.start > 0 ? (a.apports / a.start) * 100 : null,
+                    <div className="text-xs">{perfPctSigned(a.perfPct)}</div>
+                  </td>
+                  <td
+                    className={clsx(
+                      'py-3 pr-5 text-right tnum leading-tight',
+                      a.apports === null ? 'text-ink-soft' : signClass(a.apports),
                     )}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                  >
+                    <div>{a.apports === null ? '—' : <Money>{formatEur(a.apports)}</Money>}</div>
+                    <div className="text-xs">
+                      {perfPctSigned(
+                        a.apports !== null && a.start > 0 ? (a.apports / a.start) * 100 : null,
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       <div className="border-t border-line px-5 py-3 text-xs text-ink-faint">
         <p>{t('evolution.annual.note')}</p>
         {note && <p className="mt-1">{note}</p>}
       </div>
     </Card>
+  );
+}
+
+/**
+ * One of the two signed columns of the annual table, as a line of a record: its name,
+ * its amount, and the share of the opening value that amount is.
+ *
+ * A dash and not a zero when it is null, for the reason the table's own cell gives:
+ * without the dated lots the year's rise cannot be split between the market and what
+ * was paid in, and saying zero would be a claim about neither.
+ */
+function AnnualRecordLine({
+  label,
+  info,
+  amount,
+  pct,
+}: {
+  label: string;
+  info: string;
+  amount: number | null;
+  pct: number | null;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <span className="inline-flex min-w-0 items-center gap-1 text-ink-faint">
+        <span className="break-words">{label}</span>
+        <InfoDot text={info} title={label} />
+      </span>
+      <span
+        className={clsx(
+          'shrink-0 whitespace-nowrap text-right tnum',
+          amount === null ? 'text-ink-soft' : signClass(amount),
+        )}
+      >
+        {amount === null ? '—' : <Money>{formatEur(amount)}</Money>}
+        <span className="ml-1.5">{perfPctSigned(pct)}</span>
+      </span>
+    </div>
   );
 }

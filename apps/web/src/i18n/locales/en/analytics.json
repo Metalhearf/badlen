@@ -36,6 +36,7 @@
     "monthly": {
       "title": "Monthly performance",
       "year": "Year",
+      "annualTotal": "Year total",
       "note": "Monthly return in % (excluding contributions, TWR basis). The grid starts at the first invested month.",
       "months": [
         "JAN",

@@ -31,6 +31,8 @@ import {
   type OrderingPoint,
 } from '../../lib/monteCarlo';
 import { Button, Card, Loading } from '../ui';
+import { RecordCard, RecordFact, RecordList } from '../recordList';
+import { useNarrowerThan } from '../../lib/useNarrowerThan';
 import { IconArrowRight } from '../icons';
 import {
   MONTE_CARLO_SOURCES,
@@ -597,6 +599,9 @@ const OrderingChart = memo(function OrderingChart({ points }: { points: Ordering
   );
 });
 
+/** The width under which the four columns stop fitting; the table's own declared one. */
+const CALIBRATION_MIN_WIDTH = 30 * 16;
+
 /** One row per withdrawal rate, on the very same markets, with the reader's own marked. */
 const CalibrationTable = memo(function CalibrationTable({
   rows,
@@ -606,8 +611,72 @@ const CalibrationTable = memo(function CalibrationTable({
   current: number;
 }) {
   const { t } = useTranslation('tools');
+  // Measured on this box and not on the window: from `md` up the sidebar takes 248px,
+  // so a 768px window leaves less room here than a 700px one does.
+  const { ref, narrow } = useNarrowerThan(CALIBRATION_MIN_WIDTH);
+  if (narrow) {
+    /* At 390px the card hid 164px of this table and severed seven of its texts, among
+       them the success rate: « 96 % » was cut at 3px. As a record the rate and the
+       withdrawal it buys share the first line, and the two columns that followed drop
+       underneath in the order they had, with their names drawn rather than hidden: a
+       percentage and a euro amount under each other say nothing about which is which. */
+    return (
+      <div ref={ref}>
+        <RecordList label={t('monteCarlo.table.title')}>
+          {rows.map((row) => {
+            const picked = Math.abs(row.ratePct - current) < 0.25;
+            return (
+              <RecordCard
+                key={row.ratePct}
+                className={clsx(picked && 'bg-brand-soft')}
+                title={
+                  <span className={clsx('text-sm tnum', picked && 'font-medium text-ink')}>
+                    {formatPercent(row.ratePct, 1)}
+                    {picked && (
+                      <span className="ml-2 text-xs font-normal text-ink-faint">
+                        {t('monteCarlo.table.current')}
+                      </span>
+                    )}
+                  </span>
+                }
+                amount={
+                  <RecordFact
+                    label={t('monteCarlo.table.withdrawal')}
+                    className={clsx('text-sm tnum', picked && 'font-medium text-ink')}
+                  >
+                    <Money>{formatEur(row.withdrawal, EURO)}</Money>
+                  </RecordFact>
+                }
+              >
+                <div className="mt-1.5 space-y-1 text-xs">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="min-w-0 break-words text-ink-faint">
+                      {t('monteCarlo.table.holds')}
+                    </span>
+                    <span
+                      className={clsx('shrink-0 whitespace-nowrap tnum', toneOf(row.successRate))}
+                    >
+                      {formatPercent(row.successRate * 100, 0)}
+                    </span>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="min-w-0 break-words text-ink-faint">
+                      {t('monteCarlo.table.medianEnd')}
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap tnum">
+                      <Money>{formatEur(row.medianFinal, EURO)}</Money>
+                    </span>
+                  </div>
+                </div>
+              </RecordCard>
+            );
+          })}
+        </RecordList>
+      </div>
+    );
+  }
   return (
-    <div className="overflow-x-auto">
+    <div ref={ref} className="overflow-x-auto">
       <table className="w-full min-w-[30rem] text-sm">
         <thead>
           <tr className="text-xs uppercase tracking-wider text-ink-faint">

@@ -36,6 +36,7 @@
     "monthly": {
       "title": "Performances mensuelles",
       "year": "Année",
+      "annualTotal": "Total de l'année",
       "note": "Rendement mensuel en % (hors apports, base TWR). La grille commence au premier mois investi.",
       "months": [
         "JANV",

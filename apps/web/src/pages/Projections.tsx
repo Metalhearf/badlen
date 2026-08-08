@@ -17,6 +17,7 @@ import { Card, StatTile } from '../components/ui';
 import { chartNumber, formatEur, formatNumber } from '../lib/format';
 import { usePrivacyFormat } from '../lib/privacy';
 import { dateLocale } from '../lib/prefs';
+import { useNarrowerThan } from '../lib/useNarrowerThan';
 
 // Small inline checkmark (no dedicated icon in the exported lucide set).
 function CheckMark() {
@@ -89,6 +90,19 @@ export function Projections() {
 
   const milestones = data?.milestones ?? [];
   const nextIdx = milestones.findIndex((m) => !m.reached);
+
+  /**
+   * What the horizontal strip below needs, in pixels, for the milestones it holds.
+   *
+   * Its parts are fixed widths and not proportions, so the number is arithmetic and not a
+   * guess: a dot is `w-4`, the rule between two of them is `w-24`, and the row carries
+   * `px-10`. Eleven milestones therefore ask for 1 216 px, which no window of this app
+   * ever gives a card: on the demonstration account the strip hid 900 px at 390px and was
+   * still hiding some at 1440. The strip is kept where it fits and stands up where it does
+   * not, so a reader with three milestones sees the same row they always saw.
+   */
+  const stripWidth = milestones.length * 112 - 16;
+  const { ref: milestonesRef, narrow } = useNarrowerThan(stripWidth);
 
   // Forward projection of net worth: compound the latest value at the chosen
   // annual rate (mid), plus a prudent (rate-2) and optimistic (rate+2) band.
@@ -291,7 +305,7 @@ export function Projections() {
         </Card>
       )}
 
-      <Card className="animate-rise">
+      <Card className="animate-rise overflow-hidden" ref={milestonesRef}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-lg tracking-tight">{t('projections.milestones')}</h2>
           <label className="flex items-center gap-2 text-sm text-ink-soft">
@@ -313,6 +327,65 @@ export function Projections() {
           <p className="py-8 text-sm text-ink-faint">{t('projections.loading')}</p>
         ) : milestones.length === 0 ? (
           <p className="py-8 text-ink-soft">{t('projections.empty')}</p>
+        ) : narrow ? (
+          /* The same milestones, standing up, when the row of them does not fit. Lying
+             down it hid 900 px of itself at 390 px: sixteen of its twenty-two texts were
+             drawn outside the card, thresholds and dates alike, and nothing on screen
+             said a sideways swipe was needed. The dot, its rule to the one above and the
+             three states they carry all survive the turn, so the shape a reader learned
+             on a desktop is the shape they meet on a phone. */
+          <ol className="py-2" aria-label={t('projections.milestones')}>
+            {milestones.map((m, i) => {
+              const isNext = i === nextIdx;
+              const reached = Boolean(m.reached);
+              return (
+                <li key={m.threshold} className="flex gap-3">
+                  {/* The rail: the rule joining this milestone to the one above, then the
+                      dot itself, in one column so the dots line up whatever the row holds. */}
+                  <div className="flex w-4 shrink-0 flex-col items-center">
+                    <div
+                      className={`w-0.5 flex-1 ${i === 0 ? '' : reached ? 'bg-positive/50' : 'bg-line'}`}
+                    />
+                    <span
+                      className={`shrink-0 rounded-full border-2 ${isNext ? 'h-5 w-5' : 'h-3.5 w-3.5'} ${
+                        reached
+                          ? 'bg-positive border-surface'
+                          : isNext
+                            ? 'bg-surface border-brand'
+                            : 'bg-line border-surface'
+                      }`}
+                    />
+                    <div
+                      className={`w-0.5 flex-1 ${i === milestones.length - 1 ? '' : reached ? 'bg-positive/50' : 'bg-line'}`}
+                    />
+                  </div>
+                  <div className="flex flex-1 flex-wrap items-baseline justify-between gap-x-3 py-2.5">
+                    <span
+                      className={`whitespace-nowrap font-display tracking-tight tnum ${isNext ? 'text-base text-brand' : reached ? 'text-ink' : 'text-ink-soft'}`}
+                    >
+                      {formatThreshold(m.threshold)}
+                    </span>
+                    <span className="whitespace-nowrap text-xs">
+                      {reached ? (
+                        <span className="inline-flex items-center gap-1 tnum text-positive">
+                          <CheckMark />
+                          {formatMonth(m.reached!)}
+                        </span>
+                      ) : m.projected ? (
+                        <span
+                          className={`tnum ${isNext ? 'font-medium text-brand' : 'text-ink-faint'}`}
+                        >
+                          {formatMonth(m.projected)}
+                        </span>
+                      ) : (
+                        <span className="text-ink-faint">—</span>
+                      )}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
         ) : (
           <div
             className="overflow-x-auto"
