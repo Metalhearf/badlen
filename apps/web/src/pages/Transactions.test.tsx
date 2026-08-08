@@ -455,6 +455,14 @@ describe('le selecteur de categorie de la ligne', () => {
     await renderPage();
 
     const picker = screen.getByRole('combobox', { name: /^Catégorie de / });
+    // The taxonomy is mounted when the reader reaches for the box and not before, so the
+    // reach is part of the assertion rather than a step around it: read without it, the
+    // box holds the placeholder and the row's own category, which is all a closed
+    // `<select>` ever shows.
+    const { fireEvent } = await import('@testing-library/react');
+    act(() => {
+      fireEvent.focus(picker);
+    });
     expect([...picker.querySelectorAll('option')].map((o) => o.textContent)).toEqual([
       'Non catégorisé',
       'Alimentation',

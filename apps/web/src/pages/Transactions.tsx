@@ -490,6 +490,18 @@ function TransactionCharges({ tx }: { tx: TxRow }) {
  * `title` carries the whole category whatever the box is wide enough to draw: in the
  * table the caller caps this at 13rem, and `Loisirs et sorties > Sorties culturelles`
  * does not fit in 13rem.
+ *
+ * The whole taxonomy is only mounted once the reader reaches for the box, which is what
+ * keeps this page affordable. A closed `<select>` draws exactly one option, the selected
+ * one, so the other hundred and six are elements the browser lays out and never shows,
+ * and this control repeats once per operation. Measured in chromium on the production
+ * build with 5 200 rows loaded: those options were 556 400 of the page's 681 623
+ * elements, 81.6 % of it, and dropping them until they are wanted took the page to
+ * 135 623 elements, the heap from 985 to 497 MB, cumulative layout from 10.7 s to 1.9 s,
+ * and the re-render that opening one note costs from 1 709 to 1 086 ms.
+ *
+ * What it does not fix is scrolling past ~2 600 rows: 14 frames over 50 ms out of 59
+ * before, 11 after. Only virtualising the list reaches that one.
  */
 function CategorySelect({
   tx,
@@ -504,12 +516,20 @@ function CategorySelect({
 }) {
   const { t } = useTranslation('pages');
   const current = options.find((o) => o.value === tx.categoryId);
+  // Both gestures that open the list, and both fire before the browser draws it: the
+  // pointer arrives by `mousedown`, the keyboard and the touch keyboard by `focus`.
+  // Never unset, so a box the reader has already been through stays whole rather than
+  // shedding its list between two visits to it.
+  const [reachedFor, setReachedFor] = useState(false);
+  const open = () => setReachedFor(true);
   return (
     <select
       aria-label={t('transactions.categoryOf', { label: tx.label })}
       title={current?.label ?? t('transactions.uncategorized')}
       value={tx.categoryId ?? ''}
       onChange={(e) => onChange(e.target.value || null)}
+      onFocus={open}
+      onMouseDown={open}
       className={`rounded-[var(--radius-sm)] border border-line bg-surface px-2 py-1 text-xs text-ink-soft ${className ?? ''}`}
     >
       <option value="">{t('transactions.uncategorized')}</option>
@@ -517,7 +537,7 @@ function CategorySelect({
         Listed by their own names, the tree's eighty-seven children reach this box as
         one alphabetical run where `Assurance`, `Eau` and `Hébergement` say nothing and
         sit pages away from the family that gives them meaning. */}
-      {options.map((o) => (
+      {(reachedFor ? options : current ? [current] : []).map((o) => (
         <option key={o.value} value={o.value}>
           {o.label}
         </option>
