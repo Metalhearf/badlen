@@ -86,7 +86,12 @@ export function Button({
  */
 export interface TabItem<T extends string> {
   key: T;
-  label: string;
+  /**
+   * Usually a string, and a node when the entry carries more than its name: the
+   * simulators rail names each calculator beside its icon. The entry is a flex row
+   * either way, so a fragment of an icon and a label lays itself out.
+   */
+  label: ReactNode;
   to?: string;
   end?: boolean;
 }
@@ -97,7 +102,9 @@ export interface TabItem<T extends string> {
  */
 const railTab = (isActive: boolean) =>
   clsx(
-    'flex items-center rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors',
+    // The gap is what separates an entry's icon from its name, and it costs nothing
+    // to an entry that is only a name: a flex row of one child has no gap to draw.
+    'flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors',
     // 38px of tab is a mouse target, not a thumb one, so it takes the 44px floor.
     //
     // `max-lg:` is where that floor stops, and the line is the project's own, not a
@@ -192,6 +199,14 @@ export function TabsBar<T extends string>({
  * while keeping both properties that matter, every entry visible and no horizontal
  * scrolling, with targets still around 180px wide.
  *
+ * That grid is what the simulators hub takes too, and it is why this rail draws two
+ * lists and not one. `/outils` had a rail of its own that scrolled sideways under
+ * `md`, and eight calculators do not sit side by side on a phone: measured at 390 px,
+ * the row ran 904 px past its own edge with six of the eight entirely outside it and
+ * nothing on screen to say they were there. Nothing about that answer was specific to
+ * settings, so the hub uses this component rather than a fifth way of drawing a
+ * navigation with no room.
+ *
  * Arrow-key navigation is implemented here, and it is new: the ARIA tab pattern
  * calls for it and this project's tab bars never had it (checked in a browser, both
  * before and after the scrollbar fix: ArrowRight moves no focus in the horizontal
@@ -241,7 +256,15 @@ export function TabsRail<T extends string>({
       aria-orientation="vertical"
       onKeyDown={onKeyDown}
       className={clsx(
-        'grid shrink-0 grid-cols-2 gap-1 sm:flex sm:w-44 sm:flex-col sm:gap-0.5',
+        // 208px is what the longest entry any of these rails holds asks for. At 176px,
+        // measured at 1280px, the simulators rail drew "Intérêts composés" on two lines
+        // (56px tall against its seven neighbours' 36px) because an entry's icon and
+        // the gap beside it take 27px off the room a settings entry has for its name.
+        // One width for both rails rather than a prop:
+        // a second value would be a class from the caller landing in the same cascade
+        // layer as this one, where which of the two wins is Tailwind's ordering and not
+        // the caller's intent.
+        'grid shrink-0 grid-cols-2 gap-1 sm:flex sm:w-52 sm:flex-col sm:gap-0.5',
         className,
       )}
     >

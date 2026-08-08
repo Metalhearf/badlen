@@ -1,14 +1,14 @@
 import { Suspense } from 'react';
-import { NavLink, Navigate, useParams } from 'react-router';
+import { Navigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { clsx } from 'clsx';
 import { TOOLS } from '../components/tools/registry';
-import { CardSkeleton } from '../components/ui';
+import { CardSkeleton, TabsRail } from '../components/ui';
 import { signalAchievement } from '../lib/achievements';
 
-// Single simulators hub: a rail lists every calculator (vertical on desktop,
-// a horizontal scroll on mobile) and the selected one renders beside it. The
-// URL (/outils/:slug) still drives the selection, so deep links keep working.
+// Single simulators hub: a rail lists every calculator (a column beside the panel
+// on a wide screen, a two-column grid above it on a phone) and the selected one
+// renders beside it. The URL (/outils/:slug) still drives the selection, so deep
+// links keep working.
 export function Tools() {
   const { t } = useTranslation('tools');
   const { slug } = useParams();
@@ -25,37 +25,33 @@ export function Tools() {
         <p className="mt-1 text-sm text-ink-soft">{t(tool.descKey)}</p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-[210px_1fr]">
-        <nav
-          role="tablist"
-          className="flex gap-1 overflow-x-auto md:flex-col md:overflow-visible md:border-r md:border-line md:pr-2"
-        >
-          {TOOLS.map((x) => {
-            const Icon = x.icon;
-            return (
-              <NavLink
-                key={x.slug}
-                to={`/outils/${x.slug}`}
-                role="tab"
-                className={({ isActive }) =>
-                  clsx(
-                    'flex shrink-0 items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors',
-                    isActive
-                      ? 'bg-brand-soft text-brand'
-                      : 'text-ink-soft hover:bg-surface-2 hover:text-ink',
-                  )
-                }
-              >
-                <Icon width={17} height={17} />
-                {t(x.labelKey)}
-              </NavLink>
-            );
-          })}
-        </nav>
+      {/* The rail beside the panel, and above it on a phone: the app's own shape for
+          a list of places with no room, rather than a second one written here. The
+          rail this replaces scrolled sideways under `md` with no visible edge, and
+          eight calculators do not sit side by side on a phone: measured at 390 px it
+          hid 904 px of itself, six of the eight entirely, so a reader opening the
+          simulators saw a handful of tools and no sign the others existed.
 
-        {/* The simulators are loaded on demand, so the panel — and only the
-          panel — waits here: the rail above stays on screen and switching tool
-          never blanks the page.
+          `min-w-0` on the panel because a simulator holds charts and wide figures,
+          and a flex child that will not shrink pushes the page sideways. */}
+      <div className="flex gap-6 max-sm:flex-col max-sm:gap-4">
+        <TabsRail
+          className="sm:border-r sm:border-line sm:pr-2"
+          items={TOOLS.map(({ slug: s, labelKey, icon: Icon }) => ({
+            key: s,
+            label: (
+              <>
+                <Icon width={17} height={17} className="shrink-0" />
+                {t(labelKey)}
+              </>
+            ),
+            to: `/outils/${s}`,
+          }))}
+        />
+
+        {/* The simulators are loaded on demand, so the wait is the panel's alone:
+          the rail keeps its place on screen and switching tool never blanks the
+          page.
 
           The tier-2 achievement is "use a simulator", and it is reported from
           here, on a control of the panel being touched, rather than on the page
@@ -63,9 +59,12 @@ export function Tools() {
           arriving used to be enough to earn it — including by clicking the very
           nudge on the progression screen that says this is where to go and earn
           it. `onChange` covers a figure typed and a slider dragged, `onClick` the
-          steppers beside each field, and neither fires from the rail above. */}
+          steppers beside each field, and neither fires from the rail, which is
+          outside this element. */}
         <div
-          className="min-w-0"
+          role="tabpanel"
+          aria-labelledby={`tab-${tool.slug}`}
+          className="min-w-0 flex-1"
           onChange={() => signalAchievement('tool_used')}
           onClick={() => signalAchievement('tool_used')}
         >
