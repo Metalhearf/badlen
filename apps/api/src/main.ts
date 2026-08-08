@@ -7,6 +7,7 @@ import cookieParser from 'cookie-parser';
 import compression from 'compression';
 import { localeContext } from './common/request-locale';
 import { securityHeaders } from './common/security-headers';
+import { watchBuildFreshness } from './common/build-freshness';
 import { AppModule } from './app.module';
 import { resolveWebRoot, spaHandler } from './static/spa';
 import type { AppConfig } from './config/configuration';
@@ -33,6 +34,12 @@ const PRODUCTION = process.env.NODE_ENV === 'production';
 const LOG_LEVELS: LogLevel[] = ['warn', 'error'];
 
 async function bootstrap(): Promise<void> {
+  // Armed before anything else, because what it watches for is this process still
+  // being here long after it should have been replaced. `__dirname` is the directory
+  // the watcher compiles into. Nothing to do in production, where the code is built
+  // once and no one is waiting for a restart. See common/build-freshness.ts.
+  if (!PRODUCTION) watchBuildFreshness(__dirname);
+
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bufferLogs: false,
     ...(PRODUCTION ? { logger: LOG_LEVELS } : {}),
