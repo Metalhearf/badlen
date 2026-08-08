@@ -7,6 +7,31 @@
  */
 
 /*
+ * What the three families of colour token mean, and what follows from it.
+ *
+ * - Polarity, `--positive` and `--negative`: the direction of a figure. It is read as a
+ *   verdict, so it goes on gains and losses and on nothing that is merely a measurement.
+ *   Both are text colours first, and every palette keeps them over 4.5:1 against
+ *   `--surface`; `skinPreviewContrast.test.ts` holds that floor.
+ * - Identity, `--brand`: the product speaking. Buttons, links, the headline curve, the
+ *   focus ring. Never a series in a chart: a data node painted in the accent claims to
+ *   be the interface, and it is what put two nodes of one flow in one colour twice over.
+ * - Category, the `--c-*` set: one member among several, distinguished from its
+ *   neighbours and from nothing else. These are fills and strokes, deliberately vivid
+ *   against any surface, and they are not ink: eight of the nine sink under 4.5:1
+ *   against `--surface` in a third of the palettes or more, which is the floor ordinary
+ *   text has to clear. A label is never painted in one.
+ *
+ * Two tokens holding one value is normal and mostly harmless: `--gold` equals
+ * `--c-bonds` in twelve of the twenty-four combinations and the two are never drawn in
+ * one view, so nothing says anything twice. What is not allowed is two of them meeting
+ * in one view meaning different things, and that is a property of the components, not of
+ * the palettes: `tokenRoles.test.ts` measures every such meeting against this file. So a
+ * palette is free to give equities the brand green, and a component is not free to put
+ * that green next to `--positive` and expect a reader to tell a holding from a gain.
+ */
+
+/*
  * The default palette, and `badlen` named explicitly next to it.
  *
  * The skins below are attribute selectors, so any element carrying

@@ -78,18 +78,44 @@ interface BudgetData {
   };
 }
 
+/**
+ * The three nodes this flow names, in the same colours the budget simulator gives the
+ * same three things, and in none that the expense rotation below can reach.
+ *
+ * `available` was `--c-equities`, which is `PALETTE[0]`: the leftover therefore wore the
+ * first expense category's colour in every palette, and "Disponible" and "Logement" came
+ * out the same green on the seeded demonstration. `budget` was `--brand`, which equals
+ * `--c-equities` in three palettes and `--c-cash` in four, so the trunk joined one end
+ * or the other. `--brand` is the accent this product speaks in, not a series; the trunk
+ * is a sum, so it takes the neutral residual grey, and the leftover takes the
+ * savings-book hue.
+ */
 const KIND_COLOR: Record<Exclude<NodeKind, 'expense'>, string> = {
   income: 'var(--c-cash)',
-  budget: 'var(--brand)',
-  available: 'var(--c-equities)',
+  budget: 'var(--c-other)',
+  available: 'var(--c-livret)',
 };
+
+/**
+ * The rotation the expense nodes turn through: the shared palette, less the three
+ * colours the named nodes hold.
+ *
+ * Seven rather than ten, so a reader with more than seven spending categories sees the
+ * eighth repeat the first. That is what a rotation does, and each of those nodes carries
+ * its category's name beside it; a structural node sharing a category's colour carries
+ * nothing to tell them apart, which is what this trades away.
+ */
+const EXPENSE_PALETTE = PALETTE.filter((c) => !Object.values(KIND_COLOR).includes(c));
 
 /** Colour a node by its kind, rotating through the palette for expenses. */
 function colourNodes(nodes: { name: string; kind: NodeKind }[]) {
   let expenseIdx = 0;
   return nodes.map((n) => ({
     ...n,
-    color: n.kind === 'expense' ? PALETTE[expenseIdx++ % PALETTE.length]! : KIND_COLOR[n.kind],
+    color:
+      n.kind === 'expense'
+        ? EXPENSE_PALETTE[expenseIdx++ % EXPENSE_PALETTE.length]!
+        : KIND_COLOR[n.kind],
   }));
 }
 

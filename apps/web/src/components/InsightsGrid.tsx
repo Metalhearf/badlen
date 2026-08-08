@@ -196,7 +196,16 @@ function useProfileItems(): { items: Item[]; complete: boolean; loaded: boolean 
     info: t('risk.info'),
     body: (
       <>
-        <p className="font-display text-xl tracking-tight" style={{ color: band.color }}>
+        {/* The band's name is text, so it wears the ink every other headline wears.
+            It used to be painted in `band.color`, which is an asset-class hue: those
+            are built to be vivid fills on a chart, not ink, and at 20px/600 they are
+            ordinary text under WCAG, so 4.5:1 is the floor and not 3. Forty-three of
+            the ninety-six palette x band combinations sat under it, `--c-bonds` in
+            ayu light at 2.08 being the worst. The ramp itself is not the problem and
+            has not moved: it is on the bar below, where 3:1 against the track is the
+            right floor and the score beside it says the same thing in words.
+            `riskBandInk.test.ts` measures both against index.css. */}
+        <p className="font-display text-xl tracking-tight">
           {t(`risk.${band.key}`)} · {Math.round(data.risk.score)}/100
         </p>
         <Bar pct={data.risk.score} color={band.color} />

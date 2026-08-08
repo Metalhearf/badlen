@@ -58,10 +58,31 @@ function buildSeeds(t: (k: string) => string) {
 }
 
 type Tab = 'income' | 'investments' | 'expenses';
+/**
+ * The four nodes this diagram names, in four colours no palette makes equal.
+ *
+ * `--brand` used to carry two of them, so the budget trunk and the leftover were one
+ * colour in all twenty-four palettes, and it also equals `--c-cash` in four of them
+ * (tokyo-night dark, catppuccin dark, github light and dark), which put the income
+ * nodes in that same colour too: three of the four names, one hue. `--brand` is the
+ * product's own accent, on buttons and links; a data node is not the product speaking,
+ * so none of these reach for it any more. The trunk takes the neutral residual grey
+ * because it is a sum and not a category; the leftover takes the savings-book hue,
+ * which is where money not spent goes.
+ *
+ * `PALETTE` rotates over the expense groups underneath, so any colour named here has to
+ * come out of that rotation or a group will wear a named node's colour. It is filtered
+ * rather than offset: `PALETTE[(gi + 2) % ...]` was that same intent written as a
+ * number, and it skipped the first two entries while `--c-crypto` at index 3 went on
+ * landing on the second group, next to the investment bucket it matched exactly.
+ * `tokenRoles.test.ts` measures the whole set against index.css.
+ */
 const COL_INCOME = 'var(--c-cash)';
-const COL_BUDGET = 'var(--brand)';
+const COL_BUDGET = 'var(--c-other)';
 const COL_INVEST = 'var(--c-crypto)';
-const COL_REMAINDER = 'var(--brand)';
+const COL_REMAINDER = 'var(--c-livret)';
+const NAMED_COLORS = [COL_INCOME, COL_BUDGET, COL_INVEST, COL_REMAINDER];
+const GROUP_PALETTE = PALETTE.filter((c) => !NAMED_COLORS.includes(c));
 
 // The badlen:outils:budget:* storage keys keep their original French spelling:
 // they hold a budget the user already entered, and renaming a key would lose it.
@@ -117,7 +138,7 @@ export function BudgetSankey() {
     expenses.forEach((g, gi) => {
       const total = g.items.reduce((t, i) => t + i.amount, 0);
       if (total <= 0) return;
-      const color = PALETTE[(gi + 2) % PALETTE.length]!;
+      const color = GROUP_PALETTE[gi % GROUP_PALETTE.length]!;
       const catIdx = add(g.name, color);
       links.push({ source: budgetIdx, target: catIdx, value: total });
       g.items.forEach((it) => {
