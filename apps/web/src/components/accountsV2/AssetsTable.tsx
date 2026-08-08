@@ -287,7 +287,7 @@ export function AssetsTable({
                       col="gain"
                       sort={sort}
                       onSort={setSort}
-                      className="pl-3 text-right"
+                      className={clsx('pl-3 text-right', !columns.ytd && 'pr-5')}
                     />
                   )}
                   {columns.ytd && (
@@ -439,11 +439,16 @@ function TotalRow({ totals, columns }: { totals: AssetTotals; columns: Columns }
       </th>
       {columns.type && <td />}
       <td />
-      <td className="py-3 pl-3 text-right tnum font-medium">
+      <td
+        className={clsx(
+          'py-3 pl-3 text-right tnum font-medium',
+          !columns.gain && !columns.ytd && 'pr-5',
+        )}
+      >
         <Money>{formatEur(totals.value)}</Money>
       </td>
       {columns.gain && (
-        <td className="py-3 pl-3 text-right">
+        <td className={clsx('py-3 pl-3 text-right', !columns.ytd && 'pr-5')}>
           <MoveCell abs={totals.gainAbs} pct={totals.gainPct} />
         </td>
       )}
@@ -535,11 +540,16 @@ function GroupRow({
       <td className="py-3 pl-3">
         <ShareCell ratio={share} color={color} />
       </td>
-      <td className="py-3 pl-3 text-right tnum font-medium">
+      <td
+        className={clsx(
+          'py-3 pl-3 text-right tnum font-medium',
+          !columns.gain && !columns.ytd && 'pr-5',
+        )}
+      >
         <Money>{formatEur(totals.value)}</Money>
       </td>
       {columns.gain && (
-        <td className="py-3 pl-3 text-right">
+        <td className={clsx('py-3 pl-3 text-right', !columns.ytd && 'pr-5')}>
           <MoveCell abs={totals.gainAbs} pct={totals.gainPct} />
         </td>
       )}
@@ -552,7 +562,14 @@ function GroupRow({
   );
 }
 
-/** The same group header, as one line of a list of records. */
+/**
+ * The same group header, as one line of a list of records.
+ *
+ * It carries the two moves under the name rather than only the value, which the table
+ * above does across its columns. Folded, a group whose figures had been left to the
+ * columns it no longer has would say nothing at all about what it holds, and a fold that
+ * costs the reader their figures is one they open again immediately.
+ */
 function GroupRecord({
   label,
   totals,
@@ -572,7 +589,7 @@ function GroupRecord({
         onClick={onToggle}
         aria-expanded={open}
         aria-label={t('v2.assets.foldGroup', { label })}
-        className="flex w-full items-center gap-2 px-5 py-3 text-left hover:bg-surface-2"
+        className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 px-5 py-3 text-left hover:bg-surface-2"
       >
         <IconCaretUp
           width={13}
@@ -585,6 +602,12 @@ function GroupRecord({
         <span className="shrink-0 whitespace-nowrap tnum text-sm font-medium">
           <Money>{formatEur(totals.value)}</Money>
         </span>
+        {(totals.gainAbs !== null || totals.ytdAbs !== null) && (
+          <span className="flex w-full flex-wrap items-baseline justify-end gap-x-3 gap-y-0.5 text-xs text-ink-faint">
+            <MoveFact label={t('v2.assets.colGain')} abs={totals.gainAbs} pct={totals.gainPct} />
+            <MoveFact label={t('v2.assets.colYtd')} abs={totals.ytdAbs} pct={totals.ytdPct} />
+          </span>
+        )}
       </button>
     </li>
   );
@@ -642,7 +665,7 @@ function AssetTableRow({
         {note}
       </td>
       {columns.gain && (
-        <td className="py-3 pl-3 text-right">
+        <td className={clsx('py-3 pl-3 text-right', !columns.ytd && 'pr-5')}>
           <MoveCell abs={row.gainAbs} pct={row.gainPct} />
         </td>
       )}
