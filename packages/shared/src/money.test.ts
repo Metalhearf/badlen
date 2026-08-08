@@ -40,6 +40,17 @@ describe('money', () => {
     expect(plain(formatEur('154699.66', { decimals: 0 }))).toBe('154 700 €');
     expect(plain(formatEur('154699.66', { decimals: 0, locale: 'en' }))).toBe('€154,700');
   });
+
+  // The formatters are built once and kept, so a request that differs from an earlier
+  // one in any way at all has to get its own. These two differ in nothing but the
+  // currency: same language, same two decimals, same value. A cache keyed on the
+  // options that looked like they mattered would answer the second with the first, and
+  // that failure is a wrong figure rather than a slow one.
+  it('tells one shape of the same amount from another', () => {
+    expect(plain(formatEur('1234.5', { decimals: 2 }))).toBe('1 234,50 €');
+    expect(plain(formatNumber('1234.5', { decimals: 2 }))).toBe('1 234,50');
+    expect(plain(formatEur('1234.5', { decimals: 2 }))).toBe('1 234,50 €');
+  });
 });
 
 // What the helpers answer at the edges of the domain: a base of zero, a base in
