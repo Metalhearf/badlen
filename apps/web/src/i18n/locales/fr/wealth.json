@@ -266,7 +266,7 @@
       "delete": "Supprimer la ligne",
       "deleteConfirm": "Supprimer cette ligne ? L'historique de cours et les ordres datés sont conservés.",
       "deleteYes": "Supprimer",
-      "quantityFromLots": "Déduite des lots datés de cette ligne : elle ne se saisit plus ici. Corrigez le lot concerné dans le tableau ci-dessus.",
+      "quantityFromLots": "Déduite des lots datés de cette ligne : elle ne se saisit plus ici. Corrigez le lot concerné dans le fil de lots de cette ligne, ou depuis l'onglet Transactions de son compte.",
       "quantityStatedKept": "Votre quantité saisie ({{quantity}}) est conservée : elle redevient la vérité si vous supprimez tous les lots.",
       "costBasisScaled": "Recalculé au prorata de la nouvelle quantité, à partir du montant enregistré ({{amount}}) : votre prix de revient unitaire ne change pas. Remplacez-le si le montant investi était déjà le bon.",
       "costBasisFromLots": "Déduit des lots datés de cette ligne : coût moyen des unités encore détenues. Il ne se saisit plus ici.",
@@ -629,7 +629,6 @@
       "buy": "Achat",
       "sell": "Vente",
       "since": "depuis cet achat",
-      "atUnitPrice": "{{qty}} à {{price}}",
       "edit": "Modifier",
       "editOf": "Modifier l'opération {{label}}",
       "delete": "Supprimer",
@@ -640,7 +639,11 @@
       "unnamedLot": "Titre inconnu",
       "partial": "{{shown}} mouvements affichés sur {{total}} : le mois le plus ancien ci-dessus est peut-être incomplet.",
       "more": "Afficher plus de mois",
-      "perfNote": "Sur un achat, le pourcentage compare son prix unitaire au dernier cours connu du titre : c'est ce que valent aujourd'hui les parts achetées ce jour-là. Une vente n'en porte pas, et un mouvement de trésorerie n'en a pas."
+      "perfNote": "Sur un achat, le pourcentage compare son prix unitaire au dernier cours connu du titre : c'est ce que valent aujourd'hui les parts achetées ce jour-là. Une vente n'en porte pas, et un mouvement de trésorerie n'en a pas.",
+      "colLabel": "Libellé",
+      "colPerf": "Depuis",
+      "lotDialogHint": "Cet ordre compte parmi les lots datés de sa ligne : ce sont eux qui décident de ce qu'elle détient, de ce qu'elle a coûté et des frais qu'elle a payés. La corriger recalcule ces trois figures et les courbes qui en dépendent.",
+      "deleteLotConfirm": "Supprimer cet ordre définitivement ?"
     }
   }
 }

@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { clsx } from 'clsx';
 import { api, ApiError } from '../../lib/api';
 import { formatEur, formatNumber, formatPct, signClass } from '../../lib/format';
 import { formatDate } from '../../lib/prefs';
 import { Money } from '../../lib/privacy';
+import { useNarrowerThan } from '../../lib/useNarrowerThan';
 import type { AccountRow } from '../../lib/accounts';
 import {
   monthHeading,
@@ -19,8 +20,10 @@ import {
 } from '../../lib/movements';
 import { Button, Card, Loading } from '../ui';
 import { IconEdit, IconTrash } from '../icons';
+import { RecordCard, RecordFact, RecordList } from '../recordList';
 import { ConfirmDeleteDialog } from '../ConfirmDeleteDialog';
 import { TransactionDialog } from '../TransactionDialog';
+import { LotDialog, lotDraft } from '../lotEditing';
 
 /** What the two dropdowns of the operation form need, and nothing more. */
 interface AccountChoice {
@@ -52,23 +55,24 @@ interface CategoryChoice {
  * calendar. Which of the two a row is decides what the row says, so nothing is drawn as a
  * kind of thing it is not.
  *
- * **Performance.** It is on a purchase and nowhere else, because a purchase is the only
- * movement here that opens a position: it says what the units bought that day are worth
- * now against what they cost. A payment of 500 euros has no performance -- it is a flow,
- * not a position -- and a sale's result is a realized gain this product books per line and
- * never per lot. So there is no performance column: the figure sits under the amount of the
- * rows that can answer it, and the rows that cannot show nothing instead of a dash. A month
- * of a current account draws no such space at all.
+ * **Which columns exist.** Not every column means something to every movement: a cash flow
+ * has no quantity and no unit price, an order has no performance unless it is a purchase.
+ * The answer is neither a column of blanks nor a different table per kind: the columns are
+ * decided by what the perimeter actually holds. A current account draws four columns and
+ * never a quantity; a PEA draws the quantity, the unit price and what the purchase has done
+ * since; only a category holding both natures draws all of them, and there a cash flow
+ * leaves the three order columns empty rather than filling them with a dash that would read
+ * as a figure of zero. The table's own minimum width is the sum of the columns actually
+ * drawn, so a list of four columns keeps its table down to where a list of eight cannot.
  *
- * **Where the correction happens.** A cash flow is edited here, in the dialog the
- * operations page already uses -- the same component, so there is one form and one set of
- * rules about what an amount may be -- and deleted here behind a confirmation. An order is
- * not: it is corrected on its line, at `/positions?ligne=<id>`, where its lot table is.
- * That is not one click of laziness. A lot's quantity, price and fee only mean something
- * against the other lots of the same line -- they decide together what is held and what it
- * cost -- and deleting the last lot hands the line back to the figures somebody typed by
- * hand. A form here would promise a table it does not show, which is the reason the Actifs
- * tab of a compte already links out for the same gesture.
+ * **Where the correction happens.** Here, for both natures, and nowhere else. A cash flow
+ * opens the dialog the operations page already uses -- the same component, so there is one
+ * form and one set of rules about what an amount may be. An order opens the five fields of
+ * a lot, from `lotEditing`, which is the same module the thread of lots under a line reads:
+ * the reader who spots a price typed with one zero too many, in the month it happened in,
+ * corrects it there and then. This tab used to link out to `/positions?ligne=<id>` for that
+ * gesture, on the argument that a lot only means something beside the other lots of its
+ * line. That is true of reading it and not of correcting it, and the walk cost a page.
  */
 export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
   const { t } = useTranslation('wealth');
@@ -86,9 +90,31 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
     enabled: ids.length > 0,
   });
 
-  const months = data?.months ?? [];
+  const months = useMemo(() => data?.months ?? [], [data]);
   const shown = months.reduce((n, m) => n + m.movements.length, 0);
   const hasCash = months.some((m) => m.movements.some((it) => it.kind === 'transaction'));
+
+  /**
+   * The columns this perimeter has anything to put in, and what they ask for in width.
+   * Named on a row only when the perimeter holds more than one account: on a compte the
+   * account column would repeat the heading of the page sixty times over.
+   */
+  const columns = useMemo(
+    () =>
+      presentColumns({
+        account: accounts.length > 1,
+        lot: months.some((m) => m.movements.some((it) => it.kind === 'lot')),
+        perf: months.some((m) =>
+          m.movements.some((it) => it.kind === 'lot' && it.perfSince !== null),
+        ),
+      }),
+    [accounts.length, months],
+  );
+
+  // Which of the two shapes the card has room for. Measured on the card and not on the
+  // window: from `md` up the sidebar takes 248px of the window, so a 768px one leaves this
+  // box narrower than a 767px one does.
+  const { ref: cardRef, narrow } = useNarrowerThan(columns.minWidth);
 
   /**
    * The two lists the operation form fills its dropdowns from, asked for only once this
@@ -111,7 +137,8 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
    * only this one: a category and each of its accounts are separate answers holding the
    * same row, so correcting it on one has to expire the others. The four beyond that are
    * the ones the operations page already invalidates, because they are the pages that sum
-   * operations.
+   * operations. An order goes through `invalidateLots` instead, from the same module its
+   * form comes from, because a lot reaches totals a cash flow never touches.
    */
   const invalidate = () => {
     for (const key of [
@@ -127,6 +154,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
   };
 
   const [editing, setEditing] = useState<CashMovement | null>(null);
+  const [editingLot, setEditingLot] = useState<LotMovement | null>(null);
   const [toDelete, setToDelete] = useState<CashMovement | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const remove = useMutation({
@@ -155,36 +183,109 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
     );
   }
 
+  const actions: RowActions = {
+    onEdit: setEditing,
+    onEditLot: setEditingLot,
+    onDelete: (row) => {
+      setDeleteError(null);
+      setToDelete(row);
+    },
+  };
+
   return (
     <div className="flex flex-col gap-4">
       {/* What the percentage on an order means, said once. On screen and not only in a
           comment, because it is the one figure here a reader could take for something else:
           it is not the performance of the account, and it is not what the sale of those
           units earned. Drawn only where there is an order to explain. */}
-      {months.some((m) => m.movements.some((it) => it.kind === 'lot')) && (
-        <p className="max-w-prose text-xs text-ink-faint">{t('v2.movements.perfNote')}</p>
-      )}
+      {columns.lot && <p className="max-w-prose text-xs text-ink-faint">{t('v2.movements.perfNote')}</p>}
 
       {/* One card holding every month, not a card per month. A card per month was tried
           first and it is wrong on exactly the perimeter this tab matters most on: a PEA
           bought into once a month is sixty months of one line each, and sixty cards drew
           more frame than history. Inside one card the months are bands, the run reads as
           one continuous past, and a dense month looks the same as it did. */}
-      <Card className="overflow-hidden !p-0">
-        {months.map((month) => (
-          <MonthBlock
-            key={month.month}
-            month={month}
-            // Named on a row only when the perimeter holds more than one account: on a
-            // compte it would repeat the heading of the page sixty times over.
-            namesAccounts={accounts.length > 1}
-            onEdit={setEditing}
-            onDelete={(row) => {
-              setDeleteError(null);
-              setToDelete(row);
-            }}
-          />
-        ))}
+      <Card className="overflow-hidden !p-0" ref={cardRef}>
+        {narrow ? (
+          months.map((month) => (
+            <section key={month.month} className="border-t border-line first:border-t-0">
+              <MonthBand month={month} />
+              <RecordList label={monthHeading(month.month)}>
+                {month.movements.map((row) => (
+                  <MovementRecord
+                    key={`${row.kind}-${row.id}`}
+                    row={row}
+                    namesAccount={columns.account}
+                    actions={actions}
+                  />
+                ))}
+              </RecordList>
+            </section>
+          ))
+        ) : (
+          /* One table for the whole card and a `tbody` per month, rather than a table per
+             month: the column headers are written once at the top and the months stay the
+             bands they were, each opening on its own name and its own figures. */
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm" style={{ minWidth: `${columns.minWidth}px` }}>
+              <thead>
+                <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
+                  <th className="py-2.5 pl-5 text-left font-medium">{t('positions.lotDate')}</th>
+                  <th className="py-2.5 pl-3 text-left font-medium">
+                    {t('v2.movements.colLabel')}
+                  </th>
+                  {columns.account && (
+                    <th className="py-2.5 pl-3 text-left font-medium">
+                      {t('positions.movAccount')}
+                    </th>
+                  )}
+                  {columns.lot && (
+                    <>
+                      <th className="py-2.5 pl-3 text-right font-medium">
+                        {t('positions.lotQuantity')}
+                      </th>
+                      <th className="py-2.5 pl-3 text-right font-medium">
+                        {t('positions.lotUnitPrice')}
+                      </th>
+                    </>
+                  )}
+                  <th className="py-2.5 pl-3 text-right font-medium">{t('positions.movAmount')}</th>
+                  {columns.perf && (
+                    <th className="py-2.5 pl-3 text-right font-medium">
+                      {t('v2.movements.colPerf')}
+                    </th>
+                  )}
+                  <th className="py-2.5 pr-5 pl-3 text-right font-medium">
+                    {t('positions.lotEdit.actions')}
+                  </th>
+                </tr>
+              </thead>
+              {months.map((month) => (
+                <tbody key={month.month}>
+                  <tr>
+                    {/* `rowgroup` and not `colgroup`: the band heads the rows below it, and
+                        a screen reader walking this table is told which month it entered. */}
+                    <th
+                      scope="rowgroup"
+                      colSpan={columns.count}
+                      className="border-y border-line bg-surface-2 p-0 text-left font-normal"
+                    >
+                      <MonthBand month={month} />
+                    </th>
+                  </tr>
+                  {month.movements.map((row) => (
+                    <MovementRow
+                      key={`${row.kind}-${row.id}`}
+                      row={row}
+                      columns={columns}
+                      actions={actions}
+                    />
+                  ))}
+                </tbody>
+              ))}
+            </table>
+          </div>
+        )}
       </Card>
 
       {/* Outside every month, and only when history is missing. `total` comes from the
@@ -214,6 +315,16 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
         />
       )}
 
+      {editingLot?.holdingId && (
+        <LotDialog
+          holdingId={editingLot.holdingId}
+          lotId={editingLot.id}
+          name={editingLot.label ?? t('v2.movements.unnamedLot')}
+          draft={lotDraft(editingLot)}
+          onClose={() => setEditingLot(null)}
+        />
+      )}
+
       {toDelete && (
         <ConfirmDeleteDialog
           title={tPages('transactions.deleteDialog.title')}
@@ -231,163 +342,103 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
   );
 }
 
-/**
- * One month: its name, what it did, and its movements newest first.
- *
- * The name is a heading and not a row of the list, because the shape asked for has the
- * month above its lines and because a screen reader walking the headings of this tab then
- * hears the months. The band it sits in is tinted, so the months are legible as bands in a
- * single card rather than needing a card each.
- */
-function MonthBlock({
-  month,
-  namesAccounts,
-  onEdit,
-  onDelete,
-}: {
-  month: MovementMonth;
-  namesAccounts: boolean;
+/** What a row can be asked to do, passed down whole rather than as three props at a time. */
+interface RowActions {
   onEdit: (row: CashMovement) => void;
+  onEditLot: (row: LotMovement) => void;
   onDelete: (row: CashMovement) => void;
-}) {
-  const { t } = useTranslation('wealth');
-  return (
-    // `first:` on the section and not on the band inside it: the band is always the first
-    // child of its own section, so the rule would never have fired where it was meant to.
-    <section className="border-t border-line first:border-t-0">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line bg-surface-2 px-4 py-2">
-        <h2 className="font-display text-base tracking-tight">{monthHeading(month.month)}</h2>
-        {/* Two figures at most, each named, and never one sum of both: the net of what came
-            in and went out, and what the month's orders put into positions. Adding a
-            purchase into a net of salaries and bills would answer nothing, so the two are
-            stated apart and each appears only when the month holds that kind of movement. */}
-        <p className="flex flex-wrap items-baseline gap-x-3 text-xs text-ink-faint">
-          {month.cashNet !== null && (
-            <span>
-              {t('v2.movements.net')}{' '}
-              <span className={`tnum ${signClass(Number(month.cashNet))}`}>
-                <Money>{formatEur(month.cashNet)}</Money>
-              </span>
-            </span>
-          )}
-          {month.invested !== null && (
-            <span>
-              {t('v2.movements.invested')}{' '}
-              <span className="tnum text-ink">
-                <Money>{formatEur(month.invested)}</Money>
-              </span>
-            </span>
-          )}
-        </p>
-      </div>
-      <ul>
-        {month.movements.map((row) => (
-          <li key={`${row.kind}-${row.id}`} className="border-b border-line last:border-0">
-            <MovementLine
-              row={row}
-              namesAccounts={namesAccounts}
-              onEdit={onEdit}
-              onDelete={onDelete}
-            />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+}
+
+/** Which optional columns are drawn, how many there are, and what they ask for in width. */
+interface Columns {
+  account: boolean;
+  lot: boolean;
+  perf: boolean;
+  count: number;
+  minWidth: number;
 }
 
 /**
- * One movement: what it was, what it moved, and what can be done about it.
+ * The width each column asks for, in rem, and therefore the width the table asks for.
  *
- * A list row and not a table row, for the reason the Actifs tab of this screen already
- * gives: the identity may wrap and the amount may not, so the figure stays whole at 390px
- * and the line grows downwards rather than sideways. The amount, what qualifies it and the
- * actions share the right-hand side, stacked where a thumb needs the room and on one line
- * from `lg`, so a row is two lines tall on a phone and one line tall on a desktop.
+ * A fixed minimum would be wrong at both ends. Sized for the eight columns a mixed category
+ * draws, a current account of four columns would fall to the phone shape on a laptop it has
+ * room on; sized for four, a PEA would keep a table that scrolls sideways with its amount
+ * out of sight, which is the defect the whole mobile pass was about. So the threshold is the
+ * sum of what is actually on screen, and it moves when the perimeter does.
  */
-function MovementLine({
-  row,
-  namesAccounts,
-  onEdit,
-  onDelete,
+const COLUMN_REM = {
+  date: 5.5,
+  label: 12,
+  account: 7,
+  quantity: 5.5,
+  unitPrice: 6,
+  amount: 7,
+  perf: 5,
+  actions: 5.5,
+};
+
+function presentColumns({
+  account,
+  lot,
+  perf,
 }: {
-  row: Movement;
-  namesAccounts: boolean;
-  onEdit: (row: CashMovement) => void;
-  onDelete: (row: CashMovement) => void;
-}) {
+  account: boolean;
+  lot: boolean;
+  perf: boolean;
+}): Columns {
+  const rem =
+    COLUMN_REM.date +
+    COLUMN_REM.label +
+    COLUMN_REM.amount +
+    COLUMN_REM.actions +
+    (account ? COLUMN_REM.account : 0) +
+    (lot ? COLUMN_REM.quantity + COLUMN_REM.unitPrice : 0) +
+    (perf ? COLUMN_REM.perf : 0);
+  return {
+    account,
+    lot,
+    perf,
+    count: 4 + (account ? 1 : 0) + (lot ? 2 : 0) + (perf ? 1 : 0),
+    minWidth: rem * 16,
+  };
+}
+
+/**
+ * The name of a month and what it did, above its rows in both shapes.
+ *
+ * Two figures at most, each named, and never one sum of both: the net of what came in and
+ * went out, and what the month's orders put into positions. Adding a purchase into a net of
+ * salaries and bills would answer nothing, so the two are stated apart and each appears only
+ * when the month holds that kind of movement.
+ *
+ * The name is a heading and not a row of the list, because the shape asked for has the month
+ * above its lines and because a screen reader walking the headings of this tab then hears
+ * the months.
+ */
+function MonthBand({ month }: { month: MovementMonth }) {
   const { t } = useTranslation('wealth');
   return (
-    <div className="flex items-start justify-between gap-3 px-4 py-3">
-      <div className="min-w-0">
-        <p className="break-words font-medium">
-          {row.label ?? t('v2.movements.unnamedLot')}
-          {row.kind === 'lot' && <SideBadge side={row.side} />}
-        </p>
-        <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs max-md:text-xs text-ink-faint">
-          <span className="tnum">{formatDate(row.date)}</span>
-          {namesAccounts && <span className="break-words">{row.accountName}</span>}
-          {row.kind === 'lot' ? (
-            <span className="tnum">
-              {t('v2.movements.atUnitPrice', {
-                qty: formatNumber(Number(row.quantity), { maxDecimals: 8 }),
-                price: formatEur(row.unitPrice),
-              })}
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 bg-surface-2 px-4 py-2">
+      <h2 className="font-display text-base tracking-tight">{monthHeading(month.month)}</h2>
+      <p className="flex flex-wrap items-baseline gap-x-3 text-xs text-ink-faint">
+        {month.cashNet !== null && (
+          <span>
+            {t('v2.movements.net')}{' '}
+            <span className={`tnum ${signClass(Number(month.cashNet))}`}>
+              <Money>{formatEur(month.cashNet)}</Money>
             </span>
-          ) : (
-            row.categoryName && <span className="break-words">{row.categoryName}</span>
-          )}
-        </p>
-        {row.kind === 'transaction' && row.note && (
-          <p className="mt-0.5 text-xs whitespace-pre-line text-ink-soft">{row.note}</p>
+          </span>
         )}
-      </div>
-
-      {/* Stacked on a phone, where a 44px pair of targets needs the width, and side by side
-          from `lg`, which is where this app says the thumb stops: the pair took a line of
-          its own on every row and made a one-line movement 83px tall at 1280. */}
-      <div className="flex shrink-0 flex-col items-end lg:flex-row lg:items-center lg:gap-3">
-        {/* A cash flow carries its own sign and is coloured by it; an order is gross and
-            unsigned, because money moved into a position is not money gone.
-
-            A floor on the width from `lg`, where the amount stops being the widest thing in
-            its own column: without it the figures of a list sit at sixty different left
-            edges, since what follows them is what decides where they end. */}
-        <p
-          className={`tnum text-right font-medium lg:min-w-[6.5rem] ${
-            row.kind === 'transaction' ? signClass(Number(row.amount)) : ''
-          }`}
-        >
-          <Money>{formatEur(row.amount)}</Money>
-        </p>
-        {/* One row under the figure for everything said about it, the way the Actifs tab
-            already keeps a line's qualifier and its way in side by side: stacked, the
-            performance and the link left a column of lonely items taller than the name of
-            the movement beside them. */}
-        <div className="mt-0.5 flex flex-wrap items-center justify-end gap-x-2 gap-y-0.5 text-xs lg:mt-0">
-          {row.kind === 'lot' ? (
-            <>
-              {/* The percentage bare, and what it compares said once above the list rather
-                  than on every row. Spelled out here it was the widest thing in this
-                  column, and `shrink-0` passed that width straight on to the security's
-                  name: 250px tall rows at 390px, an ETF name broken across three lines to
-                  make room for four words repeated sixty times. `title` keeps the sentence
-                  within reach of a pointer. */}
-              {row.perfSince !== null && (
-                <span
-                  className={`tnum ${signClass(row.perfSince)}`}
-                  title={t('v2.movements.since')}
-                >
-                  {formatPct(row.perfSince)}
-                </span>
-              )}
-              <LotEntry row={row} />
-            </>
-          ) : (
-            <CashActions row={row} onEdit={onEdit} onDelete={onDelete} />
-          )}
-        </div>
-      </div>
+        {month.invested !== null && (
+          <span>
+            {t('v2.movements.invested')}{' '}
+            <span className="tnum text-ink">
+              <Money>{formatEur(month.invested)}</Money>
+            </span>
+          </span>
+        )}
+      </p>
     </div>
   );
 }
@@ -397,43 +448,226 @@ function SideBadge({ side }: { side: 'buy' | 'sell' }) {
   const { t } = useTranslation('wealth');
   return (
     <span
-      className={`ml-2 rounded-full px-2 py-0.5 align-middle text-[10px] max-md:text-xs uppercase tracking-wide ${
-        side === 'sell' ? 'bg-negative/10 text-negative' : 'bg-brand-soft text-brand'
-      }`}
+      className={clsx(
+        'ml-2 rounded-full px-2 py-0.5 align-middle text-[10px] max-md:text-xs uppercase tracking-wide',
+        side === 'sell' ? 'bg-negative/10 text-negative' : 'bg-brand-soft text-brand',
+      )}
     >
       {t(side === 'sell' ? 'v2.movements.sell' : 'v2.movements.buy')}
     </span>
   );
 }
 
-/**
- * The two gestures a cash flow accepts, each named after the operation it acts on: two
- * unlabelled "Modifier" buttons repeated sixty times name nothing a screen reader can tell
- * apart. 44 square below `lg`, which is the size this app gives anything a thumb has to
- * hit, and compact where a pointer is the tool.
- */
-function CashActions({
+/** The label of a movement, with what qualifies it: its side, its category, its note. */
+function MovementName({ row }: { row: Movement }) {
+  const { t } = useTranslation('wealth');
+  return (
+    <>
+      <span className="font-medium break-words">
+        {row.label ?? t('v2.movements.unnamedLot')}
+        {row.kind === 'lot' && <SideBadge side={row.side} />}
+      </span>
+      {/* Under the label rather than in a column of its own: it exists on a cash flow and
+          on nothing else, so a column would be empty on every order beside it. */}
+      {row.kind === 'transaction' && row.categoryName && (
+        <span className="mt-0.5 block text-xs break-words text-ink-faint">{row.categoryName}</span>
+      )}
+      {row.kind === 'transaction' && row.note && (
+        <span className="mt-0.5 block text-xs whitespace-pre-line text-ink-soft">{row.note}</span>
+      )}
+    </>
+  );
+}
+
+/** The amount, coloured by its own sign on a cash flow and bare on an order. */
+function amountClass(row: Movement): string {
+  // A cash flow carries its own sign and is coloured by it; an order is gross and unsigned,
+  // because money moved into a position is not money gone.
+  return row.kind === 'transaction' ? signClass(Number(row.amount)) : '';
+}
+
+/** One movement as a row of the table, saying nothing in the columns it cannot answer. */
+function MovementRow({
   row,
-  onEdit,
-  onDelete,
+  columns,
+  actions,
 }: {
-  row: CashMovement;
-  onEdit: (row: CashMovement) => void;
-  onDelete: (row: CashMovement) => void;
+  row: Movement;
+  columns: Columns;
+  actions: RowActions;
 }) {
   const { t } = useTranslation('wealth');
-  const shape =
-    'inline-flex items-center justify-center rounded p-2 max-lg:min-h-11 max-lg:min-w-11 transition-colors hover:bg-surface-2';
+  return (
+    <tr className="border-b border-line last:border-0 hover:bg-surface-2">
+      <td className="py-3 pl-5 tnum whitespace-nowrap text-ink-soft">{formatDate(row.date)}</td>
+      <td className="py-3 pl-3">
+        <MovementName row={row} />
+      </td>
+      {columns.account && <td className="py-3 pl-3 break-words text-ink-soft">{row.accountName}</td>}
+      {columns.lot && (
+        <>
+          {/* Empty and not dashed on a cash flow: a payment has no quantity at all, and a
+              dash in a column of figures is read as a figure. */}
+          <td className="py-3 pl-3 text-right tnum">
+            {row.kind === 'lot' && formatNumber(Number(row.quantity), { maxDecimals: 8 })}
+          </td>
+          <td className="py-3 pl-3 text-right tnum">
+            {row.kind === 'lot' && <Money>{formatEur(row.unitPrice)}</Money>}
+          </td>
+        </>
+      )}
+      <td className={`py-3 pl-3 text-right tnum font-medium ${amountClass(row)}`}>
+        <Money>{formatEur(row.amount)}</Money>
+      </td>
+      {columns.perf && (
+        <td className="py-3 pl-3 text-right tnum">
+          {row.kind === 'lot' && row.perfSince !== null && (
+            // The percentage bare, and what it compares said once above the list rather than
+            // on every row. `title` keeps the sentence within reach of a pointer.
+            <span className={signClass(row.perfSince)} title={t('v2.movements.since')}>
+              {formatPct(row.perfSince)}
+            </span>
+          )}
+        </td>
+      )}
+      <td className="py-3 pr-5 pl-3 text-right whitespace-nowrap">
+        <RowButtons row={row} actions={actions} />
+      </td>
+    </tr>
+  );
+}
+
+/**
+ * One movement where the table has no room to be a table.
+ *
+ * The record of `recordList`, the same one the operations list and the positions table fall
+ * back to: the name and the amount share the first line, everything the columns said drops
+ * underneath in the order the columns had, and each figure carries the name of its column
+ * for a reader who hears the row rather than sees it.
+ */
+function MovementRecord({
+  row,
+  namesAccount,
+  actions,
+}: {
+  row: Movement;
+  namesAccount: boolean;
+  actions: RowActions;
+}) {
+  const { t } = useTranslation('wealth');
+  return (
+    <RecordCard
+      title={
+        <span className="text-sm">
+          <MovementName row={row} />
+        </span>
+      }
+      amount={
+        <RecordFact
+          label={t('positions.movAmount')}
+          className={`tnum text-sm font-medium ${amountClass(row)}`}
+        >
+          <Money>{formatEur(row.amount)}</Money>
+        </RecordFact>
+      }
+      meta={
+        <>
+          <span className="min-w-0 break-words">
+            <RecordFact label={t('positions.lotDate')} className="tnum">
+              {formatDate(row.date)}
+            </RecordFact>
+            {namesAccount && (
+              <>
+                {' · '}
+                <RecordFact label={t('positions.movAccount')}>{row.accountName}</RecordFact>
+              </>
+            )}
+          </span>
+          {row.kind === 'lot' && (
+            <span>
+              <RecordFact label={t('positions.lotQuantity')} className="tnum">
+                {formatNumber(Number(row.quantity), { maxDecimals: 8 })}
+              </RecordFact>
+              {' × '}
+              <RecordFact label={t('positions.lotUnitPrice')} className="tnum">
+                <Money>{formatEur(row.unitPrice)}</Money>
+              </RecordFact>
+              {row.perfSince !== null && (
+                <>
+                  {' · '}
+                  <RecordFact
+                    label={t('v2.movements.colPerf')}
+                    className={`tnum ${signClass(row.perfSince)}`}
+                  >
+                    {formatPct(row.perfSince)}
+                  </RecordFact>
+                </>
+              )}
+            </span>
+          )}
+        </>
+      }
+    >
+      <div className="mt-2 flex justify-end">
+        <RowButtons row={row} actions={actions} />
+      </div>
+    </RecordCard>
+  );
+}
+
+const BUTTON_SHAPE =
+  'inline-flex items-center justify-center rounded p-2 max-lg:min-h-11 max-lg:min-w-11 transition-colors hover:bg-surface-2';
+
+/**
+ * What a movement lets the reader do, each control named after the movement it acts on: two
+ * unlabelled pencils repeated sixty times name nothing a screen reader can tell apart. 44
+ * square below `lg`, which is the size this app gives anything a thumb has to hit, and
+ * compact where a pointer is the tool.
+ *
+ * A cash flow carries two: the pencil opens the operation's own form, the bin asks the
+ * question this app asks before any deletion. An order carries the pencil alone, and its
+ * deletion lives inside the form it opens: a lot is deleted against the five figures it is
+ * made of, not against its name in a list, and a second icon here would be a bin that
+ * opened the same dialog as the pencil beside it.
+ *
+ * An order that resolved to no security is on no line, so there is nothing to write a
+ * correction against: it says so instead of offering a control that would not know where to
+ * send it.
+ */
+function RowButtons({ row, actions }: { row: Movement; actions: RowActions }) {
+  const { t } = useTranslation('wealth');
+
+  if (row.kind === 'lot') {
+    if (row.holdingId === null) {
+      return <span className="px-2 text-xs text-ink-faint">{t('v2.movements.orphanLot')}</span>;
+    }
+    return (
+      <button
+        type="button"
+        // Dated, because a line carries several orders and this control names one.
+        aria-label={t('v2.movements.correctLotOf', {
+          name: row.label ?? t('v2.movements.unnamedLot'),
+          date: formatDate(row.date),
+        })}
+        title={t('v2.movements.correctLot')}
+        onClick={() => actions.onEditLot(row)}
+        className={`${BUTTON_SHAPE} text-ink-soft hover:text-ink`}
+      >
+        <IconEdit width={16} height={16} />
+      </button>
+    );
+  }
+
   return (
     // Tight between the two, whatever the row around them spaces its parts by: a pair of
-    // icons for one operation reads as one control when they sit together.
+    // icons for one movement reads as one control when they sit together.
     <span className="flex items-center gap-0.5">
       <button
         type="button"
         aria-label={t('v2.movements.editOf', { label: row.label })}
         title={t('v2.movements.edit')}
-        onClick={() => onEdit(row)}
-        className={`${shape} text-ink-soft hover:text-ink`}
+        onClick={() => actions.onEdit(row)}
+        className={`${BUTTON_SHAPE} text-ink-soft hover:text-ink`}
       >
         <IconEdit width={16} height={16} />
       </button>
@@ -441,45 +675,11 @@ function CashActions({
         type="button"
         aria-label={t('v2.movements.deleteOf', { label: row.label })}
         title={t('v2.movements.delete')}
-        onClick={() => onDelete(row)}
-        className={`${shape} text-ink-soft hover:text-negative`}
+        onClick={() => actions.onDelete(row)}
+        className={`${BUTTON_SHAPE} text-ink-soft hover:text-negative`}
       >
         <IconTrash width={16} height={16} />
       </button>
     </span>
-  );
-}
-
-/**
- * The way in to correcting one order: its line's lot table, and not a form here.
- *
- * A link rather than the two buttons above, and that difference is the decision this tab
- * makes about editing. An order is one row of a history that decides together what the line
- * holds and what it cost, so its five fields are only meaningful beside the others -- and
- * deleting the last of them hands the line back to the figures typed by hand. The lot table
- * is where all of that is on screen at once.
- *
- * An order that resolved to no security is on no line, so there is nowhere to send the
- * reader: it says so instead of offering a link to a page that would not know what to open.
- */
-function LotEntry({ row }: { row: LotMovement }) {
-  const { t } = useTranslation('wealth');
-  if (row.holdingId === null) {
-    return <span className="px-2 text-xs text-ink-faint">{t('v2.movements.orphanLot')}</span>;
-  }
-  return (
-    <Link
-      to={`/positions?ligne=${row.holdingId}`}
-      // Named for a reader who hears the links rather than sees the rows, like the same
-      // entry on the Actifs tab: sixty "Corriger" are sixty identical announcements
-      // otherwise. Dated, because a line carries several orders and this one names one.
-      aria-label={t('v2.movements.correctLotOf', {
-        name: row.label ?? t('v2.movements.unnamedLot'),
-        date: formatDate(row.date),
-      })}
-      className="inline-flex items-center justify-center rounded-[var(--radius-sm)] px-2 py-2 max-lg:min-h-11 text-xs text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
-    >
-      {t('v2.movements.correctLot')}
-    </Link>
   );
 }

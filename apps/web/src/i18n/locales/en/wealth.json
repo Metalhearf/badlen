@@ -266,7 +266,7 @@
       "delete": "Delete this line",
       "deleteConfirm": "Delete this line? The price history and the dated lots are kept.",
       "deleteYes": "Delete",
-      "quantityFromLots": "Deduced from the dated lots of this line: it is no longer typed here. Correct the lot itself in the table above.",
+      "quantityFromLots": "Deduced from the dated lots of this line: it is no longer typed here. Correct the lot itself in this line's thread of lots, or from the Transactions tab of its account.",
       "quantityStatedKept": "The quantity you typed ({{quantity}}) is kept: it becomes the truth again if you delete every lot.",
       "costBasisScaled": "Recomputed in proportion to the new quantity, from the amount on file ({{amount}}): your cost per unit does not change. Overwrite it if the amount invested was already right.",
       "costBasisFromLots": "Deduced from the dated lots of this line: the average cost of the units still held. It is no longer typed here.",
@@ -629,7 +629,6 @@
       "buy": "Buy",
       "sell": "Sell",
       "since": "since this purchase",
-      "atUnitPrice": "{{qty}} at {{price}}",
       "edit": "Edit",
       "editOf": "Edit the operation {{label}}",
       "delete": "Delete",
@@ -640,7 +639,11 @@
       "unnamedLot": "Unknown security",
       "partial": "{{shown}} movements shown out of {{total}}: the oldest month above may be incomplete.",
       "more": "Show more months",
-      "perfNote": "On a purchase, the percentage compares its unit price to the last known price of the security: what the units bought that day are worth now. A sale carries none, and a cash movement has none."
+      "perfNote": "On a purchase, the percentage compares its unit price to the last known price of the security: what the units bought that day are worth now. A sale carries none, and a cash movement has none.",
+      "colLabel": "Label",
+      "colPerf": "Since",
+      "lotDialogHint": "This order is one of the dated lots of its line: they are what decides what the line holds, what it cost and what it has paid in fees. Correcting it recomputes those three figures and the curves that read them.",
+      "deleteLotConfirm": "Delete this order for good?"
     }
   }
 }
