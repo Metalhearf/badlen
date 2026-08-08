@@ -56,15 +56,19 @@ interface DrawdownPoint {
 /**
  * The widths under which the two tables of this page stop being tables.
  *
- * Both are measured on the card and never on the window, for the reason the hook's own
- * comment gives: the sidebar appears at `md` and takes 248px, so a 768px window leaves
- * this box narrower than a 700px one does.
+ * Both are measured on the box the table sits in and never on the window, for the reason
+ * the hook's own comment gives: the sidebar appears at `md` and takes 248px, so a 768px
+ * window leaves that box narrower than a 767px one does.
  *
  * The monthly one is 60rem and not the 46rem the table used to declare, because that
  * declaration was not true. Fourteen columns of compact euros measure 954px on the
- * demonstration account, so the table overflowed its own card at 1024px by 268px and at
- * 1280px by 12px while claiming to need 736. A minimum that lies is a minimum nothing
- * can be decided from: this one is the width the table actually takes.
+ * demonstration account, so the table overflowed its own card at 1024px by 268px while
+ * claiming to need 736. A minimum that lies is a minimum nothing can be decided from:
+ * this one is the width the table actually takes.
+ *
+ * A consequence worth stating rather than discovering: a 1280px window gives this grid
+ * 942px, which is 18px short, so at that width it is the list that is drawn. The table
+ * comes back at about 1300px. It was overflowing there before, by those same 18px.
  */
 const MONTHLY_MIN_WIDTH = 60 * 16;
 const ANNUAL_MIN_WIDTH = 42 * 16;
@@ -630,10 +634,13 @@ function MonthlyHeatmapCard({
           ? '•••'
           : formatEur(v, { compact: true })
         : `${oneDecimal(v)} %`;
-  // Which of the two shapes this card has room for.
-  const { ref: cardRef, narrow } = useNarrowerThan(MONTHLY_MIN_WIDTH);
+  // Which of the two shapes there is room for. Measured on the box the grid lives in and
+  // not on the card around it: this card carries `p-5`, so its content has 40px less than
+  // it does, and comparing the outer figure left the table 18px over its scroller at
+  // 1280px — a hidden column, arrived at by measuring the wrong box.
+  const { ref: gridRef, narrow } = useNarrowerThan(MONTHLY_MIN_WIDTH);
   return (
-    <Card className="animate-rise overflow-hidden" ref={cardRef}>
+    <Card className="animate-rise overflow-hidden">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-lg tracking-tight">{t('evolution.monthly.title')}</h2>
         {/* The two chips were "Patrimoine" and "Investi": two nouns side by side in one
@@ -656,94 +663,96 @@ function MonthlyHeatmapCard({
           </Chip>
         </div>
       </div>
-      {narrow ? (
-        /* Twelve columns of euros do not fit a phone, and the card they sat in scrolled
+      <div ref={gridRef}>
+        {narrow ? (
+          /* Twelve columns of euros do not fit a phone, and the card they sat in scrolled
            sideways with nothing saying so: at 390px 638px of this grid were off screen
            and thirteen figures were severed mid-character. So the grid turns: one record
            per year, its total on the first line beside the year, and the twelve months
            underneath in three columns, each still carrying the tint that is what makes
            this a calendar rather than a list of numbers. No month is dropped and no
            figure is abbreviated further; only the reading direction changes. */
-        <RecordList label={t('evolution.monthly.title')}>
-          {rows.map((row) => (
-            <RecordCard
-              key={row.year}
-              title={<span className="text-sm font-medium">{row.year}</span>}
-              amount={
-                <span
-                  className="inline-block rounded-[var(--radius-sm)] px-2 py-0.5"
-                  style={tint(row.annual)}
-                >
-                  <RecordFact
-                    label={t('evolution.monthly.annualTotal')}
-                    className="text-sm font-medium tnum text-ink"
-                  >
-                    {fmt(row.annual)}
-                  </RecordFact>
-                </span>
-              }
-            >
-              <div className="mt-2 grid grid-cols-3 gap-1 text-xs">
-                {row.values.map((v, i) => (
-                  <div
-                    key={`${row.year}-${i}`}
-                    className="rounded-[var(--radius-sm)] px-2 py-1.5"
-                    style={tint(v)}
-                  >
-                    {/* The month is drawn, not hidden behind a label: it is the axis of
-                        the grid, and a column of figures whose months are only audible
-                        is a column nobody can read. */}
-                    <span className="block text-ink-faint">{months[i]}</span>
-                    <span className="block tnum text-ink">{fmt(v)}</span>
-                  </div>
-                ))}
-              </div>
-            </RecordCard>
-          ))}
-        </RecordList>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[60rem] border-separate border-spacing-1 text-center text-xs tnum">
-            <thead>
-              <tr className="text-ink-faint">
-                <th className="px-2 py-1 text-left font-medium uppercase tracking-wider">
-                  {t('evolution.monthly.year')}
-                </th>
-                {months.map((m) => (
-                  <th key={m} className="px-1 py-1 font-medium">
-                    {m}
-                  </th>
-                ))}
-                <th className="px-2 py-1 font-medium uppercase tracking-wider">
-                  {t('evolution.monthly.year')}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.year}>
-                  <td className="px-2 py-1 text-left font-medium text-ink-soft">{row.year}</td>
-                  {row.values.map((v, i) => (
-                    <td
-                      key={`${row.year}-${i}`}
-                      className="rounded-[var(--radius-sm)] px-1 py-1.5 text-ink"
-                      style={tint(v)}
-                    >
-                      {fmt(v)}
-                    </td>
-                  ))}
-                  <td
-                    className="rounded-[var(--radius-sm)] px-2 py-1.5 font-medium text-ink"
+          <RecordList label={t('evolution.monthly.title')}>
+            {rows.map((row) => (
+              <RecordCard
+                key={row.year}
+                title={<span className="text-sm font-medium">{row.year}</span>}
+                amount={
+                  <span
+                    className="inline-block rounded-[var(--radius-sm)] px-2 py-0.5"
                     style={tint(row.annual)}
                   >
-                    {fmt(row.annual)}
-                  </td>
+                    <RecordFact
+                      label={t('evolution.monthly.annualTotal')}
+                      className="text-sm font-medium tnum text-ink"
+                    >
+                      {fmt(row.annual)}
+                    </RecordFact>
+                  </span>
+                }
+              >
+                <div className="mt-2 grid grid-cols-3 gap-1 text-xs">
+                  {row.values.map((v, i) => (
+                    <div
+                      key={`${row.year}-${i}`}
+                      className="rounded-[var(--radius-sm)] px-2 py-1.5"
+                      style={tint(v)}
+                    >
+                      {/* The month is drawn, not hidden behind a label: it is the axis of
+                        the grid, and a column of figures whose months are only audible
+                        is a column nobody can read. */}
+                      <span className="block text-ink-faint">{months[i]}</span>
+                      <span className="block tnum text-ink">{fmt(v)}</span>
+                    </div>
+                  ))}
+                </div>
+              </RecordCard>
+            ))}
+          </RecordList>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[60rem] border-separate border-spacing-1 text-center text-xs tnum">
+              <thead>
+                <tr className="text-ink-faint">
+                  <th className="px-2 py-1 text-left font-medium uppercase tracking-wider">
+                    {t('evolution.monthly.year')}
+                  </th>
+                  {months.map((m) => (
+                    <th key={m} className="px-1 py-1 font-medium">
+                      {m}
+                    </th>
+                  ))}
+                  <th className="px-2 py-1 font-medium uppercase tracking-wider">
+                    {t('evolution.monthly.year')}
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.year}>
+                    <td className="px-2 py-1 text-left font-medium text-ink-soft">{row.year}</td>
+                    {row.values.map((v, i) => (
+                      <td
+                        key={`${row.year}-${i}`}
+                        className="rounded-[var(--radius-sm)] px-1 py-1.5 text-ink"
+                        style={tint(v)}
+                      >
+                        {fmt(v)}
+                      </td>
+                    ))}
+                    <td
+                      className="rounded-[var(--radius-sm)] px-2 py-1.5 font-medium text-ink"
+                      style={tint(row.annual)}
+                    >
+                      {fmt(row.annual)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
       <div className="mt-4 flex items-center gap-2 text-xs text-ink-faint">
         <span>{t('evolution.monthly.scaleNeg')}</span>
         <span

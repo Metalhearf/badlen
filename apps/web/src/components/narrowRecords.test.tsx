@@ -31,10 +31,13 @@ vi.mock('../lib/api', () => ({
 const { AccountsManager } = await import('./AccountsManager');
 const { PositionsView } = await import('../pages/Positions');
 const { Transactions } = await import('../pages/Transactions');
+const { Performance } = await import('../pages/Performance');
+const { Projections } = await import('../pages/Projections');
+const { MonteCarlo } = await import('./tools/MonteCarlo');
 const i18n = (await import('../i18n')).default;
 
 /**
- * The three money tables, at a width that cannot hold them.
+ * The money grids, at a width that cannot hold them.
  *
  * The defect these guard is one a screenshot showed and no test could: on a phone the
  * accounts, positions and operations tables were served at their desktop width inside a
@@ -42,6 +45,13 @@ const i18n = (await import('../i18n')).default;
  * demonstration account read "285 0". Nothing said a swipe was needed. Measured before
  * the repair, 135 amounts were drawn outside the window across the three pages at 390px
  * and 768px.
+ *
+ * The analysis pages carried the same defect and kept it three months longer, because
+ * the sweep that finds it could not yet look inside a scrolling card. At 390px the
+ * monthly calendar of /performance hid 638px of itself and severed thirteen figures
+ * mid-character; the annual summary, the Monte-Carlo calibration table and the milestone
+ * strip of /projections each hid their own. They take the same shape here, and the four
+ * describes below check the same two things the first three do.
  *
  * What is checked here is what a browser cannot be asked in jsdom — there is no layout,
  * so there is no width and no truncation to observe. What jsdom *can* answer is which of
@@ -105,8 +115,8 @@ async function settle() {
 const plain = (s: string | null | undefined) => (s ?? '').replace(/[\u202f\u00a0]/g, ' ');
 
 /** Every string the page hands to the reader, one text node at a time. */
-function textNodes(): string[] {
-  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+function textNodes(root: Node = document.body): string[] {
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const out: string[] = [];
   for (let n = walk.nextNode(); n; n = walk.nextNode()) out.push(plain(n.textContent).trim());
   return out;
@@ -427,6 +437,223 @@ describe('Les operations sur un ecran trop etroit pour le tableau', () => {
 
     expect(document.querySelector('table')).toBeTruthy();
     expect(screen.queryByRole('list', { name: 'Opérations' })).toBeNull();
+  });
+});
+
+/* ------------------------------------------------- the analysis pages -- */
+
+const PERFORMANCE = {
+  summary: {
+    totalValue: 47000,
+    investedValue: 47000,
+    contributionsNet: 40000,
+    contributionsSource: 'lots' as const,
+    unrealizedGain: 7000,
+    unrealizedGainPct: 17.5,
+    tri: 8.1,
+    ttwr: 7.4,
+    volatility: 12.2,
+    sharpe: 0.5,
+    feesTotal: 120,
+  },
+  lotCoverage: { investedLines: 2, linesWithLots: 2, linesWithoutLots: 0 },
+  monthly: [{ year: 2019, values: Array<number | null>(12).fill(1.5), annual: 18 }],
+  // Euros, which is the mode the calendar opens on and the one whose figures were cut.
+  monthlyNet: [
+    { year: 2019, values: [...Array<number | null>(11).fill(1234.5), null], annual: 13579.5 },
+  ],
+  annual: [{ year: 2019, start: 40000, end: 47000, perfPct: 17.5, gainEur: 7000, apports: 0 }],
+  drawdownPerf: { current: 0, max: -5, series: [] },
+  benchmark: null,
+  note: 'Estimation simplifiée.',
+  seriesGap: null,
+  seriesAssumption: null,
+};
+
+/**
+ * The monthly calendar is the one the sweep measured, and the worst of the four: twelve
+ * columns of compact euros ask for 954px, so at 390px it hid 638 of them.
+ */
+describe('Le calendrier mensuel sur un ecran trop etroit pour la grille', () => {
+  beforeAll(() => {
+    get.mockImplementation((path: string) =>
+      path.startsWith('/analytics/performance')
+        ? Promise.resolve(PERFORMANCE)
+        : Promise.resolve(null),
+    );
+  });
+
+  it('donne une liste d annees, et non la grille', async () => {
+    restore = layOut(PHONE);
+    mount(<Performance />);
+    await settle();
+
+    expect(screen.getByRole('list', { name: 'Performances mensuelles' })).toBeTruthy();
+  });
+
+  it('garde la grille des qu elle tient', async () => {
+    restore = layOut(DESKTOP);
+    mount(<Performance />);
+    await settle();
+
+    expect(screen.queryByRole('list', { name: 'Performances mensuelles' })).toBeNull();
+    expect(document.querySelector('table')).toBeTruthy();
+  });
+
+  /**
+   * The repair itself. « 1 234,50 € » was drawn as « 1 2 » and the reader was told
+   * nothing, so the assertion is on a node equal to the amount and not on a page that
+   * merely contains it.
+   */
+  it('ecrit chaque mois en entier, dans un seul noeud', async () => {
+    restore = layOut(PHONE);
+    mount(<Performance />);
+    await settle();
+
+    // Eleven months of the year carry it; the twelfth has no value and stays empty.
+    const year = screen.getByRole('list', { name: 'Performances mensuelles' }).querySelector('li')!;
+    expect(textNodes(year).filter((s) => s === '1,2 k €')).toHaveLength(11);
+  });
+
+  /** Twelve months, named on screen: a column of figures whose axis is only audible. */
+  it('nomme les douze mois et porte le total de l annee', async () => {
+    restore = layOut(PHONE);
+    mount(<Performance />);
+    await settle();
+
+    const year = screen.getByRole('list', { name: 'Performances mensuelles' }).querySelector('li')!;
+    const text = plain(year.textContent);
+    for (const month of ['JANV', 'FÉVR', 'MARS', 'AVR', 'MAI', 'JUIN', 'DÉC']) {
+      expect(text).toContain(month);
+    }
+    expect(text).toContain("Total de l'année 13,6 k €");
+  });
+
+  /** The two chips swap the scope, the unit and the method, and the list obeys them. */
+  it('garde le selecteur de perimetre', async () => {
+    restore = layOut(PHONE);
+    mount(<Performance />);
+    await settle();
+
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Portefeuille investi (%)' }));
+    });
+    const year = screen.getByRole('list', { name: 'Performances mensuelles' }).querySelector('li')!;
+    expect(plain(year.textContent)).toContain('1,5 %');
+  });
+});
+
+describe('Le bilan annuel sur un ecran trop etroit pour le tableau', () => {
+  beforeAll(() => {
+    get.mockImplementation((path: string) =>
+      path.startsWith('/analytics/performance')
+        ? Promise.resolve(PERFORMANCE)
+        : Promise.resolve(null),
+    );
+  });
+
+  it('donne une liste d enregistrements, et nomme ses colonnes a l ecran', async () => {
+    restore = layOut(PHONE);
+    mount(<Performance />);
+    await settle();
+
+    const year = screen.getByRole('list', { name: 'Bilan annuel' }).querySelector('li')!;
+    const text = plain(year.textContent);
+    // The closing value is the amount of the record, whole and in one node.
+    expect(textNodes(year).filter((s) => s === '47 000,00 €')).toHaveLength(1);
+    expect(text).toContain('Fin 47 000,00 €');
+    // And the three columns that followed it keep their names where an eye can see them:
+    // two signed euro amounts under one another say nothing about which is which.
+    expect(text).toContain('Début 40 000,00 €');
+    expect(text).toContain('Gain marché');
+    expect(text).toContain('Épargne / apports');
+  });
+
+  it('garde le tableau des qu il tient', async () => {
+    restore = layOut(DESKTOP);
+    mount(<Performance />);
+    await settle();
+
+    expect(screen.queryByRole('list', { name: 'Bilan annuel' })).toBeNull();
+  });
+});
+
+describe('Le tableau de calibration sur un ecran trop etroit', () => {
+  beforeAll(() => {
+    get.mockImplementation(() => Promise.resolve({ netWorth: { net: '500000' } }));
+  });
+
+  it('donne une liste de taux, et non le tableau', async () => {
+    restore = layOut(PHONE);
+    mount(<MonteCarlo />);
+    await settle();
+
+    expect(document.querySelector('table')).toBeNull();
+    const rate = screen
+      .getByRole('list', { name: 'Calibrer votre taux de retrait' })
+      .querySelector('li')!;
+    const text = plain(rate.textContent);
+    expect(text).toContain('3,0 %');
+    // The success rate was cut at 3px on a phone, so it is checked whole and named.
+    expect(text).toContain('Scénarios qui tiennent');
+    expect(text).toContain('Capital médian à la fin');
+    expect(text).toContain('Retrait annuel');
+  });
+
+  it('garde le tableau des qu il tient', async () => {
+    restore = layOut(DESKTOP);
+    mount(<MonteCarlo />);
+    await settle();
+
+    expect(screen.queryByRole('list', { name: 'Calibrer votre taux de retrait' })).toBeNull();
+    expect(document.querySelector('table')).toBeTruthy();
+  });
+});
+
+/**
+ * The milestone strip has no table to fall back on and no minimum to read: it is built
+ * from fixed widths, so what it needs is arithmetic on how many milestones it holds.
+ * Three of them fit a desktop card; eleven fit nothing this app ever draws.
+ */
+describe('La frise des jalons quand la rangee ne tient pas', () => {
+  const milestone = (threshold: number, reached: string | null, projected: string | null) => ({
+    threshold,
+    reached,
+    projected,
+  });
+  const answer = (count: number) => ({
+    rate: 7,
+    milestones: Array.from({ length: count }, (_, i) =>
+      i === 0
+        ? milestone(1000 * (i + 1), '2019-03', null)
+        : milestone(1000 * (i + 1), null, '2027-06'),
+    ),
+    series: [{ date: '2026-08', total: 200000 }],
+  });
+
+  it('dresse la frise quand ses jalons ne tiennent pas dans la carte', async () => {
+    get.mockImplementation((path: string) =>
+      path.startsWith('/analytics?') ? Promise.resolve(answer(11)) : Promise.resolve(null),
+    );
+    restore = layOut(PHONE);
+    mount(<Projections />);
+    await settle();
+
+    const list = screen.getByRole('list', { name: 'Jalons' });
+    expect(list.querySelectorAll('li')).toHaveLength(11);
+    expect(document.querySelector('.min-w-max')).toBeNull();
+  });
+
+  it('laisse la rangee couchee quand elle tient', async () => {
+    get.mockImplementation((path: string) =>
+      path.startsWith('/analytics?') ? Promise.resolve(answer(3)) : Promise.resolve(null),
+    );
+    restore = layOut(DESKTOP);
+    mount(<Projections />);
+    await settle();
+
+    expect(screen.queryByRole('list', { name: 'Jalons' })).toBeNull();
+    expect(document.querySelector('.min-w-max')).toBeTruthy();
   });
 });
 
