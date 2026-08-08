@@ -249,6 +249,45 @@ describe('the same market, lived in two orders', () => {
   });
 });
 
+/**
+ * The growth factors a replay computes, counted through the one exponential all of them
+ * go through.
+ *
+ * `factorOf` is the only caller of `Math.exp` in `monteCarlo.ts`, and it is called once
+ * per scenario-year a replay actually walks, which is what the module says the cost of a
+ * replay mostly is. So this counts the work itself rather than the time some machine
+ * took to do it: the same number on a shared box under load as on an idle laptop, moving
+ * only when the module changes what it computes.
+ */
+function factorsComputed(replay: () => void): number {
+  const exp = Math.exp;
+  let computed = 0;
+  Math.exp = (x: number) => {
+    computed++;
+    return exp(x);
+  };
+  try {
+    replay();
+  } finally {
+    Math.exp = exp;
+  }
+  return computed;
+}
+
+/**
+ * What one whole screen is allowed to compute, in growth factors.
+ *
+ * Two full replays of `SCENARIOS` scenarios over the `MAX_YEARS` years drawn is three
+ * hundred thousand of them, and the screen measures 282 258: the fan stops paying for a
+ * scenario the year it is ruined, and the ordering pair adds fifty. Written out rather
+ * than derived from those two constants, because a ceiling computed from what it
+ * measures can never be exceeded, and raising either of them is exactly what this is
+ * here to catch. Ten per cent of room, so a model whose ruin arrives a little earlier or
+ * later stays green, while the smallest rise anyone would bother making to either
+ * constant lands well past it.
+ */
+const SCREEN_BUDGET = 310_000;
+
 describe('what the page costs to redraw', () => {
   it('is the return and the volatility the course already teaches', () => {
     expect(REAL_RETURN).toBe(0.05);
@@ -260,18 +299,40 @@ describe('what the page costs to redraw', () => {
    *
    * A whole screen is the fan, the six calibration rows and the ordering pair, and no
    * control the reader can move costs more than that, since the shocks are drawn once
-   * for the page and never again. The assertion is loose because a shared CI box is not
-   * a laptop; what it guards is the scenario count, so that raising it to a number that
-   * stutters fails here instead of on a reader's screen.
+   * for the page and never again. That screen is counted here in growth factors, the
+   * unit the work is actually made of: three thousand scenarios walked over the fifty
+   * years drawn, once by the fan and once by the table, is three hundred thousand of
+   * them, and the ordering pair adds its one scenario on top.
+   *
+   * This used to be a wall clock, and a wall clock cannot hold this ceiling from either
+   * side. It fails on a machine that is merely busy, which says nothing about the code
+   * and has already cost this repository false alarms. And it passes the very regression
+   * it was written against: with `SCENARIOS` raised to ten thousand, the count
+   * `monteCarlo.ts` records at 13 to 19 frames a second, a screen measured 29 ms here
+   * against a budget of 150, and it took fifty thousand scenarios to redden it. Counting
+   * the work makes the ceiling exact instead: raising `SCENARIOS` or `MAX_YEARS` fails
+   * here rather than on a reader's screen, on any machine, under any load.
    */
-  it('replays a whole screen in a handful of frames', () => {
-    const started = performance.now();
-    for (let i = 0; i < 5; i++) {
-      const inputs = { ...BASE, ratePct: 3 + i * 0.5 };
+  it('replays a whole screen within its count of growth factors', () => {
+    const inputs = { ...BASE, years: MAX_YEARS };
+    const factors = factorsComputed(() => {
       simulate(shocks, inputs);
       calibrate(shocks, inputs, RATES);
       orderingPair(shocks, inputs);
-    }
-    expect((performance.now() - started) / 5).toBeLessThan(150);
+    });
+    expect(factors).toBeLessThanOrEqual(SCREEN_BUDGET);
+  });
+
+  /**
+   * The saving `calibrate` is built around, asserted rather than described: every rate
+   * meets the same growth factor, so the six rows cost one exponential per scenario-year
+   * and not six. Undoing it is the one change that multiplies the count above without
+   * touching a single constant, and it is what the old wall clock was really watching.
+   */
+  it('pays one growth factor per scenario-year for the whole table', () => {
+    const oneRate = factorsComputed(() => calibrate(shocks, BASE, [4]));
+    const sixRates = factorsComputed(() => calibrate(shocks, BASE, RATES));
+    expect(oneRate).toBe(BASE.years * SCENARIOS);
+    expect(sixRates).toBe(oneRate);
   });
 });

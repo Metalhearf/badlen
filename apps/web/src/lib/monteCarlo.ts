@@ -62,8 +62,9 @@ export const MAX_YEARS = 50;
  *
  * Three thousand is where the two curves cross: the bands are indistinguishable from
  * the ten-thousand ones at the size they are drawn, and both sliders stay above the
- * mid twenties. The timing case in `monteCarlo.test.ts` is what stops this growing
- * quietly.
+ * mid twenties. What stops this growing quietly is the budget in `monteCarlo.test.ts`,
+ * which counts the growth factors a whole screen computes rather than the milliseconds
+ * some machine spent computing them.
  */
 export const SCENARIOS = 3000;
 
