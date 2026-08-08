@@ -7,7 +7,14 @@ import { formatDate } from '../lib/prefs';
 import { formatEur, formatNumber } from '../lib/format';
 import { Money } from '../lib/privacy';
 import { Button } from './ui';
-import { EMPTY_LOT, invalidateLots, LotFields, lotBody, lotDraft, type LotDraft } from './lotEditing';
+import {
+  EMPTY_LOT,
+  invalidateLots,
+  LotFields,
+  lotBody,
+  lotDraft,
+  type LotDraft,
+} from './lotEditing';
 
 /** One dated lot of a line, as GET /positions/:id hands it over. */
 export interface PositionLot {

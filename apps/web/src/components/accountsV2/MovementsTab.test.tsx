@@ -208,7 +208,7 @@ function headers(): string[] {
 }
 
 /** Non-breaking spaces are what fr-FR puts in a figure; nobody asserts against those. */
-const plain = (s: string | null) => (s ?? '').replace(/[  ]/g, ' ');
+const plain = (s: string | null | undefined) => (s ?? '').replace(/[\u202f\u00a0]/g, ' ');
 
 beforeAll(async () => {
   await i18n.changeLanguage('fr');
@@ -437,7 +437,7 @@ describe('les deux natures se corrigent ici, et aucune ne renvoie ailleurs', () 
     expect(del).toHaveBeenCalledWith('/transactions/tx-1');
   });
 
-  it("corrige un ordre sur place, sans envoyer le lecteur sur une autre page", async () => {
+  it('corrige un ordre sur place, sans envoyer le lecteur sur une autre page', async () => {
     movementsAre(ORDERS_ONLY);
     renderTab([account('acc-2')]);
     await settle();
@@ -458,7 +458,9 @@ describe('les deux natures se corrigent ici, et aucune ne renvoie ailleurs', () 
     await act(async () => {
       fireEvent.change(quantity, { target: { value: '3,25' } });
     });
-    await click([...dialog.querySelectorAll('button')].find((b) => b.textContent === 'Enregistrer')!);
+    await click(
+      [...dialog.querySelectorAll('button')].find((b) => b.textContent === 'Enregistrer')!,
+    );
 
     // The comma a French keyboard produces, normalised; every value a decimal string.
     expect(patch).toHaveBeenCalledWith('/positions/line-1/lots/lot-1', {
@@ -480,13 +482,15 @@ describe('les deux natures se corrigent ici, et aucune ne renvoie ailleurs', () 
     await act(async () => {
       fireEvent.change(dialog.querySelector('#lot-dialog-quantity')!, { target: { value: '0' } });
     });
-    await click([...dialog.querySelectorAll('button')].find((b) => b.textContent === 'Enregistrer')!);
+    await click(
+      [...dialog.querySelectorAll('button')].find((b) => b.textContent === 'Enregistrer')!,
+    );
 
     expect(patch).not.toHaveBeenCalled();
     expect(document.querySelector('[role=alert]')!.textContent).toContain('Quantité attendue');
   });
 
-  it("supprime un ordre depuis son formulaire, apres confirmation", async () => {
+  it('supprime un ordre depuis son formulaire, apres confirmation', async () => {
     movementsAre(ORDERS_ONLY);
     renderTab([account('acc-2')]);
     await settle();

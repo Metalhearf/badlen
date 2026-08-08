@@ -528,8 +528,10 @@ describe('Un compte de Comptes V2', () => {
     expect(panel.querySelector('h2')!.textContent).toBe('Août 2026');
     expect(panel.textContent).toContain('iShares Core MSCI World');
     expect(panel.textContent).toContain('250,00');
-    // An order is corrected on its line, so the row is a way there and not a form here.
-    expect(panel.querySelector('a')!.getAttribute('href')).toBe('/positions?ligne=pos-1');
+    // An order is corrected where it is read: the row's control is a button opening the
+    // five fields of its lot here, and no longer a link to another page.
+    expect(panel.querySelector('a')).toBeNull();
+    expect(screen.getByLabelText(/^Corriger l'ordre du .* sur iShares/)).toBeTruthy();
   });
 
   it('mene a la ligne elle-meme pour la corriger, la ou elle est modifiable', async () => {

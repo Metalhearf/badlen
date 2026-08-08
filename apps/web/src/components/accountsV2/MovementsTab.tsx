@@ -198,7 +198,9 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
           comment, because it is the one figure here a reader could take for something else:
           it is not the performance of the account, and it is not what the sale of those
           units earned. Drawn only where there is an order to explain. */}
-      {columns.lot && <p className="max-w-prose text-xs text-ink-faint">{t('v2.movements.perfNote')}</p>}
+      {columns.lot && (
+        <p className="max-w-prose text-xs text-ink-faint">{t('v2.movements.perfNote')}</p>
+      )}
 
       {/* One card holding every month, not a card per month. A card per month was tried
           first and it is wrong on exactly the perimeter this tab matters most on: a PEA
@@ -503,7 +505,9 @@ function MovementRow({
       <td className="py-3 pl-3">
         <MovementName row={row} />
       </td>
-      {columns.account && <td className="py-3 pl-3 break-words text-ink-soft">{row.accountName}</td>}
+      {columns.account && (
+        <td className="py-3 pl-3 break-words text-ink-soft">{row.accountName}</td>
+      )}
       {columns.lot && (
         <>
           {/* Empty and not dashed on a cash flow: a payment has no quantity at all, and a
