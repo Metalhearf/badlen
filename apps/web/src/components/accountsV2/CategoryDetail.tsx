@@ -1,26 +1,19 @@
-import type { ReactElement } from 'react';
-import { Link } from 'react-router';
+import { useMemo, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { compareAmounts } from '@badlen/shared';
-import { Card } from '../ui';
-import { formatEur } from '../../lib/format';
-import { Money } from '../../lib/privacy';
-import { accountTypeLabel } from '../../lib/assetClasses';
 import type { AccountRow } from '../../lib/accounts';
-import { AccountColorDot, ArchivedBadge } from '../accountsTable';
 import { PriceFreshnessMark } from '../PriceFreshness';
 import { ValueAgeMark } from '../ValueAge';
-import { IconArrowRight } from '../icons';
 import { CategoryDistribution } from './DistributionTab';
 import { MovementsTab } from './MovementsTab';
 import { TabbedDetail } from './TabbedDetail';
 import { PerformanceTab } from './PerformanceTab';
 import { AnalysisTab } from './AnalysisTab';
+import { AssetsTable } from './AssetsTable';
+import { accountsAsAssets } from './assets';
+import { useAccountVariations } from './performance';
 import {
   ACCOUNTS_V2_PATH,
   CATEGORY_TABS,
-  accountTabPath,
-  accountTabs,
   categoryTabPath,
   type AccountCategoryGroup,
   type CategoryTabKey,
@@ -100,83 +93,67 @@ function CategoryPanel({
 }
 
 /**
- * The accounts of the category, one line each, largest first, and each one a way in.
+ * The accounts of the category, as the table of assets the maintainer asked for.
  *
- * A list and not a table, and that is the point rather than a shortcut: the table on
- * the older screen is 42rem wide at its narrowest and cuts amounts in half on a
- * phone. Here the identity of the account may wrap and the amount may not, so the
- * figure stays whole at 390px and the line grows downwards instead of sideways.
+ * What each account carries is here rather than one line down: its share of the category,
+ * its value, what it has gained since it was bought and what it has done since January.
+ * A list of names and amounts made the reader open five accounts to learn what one screen
+ * could say, which is the same argument the category cards one level up are built on.
  *
- * Archived accounts are listed with the rest, faded and badged, because the total
- * above counts them: hiding them behind a filter would leave a heading claiming a
- * figure the rows below do not add up to. They open like any other: an account being
- * closed is a reason to read its lines, not a reason to be unable to.
+ * Archived accounts are listed with the rest, faded and badged, because the total above
+ * counts them: hiding them would leave a heading claiming a figure the rows below do not
+ * add up to. They open like any other, an account being closed being a reason to read its
+ * lines rather than a reason to be unable to.
  */
 function AccountList({ group }: { group: AccountCategoryGroup }) {
   const { t } = useTranslation('wealth');
+  // Year to date, because that is the column the reference names and the window a reader
+  // compares accounts over. The tab beside this one is where any other window is chosen.
+  const { data } = useAccountVariations('ytd');
 
-  if (group.accounts.length === 0) {
-    return <p className="text-sm text-ink-soft">{t('v2.categoryEmpty')}</p>;
-  }
+  const rows = useMemo(() => {
+    const moved = new Map((data?.accounts ?? []).map((it) => [it.accountId, it]));
+    return accountsAsAssets(group.accounts, group.key, moved);
+  }, [group, data]);
 
   return (
-    <Card className="!p-0">
-      <ul>
-        {group.accounts.map((a) => (
-          <li key={a.id} className="border-b border-line last:border-0">
-            <AccountLink account={a} categoryKey={group.key} />
-          </li>
-        ))}
-      </ul>
-    </Card>
+    <AssetsTable
+      rows={rows}
+      label={t('v2.tab.assets')}
+      storageKey="badlen:v2:assets:category"
+      emptyLabel={t('v2.categoryEmpty')}
+      valueNote={(row) => <AccountValueNote account={row.id} accounts={group.accounts} />}
+    />
   );
 }
 
-/** One account of the category, as the whole width of its own click target. */
-function AccountLink({ account: a, categoryKey }: { account: AccountRow; categoryKey: string }) {
-  const details = [accountTypeLabel(a.type), a.institution].filter(Boolean).join(' · ');
+/**
+ * Why an account's figure is what it is, when that is worth a word: a price nobody
+ * refreshed, or a balance somebody typed months ago. The same two marks the older table
+ * carries, for the same reason -- neither may read as current.
+ */
+function AccountValueNote({ account, accounts }: { account: string; accounts: AccountRow[] }) {
+  const a = accounts.find((it) => it.id === account);
+  if (!a) return null;
   return (
-    <Link
-      to={accountTabPath(categoryKey, a.id, accountTabs(a.type)[0]!.slug)}
-      className={`flex items-start justify-between gap-3 px-4 py-3 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${
-        a.archived ? 'opacity-55' : ''
-      }`}
-    >
-      <div className="min-w-0">
-        <p className="break-words font-medium">
-          <AccountColorDot assetClass={a.assetClass} />
-          {a.name}
-          {a.archived && <ArchivedBadge />}
-        </p>
-        <p className="mt-0.5 text-xs text-ink-faint">{details}</p>
-      </div>
-      <div className="flex shrink-0 items-start gap-2">
-        <div
-          className={`text-right tnum font-medium ${
-            compareAmounts(a.valueEur, '0') < 0 ? 'text-negative' : ''
-          }`}
-        >
-          <Money>{formatEur(a.valueEur)}</Money>
-          {/* The same two qualifiers the older table carries, for the same reason: a
-              figure resting on a price nobody refreshed, or on a balance somebody typed
-              months ago, must not read as current. */}
-          <PriceFreshnessMark
-            pricing={{
-              pricedHoldings: a.pricedHoldings,
-              unpricedHoldings: a.unpricedHoldings,
-              asOf: a.priceAsOf,
-              asOfByKind: a.priceAsOfByKind,
-              foreignCurrency: a.foreignCurrency,
-            }}
-          />
-          {a.balanceAsOf && (
-            <div>
-              <ValueAgeMark date={a.balanceAsOf} />
-            </div>
-          )}
-        </div>
-        <IconArrowRight width={16} height={16} className="mt-0.5 shrink-0 text-ink-faint" />
-      </div>
-    </Link>
+    <>
+      <PriceFreshnessMark
+        pricing={{
+          pricedHoldings: a.pricedHoldings,
+          unpricedHoldings: a.unpricedHoldings,
+          asOf: a.priceAsOf,
+          asOfByKind: a.priceAsOfByKind,
+          foreignCurrency: a.foreignCurrency,
+        }}
+      />
+      {/* A `span` and not a `div`: this hangs inside the value cell of the table and
+          inside the amount of a record, both of which are phrasing content, and a block
+          element there is one the browser closes early. */}
+      {a.balanceAsOf && (
+        <span className="block">
+          <ValueAgeMark date={a.balanceAsOf} />
+        </span>
+      )}
+    </>
   );
 }

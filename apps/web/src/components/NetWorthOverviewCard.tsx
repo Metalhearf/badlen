@@ -53,6 +53,12 @@ export interface WindowChange {
   /** What the reader paid in over the window, already out of `abs` and `pct`. */
   contributions: string;
   abs: string;
+  /**
+   * The capital `pct` divides `abs` by. What makes two of these addable: a column of
+   * returns totals as the sum of the gains over the sum of this, never as an average of
+   * the percentages. See `computeWindowChange` in the shared package.
+   */
+  invested: string;
   pct: number;
 }
 

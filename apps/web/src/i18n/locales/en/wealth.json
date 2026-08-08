@@ -644,6 +644,26 @@
       "colPerf": "Since",
       "lotDialogHint": "This order is one of the dated lots of its line: they are what decides what the line holds, what it cost and what it has paid in fees. Correcting it recomputes those three figures and the curves that read them.",
       "deleteLotConfirm": "Delete this order for good?"
+    },
+    "assetCount_one": "{{count}} asset",
+    "assetCount_other": "{{count}} assets",
+    "assets": {
+      "colName": "Name",
+      "colType": "Type",
+      "colShare": "Share",
+      "colValue": "Value",
+      "colGain": "Gain",
+      "colYtd": "YTD change",
+      "total": "Total",
+      "groupByType": "Group by type",
+      "foldGroup": "Fold or unfold {{label}}",
+      "filterInstitution": "Institution",
+      "filterBy": "Filter by {{label}}",
+      "filterOn": "{{label}}: {{count}}",
+      "filterClear": "Clear the {{label}} filter",
+      "search": "Search",
+      "noMatch": "No asset matches your search.",
+      "unvalued": "Not valued"
     }
   }
 }

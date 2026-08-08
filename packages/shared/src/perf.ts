@@ -128,6 +128,18 @@ export interface WindowChange {
   contributions: string;
   /** The gain: what the value did, less what the reader put in or took out. */
   abs: string;
+  /**
+   * The capital that was really at work: `V_start + SUM(w_i * C_i)`, the denominator
+   * `pct` divides `abs` by.
+   *
+   * It is handed back rather than kept private because it is the only thing that lets
+   * two of these add up. Modified Dietz is additive over its two halves and over nothing
+   * else: the return of a group of accounts is the sum of their gains over the sum of
+   * their invested capital, never the average of their percentages, which would give a
+   * hundred-euro line the same say as a hundred-thousand-euro one. A caller totalling a
+   * column of returns sums `abs` and sums this.
+   */
+  invested: string;
   pct: number;
 }
 
@@ -207,6 +219,7 @@ export function computeWindowChange(
     endValue: endValue.toString(),
     contributions: contributions.toString(),
     abs: gain.toString(),
+    invested: invested.toString(),
     pct: pctChange(invested, invested.plus(gain)),
   };
 }

@@ -10,6 +10,32 @@ export type PerformanceScope =
   | { kind: 'category'; categoryKey: string }
   | { kind: 'account'; accountId: string; accountType: string };
 
+/** One account's move over a window, as the variations route answers for it. */
+export interface AccountVariation {
+  accountId: string;
+  /** False withholds the ratio, exactly as it does on the tab: see `ScopePerformance`. */
+  flowsKnown: boolean;
+  change: WindowChange | null;
+}
+
+/**
+ * Every account's variation over one window, for a table that draws one figure per row.
+ *
+ * A separate query from the tab's, and a separate route: this asks the same question of
+ * every account at once, so a list of thirty rows costs one request rather than thirty.
+ * Both rest on the same service and the same rule, which is what lets a row and the tab
+ * it opens agree.
+ */
+export function useAccountVariations(window: TimeWindow) {
+  return useQuery({
+    queryKey: ['accountVariations', window],
+    queryFn: () =>
+      api.get<{ window: TimeWindow; accounts: AccountVariation[] }>(
+        `/accounts/variations?window=${window}`,
+      ),
+  });
+}
+
 /** What GET /accounts/:id/performance answers. */
 interface AccountPerformanceData {
   flowsKnown: boolean;

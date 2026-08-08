@@ -1,0 +1,882 @@
+import { Fragment, useId, useMemo, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { clsx } from 'clsx';
+import { compareAmounts, progressRatio } from '@badlen/shared';
+import { formatEur, formatPct, formatPercent } from '../../lib/format';
+import { Money } from '../../lib/privacy';
+import { usePersistentState } from '../../lib/usePersistentState';
+import { useNarrowerThan } from '../../lib/useNarrowerThan';
+import { Card, Switch } from '../ui';
+import { RecordCard, RecordFact, RecordList, SortMenu } from '../recordList';
+import { CategoryRing } from '../accountRows';
+import { IconCaretUp } from '../icons';
+import { AssetSearch, FilterChip } from './AssetFilters';
+import {
+  choicesOf,
+  groupAssets,
+  selectAssets,
+  totalsOf,
+  type AssetRow,
+  type AssetSort,
+  type AssetSortKey,
+  type AssetTotals,
+} from './assets';
+
+/**
+ * The Actifs tab, at both levels of the accounts screen.
+ *
+ * What a reader asks of a list of assets is not "how much is each one worth" but "which
+ * of these carries my money, and which of them is working". Four columns answer that:
+ * the share, so the list can be read as a whole; the value; what each one has gained
+ * since it was bought; and what it has done since January. The first says where the
+ * money is, the last two say what it did there.
+ *
+ * **The share is the ring the grouped table already draws.** A share drawn a third way,
+ * after the segmented bar of the category cards and this ring, would be a third visual
+ * language on one screen: the ring is `CategoryRing` from the accounts table, at 16px and
+ * without its centre figure, so the mark a reader learns on one screen means the same
+ * thing on the other. It is a length beside a written percentage rather than instead of
+ * one, which is what keeps a 0.4 % row readable at all.
+ *
+ * **A percentage is never averaged.** The pill on a group header and on the Total row is
+ * the sum of the gains over the sum of the capital they were made on, from `invested` in
+ * `computeWindowChange`. Averaging the rows' percentages would give a 800 € line the same
+ * say as a 100 000 € one, and this screen would then disagree with the Performance tab
+ * one click away.
+ *
+ * **A column nobody can fill is not drawn.** A category of passbooks has no gain and no
+ * return, and a column of dashes across it would read as a portfolio that earned nothing.
+ * What the perimeter carries decides which columns exist, and the width the table asks
+ * for before it becomes a list of records is the sum of the ones actually drawn -- so four
+ * columns keep their table where six cannot, which is the same bargain the Transactions
+ * tab strikes.
+ */
+export function AssetsTable({
+  rows,
+  label,
+  storageKey,
+  withInstitution = true,
+  emptyLabel,
+  valueNote,
+  onOpenRow,
+  footer,
+}: {
+  rows: AssetRow[];
+  /** Names the list for a reader who hears it rather than sees it. */
+  label: string;
+  /** Where the grouping switch and the folded groups are remembered. */
+  storageKey: string;
+  /** False where every row is held in the same place, which is inside one account. */
+  withInstitution?: boolean;
+  emptyLabel: string;
+  /** What qualifies a row's figure: how old the price is, when the balance was stated. */
+  valueNote?: (row: AssetRow) => ReactNode;
+  /**
+   * What pressing the name of a row does, where a row opens something instead of leading
+   * somewhere: a held line is corrected in a dialog on this very tab. Absent leaves the
+   * name a link, or plain text on a row that has neither.
+   */
+  onOpenRow?: (row: AssetRow) => void;
+  /** What the card ends on, if anything: the way to add a line, on an account. */
+  footer?: ReactNode;
+}) {
+  const { t } = useTranslation('wealth');
+  const headingId = useId();
+
+  const [grouped, setGrouped] = usePersistentState(`${storageKey}:grouped`, false);
+  const [folded, setFolded] = usePersistentState<Record<string, boolean>>(
+    `${storageKey}:folded`,
+    {},
+  );
+  const [filter, setFilter] = usePersistentState(`${storageKey}:filter`, {
+    types: [] as string[],
+    institutions: [] as string[],
+    search: '',
+  });
+  const [sort, setSort] = usePersistentState<AssetSort>(`${storageKey}:sort`, {
+    key: 'value',
+    dir: 'desc',
+  });
+
+  const shown = useMemo(() => selectAssets(rows, filter, sort), [rows, filter, sort]);
+  const typeChoices = useMemo(
+    () => countedChoices(rows, (row) => ({ key: row.typeKey, label: row.typeLabel })),
+    [rows],
+  );
+  const institutionChoices = useMemo(() => {
+    if (!withInstitution) return [];
+    return countedChoices(rows, (row) =>
+      row.institution ? { key: row.institution, label: row.institution } : null,
+    );
+  }, [rows, withInstitution]);
+
+  // The totals of what is on screen and not of everything the perimeter holds. A heading
+  // claiming a figure its own rows do not add up to is the defect the older accounts
+  // table was repaired for; a reader who has narrowed the list down is asking what the
+  // narrowed list is worth.
+  const totals = useMemo(() => totalsOf(shown), [shown]);
+  const groups = useMemo(
+    () => (grouped ? groupAssets(shown, (key) => labelOfType(shown, key)) : []),
+    [grouped, shown],
+  );
+
+  /**
+   * Which money columns this perimeter has anything to put in, and therefore how much
+   * width the table asks for. The type column goes when the grouping is on: the group
+   * header above the rows already names it, and repeating it on every row of a fold is
+   * how a table earns a column that says the same word forty times.
+   */
+  const columns = useMemo(
+    () => ({
+      type: !grouped,
+      gain: rows.some((it) => it.gainAbs !== null),
+      ytd: rows.some((it) => it.ytdAbs !== null),
+    }),
+    [grouped, rows],
+  );
+  const minWidth =
+    COLUMN_REM.name +
+    COLUMN_REM.share +
+    COLUMN_REM.value +
+    (columns.type ? COLUMN_REM.type : 0) +
+    (columns.gain ? COLUMN_REM.gain : 0) +
+    (columns.ytd ? COLUMN_REM.ytd : 0);
+
+  // Measured on the card and not on the window: the sidebar takes 248px of the window
+  // from `md` up, so a 768px window leaves this box narrower than a 767px one does.
+  const { ref: cardRef, narrow } = useNarrowerThan(minWidth * 16);
+
+  const sortOptions = [
+    { value: 'value' as const, label: t('v2.assets.colValue') },
+    { value: 'name' as const, label: t('v2.assets.colName') },
+    { value: 'type' as const, label: t('v2.assets.colType') },
+    ...(columns.gain ? [{ value: 'gain' as const, label: t('v2.assets.colGain') }] : []),
+    ...(columns.ytd ? [{ value: 'ytd' as const, label: t('v2.assets.colYtd') }] : []),
+  ];
+
+  const foldToggle = (key: string) => () =>
+    setFolded((prev) => ({ ...prev, [key]: !(prev[key] ?? false) }));
+
+  return (
+    <div className="flex flex-col gap-3">
+      {/* Wrapping, and every control on it sized for a thumb: at 358px of card the four
+          of them cannot sit on one line, and the one that would be squeezed is the
+          search box, which is the only one a reader types into. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <FilterChip
+          label={t('v2.assets.colType')}
+          choices={typeChoices}
+          selected={filter.types}
+          onChange={(types) => setFilter((it) => ({ ...it, types }))}
+        />
+        <FilterChip
+          label={t('v2.assets.filterInstitution')}
+          choices={institutionChoices}
+          selected={filter.institutions}
+          onChange={(institutions) => setFilter((it) => ({ ...it, institutions }))}
+        />
+        {/* The search takes the whole width of a phone rather than a share of it: beside
+            two chips and a switch it came out a 44px circle with no room for a word, and
+            "Grouper par type" was cut off the right edge of the bar. From `sm` up the
+            four of them fit on one line and it goes back to sharing. */}
+        <AssetSearch
+          value={filter.search}
+          onChange={(search) => setFilter((it) => ({ ...it, search }))}
+        />
+        <span className="flex w-full items-center justify-end gap-2 sm:ml-auto sm:w-auto">
+          <span id={headingId} className="text-xs text-ink-soft">
+            {t('v2.assets.groupByType')}
+          </span>
+          <Switch checked={grouped} onChange={setGrouped} labelledBy={headingId} />
+        </span>
+      </div>
+
+      <Card className="animate-rise overflow-hidden !p-0" ref={cardRef}>
+        {shown.length === 0 ? (
+          <p className="px-5 py-6 text-sm text-ink-soft">
+            {rows.length === 0 ? emptyLabel : t('v2.assets.noMatch')}
+          </p>
+        ) : narrow ? (
+          <>
+            <div className="border-b border-line px-5 py-2.5">
+              <SortMenu
+                options={sortOptions}
+                value={sort.key}
+                dir={sort.dir}
+                onChange={(key) => setSort((it) => ({ ...it, key }))}
+                onToggleDir={() =>
+                  setSort((it) => ({ ...it, dir: it.dir === 'asc' ? 'desc' : 'asc' }))
+                }
+              />
+            </div>
+            <TotalRecord totals={totals} />
+            <RecordList label={label}>
+              {grouped
+                ? groups.map((group) => (
+                    <Fragment key={group.key}>
+                      <GroupRecord
+                        label={group.label}
+                        totals={group.totals}
+                        open={!(folded[group.key] ?? false)}
+                        onToggle={foldToggle(group.key)}
+                      />
+                      {!(folded[group.key] ?? false) &&
+                        group.rows.map((row) => (
+                          <AssetRecord
+                            key={row.id}
+                            row={row}
+                            total={totals.value}
+                            indented
+                            note={valueNote?.(row)}
+                            onOpen={onOpenRow}
+                          />
+                        ))}
+                    </Fragment>
+                  ))
+                : shown.map((row) => (
+                    <AssetRecord
+                      key={row.id}
+                      row={row}
+                      total={totals.value}
+                      note={valueNote?.(row)}
+                      onOpen={onOpenRow}
+                    />
+                  ))}
+            </RecordList>
+          </>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm" style={{ minWidth: `${minWidth}rem` }}>
+              <caption className="sr-only">{label}</caption>
+              <thead>
+                <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
+                  {/* No width asked for on any column, and that is deliberate: `w-full`
+                      on this one reads as "give this column the whole table", and the
+                      browser obliges by pushing the last money column past the right
+                      edge of the card -- an amount half off screen inside a box that
+                      scrolls, which is the exact defect this shape exists to prevent.
+                      The automatic algorithm sizes each column on its own figures. */}
+                  <ColumnHead
+                    label={t('v2.assets.colName')}
+                    col="name"
+                    sort={sort}
+                    onSort={setSort}
+                    className="pl-5 text-left"
+                  />
+                  {columns.type && (
+                    <ColumnHead
+                      label={t('v2.assets.colType')}
+                      col="type"
+                      sort={sort}
+                      onSort={setSort}
+                      className="pl-3 text-left"
+                    />
+                  )}
+                  <th className="py-2.5 pl-3 text-left font-medium">{t('v2.assets.colShare')}</th>
+                  <ColumnHead
+                    label={t('v2.assets.colValue')}
+                    col="value"
+                    sort={sort}
+                    onSort={setSort}
+                    className="pl-3 text-right"
+                  />
+                  {columns.gain && (
+                    <ColumnHead
+                      label={t('v2.assets.colGain')}
+                      col="gain"
+                      sort={sort}
+                      onSort={setSort}
+                      className="pl-3 text-right"
+                    />
+                  )}
+                  {columns.ytd && (
+                    <ColumnHead
+                      label={t('v2.assets.colYtd')}
+                      col="ytd"
+                      sort={sort}
+                      onSort={setSort}
+                      className="pr-5 pl-3 text-right"
+                    />
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                <TotalRow totals={totals} columns={columns} />
+                {grouped
+                  ? groups.map((group) => {
+                      const open = !(folded[group.key] ?? false);
+                      return (
+                        <Fragment key={group.key}>
+                          <GroupRow
+                            label={group.label}
+                            totals={group.totals}
+                            share={progressRatio(group.totals.value, totals.value)}
+                            color={group.rows[0]?.color ?? 'var(--brand)'}
+                            columns={columns}
+                            open={open}
+                            onToggle={foldToggle(group.key)}
+                          />
+                          {open &&
+                            group.rows.map((row) => (
+                              <AssetTableRow
+                                key={row.id}
+                                row={row}
+                                total={totals.value}
+                                columns={columns}
+                                indented
+                                note={valueNote?.(row)}
+                                onOpen={onOpenRow}
+                              />
+                            ))}
+                        </Fragment>
+                      );
+                    })
+                  : shown.map((row) => (
+                      <AssetTableRow
+                        key={row.id}
+                        row={row}
+                        total={totals.value}
+                        columns={columns}
+                        note={valueNote?.(row)}
+                        onOpen={onOpenRow}
+                      />
+                    ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {footer}
+      </Card>
+    </div>
+  );
+}
+
+/** Which optional columns are drawn. */
+interface Columns {
+  type: boolean;
+  gain: boolean;
+  ytd: boolean;
+}
+
+/**
+ * The width each column asks for, in rem, and so the width under which this stops being a
+ * table at all. A fixed minimum would be wrong at both ends: sized for six columns, a
+ * category of passbooks drawing four would fall to the record list on a laptop it has
+ * room on; sized for four, a category of investment accounts would keep a table whose
+ * last column sits past the right edge of the card, which is the defect this whole shape
+ * exists to prevent.
+ */
+const COLUMN_REM = { name: 11.5, type: 7.5, share: 6, value: 7, gain: 6.5, ytd: 6.5 };
+
+/** A sortable column header. The share has none: it is the value column in another unit. */
+function ColumnHead({
+  label,
+  col,
+  sort,
+  onSort,
+  className,
+}: {
+  label: string;
+  col: AssetSortKey;
+  sort: AssetSort;
+  onSort: (next: (prev: AssetSort) => AssetSort) => void;
+  className?: string;
+}) {
+  const active = sort.key === col;
+  return (
+    <th className={clsx('py-2.5 font-medium', className)} aria-sort={ariaSort(sort, col)}>
+      <button
+        type="button"
+        onClick={() =>
+          onSort((prev) =>
+            prev.key === col
+              ? { key: col, dir: prev.dir === 'asc' ? 'desc' : 'asc' }
+              : { key: col, dir: 'desc' },
+          )
+        }
+        // `uppercase` again on the button: a browser drops the row's text-transform on a
+        // form control, and five headers in sentence case beside one in capitals is a
+        // header row that reads as a mistake.
+        className={clsx(
+          'inline-flex items-center gap-1 uppercase hover:text-ink',
+          active && 'text-ink',
+        )}
+      >
+        {label}
+        {active && (
+          <IconCaretUp
+            width={12}
+            height={12}
+            aria-hidden
+            className={clsx('transition-transform', sort.dir === 'desc' && 'rotate-180')}
+          />
+        )}
+      </button>
+    </th>
+  );
+}
+
+function ariaSort(sort: AssetSort, col: AssetSortKey): 'ascending' | 'descending' | 'none' {
+  if (sort.key !== col) return 'none';
+  return sort.dir === 'asc' ? 'ascending' : 'descending';
+}
+
+/**
+ * The Total, above the rows rather than under them.
+ *
+ * At the top because it is the figure the tab is opened for, and because a list of forty
+ * lines would otherwise put it below the fold on the screen that needs it most. It counts
+ * the rows on screen, which is what makes it move when a filter does.
+ */
+function TotalRow({ totals, columns }: { totals: AssetTotals; columns: Columns }) {
+  const { t } = useTranslation('wealth');
+  return (
+    <tr className="border-b border-line bg-surface-2">
+      <th scope="row" className="py-3 pl-5 text-left font-medium">
+        {t('v2.assets.total')}
+        <CountBadge count={totals.count} />
+      </th>
+      {columns.type && <td />}
+      <td />
+      <td className="py-3 pl-3 text-right tnum font-medium">
+        <Money>{formatEur(totals.value)}</Money>
+      </td>
+      {columns.gain && (
+        <td className="py-3 pl-3 text-right">
+          <MoveCell abs={totals.gainAbs} pct={totals.gainPct} />
+        </td>
+      )}
+      {columns.ytd && (
+        <td className="py-3 pr-5 pl-3 text-right">
+          <MoveCell abs={totals.ytdAbs} pct={totals.ytdPct} />
+        </td>
+      )}
+    </tr>
+  );
+}
+
+/** The same total, for the shape that has no columns to spread it across. */
+function TotalRecord({ totals }: { totals: AssetTotals }) {
+  const { t } = useTranslation('wealth');
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line bg-surface-2 px-5 py-3">
+      <p className="text-sm font-medium">
+        {t('v2.assets.total')}
+        <CountBadge count={totals.count} />
+      </p>
+      <p className="flex flex-wrap items-baseline justify-end gap-x-3 gap-y-1">
+        <span className="tnum text-sm font-medium">
+          <Money>{formatEur(totals.value)}</Money>
+        </span>
+        <MoveFact label={t('v2.assets.colGain')} abs={totals.gainAbs} pct={totals.gainPct} />
+        <MoveFact label={t('v2.assets.colYtd')} abs={totals.ytdAbs} pct={totals.ytdPct} />
+      </p>
+    </div>
+  );
+}
+
+/** How many assets a total answers for, beside the word Total. */
+function CountBadge({ count }: { count: number }) {
+  const { t } = useTranslation('wealth');
+  return (
+    <span className="ml-2 rounded-full bg-surface px-2 py-0.5 align-middle text-[11px] max-md:text-xs font-normal tnum text-ink-faint">
+      {t('v2.assetCount', { count })}
+    </span>
+  );
+}
+
+/**
+ * One type of asset, heading the rows it folds away, carrying their totals.
+ *
+ * The whole header is the click target and it is a real `<button>`, so the fold is
+ * reachable by keyboard and announced as expanded or collapsed. Folded, it still says
+ * everything it said open: that is the point of a fold on a screen of money, and a group
+ * that lost its figures when it closed would be a group nobody closes.
+ */
+function GroupRow({
+  label,
+  totals,
+  share,
+  color,
+  columns,
+  open,
+  onToggle,
+}: {
+  label: string;
+  totals: AssetTotals;
+  share: number | null;
+  color: string;
+  columns: Columns;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const { t } = useTranslation('wealth');
+  return (
+    <tr className="border-b border-line">
+      <th scope="rowgroup" colSpan={columns.type ? 2 : 1} className="p-0 text-left font-medium">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={open}
+          aria-label={t('v2.assets.foldGroup', { label })}
+          className="flex w-full items-center gap-2 py-3 pl-5 hover:bg-surface-2"
+        >
+          <IconCaretUp
+            width={13}
+            height={13}
+            aria-hidden
+            className={clsx('shrink-0 text-ink-faint transition-transform', !open && 'rotate-180')}
+          />
+          <span className="min-w-0 break-words">{label}</span>
+          <CountBadge count={totals.count} />
+        </button>
+      </th>
+      <td className="py-3 pl-3">
+        <ShareCell ratio={share} color={color} />
+      </td>
+      <td className="py-3 pl-3 text-right tnum font-medium">
+        <Money>{formatEur(totals.value)}</Money>
+      </td>
+      {columns.gain && (
+        <td className="py-3 pl-3 text-right">
+          <MoveCell abs={totals.gainAbs} pct={totals.gainPct} />
+        </td>
+      )}
+      {columns.ytd && (
+        <td className="py-3 pr-5 pl-3 text-right">
+          <MoveCell abs={totals.ytdAbs} pct={totals.ytdPct} />
+        </td>
+      )}
+    </tr>
+  );
+}
+
+/** The same group header, as one line of a list of records. */
+function GroupRecord({
+  label,
+  totals,
+  open,
+  onToggle,
+}: {
+  label: string;
+  totals: AssetTotals;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const { t } = useTranslation('wealth');
+  return (
+    <li className="border-b border-line last:border-0">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-label={t('v2.assets.foldGroup', { label })}
+        className="flex w-full items-center gap-2 px-5 py-3 text-left hover:bg-surface-2"
+      >
+        <IconCaretUp
+          width={13}
+          height={13}
+          aria-hidden
+          className={clsx('shrink-0 text-ink-faint transition-transform', !open && 'rotate-180')}
+        />
+        <span className="min-w-0 flex-1 break-words text-sm font-medium">{label}</span>
+        <CountBadge count={totals.count} />
+        <span className="shrink-0 whitespace-nowrap tnum text-sm font-medium">
+          <Money>{formatEur(totals.value)}</Money>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+/** One asset, as a row of the table. */
+function AssetTableRow({
+  row,
+  total,
+  columns,
+  indented,
+  note,
+  onOpen,
+}: {
+  row: AssetRow;
+  total: string;
+  columns: Columns;
+  indented?: boolean;
+  note?: ReactNode;
+  onOpen?: (row: AssetRow) => void;
+}) {
+  const { t } = useTranslation('wealth');
+  return (
+    <tr
+      className={clsx(
+        'border-b border-line last:border-0 hover:bg-surface-2',
+        row.archived && 'opacity-55',
+      )}
+    >
+      <td className={clsx('py-3', indented ? 'pl-11' : 'pl-5')}>
+        <AssetName row={row} onOpen={onOpen} />
+      </td>
+      {columns.type && (
+        <td className="py-3 pl-3">
+          <TypeChip label={row.typeLabel} />
+        </td>
+      )}
+      <td className="py-3 pl-3">
+        <ShareCell
+          ratio={row.value === null ? null : progressRatio(row.value, total)}
+          color={row.color}
+        />
+      </td>
+      <td
+        className={clsx(
+          'py-3 pl-3 text-right tnum font-medium',
+          row.value !== null && compareAmounts(row.value, '0') < 0 && 'text-negative',
+        )}
+      >
+        {row.value === null ? (
+          <span className="text-ink-faint">{t('v2.assets.unvalued')}</span>
+        ) : (
+          <Money>{formatEur(row.value)}</Money>
+        )}
+        {note}
+      </td>
+      {columns.gain && (
+        <td className="py-3 pl-3 text-right">
+          <MoveCell abs={row.gainAbs} pct={row.gainPct} />
+        </td>
+      )}
+      {columns.ytd && (
+        <td className="py-3 pr-5 pl-3 text-right">
+          <MoveCell abs={row.ytdAbs} pct={row.ytdPct} />
+        </td>
+      )}
+    </tr>
+  );
+}
+
+/**
+ * One asset, turned on its side for a box too narrow to be a table.
+ *
+ * The name and the value share the first line and nothing else does: they are what the
+ * tab is opened for, and the rule this whole shape keeps is that the amount is readable
+ * in full. Everything the columns said drops underneath in the order they had.
+ */
+function AssetRecord({
+  row,
+  total,
+  indented,
+  note,
+  onOpen,
+}: {
+  row: AssetRow;
+  total: string;
+  indented?: boolean;
+  note?: ReactNode;
+  onOpen?: (row: AssetRow) => void;
+}) {
+  const { t } = useTranslation('wealth');
+  const ratio = row.value === null ? null : progressRatio(row.value, total);
+  return (
+    <RecordCard
+      indented={indented}
+      muted={row.archived}
+      title={<AssetName row={row} onOpen={onOpen} />}
+      amount={
+        <RecordFact
+          label={t('v2.assets.colValue')}
+          className={clsx(
+            'tnum text-sm font-medium',
+            row.value !== null && compareAmounts(row.value, '0') < 0 && 'text-negative',
+          )}
+        >
+          {row.value === null ? (
+            <span className="text-ink-faint">{t('v2.assets.unvalued')}</span>
+          ) : (
+            <Money>{formatEur(row.value)}</Money>
+          )}
+          {note}
+        </RecordFact>
+      }
+      meta={
+        <>
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <TypeChip label={row.typeLabel} />
+            {ratio !== null && ratio > 0 && (
+              <RecordFact label={t('v2.assets.colShare')} className="flex items-center gap-1.5">
+                <CategoryRing pct={ratio * 100} color={row.color} size={14} bare />
+                <span className="tnum">{sharePercent(ratio)}</span>
+              </RecordFact>
+            )}
+          </span>
+          <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+            <MoveFact label={t('v2.assets.colGain')} abs={row.gainAbs} pct={row.gainPct} />
+            <MoveFact label={t('v2.assets.colYtd')} abs={row.ytdAbs} pct={row.ytdPct} />
+          </span>
+        </>
+      }
+    />
+  );
+}
+
+/** What the asset is called, and the way into it when there is one. */
+function AssetName({ row, onOpen }: { row: AssetRow; onOpen?: (row: AssetRow) => void }) {
+  const { t } = useTranslation('wealth');
+  const body = (
+    <>
+      <span className="font-medium break-words">{row.name}</span>
+      {row.archived && (
+        <span className="ml-2 rounded-full border border-line px-1.5 py-0.5 align-middle text-[10px] uppercase tracking-wide text-ink-faint">
+          {t('accountsCol.archivedBadge')}
+        </span>
+      )}
+      {row.subtitle && <span className="block text-xs text-ink-faint">{row.subtitle}</span>}
+    </>
+  );
+  // 44px tall under `lg`, which is what a thumb is given everywhere else on this screen.
+  // `flex-col` and not padding: the padding would move the name away from the amount it
+  // shares a line with in the record shape.
+  const reach =
+    'block min-w-0 rounded-[var(--radius-sm)] text-left text-sm hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand max-lg:flex max-lg:min-h-11 max-lg:flex-col max-lg:justify-center';
+
+  // An account is a place and is led to; a held line is a thing to correct and is opened
+  // where it is read. Same box either way, so a reader learns one target.
+  if (row.to) {
+    return (
+      <Link to={row.to} aria-label={row.toLabel ?? undefined} className={reach}>
+        {body}
+      </Link>
+    );
+  }
+  if (onOpen) {
+    return (
+      <button
+        type="button"
+        onClick={() => onOpen(row)}
+        aria-label={row.toLabel ?? undefined}
+        className={reach}
+      >
+        {body}
+      </button>
+    );
+  }
+  return <span className="block min-w-0 text-sm">{body}</span>;
+}
+
+/** The kind of asset, as the chip the reference draws it as. */
+function TypeChip({ label }: { label: string }) {
+  return (
+    <span className="inline-block rounded-full bg-surface-2 px-2 py-0.5 text-xs text-ink-soft">
+      {label}
+    </span>
+  );
+}
+
+/**
+ * The share, as a length and as a figure: the ring alone cannot be read under a percent,
+ * and the figure alone cannot be compared down a column at a glance.
+ *
+ * Nothing at all where the share would be zero or less. A debt is not a share of the
+ * assets, and an empty ring beside "0 %" would claim it was one worth nothing.
+ */
+function ShareCell({ ratio, color }: { ratio: number | null; color: string }) {
+  if (ratio === null || ratio <= 0) return null;
+  return (
+    <span className="flex items-center gap-1.5 text-xs text-ink-soft">
+      <CategoryRing pct={ratio * 100} color={color} size={16} bare />
+      <span className="tnum">{sharePercent(ratio)}</span>
+    </span>
+  );
+}
+
+/**
+ * A move: what it is worth in euros, and the coloured pill saying what that is as a rate.
+ *
+ * Silent on both when there is nothing to say, rather than a dash: a passbook has not
+ * gained zero, nobody knows what it gained, and an empty cell is the only honest way to
+ * write that in a column. The pill appears without the euros never, and the euros appear
+ * without the pill often -- that is an account whose deposits are not on file, whose
+ * variation is true and whose return cannot be stated.
+ */
+function MoveCell({
+  abs,
+  pct,
+  inline,
+}: {
+  abs: string | null;
+  pct: number | null;
+  inline?: boolean;
+}) {
+  if (abs === null) return null;
+  const up = compareAmounts(abs, '0') >= 0;
+  return (
+    <span
+      className={clsx('leading-tight', inline ? 'inline-flex items-baseline gap-1.5' : 'block')}
+    >
+      <span className={clsx('tnum text-sm', up ? 'text-positive' : 'text-negative')}>
+        {up ? '+' : ''}
+        <Money>{formatEur(abs)}</Money>
+      </span>
+      {pct !== null && (
+        <span
+          className={clsx(
+            'tnum rounded-full px-1.5 py-0.5 text-[11px] max-md:text-xs font-medium',
+            inline ? 'inline-block' : 'mt-0.5 inline-block',
+            up ? 'bg-positive/10 text-positive' : 'bg-negative/10 text-negative',
+          )}
+        >
+          {formatPct(pct, 2)}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/**
+ * The same move on a record, under the name of the column it came from.
+ *
+ * The name is written out here rather than left to a screen reader, which is what the
+ * other record lists of this app do. It is the one place that rule does not hold: a
+ * record here carries two moves of the same shape, an amount and a coloured pill, one of
+ * them a gain since purchase and the other a variation since January. Told apart by
+ * position alone they are two green figures a reader has to guess between, and the guess
+ * is between "my PEA is up 34 %" and "my PEA is up 3 % this year".
+ *
+ * Absent entirely when there is nothing to say, so a card does not name a column and
+ * then fall silent under it.
+ */
+function MoveFact({ label, abs, pct }: { label: string; abs: string | null; pct: number | null }) {
+  if (abs === null) return null;
+  return (
+    <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+      <span className="text-ink-faint">{label}</span>
+      <MoveCell abs={abs} pct={pct} inline />
+    </span>
+  );
+}
+
+/**
+ * A share, in whole percent, except where whole percent would call it nothing. The same
+ * rule and the same reason as the category cards: a 0.27 % asset drawn beside a ring that
+ * is visibly not empty must not be labelled 0 %.
+ */
+function sharePercent(ratio: number): string {
+  const pct = ratio * 100;
+  return formatPercent(pct, pct < 1 ? 1 : 0);
+}
+
+/** The choices a filter offers, each with how many rows carry it. */
+function countedChoices(
+  rows: AssetRow[],
+  of: (row: AssetRow) => { key: string; label: string } | null,
+) {
+  return choicesOf(rows, of).map((choice) => ({
+    ...choice,
+    count: rows.filter((row) => of(row)?.key === choice.key).length,
+  }));
+}
+
+/** The label a type key is written with, read off the rows that carry it. */
+function labelOfType(rows: AssetRow[], key: string): string {
+  return rows.find((it) => it.typeKey === key)?.typeLabel ?? key;
+}

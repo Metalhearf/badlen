@@ -249,6 +249,13 @@ const IDENTICAL_ON_PURPOSE = new Set(
     // languages, and the caption it alternates with on a category of debts, Dû
     // against Owed, is not: the pair was looked at together.
     'wealth:v2.dist.total',
+    // Three of the labels on the table of assets. Each is the same word in both
+    // languages, and they sit in a block of sixteen where the ones that are not
+    // (Répartition/Share, Plus-value/Gain, Rechercher/Search) were translated in the
+    // same pass, which is what says these three were looked at rather than skipped.
+    'wealth:v2.assets.colType',
+    'wealth:v2.assets.total',
+    'wealth:v2.assets.filterInstitution',
   ].sort(),
 );
 

@@ -39,7 +39,7 @@ interface AccountSeriesPoint {
  * The head of `AccountPerformance` without its curve: a table listing thirty accounts
  * needs one figure per row and would carry thirty curves nobody draws across the wire.
  */
-export interface AccountVariation {
+interface AccountVariation {
   accountId: string;
   /** The same meaning as below, and the same consequence: no `pct` may be shown without it. */
   flowsKnown: boolean;

@@ -644,6 +644,26 @@
       "colPerf": "Depuis",
       "lotDialogHint": "Cet ordre compte parmi les lots datés de sa ligne : ce sont eux qui décident de ce qu'elle détient, de ce qu'elle a coûté et des frais qu'elle a payés. La corriger recalcule ces trois figures et les courbes qui en dépendent.",
       "deleteLotConfirm": "Supprimer cet ordre définitivement ?"
+    },
+    "assetCount_one": "{{count}} actif",
+    "assetCount_other": "{{count}} actifs",
+    "assets": {
+      "colName": "Nom",
+      "colType": "Type",
+      "colShare": "Répartition",
+      "colValue": "Valeur",
+      "colGain": "Plus-value",
+      "colYtd": "Var. YTD",
+      "total": "Total",
+      "groupByType": "Grouper par type",
+      "foldGroup": "Plier ou déplier {{label}}",
+      "filterInstitution": "Institution",
+      "filterBy": "Filtrer par {{label}}",
+      "filterOn": "{{label}} : {{count}}",
+      "filterClear": "Retirer le filtre {{label}}",
+      "search": "Rechercher",
+      "noMatch": "Aucun actif ne correspond à votre recherche.",
+      "unvalued": "Non valorisé"
     }
   }
 }

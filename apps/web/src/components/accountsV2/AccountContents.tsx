@@ -7,7 +7,7 @@ import { holdsLines, LINE_FORM, type AccountRow } from '../../lib/accounts';
 import { decimalInput } from '../../lib/decimal';
 import { formatEur } from '../../lib/format';
 import { formatDate } from '../../lib/prefs';
-import { Money } from '../../lib/privacy';
+import { ASSET_CLASS_COLOR } from '../../lib/assetClasses';
 import { formatQty, type PositionRow, type PositionsData } from '../../lib/positions';
 import { Button, Card, DateField, Loading, TextField } from '../ui';
 import { BalanceHistory } from '../BalanceHistory';
@@ -15,6 +15,8 @@ import { HoldingDialog } from '../HoldingRepairForm';
 import { PriceAgeMark } from '../PriceFreshness';
 import { PriceRefreshButton } from '../PriceRefreshButton';
 import { IconPlus } from '../icons';
+import { AssetsTable } from './AssetsTable';
+import { linesAsAssets } from './assets';
 
 /**
  * What one account holds, which is the first tab of its own five.
@@ -66,15 +68,31 @@ export function AccountContents({ account }: { account: AccountRow }) {
 }
 
 /**
- * The securities held in this account, largest first, each one correctable in place.
+ * The securities held in this account, as the same table of assets the category above it
+ * draws, one level down.
  *
  * Read from the same `positions` answer the positions screen reads, filtered to this
  * account: one computation of what a line is worth, whichever screen is asking. A line
- * with no known price shows why rather than a zero, in the words the older screen
+ * with no known price says so rather than showing a zero, in the words the older screen
  * already uses for it.
  *
- * What a line does not show here is its gain: that is the Performance tab's question,
- * and answering it in two places would be the first of the two to go stale.
+ * Two of the table's columns are answered differently here, and both are worth saying:
+ *
+ *  - the gain is what the units are worth against what they cost, from the same
+ *    `positions` route the accounts table has always drawn that column from. It is not
+ *    the account's performance, which is a rate over a period and belongs to the tab of
+ *    that name;
+ *  - there is no Var. YTD at all, and the column is absent rather than empty. The stored
+ *    history breaks a day down by category and by nothing finer, so a line has no curve
+ *    of its own to measure a year against, and inventing one here would be a second
+ *    valuation rule beside `historyValuer`.
+ *
+ * The correction opens here rather than on /positions, which is where this tab used to
+ * send the reader. On a line carrying dated lots the quantity, the amount invested and
+ * the fees are all answered by those lots, and the repair form says so by naming the
+ * thread of lots and the Transactions tab of this very account -- a sentence that means
+ * something wherever it is read, which is what freed the form from the page it was
+ * written on.
  */
 function HeldLines({ account }: { account: AccountRow }) {
   const { t } = useTranslation('wealth');
@@ -88,14 +106,18 @@ function HeldLines({ account }: { account: AccountRow }) {
   // the figures the reader has just corrected.
   const [correcting, setCorrecting] = useState<string | null>(null);
 
-  const lines = useMemo(
+  const rows = useMemo(
     () =>
-      (data?.positions ?? [])
-        .filter((p) => p.accountId === account.id)
-        // Unvalued lines last: a line whose price nobody knows cannot be placed among
-        // the others by weight, and putting it first would read as the largest.
-        .sort((x, y) => (y.value ?? -1) - (x.value ?? -1)),
-    [data, account.id],
+      linesAsAssets(
+        (data?.positions ?? []).filter((p) => p.accountId === account.id),
+        ASSET_CLASS_COLOR[account.assetClass],
+        (kind) => t(`positions.kind.${kind}`, { defaultValue: kind }),
+        {
+          heldQuantity: (qty) => t('v2.quantityHeld', { qty: formatQty(qty) }),
+          correctLine: (name) => t('v2.correctLineOf', { name }),
+        },
+      ),
+    [data, account.id, account.assetClass, t],
   );
 
   if (isLoading || !data) {
@@ -106,24 +128,24 @@ function HeldLines({ account }: { account: AccountRow }) {
     );
   }
 
-  const onCorrection = lines.find((it) => it.id === correcting) ?? null;
+  const onCorrection = data.positions.find((it) => it.id === correcting) ?? null;
 
   return (
     <>
-      <Card className="!p-0">
-        {lines.length === 0 ? (
-          <p className="px-4 py-4 text-sm text-ink-soft">{t('v2.noLines')}</p>
-        ) : (
-          <ul>
-            {lines.map((line) => (
-              <li key={line.id} className="border-b border-line last:border-0">
-                <HeldLine line={line} account={account} onCorrect={() => setCorrecting(line.id)} />
-              </li>
-            ))}
-          </ul>
-        )}
-        <AddLine account={account} />
-      </Card>
+      <AssetsTable
+        rows={rows}
+        label={t('v2.tab.assets')}
+        storageKey="badlen:v2:assets:account"
+        withInstitution={false}
+        emptyLabel={t('v2.noLines')}
+        valueNote={(row) => <LineValueNote line={row.id} lines={data.positions} />}
+        // The name of the line is the way in to correcting it, and it opens the form here
+        // rather than leading to /positions: same gesture as the list this table replaces,
+        // one control instead of a name and a "Corriger" beside it. An archived account is
+        // read and not written, so its rows stay text.
+        onOpenRow={account.archived ? undefined : (row) => setCorrecting(row.id)}
+        footer={<AddLine account={account} />}
+      />
 
       {onCorrection && (
         <HoldingDialog
@@ -136,8 +158,10 @@ function HeldLines({ account }: { account: AccountRow }) {
           editable={{ ...onCorrection.editable, worthlessAt: onCorrection.worthlessAt }}
           fromLots={onCorrection.quantityFromLots}
           heldQuantity={formatQty(onCorrection.quantity)}
-          heldCostBasis={onCorrection.costBasis === null ? '—' : formatEur(onCorrection.costBasis)}
-          heldFees={onCorrection.feesTotal === null ? '—' : formatEur(onCorrection.feesTotal)}
+          heldCostBasis={
+            onCorrection.costBasis === null ? '\u2014' : formatEur(onCorrection.costBasis)
+          }
+          heldFees={onCorrection.feesTotal === null ? '\u2014' : formatEur(onCorrection.feesTotal)}
           // A deleted line has no row left to correct, so the dialog goes with it.
           onDone={() => setCorrecting(null)}
           onClose={() => setCorrecting(null)}
@@ -147,71 +171,14 @@ function HeldLines({ account }: { account: AccountRow }) {
   );
 }
 
-/**
- * One held line: what it is, how much of it, what it is worth, and the way in to
- * correcting it.
- *
- * The correction opens here rather than on /positions, which is where it used to send
- * the reader. The reason it did is worth keeping: on a line carrying dated lots the
- * quantity, the amount invested and the fees are all answered by those lots, and the
- * repair form used to say so by pointing at the lot table beside it -- a sentence that
- * names nothing on a tab with no such table. That sentence now names the thread of lots
- * and the Transactions tab of this very account, so it means something wherever it is
- * read, and the form no longer needs the page it was written on.
- */
-function HeldLine({
-  line: p,
-  account,
-  onCorrect,
-}: {
-  line: PositionRow;
-  account: AccountRow;
-  onCorrect: () => void;
-}) {
-  const { t } = useTranslation('wealth');
-
+/** The qualifier that belongs under one line's figure, found back by the row's id. */
+function LineValueNote({ line, lines }: { line: string; lines: PositionRow[] }) {
+  const found = lines.find((it) => it.id === line);
+  if (!found) return null;
   return (
-    <div className="flex items-start justify-between gap-3 px-4 py-3">
-      <div className="min-w-0">
-        <p className="break-words font-medium">
-          {p.name}
-          {p.ticker && <span className="ml-2 text-xs text-ink-faint">{p.ticker}</span>}
-        </p>
-        <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs text-ink-faint">
-          <span>{t(`positions.kind.${p.kind}`, { defaultValue: p.kind })}</span>
-          <span className="tnum">{t('v2.quantityHeld', { qty: formatQty(p.quantity) })}</span>
-        </p>
-      </div>
-      <div className="shrink-0 text-right">
-        <p className="tnum font-medium">
-          {p.value !== null ? <Money>{formatEur(p.value)}</Money> : '\u2014'}
-        </p>
-        {/* One row for everything said about the figure: why it is what it is, the way
-            to refresh what it rests on, and the way in to correcting the line. Stacked,
-            they left a column of three lonely items taller than the line's own name.
-            A row and not a paragraph: `ValueQualifier` below is a `<p>` of its own, and
-            a `<p>` inside a `<p>` is a `<p>` the browser closes early, which React said
-            so on the console of every account holding lines. */}
-        <div className="mt-0.5 flex flex-wrap items-center justify-end gap-x-2 text-xs">
-          <ValueQualifier line={p} />
-          {!account.archived && (
-            <button
-              type="button"
-              onClick={onCorrect}
-              // Named for a reader who hears the controls rather than sees the rows: five
-              // "Corriger" in a list are five identical announcements otherwise.
-              aria-label={t('v2.correctLineOf', { name: p.name })}
-              // The vertical padding is what makes it 44px tall for a thumb, and the
-              // negative margins put it back where it would sit without it, like the way
-              // back at the top of the screen.
-              className="-mr-2 -my-3 rounded-[var(--radius-sm)] px-2 py-3.5 text-ink-soft hover:bg-surface-2 hover:text-ink"
-            >
-              {t('v2.correctLine')}
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
+    <span className="mt-0.5 flex flex-wrap items-center justify-end gap-x-2 text-xs">
+      <ValueQualifier line={found} />
+    </span>
   );
 }
 
@@ -223,37 +190,40 @@ function HeldLine({
 function ValueQualifier({ line: p }: { line: PositionRow }) {
   const { t } = useTranslation('wealth');
 
+  // Every branch is a `span`: this hangs inside a table cell that already holds the
+  // figure and inside the amount of a record, both phrasing content, and a `<p>` there
+  // is a `<p>` the browser closes early.
   if (p.worthlessAt) {
     return (
-      <p
+      <span
         className="text-xs text-ink-soft"
         title={t('freshness.worthlessOn', { date: formatDate(p.worthlessAt) })}
       >
         {t('freshness.worthless')}
-      </p>
+      </span>
     );
   }
   if (p.price !== null) {
     return (
-      <p className="flex items-center justify-end gap-1.5 text-xs">
+      <span className="flex items-center justify-end gap-1.5 text-xs">
         <PriceAgeMark date={p.priceDate} kind={p.kind} />
         <PriceRefreshButton holdingId={p.id} />
-      </p>
+      </span>
     );
   }
   if (p.quoteCurrency) {
     // Known, stored, and unusable: there is nothing for the reader to retry here.
     return (
-      <p className="text-xs text-negative">
+      <span className="text-xs text-negative">
         {t('freshness.quotedIn', { currency: p.quoteCurrency })}
-      </p>
+      </span>
     );
   }
   return (
-    <p className="flex items-center justify-end gap-1.5 text-xs text-negative">
+    <span className="flex items-center justify-end gap-1.5 text-xs text-negative">
       {t('freshness.noPrice')}
       <PriceRefreshButton holdingId={p.id} />
-    </p>
+    </span>
   );
 }
 

@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -52,8 +52,18 @@ function account(over: Record<string, unknown>) {
 
 /** Two asset categories and one debt, so the split under "Actifs" can be asserted. */
 const ACCOUNTS = [
-  account({}),
-  account({ id: 'acc-2', name: 'Linxea AV', type: 'av', valueEur: '2000.00' }),
+  // A gain of 2 000 on 6 000 invested, and a loss of 500 on 2 500: two rows whose
+  // percentages are far apart and whose weights are further, which is what tells a
+  // weighted total from an average of the two.
+  account({ gainAbs: '2000.00', gainPct: 33.33 }),
+  account({
+    id: 'acc-2',
+    name: 'Linxea AV',
+    type: 'av',
+    valueEur: '2000.00',
+    gainAbs: '-500.00',
+    gainPct: -20,
+  }),
   account({
     id: 'acc-3',
     name: 'Livret A',
@@ -82,12 +92,20 @@ const DASHBOARD = {
   ],
   seriesGap: null,
   seriesAssumption: null,
-  change: { startValue: '-26000', endValue: '-25000', contributions: '0', abs: '1000', pct: 3.8 },
+  change: {
+    startValue: '-26000',
+    endValue: '-25000',
+    contributions: '0',
+    abs: '1000',
+    invested: '-26000',
+    pct: 3.8,
+  },
   changeGross: {
     startValue: '14000',
     endValue: '15000',
     contributions: '0',
     abs: '1000',
+    invested: '14000',
     pct: 7.1,
   },
 };
@@ -259,7 +277,14 @@ const CATEGORY_DASHBOARD = {
     { date: '2026-06-30', net: '7000.00', gross: '7000.00', incomplete: false },
     { date: '2026-07-31', net: '8000.00', gross: '8000.00', incomplete: false },
   ],
-  change: { startValue: '7000', endValue: '8000', contributions: '500', abs: '500', pct: 6.85 },
+  change: {
+    startValue: '7000',
+    endValue: '8000',
+    contributions: '500',
+    abs: '500',
+    invested: '7300',
+    pct: 6.85,
+  },
 };
 
 /** What the performance route answers for acc-1, a PEA whose lots date every euro in. */
@@ -269,7 +294,14 @@ const ACCOUNT_PERF = {
     { date: '2026-06-30', value: '7000.00', incomplete: false },
     { date: '2026-07-31', value: '8000.00', incomplete: false },
   ],
-  change: { startValue: '7000', endValue: '8000', contributions: '500', abs: '500', pct: 6.85 },
+  change: {
+    startValue: '7000',
+    endValue: '8000',
+    contributions: '500',
+    abs: '500',
+    invested: '7300',
+    pct: 6.85,
+  },
   seriesGap: null,
   seriesAssumption: null,
 };
@@ -282,7 +314,14 @@ const ACCOUNT_PERF = {
 const STATED_PERF = {
   ...ACCOUNT_PERF,
   flowsKnown: false,
-  change: { startValue: '5000', endValue: '5500', contributions: '0', abs: '500', pct: 10 },
+  change: {
+    startValue: '5000',
+    endValue: '5500',
+    contributions: '0',
+    abs: '500',
+    invested: '5000',
+    pct: 10,
+  },
 };
 
 /**
@@ -325,9 +364,45 @@ const ANALYSIS_NO_LINES = {
   sectorsAsOf: null,
 };
 
+/**
+ * What the variations route answers over the whole set: one move per account, and the
+ * flag that decides whether a ratio may be drawn beside it at all. The livret carries a
+ * real euro move and no return, which is the case the column has to draw as half a cell.
+ */
+const VARIATIONS = {
+  window: 'ytd',
+  accounts: [
+    {
+      accountId: 'acc-1',
+      flowsKnown: true,
+      change: {
+        startValue: '7000',
+        endValue: '8000',
+        contributions: '500',
+        abs: '500',
+        invested: '7300',
+        pct: 6.85,
+      },
+    },
+    {
+      accountId: 'acc-3',
+      flowsKnown: false,
+      change: {
+        startValue: '4800',
+        endValue: '5000',
+        contributions: '0',
+        abs: '200',
+        invested: '4800',
+        pct: 4.17,
+      },
+    },
+  ],
+};
+
 /** The answers this screen can ask for, told apart by their path. */
 function answer(path: string) {
   if (path === '/positions') return POSITIONS;
+  if (path.startsWith('/accounts/variations')) return VARIATIONS;
   if (path.startsWith('/movements')) return MOVEMENTS;
   if (path.endsWith('/balances')) return BALANCES;
   if (path.startsWith('/analysis')) {
@@ -801,6 +876,218 @@ describe('L onglet Analyse de Comptes V2', () => {
     expect(get.mock.calls.map((c) => c[0])).toContain('/analysis/account/acc-1');
     expect(screen.getByRole('tabpanel').textContent).toContain(
       'par an sur les fonds et actions de ce compte',
+    );
+  });
+});
+
+/**
+ * The Actifs tab, which is the table of assets the maintainer asked for.
+ *
+ * The claims here are the ones a screenshot cannot make: that a percentage on a total is
+ * weighted rather than averaged, that a figure nobody may state is withheld while the
+ * euros beside it are not, that a column nothing can fill is absent rather than empty,
+ * and that the grouping, the search and the filter act on the rows and on the totals at
+ * once. Each of those is a way for a table of money to lie quietly.
+ */
+describe('L onglet Actifs, en tableau', () => {
+  beforeAll(() => {
+    get.mockImplementation((path: string) => Promise.resolve(answer(path)));
+  });
+
+  // The switch, the folds, the filter and the sort are remembered per reader, so a test
+  // that flipped one of them would hand it to the next test.
+  //
+  // And the box is widened past what the table asks for. jsdom lays nothing out, so the
+  // width every element reports is the stub at the top of this file, 640px, which is
+  // under the 720px six columns need: left alone, every assertion below would be made
+  // against the record list rather than the table, and the table would be covered by
+  // nothing. The last test in this file is the one that asserts the other side.
+  beforeEach(() => {
+    localStorage.clear();
+    Element.prototype.getBoundingClientRect = () =>
+      ({
+        width: 1200,
+        height: 288,
+        top: 0,
+        left: 0,
+        right: 1200,
+        bottom: 288,
+        x: 0,
+        y: 0,
+      }) as DOMRect;
+  });
+  afterEach(() => {
+    Element.prototype.getBoundingClientRect = () =>
+      ({
+        width: 640,
+        height: 288,
+        top: 0,
+        left: 0,
+        right: 640,
+        bottom: 288,
+        x: 0,
+        y: 0,
+      }) as DOMRect;
+  });
+
+  it('porte les quatre colonnes de la reference, et le total en tete', async () => {
+    renderAt('/comptes-v2/investissement/actifs');
+    await settle();
+
+    const headers = screen.getAllByRole('columnheader').map((th) => th.textContent);
+    expect(headers).toEqual(['Nom', 'Type', 'Répartition', 'Valeur', 'Plus-value', 'Var. YTD']);
+
+    // The total leads the rows rather than closing them, and says how many it answers for.
+    const rows = screen.getAllByRole('row');
+    expect(rows[1]!.textContent).toContain('Total');
+    expect(rows[1]!.textContent).toContain('2 actifs');
+    expect(rows[1]!.textContent).toContain('10\u202f000,00');
+  });
+
+  it('pondere le pourcentage d un total au lieu d en faire une moyenne', async () => {
+    renderAt('/comptes-v2/investissement/actifs');
+    await settle();
+
+    // +2 000 on 6 000 and -500 on 2 500: 1 500 over 8 500 is 17,65 %. The average of the
+    // two rows would read 6,67 %, which is a figure no capital ever earned.
+    const total = screen.getAllByRole('row')[1]!;
+    expect(total.textContent).toContain('+1\u202f500,00');
+    expect(total.textContent).toContain('+17,65');
+    expect(total.textContent).not.toContain('6,67');
+  });
+
+  it('donne la variation en euros du livret et lui refuse le pourcentage', async () => {
+    renderAt('/comptes-v2/livret/actifs');
+    await settle();
+
+    // The euros are the move of a value and are true; the ratio would be a return, and
+    // this account records neither a deposit nor a month of interest.
+    const row = screen.getAllByRole('row').find((it) => it.textContent?.includes('Livret A'))!;
+    expect(row.textContent).toContain('+200,00');
+    expect(row.textContent).not.toContain('4,17');
+  });
+
+  it('ne dessine pas une colonne que rien dans ce perimetre ne remplit', async () => {
+    renderAt('/comptes-v2/livret/actifs');
+    await settle();
+
+    // No cost is on file for a passbook, so there is no gain: a column of dashes across
+    // it would read as savings that earned nothing.
+    const headers = screen.getAllByRole('columnheader').map((th) => th.textContent);
+    expect(headers).not.toContain('Plus-value');
+    expect(headers).toContain('Var. YTD');
+  });
+
+  it('groupe par type a la bascule, chaque entete portant ses propres totaux', async () => {
+    renderAt('/comptes-v2/investissement/actifs');
+    await settle();
+
+    await click(screen.getByRole('switch', { name: 'Grouper par type' }));
+
+    // The type column goes: the header above the rows now names it.
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).not.toContain('Type');
+    const pea = screen.getByRole('button', { name: /^Plier ou déplier PEA$/ });
+    const row = pea.closest('tr')!;
+    expect(row.textContent).toContain('1 actif');
+    expect(row.textContent).toContain('8\u202f000,00');
+    expect(row.textContent).toContain('+2\u202f000,00');
+  });
+
+  it('plie un groupe sans lui faire perdre ses figures', async () => {
+    renderAt('/comptes-v2/investissement/actifs');
+    await settle();
+    await click(screen.getByRole('switch', { name: 'Grouper par type' }));
+
+    const fold = screen.getByRole('button', { name: /^Plier ou déplier PEA$/ });
+    expect(fold.getAttribute('aria-expanded')).toBe('true');
+    await click(fold);
+
+    // The account is gone, the group's own figures are not: a fold that took its total
+    // with it is a fold nobody would use twice.
+    expect(screen.queryByRole('link', { name: /PEA Boursobank/ })).toBeNull();
+    expect(fold.closest('tr')!.textContent).toContain('8\u202f000,00');
+  });
+
+  it('cherche sur ce que la ligne dit, accents et casse compris', async () => {
+    renderAt('/comptes-v2/investissement/actifs');
+    await settle();
+
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Rechercher'), { target: { value: 'LINXEA' } });
+    });
+    await settle();
+
+    expect(screen.queryByRole('link', { name: /PEA Boursobank/ })).toBeNull();
+    expect(screen.getByRole('link', { name: /Linxea AV/ })).toBeTruthy();
+    // And the total follows the rows: a heading answering for rows nobody can see is the
+    // defect the older accounts table was repaired for.
+    expect(screen.getAllByRole('row')[1]!.textContent).toContain('1 actif');
+    expect(screen.getAllByRole('row')[1]!.textContent).toContain('2\u202f000,00');
+  });
+
+  it('offre en filtre les types reellement presents, et narrows sur celui choisi', async () => {
+    renderAt('/comptes-v2/investissement/actifs');
+    await settle();
+
+    await click(screen.getByRole('button', { name: 'Filtrer par Type' }));
+    const choices = screen.getAllByRole('checkbox');
+    expect(choices.length).toBe(2);
+
+    await click(choices[0]!);
+    // One type kept, and the chip says so rather than going back to reading "+ Type".
+    expect(screen.getByRole('button', { name: 'Filtrer par Type' }).textContent).toBe('Type : 1');
+    expect(screen.getAllByRole('row').length).toBe(3);
+  });
+
+  it('mene le nom du compte a son propre onglet Actifs', async () => {
+    renderAt('/comptes-v2/investissement/actifs');
+    await settle();
+
+    expect(screen.getByRole('link', { name: /PEA Boursobank/ }).getAttribute('href')).toBe(
+      '/comptes-v2/investissement/compte/acc-1/actifs',
+    );
+  });
+
+  it('cesse d etre un tableau quand sa carte est trop etroite pour ses colonnes', async () => {
+    // 500px of card against the 720px six columns ask for. What replaces the table is a
+    // list of records and not a table restyled: the amount stays whole, which is the one
+    // rule the whole shape exists for.
+    Element.prototype.getBoundingClientRect = () =>
+      ({
+        width: 500,
+        height: 288,
+        top: 0,
+        left: 0,
+        right: 500,
+        bottom: 288,
+        x: 0,
+        y: 0,
+      }) as DOMRect;
+    renderAt('/comptes-v2/investissement/actifs');
+    await settle();
+
+    expect(screen.queryByRole('table')).toBeNull();
+    const list = screen.getByRole('list', { name: 'Actifs' });
+    expect(list.textContent).toContain('PEA Boursobank');
+    expect(list.textContent).toContain('8\u202f000,00');
+    // Each figure still under the name of the column it came from, written out because a
+    // record carries two moves of the same shape.
+    expect(list.textContent).toContain('Plus-value');
+    expect(list.textContent).toContain('Var. YTD');
+  });
+
+  it('dit la quantite detenue sous le nom de la ligne, et non dans une colonne', async () => {
+    renderAt(`${PEA}/actifs`);
+    await settle();
+
+    const row = screen
+      .getAllByRole('row')
+      .find((it) => it.textContent?.includes('iShares Core MSCI World'))!;
+    expect(row.textContent).toContain('IWDA.AS');
+    expect(row.textContent).toContain('42,5');
+    // No YTD at this level: a line has no curve of its own to measure a year against.
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).not.toContain(
+      'Var. YTD',
     );
   });
 });
