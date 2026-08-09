@@ -4,20 +4,13 @@ import { says, saysLimit } from '../common/dto-message';
 import type { SeriesGap, SeriesAssumption } from '../accounts/snapshot-pricing';
 import { WEALTH_CATEGORIES, type WealthCategory } from '../accounts/snapshot-breakdown';
 
-// Known net-worth categories, in display order. One list for the whole product
-// (`WEALTH_CATEGORIES`), read here under the name this page's DTO already used: the
-// drift chart of /evolution and the stacked wealth curve of the dashboard decompose
-// the same stored points, and two lists would be two answers to one question.
-export type AnalyticsCategory = WealthCategory;
-export const ANALYTICS_CATEGORIES: readonly AnalyticsCategory[] = WEALTH_CATEGORIES;
-
 // Cash side (liquidites) vs invested side (titres) of the net worth. Real estate,
 // collectibles and the catch-all category sit on the invested/asset side so the
 // stacked evolution fills to the net line: the two bands claim to be the whole of
 // the gross wealth, so a category in neither is a hole between the stack and the
 // line that nothing on the chart explains.
-export const CASH_CATEGORIES: AnalyticsCategory[] = ['courant', 'livret'];
-export const INVESTED_CATEGORIES: AnalyticsCategory[] = WEALTH_CATEGORIES.filter(
+export const CASH_CATEGORIES: WealthCategory[] = ['courant', 'livret'];
+export const INVESTED_CATEGORIES: WealthCategory[] = WEALTH_CATEGORIES.filter(
   (key) => !CASH_CATEGORIES.includes(key),
 );
 
@@ -59,7 +52,7 @@ export interface SeriesPoint {
 
 export interface DriftPoint {
   date: string; // YYYY-MM-DD (month end)
-  byCat: Partial<Record<AnalyticsCategory, number>>; // percentages 0-100
+  byCat: Partial<Record<WealthCategory, number>>; // percentages 0-100
 }
 
 export interface DrawdownPoint {
@@ -81,7 +74,7 @@ export interface Milestone {
 
 export interface AnalyticsResponse {
   rate: number;
-  categories: { key: AnalyticsCategory; label: string }[];
+  categories: { key: WealthCategory; label: string }[];
   series: SeriesPoint[];
   drift: DriftPoint[];
   drawdown: Drawdown;

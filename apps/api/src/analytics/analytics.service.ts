@@ -14,16 +14,15 @@ import {
   assetsByCat,
   categoriesHoldingAssets,
   readByCat as readByCatDecimal,
+  type WealthCategory,
 } from '../accounts/snapshot-breakdown';
 import { round2 } from '../common/num';
 import { heldFees, lotBooks, type LotRow } from '../common/lot-quantity';
 import type { Locale } from '../common/locale';
 import {
-  ANALYTICS_CATEGORIES,
   CASH_CATEGORIES,
   INVESTED_CATEGORIES,
   MILESTONE_THRESHOLDS,
-  type AnalyticsCategory,
   type AnalyticsResponse,
   type AnnualPerfRow,
   type Benchmark,
@@ -614,18 +613,15 @@ function assumptionOfMonths(rows: SnapshotRow[]): SeriesAssumption | null {
 // breakdown.byCat as this page reads it: one number per category, signed, missing
 // keys absent. The euro figures of this page are chart coordinates and ratios, not
 // amounts anything is paid from, so they leave the shared Decimal reading here.
-function readByCat(breakdown: unknown): Partial<Record<AnalyticsCategory, number>> {
-  const out: Partial<Record<AnalyticsCategory, number>> = {};
+function readByCat(breakdown: unknown): Partial<Record<WealthCategory, number>> {
+  const out: Partial<Record<WealthCategory, number>> = {};
   for (const [key, value] of Object.entries(readByCatDecimal(breakdown))) {
-    out[key as AnalyticsCategory] = value.toNumber();
+    out[key as WealthCategory] = value.toNumber();
   }
   return out;
 }
 
-function sumCats(
-  byCat: Partial<Record<AnalyticsCategory, number>>,
-  keys: AnalyticsCategory[],
-): number {
+function sumCats(byCat: Partial<Record<WealthCategory, number>>, keys: WealthCategory[]): number {
   return keys.reduce((acc, k) => acc + (byCat[k] ?? 0), 0);
 }
 
