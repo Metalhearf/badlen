@@ -3,6 +3,7 @@ import {
   buildDemoModel,
   monthlyPayment,
   AV_DEPOSIT,
+  BALANCE_ANCHOR_MONTHS,
   BALANCE_DAY,
   BALANCE_YEARS,
   LDDS_DEPOSIT,
@@ -261,14 +262,24 @@ describe('the days a livret balance was typed on', () => {
     }
   });
 
-  // The defect this closes before it exists: a livret whose own curve says one thing and
-  // whose category band on the wealth page says another. The two runs are shares of the
-  // same savings curve, so they meet it again on each anniversary of today.
-  it('meets the savings curve the stored history draws, on each anniversary', () => {
-    for (const month of ['2025-07', '2024-07']) {
-      const band = model.snapshots.find(
-        (s) => s.date.toISOString().slice(0, 10) === `${month}-01`,
-      )!;
+  // The defect this closes: a livret whose own Performance tab says one thing and whose
+  // category's says another, the first valuing the typed balances and the second reading
+  // the stored history. The two runs are shares of one savings curve, so they meet it again
+  // on every anchor.
+  it('meets the savings curve the stored history draws, on every anchor', () => {
+    const anchors: string[] = [];
+    for (let age = BALANCE_ANCHOR_MONTHS; age <= BALANCE_YEARS * 12; age += BALANCE_ANCHOR_MONTHS) {
+      const month = new Date(Date.UTC(NOW.getUTCFullYear(), NOW.getUTCMonth() - age, 1));
+      anchors.push(month.toISOString().slice(0, 7));
+    }
+    expect(anchors.length).toBe((BALANCE_YEARS * 12) / BALANCE_ANCHOR_MONTHS);
+    for (const month of anchors) {
+      const band = model.snapshots.find((s) => s.date.toISOString().slice(0, 10) === `${month}-01`);
+      // The monthly points only. A month-start inside the recent window is published as
+      // one of the daily points, and a daily point's age carries the days elapsed since
+      // the month began: it answers the curve four fifths of a month later than the anchor
+      // does, which is a difference in when the two were sampled and not a drift.
+      if (!band || !Number.isInteger(band.age)) continue;
       const pins = runs.map(({ run }) =>
         run.find((b) => b.date.toISOString().slice(0, 10) === `${month}-05`),
       );
@@ -279,6 +290,33 @@ describe('the days a livret balance was typed on', () => {
       const typed = pins.reduce((s, p) => s + p!.balance, 0);
       expect(near(typed, band.byCat.livret!, 0.02), month).toBe(true);
     }
+  });
+
+  // And between two anchors it stands above the curve by what the standing order has put
+  // there since, and by no more. This is the measurement that failed at twelve months
+  // between anchors: the livrets read 3 100 euros over the curve in July, a sixth of the
+  // holding, on the one screen that values the typed balances.
+  it('never stands far above that curve between two anchors', () => {
+    const drift: number[] = [];
+    for (const point of model.snapshots) {
+      // The monthly points, which is where the two answers are read side by side.
+      if (point.date.getUTCDate() !== 1) continue;
+      const day = point.date.getTime();
+      let typed = 0;
+      let covered = true;
+      for (const { run } of runs) {
+        const known = run.filter((b) => b.date.getTime() <= day).at(-1);
+        if (!known) covered = false;
+        typed += known?.balance ?? 0;
+      }
+      if (covered) drift.push(typed - point.byCat.livret!);
+    }
+    // Not an empty guard: three years of monthly points, the daily window aside.
+    expect(drift.length).toBeGreaterThan(BALANCE_YEARS * 10);
+    const ceiling =
+      (LIVRET_A_DEPOSIT + LDDS_DEPOSIT) * BALANCE_ANCHOR_MONTHS +
+      (LIVRET_A_NOW + LDDS_NOW) * LIVRET_RATE;
+    expect(Math.max(...drift.map(Math.abs))).toBeLessThan(ceiling);
   });
 
   it('steps up by the standing order, on the day the checking account shows it leaving', () => {
@@ -324,7 +362,8 @@ describe('the days a livret balance was typed on', () => {
         .filter((b) => b.step < 0);
       // A withdrawal worth noticing, not a rounding cent, and called a transfer wherever
       // the model knows what it was: the newest step is the one nobody has answered.
-      expect(Math.min(...out.map((b) => b.step)), name).toBeLessThan(-500);
+      expect(out.length, name).toBeGreaterThan(BALANCE_YEARS * 2);
+      expect(Math.min(...out.map((b) => b.step)), name).toBeLessThan(-200);
       const last = run[run.length - 1]!;
       expect(
         out.every((b) => b.changeKind === 'transfer' || b.date === last.date),

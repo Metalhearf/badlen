@@ -68,6 +68,19 @@ export const SCPI_COST = 950;
 /** Years of typed balances the two livrets carry. */
 export const BALANCE_YEARS = 3;
 /**
+ * How often the run meets the savings curve again, in months.
+ *
+ * The one figure here with a cost on both sides, so it is stated rather than buried. A
+ * livret filled by a standing order stands above the curve until the household spends out
+ * of it, and this is how far it is allowed to drift: three months of the order, and no
+ * more. Twelve was tried first and it put the Livret A 2 100 euros above its own balance in
+ * July -- read on the account's Performance tab, which values the typed balances, against
+ * the category's, which reads the stored history, and the two disagreed by a sixth of the
+ * holding. One month would end the drift outright and cost the list its shape: a withdrawal
+ * between every two deposits, twenty-five rows a year, and no month that is only a deposit.
+ */
+export const BALANCE_ANCHOR_MONTHS = 3;
+/**
  * The day of the month the standing order lands on. The very day the checking account
  * shows `Virement Livret A` leaving it, so the two screens corroborate one transfer
  * instead of each telling its own story about it.
@@ -410,10 +423,10 @@ export function buildDemoModel(now: Date): DemoModel {
    *  - the year's interest, credited on the first of January, at `LIVRET_RATE` of what the
    *    livret held on the last day of December -- which is how a livret really pays, and
    *    the one figure on this list a reader has to be able to recognise;
-   *  - once a year, what the household spent out of the livret. Its amount is the residual
-   *    that brings the balance back onto the savings curve, so it is derived and never
-   *    typed here: a household that puts aside every month and holds a little more each
-   *    year has spent the difference, and this is the day the demonstration says so.
+   *  - every `BALANCE_ANCHOR_MONTHS`, what the household spent out of the livret. Its
+   *    amount is the residual that brings the balance back onto the savings curve, so it is
+   *    derived and never typed here: a household that puts aside every month and holds a
+   *    little more each year has spent the difference, and this is the day it says so.
    *
    * The newest step keeps no answer. A reader who has just written today's figure down has
    * not yet said what moved it, and a demonstration where every step is already qualified
@@ -431,7 +444,7 @@ export function buildDemoModel(now: Date): DemoModel {
     for (let age = oldest; age >= 0; age--) {
       const first = monthDay(age, 1);
       if (first.getUTCMonth() === 0) days.push({ date: first, kind: 'interest', age });
-      if (age % 12 === 0 && age > 0) {
+      if (age % BALANCE_ANCHOR_MONTHS === 0 && age > 0) {
         days.push({ date: monthDay(age, WITHDRAWAL_DAY), kind: 'spent', age });
       }
       days.push({ date: monthDay(age, BALANCE_DAY), kind: 'deposit', age });
