@@ -861,7 +861,9 @@ function QualifyButtons({ row, actions }: { row: BalanceMovement; actions: RowAc
             disabled={busy}
             onClick={() => actions.onQualify(row, on ? null : kind)}
             className={clsx(
-              'rounded-full border px-2.5 py-1 max-lg:min-h-11 text-xs whitespace-nowrap transition-colors disabled:opacity-40',
+              // The 44px floor, asked of the pointer and not of the window: see `railTab`
+              // in ui.tsx for why, and `touchFloor.test.ts` for what holds it there.
+              'rounded-full border px-2.5 py-1 pointer-coarse:min-h-11 text-xs whitespace-nowrap transition-colors disabled:opacity-40',
               on
                 ? 'border-brand bg-brand-soft font-medium text-brand'
                 : 'border-line text-ink-soft hover:border-ink-faint hover:text-ink',
