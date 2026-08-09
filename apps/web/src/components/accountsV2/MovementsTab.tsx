@@ -21,6 +21,7 @@ import {
 import { Button, Card, Loading } from '../ui';
 import { IconEdit, IconTrash } from '../icons';
 import { RecordCard, RecordFact, RecordList } from '../recordList';
+import { RowIconButton } from '../rowActions';
 import { ConfirmDeleteDialog } from '../ConfirmDeleteDialog';
 import { TransactionDialog } from '../TransactionDialog';
 import { LotDialog, lotDraft } from '../lotEditing';
@@ -619,14 +620,11 @@ function MovementRecord({
   );
 }
 
-const BUTTON_SHAPE =
-  'inline-flex items-center justify-center rounded p-2 max-lg:min-h-11 max-lg:min-w-11 transition-colors hover:bg-surface-2';
-
 /**
  * What a movement lets the reader do, each control named after the movement it acts on: two
- * unlabelled pencils repeated sixty times name nothing a screen reader can tell apart. 44
- * square below `lg`, which is the size this app gives anything a thumb has to hit, and
- * compact where a pointer is the tool.
+ * unlabelled pencils repeated sixty times name nothing a screen reader can tell apart. The
+ * drawing and the thumb-sized target come from `RowIconButton`, which every list of this
+ * app shares.
  *
  * A cash flow carries two: the pencil opens the operation's own form, the bin asks the
  * question this app asks before any deletion. An order carries the pencil alone, and its
@@ -646,19 +644,17 @@ function RowButtons({ row, actions }: { row: Movement; actions: RowActions }) {
       return <span className="px-2 text-xs text-ink-faint">{t('v2.movements.orphanLot')}</span>;
     }
     return (
-      <button
-        type="button"
+      <RowIconButton
         // Dated, because a line carries several orders and this control names one.
-        aria-label={t('v2.movements.correctLotOf', {
+        label={t('v2.movements.correctLotOf', {
           name: row.label ?? t('v2.movements.unnamedLot'),
           date: formatDate(row.date),
         })}
         title={t('v2.movements.correctLot')}
         onClick={() => actions.onEditLot(row)}
-        className={`${BUTTON_SHAPE} text-ink-soft hover:text-ink`}
       >
         <IconEdit width={16} height={16} />
-      </button>
+      </RowIconButton>
     );
   }
 
@@ -666,24 +662,21 @@ function RowButtons({ row, actions }: { row: Movement; actions: RowActions }) {
     // Tight between the two, whatever the row around them spaces its parts by: a pair of
     // icons for one movement reads as one control when they sit together.
     <span className="flex items-center gap-0.5">
-      <button
-        type="button"
-        aria-label={t('v2.movements.editOf', { label: row.label })}
+      <RowIconButton
+        label={t('v2.movements.editOf', { label: row.label })}
         title={t('v2.movements.edit')}
         onClick={() => actions.onEdit(row)}
-        className={`${BUTTON_SHAPE} text-ink-soft hover:text-ink`}
       >
         <IconEdit width={16} height={16} />
-      </button>
-      <button
-        type="button"
-        aria-label={t('v2.movements.deleteOf', { label: row.label })}
+      </RowIconButton>
+      <RowIconButton
+        label={t('v2.movements.deleteOf', { label: row.label })}
         title={t('v2.movements.delete')}
+        danger
         onClick={() => actions.onDelete(row)}
-        className={`${BUTTON_SHAPE} text-ink-soft hover:text-negative`}
       >
         <IconTrash width={16} height={16} />
-      </button>
+      </RowIconButton>
     </span>
   );
 }

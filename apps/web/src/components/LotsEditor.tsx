@@ -6,6 +6,8 @@ import { api, ApiError } from '../lib/api';
 import { formatDate } from '../lib/prefs';
 import { formatEur, formatNumber } from '../lib/format';
 import { Money } from '../lib/privacy';
+import { IconEdit, IconTrash } from './icons';
+import { RowIconButton } from './rowActions';
 import { Button } from './ui';
 import {
   EMPTY_LOT,
@@ -215,42 +217,49 @@ export function LotsEditor({
                   </td>
                   <td className="py-2 pr-3 text-right whitespace-nowrap">
                     {confirming === l.id ? (
-                      <span className="inline-flex items-center gap-1.5">
+                      // The bin asked, and the answer is spelt out: this is the last
+                      // moment a reader can tell what the click does.
+                      <span className="-my-1 inline-flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() => remove.mutate(l.id)}
                           disabled={remove.isPending}
-                          className="text-xs font-medium text-negative hover:underline"
+                          className="rounded-[var(--radius-sm)] px-2 py-2.5 text-xs font-medium text-negative hover:underline"
                         >
-                          {t('positions.lotEdit.deleteYes')}
+                          {t('positions.lotEdit.delete')}
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirming(null)}
-                          className="text-xs text-ink-faint hover:text-ink"
+                          className="rounded-[var(--radius-sm)] px-2 py-2.5 text-xs text-ink-faint hover:text-ink"
                         >
                           {t('cancel')}
                         </button>
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-2.5">
-                        <button
-                          type="button"
+                      // The pencil and the bin this app draws everywhere else a row
+                      // carries the same two gestures, each named after its own lot: a
+                      // page of eight of them repeats the word "Corriger" eight times,
+                      // and a reader hearing the table needs the date to tell them apart.
+                      <span className="-my-1 inline-flex items-center gap-0.5">
+                        <RowIconButton
+                          label={t('positions.lotEdit.editOf', { date: formatDate(l.date) })}
+                          title={t('positions.lotEdit.edit')}
                           onClick={() => startEdit(l)}
-                          className="text-xs text-ink-soft hover:text-ink hover:underline"
                         >
-                          {t('positions.lotEdit.edit')}
-                        </button>
-                        <button
-                          type="button"
+                          <IconEdit width={16} height={16} />
+                        </RowIconButton>
+                        <RowIconButton
+                          label={t('positions.lotEdit.deleteOf', { date: formatDate(l.date) })}
+                          title={t('positions.lotEdit.delete')}
+                          danger
                           onClick={() => {
                             setConfirming(l.id);
                             setSaved(null);
                           }}
-                          className="text-xs text-ink-faint hover:text-negative"
                         >
-                          {t('positions.lotEdit.delete')}
-                        </button>
+                          <IconTrash width={16} height={16} />
+                        </RowIconButton>
                       </span>
                     )}
                   </td>

@@ -533,14 +533,28 @@ describe('Corriger un solde manuel', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('existe déjà');
   });
 
-  it('supprime un solde et previent la page', async () => {
+  // Two rows, two bins, and each one says which balance it would take: the icons carry
+  // the date the link used to sit beside.
+  it('nomme la ligne dans chaque icone', async () => {
+    get.mockResolvedValue(history);
+    wrap(<BalanceHistory accountId="acc-1" onChanged={() => {}} />);
+    const names = (await screen.findAllByRole('button')).map((b) => b.getAttribute('aria-label'));
+    expect(names.filter((n) => n?.startsWith('Corriger le solde du '))).toHaveLength(2);
+    expect(names.filter((n) => n?.startsWith('Supprimer le solde du '))).toHaveLength(2);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('supprime un solde apres confirmation et previent la page', async () => {
     get.mockResolvedValue(history);
     del.mockResolvedValue({ ok: true });
     const onChanged = vi.fn();
     wrap(<BalanceHistory accountId="acc-1" onChanged={onChanged} />);
     await act(async () => {
-      (await screen.findAllByRole('button', { name: /supprimer/i }))[0]!.click();
+      (await screen.findAllByRole('button', { name: /^supprimer le solde du /i }))[0]!.click();
     });
+    // The bin asks. Nothing is written until the word is read and clicked.
+    expect(del).not.toHaveBeenCalled();
+    await click(/^supprimer$/i);
     expect(del).toHaveBeenCalledWith('/accounts/acc-1/balance/bal-2');
     expect(onChanged).toHaveBeenCalled();
   });

@@ -50,6 +50,7 @@
   },
   "edit": {
     "button": "Modifier",
+    "buttonOf": "Modifier {{name}}",
     "title": "Modifier le bien",
     "name": "Nom",
     "institution": "Établissement",

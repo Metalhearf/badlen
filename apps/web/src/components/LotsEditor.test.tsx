@@ -242,12 +242,15 @@ describe('Le tableau des lots', () => {
     );
   });
 
+  // The bin names its own lot, and the answer it asks for is the word spelt out: an
+  // unlabelled glyph that deleted on the first click would say less than the link it
+  // replaced.
   it('demande confirmation avant de supprimer un lot', async () => {
     del.mockResolvedValue({ ok: true });
     wrap(<LotsEditor holdingId="hold-1" lots={[lot({ id: 'l1' })]} />);
-    await click(/^supprimer$/i);
+    await click(/^supprimer le lot du /i);
     expect(del).not.toHaveBeenCalled();
-    await click(/confirmer/i);
+    await click(/^supprimer$/i);
     expect(del).toHaveBeenCalledWith('/positions/hold-1/lots/l1');
   });
 

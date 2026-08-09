@@ -5,6 +5,8 @@ import { api, ApiError } from '../lib/api';
 import { formatEur } from '../lib/format';
 import { formatDate } from '../lib/prefs';
 import { Money } from '../lib/privacy';
+import { IconEdit, IconTrash } from './icons';
+import { RowIconButton } from './rowActions';
 import { Button, DateField, TextField } from './ui';
 
 interface BalanceRow {
@@ -21,6 +23,10 @@ interface BalanceRow {
  *
  * Renders nothing when the account has no manual balance, which is the case of every
  * account valued from its held lines.
+ *
+ * The two gestures are the pencil and the bin every other list of this app draws, and the
+ * bin asks before it writes: it used to delete on the first click, which a word could just
+ * about carry and a silent glyph cannot.
  */
 export function BalanceHistory({
   accountId,
@@ -35,6 +41,8 @@ export function BalanceHistory({
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState('');
   const [error, setError] = useState<string | null>(null);
+  /** The row whose deletion is waiting for a second click. */
+  const [confirming, setConfirming] = useState<string | null>(null);
 
   const { data } = useQuery({
     queryKey: ['balances', accountId],
@@ -43,6 +51,7 @@ export function BalanceHistory({
 
   const done = () => {
     setEditing(null);
+    setConfirming(null);
     setError(null);
     void qc.invalidateQueries({ queryKey: ['balances', accountId] });
     onChanged();
@@ -68,6 +77,7 @@ export function BalanceHistory({
 
   const start = (row: BalanceRow) => {
     setError(null);
+    setConfirming(null);
     setEditing(row.id);
     setAmount(row.balance);
     setDate(row.date.slice(0, 10));
@@ -127,23 +137,51 @@ export function BalanceHistory({
                 <span className="tnum">
                   <Money>{formatEur(row.balance)}</Money>
                 </span>
-                <span className="flex gap-1">
-                  <button
-                    type="button"
-                    onClick={() => start(row)}
-                    className="-my-2 rounded-[var(--radius-sm)] px-2 py-3 text-xs text-ink-soft hover:bg-surface hover:text-ink"
-                  >
-                    {t('balances.edit')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => remove.mutate(row.id)}
-                    disabled={remove.isPending}
-                    className="-my-2 rounded-[var(--radius-sm)] px-2 py-3 text-xs text-ink-soft hover:bg-surface hover:text-negative"
-                  >
-                    {t('balances.delete')}
-                  </button>
-                </span>
+                {confirming === row.id ? (
+                  // The bin asked, and the answer is spelt out. This is the last moment a
+                  // reader can tell what the click does, and an icon here would be the
+                  // one place where the word is worth more than the drawing.
+                  <span className="-my-1 inline-flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => remove.mutate(row.id)}
+                      disabled={remove.isPending}
+                      className="rounded-[var(--radius-sm)] px-2 py-2.5 text-xs font-medium text-negative hover:underline"
+                    >
+                      {t('balances.delete')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirming(null)}
+                      className="rounded-[var(--radius-sm)] px-2 py-2.5 text-xs text-ink-faint hover:text-ink"
+                    >
+                      {t('cancel')}
+                    </button>
+                  </span>
+                ) : (
+                  // Tight between the two, as everywhere else a row carries a pair: they
+                  // read as one control when they sit together.
+                  <span className="-my-1 flex gap-0.5">
+                    <RowIconButton
+                      label={t('balances.editOf', { date: formatDate(row.date) })}
+                      title={t('balances.edit')}
+                      hoverFill="surface"
+                      onClick={() => start(row)}
+                    >
+                      <IconEdit width={16} height={16} />
+                    </RowIconButton>
+                    <RowIconButton
+                      label={t('balances.deleteOf', { date: formatDate(row.date) })}
+                      title={t('balances.delete')}
+                      hoverFill="surface"
+                      danger
+                      disabled={remove.isPending}
+                      onClick={() => setConfirming(row.id)}
+                    >
+                      <IconTrash width={16} height={16} />
+                    </RowIconButton>
+                  </span>
+                )}
               </div>
             )}
           </li>

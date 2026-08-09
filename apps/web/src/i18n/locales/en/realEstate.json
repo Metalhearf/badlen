@@ -50,6 +50,7 @@
   },
   "edit": {
     "button": "Edit",
+    "buttonOf": "Edit {{name}}",
     "title": "Edit property",
     "name": "Name",
     "institution": "Institution",

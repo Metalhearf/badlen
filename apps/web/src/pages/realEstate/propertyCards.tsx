@@ -5,6 +5,8 @@ import { Card } from '../../components/ui';
 import { formatEur, formatNumber } from '../../lib/format';
 import { Money } from '../../lib/privacy';
 import { DPE_COLOR, DPE_INK, type PropertyRow, type RealEstateDetails } from '../../lib/realEstate';
+import { IconEdit } from '../../components/icons';
+import { RowIconButton } from '../../components/rowActions';
 import { LoanBlock } from './LoanBlock';
 import { ValueAgeMark } from '../../components/ValueAge';
 
@@ -72,7 +74,7 @@ export function PropertyCard({
                   that on its own. The age of the figure belongs beside it. */}
               <ValueAgeMark date={p.balanceAsOf} className="text-xs" />
             </div>
-            {canEdit && <EditButton onClick={onEdit} label={t('edit.button')} />}
+            {canEdit && <EditButton onClick={onEdit} name={p.name} />}
             <Chevron open={open} />
           </div>
         </div>
@@ -135,7 +137,7 @@ export function PaperCard({
           <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] max-md:text-xs font-medium text-ink-soft">
             {t('kind.scpi')}
           </span>
-          {canEdit && <EditButton onClick={onEdit} label={t('edit.button')} />}
+          {canEdit && <EditButton onClick={onEdit} name={p.name} />}
         </div>
       </div>
       <div className="mt-3 font-display text-2xl tabular-nums">
@@ -187,34 +189,27 @@ function DetailsSummary({ details }: { details: Record<string, unknown> | null }
   );
 }
 
-// Small pencil affordance, kept out of the collapse toggle so clicks don't clash.
-function EditButton({ onClick, label }: { onClick: () => void; label: string }) {
+/**
+ * The pencil of a property, kept out of the collapse toggle so clicks don't clash.
+ *
+ * The app's own pencil, drawn by the app's own row button: this file used to trace its
+ * own path for the same glyph, at its own weight and its own size, which is one more
+ * drawing to keep in step with the others for no gain. The label names the property,
+ * because a page of six of them carries six of these.
+ */
+function EditButton({ onClick, name }: { onClick: () => void; name: string }) {
+  const { t } = useTranslation('realEstate');
   return (
-    <button
-      type="button"
+    <RowIconButton
+      label={t('edit.buttonOf', { name })}
+      title={t('edit.button')}
       onClick={(e) => {
         e.stopPropagation();
         onClick();
       }}
-      aria-label={label}
-      title={label}
-      className="rounded-[var(--radius-sm)] p-1.5 text-ink-faint hover:bg-surface-2 hover:text-ink"
     >
-      <svg
-        width={16}
-        height={16}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-      >
-        <path d="M12 20h9" />
-        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
-      </svg>
-    </button>
+      <IconEdit width={16} height={16} />
+    </RowIconButton>
   );
 }
 
