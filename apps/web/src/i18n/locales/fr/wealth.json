@@ -554,7 +554,7 @@
     },
     "analysis": {
       "noLines": {
-        "category": "Aucun compte de cette catégorie ne détient de titre : leur valeur est un solde que vous saisissez. Il n'y a donc ni frais courants ni secteurs à lire ici.",
+        "category": "Aucun compte de cette catégorie ne tient de ligne : il n'y a donc ni frais courants ni secteurs à lire ici.",
         "account": "Ce compte ne détient aucune ligne : il n'y a ni frais courants ni secteurs à lire ici."
       },
       "noFunds": {

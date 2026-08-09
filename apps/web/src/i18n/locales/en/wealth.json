@@ -554,7 +554,7 @@
     },
     "analysis": {
       "noLines": {
-        "category": "No account in this category holds any security: their value is a balance you enter. There are no ongoing charges and no sectors to read here.",
+        "category": "No account in this category holds any line: there are no ongoing charges and no sectors to read here.",
         "account": "This account holds no lines: there are no ongoing charges and no sectors to read here."
       },
       "noFunds": {

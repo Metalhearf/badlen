@@ -52,11 +52,15 @@ const SECTORS_NAMED = 3;
  * adding up to 100 % of three quarters of a portfolio are honest only next to the
  * three quarters.
  *
- * **Nothing, when there is nothing to say.** A passbook has no ongoing charge and no
- * sector, and a crypto wallet holds lines that have neither. The tab says which of
- * those two it is looking at, in one sentence, rather than drawing three zeros. An
- * account holding no lines at all is not shown this tab in the first place: that is
- * `accountTabs` in categories.ts, and it is the same decision one step earlier.
+ * **Nothing, when there is nothing to say.** A crypto wallet holds lines that carry
+ * neither an ongoing charge nor a sector, and a securities account can be open and
+ * still hold nothing. The tab says which of those two it is looking at, in one
+ * sentence, rather than drawing three zeros. What it no longer has to explain is a
+ * balance somebody typed: a perimeter holding no securities at all is not shown this
+ * tab in the first place, which is `categoryTabs`/`accountTabs` in categories.ts, and
+ * it is the same decision one step earlier. The empty sentence for a category is
+ * therefore about a category that does have a PEA or an assurance vie, none of which
+ * holds a line yet, and it says exactly that.
  *
  * **Where it is asked, geography.** No source in this product answers it. See
  * `GeographySection` at the bottom of this file.
@@ -268,9 +272,7 @@ function SectorSection({ data, level }: { data: ScopeAnalysis; level: 'category'
         <h2 className="mb-2 font-display text-lg tracking-tight">
           {t('v2.analysis.sectors.title')}
         </h2>
-        <p className="measure text-sm text-ink-soft">
-          {t(`v2.analysis.sectors.none.${level}`)}
-        </p>
+        <p className="measure text-sm text-ink-soft">{t(`v2.analysis.sectors.none.${level}`)}</p>
       </Card>
     );
   }
