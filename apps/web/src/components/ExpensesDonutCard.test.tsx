@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { TimeWindow } from '@badlen/shared';
 import { installLocalStorage } from '../test/localStorage';
 
@@ -55,6 +55,9 @@ async function renderCard(window: TimeWindow, rows: Row[] = []) {
   );
   await settle();
 }
+
+/** The legend row a name sits on, which is the element carrying the highlight. */
+const legendRow = (name: string) => screen.getByTitle(name).closest('li')!;
 
 beforeAll(async () => {
   await i18n.changeLanguage('fr');
@@ -115,5 +118,49 @@ describe('la carte des depenses, sur la fenetre de la page', () => {
 
     expect(screen.queryByText(/pas vos habitudes/i)).toBeNull();
     expect(screen.getByText(/1 an · 26 opérations/)).toBeTruthy();
+  });
+});
+
+/**
+ * The ring and its legend are the same shares twice, and pointing at either half has
+ * to say so. What jsdom can hold is one half of that: the legend rows and the state
+ * they share. That the arcs answer the same state, and that pointing at an arc lights
+ * its row, is a thing a browser proves, not a renderer with no layout.
+ */
+describe('l’anneau des depenses et sa legende, lies dans les deux sens', () => {
+  const rows = [
+    { categoryId: 'home', name: 'Logement', total: '900.00', count: 12 },
+    { categoryId: 'daily', name: 'Vie quotidienne', total: '300.00', count: 22 },
+  ];
+
+  it('n’efface rien tant que personne ne pointe la carte', async () => {
+    await renderCard('1y', rows);
+
+    // The resting card is the one that was there before the highlight existed: no
+    // row paler than another, and no row wearing the pointed-at background.
+    for (const name of ['Logement', 'Vie quotidienne']) {
+      expect(legendRow(name).style.opacity).toBe('1');
+      expect(legendRow(name).className).not.toContain('bg-surface-2');
+    }
+  });
+
+  it('eclaire une ligne survolee et fait reculer les autres', async () => {
+    await renderCard('1y', rows);
+
+    fireEvent.mouseEnter(legendRow('Logement'));
+
+    expect(legendRow('Logement').style.opacity).toBe('1');
+    expect(legendRow('Logement').className).toContain('bg-surface-2');
+    expect(legendRow('Vie quotidienne').style.opacity).toBe('0.3');
+  });
+
+  it('rend la carte a son etat de repos des que le pointeur sort', async () => {
+    await renderCard('1y', rows);
+
+    fireEvent.mouseEnter(legendRow('Logement'));
+    fireEvent.mouseLeave(legendRow('Logement'));
+
+    expect(legendRow('Vie quotidienne').style.opacity).toBe('1');
+    expect(legendRow('Logement').className).not.toContain('bg-surface-2');
   });
 });

@@ -8,6 +8,7 @@ import { Card } from './ui';
 import { formatEur, formatPercent } from '../lib/format';
 import { PALETTE } from '../lib/assetClasses';
 import { Money } from '../lib/privacy';
+import { useActiveSegment } from '../lib/useActiveSegment';
 import { windowLabelsLong } from '../lib/windows';
 
 interface SummaryRow {
@@ -28,6 +29,9 @@ interface SummaryRow {
  * payment, so it fires where the ring is at its most confident and least informed.
  */
 const FEW_OPERATIONS = 5;
+
+/** What names a slice on both sides of the ring. Uncategorised spending has no id. */
+const sliceKey = (r: SummaryRow) => r.categoryId ?? 'none';
 
 /**
  * Where the reader's money went, over the window the page is already set to.
@@ -53,6 +57,7 @@ export function ExpensesDonutCard({
 }) {
   const { t } = useTranslation('wealth');
   const windowLabel = windowLabelsLong()[window];
+  const { active, dim, highlight } = useActiveSegment();
 
   // The lower bound as an instant, not a day: `24h` is a number of hours before now,
   // and a date-only bound would round it to somewhere between 0 and 24 hours wide.
@@ -142,7 +147,12 @@ export function ExpensesDonutCard({
                     isAnimationActive={false}
                   >
                     {slices.map((r, i) => (
-                      <Cell key={r.categoryId ?? 'none'} fill={PALETTE[i]} />
+                      <Cell
+                        key={sliceKey(r)}
+                        fill={PALETTE[i]}
+                        fillOpacity={dim(sliceKey(r))}
+                        {...highlight(sliceKey(r))}
+                      />
                     ))}
                   </Pie>
                 </PieChart>
@@ -165,8 +175,17 @@ export function ExpensesDonutCard({
                   const pct = total > 0 ? (Number(r.total) / total) * 100 : 0;
                   return (
                     <li
-                      key={r.categoryId ?? 'none'}
-                      className="flex break-inside-avoid items-center gap-3 py-1.5 text-sm"
+                      key={sliceKey(r)}
+                      {...highlight(sliceKey(r))}
+                      // The row keeps its resting position: the padding the
+                      // background needs is given back as negative margin, so a card
+                      // nobody is pointing at looks exactly as it did. Eight pixels
+                      // each side, against a 32px column gap and the card's own 20px,
+                      // so the two columns never bleed into one another.
+                      className={`-mx-2 flex break-inside-avoid items-center gap-3 rounded px-2 py-1.5 text-sm transition-colors ${
+                        active === sliceKey(r) ? 'bg-surface-2' : ''
+                      }`}
+                      style={{ opacity: dim(sliceKey(r)) }}
                     >
                       <span
                         className="h-2.5 w-2.5 shrink-0 rounded-full"

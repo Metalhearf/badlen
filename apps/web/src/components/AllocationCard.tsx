@@ -13,6 +13,7 @@ import { DonutTooltip } from './DonutTooltip';
 import { IconPie, IconGrid } from './icons';
 import { formatEur, formatPercent } from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
+import { useActiveSegment } from '../lib/useActiveSegment';
 import {
   ASSET_CLASS_COLOR,
   assetClassLabel,
@@ -112,13 +113,12 @@ export function AllocationCard({
   const pf = usePrivacyFormat();
   const [group, setGroup] = useState<Grouping>('classe');
   const [view, setView] = useState<'pie' | 'treemap'>('pie');
-  const [active, setActive] = useState<string | null>(null);
+  const { active, dim, highlight } = useActiveSegment();
 
   const { grossAssets, segments, overdrawn } = useMemo(
     () => buildSegments(accounts, group),
     [accounts, group],
   );
-  const dim = (key: string) => (active && active !== key ? 0.3 : 1);
   // The gap the ring does not show: everything net worth deducts from the assets.
   const gap = netWorth ? Number(netWorth.gross) - Number(netWorth.net) : 0;
 
@@ -188,24 +188,22 @@ export function AllocationCard({
                 isAnimationActive={false}
               >
                 {segments.map((s) => (
-                  <Cell
-                    key={s.key}
-                    fill={s.color}
-                    fillOpacity={dim(s.key)}
-                    onMouseEnter={() => setActive(s.key)}
-                    onMouseLeave={() => setActive(null)}
-                  />
+                  <Cell key={s.key} fill={s.color} fillOpacity={dim(s.key)} {...highlight(s.key)} />
                 ))}
               </Pie>
               <Tooltip content={<DonutTooltip />} />
             </PieChart>
           ) : (
+            /* `segKey`, not `key`: React eats a prop of that name before any content
+               element can read it, so every block compared its own name to
+               `undefined`, decided it was not the hovered one, and the whole treemap
+               greyed out together instead of lighting one block. */
             <Treemap
-              data={segments.map((s) => ({ ...s, size: s.value }))}
+              data={segments.map((s) => ({ ...s, segKey: s.key, size: s.value }))}
               dataKey="size"
               stroke="var(--surface)"
               isAnimationActive={false}
-              content={<TreeCell active={active} />}
+              content={<TreeCell dim={dim} />}
             >
               <Tooltip content={<DonutTooltip />} />
             </Treemap>
@@ -218,8 +216,7 @@ export function AllocationCard({
         {segments.map((s) => (
           <li
             key={s.key}
-            onMouseEnter={() => setActive(s.key)}
-            onMouseLeave={() => setActive(null)}
+            {...highlight(s.key)}
             className={`flex items-center gap-2 rounded px-1 py-0.5 text-sm transition-colors ${
               active === s.key ? 'bg-surface-2' : ''
             }`}
@@ -297,17 +294,17 @@ interface CellProps {
   pct?: number;
   color?: string;
   root?: unknown;
-  active?: string | null;
+  /** The one dimming rule, handed down rather than recomputed from `active`. */
+  dim?: (key: string) => number;
   payload?: Segment;
 }
 
-// Recharts passes node fields at the top level; `active` comes from our closure element.
+// Recharts passes node fields at the top level; `dim` comes from our closure element.
 function TreeCell(props: CellProps) {
-  const { x = 0, y = 0, width = 0, height = 0, active } = props;
-  const seg = props as unknown as Segment & { key?: string };
-  const key = seg.key ?? '';
+  const { x = 0, y = 0, width = 0, height = 0, dim } = props;
+  const seg = props as unknown as Segment & { segKey?: string };
   const show = width > 60 && height > 30;
-  const opacity = active && active !== key ? 0.3 : 1;
+  const opacity = dim?.(seg.segKey ?? '') ?? 1;
   return (
     <g>
       <rect
