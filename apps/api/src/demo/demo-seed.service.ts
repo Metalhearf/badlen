@@ -257,12 +257,27 @@ export class DemoSeedService implements OnApplicationBootstrap {
     // --- accounts ---
     const acc = (name: string, type: string, extra: Record<string, unknown> = {}) =>
       this.prisma.account.create({ data: { userId, name, type, ...extra } });
+    // The bank accounts carry an IBAN and a BIC, so the Details tab of the demonstration
+    // shows what the tab is for rather than two dashes. Invented and checked: they pass
+    // mod-97, which is what the write route holds a real one to, and the bank and branch
+    // codes belong to nobody. A demonstration reader sees the sheet masked, exactly as a
+    // reader of their own account does.
     const checking = await acc('Compte courant', 'checking', {
       institution: 'BoursoBank',
+      iban: 'FR1330004000011234567890143',
+      bic: 'BOUSFRPPXXX',
       openedAt: monthDate(MONTHS - 1),
     });
-    const livretA = await acc('Livret A', 'savings', { institution: 'BoursoBank' });
-    const ldds = await acc('LDDS', 'savings', { institution: 'BoursoBank' });
+    const livretA = await acc('Livret A', 'savings', {
+      institution: 'BoursoBank',
+      iban: 'FR3230004000011234567890286',
+      bic: 'BOUSFRPPXXX',
+    });
+    const ldds = await acc('LDDS', 'savings', {
+      institution: 'BoursoBank',
+      iban: 'FR3530004000011234567890329',
+      bic: 'BOUSFRPPXXX',
+    });
     const pea = await acc('PEA', 'pea', {
       institution: 'Bourse Direct',
       openedAt: monthDate(PEA_AGE),
@@ -278,6 +293,9 @@ export class DemoSeedService implements OnApplicationBootstrap {
     const crypto = await acc('Portefeuille crypto', 'crypto_wallet', { institution: 'Ledger' });
     const crowd = await acc('Crowdlending', 'crowdlending', {
       institution: 'La Première Brique',
+      // No IBAN: a crowdlending platform holds a wallet rather than a bank account, and
+      // the sheet says so with a dash. Which is the point of drawing the row anyway.
+      bic: 'QNTOFRP1XXX',
       costBasis: '5000.00',
     });
     const scpi = await acc('SCPI Corum', 'real_estate', {

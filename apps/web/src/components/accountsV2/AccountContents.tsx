@@ -15,6 +15,7 @@ import { HoldingDialog } from '../HoldingRepairForm';
 import { PriceAgeMark } from '../PriceFreshness';
 import { PriceRefreshButton } from '../PriceRefreshButton';
 import { IconPlus } from '../icons';
+import { AccountSheet } from './AccountSheet';
 import { AssetsTable } from './AssetsTable';
 import { linesAsAssets } from './assets';
 
@@ -50,7 +51,14 @@ export function AccountContents({ account }: { account: AccountRow }) {
       {holdsLines(account.type) ? (
         <HeldLines account={account} />
       ) : (
-        <StatedBalance account={account} onChanged={invalidate} />
+        <>
+          {/* The sheet first, the balance under it: this tab is called Détails and the
+              account's own facts are what that word promises. The balance stays here
+              because no other screen lets a livret be re-stated, but it is the second
+              thing on the tab rather than the whole of it. */}
+          <AccountSheet account={account} />
+          <StatedBalance account={account} onChanged={invalidate} />
+        </>
       )}
 
       {/* An account valued from its lines that also carries a stated balance: the

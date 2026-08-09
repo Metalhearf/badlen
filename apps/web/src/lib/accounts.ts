@@ -6,6 +6,18 @@ export interface AccountRow {
   name: string;
   type: string;
   institution: string | null;
+  /**
+   * What the account is denominated in, and the two identifiers it may carry. The
+   * account's own facts, drawn by the Details tab of an account whose value is a stated
+   * balance, and stated by nobody on most accounts: both identifiers are optional and an
+   * account without them is an ordinary account.
+   *
+   * The currency is not the currency of `valueEur`. Every total here is in euros and
+   * nothing converts, so this says what the reader stated when they opened the account.
+   */
+  currency: string;
+  iban: string | null;
+  bic: string | null;
   assetClass: AssetClass;
   valueEur: string;
   gainAbs: string | null;

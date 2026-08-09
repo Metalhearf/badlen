@@ -635,6 +635,22 @@
     "balanceAdd": "State a balance",
     "balanceSaved": "Balance saved.",
     "noBalance": "No dated balance on this account: its figure stays at zero until you state one.",
+    "sheet": {
+      "title": "Account details",
+      "hint": "What this account is, rather than what it is worth. Its lines are added and corrected on Transactions.",
+      "edit": "Edit",
+      "institution": "Bank",
+      "institutionPlaceholder": "BoursoBank, Revolut…",
+      "currency": "Currency",
+      "type": "Account type",
+      "iban": "IBAN",
+      "bic": "BIC",
+      "ibanShow": "Show",
+      "ibanHide": "Hide",
+      "ibanInvalid": "That IBAN is not valid: check its check digits, the two that follow the country.",
+      "bicInvalid": "A BIC is 8 or 11 characters: bank, country, place, and optionally branch.",
+      "optional": "Everything here is optional. Empty a field to clear it. The currency and the type are not editable: nothing in this application converts a currency, and changing the type would make this a different account."
+    },
     "movements": {
       "empty": "No movement in this perimeter: no cash operation, and no dated order.",
       "net": "Net",

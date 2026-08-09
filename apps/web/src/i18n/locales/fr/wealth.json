@@ -635,6 +635,22 @@
     "balanceAdd": "Saisir un solde",
     "balanceSaved": "Solde enregistré.",
     "noBalance": "Aucun solde daté sur ce compte : son montant reste à zéro jusqu'à ce que vous en saisissiez un.",
+    "sheet": {
+      "title": "Fiche du compte",
+      "hint": "Ce que ce compte est, plutôt que ce qu'il vaut. Les lignes, elles, s'ajoutent et se corrigent dans Transactions.",
+      "edit": "Modifier",
+      "institution": "Banque",
+      "institutionPlaceholder": "BoursoBank, Revolut…",
+      "currency": "Devise",
+      "type": "Type de compte",
+      "iban": "IBAN",
+      "bic": "BIC",
+      "ibanShow": "Afficher",
+      "ibanHide": "Masquer",
+      "ibanInvalid": "Cet IBAN n'est pas valide : vérifiez sa clé de contrôle, les deux chiffres qui suivent le pays.",
+      "bicInvalid": "Un BIC compte 8 ou 11 caractères : banque, pays, place, et éventuellement agence.",
+      "optional": "Tout est facultatif ici. Videz un champ pour l'effacer. La devise et le type ne se modifient pas : rien dans cette application ne convertit une devise, et changer le type ferait de ce compte un autre compte."
+    },
     "movements": {
       "empty": "Aucun mouvement sur ce périmètre : ni opération de trésorerie, ni ordre daté.",
       "net": "Net",

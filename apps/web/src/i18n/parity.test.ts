@@ -212,6 +212,12 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'wealth:addCrypto.symbol',
     'wealth:addManual.type',
     'wealth:addManual.institutionPlaceholder',
+    // The account sheet's own three. The placeholder names two banks, like the four
+    // above it; IBAN and BIC are the ISO acronyms, spelled the same in both languages
+    // and in every other one that uses them.
+    'wealth:v2.sheet.institutionPlaceholder',
+    'wealth:v2.sheet.iban',
+    'wealth:v2.sheet.bic',
     'wealth:positions.colKind',
     'wealth:positions.colGainAbs',
     'wealth:positions.colGainPct',
@@ -310,6 +316,10 @@ const NOT_TRANSLATABLE = new Set([
   'AGPL-3.0',
   'github.com/Metalhearf/badlen',
   'xxxx-xxxx',
+  // An example BIC in the account sheet's field, spelled the way ISO 9362 spells one:
+  // four letters of bank, two of country, two of place, three of branch. It reads as a
+  // word to the scanner and is one in no language, exactly like the tickers above.
+  'BNPAFRPPXXX',
 ]);
 
 /**

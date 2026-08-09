@@ -148,8 +148,17 @@ export class AccountsService {
 
   async patch(userId: string, id: string, dto: PatchAccountDto) {
     await this.ownedAccount(userId, id);
-    const { archived, openedAt, realEstateKind, address, details, linkedAccountId, iban, bic, ...rest } =
-      dto;
+    const {
+      archived,
+      openedAt,
+      realEstateKind,
+      address,
+      details,
+      linkedAccountId,
+      iban,
+      bic,
+      ...rest
+    } = dto;
     // The second identifier this route accepts, in the body rather than the path: the
     // property a loan finances. It is a plain column, not a foreign key, so nothing
     // downstream would have refused somebody else's account id; the loan would simply

@@ -26,8 +26,7 @@ function bankIdentifier(
       propertyName: property as string,
       options: { message: msg(key), ...options },
       validator: {
-        validate: (value: unknown) =>
-          typeof value === 'string' && (value === '' || isValid(value)),
+        validate: (value: unknown) => typeof value === 'string' && (value === '' || isValid(value)),
       },
     });
 }

@@ -212,7 +212,7 @@ const FR = {
   // comporte une faute de frappe, et le lecteur peut le relire chiffre par chiffre.
   'account.ibanInvalid':
     "Cet IBAN n'est pas valide: vérifiez sa clé de contrôle. Laissez le champ vide pour " +
-    "ne pas le renseigner.",
+    'ne pas le renseigner.',
   'account.bicInvalid':
     'Un BIC compte 8 ou 11 caractères (banque, pays, place, agence). Laissez le champ ' +
     'vide pour ne pas le renseigner.',

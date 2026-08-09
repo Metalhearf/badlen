@@ -75,9 +75,9 @@ async function refusals(body: Partial<Record<keyof PatchAccountDto, unknown>>): 
 describe('Les identifiants bancaires d un compte', () => {
   it('accepte un IBAN et un BIC bien formes, quelle que soit la frappe', async () => {
     expect(await refusals({ iban: IBAN, bic: BIC })).toEqual([]);
-    expect(await refusals({ iban: 'fr76 3000 6000 0112 3456 7890 189', bic: 'bnpa fr pp' })).toEqual(
-      [],
-    );
+    expect(
+      await refusals({ iban: 'fr76 3000 6000 0112 3456 7890 189', bic: 'bnpa fr pp' }),
+    ).toEqual([]);
   });
 
   it('refuse un IBAN dont la cle de controle ne tombe pas juste', async () => {
