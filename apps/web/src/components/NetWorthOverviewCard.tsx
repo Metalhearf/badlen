@@ -33,7 +33,19 @@ export interface DashboardData {
   // every line had a price, true when at least one did not and the figure is
   // understated for good. `seriesGap` counts them; this names which ones, which is
   // what the drawing needs to set them apart.
-  series: { date: string; net: string; gross: string; incomplete: boolean }[];
+  // `byCat` is what that point was made of: gross assets per category, in euros, the
+  // same reading of the same stored point the allocation drift divides into shares.
+  // Absent when the curve is already filtered to one category, since a stack of one
+  // band decomposes nothing.
+  series: {
+    date: string;
+    net: string;
+    gross: string;
+    incomplete: boolean;
+    byCat?: Record<string, string>;
+  }[];
+  /** Asset categories the drawn points hold something under, in stacking order. */
+  stackCategories: string[] | null;
   // What the drawn curve rests on: points taken while a source was down are
   // understated for good. Null when every drawn point was complete.
   seriesGap: SeriesGap | null;
@@ -116,6 +128,9 @@ export function NetWorthOverviewCard({
     date: s.date,
     value: Number(s[mode]),
     incomplete: s.incomplete,
+    // Chart coordinates, which is the one place a decimal string becomes a number in
+    // this app: nothing downstream of here is paid, compared or totalled as money.
+    byCat: s.byCat && Object.fromEntries(Object.entries(s.byCat).map(([k, v]) => [k, Number(v)])),
   }));
 
   return (
@@ -128,17 +143,21 @@ export function NetWorthOverviewCard({
       changeContributions={Number(change?.contributions ?? 0)}
       window={window}
       chartData={chartData}
+      stackCategories={data.stackCategories}
       // One such card per page by construction, so the gradient it points at can
       // carry a fixed id: two on one page would share one definition.
       gradientId="nw"
       chartHeightClass={chartHeightClass}
       showDots
       className={className}
+      // A fragment and not a box: the card lays every control of its header out in one
+      // wrapping row, and a box here would take that row for itself and put whatever
+      // the card adds of its own on a line above it.
       controls={
-        <div className="flex flex-wrap items-center gap-2">
+        <>
           {controls}
           <WindowChips window={window} onChange={onWindowChange} />
-        </div>
+        </>
       }
       note={
         <>

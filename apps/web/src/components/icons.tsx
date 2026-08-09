@@ -56,6 +56,7 @@ import {
   Telescope,
   Dices,
   ChartCandlestick,
+  ChartArea,
   CreditCard,
   Notebook,
   Bitcoin,
@@ -125,6 +126,15 @@ export const IconWallet = make(Wallet);
 export const IconCoins = make(Coins);
 export const IconCircle = make(Circle);
 export const IconArrowUpRight = make(ArrowUpRight);
+
+/**
+ * The second reading of the wealth curve: the same total drawn as the stack of asset
+ * categories it is made of. A closed, filled outline against the open zigzag of
+ * `IconLineChart` beside it, which is the difference the button actually makes: one
+ * is a line, the other is a surface. Both keep the same axis, so the pair reads as
+ * two views of one chart rather than two different charts.
+ */
+export const IconChartArea = make(ChartArea);
 
 /**
  * The Monte Carlo simulator, in the rail beside the other calculators. Dice rather

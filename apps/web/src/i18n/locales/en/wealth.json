@@ -322,7 +322,16 @@
     "exDeposits": "Excluding your deposits of {{amount}}.",
     "exWithdrawals": "Excluding your withdrawals of {{amount}}.",
     "tooltipLabel": "Net worth",
-    "windowLabel": "Period shown"
+    "windowLabel": "Period shown",
+    "view": {
+      "label": "Chart reading",
+      "line": "Total as a curve",
+      "stack": "Composition by category"
+    },
+    "stack": {
+      "debts": "Of which debts",
+      "outageOnTotal": "The total is dashed around the points taken during a price outage: the composition of those days is understated."
+    }
   },
   "add": {
     "title": "Complete my wealth",

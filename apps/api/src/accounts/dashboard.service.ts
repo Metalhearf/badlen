@@ -10,6 +10,7 @@ import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
 import { freshnessOf, ValuationService } from './valuation.service';
 import { isIncomplete, seriesGapOf, seriesAssumptionOf } from './snapshot-pricing';
+import { assetsByCat, categoriesHoldingAssets } from './snapshot-breakdown';
 
 /** Builds the dashboard payload: valuation plus the net-worth series for the selected window/category. */
 @Injectable()
@@ -80,6 +81,38 @@ export class DashboardService {
     // can describe a portfolio the reader did not own yet.
     const seriesAssumption = seriesAssumptionOf(visiblePoints);
 
+    // What each drawn point is made of, so the one curve can be read either as a
+    // line or as the stack of asset categories that adds up to it. The same reading
+    // of the same stored points the allocation drift of /evolution divides into
+    // shares (`assetsByCat`), left in euros here because a stack whose bands are
+    // amounts is the figure above it taken apart, and one turned into percentages
+    // would be a second chart that no longer answers "how much".
+    //
+    // Only the drawn points carry it: a whole history is thousands of points, and
+    // eight figures on each of the ones outside the window is payload spent on a
+    // chart that will never draw them.
+    //
+    // And only when the reader is looking at the whole wealth. Under a category
+    // filter the series already is that one category, so its stack would be a single
+    // band the width of the curve: nothing taken apart, and a control offering to do
+    // it would promise what the data cannot give.
+    const stackCategories = category
+      ? null
+      : categoriesHoldingAssets(visiblePoints.map((p) => p.breakdown));
+    const breakdownByDate = new Map(visiblePoints.map((p) => [p.date, p.breakdown]));
+    const drawnSeries =
+      stackCategories === null
+        ? visibleSeries
+        : visibleSeries.map((s) => {
+            const assets = assetsByCat(breakdownByDate.get(s.date));
+            const byCat: Record<string, string> = {};
+            for (const key of stackCategories) {
+              const value = assets[key];
+              if (value) byCat[key] = value.toFixed(2);
+            }
+            return { ...s, byCat };
+          });
+
     // Accounts in the selected category (grouped by account type).
     const accounts = category
       ? valuation.accounts.filter((a) => ACCOUNT_CATEGORY[a.type] === category)
@@ -117,7 +150,11 @@ export class DashboardService {
       pricing: category ? freshnessOf(accounts) : valuation.pricing,
       allocation: valuation.allocation,
       accounts,
-      series: visibleSeries,
+      series: drawnSeries,
+      // The asset categories the drawn points hold something under, in the order a
+      // stack lays them out. Null when the curve is one category already, which is
+      // what tells the header not to offer a decomposition of it.
+      stackCategories,
       // What the curve rests on, as opposed to `pricing`, which describes the
       // headline figure of today. Null when no drawn point is known incomplete.
       seriesGap,

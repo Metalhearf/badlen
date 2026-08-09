@@ -10,6 +10,11 @@ import {
   type SeriesGap,
   type SeriesAssumption,
 } from '../accounts/snapshot-pricing';
+import {
+  assetsByCat,
+  categoriesHoldingAssets,
+  readByCat as readByCatDecimal,
+} from '../accounts/snapshot-breakdown';
 import { round2 } from '../common/num';
 import { heldFees, lotBooks, type LotRow } from '../common/lot-quantity';
 import type { Locale } from '../common/locale';
@@ -96,14 +101,7 @@ export class AnalyticsService {
     // Which categories ever hold an asset across the whole series. A category that
     // only ever sits in the red (an overdrawn current account) is not part of the
     // asset mix and would advertise a band the chart cannot draw.
-    const seen = new Set<AnalyticsCategory>();
-    for (const s of monthly) {
-      const byCat = readByCat(s.breakdown);
-      for (const key of ANALYTICS_CATEGORIES) {
-        if ((byCat[key] ?? 0) > 0) seen.add(key);
-      }
-    }
-    const categories = ANALYTICS_CATEGORIES.filter((k) => seen.has(k)).map((key) => ({
+    const categories = categoriesHoldingAssets(monthly.map((s) => s.breakdown)).map((key) => ({
       key,
       label: categoryLabel(key, locale),
     }));
@@ -131,17 +129,16 @@ export class AnalyticsService {
       });
 
       // Allocation percentages over gross assets: the one denominator this app
-      // divides by, the same as the dashboard ring. Only positive category values
-      // are assets; a category in the red is a debt, so it is neither counted in
-      // the denominator nor given a band (which would be a negative share, and a
-      // 100 % stacked chart cannot draw one).
-      const grossAssets = ANALYTICS_CATEGORIES.reduce(
-        (acc, k) => acc + Math.max(0, byCat[k] ?? 0),
-        0,
-      );
+      // divides by, the same as the dashboard ring, and the same reading of the
+      // point the stacked wealth curve fills its bands from (`assetsByCat`). A
+      // category in the red is a debt, so it is neither counted in the denominator
+      // nor given a band, which would be a negative share and a 100 % stacked chart
+      // cannot draw one.
+      const assets = assetsByCat(s.breakdown);
+      const grossAssets = Object.values(assets).reduce((acc, v) => acc + v.toNumber(), 0);
       const byCatPct: DriftPoint['byCat'] = {};
       for (const key of categories) {
-        const value = Math.max(0, byCat[key.key] ?? 0);
+        const value = assets[key.key]?.toNumber() ?? 0;
         byCatPct[key.key] = grossAssets > 0 ? round2((value / grossAssets) * 100) : 0;
       }
       drift.push({ date, byCat: byCatPct });
@@ -614,17 +611,13 @@ function assumptionOfMonths(rows: SnapshotRow[]): SeriesAssumption | null {
   return seriesAssumptionOf(rows.map((r) => ({ date: ymd(r.date), breakdown: r.breakdown })));
 }
 
-// breakdown.byCat maps category key -> value string. Missing keys are absent.
+// breakdown.byCat as this page reads it: one number per category, signed, missing
+// keys absent. The euro figures of this page are chart coordinates and ratios, not
+// amounts anything is paid from, so they leave the shared Decimal reading here.
 function readByCat(breakdown: unknown): Partial<Record<AnalyticsCategory, number>> {
   const out: Partial<Record<AnalyticsCategory, number>> = {};
-  if (!breakdown || typeof breakdown !== 'object') return out;
-  const byCat = (breakdown as { byCat?: unknown }).byCat;
-  if (!byCat || typeof byCat !== 'object') return out;
-  for (const key of ANALYTICS_CATEGORIES) {
-    const raw = (byCat as Record<string, unknown>)[key];
-    if (raw === undefined || raw === null) continue;
-    const num = Number(typeof raw === 'string' ? raw : String(raw));
-    if (!Number.isNaN(num)) out[key] = num;
+  for (const [key, value] of Object.entries(readByCatDecimal(breakdown))) {
+    out[key as AnalyticsCategory] = value.toNumber();
   }
   return out;
 }

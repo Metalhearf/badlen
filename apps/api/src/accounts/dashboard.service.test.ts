@@ -265,3 +265,48 @@ describe('DashboardService: la variation ne compte pas les versements du lecteur
     expect(res.change!.abs).toBe('26079.55');
   });
 });
+
+/**
+ * The second reading of the same curve: each drawn point taken apart into the asset
+ * categories it is made of, so the front can stack them to the figure above.
+ */
+describe('DashboardService.build: la decomposition par categorie', () => {
+  it('donne a chaque point dessine ce dont il est fait, et la somme est le brut', async () => {
+    const res = await makeService(history()).build('user-1', 'all', null);
+
+    expect(res.stackCategories).toEqual(['courant', 'immobilier']);
+    for (const point of res.series) {
+      const bands = Object.values(point.byCat!).reduce((acc, v) => acc + Number(v), 0);
+      expect(bands.toFixed(2)).toBe(Number(point.gross).toFixed(2));
+    }
+  });
+
+  // The gap between the top of the stack and the net line is the debts, and it is the
+  // one place a liability shows up on a chart of what is owned.
+  it('laisse les dettes hors des bandes, comme l ecart entre la pile et la ligne', async () => {
+    const res = await makeService(history()).build('user-1', 'all', null);
+    const last = res.series[res.series.length - 1]!;
+
+    expect(Object.keys(last.byCat!)).not.toContain('passif');
+    const bands = Object.values(last.byCat!).reduce((acc, v) => acc + Number(v), 0);
+    expect((bands - Number(last.net)).toFixed(2)).toBe('123323.87');
+  });
+
+  // A curve already filtered to one category has nothing to be taken apart into, and
+  // the header reads this null as "do not offer the control at all".
+  it('ne propose aucune decomposition d une courbe deja filtree sur une categorie', async () => {
+    const res = await makeService(history()).build('user-1', 'all', 'immobilier');
+
+    expect(res.stackCategories).toBeNull();
+    expect(res.series.every((s) => s.byCat === undefined)).toBe(true);
+  });
+
+  // Payload, not correctness: the whole history is thousands of points and only the
+  // drawn ones are ever stacked.
+  it('ne porte la decomposition que sur les points de la fenetre affichee', async () => {
+    const res = await makeService(history()).build('user-1', '3m', null);
+
+    expect(res.series.length).toBeLessThan(history().length);
+    expect(res.series.every((s) => s.byCat !== undefined)).toBe(true);
+  });
+});

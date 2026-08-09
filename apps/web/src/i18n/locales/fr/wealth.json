@@ -322,7 +322,16 @@
     "exDeposits": "Hors vos versements de {{amount}}.",
     "exWithdrawals": "Hors vos retraits de {{amount}}.",
     "tooltipLabel": "Patrimoine",
-    "windowLabel": "Période affichée"
+    "windowLabel": "Période affichée",
+    "view": {
+      "label": "Lecture du graphique",
+      "line": "Courbe du total",
+      "stack": "Composition par catégorie"
+    },
+    "stack": {
+      "debts": "Dont dettes",
+      "outageOnTotal": "Le total est tracé en pointillé autour des points relevés pendant une panne de cours : la composition de ces jours-là est sous-estimée."
+    }
   },
   "add": {
     "title": "Compléter mon patrimoine",
