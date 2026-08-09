@@ -141,7 +141,7 @@ export function BalanceHistory({
                   // The bin asked, and the answer is spelt out. This is the last moment a
                   // reader can tell what the click does, and an icon here would be the
                   // one place where the word is worth more than the drawing.
-                  <span className="-my-1 inline-flex items-center gap-2">
+                  <span className="-my-1 ml-auto inline-flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => remove.mutate(row.id)}
@@ -160,8 +160,10 @@ export function BalanceHistory({
                   </span>
                 ) : (
                   // Tight between the two, as everywhere else a row carries a pair: they
-                  // read as one control when they sit together.
-                  <span className="-my-1 flex gap-0.5">
+                  // read as one control when they sit together, and pushed right on the
+                  // line they wrap onto at 390px, where `justify-between` would otherwise
+                  // leave a lone child at the left margin under the date.
+                  <span className="-my-1 ml-auto flex gap-0.5">
                     <RowIconButton
                       label={t('balances.editOf', { date: formatDate(row.date) })}
                       title={t('balances.edit')}
