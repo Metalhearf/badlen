@@ -23,10 +23,16 @@ import type { AccountCategoryGroup } from './categories';
  * same tooltip as the allocation on Synthèse. A third pie drawn its own way would be
  * an inconsistency two clicks wide.
  *
- * What this tab refuses to draw is as deliberate as what it draws. A pie of one slice
- * is a full disc that says nothing, a category worth nothing has no pie at all, and a
- * share of a debt cannot be a negative arc. Each of those is a sentence here rather
- * than a circle, and each names the thing it is about.
+ * A whole made of one part is still drawn, and the full disc is the answer: it says at
+ * a glance that this reader has one account open in the category, which is a thing
+ * worth knowing and is exactly what the maintainer asked to see. It is what this tab used
+ * to replace with a sentence, on the argument that a disc of one slice teaches nothing.
+ * It teaches the count, and a reader comparing categories reads a full disc against a
+ * split one faster than they read two paragraphs.
+ *
+ * What this tab still refuses to draw is what would be a lie rather than a triviality:
+ * a whole worth nothing has no shares to divide, and a share of a debt cannot be a
+ * negative arc. Each of those is a sentence here, and each names the thing it is about.
  */
 
 /** One thing to divide, before anything is known about whether it can be a slice. */
@@ -182,7 +188,6 @@ export function CategoryDistribution({ group }: { group: AccountCategoryGroup })
       owed={owed}
       empty={t('v2.categoryEmpty')}
       nothing={t('v2.dist.nothingAccounts')}
-      single={(name) => t('v2.dist.singleAccount', { name })}
       note={owed ? t('v2.dist.owedNote') : null}
     />
   );
@@ -233,7 +238,6 @@ export function AccountDistribution({ account }: { account: AccountRow }) {
       owed={false}
       empty={t('v2.noLines')}
       nothing={t('v2.dist.nothingLines')}
-      single={(name) => t('v2.dist.singleLine', { name })}
       note={account.balanceAsOf === null ? null : t('v2.dist.linesOnly')}
     />
   );
@@ -263,7 +267,6 @@ function DistributionCard({
   owed,
   empty,
   nothing,
-  single,
   note,
 }: {
   title: string;
@@ -276,8 +279,6 @@ function DistributionCard({
   empty: string;
   /** Things to divide, none of which weighs anything. */
   nothing: string;
-  /** One thing weighs, and it is the whole: named, because naming it is the answer. */
-  single: (name: string) => string;
   note: string | null;
 }) {
   const { t } = useTranslation('wealth');
@@ -303,8 +304,6 @@ function DistributionCard({
         <p className="max-w-prose text-sm text-ink-soft">{empty}</p>
       ) : dist.slices.length === 0 ? (
         <p className="max-w-prose text-sm text-ink-soft">{nothing}</p>
-      ) : dist.slices.length === 1 ? (
-        <p className="max-w-prose text-sm text-ink-soft">{single(dist.slices[0]!.label)}</p>
       ) : (
         /* The width this row splits on is the card's own and not the viewport's: the
            tab panel is full width beside a sidebar that appears at 768px, so the same

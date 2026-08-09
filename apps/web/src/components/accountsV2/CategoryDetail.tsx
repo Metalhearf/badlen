@@ -13,20 +13,20 @@ import { accountsAsAssets } from './assets';
 import { useAccountVariations } from './performance';
 import {
   ACCOUNTS_V2_PATH,
-  CATEGORY_TABS,
   categoryTabPath,
+  categoryTabs,
   type AccountCategoryGroup,
   type CategoryTabKey,
 } from './categories';
 
 /**
- * One category, opened: what it is worth, and the five tabs it answers on.
+ * One category, opened: what it is worth, and the tabs it answers on.
  *
- * All five are built as of the Analyse tab, so there is no longer a panel that names
- * what it will hold one day. What the five have in common is that none of them draws a
- * figure it cannot stand behind: on a screen of money, a chart that means nothing is
- * worse than a sentence saying there is nothing to draw, because the reader has no way
- * of knowing the chart means nothing.
+ * How many tabs that is depends on the category, and on nothing written down about it:
+ * `categoryTabs` asks the accounts filed here whether the two optional ones have
+ * anything to work from. A category of comptes courants therefore has no Analyse tab
+ * at all, rather than an Analyse tab explaining that a current account has no ongoing
+ * charge, and it will grow one the day one of its accounts holds a security.
  */
 export function CategoryDetail({
   group,
@@ -43,10 +43,10 @@ export function CategoryDetail({
       title={group.label}
       subtitle={t('v2.accountCount', { count: group.accounts.length })}
       amount={group.total}
-      tabs={CATEGORY_TABS.map((it) => ({
+      tabs={categoryTabs(group.accounts).map((it) => ({
         key: it.key,
         slug: it.slug,
-        label: t(`v2.tab.${it.key}`),
+        label: t(`v2.tab.${it.labelKey}`),
         to: categoryTabPath(group.key, it.slug),
       }))}
       tab={tab}
@@ -61,9 +61,13 @@ export function CategoryDetail({
  *
  * A `switch` returning `ReactElement` rather than a chain of ternaries ending on a
  * fallback: with every tab built, a fallback would be a branch nothing can reach, and
- * the day a sixth tab is added to CATEGORY_TABS it would silently draw the fifth one's
- * panel under the new name. Here the compiler refuses the file until the new key has an
- * answer, which is the same bargain the route inventories in the API make.
+ * the day a sixth key is added to `CategoryTabKey` it would silently draw the fifth
+ * one's panel under the new name. Here the compiler refuses the file until the new key
+ * has an answer, which is the same bargain the route inventories in the API make.
+ *
+ * Exhaustive over all five keys and not over the ones this category shows, for the
+ * reason the account's own panel gives one file away: which tabs are drawn is
+ * `categoryTabs`' answer, and narrowing here as well would put it in two places.
  */
 function CategoryPanel({
   group,
@@ -119,7 +123,7 @@ function AccountList({ group }: { group: AccountCategoryGroup }) {
   return (
     <AssetsTable
       rows={rows}
-      label={t('v2.tab.assets')}
+      label={t('v2.tab.accounts')}
       storageKey="badlen:v2:assets:category"
       emptyLabel={t('v2.categoryEmpty')}
       valueNote={(row) => <AccountValueNote account={row.id} accounts={group.accounts} />}

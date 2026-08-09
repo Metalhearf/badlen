@@ -14,7 +14,7 @@ import {
   accountTabPath,
   accountTabs,
   categoryTabPath,
-  CATEGORY_TABS,
+  categoryTabs,
   type AccountCategoryGroup,
   type CategoryTabKey,
 } from './categories';
@@ -27,8 +27,9 @@ import {
  * place all the way, which is the whole reason the frame is a component and not a
  * layout repeated twice. What changes here is which tabs are drawn -- an account with
  * no lines inside it cannot answer two of the five, and `accountTabs` is where that is
- * decided and said -- and that the first tab is somewhere to act rather than only to
- * read.
+ * decided and said -- what the first one is called, since here it lists what this one
+ * account holds rather than a list of accounts, and that it is somewhere to act rather
+ * than only to read.
  *
  * The way back names the category rather than the list, and the category's own way
  * back leads to the list: two steps up the path the reader came down, neither of them
@@ -49,7 +50,7 @@ export function AccountDetail({
   return (
     <TabbedDetail
       back={{
-        to: categoryTabPath(group.key, CATEGORY_TABS[0].slug),
+        to: categoryTabPath(group.key, categoryTabs(group.accounts)[0]!.slug),
         label: t('v2.backToCategory', { category: group.label }),
       }}
       title={account.name}
@@ -76,10 +77,10 @@ export function AccountDetail({
           )}
         </>
       }
-      tabs={accountTabs(account.type).map((it) => ({
+      tabs={accountTabs(account).map((it) => ({
         key: it.key,
         slug: it.slug,
-        label: t(`v2.tab.${it.key}`),
+        label: t(`v2.tab.${it.labelKey}`),
         to: accountTabPath(group.key, account.id, it.slug),
       }))}
       tab={tab}

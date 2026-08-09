@@ -3,21 +3,97 @@ import { holdsLines, type AccountRow } from '../../lib/accounts';
 import { accountCategory } from '../accountsTable';
 
 /**
- * The five tabs a category opens on, in the order they are drawn, and their URL
- * segments. French on purpose: these are user-visible URL, like every other path in
- * this app. `assets` is the landing tab; the four others are named here whether they
- * are built yet or not, because the shape of the screen is what this page is, and a
- * tab appearing later would move the ones already beside it.
+ * The five questions this screen can be asked, in the order the bar draws them.
+ *
+ * The key is what the panel switches on and never changes; the slug and the label do,
+ * because the first tab lists a different thing at each level and is named for what it
+ * lists. Which of the five are drawn at all is `categoryTabs` and `accountTabs` below.
  */
-export const CATEGORY_TABS = [
-  { key: 'assets', slug: 'actifs' },
-  { key: 'performance', slug: 'performance' },
-  { key: 'analysis', slug: 'analyse' },
-  { key: 'transactions', slug: 'transactions' },
-  { key: 'distribution', slug: 'distribution' },
-] as const;
+export type CategoryTabKey =
+  'assets' | 'performance' | 'analysis' | 'transactions' | 'distribution';
 
-export type CategoryTabKey = (typeof CATEGORY_TABS)[number]['key'];
+/** One tab, as the bar and the address both need it. */
+export interface DetailTab {
+  key: CategoryTabKey;
+  /** The segment in the address. French on purpose: these are user-visible URL. */
+  slug: string;
+  /** What the bar reads, under `v2.tab.`. */
+  labelKey: string;
+}
+
+/**
+ * The first tab, in its three shapes: it is named and addressed for what it lists.
+ *
+ * A category lists the accounts filed under it, so it is "Comptes"; an account holding
+ * securities lists them, so it is "Actifs"; and an account whose whole value is a
+ * balance somebody typed lists nothing at all, so it is "Détails" -- the place its own
+ * facts belong, with its lines added, corrected and removed on Transactions. Calling
+ * all three "Actifs" made a category of livrets promise a list of assets and hand back
+ * a list of comptes.
+ */
+const CONTENTS_ACCOUNTS: DetailTab = { key: 'assets', slug: 'comptes', labelKey: 'accounts' };
+const CONTENTS_LINES: DetailTab = { key: 'assets', slug: 'actifs', labelKey: 'assets' };
+const CONTENTS_DETAILS: DetailTab = { key: 'assets', slug: 'details', labelKey: 'details' };
+
+/** The four that ask the same question of whatever is opened, so they keep one name. */
+const PERFORMANCE: DetailTab = { key: 'performance', slug: 'performance', labelKey: 'performance' };
+const ANALYSIS: DetailTab = { key: 'analysis', slug: 'analyse', labelKey: 'analysis' };
+const TRANSACTIONS: DetailTab = {
+  key: 'transactions',
+  slug: 'transactions',
+  labelKey: 'transactions',
+};
+const DISTRIBUTION: DetailTab = {
+  key: 'distribution',
+  slug: 'distribution',
+  labelKey: 'distribution',
+};
+
+/**
+ * The tabs a perimeter opens on, from what it holds rather than from what it is called.
+ *
+ * A tab drawn over nothing is worse than one that is not there: it promises an answer
+ * and hands back an apology, and the reader has no way of telling that from a screen
+ * that failed to load. So each of the two optional tabs is asked what it would need:
+ *
+ *  - **Analyse** reads an ongoing charge and a sector split off held securities, and off
+ *    nothing else. A category of comptes courants has neither, whatever is paid into it.
+ *  - **Distribution** divides a whole into its parts, and needs at least one part to
+ *    divide: the accounts of a category, the lines of a compte.
+ *
+ * Neither is a list of categories, which is the point. A category that gains its first
+ * PEA gains the Analyse tab on the same render, and a type of account nobody has thought
+ * of yet gets the right bar without this file being edited.
+ */
+function detailTabs(
+  contents: DetailTab,
+  { securities, parts }: { securities: boolean; parts: boolean },
+): DetailTab[] {
+  return [
+    contents,
+    PERFORMANCE,
+    ...(securities ? [ANALYSIS] : []),
+    TRANSACTIONS,
+    ...(parts ? [DISTRIBUTION] : []),
+  ];
+}
+
+/** The tabs one category opens on: it divides into the accounts it was given. */
+export function categoryTabs(accounts: AccountRow[]): DetailTab[] {
+  return detailTabs(CONTENTS_ACCOUNTS, {
+    securities: accounts.some((it) => holdsLines(it.type)),
+    parts: accounts.length > 0,
+  });
+}
+
+/** The tabs one account opens on: it divides into the lines it holds, if it holds any. */
+export function accountTabs(account: AccountRow): DetailTab[] {
+  const lines = holdsLines(account.type);
+  return detailTabs(lines ? CONTENTS_LINES : CONTENTS_DETAILS, {
+    securities: lines,
+    parts: lines,
+  });
+}
 
 /** Where this screen lives. The segment is French: it is user-visible URL. */
 export const ACCOUNTS_V2_PATH = '/comptes-v2';
@@ -39,33 +115,6 @@ const ACCOUNT_SEGMENT = 'compte';
 /** One tab of one account, as an address, under the category it is filed in. */
 export function accountTabPath(categoryKey: string, accountId: string, tabSlug: string): string {
   return `${ACCOUNTS_V2_PATH}/${categoryKey}/${ACCOUNT_SEGMENT}/${accountId}/${tabSlug}`;
-}
-
-/**
- * The two tabs an account holding no lines could never fill, whatever is added to it.
- *
- * `distribution` answers what share of the account each of its lines is, and an
- * account whose value is one stated balance has one line: the answer is a hundred
- * percent, drawn as a full bar, and it says nothing. `analysis` answers sector and
- * geography exposure, which are properties of held securities and of nothing else.
- *
- * They are hidden on such an account rather than shown with an apology, and that is
- * the one place this screen departs from the four pending tabs above: those are empty
- * until somebody builds them, which is a promise being kept late. These two would be
- * empty forever, and a tab that can never answer its own name is worse than a tab
- * that is not there. `performance` and `transactions` stay: a balance has a history
- * to compare and a current account is exactly where movements live.
- */
-const NO_LINES_CANNOT_ANSWER = new Set<CategoryTabKey>(['analysis', 'distribution']);
-
-/**
- * The tabs one account opens on: the same five as its category, minus the ones its own
- * shape can never fill. Same order, same labels, so a reader who has learnt the bar on
- * a category finds it again on a compte.
- */
-export function accountTabs(type: string): readonly (typeof CATEGORY_TABS)[number][] {
-  if (holdsLines(type)) return CATEGORY_TABS;
-  return CATEGORY_TABS.filter((it) => !NO_LINES_CANNOT_ANSWER.has(it.key));
 }
 
 /** The accounts of one category, and what the category is worth. */

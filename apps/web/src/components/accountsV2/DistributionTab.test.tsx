@@ -180,14 +180,26 @@ describe("La distribution d'une categorie", () => {
     expect(drawn[1]!.opacity).toBeGreaterThan(drawn[2]!.opacity);
   });
 
-  it('ecrit la phrase plutot que de dessiner un disque plein pour un seul compte', () => {
+  /**
+   * Le disque plein est la reponse, pas une reponse manquante.
+   *
+   * Une phrase remplacait ce camembert, au motif qu un disque d une seule part
+   * n apprend rien. Il apprend le compte: d un coup d oeil, le lecteur voit qu il n a
+   * qu un compte ouvert dans cette categorie, et il le voit dans la meme forme qu il
+   * lit ailleurs plutot qu en lisant un paragraphe.
+   */
+  it('dessine le disque plein d un seul compte plutot que d ecrire une phrase', () => {
     const { container } = renderCard(
       <CategoryDistribution group={groupOf([account({})], 'investissement')} />,
     );
 
-    expect(text(container)).toContain('Un seul compte pèse dans cette catégorie');
+    const drawn = arcs(container);
+    expect(drawn.length).toBe(1);
+    expect(drawn[0]!.fill).toBe('var(--c-equities)');
+    expect(drawn[0]!.opacity).toBe(1);
+    // Et la legende dit de qui est le disque, et qu il en fait la totalite.
     expect(text(container)).toContain('PEA Boursobank');
-    expect(container.querySelector('svg')).toBeNull();
+    expect(text(container)).toContain('100');
   });
 
   it('ne dessine rien quand aucun compte de la categorie ne pese', () => {
@@ -267,6 +279,17 @@ describe('La distribution des passifs', () => {
 });
 
 describe("La distribution d'un compte", () => {
+  /** La meme reponse un niveau plus bas: une seule ligne se dessine, elle aussi. */
+  it('dessine le disque plein d une seule ligne', async () => {
+    get.mockResolvedValue(positions([line({})]));
+    const { container } = renderCard(<AccountDistribution account={account({})} />);
+    await settle();
+
+    expect(arcs(container)).toHaveLength(1);
+    expect(arcs(container)[0]!.opacity).toBe(1);
+    expect(text(container)).toContain('iShares Core MSCI World');
+  });
+
   it('ne repartit que les lignes de ce compte-la', async () => {
     get.mockResolvedValue(
       positions([
@@ -301,15 +324,6 @@ describe("La distribution d'un compte", () => {
     expect(text(container)).toContain('Hors du camembert');
     expect(text(container)).toContain('Obligation X');
     expect(text(container)).toContain('Cours indisponible');
-  });
-
-  it('ecrit la phrase quand une seule ligne pese dans le compte', async () => {
-    get.mockResolvedValue(positions([line({})]));
-    const { container } = renderCard(<AccountDistribution account={account({})} />);
-    await settle();
-
-    expect(text(container)).toContain('Une seule ligne pèse dans ce compte');
-    expect(container.querySelector('svg')).toBeNull();
   });
 
   it('previent que le solde saisi a la main n entre dans aucune part', async () => {

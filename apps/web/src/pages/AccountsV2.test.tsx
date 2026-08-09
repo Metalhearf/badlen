@@ -406,7 +406,11 @@ function answer(path: string) {
   if (path.startsWith('/movements')) return MOVEMENTS;
   if (path.endsWith('/balances')) return BALANCES;
   if (path.startsWith('/analysis')) {
-    return path.includes('livret') || path.includes('acc-3') ? ANALYSIS_NO_LINES : ANALYSIS;
+    // acc-2 est l assurance vie: elle tient des lignes par nature et n en tient aucune
+    // pour l instant, ce qui est le seul cas ou l onglet Analyse s ouvre sur une phrase.
+    return path.includes('livret') || path.includes('acc-2') || path.includes('acc-3')
+      ? ANALYSIS_NO_LINES
+      : ANALYSIS;
   }
   if (path.includes('/performance')) return path.includes('acc-3') ? STATED_PERF : ACCOUNT_PERF;
   if (path.startsWith('/accounts')) return ACCOUNTS;
@@ -476,28 +480,56 @@ describe('La page Comptes V2', () => {
     expect(panel.textContent).not.toContain('Livret A');
   });
 
-  it('nomme les cinq onglets et n en remplit qu un', async () => {
-    renderAt('/comptes-v2/investissement/actifs');
+  it('nomme son premier onglet pour ce qu il liste, qui sont des comptes', async () => {
+    renderAt('/comptes-v2/investissement/comptes');
     await settle();
 
+    // "Comptes" et non "Actifs": a ce niveau l onglet liste les comptes de la categorie,
+    // et c est un compte que le lecteur ouvre en cliquant une de ses lignes.
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-      'Actifs',
+      'Comptes',
       'Performance',
       'Analyse',
       'Transactions',
       'Distribution',
     ]);
-    expect(screen.getByRole('tab', { name: 'Actifs' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Comptes' }).getAttribute('aria-selected')).toBe('true');
   });
 
   /**
-   * The five tabs used to include one that only named what it would hold, and this test
-   * was the one that held it to saying so. With Analyse built there is no such tab left,
-   * so what replaces it is the stronger claim: every one of the five answers, and none
-   * of them promises. A sixth tab added to CATEGORY_TABS lands here with nothing behind
-   * it and fails on its own name.
+   * Une categorie dont aucun compte ne tient de lignes n a pas d onglet Analyse.
+   *
+   * Ce que cet onglet sait calculer, ce sont des frais courants et une exposition
+   * sectorielle, deux proprietes de titres detenus. Un livret n en detient aucun, donc
+   * la question n existe pas et l onglet non plus. La regle se lit sur les comptes et
+   * jamais sur le nom de la categorie: le jour ou un livret tiendrait des lignes,
+   * l onglet reviendrait sans que ce fichier bouge.
    */
-  it.each(['actifs', 'performance', 'analyse', 'transactions', 'distribution'])(
+  it('retire l onglet Analyse a une categorie qui ne tient aucun titre', async () => {
+    renderAt('/comptes-v2/livret/comptes');
+    await settle();
+
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Comptes',
+      'Performance',
+      'Transactions',
+      'Distribution',
+    ]);
+  });
+
+  it('renvoie au premier onglet l adresse de l Analyse d une telle categorie', async () => {
+    renderAt('/comptes-v2/livret/analyse');
+    await settle();
+
+    expect(screen.getByRole('tab', { name: 'Comptes' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.queryByRole('tab', { name: 'Analyse' })).toBeNull();
+  });
+
+  /**
+   * Chaque onglet dessine ou dit quelque chose, et aucun ne promet. Un sixieme onglet
+   * ajoute a `detailTabs` atterrit ici sans rien derriere lui et echoue sur son nom.
+   */
+  it.each(['comptes', 'performance', 'analyse', 'transactions', 'distribution'])(
     'repond sur l onglet %s de la categorie, sans rien promettre',
     async (slug) => {
       renderAt(`/comptes-v2/investissement/${slug}`);
@@ -511,7 +543,7 @@ describe('La page Comptes V2', () => {
   );
 
   it('ramene a la liste des categories sans passer par le bouton du navigateur', async () => {
-    renderAt('/comptes-v2/investissement/actifs');
+    renderAt('/comptes-v2/investissement/comptes');
     await settle();
 
     await click(screen.getByRole('link', { name: 'Retour aux catégories' }));
@@ -546,7 +578,7 @@ describe('Un compte de Comptes V2', () => {
   });
 
   it('ouvre le compte au clic sur sa ligne, a une adresse a lui', async () => {
-    renderAt('/comptes-v2/investissement/actifs');
+    renderAt('/comptes-v2/investissement/comptes');
     await settle();
 
     await click(screen.getByRole('link', { name: /PEA Boursobank/ }));
@@ -568,10 +600,12 @@ describe('Un compte de Comptes V2', () => {
     expect(panel.textContent).not.toContain('Amundi CAC 40');
   });
 
-  it('porte les memes cinq onglets que sa categorie quand il tient des lignes', async () => {
+  it('porte les cinq onglets quand il tient des lignes, le premier nomme Actifs', async () => {
     renderAt(`${PEA}/actifs`);
     await settle();
 
+    // Le meme onglet qu au-dessus, et un autre nom: une categorie liste des comptes, un
+    // compte liste ce qu il contient. Un seul mot pour les deux listes en cachait une.
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       'Actifs',
       'Performance',
@@ -636,14 +670,16 @@ describe('Un compte de Comptes V2', () => {
     expect(add.getAttribute('href')).toBe('/ajouter/titres?account=acc-1');
   });
 
-  it('cache les deux onglets qu un compte sans lignes ne pourra jamais remplir', async () => {
-    renderAt(`${LIVRET}/actifs`);
+  it('appelle Details le premier onglet d un compte au solde saisi, et cache deux', async () => {
+    renderAt(`${LIVRET}/details`);
     await settle();
 
-    // Distribution divides one balance by itself, Analyse reads sectors of securities
-    // this account holds none of: neither will ever have an answer here.
+    // "Actifs" ne decrivait rien ici: ce compte ne contient aucune ligne, sa valeur est
+    // un solde saisi a la main, et ce que l onglet peut porter ce sont ses propres
+    // informations. Distribution diviserait ce solde par lui-meme et Analyse lirait des
+    // secteurs de titres absents: ni l une ni l autre n aura jamais de reponse ici.
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-      'Actifs',
+      'Détails',
       'Performance',
       'Transactions',
     ]);
@@ -653,12 +689,12 @@ describe('Un compte de Comptes V2', () => {
     renderAt(`${LIVRET}/distribution`);
     await settle();
 
-    expect(screen.getByRole('tab', { name: 'Actifs' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Détails' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.queryByRole('tab', { name: 'Distribution' })).toBeNull();
   });
 
   it('montre le solde d un compte qui en porte un, et la façon d en saisir un autre', async () => {
-    renderAt(`${LIVRET}/actifs`);
+    renderAt(`${LIVRET}/details`);
     await settle();
 
     const panel = screen.getByRole('tabpanel');
@@ -669,7 +705,7 @@ describe('Un compte de Comptes V2', () => {
   });
 
   it('ouvre le formulaire de saisie du solde au clic, pas avant', async () => {
-    renderAt(`${LIVRET}/actifs`);
+    renderAt(`${LIVRET}/details`);
     await settle();
 
     expect(screen.queryByLabelText('Montant')).toBeNull();
@@ -858,12 +894,18 @@ describe('L onglet Analyse de Comptes V2', () => {
     expect(panel.textContent).not.toContain('États-Unis70');
   });
 
-  it('dit en une phrase qu une categorie sans titre n a rien a analyser', async () => {
-    renderAt('/comptes-v2/livret/analyse');
+  /**
+   * Un compte qui tiendra des titres mais n en tient encore aucun garde son onglet et
+   * l ouvre sur une phrase: la question a un sens ici, elle n a simplement pas encore
+   * de reponse. C est ce qui la distingue d une categorie de livrets, qui n a pas
+   * d onglet Analyse du tout parce que la question ne s y posera jamais.
+   */
+  it('dit en une phrase qu un compte a titres sans ligne n a rien a analyser', async () => {
+    renderAt('/comptes-v2/investissement/compte/acc-2/analyse');
     await settle();
 
     const panel = screen.getByRole('tabpanel');
-    expect(panel.textContent).toContain('ne détient de titre');
+    expect(panel.textContent).toContain('ne détient aucune ligne');
     // Not three cards of zeros: no chart, no bar, no threshold to judge against.
     expect(panel.querySelector('svg')).toBeNull();
     expect(panel.textContent).not.toContain('Exposition sectorielle');
@@ -881,7 +923,7 @@ describe('L onglet Analyse de Comptes V2', () => {
 });
 
 /**
- * The Actifs tab, which is the table of assets the maintainer asked for.
+ * The first tab of either level, which is the table of assets the maintainer asked for.
  *
  * The claims here are the ones a screenshot cannot make: that a percentage on a total is
  * weighted rather than averaged, that a figure nobody may state is withheld while the
@@ -889,7 +931,7 @@ describe('L onglet Analyse de Comptes V2', () => {
  * and that the grouping, the search and the filter act on the rows and on the totals at
  * once. Each of those is a way for a table of money to lie quietly.
  */
-describe('L onglet Actifs, en tableau', () => {
+describe('Le premier onglet, en tableau', () => {
   beforeAll(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
@@ -931,7 +973,7 @@ describe('L onglet Actifs, en tableau', () => {
   });
 
   it('porte les quatre colonnes de la reference, et le total en tete', async () => {
-    renderAt('/comptes-v2/investissement/actifs');
+    renderAt('/comptes-v2/investissement/comptes');
     await settle();
 
     const headers = screen.getAllByRole('columnheader').map((th) => th.textContent);
@@ -945,7 +987,7 @@ describe('L onglet Actifs, en tableau', () => {
   });
 
   it('pondere le pourcentage d un total au lieu d en faire une moyenne', async () => {
-    renderAt('/comptes-v2/investissement/actifs');
+    renderAt('/comptes-v2/investissement/comptes');
     await settle();
 
     // +2 000 on 6 000 and -500 on 2 500: 1 500 over 8 500 is 17,65 %. The average of the
@@ -957,7 +999,7 @@ describe('L onglet Actifs, en tableau', () => {
   });
 
   it('donne la variation en euros du livret et lui refuse le pourcentage', async () => {
-    renderAt('/comptes-v2/livret/actifs');
+    renderAt('/comptes-v2/livret/comptes');
     await settle();
 
     // The euros are the move of a value and are true; the ratio would be a return, and
@@ -968,7 +1010,7 @@ describe('L onglet Actifs, en tableau', () => {
   });
 
   it('ne dessine pas une colonne que rien dans ce perimetre ne remplit', async () => {
-    renderAt('/comptes-v2/livret/actifs');
+    renderAt('/comptes-v2/livret/comptes');
     await settle();
 
     // No cost is on file for a passbook, so there is no gain: a column of dashes across
@@ -978,8 +1020,36 @@ describe('L onglet Actifs, en tableau', () => {
     expect(headers).toContain('Var. YTD');
   });
 
+  /**
+   * La bascule "Grouper par type" se lit sur les lignes affichees.
+   *
+   * Grouper par type une categorie qui n en porte qu un donne un seul entete au-dessus
+   * de toute la liste: un controle qui ne peut rien apprendre. Il disparait donc, et il
+   * revient de lui-meme le jour ou la categorie gagne un second type, sans qu une liste
+   * de categories meritantes soit tenue a jour quelque part.
+   */
+  it('n offre pas de grouper par type une categorie qui n en porte qu un', async () => {
+    renderAt('/comptes-v2/livret/comptes');
+    await settle();
+
+    expect(screen.queryByRole('switch', { name: 'Grouper par type' })).toBeNull();
+    // Et la liste est bien la: c est le controle qui manque, pas son tableau.
+    expect(screen.getAllByRole('row').some((it) => it.textContent?.includes('Livret A'))).toBe(
+      true,
+    );
+  });
+
+  it('offre de grouper par type des que deux types sont affiches', async () => {
+    renderAt('/comptes-v2/investissement/comptes');
+    await settle();
+
+    // Un PEA et une assurance vie: la question "par type" a deux reponses, donc elle
+    // vaut d etre posee.
+    expect(screen.getByRole('switch', { name: 'Grouper par type' })).toBeTruthy();
+  });
+
   it('groupe par type a la bascule, chaque entete portant ses propres totaux', async () => {
-    renderAt('/comptes-v2/investissement/actifs');
+    renderAt('/comptes-v2/investissement/comptes');
     await settle();
 
     await click(screen.getByRole('switch', { name: 'Grouper par type' }));
@@ -994,7 +1064,7 @@ describe('L onglet Actifs, en tableau', () => {
   });
 
   it('plie un groupe sans lui faire perdre ses figures', async () => {
-    renderAt('/comptes-v2/investissement/actifs');
+    renderAt('/comptes-v2/investissement/comptes');
     await settle();
     await click(screen.getByRole('switch', { name: 'Grouper par type' }));
 
@@ -1009,7 +1079,7 @@ describe('L onglet Actifs, en tableau', () => {
   });
 
   it('cherche sur ce que la ligne dit, accents et casse compris', async () => {
-    renderAt('/comptes-v2/investissement/actifs');
+    renderAt('/comptes-v2/investissement/comptes');
     await settle();
 
     await act(async () => {
@@ -1026,7 +1096,7 @@ describe('L onglet Actifs, en tableau', () => {
   });
 
   it('offre en filtre les types reellement presents, et narrows sur celui choisi', async () => {
-    renderAt('/comptes-v2/investissement/actifs');
+    renderAt('/comptes-v2/investissement/comptes');
     await settle();
 
     await click(screen.getByRole('button', { name: 'Filtrer par Type' }));
@@ -1040,7 +1110,7 @@ describe('L onglet Actifs, en tableau', () => {
   });
 
   it('mene le nom du compte a son propre onglet Actifs', async () => {
-    renderAt('/comptes-v2/investissement/actifs');
+    renderAt('/comptes-v2/investissement/comptes');
     await settle();
 
     expect(screen.getByRole('link', { name: /PEA Boursobank/ }).getAttribute('href')).toBe(
@@ -1063,11 +1133,11 @@ describe('L onglet Actifs, en tableau', () => {
         x: 0,
         y: 0,
       }) as DOMRect;
-    renderAt('/comptes-v2/investissement/actifs');
+    renderAt('/comptes-v2/investissement/comptes');
     await settle();
 
     expect(screen.queryByRole('table')).toBeNull();
-    const list = screen.getByRole('list', { name: 'Actifs' });
+    const list = screen.getByRole('list', { name: 'Comptes' });
     expect(list.textContent).toContain('PEA Boursobank');
     expect(list.textContent).toContain('8\u202f000,00');
     // Each figure still under the name of the column it came from, written out because a

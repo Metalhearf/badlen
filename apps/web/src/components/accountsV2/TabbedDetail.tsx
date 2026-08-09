@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { useTranslation } from 'react-i18next';
 import { compareAmounts } from '@badlen/shared';
 import { TabsBar } from '../ui';
 import { formatEur } from '../../lib/format';
@@ -14,9 +13,15 @@ import type { CategoryTabKey } from './categories';
  *
  * One component and not two, because the two levels are the same screen a level apart.
  * The maintainer's shape has an account carrying "its own tabs 1 to 5", which only works
- * if a tab bar means the same thing wherever it is: same order, same labels, same
- * folder look, and a figure in the same corner. Written twice, the two would drift the
- * first time one of them gained a tab.
+ * if a tab bar means the same thing wherever it is: same order, same folder look, and a
+ * figure in the same corner. Written twice, the two would drift the first time one of
+ * them gained a tab.
+ *
+ * The one label that is not the same at both levels is the first, and that is the whole
+ * point of it: a category lists comptes and an account lists what it holds, so naming
+ * both "Actifs" would have been one word covering two different lists. Which tabs there
+ * are and what each is called is `categoryTabs`/`accountTabs`' answer; this frame only
+ * draws what it is handed.
  *
  * What differs between the levels is passed in and nothing else: the trail, the name,
  * the line under it, the amount, which tabs are shown, and the panel itself.
@@ -43,7 +48,6 @@ export function TabbedDetail({
   tab: CategoryTabKey;
   children: ReactNode;
 }) {
-  const { t } = useTranslation('wealth');
   const active = tabs.find((it) => it.key === tab);
 
   return (
@@ -81,7 +85,11 @@ export function TabbedDetail({
 
       <TabsBar items={tabs.map((it) => ({ key: it.key, label: it.label, to: it.to }))} />
 
-      <div role="tabpanel" aria-label={active?.label ?? t('v2.tab.assets')}>
+      {/* Named by the tab it belongs to, which the page has already made sure is one of
+          the tabs above: an address for a tab this thing does not show is redirected to
+          the first one before anything is drawn. The title is what is left if that ever
+          stops being true, so the panel is never announced with no name at all. */}
+      <div role="tabpanel" aria-label={active?.label ?? title}>
         {children}
       </div>
     </div>

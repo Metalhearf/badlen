@@ -13,12 +13,11 @@ import { CategoryDetail } from '../components/accountsV2/CategoryDetail';
 import { AccountDetail } from '../components/accountsV2/AccountDetail';
 import {
   ACCOUNTS_V2_PATH,
-  CATEGORY_TABS,
   accountTabPath,
   accountTabs,
   categoryTabPath,
+  categoryTabs,
   splitAccountsByCategory,
-  type CategoryTabKey,
 } from '../components/accountsV2/categories';
 
 /**
@@ -31,9 +30,14 @@ import {
  * Five views behind one component, told apart by the URL:
  *   /comptes-v2                                    the wealth curve, then the categories
  *   /comptes-v2/:category                          the same as below, on its first tab
- *   /comptes-v2/:category/:tab                     one category, on one of its five tabs
+ *   /comptes-v2/:category/:tab                     one category, on one of its own tabs
  *   /comptes-v2/:category/compte/:accountId        the same as below, on its first tab
  *   /comptes-v2/:category/compte/:accountId/:tab   one account, on one of its own tabs
+ *
+ * Which tabs those are is derived from what the category or the account holds, so a
+ * slug that was minted before this reader's accounts looked the way they do now is a
+ * slug this screen does not recognise: it redirects to the first tab rather than
+ * drawing a panel with nothing in it.
  *
  * The category, the account and the tab are in the address rather than in state, so a
  * reader can be sent a tab of one account, reload on it, and walk back out of it with
@@ -63,25 +67,26 @@ export function AccountsV2() {
     // reached by hand. Back to the list rather than a page explaining a typo.
     if (!group) return <Navigate to={ACCOUNTS_V2_PATH} replace />;
 
+    const tabs = categoryTabs(group.accounts);
+
     if (accountId) {
       // The account is looked for inside its category rather than in the whole list, so
       // an id borrowed from another category lands on the category it was asked under
       // instead of drawing a compte under a heading it does not belong to.
       const account = group.accounts.find((a) => a.id === accountId);
-      if (!account)
-        return <Navigate to={categoryTabPath(group.key, CATEGORY_TABS[0].slug)} replace />;
-      const tabs = accountTabs(account.type);
-      const onTab = tabs.find((it) => it.slug === tab);
+      if (!account) return <Navigate to={categoryTabPath(group.key, tabs[0]!.slug)} replace />;
+      const own = accountTabs(account);
+      const onTab = own.find((it) => it.slug === tab);
       // A tab this account can never answer is not drawn, so its address is not one
       // either: it lands on the first tab, like a slug nobody ever minted.
       if (!onTab)
-        return <Navigate to={accountTabPath(group.key, account.id, tabs[0]!.slug)} replace />;
+        return <Navigate to={accountTabPath(group.key, account.id, own[0]!.slug)} replace />;
       return <AccountDetail group={group} account={account} tab={onTab.key} />;
     }
 
-    const known = CATEGORY_TABS.find((it) => it.slug === tab);
-    if (!known) return <Navigate to={categoryTabPath(group.key, CATEGORY_TABS[0].slug)} replace />;
-    return <CategoryDetail group={group} tab={known.key as CategoryTabKey} />;
+    const known = tabs.find((it) => it.slug === tab);
+    if (!known) return <Navigate to={categoryTabPath(group.key, tabs[0]!.slug)} replace />;
+    return <CategoryDetail group={group} tab={known.key} />;
   }
 
   return (

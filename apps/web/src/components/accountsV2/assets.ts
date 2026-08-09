@@ -280,7 +280,7 @@ export function accountsAsAssets(
       ytdAbs: moved?.change?.abs ?? null,
       ytdPct: withRatio ? moved.change!.pct : null,
       ytdBase: withRatio ? moved.change!.invested : null,
-      to: accountTabPath(categoryKey, account.id, accountTabs(account.type)[0]!.slug),
+      to: accountTabPath(categoryKey, account.id, accountTabs(account)[0]!.slug),
       toLabel: null,
       archived: account.archived,
     };

@@ -6,7 +6,7 @@ import { Money } from '../../lib/privacy';
 import { CATEGORY_COLOR } from '../../lib/assetClasses';
 import { CATEGORY_ICON, IconArrowRight } from '../icons';
 import { SegmentedBar } from '../SegmentedBar';
-import { CATEGORY_TABS, categoryTabPath, type AccountCategoryGroup } from './categories';
+import { categoryTabPath, categoryTabs, type AccountCategoryGroup } from './categories';
 
 /**
  * A share of the assets, in whole percent, except when whole percent would call it
@@ -51,7 +51,7 @@ export function CategoryCard({
 
   return (
     <Link
-      to={categoryTabPath(group.key, CATEGORY_TABS[0].slug)}
+      to={categoryTabPath(group.key, categoryTabs(group.accounts)[0]!.slug)}
       className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4 shadow-[var(--shadow-card)] transition-colors hover:border-line-strong hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
       <div className="flex items-start justify-between gap-2">

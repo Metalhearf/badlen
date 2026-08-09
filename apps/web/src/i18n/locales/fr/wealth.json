@@ -510,7 +510,9 @@
     "empty": "Aucun compte pour l'instant.",
     "categoryEmpty": "Aucun compte dans cette catégorie.",
     "tab": {
+      "accounts": "Comptes",
       "assets": "Actifs",
+      "details": "Détails",
       "performance": "Performance",
       "analysis": "Analyse",
       "transactions": "Transactions",
@@ -605,8 +607,6 @@
       "total": "Total",
       "owed": "Dû",
       "owedNote": "Une part de camembert ne peut pas être négative : les parts ci-dessus sont donc celles de ce que vous devez, chaque prêt rapporté au total dû, et non des parts de vos actifs.",
-      "singleAccount": "Un seul compte pèse dans cette catégorie, {{name}} : il en représente la totalité. Un camembert d'une seule part est un disque plein, qui n'apprendrait rien.",
-      "singleLine": "Une seule ligne pèse dans ce compte, {{name}} : elle en représente la totalité. Un camembert d'une seule part est un disque plein, qui n'apprendrait rien.",
       "nothingAccounts": "Rien à répartir : aucun compte de cette catégorie ne pèse quoi que ce soit aujourd'hui.",
       "nothingLines": "Rien à répartir : aucune ligne de ce compte ne pèse quoi que ce soit aujourd'hui.",
       "others_one": "{{count}} autre",

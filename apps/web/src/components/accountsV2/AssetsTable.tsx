@@ -50,7 +50,8 @@ import {
  * What the perimeter carries decides which columns exist, and the width the table asks
  * for before it becomes a list of records is the sum of the ones actually drawn -- so four
  * columns keep their table where six cannot, which is the same bargain the Transactions
- * tab strikes.
+ * tab strikes. The switch that groups by type is the same rule applied to a control: see
+ * `canGroup` below.
  */
 export function AssetsTable({
   rows,
@@ -84,7 +85,7 @@ export function AssetsTable({
   const { t } = useTranslation('wealth');
   const headingId = useId();
 
-  const [grouped, setGrouped] = usePersistentState(`${storageKey}:grouped`, false);
+  const [groupPref, setGroupPref] = usePersistentState(`${storageKey}:grouped`, false);
   const [folded, setFolded] = usePersistentState<Record<string, boolean>>(
     `${storageKey}:folded`,
     {},
@@ -110,6 +111,22 @@ export function AssetsTable({
       row.institution ? { key: row.institution, label: row.institution } : null,
     );
   }, [rows, withInstitution]);
+
+  /**
+   * Whether grouping by type is a question worth asking here, and therefore whether the
+   * switch exists at all.
+   *
+   * Derived from the rows and not from what the perimeter is called: a category of
+   * comptes courants and a PEA holding nothing but ETF both carry one type, and one
+   * group header over the whole list tells the reader something they can already see.
+   * A category that gains its first assurance vie gets the switch back on the same
+   * render, and no list of the categories that deserve one has to be kept in step.
+   *
+   * On `rows` and not on the filtered ones, so narrowing the list down to one type does
+   * not take away the control that is showing the reader the types.
+   */
+  const canGroup = typeChoices.length > 1;
+  const grouped = canGroup && groupPref;
 
   // The totals of what is on screen and not of everything the perimeter holds. A heading
   // claiming a figure its own rows do not add up to is the defect the older accounts
@@ -184,12 +201,14 @@ export function AssetsTable({
           value={filter.search}
           onChange={(search) => setFilter((it) => ({ ...it, search }))}
         />
-        <span className="flex w-full items-center justify-end gap-2 sm:ml-auto sm:w-auto">
-          <span id={headingId} className="text-xs text-ink-soft">
-            {t('v2.assets.groupByType')}
+        {canGroup && (
+          <span className="flex w-full items-center justify-end gap-2 sm:ml-auto sm:w-auto">
+            <span id={headingId} className="text-xs text-ink-soft">
+              {t('v2.assets.groupByType')}
+            </span>
+            <Switch checked={grouped} onChange={setGroupPref} labelledBy={headingId} />
           </span>
-          <Switch checked={grouped} onChange={setGrouped} labelledBy={headingId} />
-        </span>
+        )}
       </div>
 
       <Card className="animate-rise overflow-hidden !p-0" ref={cardRef}>
