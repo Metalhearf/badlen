@@ -155,8 +155,14 @@ export class AccountsController {
     @Body() dto: PatchBalanceDto,
   ) {
     const { result, from } = await this.accounts.updateBalance(user.id, id, balanceId, dto);
-    await this.snapshots.rewriteFrom(user.id, from);
-    await this.snapshots.runForUser(user.id);
+    // Only when a figure moved. A call that named what a step was made of and nothing
+    // else leaves every stored point resting on the same balances it always did, and
+    // this is the route the movements list qualifies a step through: at one click per
+    // step, a recomputation of the whole history each time would be the gesture's cost.
+    if (from) {
+      await this.snapshots.rewriteFrom(user.id, from);
+      await this.snapshots.runForUser(user.id);
+    }
     return result;
   }
 

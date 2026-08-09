@@ -40,6 +40,8 @@ function reader() {
   db.seed('account', [
     { id: 'checking', userId: 'u1', name: 'Compte courant', type: 'checking' },
     { id: 'pea', userId: 'u1', name: 'PEA', type: 'pea' },
+    { id: 'livret', userId: 'u1', name: 'Livret A', type: 'savings' },
+    { id: 'livret2', userId: 'u1', name: 'LDDS', type: 'savings' },
     { id: 'theirs', userId: 'u2', name: 'Leur PEA', type: 'pea' },
   ]);
   db.seed('asset', [
@@ -99,6 +101,204 @@ function lot(
     currency: 'EUR',
   };
 }
+
+/** A dated balance, and what the reader said the step ending on it was. */
+function balance(
+  id: string,
+  accountId: string,
+  date: Date,
+  amount: string,
+  changeKind: string | null = null,
+) {
+  return { id, accountId, date, balance: amount, currency: 'EUR', changeKind, createdAt: date };
+}
+
+describe("l'écart entre deux soldes saisis est un mouvement daté", () => {
+  it('rend la différence, signée, à la date du solde qui la ferme', async () => {
+    const { db, service } = reader();
+    db.seed('manualBalance', [
+      balance('b1', 'livret', JAN, '7500.00'),
+      balance('b2', 'livret', FEB_20, '8000.00'),
+    ]);
+
+    const answer = await service.list('u1', { accountIds: ['livret'], limit: 60 });
+
+    expect(answer.months.flatMap((m) => m.movements)).toEqual([
+      {
+        kind: 'balance',
+        // The closing balance's own id: this is what the qualification is written on.
+        id: 'b2',
+        date: '2026-02-20',
+        fromDate: '2026-01-15',
+        from: '7500.00',
+        to: '8000.00',
+        amount: '500.00',
+        accountId: 'livret',
+        accountName: 'Livret A',
+        changeKind: null,
+      },
+    ]);
+    // One step and not two: the oldest balance opens nothing.
+    expect(answer.total).toBe(1);
+  });
+
+  it("le solde le plus ancien n'est le mouvement de rien", async () => {
+    const { db, service } = reader();
+    db.seed('manualBalance', [balance('b1', 'livret', JAN, '7500.00')]);
+
+    await expect(service.list('u1', { accountIds: ['livret'], limit: 60 })).resolves.toEqual({
+      months: [],
+      total: 0,
+    });
+  });
+
+  it('ne soustrait jamais le solde d’un compte à celui d’un autre', async () => {
+    const { db, service } = reader();
+    db.seed('manualBalance', [
+      balance('b1', 'livret', JAN, '7500.00'),
+      balance('b2', 'livret2', FEB_20, '200.00'),
+    ]);
+
+    // Two accounts, one balance each: neither opens a step, and reading across them
+    // would invent a movement of -7 300 euros nobody made.
+    await expect(
+      service.list('u1', { accountIds: ['livret', 'livret2'], limit: 60 }),
+    ).resolves.toEqual({ months: [], total: 0 });
+  });
+
+  it('un solde re-saisi à l’identique ne bouge rien et ne dit rien', async () => {
+    const { db, service } = reader();
+    db.seed('manualBalance', [
+      balance('b1', 'livret', JAN, '7500.00'),
+      balance('b2', 'livret', FEB_20, '7500.00'),
+      balance('b3', 'livret', MAR, '7600.00'),
+    ]);
+
+    const answer = await service.list('u1', { accountIds: ['livret'], limit: 60 });
+
+    // The step from February to March, and nothing between January and February.
+    expect(answer.months.flatMap((m) => m.movements).map((m) => [m.date, m.amount])).toEqual([
+      ['2026-03-10', '100.00'],
+    ]);
+    expect(answer.total).toBe(1);
+  });
+
+  it('un écart négatif est rendu négatif', async () => {
+    const { db, service } = reader();
+    db.seed('manualBalance', [
+      balance('b1', 'livret', JAN, '7500.00'),
+      balance('b2', 'livret', FEB_20, '7000.00'),
+    ]);
+
+    const answer = await service.list('u1', { accountIds: ['livret'], limit: 60 });
+
+    expect(answer.months[0]!.movements[0]!.amount).toBe('-500.00');
+  });
+
+  it("rend ce que le lecteur a dit de l'écart, et rien quand il n'a rien dit", async () => {
+    const { db, service } = reader();
+    db.seed('manualBalance', [
+      balance('b1', 'livret', JAN, '7500.00'),
+      balance('b2', 'livret', FEB_5, '7600.00', 'earnings'),
+      balance('b3', 'livret', MAR, '8600.00', 'transfer'),
+    ]);
+
+    const answer = await service.list('u1', { accountIds: ['livret'], limit: 60 });
+
+    expect(answer.months.flatMap((m) => m.movements).map((m) => m.changeKind)).toEqual([
+      'transfer',
+      'earnings',
+    ]);
+  });
+
+  it("une valeur que ce build ne connaît pas n'est l'affirmation de personne", async () => {
+    const { db, service } = reader();
+    db.seed('manualBalance', [
+      balance('b1', 'livret', JAN, '7500.00'),
+      // What an edited export can land in the column: read back as "nobody has said".
+      balance('b2', 'livret', FEB_20, '7600.00', 'dividende'),
+    ]);
+
+    const answer = await service.list('u1', { accountIds: ['livret'], limit: 60 });
+
+    expect(answer.months[0]!.movements[0]!.changeKind).toBe(null);
+  });
+
+  it("l'écart d'un autre lecteur ne remonte pas", async () => {
+    const { db, service } = reader();
+    db.seed('manualBalance', [
+      { ...balance('b1', 'theirs', JAN, '7500.00'), accountId: 'theirs' },
+      { ...balance('b2', 'theirs', FEB_20, '8000.00'), accountId: 'theirs' },
+    ]);
+
+    await expect(service.list('u1', { accountIds: ['theirs'], limit: 60 })).resolves.toEqual({
+      months: [],
+      total: 0,
+    });
+  });
+
+  it('se mêle aux flux et aux ordres dans le même calendrier', async () => {
+    const { db, service } = reader();
+    db.seed('transaction', [cash('t1', 'checking', MAR, '2600.00', 'Salaire')]);
+    db.seed('manualBalance', [
+      balance('b1', 'livret', JAN, '7500.00'),
+      balance('b2', 'livret', FEB_20, '8000.00'),
+    ]);
+
+    const answer = await service.list('u1', {
+      accountIds: ['checking', 'livret'],
+      limit: 60,
+    });
+
+    expect(answer.months.map((m) => m.month)).toEqual(['2026-03', '2026-02']);
+    expect(answer.months.flatMap((m) => m.movements).map((m) => m.kind)).toEqual([
+      'transaction',
+      'balance',
+    ]);
+    expect(answer.total).toBe(2);
+  });
+});
+
+describe("ce qu'un mois a rapporté ne compte que les écarts qualifiés", () => {
+  it("somme les intérêts du mois, et laisse l'écart muet en dehors", async () => {
+    const { db, service } = reader();
+    db.seed('manualBalance', [
+      balance('b1', 'livret', JAN, '7500.00'),
+      balance('b2', 'livret', FEB_5, '7600.00', 'earnings'),
+      balance('b3', 'livret', FEB_20, '7650.00', 'earnings'),
+      balance('b4', 'livret2', FEB_20, '1000.00'),
+      balance('b5', 'livret2', MAR, '1500.00'),
+    ]);
+
+    const answer = await service.list('u1', {
+      accountIds: ['livret', 'livret2'],
+      limit: 60,
+    });
+
+    const february = answer.months.find((m) => m.month === '2026-02')!;
+    expect(february.earned).toBe('150.00');
+    // March holds one step and nobody has said what it was: no figure at all rather
+    // than a zero, which would read as a month that earned nothing.
+    expect(answer.months.find((m) => m.month === '2026-03')!.earned).toBe(null);
+  });
+
+  it("un versement n'est pas un gain", async () => {
+    const { db, service } = reader();
+    db.seed('manualBalance', [
+      balance('b1', 'livret', JAN, '7500.00'),
+      balance('b2', 'livret', FEB_5, '7510.00', 'earnings'),
+      balance('b3', 'livret', FEB_20, '8510.00', 'transfer'),
+    ]);
+
+    const answer = await service.list('u1', { accountIds: ['livret'], limit: 60 });
+
+    expect(answer.months[0]!.earned).toBe('10.00');
+    // And it stays out of the two figures a month already had: a step is neither a cash
+    // flow the reader made nor money put into a position.
+    expect(answer.months[0]!.cashNet).toBe(null);
+    expect(answer.months[0]!.invested).toBe(null);
+  });
+});
 
 describe('un mouvement est un flux de trésorerie ou un ordre daté', () => {
   it('rend les deux, entrelacés dans un seul calendrier', async () => {

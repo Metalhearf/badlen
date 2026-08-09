@@ -97,12 +97,14 @@ const BOTH = {
       month: '2026-08',
       cashNet: '-28.00',
       invested: '250.00',
+      earned: null,
       movements: [cash(), lot()],
     },
     {
       month: '2026-07',
       cashNet: '2600.00',
       invested: null,
+      earned: null,
       movements: [cash({ id: 'tx-2', date: '2026-07-02', label: 'Salaire', amount: '2600.00' })],
     },
   ],
@@ -111,13 +113,13 @@ const BOTH = {
 /** A perimeter of orders alone, which is what a PEA brings back. */
 const ORDERS_ONLY = {
   total: 1,
-  months: [{ month: '2026-08', cashNet: null, invested: '250.00', movements: [lot()] }],
+  months: [{ month: '2026-08', cashNet: null, invested: '250.00', earned: null, movements: [lot()] }],
 };
 
 /** A perimeter of cash flows alone, which is what a current account brings back. */
 const CASH_ONLY = {
   total: 1,
-  months: [{ month: '2026-08', cashNet: '-28.00', invested: null, movements: [cash()] }],
+  months: [{ month: '2026-08', cashNet: '-28.00', invested: null, earned: null, movements: [cash()] }],
 };
 
 const CATEGORIES = [{ id: 'cat-1', name: 'Sorties culturelles', parentId: null }];
@@ -382,6 +384,7 @@ describe('la performance est celle d un achat et de rien d autre', () => {
           month: '2026-08',
           cashNet: null,
           invested: '-220.00',
+          earned: null,
           movements: [lot({ side: 'sell', perfSince: null, amount: '220.00' })],
         },
       ],
@@ -454,6 +457,7 @@ describe('les deux natures se corrigent ici, et aucune ne renvoie ailleurs', () 
           month: '2026-08',
           cashNet: '-150.00',
           invested: null,
+          earned: null,
           movements: [
             cash({ id: 'tx-a', date: '2026-08-26', label: 'Virement', amount: '-50.00' }),
             cash({ id: 'tx-b', date: '2026-08-04', label: 'Virement', amount: '-100.00' }),
@@ -556,6 +560,7 @@ describe('les deux natures se corrigent ici, et aucune ne renvoie ailleurs', () 
           month: '2026-08',
           cashNet: null,
           invested: '250.00',
+          earned: null,
           movements: [lot({ holdingId: null, label: null })],
         },
       ],

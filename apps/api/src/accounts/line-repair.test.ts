@@ -450,6 +450,46 @@ describe('Reparer un solde manuel', () => {
   });
 
   /**
+   * Ce que le lecteur dit d'un ecart, et le recalcul qu'il ne declenche pas.
+   *
+   * The route stores what the step from the previous balance to this one was made of. It
+   * moves no figure, so every stored point still rests on the balances it was computed
+   * from, and rewriting the history would be seconds of work to land on the same numbers.
+   * The movements list offers this as one click per step; those seconds are what the
+   * assertion below keeps out of it.
+   */
+  it('enregistre ce qu etait un ecart sans rien recalculer', async () => {
+    const db = world();
+    const { api, snapshots } = controller(db);
+    await api.patchBalance(me, 'acc-livret', 'bal-feb', { changeKind: 'earnings' });
+    expect(balance(db, 'bal-feb').changeKind).toBe('earnings');
+    expect(balance(db, 'bal-feb').balance).toBe('12500.00');
+    expect(snapshots.rewriteFrom).not.toHaveBeenCalled();
+    expect(snapshots.runForUser).not.toHaveBeenCalled();
+  });
+
+  it('reprend une qualification donnee par erreur', async () => {
+    const db = world();
+    const { api } = controller(db);
+    await api.patchBalance(me, 'acc-livret', 'bal-feb', { changeKind: 'transfer' });
+    await api.patchBalance(me, 'acc-livret', 'bal-feb', { changeKind: null });
+    expect(balance(db, 'bal-feb').changeKind).toBe(null);
+  });
+
+  it('recalcule quand une qualification accompagne un montant', async () => {
+    // The two travel together on one call: a figure moved is a figure moved, whatever
+    // else the same body said.
+    const db = world();
+    const { api, snapshots } = controller(db);
+    await api.patchBalance(me, 'acc-livret', 'bal-feb', {
+      balance: '12600.00',
+      changeKind: 'earnings',
+    });
+    expect(snapshots.rewriteFrom).toHaveBeenCalledTimes(1);
+    expect(snapshots.runForUser).toHaveBeenCalledTimes(1);
+  });
+
+  /**
    * The case the decision is named after: a balance is a step that lasts until the next
    * one, so a figure corrected on 31 January was used by every point taken since, and
    * the curve kept the error the reader believes they have just erased.

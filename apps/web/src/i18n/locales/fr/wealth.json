@@ -652,9 +652,22 @@
       "optional": "Tout est facultatif ici. Videz un champ pour l'effacer. La devise et le type ne se modifient pas : rien dans cette application ne convertit une devise, et changer le type ferait de ce compte un autre compte."
     },
     "movements": {
-      "empty": "Aucun mouvement sur ce périmètre : ni opération de trésorerie, ni ordre daté.",
+      "empty": "Aucun mouvement sur ce périmètre : ni opération de trésorerie, ni ordre daté, ni écart entre deux soldes saisis.",
       "net": "Net",
       "invested": "Investi",
+      "earned": "Intérêts",
+      "balance": {
+        "unqualified": "Variation du solde",
+        "earningsUp": "Intérêts",
+        "earningsDown": "Frais",
+        "transferUp": "Versement",
+        "transferDown": "Retrait",
+        "since": "depuis le {{date}}",
+        "note": "Un écart de solde n'est pas une opération : c'est ce que le solde a changé entre deux jours que vous avez saisis. L'application ne peut pas savoir toute seule si un livret passé de 7 500 € à 8 000 € a rapporté 500 € ou reçu un virement, alors elle dit « variation » tant que vous ne l'avez pas dit. Dites-le d'un clic : le mois compte alors les intérêts à part, et rien d'autre ne bouge.",
+        "say": "L'écart du {{date}} sur {{account}} était : {{kind}}",
+        "unsay": "Ne plus dire que l'écart du {{date}} sur {{account}} était : {{kind}}",
+        "failed": "La qualification n'a pas été enregistrée."
+      },
       "buy": "Achat",
       "sell": "Vente",
       "since": "depuis cet achat",

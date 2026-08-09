@@ -194,6 +194,7 @@ const MOVEMENTS = {
       month: '2026-08',
       cashNet: null,
       invested: '250.00',
+      earned: null,
       movements: [
         {
           kind: 'lot',

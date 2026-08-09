@@ -1,25 +1,36 @@
 import { Injectable } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { pctChange, subtractAmounts, sumAmounts } from '@badlen/shared';
+import {
+  BALANCE_CHANGE_KINDS,
+  pctChange,
+  subtractAmounts,
+  sumAmounts,
+  type BalanceChangeKind,
+} from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
 
 /**
  * What happened inside a perimeter, month by month.
  *
- * The product records two different things and calls neither of them a movement, which is
+ * The product records three different things and calls none of them a movement, which is
  * why this service exists rather than a filter on an existing list:
  *
  *  - a `Transaction` is a cash flow on an account: a salary, a rent, a transfer, a fee. It
  *    carries a signed euro amount and a category, and `/transactions` is where it is read.
  *  - a `Trade` is a dated order on a security: so many units at such a price on such a day.
  *    It carries no sign, because a purchase is not a loss; its direction is `side`.
+ *  - a `ManualBalance` is not a movement at all: it is what an account was worth on a day.
+ *    Two of them in a row are, though. A livret that read 7 500 in December and 8 000 in
+ *    January moved 500 euros between the two, on a date, and until this list existed that
+ *    movement was on no screen: the reader saw two figures and had to subtract them.
  *
- * Both are movements of the reader's money and neither is a subset of the other. So the
- * answer here is the union of the two over the accounts asked for, and which of the two a
- * perimeter actually holds is left to the data rather than decided by a rule: a current
- * account brings back cash flows, a PEA brings back orders, and a category holding both
- * brings back both, interleaved in one calendar.
+ * The three are movements of the reader's money and none is a subset of the others. So the
+ * answer here is their union over the accounts asked for, and which of them a perimeter
+ * actually holds is left to the data rather than decided by a rule: a current account
+ * brings back cash flows, a PEA brings back orders, a livret brings back the steps of its
+ * balance, and a category holding several natures brings back several, interleaved in one
+ * calendar.
  *
  * Grouped here and not in the browser, for one reason: a month's own figures are sums of
  * amounts, and an amount summed in JavaScript is a cent waiting to be lost. The months
@@ -51,9 +62,10 @@ export class MovementsService {
     const where = {
       cash: { accountId: { in: accountIds }, account: { userId } },
       lots: { accountId: { in: accountIds }, userId },
+      balances: { accountId: { in: accountIds }, account: { userId } },
     };
 
-    const [cash, lots, cashTotal, lotTotal] = await Promise.all([
+    const [cash, lots, balances, cashTotal, lotTotal] = await Promise.all([
       this.prisma.transaction.findMany({
         where: where.cash,
         // The same three keys the operations list orders on, and for the same reason: a
@@ -94,6 +106,24 @@ export class MovementsService {
           account: { select: { id: true, name: true } },
         },
       }),
+      // Whole, and not the newest `limit` like the two above. A step is the difference
+      // between a balance and the one before it, so a read cut at N balances answers N-1
+      // steps and cannot say how many it left behind: `total` would undercount by one per
+      // account and the list would call its oldest month finished when it is not. The
+      // rows are small and there is one per day somebody typed a figure on, which is a
+      // handful a year on the accounts that carry them at all.
+      this.prisma.manualBalance.findMany({
+        where: where.balances,
+        // Oldest first, per account: a step is read forward from the balance before it.
+        orderBy: [{ accountId: 'asc' }, { date: 'asc' }],
+        select: {
+          id: true,
+          date: true,
+          balance: true,
+          changeKind: true,
+          account: { select: { id: true, name: true } },
+        },
+      }),
       this.prisma.transaction.count({ where: where.cash }),
       this.prisma.trade.count({ where: where.lots }),
     ]);
@@ -110,17 +140,21 @@ export class MovementsService {
     const lineOf = new Map(lines.map((h) => [`${h.accountId} ${h.assetId}`, h.id]));
 
     const latest = await this.latestPrices(lots);
+    const steps = balanceSteps(balances);
 
     const rows = [
       ...cash.map((t) => this.cashRow(t)),
       ...lots.map((l) => this.lotRow(l, lineOf, latest)),
+      // The newest `limit` of the steps, so a perimeter holding ten years of balances
+      // does not push every operation out of the merge below on its way in.
+      ...steps.slice(0, limit),
     ]
-      // Newest first over both kinds at once. The two reads each brought back their own
-      // newest `limit`, so the newest `limit` of the union is the head of the merge.
+      // Newest first over every kind at once. Each source brought back its own newest
+      // `limit`, so the newest `limit` of the union is the head of the merge.
       .sort((x, y) => (x.date === y.date ? 0 : x.date < y.date ? 1 : -1))
       .slice(0, limit);
 
-    return { months: groupByMonth(rows), total: cashTotal + lotTotal };
+    return { months: groupByMonth(rows), total: cashTotal + lotTotal + steps.length };
   }
 
   /**
@@ -251,10 +285,21 @@ interface MovementMonth {
   cashNet: string | null;
   /** What the month's orders put into positions, purchases less sales; null when none. */
   invested: string | null;
+  /**
+   * What the month's balance steps earned, counting only the ones a reader called
+   * earnings, and null when the month holds none of those.
+   *
+   * The one figure on this answer the qualification changes, and the reason it is stated
+   * apart from the two above rather than folded into either: a month's interest is not a
+   * cash flow the reader made and not money put into a position. A step nobody has
+   * qualified is in no total at all, here or anywhere else, because what it was is not
+   * known -- which is the whole point of the third state.
+   */
+  earned: string | null;
 }
 
-/** A cash flow of the perimeter, or a dated order on one of its securities. */
-export type MovementRow = CashMovementRow | LotMovementRow;
+/** A cash flow, a dated order on a security, or a step between two typed balances. */
+export type MovementRow = CashMovementRow | LotMovementRow | BalanceMovementRow;
 
 interface MovementCommon {
   id: string;
@@ -291,6 +336,26 @@ interface LotMovementRow extends MovementCommon {
   holdingId: string | null;
   /** Percent since this purchase, two decimals. Null on a sale; see `lotRow`. */
   perfSince: number | null;
+}
+
+/**
+ * What one account's balance did between two of the days somebody typed it on.
+ *
+ * `id` is the balance the step ends on and not a row of its own: nothing stores a step,
+ * it is a subtraction between two neighbours, and the qualification a reader writes on it
+ * is a column of that closing balance. So this id is what `PATCH
+ * /accounts/:id/balance/:balanceId` is called with, and the reason no new route exists
+ * for the gesture.
+ */
+interface BalanceMovementRow extends MovementCommon {
+  kind: 'balance';
+  /** The day the step opens on: the previous balance's day. */
+  fromDate: string;
+  /** The two figures the difference is a difference of, so the row can show its work. */
+  from: string;
+  to: string;
+  /** What the reader said this step was, or null while nobody has said. */
+  changeKind: BalanceChangeKind | null;
 }
 
 /** The months, and how many movements the perimeter holds in all. */
@@ -335,6 +400,66 @@ interface PersistedLot {
   account: { id: string; name: string };
 }
 
+/** What `balanceSteps` reads, on the same terms as the two above. */
+interface PersistedBalance {
+  id: string;
+  date: Date;
+  balance: { toString(): string };
+  changeKind: string | null;
+  account: { id: string; name: string };
+}
+
+/**
+ * The typed balances of a perimeter turned into the steps between them, newest first.
+ *
+ * A step belongs to one account and to no other: two livrets each read once a month are
+ * two independent runs of figures, and subtracting one account's December from another's
+ * January would invent a movement nobody made. So the rows arrive grouped by account and
+ * are walked inside each group, never across.
+ *
+ * The oldest balance of an account opens no step. There is nothing before it to subtract,
+ * and drawing it as a movement of its own full amount would say a livret received 7 500
+ * euros on the day its owner first wrote down what was already in it.
+ *
+ * A step of exactly zero is dropped. Two identical figures on two days is a reader
+ * confirming a balance had not moved, which is worth recording and is not a movement; a
+ * list of "0,00 EUR" lines between the real ones would bury them.
+ */
+function balanceSteps(rows: PersistedBalance[]): BalanceMovementRow[] {
+  const steps: BalanceMovementRow[] = [];
+  for (const [i, row] of rows.entries()) {
+    const previous = rows[i - 1];
+    if (!previous || previous.account.id !== row.account.id) continue;
+    const from = previous.balance.toString();
+    const to = row.balance.toString();
+    const amount = subtractAmounts(to, from);
+    if (new Decimal(amount).isZero()) continue;
+    steps.push({
+      kind: 'balance',
+      // The closing balance's id, which is the row a qualification is written on.
+      id: row.id,
+      date: row.date.toISOString().slice(0, 10),
+      fromDate: previous.date.toISOString().slice(0, 10),
+      from,
+      to,
+      amount,
+      accountId: row.account.id,
+      accountName: row.account.name,
+      // Read back as written, and never narrowed by a cast: a column holds whatever a
+      // restore put in it, and a value this build does not know is nobody's statement.
+      changeKind: isChangeKind(row.changeKind) ? row.changeKind : null,
+    });
+  }
+  // Read oldest first, one account at a time; answered newest first, like every other
+  // kind, so the merge above sorts one already-ordered list into the others.
+  return steps.sort((x, y) => (x.date === y.date ? 0 : x.date < y.date ? 1 : -1));
+}
+
+/** Whether a stored string is one of the two things a reader can have said. */
+function isChangeKind(value: string | null): value is BalanceChangeKind {
+  return value !== null && (BALANCE_CHANGE_KINDS as readonly string[]).includes(value);
+}
+
 /**
  * The rows cut into calendar months, in the order they arrived.
  *
@@ -349,7 +474,7 @@ function groupByMonth(rows: MovementRow[]): MovementMonth[] {
     const month = row.date.slice(0, 7);
     let bucket = at.get(month);
     if (!bucket) {
-      bucket = { month, movements: [], cashNet: null, invested: null };
+      bucket = { month, movements: [], cashNet: null, invested: null, earned: null };
       at.set(month, bucket);
       months.push(bucket);
     }
@@ -362,8 +487,15 @@ function groupByMonth(rows: MovementRow[]): MovementMonth[] {
     const lots = bucket.movements.flatMap((m) =>
       m.kind === 'lot' ? [m.side === 'sell' ? subtractAmounts('0', m.amount) : m.amount] : [],
     );
+    // Only the steps a reader called earnings. An unqualified step is in no sum: nobody
+    // has said what it was, and counting it either way would answer the reader's own
+    // open question for them.
+    const earned = bucket.movements.flatMap((m) =>
+      m.kind === 'balance' && m.changeKind === 'earnings' ? [m.amount] : [],
+    );
     bucket.cashNet = cash.length ? sumAmounts(cash) : null;
     bucket.invested = lots.length ? sumAmounts(lots) : null;
+    bucket.earned = earned.length ? sumAmounts(earned) : null;
   }
   return months;
 }

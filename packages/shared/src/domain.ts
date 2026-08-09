@@ -308,6 +308,14 @@ export function isLiabilityCategory(key: string): boolean {
  *
  * Named rather than derived, like OPENING_DATE_ACCOUNT_TYPES below: a type added to
  * ACCOUNT_TYPES is out of this answer until somebody points at what records its flows.
+ *
+ * `BALANCE_CHANGE_KINDS` below is the beginning of an answer for the other seven and
+ * deliberately not the whole one. A reader can now say of one step between two typed
+ * balances that it was interest rather than a deposit, and that is a record where there
+ * was none. It does not put those types in this list: a return needs every flow of the
+ * period dated, one unqualified step leaves the period's flows unknown, and a list that
+ * said otherwise would state a performance out of a partial record. Whoever moves a
+ * type into this list has to answer for the steps nobody named.
  */
 export const DATED_FLOW_ACCOUNT_TYPES = ['pea', 'av', 'cto', 'crypto_wallet'] as const;
 
@@ -315,6 +323,25 @@ export const DATED_FLOW_ACCOUNT_TYPES = ['pea', 'av', 'cto', 'crypto_wallet'] as
 export function recordsDatedFlows(type: string): boolean {
   return (DATED_FLOW_ACCOUNT_TYPES as readonly string[]).includes(type);
 }
+
+/**
+ * What a reader can say the step between two typed balances was.
+ *
+ * Two answers and not four, because there is one question: did the account produce this,
+ * or did somebody move the money. The words on screen follow the direction of the step,
+ * so `earnings` reads as interest when the balance rose and as fees when it fell, and
+ * `transfer` reads as a deposit or as a withdrawal the same way. Storing the direction
+ * again would be storing the sign of a figure that is already signed.
+ *
+ * Absent -- no row, no value -- is the third state and the one every step starts in. It
+ * means nobody has said, and it is what the surface draws as a plain variation: the
+ * application cannot tell interest from a transfer on its own, and a default of either
+ * would be a guess printed as a fact.
+ */
+export const BALANCE_CHANGE_KINDS = ['earnings', 'transfer'] as const;
+
+/** What a reader said one step between two typed balances was. */
+export type BalanceChangeKind = (typeof BALANCE_CHANGE_KINDS)[number];
 
 /**
  * The same question of a whole category, which it answers yes to only when every type

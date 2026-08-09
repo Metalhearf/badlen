@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
+import type { BalanceChangeKind } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
 import { formatEur, formatNumber, formatPct, signClass } from '../../lib/format';
 import { formatDate } from '../../lib/prefs';
@@ -12,6 +13,7 @@ import {
   monthHeading,
   movementsQuery,
   MOVEMENTS_STEP,
+  type BalanceMovement,
   type CashMovement,
   type LotMovement,
   type Movement,
@@ -108,6 +110,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
         perf: months.some((m) =>
           m.movements.some((it) => it.kind === 'lot' && it.perfSince !== null),
         ),
+        balance: months.some((m) => m.movements.some((it) => it.kind === 'balance')),
       }),
     [accounts.length, months],
   );
@@ -158,6 +161,29 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
   const [editingLot, setEditingLot] = useState<LotMovement | null>(null);
   const [toDelete, setToDelete] = useState<CashMovement | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  /**
+   * What a reader says a balance step was, written on the balance the step ends on.
+   *
+   * Through the route that repairs a balance, because that is what this is: the answer
+   * is a column of that row, and a route of its own would have been a second way to
+   * write to it. The route recomputes nothing when only this column moves, which is what
+   * lets the answer land in one click rather than behind a rebuilt history.
+   *
+   * Only `movements` is expired. This is the one place a step is drawn, and the figure
+   * the answer changes -- the month's interest -- is computed inside this very answer.
+   * Nothing else in the application reads it yet, and invalidating pages that do not
+   * would refetch a portfolio to redraw a word.
+   */
+  const [qualifyError, setQualifyError] = useState<string | null>(null);
+  const qualify = useMutation({
+    mutationFn: ({ row, kind }: { row: BalanceMovement; kind: BalanceChangeKind | null }) =>
+      api.patch(`/accounts/${row.accountId}/balance/${row.id}`, { changeKind: kind }),
+    onMutate: () => setQualifyError(null),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['movements'] }),
+    onError: (e) =>
+      setQualifyError(e instanceof ApiError ? e.message : t('v2.movements.balance.failed')),
+  });
   const remove = useMutation({
     mutationFn: (id: string) => api.del(`/transactions/${id}`),
     onSuccess: () => {
@@ -191,6 +217,8 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
       setDeleteError(null);
       setToDelete(row);
     },
+    onQualify: (row, kind) => qualify.mutate({ row, kind }),
+    qualifying: qualify.isPending ? qualify.variables.row.id : null,
   };
 
   return (
@@ -201,6 +229,19 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
           units earned. Drawn only where there is an order to explain. */}
       {columns.lot && (
         <p className="measure text-xs text-ink-faint">{t('v2.movements.perfNote')}</p>
+      )}
+
+      {/* What a step is, and why it is not called anything yet. Drawn only where there is
+          a step to explain, like the note above it: this is the one row on the page whose
+          name is a question put to the reader rather than a fact read from the data. */}
+      {columns.balance && (
+        <p className="measure text-xs text-ink-faint">{t('v2.movements.balance.note')}</p>
+      )}
+
+      {qualifyError && (
+        <p role="alert" className="measure text-sm text-negative">
+          {qualifyError}
+        </p>
       )}
 
       {/* One card holding every month, not a card per month. A card per month was tried
@@ -357,11 +398,15 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
   );
 }
 
-/** What a row can be asked to do, passed down whole rather than as three props at a time. */
+/** What a row can be asked to do, passed down whole rather than as four props at a time. */
 interface RowActions {
   onEdit: (row: CashMovement) => void;
   onEditLot: (row: LotMovement) => void;
   onDelete: (row: CashMovement) => void;
+  /** Say what a step was, or take that back by naming what it already says. */
+  onQualify: (row: BalanceMovement, kind: BalanceChangeKind | null) => void;
+  /** The step whose answer is on its way to the server, so its two words stop taking clicks. */
+  qualifying: string | null;
 }
 
 /** Which optional columns are drawn, how many there are, and what they ask for in width. */
@@ -369,6 +414,8 @@ interface Columns {
   account: boolean;
   lot: boolean;
   perf: boolean;
+  /** Not a column of its own: what the last column has to hold room for. See COLUMN_REM. */
+  balance: boolean;
   count: number;
   minWidth: number;
 }
@@ -391,16 +438,26 @@ const COLUMN_REM = {
   amount: 7,
   perf: 5,
   actions: 5.5,
+  /**
+   * What the last column asks for on top of its two icons when the perimeter holds a
+   * balance step: two words a reader clicks, side by side. They are words and not icons
+   * because there is no drawing of "interest" that a reader recognises without being
+   * taught it, and this is the one control on the page whose whole job is to say which
+   * of two things happened.
+   */
+  qualify: 9,
 };
 
 function presentColumns({
   account,
   lot,
   perf,
+  balance,
 }: {
   account: boolean;
   lot: boolean;
   perf: boolean;
+  balance: boolean;
 }): Columns {
   const rem =
     COLUMN_REM.date +
@@ -409,11 +466,13 @@ function presentColumns({
     COLUMN_REM.actions +
     (account ? COLUMN_REM.account : 0) +
     (lot ? COLUMN_REM.quantity + COLUMN_REM.unitPrice : 0) +
-    (perf ? COLUMN_REM.perf : 0);
+    (perf ? COLUMN_REM.perf : 0) +
+    (balance ? COLUMN_REM.qualify : 0);
   return {
     account,
     lot,
     perf,
+    balance,
     count: 4 + (account ? 1 : 0) + (lot ? 2 : 0) + (perf ? 1 : 0),
     minWidth: rem * 16,
   };
@@ -453,6 +512,19 @@ function MonthBand({ month }: { month: MovementMonth }) {
             </span>
           </span>
         )}
+        {/* A third figure and not a third term of a sum: what the month's balances earned
+            is money the accounts produced, which is neither what the reader moved nor
+            what they put into positions. Only the steps somebody qualified are in it, so
+            a month of unanswered steps shows nothing here rather than a total that would
+            credit the accounts with a transfer. */}
+        {month.earned !== null && (
+          <span>
+            {t('v2.movements.earned')}{' '}
+            <span className={`tnum ${signClass(Number(month.earned))}`}>
+              <Money>{formatEur(month.earned)}</Money>
+            </span>
+          </span>
+        )}
       </p>
     </div>
   );
@@ -473,9 +545,51 @@ function SideBadge({ side }: { side: 'buy' | 'sell' }) {
   );
 }
 
+/**
+ * What a step between two typed balances is called, in the reader's language.
+ *
+ * Four words for two stored answers, because the direction of the step is already in its
+ * amount: earnings on a balance that rose is interest and on one that fell is fees, and
+ * a transfer in or out is a deposit or a withdrawal. Nothing stores that word, and a
+ * server that sent one would send it in one language.
+ *
+ * The fifth answer is the one nobody gave, and it is the reason this exists at all: the
+ * step reads "balance change" until a reader says what it was, never interest by default.
+ */
+function stepKindKey(kind: BalanceChangeKind | null, amount: string): string {
+  if (kind === null) return 'v2.movements.balance.unqualified';
+  const up = !amount.startsWith('-');
+  if (kind === 'earnings')
+    return up ? 'v2.movements.balance.earningsUp' : 'v2.movements.balance.earningsDown';
+  return up ? 'v2.movements.balance.transferUp' : 'v2.movements.balance.transferDown';
+}
+
 /** The label of a movement, with what qualifies it: its side, its category, its note. */
 function MovementName({ row }: { row: Movement }) {
   const { t } = useTranslation('wealth');
+  if (row.kind === 'balance') {
+    return (
+      <>
+        <span className="font-medium break-words">
+          {t(stepKindKey(row.changeKind, row.amount))}
+        </span>
+        {/* The subtraction, shown rather than asserted. A reader meeting "+500 EUR" on a
+            livret has one question -- five hundred from what to what -- and the two
+            figures it came from are the answer, on the day the earlier one was typed. */}
+        <span className="mt-0.5 block text-xs break-words text-ink-faint">
+          <span className="tnum">
+            <Money>{formatEur(row.from)}</Money>
+          </span>
+          {' → '}
+          <span className="tnum">
+            <Money>{formatEur(row.to)}</Money>
+          </span>
+          {' · '}
+          {t('v2.movements.balance.since', { date: formatDate(row.fromDate) })}
+        </span>
+      </>
+    );
+  }
   return (
     <>
       <span className="font-medium break-words">
@@ -494,11 +608,11 @@ function MovementName({ row }: { row: Movement }) {
   );
 }
 
-/** The amount, coloured by its own sign on a cash flow and bare on an order. */
+/** The amount, coloured by its own sign on a cash flow and on a step, bare on an order. */
 function amountClass(row: Movement): string {
-  // A cash flow carries its own sign and is coloured by it; an order is gross and unsigned,
-  // because money moved into a position is not money gone.
-  return row.kind === 'transaction' ? signClass(Number(row.amount)) : '';
+  // A cash flow and a balance step each carry their own sign and are coloured by it; an
+  // order is gross and unsigned, because money moved into a position is not money gone.
+  return row.kind === 'lot' ? '' : signClass(Number(row.amount));
 }
 
 /** One movement as a row of the table, saying nothing in the columns it cannot answer. */
@@ -651,6 +765,8 @@ function MovementRecord({
 function RowButtons({ row, actions }: { row: Movement; actions: RowActions }) {
   const { t } = useTranslation('wealth');
 
+  if (row.kind === 'balance') return <QualifyButtons row={row} actions={actions} />;
+
   if (row.kind === 'lot') {
     if (row.holdingId === null) {
       return <span className="px-2 text-xs text-ink-faint">{t('v2.movements.orphanLot')}</span>;
@@ -689,6 +805,65 @@ function RowButtons({ row, actions }: { row: Movement; actions: RowActions }) {
       >
         <IconTrash width={16} height={16} />
       </RowIconButton>
+    </span>
+  );
+}
+
+/**
+ * The two words a reader answers a balance step with.
+ *
+ * Both are always drawn, and the one that is true is pressed. Two visible words are what
+ * makes the question askable at all: a menu would hide that there is anything to say, and
+ * a single toggle would have to be labelled with one of the two answers and would read as
+ * a claim rather than as a choice.
+ *
+ * Which two depends on which way the balance went, because the same stored answer is a
+ * different word: what a livret produced is interest when it rose and fees when it fell.
+ * The reader is never offered a word that cannot be true of the figure beside it.
+ *
+ * Clicking the pressed word takes the answer back. That is the reversibility the whole
+ * feature rests on: this is the reader stating something about their own money from
+ * memory, and an answer that could be given and never withdrawn would make the first
+ * mistake permanent.
+ */
+function QualifyButtons({ row, actions }: { row: BalanceMovement; actions: RowActions }) {
+  const { t } = useTranslation('wealth');
+  const busy = actions.qualifying === row.id;
+  return (
+    // `group` and not `radiogroup`: a radio group is a choice one of whose options is
+    // always taken, and the state this starts in -- nobody has said -- is neither of the
+    // two. Two pressable buttons say that; two radios would have to pretend one was on.
+    <span
+      role="group"
+      aria-label={t('v2.movements.balance.unqualified')}
+      className="inline-flex gap-1"
+    >
+      {(['earnings', 'transfer'] as const).map((kind) => {
+        const word = t(stepKindKey(kind, row.amount));
+        const on = row.changeKind === kind;
+        return (
+          <button
+            key={kind}
+            type="button"
+            aria-pressed={on}
+            aria-label={t(on ? 'v2.movements.balance.unsay' : 'v2.movements.balance.say', {
+              date: formatDate(row.date),
+              account: row.accountName,
+              kind: word,
+            })}
+            disabled={busy}
+            onClick={() => actions.onQualify(row, on ? null : kind)}
+            className={clsx(
+              'rounded-full border px-2.5 py-1 max-lg:min-h-11 text-xs whitespace-nowrap transition-colors disabled:opacity-40',
+              on
+                ? 'border-brand bg-brand-soft font-medium text-brand'
+                : 'border-line text-ink-soft hover:border-ink-faint hover:text-ink',
+            )}
+          >
+            {word}
+          </button>
+        );
+      })}
     </span>
   );
 }

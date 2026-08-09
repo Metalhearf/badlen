@@ -140,7 +140,19 @@ export interface DataExport {
        */
       entryDate: string | null;
     }>;
-    manualBalances: Array<{ date: string; balance: string; currency: string }>;
+    manualBalances: Array<{
+      date: string;
+      balance: string;
+      currency: string;
+      /**
+       * What the reader said the step from the previous balance to this one was. A
+       * sentence nobody but them can write again: the two figures come back from the
+       * file either way and the difference between them is arithmetic, but whether it
+       * was interest or a transfer is a fact about their own money. Absent from a file
+       * written before this key existed, and absent means "nobody has said".
+       */
+      changeKind: string | null;
+    }>;
     transactions: Array<{
       date: string;
       amount: string;
@@ -686,6 +698,7 @@ export class DataIoService {
           date: b.date.toISOString().slice(0, 10),
           balance: b.balance.toString(),
           currency: b.currency,
+          changeKind: b.changeKind,
         })),
         transactions: a.transactions.map((t) => ({
           date: t.date.toISOString().slice(0, 10),
@@ -1345,10 +1358,16 @@ export class DataIoService {
     );
     for (const b of rows) {
       const date = new Date(b.date);
+      // Handed over as it arrived, told apart the three ways a held line's own columns
+      // are: absent leaves the column alone, because a file written before the key
+      // existed says nothing about what a step was; null is an answer taken back and
+      // clears it; a value is written. Absent lands as undefined here, which Prisma
+      // skips on the update and defaults to null on the create.
+      const changeKind = b.changeKind;
       await this.prisma.manualBalance.upsert({
         where: { accountId_date: { accountId, date } },
-        create: { accountId, date, balance: b.balance, currency: b.currency },
-        update: { balance: b.balance, currency: b.currency },
+        create: { accountId, date, balance: b.balance, currency: b.currency, changeKind },
+        update: { balance: b.balance, currency: b.currency, changeKind },
       });
       // Counted as written only when the row was not already there, so a second
       // restore of the same file reports nothing new.

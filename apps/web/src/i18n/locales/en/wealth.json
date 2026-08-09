@@ -652,9 +652,22 @@
       "optional": "Everything here is optional. Empty a field to clear it. The currency and the type are not editable: nothing in this application converts a currency, and changing the type would make this a different account."
     },
     "movements": {
-      "empty": "No movement in this perimeter: no cash operation, and no dated order.",
+      "empty": "No movement in this perimeter: no cash operation, no dated order, and no step between two entered balances.",
       "net": "Net",
       "invested": "Invested",
+      "earned": "Interest",
+      "balance": {
+        "unqualified": "Balance change",
+        "earningsUp": "Interest",
+        "earningsDown": "Fees",
+        "transferUp": "Deposit",
+        "transferDown": "Withdrawal",
+        "since": "since {{date}}",
+        "note": "A balance step is not an operation: it is what the balance changed by between two days you entered. The application cannot know on its own whether a savings account that went from 7,500 to 8,000 earned 500 or received a transfer, so it says \"change\" until you say otherwise. Say it in one click: the month then counts interest apart, and nothing else moves.",
+        "say": "The step of {{date}} on {{account}} was: {{kind}}",
+        "unsay": "Stop saying the step of {{date}} on {{account}} was: {{kind}}",
+        "failed": "The qualification was not saved."
+      },
       "buy": "Buy",
       "sell": "Sell",
       "since": "since this purchase",

@@ -366,6 +366,17 @@ model ManualBalance {
   date      DateTime
   balance   Decimal  @db.Decimal(38, 2)
   currency  String   @default("EUR")
+  // BalanceChangeKind, the two values BALANCE_CHANGE_KINDS declares in packages/shared:
+  // earnings, transfer. What the reader said the step from the previous balance to this
+  // one was, and therefore a statement about the interval that ends here rather than
+  // about this figure. The oldest balance of an account ends no interval and never
+  // carries one.
+  //
+  // Null is the state every step is created in and means "nobody has said". It is not
+  // "neither of the two": the difference between two typed balances is a fact, what it
+  // was made of is not, and /movements draws an unqualified step as a bare variation
+  // precisely so the application never guesses which one it was.
+  changeKind String?
   createdAt DateTime @default(now())
 
   @@unique([accountId, date])

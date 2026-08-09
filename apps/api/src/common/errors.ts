@@ -896,6 +896,12 @@ const PARAMETERIZED = {
     en: (n: string) => `The loan term starts at ${n} month(s).`,
   },
 
+  // Dated balances.
+  'balance.changeKindUnknown': {
+    fr: (kinds: string) => `Ce qu'un écart de solde était se choisit parmi: ${kinds}.`,
+    en: (kinds: string) => `What a balance step was is one of: ${kinds}.`,
+  },
+
   // Held lines.
   'holding.symbolTooShort': {
     fr: (n: string) => `Le ticker fait ${frChars(n)} au minimum.`,

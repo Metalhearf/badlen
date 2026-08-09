@@ -1,13 +1,13 @@
-import { MOVEMENTS_PAGE_SIZE } from '@badlen/shared';
+import { MOVEMENTS_PAGE_SIZE, type BalanceChangeKind } from '@badlen/shared';
 import type { TxRow } from '../components/TransactionDialog';
 import { formatMonthYear } from './goalDates';
 
 /**
  * What `GET /movements` answers, and how a perimeter is asked for.
  *
- * The two kinds are one union with a `kind` on it rather than two lists, because the
+ * The three kinds are one union with a `kind` on it rather than three lists, because the
  * screen draws them in one calendar: a month of a category that holds a current account
- * and a PEA is one run of rows the reader reads down, and two arrays would have to be
+ * and a PEA is one run of rows the reader reads down, and three arrays would have to be
  * interleaved by whoever drew them.
  */
 
@@ -49,7 +49,36 @@ export interface LotMovement {
   perfSince: number | null;
 }
 
-export type Movement = CashMovement | LotMovement;
+/**
+ * What one account's balance did between two of the days somebody typed it on.
+ *
+ * Nothing stores a step: it is the difference between a balance and the one before it,
+ * and `id` is the balance it ends on. That id is what the qualification is written
+ * against, through the route that repairs a balance -- so a row here carries `accountId`
+ * for the same reason it carries `id`, both halves of that address being needed.
+ *
+ * No `label`: what this row is called is a sentence in the reader's language, decided
+ * from `changeKind` and the direction of `amount`, and a label sent from the server
+ * would be a French word printed to an English reader.
+ */
+export interface BalanceMovement {
+  kind: 'balance';
+  id: string;
+  date: string;
+  /** The day the step opens on: the previous balance's day. */
+  fromDate: string;
+  /** Signed: what the balance did. Negative is a balance that fell. */
+  amount: string;
+  /** The two figures the difference is a difference of. */
+  from: string;
+  to: string;
+  accountId: string;
+  accountName: string;
+  /** What the reader said this step was, or null while nobody has said. */
+  changeKind: BalanceChangeKind | null;
+}
+
+export type Movement = CashMovement | LotMovement | BalanceMovement;
 
 /** One calendar month of movements, newest first inside it. */
 export interface MovementMonth {
@@ -60,6 +89,8 @@ export interface MovementMonth {
   cashNet: string | null;
   /** What the month's orders put into positions, sales deducted; null when it holds none. */
   invested: string | null;
+  /** What the month's steps earned, counting only the qualified ones; null when none. */
+  earned: string | null;
 }
 
 export interface MovementsAnswer {

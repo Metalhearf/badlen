@@ -205,7 +205,12 @@ const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> = {
     },
   },
   ManualBalance: {
-    carried: { date: 'accounts[].manualBalances[].date', balance: '', currency: '' },
+    carried: {
+      date: 'accounts[].manualBalances[].date',
+      balance: '',
+      currency: '',
+      changeKind: '',
+    },
     leftOut: {
       id: SURROGATE,
       accountId: 'The balance travels inside its account.',

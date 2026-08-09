@@ -64,6 +64,25 @@ export interface Repair<T> {
   from: Date;
 }
 
+/**
+ * A repair that may have moved nothing the stored history was computed from.
+ *
+ * `from` is then null and the caller recomputes nothing. Saying that a step between two
+ * typed balances was interest is such a repair: it states what a difference was made of
+ * and moves neither of the two figures, so every stored point is exactly as true
+ * afterwards as before, and rewriting the history would be seconds of work to arrive at
+ * the numbers already there. On a gesture the surface offers as one click, those seconds
+ * are the difference between a label and a wait.
+ *
+ * Apart from `Repair` above rather than replacing it, so the routes that always
+ * invalidate a day keep saying so in their own type and only the route that may not
+ * hands its caller something to check.
+ */
+export interface Restatement<T> {
+  result: T;
+  from: Date | null;
+}
+
 /** Where the rebuilt history of one line begins, which is what a repair to it invalidates. */
 function historyStartOf(holding: { entryDate: Date | null; createdAt: Date }): Date {
   return startOfUtcDay(holding.entryDate ?? holding.createdAt);
@@ -446,22 +465,28 @@ export class AccountsService {
   }
 
   /**
-   * Repair a manual balance: its amount, its date, or both.
+   * Repair a manual balance: its amount, its date, what the step to it was, or all three.
    *
    * A balance moved onto a day that already carries one is refused rather than merged.
    * The unique index `(accountId, date)` makes the two rows impossible, and the two
    * possible answers are to overwrite the other day's figure or to say no; saying no
    * is the only one that never destroys a figure the reader did not name.
+   *
+   * `changeKind` is the odd one of the three: it states what the step from the previous
+   * balance to this one was made of and touches no figure at all, which is why it can be
+   * written without the history behind it being recomputed. That is `from` staying null
+   * below, and it is what makes the gesture on /movements a click rather than a wait.
    */
   async updateBalance(
     userId: string,
     accountId: string,
     balanceId: string,
     dto: PatchBalanceDto,
-  ): Promise<Repair<Prisma.ManualBalanceGetPayload<object>>> {
+  ): Promise<Restatement<Prisma.ManualBalanceGetPayload<object>>> {
     const balance = await this.ownedBalance(userId, accountId, balanceId);
     const data: Prisma.ManualBalanceUpdateInput = {};
     if (dto.balance !== undefined) data.balance = dto.balance;
+    if (dto.changeKind !== undefined) data.changeKind = dto.changeKind;
     if (dto.date !== undefined) {
       const day = startOfUtcDay(new Date(dto.date));
       if (day.getTime() !== balance.date.getTime()) {
@@ -476,8 +501,10 @@ export class AccountsService {
     const result = await this.prisma.manualBalance.update({ where: { id: balance.id }, data });
     // A balance is a step that lasts until the next one, so correcting its amount makes
     // every day from its own date stale. Moving it makes both days stale, and the
-    // earlier of the two is where the recomputation has to start.
-    const from = balance.date < result.date ? balance.date : result.date;
+    // earlier of the two is where the recomputation has to start. A call that named
+    // neither leaves every stored point standing on the figure it was computed from.
+    const moved = dto.balance !== undefined || dto.date !== undefined;
+    const from = !moved ? null : balance.date < result.date ? balance.date : result.date;
     return { result, from };
   }
 

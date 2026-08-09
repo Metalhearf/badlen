@@ -12,7 +12,12 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator';
-import { ACCOUNT_TYPES, type AccountType } from '@badlen/shared';
+import {
+  ACCOUNT_TYPES,
+  BALANCE_CHANGE_KINDS,
+  type AccountType,
+  type BalanceChangeKind,
+} from '@badlen/shared';
 import {
   AMOUNT,
   DecimalString,
@@ -216,7 +221,7 @@ export class PatchHoldingDto {
   entryDate?: string | null;
 }
 
-/** Correcting a manual balance: its amount, its date, or both. */
+/** Correcting a manual balance: its amount, its date, what the step to it was, or all three. */
 export class PatchBalanceDto {
   @IsOptional()
   @DecimalString(AMOUNT)
@@ -225,6 +230,20 @@ export class PatchBalanceDto {
   @IsOptional()
   @Matches(ISO_DAY, says('balance.dateFormat'))
   date?: string;
+
+  /**
+   * What the reader says the step from the previous balance to this one was, and `null`
+   * to take that back: an answer given by mistake has to be removable, and the state it
+   * returns to -- nobody has said -- is one this column can hold.
+   *
+   * `@ValidateIf` and not `@IsOptional`, which skips its validators on `null` as well as
+   * on an absent key and would have let any string through under that name. Here the key
+   * being present is what runs the check, and `null` is allowed on purpose rather than by
+   * omission.
+   */
+  @ValidateIf((o: PatchBalanceDto) => o.changeKind !== undefined && o.changeKind !== null)
+  @IsIn(BALANCE_CHANGE_KINDS, saysLimit('balance.changeKindUnknown'))
+  changeKind?: BalanceChangeKind | null;
 }
 
 // A crypto holding added by ticker (e.g. SOL, ADA), priced via Yahoo `<SYMBOL>-EUR`.
