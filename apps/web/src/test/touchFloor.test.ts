@@ -45,8 +45,11 @@ describe('the 44px touch floor', () => {
   it('is asked for by the pointer, never by a breakpoint', () => {
     const offenders: string[] = [];
     for (const { file, text } of sources) {
-      for (const [whole, variants] of text.matchAll(FLOOR)) {
-        if (!variants.includes('pointer-coarse:')) offenders.push(`${file}: ${whole}`);
+      for (const match of text.matchAll(FLOOR)) {
+        // The variant run is what the pattern matched on, so it is there; the `??` is for
+        // the type, which cannot know that a group outside every alternation always is.
+        const variants = match[1] ?? '';
+        if (!variants.includes('pointer-coarse:')) offenders.push(`${file}: ${match[0]}`);
       }
     }
     expect(offenders).toEqual([]);
