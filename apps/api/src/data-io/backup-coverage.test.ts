@@ -120,6 +120,8 @@ const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> = {
       type: '',
       institution: '',
       currency: '',
+      iban: '',
+      bic: '',
       syncMode: '',
       connectorMeta: '',
       archivedAt: '',

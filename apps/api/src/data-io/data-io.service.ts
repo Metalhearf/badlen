@@ -87,6 +87,18 @@ export interface DataExport {
     type: string;
     institution: string | null;
     currency: string;
+    /**
+     * The account's IBAN and its bank's BIC, both null when the reader stated neither.
+     *
+     * They travel in the plain file rather than in the sealed `secrets` block, and the
+     * paragraph above that block says why in full: what a passphrase protects here is
+     * what a leak would let somebody *do*, and neither of these opens anything. A
+     * crypto wallet's address already travels in the clear a few keys above for the
+     * same reason. What that means for the reader is worth saying plainly all the same:
+     * a plain export of a bank account carries the IBAN of that bank account.
+     */
+    iban: string | null;
+    bic: string | null;
     syncMode: string;
     connectorMeta: unknown;
     archivedAt: string | null;
@@ -646,6 +658,8 @@ export class DataIoService {
         type: a.type,
         institution: a.institution,
         currency: a.currency,
+        iban: a.iban,
+        bic: a.bic,
         syncMode: a.syncMode,
         connectorMeta: a.connectorMeta,
         archivedAt: a.archivedAt ? a.archivedAt.toISOString() : null,
@@ -1222,6 +1236,8 @@ export class DataIoService {
       const columns = present({
         institution: acc.institution,
         currency: acc.currency,
+        iban: acc.iban,
+        bic: acc.bic,
         syncMode: acc.syncMode,
         connectorMeta: jsonColumn(acc.connectorMeta),
         archivedAt: dateColumn(acc.archivedAt),

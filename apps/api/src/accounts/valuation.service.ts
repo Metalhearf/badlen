@@ -20,6 +20,21 @@ interface AccountValuation {
   name: string;
   type: string;
   institution: string | null;
+  /**
+   * What the account is denominated in, and the two identifiers it may carry. The
+   * account's own facts rather than anything computed here, and they travel on this
+   * route because it is the one the accounts screen reads: its Details tab draws them
+   * beside the figure, and a second route for three columns would be a second thing to
+   * keep in step with this one.
+   *
+   * The currency is not the currency of the figure below. Every total in this build is
+   * in euros and nothing converts (see `valuation-currency.ts`), so this says what the
+   * reader stated when they opened the account, and the screen shows it as a fact
+   * rather than offering to change it.
+   */
+  currency: string;
+  iban: string | null;
+  bic: string | null;
   assetClass: AssetClass;
   valueEur: string;
   gainAbs: string | null;
@@ -305,6 +320,9 @@ export class ValuationService {
         name: account.name,
         type: account.type,
         institution: account.institution,
+        currency: account.currency,
+        iban: account.iban,
+        bic: account.bic,
         assetClass: accountAssetClass(account.type),
         valueEur: value.toFixed(2),
         gainAbs: gainAbs ? gainAbs.toFixed(2) : null,

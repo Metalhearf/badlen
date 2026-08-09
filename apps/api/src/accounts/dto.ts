@@ -21,6 +21,7 @@ import {
   POSITIVE_AMOUNT,
   QUANTITY,
 } from '../common/decimal-input';
+import { BicString, IbanString } from '../common/bank-input';
 import { says, saysLimit } from '../common/dto-message';
 
 export class CreateAccountDto {
@@ -64,6 +65,23 @@ export class PatchAccountDto {
   @IsString(says('account.institutionNotText'))
   @MaxLength(80, saysLimit('account.institutionTooLong'))
   institution?: string;
+
+  /**
+   * The account's IBAN, and the BIC of the bank holding it. Both optional, both cleared
+   * by an empty string like every other text field on this route.
+   *
+   * Checked rather than merely bounded, by the shared validators the web form runs
+   * before it posts. An IBAN carries its own mod-97 checksum, and a stored one that
+   * fails it is a typo the reader will only find out about when a transfer goes
+   * missing; a BIC has no checksum, so its shape is all there is to hold it to.
+   */
+  @IsOptional()
+  @IbanString()
+  iban?: string;
+
+  @IsOptional()
+  @BicString()
+  bic?: string;
 
   @IsOptional()
   @IsBoolean(says('account.archivedNotBoolean'))

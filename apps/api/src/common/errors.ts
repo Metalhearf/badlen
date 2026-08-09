@@ -208,6 +208,14 @@ const FR = {
   'account.nameNotText': 'Le nom du compte se transmet en texte.',
   'account.institutionNotText': "L'établissement se transmet en texte.",
   'account.currencyNotText': 'La devise se transmet en texte.',
+  // La clé de contrôle est nommée parce qu'elle est vérifiable: un IBAN refusé ici
+  // comporte une faute de frappe, et le lecteur peut le relire chiffre par chiffre.
+  'account.ibanInvalid':
+    "Cet IBAN n'est pas valide: vérifiez sa clé de contrôle. Laissez le champ vide pour " +
+    "ne pas le renseigner.",
+  'account.bicInvalid':
+    'Un BIC compte 8 ou 11 caractères (banque, pays, place, agence). Laissez le champ ' +
+    'vide pour ne pas le renseigner.',
   'account.addressNotText': "L'adresse se transmet en texte.",
   'account.archivedNotBoolean': "L'archivage se transmet en booléen.",
   'account.openedAtNotText': "La date d'ouverture se transmet en texte.",
@@ -495,6 +503,11 @@ const EN: Record<keyof typeof FR, string> = {
   'account.nameNotText': 'The account name travels as text.',
   'account.institutionNotText': 'The institution travels as text.',
   'account.currencyNotText': 'The currency travels as text.',
+  'account.ibanInvalid':
+    'That IBAN is not valid: check its check digits. Leave the field empty to store none.',
+  'account.bicInvalid':
+    'A BIC is 8 or 11 characters (bank, country, place, branch). Leave the field empty ' +
+    'to store none.',
   'account.addressNotText': 'The address travels as text.',
   'account.archivedNotBoolean': 'Archiving travels as a boolean.',
   'account.openedAtNotText': 'The opening date travels as text.',

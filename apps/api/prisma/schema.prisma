@@ -211,6 +211,16 @@ model Account {
   type          String
   institution   String?
   currency      String   @default("EUR")
+  // The two identifiers a bank account carries besides its name, both optional: an
+  // account without them is an ordinary account and no screen asks for them.
+  //
+  // In the clear, deliberately. packages/shared/src/bank-identifiers.ts holds the whole
+  // reasoning; the short of it is that an IBAN names an account and does not open one,
+  // which is the same test secret-crypto.service.ts applies when it leaves a crypto
+  // wallet's address out of what SECRET_ENCRYPTION_KEY protects. Stored whole, shown
+  // masked: the accounts screen draws `maskIban` and reading the rest is a gesture.
+  iban          String?
+  bic           String?
   syncMode      String   @default("manual") // manual|connector
   // A surrogate id for a Credential row, nullable, and written by nothing in the
   // application: a wallet carries its own chain and address in connectorMeta, in the

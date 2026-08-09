@@ -7,6 +7,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
+import { normalizeBic, normalizeIban } from '@badlen/shared';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService } from '../crypto/secret-crypto.service';
@@ -147,7 +148,8 @@ export class AccountsService {
 
   async patch(userId: string, id: string, dto: PatchAccountDto) {
     await this.ownedAccount(userId, id);
-    const { archived, openedAt, realEstateKind, address, details, linkedAccountId, ...rest } = dto;
+    const { archived, openedAt, realEstateKind, address, details, linkedAccountId, iban, bic, ...rest } =
+      dto;
     // The second identifier this route accepts, in the body rather than the path: the
     // property a loan finances. It is a plain column, not a foreign key, so nothing
     // downstream would have refused somebody else's account id; the loan would simply
@@ -163,6 +165,12 @@ export class AccountsService {
         // Empty string clears the text field.
         ...(realEstateKind !== undefined ? { realEstateKind: realEstateKind || null } : {}),
         ...(address !== undefined ? { address: address || null } : {}),
+        // The bank identifiers, stored the one way they are compared: upper case, no
+        // separators. A reader types an IBAN the way their bank prints it, in groups of
+        // four, and two rows differing only in where the spaces fell would be two
+        // different strings for one account. The screen puts the groups back to read it.
+        ...(iban !== undefined ? { iban: iban ? normalizeIban(iban) : null } : {}),
+        ...(bic !== undefined ? { bic: bic ? normalizeBic(bic) : null } : {}),
         ...(details !== undefined ? { details: details as Prisma.InputJsonValue } : {}),
       },
     });
