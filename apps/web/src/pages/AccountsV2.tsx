@@ -137,7 +137,7 @@ export function AccountsV2() {
       {split.liabilities.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="font-display text-xl tracking-tight">{t('v2.liabilitiesTitle')}</h2>
-          <p className="max-w-prose text-sm text-ink-soft">{t('v2.liabilitiesNote')}</p>
+          <p className="measure text-sm text-ink-soft">{t('v2.liabilitiesNote')}</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {split.liabilities.map((group) => (
               <CategoryCard key={group.key} group={group} assetTotal={split.assetTotal} />

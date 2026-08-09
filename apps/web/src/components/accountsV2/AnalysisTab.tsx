@@ -79,8 +79,8 @@ export function AnalysisTab({ scope }: { scope: AnalysisScope }) {
   // that are not securities. Neither is a reason to draw a card of zeros.
   if (data.investedLines === 0) {
     return (
-      <Card>
-        <p className="max-w-prose text-sm text-ink-soft">
+      <Card className="measure-card">
+        <p className="measure text-sm text-ink-soft">
           {t(
             data.heldLines === 0 ? `v2.analysis.noLines.${level}` : `v2.analysis.noFunds.${level}`,
           )}
@@ -90,7 +90,22 @@ export function AnalysisTab({ scope }: { scope: AnalysisScope }) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    // Two questions side by side once there is room for both, and stacked below it.
+    //
+    // Three cards down a 1600 px column left every one of them four times wider than
+    // what it had to say: a projection curve does not need 1300 px, and four sector
+    // bars need it even less. Three fifths / two fifths rather than the 70/30 first
+    // asked for, because under the bars lives a sentence about what they cover, and at
+    // 30 % of this column that sentence falls back to forty characters a line, which is
+    // the very defect this pass is here to remove. At three fifths the fee curve still
+    // draws twenty years without dropping a tick.
+    //
+    // `xl` and not `lg`: at 1024 px the sidebar is already out, the column is 730 px,
+    // and two fifths of it is 280 px, which is narrower than a phone.
+    //
+    // `items-start` so the shorter of the two keeps its own height instead of being
+    // stretched into empty paper.
+    <div className="grid items-start gap-6 xl:grid-cols-[3fr_2fr]">
       <FeesSection data={data} level={level} />
       <SectorSection data={data} level={level} />
       <GeographySection />
@@ -149,7 +164,7 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
               />
             </span>
           </div>
-          <p className="mt-1.5 max-w-prose text-xs text-ink-soft">
+          <p className="mt-1.5 measure text-xs text-ink-soft">
             <MoneyText>
               {t(`v2.analysis.fees.restsOn.${level}`, {
                 share: formatPercent(ratedShare, ratedShare < 99.95 ? 1 : 0),
@@ -159,7 +174,7 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
           </p>
         </>
       ) : (
-        <p className="max-w-prose text-sm text-ink-soft">
+        <p className="measure text-sm text-ink-soft">
           {t(`v2.analysis.fees.noneEntered.${level}`)}
         </p>
       )}
@@ -173,7 +188,7 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
             {t('v2.analysis.fees.projected', { years: data.projected.years })}
           </span>
         </div>
-        <p className="mt-1 max-w-prose text-xs text-ink-faint">
+        <p className="mt-1 measure text-xs text-ink-faint">
           {t(stated ? 'v2.analysis.fees.projectedNote' : 'v2.analysis.fees.projectedNoteDefault', {
             ter: formatPercent(data.projected.ter, 2),
             years: data.projected.years,
@@ -249,11 +264,11 @@ function SectorSection({ data, level }: { data: ScopeAnalysis; level: 'category'
 
   if (data.sectors.length === 0) {
     return (
-      <Card className="animate-rise">
+      <Card className="animate-rise measure-card">
         <h2 className="mb-2 font-display text-lg tracking-tight">
           {t('v2.analysis.sectors.title')}
         </h2>
-        <p className="max-w-prose text-sm text-ink-soft">
+        <p className="measure text-sm text-ink-soft">
           {t(`v2.analysis.sectors.none.${level}`)}
         </p>
       </Card>
@@ -303,7 +318,7 @@ function SectorSection({ data, level }: { data: ScopeAnalysis; level: 'category'
           </li>
         ))}
       </ul>
-      <p className="mt-4 max-w-prose text-xs text-ink-faint">
+      <p className="mt-4 measure text-xs text-ink-faint">
         <MoneyText>
           {t(
             complete
@@ -340,9 +355,16 @@ function SectorSection({ data, level }: { data: ScopeAnalysis; level: 'category'
 function GeographySection() {
   const { t } = useTranslation('wealth');
   return (
-    <Card className="animate-rise">
+    // Last, under the two above, which is where it belongs: it is waiting for a source
+    // and has nothing to show, so it is not promoted beside them. No wider than what it
+    // has to say either, a paragraph being the whole of this card, so the card is the
+    // width of the paragraph rather than a metre of empty paper beside seven short
+    // lines. It is left in the first column rather than spanning both so that width can
+    // never come out past the card above it: a card sticking ten pixels out from the one
+    // it sits under reads as a mistake, not as a measure.
+    <Card className="animate-rise measure-card">
       <h2 className="mb-2 font-display text-lg tracking-tight">{t('v2.analysis.geo.title')}</h2>
-      <p className="max-w-prose text-sm text-ink-soft">{t('v2.analysis.geo.noSource')}</p>
+      <p className="measure text-sm text-ink-soft">{t('v2.analysis.geo.noSource')}</p>
     </Card>
   );
 }

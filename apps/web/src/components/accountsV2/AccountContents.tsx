@@ -59,7 +59,7 @@ export function AccountContents({ account }: { account: AccountRow }) {
           screen. Silent on the accounts that carry none, which is nearly all of them. */}
       {holdsLines(account.type) && account.balanceAsOf !== null && (
         <Card>
-          <p className="max-w-prose text-sm text-ink-soft">{t('v2.linesAndBalance')}</p>
+          <p className="measure text-sm text-ink-soft">{t('v2.linesAndBalance')}</p>
           <BalanceHistory accountId={account.id} onChanged={invalidate} />
         </Card>
       )}
@@ -298,7 +298,7 @@ function StatedBalance({ account, onChanged }: { account: AccountRow; onChanged:
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-medium">{t('v2.balanceTitle')}</h2>
-          <p className="mt-1 max-w-prose text-xs text-ink-faint">{t('v2.balanceHint')}</p>
+          <p className="mt-1 measure text-xs text-ink-faint">{t('v2.balanceHint')}</p>
         </div>
         {!account.archived && (
           <Button

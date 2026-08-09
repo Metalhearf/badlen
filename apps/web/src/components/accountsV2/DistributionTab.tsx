@@ -296,14 +296,20 @@ function DistributionCard({
 
   const opacityOf = (slice: Slice) => slice.shade * (active && active !== slice.key ? 0.35 : 1);
 
+  // A ring is what needs a container query, and a sentence is what needs a measure. The
+  // two are exclusive here, and they must be: `container-type: inline-size` takes the
+  // card's width out of its content's hands, so a `fit-content` card that also declared
+  // `@container` would size itself from nothing at all.
+  const ring = dist.slices.length > 0;
+
   return (
-    <Card className="@container">
+    <Card className={ring ? '@container' : 'measure-card'}>
       <h2 className="mb-4 font-display text-lg tracking-tight">{title}</h2>
 
       {items.length === 0 ? (
-        <p className="max-w-prose text-sm text-ink-soft">{empty}</p>
+        <p className="measure text-sm text-ink-soft">{empty}</p>
       ) : dist.slices.length === 0 ? (
-        <p className="max-w-prose text-sm text-ink-soft">{nothing}</p>
+        <p className="measure text-sm text-ink-soft">{nothing}</p>
       ) : (
         /* The width this row splits on is the card's own and not the viewport's: the
            tab panel is full width beside a sidebar that appears at 768px, so the same
@@ -395,7 +401,7 @@ function DistributionCard({
 
       {dist.aside.length > 0 && <AsideList rows={dist.aside} />}
 
-      {note && <p className="mt-4 max-w-prose text-xs leading-snug text-ink-faint">{note}</p>}
+      {note && <p className="mt-4 measure text-xs leading-snug text-ink-faint">{note}</p>}
     </Card>
   );
 }

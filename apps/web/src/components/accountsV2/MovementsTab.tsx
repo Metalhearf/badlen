@@ -178,8 +178,8 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
 
   if (months.length === 0) {
     return (
-      <Card>
-        <p className="max-w-prose text-sm text-ink-soft">{t('v2.movements.empty')}</p>
+      <Card className="measure-card">
+        <p className="measure text-sm text-ink-soft">{t('v2.movements.empty')}</p>
       </Card>
     );
   }
@@ -200,7 +200,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
           it is not the performance of the account, and it is not what the sale of those
           units earned. Drawn only where there is an order to explain. */}
       {columns.lot && (
-        <p className="max-w-prose text-xs text-ink-faint">{t('v2.movements.perfNote')}</p>
+        <p className="measure text-xs text-ink-faint">{t('v2.movements.perfNote')}</p>
       )}
 
       {/* One card holding every month, not a card per month. A card per month was tried

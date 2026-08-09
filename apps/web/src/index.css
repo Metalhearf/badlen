@@ -849,6 +849,51 @@ body {
   background-clip: padding-box;
 }
 
+/* ------------------------------------------------------------------ *
+ * The measure: how wide a paragraph of running text is allowed to get.
+ *
+ * Written once, here, rather than as a utility class copied onto every
+ * explanation. Twenty-two paragraphs across /comptes-v2 carried Tailwind's
+ * `max-w-prose` (65ch), which is a number none of them chose and none of them
+ * could be tuned away from: a twenty-third would have inherited it by copy and
+ * the next reader would have had no single place to argue with it.
+ *
+ * 68ch, measured in the browser, puts about eighty characters on a line: the
+ * top of the range a line of text stays comfortable at. It is deliberately a
+ * ceiling and not a width. On a phone the box is narrower than the measure and
+ * nothing here applies; it only bites on a wide screen, which is where an
+ * unbounded paragraph runs to 114 characters a line (the balance hint on a
+ * livret did, at 1600 px) and the eye loses the start of the next line.
+ *
+ * `ch` and not `rem` on purpose: it is a count of characters, so it tracks the
+ * font size of the paragraph it is put on. The same class therefore reads the
+ * same on a 12 px note and on a 14 px explanation.
+ *
+ * What it does NOT fix is a paragraph alone in a card four times its width.
+ * That is the card being too wide, not the text being too narrow, and it is
+ * answered where the card is laid out (`measure-card` below, and the two-column
+ * Analyse tab), never by widening this.
+ * ------------------------------------------------------------------ */
+.measure {
+  max-width: 68ch;
+}
+
+/* A card whose whole content is one explanation: past the width where a card
+   stops being a card and becomes a metre of empty paper, it shrinks to that
+   explanation. `fit-content` resolves to the measure above plus the card's own
+   padding, and never past the column it is in.
+      Only from 1280 px, which is the same threshold the Analyse tab splits its
+   two panels on, and for the same reason. Below it a full-width card is already
+   filled to about four fifths, and a card standing 60 px short of the two above
+   it would read as a ragged edge rather than as a decision. The number is
+   written here because a media query cannot read Tailwind's `xl`; it is that
+   `xl` (80rem) and has to move with it. */
+@media (min-width: 80rem) {
+  .measure-card {
+    width: fit-content;
+  }
+}
+
 /* Fully hide the scrollbar where it would crowd a narrow rail (sidebar nav),
    while keeping the area scrollable. */
 .scrollbar-none {

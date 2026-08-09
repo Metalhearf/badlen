@@ -55,8 +55,13 @@ export function PerformanceTab({ scope }: { scope: PerformanceScope }) {
   const { data, isLoading } = useScopePerformance(scope, window);
   const level = scope.kind === 'category' ? 'category' : 'account';
 
+  // No curve means the card holds a heading, its period chips and one sentence, and
+  // nothing in there wants a metre of width. It then takes the width of the widest of
+  // the three instead of the width of the chart it is not drawing.
+  const nothingToDraw = !isLoading && !!data && data.series.length < 2;
+
   return (
-    <Card className="animate-rise">
+    <Card className={clsx('animate-rise', nothingToDraw && 'measure-card')}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-lg tracking-tight">{t('v2.perf.title')}</h2>
         <WindowChips window={window} onChange={setWindow} label={t('v2.perf.windowLabel')} />
@@ -68,7 +73,7 @@ export function PerformanceTab({ scope }: { scope: PerformanceScope }) {
         // One point is a value, not a history: there is nothing to measure between and
         // nothing to draw. Which of the two sentences depends on where the history of
         // this scope would come from, because that is what the reader can act on.
-        <p className="max-w-prose text-sm text-ink-soft">
+        <p className="measure text-sm text-ink-soft">
           {t(data.flowsKnown ? 'v2.perf.tooShort' : `v2.perf.tooShortStated.${level}`)}
         </p>
       ) : (
@@ -232,7 +237,7 @@ function PerformanceBody({
       {/* Under the chart and not in a tooltip: a reader who cannot be shown a return has
           to be told so where the missing figure would have been, and told once. */}
       {!flowsKnown && (
-        <p className="mt-3 max-w-prose text-xs text-ink-faint">{t(`v2.perf.noReturn.${level}`)}</p>
+        <p className="mt-3 measure text-xs text-ink-faint">{t(`v2.perf.noReturn.${level}`)}</p>
       )}
       <SeriesGapNote gap={data.seriesGap} />
       <SeriesAssumptionNote assumption={data.seriesAssumption} />
