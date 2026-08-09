@@ -332,6 +332,18 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
         <ConfirmDeleteDialog
           title={tPages('transactions.deleteDialog.title')}
           name={toDelete.label}
+          // The two figures that tell one "Virement" from the next one down the month, drawn
+          // as the row drew them: the same date format, the same sign colour, and masked in
+          // privacy mode like every other amount on the page.
+          facts={
+            <>
+              <span className="tnum">{formatDate(toDelete.date)}</span>
+              {' · '}
+              <span className={`tnum font-medium ${signClass(Number(toDelete.amount))}`}>
+                <Money>{formatEur(toDelete.amount)}</Money>
+              </span>
+            </>
+          }
           bodySuffix={tPages('transactions.deleteDialog.bodySuffix')}
           confirmLabel={tPages('transactions.deleteDialog.confirm')}
           pendingLabel={tPages('transactions.deleteDialog.deleting')}

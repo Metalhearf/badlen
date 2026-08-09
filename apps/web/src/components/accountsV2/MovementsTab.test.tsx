@@ -23,6 +23,7 @@ vi.mock('../../lib/api', () => ({
 const { MovementsTab } = await import('./MovementsTab');
 type AccountRow = import('../../lib/accounts').AccountRow;
 const { monthHeading } = await import('../../lib/movements');
+const { formatDate } = await import('../../lib/prefs');
 const i18n = (await import('../../i18n')).default;
 
 /**
@@ -430,11 +431,52 @@ describe('les deux natures se corrigent ici, et aucune ne renvoie ailleurs', () 
     const dialog = document.querySelector('[role=dialog]')!;
     expect(dialog.textContent).toContain('Supprimer cette opération ?');
     expect(dialog.textContent).toContain('Cinéma');
+    // The two figures that say which row this is, beside the name that does not always.
+    expect(dialog.textContent).toContain(formatDate('2026-08-26'));
+    expect(plain(dialog.textContent)).toContain('-28,00 €');
+    // The last screen before a deletion answers in a word, not in a glyph.
+    expect([...dialog.querySelectorAll('button')].map((b) => b.textContent)).toContain('Supprimer');
     // Nothing is sent while the question is on screen.
     expect(del).not.toHaveBeenCalled();
 
     await click([...dialog.querySelectorAll('button')].find((b) => b.textContent === 'Supprimer')!);
     expect(del).toHaveBeenCalledWith('/transactions/tx-1');
+  });
+
+  it('distingue deux operations de meme nom par leur date et leur montant', async () => {
+    // The case the figures are there for: a month holding four "Virement" names four rows
+    // the same, and the reader who clicked one bin too far down would read on this screen
+    // exactly what they meant to delete. The date and the amount are what differ.
+    movementsAre({
+      total: 2,
+      months: [
+        {
+          month: '2026-08',
+          cashNet: '-150.00',
+          invested: null,
+          movements: [
+            cash({ id: 'tx-a', date: '2026-08-26', label: 'Virement', amount: '-50.00' }),
+            cash({ id: 'tx-b', date: '2026-08-04', label: 'Virement', amount: '-100.00' }),
+          ],
+        },
+      ],
+    });
+    renderTab([account('acc-1')]);
+    await settle();
+
+    // The second of the two, which is the row of 4 August: same name, other date, other
+    // amount. Getting the wrong one back is exactly the mistake the figures are there for.
+    const bins = screen.getAllByLabelText("Supprimer l'opération Virement");
+    expect(bins).toHaveLength(2);
+    await click(bins[1]!);
+
+    const dialog = document.querySelector('[role=dialog]')!;
+    expect(dialog.textContent).toContain(formatDate('2026-08-04'));
+    expect(plain(dialog.textContent)).toContain('-100,00 €');
+    expect(dialog.textContent).not.toContain(formatDate('2026-08-26'));
+
+    await click([...dialog.querySelectorAll('button')].find((b) => b.textContent === 'Supprimer')!);
+    expect(del).toHaveBeenCalledWith('/transactions/tx-b');
   });
 
   it('corrige un ordre sur place, sans envoyer le lecteur sur une autre page', async () => {
@@ -564,6 +606,28 @@ describe('sur un ecran trop etroit pour le tableau', () => {
 
     await click(screen.getByLabelText(/Corriger l'ordre du .* sur MSCI World/));
     expect(document.querySelector('[role=dialog]')).not.toBeNull();
+  });
+
+  it('porte les deux gestes sur la fiche, pas seulement dans le tableau', async () => {
+    // The shape a phone actually gets: the record, not the row. A deletion offered on the
+    // table alone would be a gesture the reader who has the narrowest screen cannot make.
+    restore?.();
+    restore = layOut(PHONE);
+    movementsAre(CASH_ONLY);
+    renderTab([account('acc-1')]);
+    await settle();
+
+    const record = document.querySelector('li')!;
+    expect(record.querySelector('[aria-label="Modifier l\'opération Cinéma"]')).not.toBeNull();
+    const bin = record.querySelector<HTMLButtonElement>(
+      '[aria-label="Supprimer l\'opération Cinéma"]',
+    )!;
+    expect(bin).not.toBeNull();
+
+    await click(bin);
+    const dialog = document.querySelector('[role=dialog]')!;
+    expect(dialog.textContent).toContain('Cinéma');
+    expect(dialog.textContent).toContain(formatDate('2026-08-26'));
   });
 
   it('reprend le tableau des qu il tient', async () => {
