@@ -11,6 +11,7 @@ vi.mock('../../lib/api', () => ({
 
 const { AccountSheet } = await import('./AccountSheet');
 const i18n = (await import('../../i18n')).default;
+type AccountRow = import('../../lib/accounts').AccountRow;
 
 /**
  * The Details tab's sheet: the five facts an account carries, and what it takes to
@@ -24,7 +25,7 @@ const i18n = (await import('../../i18n')).default;
 
 const IBAN = 'FR7630006000011234567890189';
 
-function account(over: Record<string, unknown> = {}) {
+function account(over: Partial<AccountRow> = {}): AccountRow {
   return {
     id: 'acc-1',
     name: 'Compte courant',
@@ -52,11 +53,11 @@ function account(over: Record<string, unknown> = {}) {
   };
 }
 
-function renderSheet(over: Record<string, unknown> = {}) {
+function renderSheet(over: Partial<AccountRow> = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <AccountSheet account={account(over) as never} />
+      <AccountSheet account={account(over)} />
     </QueryClientProvider>,
   );
 }
