@@ -663,9 +663,8 @@
         "transferUp": "Deposit",
         "transferDown": "Withdrawal",
         "since": "since {{date}}",
-        "note": "A balance step is not an operation: it is what the balance changed by between two days you entered. The application cannot know on its own whether a savings account that went from 7,500 to 8,000 earned 500 or received a transfer, so it says \"change\" until you say otherwise. Say it in one click: the month then counts interest apart, and nothing else moves.",
+        "note": "A balance step is not an operation: it is what the balance changed by between two days you entered. The application cannot know on its own whether a savings account that went from 7,500 to 8,000 earned 500 or received a transfer, so it says \"change\" until you say otherwise. Say it in one click, and click the taken word again to go back: the month then counts interest apart, and nothing else moves.",
         "say": "The step of {{date}} on {{account}} was: {{kind}}",
-        "unsay": "Stop saying the step of {{date}} on {{account}} was: {{kind}}",
         "failed": "The qualification was not saved."
       },
       "buy": "Buy",

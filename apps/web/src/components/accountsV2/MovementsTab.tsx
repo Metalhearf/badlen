@@ -824,7 +824,14 @@ function RowButtons({ row, actions }: { row: Movement; actions: RowActions }) {
  * Clicking the pressed word takes the answer back. That is the reversibility the whole
  * feature rests on: this is the reader stating something about their own money from
  * memory, and an answer that could be given and never withdrawn would make the first
- * mistake permanent.
+ * mistake permanent. The note above the list is where that is said in words, because a
+ * pressed button does not announce that pressing it again undoes it.
+ *
+ * The name of each button says what the step was, dated and named after its account, and
+ * it says the same thing pressed or not: the state belongs to `aria-pressed` and putting
+ * it in the name as well made the two disagree about what the control is for. That was
+ * found by driving the page rather than by reading it -- the button a walk had just
+ * pressed stopped answering to the name it was found by.
  */
 function QualifyButtons({ row, actions }: { row: BalanceMovement; actions: RowActions }) {
   const { t } = useTranslation('wealth');
@@ -846,7 +853,7 @@ function QualifyButtons({ row, actions }: { row: BalanceMovement; actions: RowAc
             key={kind}
             type="button"
             aria-pressed={on}
-            aria-label={t(on ? 'v2.movements.balance.unsay' : 'v2.movements.balance.say', {
+            aria-label={t('v2.movements.balance.say', {
               date: formatDate(row.date),
               account: row.accountName,
               kind: word,

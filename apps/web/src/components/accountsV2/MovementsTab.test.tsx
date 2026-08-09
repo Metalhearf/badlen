@@ -113,13 +113,41 @@ const BOTH = {
 /** A perimeter of orders alone, which is what a PEA brings back. */
 const ORDERS_ONLY = {
   total: 1,
-  months: [{ month: '2026-08', cashNet: null, invested: '250.00', earned: null, movements: [lot()] }],
+  months: [
+    { month: '2026-08', cashNet: null, invested: '250.00', earned: null, movements: [lot()] },
+  ],
 };
 
 /** A perimeter of cash flows alone, which is what a current account brings back. */
 const CASH_ONLY = {
   total: 1,
-  months: [{ month: '2026-08', cashNet: '-28.00', invested: null, earned: null, movements: [cash()] }],
+  months: [
+    { month: '2026-08', cashNet: '-28.00', invested: null, earned: null, movements: [cash()] },
+  ],
+};
+
+/** A step between two typed balances, as the server hands it over. */
+function step(over: Record<string, unknown> = {}) {
+  return {
+    kind: 'balance',
+    // The closing balance's id, which is the row the qualification is written on.
+    id: 'bal-2',
+    date: '2026-08-31',
+    fromDate: '2026-07-31',
+    from: '7500.00',
+    to: '8000.00',
+    amount: '500.00',
+    accountId: 'acc-3',
+    accountName: 'Livret A',
+    changeKind: null,
+    ...over,
+  };
+}
+
+/** A livret: no operation of its own, and its history read as the steps between balances. */
+const STEPS_ONLY = {
+  total: 1,
+  months: [{ month: '2026-08', cashNet: null, invested: null, earned: null, movements: [step()] }],
 };
 
 const CATEGORIES = [{ id: 'cat-1', name: 'Sorties culturelles', parentId: null }];
@@ -670,6 +698,193 @@ describe('la liste dit quand elle est bornee', () => {
     await settle();
 
     expect(screen.getByText(/Aucun mouvement sur ce périmètre/)).not.toBeNull();
+  });
+});
+
+/**
+ * L'ecart entre deux soldes saisis, et ce que le lecteur en dit.
+ *
+ * The four things that make this row worth existing, each of which could have been done
+ * the other way and would have been wrong:
+ *
+ *  - it is drawn as a movement, dated, signed, in the calendar of the others;
+ *  - it says "variation" until somebody says otherwise, and never guesses interest;
+ *  - the two words that answer it are visible, pressed when true, and take the answer
+ *    back when pressed again;
+ *  - the answer travels to the balance it ends on, through the route that repairs one.
+ */
+describe('un ecart entre deux soldes saisis', () => {
+  it('porte sa date, son montant signe, et les deux figures dont il est la difference', async () => {
+    movementsAre(STEPS_ONLY);
+    renderTab([account('acc-3')]);
+    await settle();
+
+    const cells = [...rows()[0]!.querySelectorAll('td')].map((td) => plain(td.textContent));
+    expect(cells[0]).toBe(formatDate('2026-08-31'));
+    // The name is a sentence in the reader's language, and the subtraction is shown
+    // rather than asserted: five hundred euros from what to what.
+    expect(cells[1]).toContain('Variation du solde');
+    expect(cells[1]).toContain('7 500,00 €');
+    expect(cells[1]).toContain('8 000,00 €');
+    expect(cells[1]).toContain(formatDate('2026-07-31'));
+    // Signed the way every other amount of this app is: the figure carries the colour of
+    // its sign rather than a plus this application prints nowhere else.
+    expect(cells[2]).toBe('500,00 €');
+    expect(rows()[0]!.querySelectorAll('td')[2]!.className).toContain('positive');
+  });
+
+  it("ne dit pas ce qu'il ne sait pas, tant que personne ne l'a dit", async () => {
+    movementsAre(STEPS_ONLY);
+    renderTab([account('acc-3')]);
+    await settle();
+
+    // Neither of the two answers is taken, and the row is named after that state.
+    const said = [...document.querySelectorAll('button[aria-pressed]')];
+    expect(said.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false']);
+    expect(plain(document.body.textContent)).toContain('Variation du solde');
+  });
+
+  it('ecrit ce que le lecteur dit sur le solde qui ferme l ecart', async () => {
+    movementsAre(STEPS_ONLY);
+    patch.mockResolvedValue({ ok: true });
+    renderTab([account('acc-3')]);
+    await settle();
+
+    await click(screen.getByRole('button', { name: /Intérêts/ }));
+
+    expect(patch).toHaveBeenCalledWith('/accounts/acc-3/balance/bal-2', {
+      changeKind: 'earnings',
+    });
+  });
+
+  it('nomme la ligne de ce que le lecteur a dit, et presse le mot qui est vrai', async () => {
+    movementsAre({
+      total: 1,
+      months: [
+        {
+          month: '2026-08',
+          cashNet: null,
+          invested: null,
+          earned: '500.00',
+          movements: [step({ changeKind: 'earnings' })],
+        },
+      ],
+    });
+    renderTab([account('acc-3')]);
+    await settle();
+
+    const cells = [...rows()[0]!.querySelectorAll('td')].map((td) => plain(td.textContent));
+    expect(cells[1]).toContain('Intérêts');
+    expect(cells[1]).not.toContain('Variation du solde');
+    const pressed = [...document.querySelectorAll('button[aria-pressed="true"]')];
+    expect(pressed.map((b) => b.textContent)).toEqual(['Intérêts']);
+  });
+
+  it('reprend une reponse donnee par erreur, en recliquant le mot qui est pris', async () => {
+    movementsAre({
+      total: 1,
+      months: [
+        {
+          month: '2026-08',
+          cashNet: null,
+          invested: null,
+          earned: null,
+          movements: [step({ changeKind: 'transfer' })],
+        },
+      ],
+    });
+    patch.mockResolvedValue({ ok: true });
+    renderTab([account('acc-3')]);
+    await settle();
+
+    // Found by the name it would have had unpressed: the state of this control lives in
+    // `aria-pressed`, and a name that changed with it made a walk lose the button it had
+    // just clicked. Which is what happened, in a real browser, before it was fixed.
+    await click(screen.getByRole('button', { name: /était : Versement$/, pressed: true }));
+
+    expect(patch).toHaveBeenCalledWith('/accounts/acc-3/balance/bal-2', { changeKind: null });
+  });
+
+  it('propose les mots qui peuvent etre vrais du montant a cote', async () => {
+    // A balance that fell: what the account produced is fees, and what the reader moved
+    // is a withdrawal. Neither "interest" nor "deposit" could be true of -500 euros.
+    movementsAre({
+      total: 1,
+      months: [
+        {
+          month: '2026-08',
+          cashNet: null,
+          invested: null,
+          earned: null,
+          movements: [step({ amount: '-500.00', from: '8000.00', to: '7500.00' })],
+        },
+      ],
+    });
+    renderTab([account('acc-3')]);
+    await settle();
+
+    const words = [...document.querySelectorAll('button[aria-pressed]')].map((b) => b.textContent);
+    expect(words).toEqual(['Frais', 'Retrait']);
+  });
+
+  it('dit ce qu un ecart est, une fois, et seulement s il y en a un', async () => {
+    movementsAre(CASH_ONLY);
+    renderTab([account('acc-1')]);
+    await settle();
+    expect(plain(document.body.textContent)).not.toContain("Un écart de solde n'est pas");
+
+    cleanup();
+    movementsAre(STEPS_ONLY);
+    renderTab([account('acc-3')]);
+    await settle();
+    expect(plain(document.body.textContent)).toContain("Un écart de solde n'est pas une opération");
+  });
+
+  it('compte les interets du mois a part, sans les melanger au net ni a l investi', async () => {
+    movementsAre({
+      total: 2,
+      months: [
+        {
+          month: '2026-08',
+          cashNet: '-28.00',
+          invested: null,
+          earned: '500.00',
+          movements: [step({ changeKind: 'earnings' }), cash()],
+        },
+      ],
+    });
+    renderTab([account('acc-1'), account('acc-3')]);
+    await settle();
+
+    // The band carries the two figures apart, each named, and neither is a sum of both.
+    const band = plain(document.querySelector('h2')!.parentElement!.textContent);
+    expect(band).toContain('Net -28,00 €');
+    expect(band).toContain('Intérêts 500,00 €');
+  });
+
+  it('porte les deux mots sur la fiche aussi, la ou le tableau ne tient pas', async () => {
+    restore?.();
+    restore = layOut(PHONE);
+    movementsAre(STEPS_ONLY);
+    renderTab([account('acc-3')]);
+    await settle();
+
+    expect(document.querySelector('table')).toBe(null);
+    const words = [...document.querySelectorAll('button[aria-pressed]')].map((b) => b.textContent);
+    expect(words).toEqual(['Intérêts', 'Versement']);
+  });
+
+  it("le dit quand le serveur refuse, plutot que de laisser croire que c'est enregistre", async () => {
+    movementsAre(STEPS_ONLY);
+    patch.mockRejectedValue(new Error('403'));
+    renderTab([account('acc-3')]);
+    await settle();
+
+    await click(screen.getByRole('button', { name: /Intérêts/ }));
+
+    expect(plain(screen.getByRole('alert').textContent)).toContain(
+      "La qualification n'a pas été enregistrée.",
+    );
   });
 });
 
