@@ -106,9 +106,11 @@ function Iban({ iban }: { iban: string }) {
 
   return (
     <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      <span className="tnum break-all font-medium">
-        {shown ? formatIban(iban) : maskIban(iban)}
-      </span>
+      {/* Wrapped between groups and never inside one. `break-all` reads as `3456` split
+          into `345` and `6` on the next line, which is exactly the digit-by-digit misread
+          the grouping exists to prevent; the groups are separated by ordinary spaces, so
+          allowing a break there is all a narrow column needs. */}
+      <span className="tnum font-medium">{shown ? formatIban(iban) : maskIban(iban)}</span>
       <button
         type="button"
         onClick={() => setShown((it) => !it)}
@@ -163,7 +165,11 @@ function SheetForm({ account, onDone }: { account: AccountRow; onDone: () => voi
 
   return (
     <form
-      className="mt-4 flex flex-col gap-3"
+      // Bounded to the same width the dialogs of this app take, and for the reason a
+      // dialog has one: the longest thing typed here is a twenty-seven character IBAN,
+      // and a field stretched across a 1280px card is a target with nothing in it. It is
+      // a maximum and not a width, so the phone still gets the whole of the card.
+      className="mt-4 flex max-w-md flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
