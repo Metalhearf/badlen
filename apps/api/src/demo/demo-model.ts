@@ -1,3 +1,5 @@
+import type { BalanceChangeKind } from '@badlen/shared';
+
 /**
  * The numbers behind the demonstration account.
  *
@@ -60,6 +62,35 @@ export const CROWD_NOW = 5_300;
 export const SCPI_NOW = 1_000;
 export const SCPI_COST = 950;
 
+// The days a livret's balance was written down on, and what the money did between two of
+// them. A single figure is no movement at all, so an account read once is an account the
+// movement list has nothing to say about; these are what give it something.
+/** Years of typed balances the two livrets carry. */
+export const BALANCE_YEARS = 3;
+/**
+ * The day of the month the standing order lands on. The very day the checking account
+ * shows `Virement Livret A` leaving it, so the two screens corroborate one transfer
+ * instead of each telling its own story about it.
+ */
+export const BALANCE_DAY = 24;
+/** What that standing order puts on each livret every month. */
+export const LIVRET_A_DEPOSIT = 200;
+export const LDDS_DEPOSIT = 100;
+/**
+ * The rate January's interest is credited at. Illustrative like every other figure here:
+ * the demonstration is not a rate tracker, and a livret that pays nothing at all would show
+ * nothing of what the movement list does with interest.
+ */
+export const LIVRET_RATE = 0.03;
+/**
+ * The day of the month the year's spending leaves the livret. Any day of its own, so that
+ * one withdrawal never lands on the day the standing order does: two figures typed for the
+ * same account on the same day are one row in the database, and the second would be lost.
+ *
+ * @contract A parameter of the demo model, stated for the reader as much as for the code.
+ */
+export const WITHDRAWAL_DAY = 5;
+
 // Invested contributions, which is what a saver actually decides. The lump sums
 // are small because each one is taken out of the savings modelled below: an
 // opening deposit larger than the savings of the time would make invested capital
@@ -106,6 +137,21 @@ interface SnapshotPoint {
 
 export type PriceKey = 'etf' | 'fund' | 'stock' | 'btc' | 'eth';
 
+/**
+ * One day somebody typed a livret's balance on, and what the step ending there was.
+ *
+ * `changeKind` is the reader's own answer about that step and nothing derives it, which is
+ * why the demonstration carries it already given wherever the schedule below knows what the
+ * money did: a visitor meets a January of interest and a run of deposits rather than forty
+ * rows all reading "balance change". The newest step is left unanswered on purpose -- see
+ * `typedBalances` -- because that state is what the two words of the movement list are for.
+ */
+interface TypedBalance {
+  date: Date;
+  balance: number;
+  changeKind: BalanceChangeKind | null;
+}
+
 export interface DemoModel {
   monthDate: (age: number) => Date;
   price: Record<PriceKey, (age: number) => number>;
@@ -120,6 +166,11 @@ export interface DemoModel {
   /** Dates prices are published for: monthly, then daily over the recent window. */
   priceDates: { date: Date; age: number }[];
   snapshots: SnapshotPoint[];
+  /**
+   * The days each livret's balance was typed on, oldest first, ending on today's figure.
+   * The accounts valued by hand that hold none carry today's figure alone: see the seeding.
+   */
+  typedBalances: { livretA: TypedBalance[]; ldds: TypedBalance[] };
 }
 
 /** Monthly payment of a fixed-rate amortizing loan. */
@@ -335,6 +386,78 @@ export function buildDemoModel(now: Date): DemoModel {
   const crowdAt = rampTo(CROWD_NOW, CROWD_AGE);
   const scpiAt = rampTo(SCPI_NOW, SCPI_AGE);
 
+  // --- the days a livret's balance was typed on -----------------------------
+  const cents = (v: number) => Math.round(v * 100) / 100;
+  const today = dayDate(0);
+  const monthDay = (age: number, dayOfMonth: number) =>
+    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - age, dayOfMonth));
+
+  /**
+   * One livret's own past, as the days its balance was written down on.
+   *
+   * Derived from `savingsAt` and not beside it. That function is what the stored history
+   * says the household's livrets held on any month, so a second idea of the same figures
+   * would put two answers about one holding on two screens -- the drift this model already
+   * closed once for property. Each livret holds its share of that curve, the run ends on
+   * today's figure, which is the one every other screen shows, and it meets the curve again
+   * on each anniversary of it.
+   *
+   * What the run says between those anchors is the schedule a saver actually decides, and
+   * each date is a thing that happened rather than a sample of a line:
+   *
+   *  - the standing order of `BALANCE_DAY`, every month, the transfer the checking account
+   *    already shows leaving on that day;
+   *  - the year's interest, credited on the first of January, at `LIVRET_RATE` of what the
+   *    livret held on the last day of December -- which is how a livret really pays, and
+   *    the one figure on this list a reader has to be able to recognise;
+   *  - once a year, what the household spent out of the livret. Its amount is the residual
+   *    that brings the balance back onto the savings curve, so it is derived and never
+   *    typed here: a household that puts aside every month and holds a little more each
+   *    year has spent the difference, and this is the day the demonstration says so.
+   *
+   * The newest step keeps no answer. A reader who has just written today's figure down has
+   * not yet said what moved it, and a demonstration where every step is already qualified
+   * would show the two answers and never the question they answer.
+   */
+  const typedBalances = (amountNow: number, deposit: number): TypedBalance[] => {
+    const share = amountNow / (LIVRET_A_NOW + LDDS_NOW);
+    const onCurve = (age: number) => cents(share * savingsAt(age));
+    const oldest = BALANCE_YEARS * 12;
+
+    // Ordered by the day itself and never by the kind of event: a balance is a running
+    // total, so a January interest and that month's transfer are two dates, and which one
+    // comes first decides which figure the other is added to.
+    const days: { date: Date; kind: 'interest' | 'deposit' | 'spent'; age: number }[] = [];
+    for (let age = oldest; age >= 0; age--) {
+      const first = monthDay(age, 1);
+      if (first.getUTCMonth() === 0) days.push({ date: first, kind: 'interest', age });
+      if (age % 12 === 0 && age > 0) {
+        days.push({ date: monthDay(age, WITHDRAWAL_DAY), kind: 'spent', age });
+      }
+      days.push({ date: monthDay(age, BALANCE_DAY), kind: 'deposit', age });
+    }
+    // Today closes the run, and a day the reader has not reached yet is not a day they
+    // typed a figure on: the current month's transfer joins the list once its day comes.
+    const window = days
+      .filter((d) => d.date.getTime() < today.getTime())
+      .sort((a, b) => a.date.getTime() - b.date.getTime());
+    window.push({ date: today, kind: 'spent', age: 0 });
+
+    let balance = onCurve(oldest);
+    const run: TypedBalance[] = window.map(({ date, kind, age }, i) => {
+      // The oldest reading opens no step: there is nothing before it to have moved, so it
+      // is the balance the reader first wrote down and nobody has said anything about it.
+      if (i === 0) return { date, balance, changeKind: null };
+      if (kind === 'interest') balance = cents(balance * (1 + LIVRET_RATE));
+      else if (kind === 'deposit') balance = cents(balance + deposit);
+      else balance = onCurve(age);
+      const changeKind: BalanceChangeKind = kind === 'interest' ? 'earnings' : 'transfer';
+      return { date, balance, changeKind };
+    });
+    run[run.length - 1]!.changeKind = null;
+    return run;
+  };
+
   const snapshots: SnapshotPoint[] = points.map(({ date, age }) => {
     // Property is carried at its gross value, with the outstanding loans on their
     // own `passif` line: exactly the shape a real user's snapshot is written in.
@@ -367,5 +490,9 @@ export function buildDemoModel(now: Date): DemoModel {
     studio,
     priceDates: points,
     snapshots,
+    typedBalances: {
+      livretA: typedBalances(LIVRET_A_NOW, LIVRET_A_DEPOSIT),
+      ldds: typedBalances(LDDS_NOW, LDDS_DEPOSIT),
+    },
   };
 }

@@ -3,6 +3,13 @@ import {
   buildDemoModel,
   monthlyPayment,
   AV_DEPOSIT,
+  BALANCE_DAY,
+  BALANCE_YEARS,
+  LDDS_DEPOSIT,
+  LDDS_NOW,
+  LIVRET_A_DEPOSIT,
+  LIVRET_A_NOW,
+  LIVRET_RATE,
   HOUSE_AGE,
   HOUSE_DOWN_PAYMENT,
   LOAN_TERM,
@@ -202,6 +209,144 @@ describe('history sampling', () => {
     expect(last.net).toBeLessThan(250_000);
     expect(last.byCat.crypto! / last.net).toBeLessThan(0.02);
     expect(near(last.byCat.immobilier!, last.byCat.immobilier!, 0)).toBe(true);
+  });
+});
+
+/**
+ * The typed balances of the two livrets, which are what the movement list reads as steps.
+ * Held from both ends: the figures have to agree with the savings curve the stored history
+ * already draws, and the run has to say something a reader recognises between those anchors.
+ */
+describe('the days a livret balance was typed on', () => {
+  const runs = [
+    { name: 'Livret A', run: model.typedBalances.livretA, now: LIVRET_A_NOW },
+    { name: 'LDDS', run: model.typedBalances.ldds, now: LDDS_NOW },
+  ];
+  it('ends on the figure every other screen shows, dated today', () => {
+    for (const { name, run, now } of runs) {
+      const last = run[run.length - 1]!;
+      expect(last.date.toISOString().slice(0, 10), name).toBe('2026-07-29');
+      expect(near(last.balance, now, 0.01), name).toBe(true);
+      // Today's figure is the run's end and not one more value beside it, so nothing this
+      // history adds can move a total: the two together are the savings the stored point
+      // of today already carries.
+      expect(last.changeKind, name).toBeNull();
+    }
+    const last = model.snapshots[model.snapshots.length - 1]!;
+    const typed = runs.reduce((s, { run }) => s + run[run.length - 1]!.balance, 0);
+    expect(near(typed, last.byCat.livret!, 0.02)).toBe(true);
+  });
+
+  it('publishes each day once, in order, and never a day still to come', () => {
+    for (const { name, run } of runs) {
+      const days = run.map((b) => b.date.toISOString().slice(0, 10));
+      expect(new Set(days).size, name).toBe(days.length);
+      for (let i = 1; i < run.length; i++) {
+        expect(run[i]!.date.getTime(), `${name} ${days[i]}`).toBeGreaterThan(
+          run[i - 1]!.date.getTime(),
+        );
+      }
+      expect(run[run.length - 1]!.date.getTime(), name).toBeLessThanOrEqual(NOW.getTime());
+    }
+  });
+
+  it('holds months enough to group by, and nowhere near hundreds of rows', () => {
+    for (const { name, run } of runs) {
+      const months = new Set(run.map((b) => b.date.toISOString().slice(0, 7)));
+      expect(months.size, name).toBeGreaterThan(BALANCE_YEARS * 11);
+      expect(run.length, name).toBeLessThan(60);
+      // Three years back and no further: a reader can see the whole run.
+      const years = (NOW.getTime() - run[0]!.date.getTime()) / (365.25 * 86_400_000);
+      expect(near(years, BALANCE_YEARS, 0.2), name).toBe(true);
+    }
+  });
+
+  // The defect this closes before it exists: a livret whose own curve says one thing and
+  // whose category band on the wealth page says another. The two runs are shares of the
+  // same savings curve, so they meet it again on each anniversary of today.
+  it('meets the savings curve the stored history draws, on each anniversary', () => {
+    for (const month of ['2025-07', '2024-07']) {
+      const band = model.snapshots.find(
+        (s) => s.date.toISOString().slice(0, 10) === `${month}-01`,
+      )!;
+      const pins = runs.map(({ run }) =>
+        run.find((b) => b.date.toISOString().slice(0, 10) === `${month}-05`),
+      );
+      expect(
+        pins.every((p) => p !== undefined),
+        month,
+      ).toBe(true);
+      const typed = pins.reduce((s, p) => s + p!.balance, 0);
+      expect(near(typed, band.byCat.livret!, 0.02), month).toBe(true);
+    }
+  });
+
+  it('steps up by the standing order, on the day the checking account shows it leaving', () => {
+    const deposits = [
+      { run: model.typedBalances.livretA, amount: LIVRET_A_DEPOSIT },
+      { run: model.typedBalances.ldds, amount: LDDS_DEPOSIT },
+    ];
+    for (const { run, amount } of deposits) {
+      const onTheDay = run
+        .map((b, i) => ({ ...b, step: i === 0 ? null : b.balance - run[i - 1]!.balance }))
+        .filter((b) => b.date.getUTCDate() === BALANCE_DAY && b.step !== null);
+      // Not an empty guard: three years of a standing order, one step a month.
+      expect(onTheDay.length).toBeGreaterThan(BALANCE_YEARS * 11);
+      for (const b of onTheDay) {
+        expect(near(b.step!, amount, 0.01), b.date.toISOString()).toBe(true);
+        // A transfer and not earnings: the money came from the checking account.
+        expect(b.changeKind, b.date.toISOString()).toBe('transfer');
+      }
+    }
+  });
+
+  it('credits January its interest, at the rate, and calls it earnings', () => {
+    for (const { name, run } of runs) {
+      const januaries = run
+        .map((b, i) => ({ ...b, from: run[i - 1]?.balance ?? null }))
+        .filter((b) => b.from !== null && b.date.getUTCMonth() === 0 && b.date.getUTCDate() === 1);
+      // One a year, over the whole window, and the maintainer's own example.
+      expect(januaries.length, name).toBe(BALANCE_YEARS);
+      for (const b of januaries) {
+        expect(b.changeKind, `${name} ${b.date.toISOString()}`).toBe('earnings');
+        expect(
+          near(b.balance - b.from!, b.from! * LIVRET_RATE, 0.01),
+          `${name} ${b.date.toISOString()}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it('takes money out too, so a step the other way exists to read', () => {
+    for (const { name, run } of runs) {
+      const out = run
+        .map((b, i) => ({ ...b, step: i === 0 ? 0 : b.balance - run[i - 1]!.balance }))
+        .filter((b) => b.step < 0);
+      // A withdrawal worth noticing, not a rounding cent, and called a transfer wherever
+      // the model knows what it was: the newest step is the one nobody has answered.
+      expect(Math.min(...out.map((b) => b.step)), name).toBeLessThan(-500);
+      const last = run[run.length - 1]!;
+      expect(
+        out.every((b) => b.changeKind === 'transfer' || b.date === last.date),
+        name,
+      ).toBe(true);
+    }
+  });
+
+  it('answers every step but the newest, which is the reader own question to answer', () => {
+    for (const { name, run } of runs) {
+      // The first reading opens no step, so it answers nothing either.
+      expect(run[0]!.changeKind, name).toBeNull();
+      expect(
+        run.slice(1, -1).every((b) => b.changeKind !== null),
+        name,
+      ).toBe(true);
+      const last = run[run.length - 1]!;
+      expect(last.changeKind, name).toBeNull();
+      // And the unanswered step is a real one: a step of zero is dropped by the reader,
+      // which would leave the demonstration with the question on no row at all.
+      expect(Math.abs(last.balance - run[run.length - 2]!.balance), name).toBeGreaterThan(1);
+    }
   });
 });
 

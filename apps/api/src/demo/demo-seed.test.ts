@@ -89,7 +89,10 @@ function recordingPrisma() {
     priceHistory: { createMany: createMany('priceHistory') },
     account: { create: create('account') },
     holding: { create: create('holding') },
-    manualBalance: { create: create('manualBalance') },
+    manualBalance: {
+      create: create('manualBalance'),
+      createMany: createMany('manualBalance'),
+    },
     trade: { createMany: createMany('trade') },
     transaction: { createMany: createMany('transaction') },
     netWorthSnapshot: { createMany: createMany('netWorthSnapshot') },

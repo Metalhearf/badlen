@@ -10,14 +10,14 @@ import { transactionSearchText } from '@badlen/shared';
 import {
   buildDemoModel,
   AV_AGE,
+  BALANCE_DAY,
   CHECKING_NOW,
   CROWD_NOW,
   CRYPTO_AGE,
   CTO_AGE,
   HOUSE_AGE,
   HOUSE_PURCHASE,
-  LDDS_NOW,
-  LIVRET_A_NOW,
+  LIVRET_A_DEPOSIT,
   LOAN_PRINCIPAL,
   LOAN_RATE,
   LOAN_TERM,
@@ -419,14 +419,41 @@ export class DemoSeedService implements OnApplicationBootstrap {
         data: { accountId, date: today, balance: amount.toFixed(2) },
       });
     await balance(checking.id, CHECKING_NOW);
-    await balance(livretA.id, LIVRET_A_NOW);
-    await balance(ldds.id, LDDS_NOW);
     await balance(crowd.id, CROWD_NOW);
     await balance(scpi.id, SCPI_NOW);
     await balance(house.id, m.house.value(0));
     await balance(mortgage.id, m.house.remaining(0));
     await balance(studio.id, m.studio.value(0));
     await balance(studioMortgage.id, m.studio.remaining(0));
+
+    /**
+     * The two livrets carry every day their balance was typed on, not today's alone.
+     *
+     * One figure is no movement: the Mouvements tab reads a step between two typed
+     * balances, so an account read once has nothing to show there, and the demonstration
+     * used to be exactly that account. The run comes from the model, ends on today's
+     * figure -- the same one every other screen already shows, so no total moves -- and
+     * carries what each step was where the schedule knows it.
+     *
+     * The other accounts valued by hand keep their single figure, each for its own reason.
+     * The checking account states its past as operations, and a step of its balance beside
+     * them would say the same money twice. A property and a loan move by revaluation and
+     * by amortization, neither of which is a movement a reader made or has anything to
+     * answer about.
+     */
+    for (const [accountId, run] of [
+      [livretA.id, m.typedBalances.livretA],
+      [ldds.id, m.typedBalances.ldds],
+    ] as const) {
+      await this.prisma.manualBalance.createMany({
+        data: run.map((point) => ({
+          accountId,
+          date: point.date,
+          balance: point.balance.toFixed(2),
+          changeKind: point.changeKind,
+        })),
+      });
+    }
 
     // --- trades: the very lots the holdings were computed from ---
     await this.prisma.trade.createMany({
@@ -496,7 +523,17 @@ export class DemoSeedService implements OnApplicationBootstrap {
       line(age, 18, -95, 'Restaurant', 'Loisirs et sorties', 'Restaurants et bars');
       line(age, 20, -35, 'Abonnement streaming', 'Numérique', 'Contenus en ligne');
       line(age, 22, -75, 'Carburant', 'Auto et moto', 'Carburant');
-      line(age, 24, -200, 'Virement Livret A', 'Épargne et placements', 'Épargne bancaire');
+      // The same day and the same amount the Livret A's own balance steps up by, because it
+      // is the one transfer: read on the checking account it is money leaving, read on the
+      // livret it is the step its balance took, and the two must not disagree.
+      line(
+        age,
+        BALANCE_DAY,
+        -LIVRET_A_DEPOSIT,
+        'Virement Livret A',
+        'Épargne et placements',
+        'Épargne bancaire',
+      );
       if (age % 3 === 0) line(age, 15, -60, 'Pharmacie', 'Santé', 'Pharmacie et laboratoire');
       // The bills a household with a home, a car and two children really pays every
       // month. They are here for the reader rather than for the totals: without them
