@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Area, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { CATEGORY_COLOR, categoryLabel } from '../lib/assetClasses';
@@ -76,6 +76,17 @@ export function NetWorthStack({
 }) {
   const pf = usePrivacyFormat();
   const order = useMemo(() => stackOrder(categories, points), [categories, points]);
+  /**
+   * The band the pointer is resting on in the legend, dimmed away from everywhere
+   * else. Four of six bands can be a couple of pixels thick on a real portfolio, and
+   * "which one is the crowdlending" is then a question the eye cannot answer.
+   *
+   * Decoration and nothing else, on purpose: it carries no figure and reveals no
+   * value, so a thumb with no hover and a reader on the keyboard lose nothing by
+   * never triggering it. Every amount it could have shown is already printed on the
+   * very row that triggers it.
+   */
+  const [focus, setFocus] = useState<string | null>(null);
   // The total line is split the same way the plain curve is: the stretches between
   // two complete points, and the stretches that touch a point taken while a source
   // was down. Same mark, same meaning, on both views of one curve.
@@ -129,6 +140,9 @@ export function NetWorthStack({
                 stroke={colorOf(key)}
                 strokeWidth={1.5}
                 fill={`url(#${gradientId}-${key})`}
+                fillOpacity={focus && focus !== key ? 0.18 : 1}
+                strokeOpacity={focus && focus !== key ? 0.3 : 1}
+                className="[transition:fill-opacity_180ms,stroke-opacity_180ms] motion-reduce:transition-none"
                 isAnimationActive={false}
               />
             ))}
@@ -158,7 +172,13 @@ export function NetWorthStack({
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      <StackLegend order={order} points={points} latestGross={latestGross} marked={marked} />
+      <StackLegend
+        order={order}
+        points={points}
+        latestGross={latestGross}
+        marked={marked}
+        onFocus={setFocus}
+      />
     </>
   );
 }
@@ -180,11 +200,13 @@ function StackLegend({
   points,
   latestGross,
   marked,
+  onFocus,
 }: {
   order: string[];
   points: StackPoint[];
   latestGross: number;
   marked: boolean;
+  onFocus: (key: string | null) => void;
 }) {
   const { t } = useTranslation('wealth');
   const last = points[points.length - 1]?.byCat ?? {};
@@ -193,11 +215,20 @@ function StackLegend({
       {/* auto-fit over the card's own width, not a viewport breakpoint: this card is
           the whole page on a phone and seven tenths of it beside the allocation ring,
           so the same viewport gives the legend two very different widths. */}
-      <ul className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-x-5 gap-y-1.5 text-sm">
+      {/* 16rem is what the longest of these rows measures with its label written out
+          in full ("Comptes courants", a share and an amount), so a column is never
+          narrow enough to cut a category name down to "Comptes c...". A card 990px
+          wide fits three of them, a phone one. */}
+      <ul className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-x-5 gap-y-1.5 text-sm">
         {order.map((key) => {
           const value = last[key] ?? 0;
           return (
-            <li key={key} className="flex items-center gap-2">
+            <li
+              key={key}
+              className="flex items-center gap-2"
+              onMouseEnter={() => onFocus(key)}
+              onMouseLeave={() => onFocus(null)}
+            >
               <span
                 className="h-2.5 w-2.5 shrink-0 rounded-full"
                 style={{ background: colorOf(key) }}
