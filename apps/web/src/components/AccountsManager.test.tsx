@@ -42,6 +42,63 @@ function renderManager() {
   );
 }
 
+/**
+ * One macrotask turn, drained.
+ *
+ * react-query notifies its subscribers through `setTimeout(cb, 0)`, so the render
+ * carrying an answered query is a macrotask behind the promise that answered it, and
+ * `act` alone leaves the page showing what it showed before. Every wait below is counted
+ * in these.
+ */
+const settle = async () => {
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+  });
+};
+
+/**
+ * Waits for a lookup to succeed, in a bounded run of macrotask turns.
+ *
+ * `findBy*` would do this, and it carries a wall clock of its own: one second, which is
+ * not the five a test here is given and is written down nowhere near them. That second is
+ * a budget nobody declared, and this file spent it in the worst place there is. Its first
+ * test asks the run's very first `*ByRole` question, and the role tables behind
+ * `dom-accessibility-api` are built on first use, at 679 ms against 20-74 ms for every
+ * call after; between two tries `findBy*` then sleeps 50 ms. In a full run of apps/web on
+ * a shared two-core box that second went before the page had answered, and the test
+ * failed on `Unable to find role="button"` at 1627 ms, a third of its own budget still
+ * unspent. Four workers on four unrelated branches saw it red on 2026-08-09 and each had
+ * to re-run this file alone to prove the red was not theirs.
+ *
+ * So the wait is counted in turns instead: bounded rather than open, and ended by the
+ * lookup itself rather than by a clock, so a page that never arrives fails on what is
+ * missing, with the library's own message, on any machine under any load. The last turn
+ * is read outside the guard for exactly that.
+ *
+ * Nothing is looked for differently, and nothing moves off the accessibility tree. Every
+ * call below hands over the same query `findBy*` would have run, role queries included:
+ * what a reader reaches and what it is called is most of what this file claims.
+ *
+ * The sibling fixes also moved a one-off cost out of their first test, and this file has
+ * none left to move: the component graph is already imported at its top, so all that
+ * remains is the first `render` and the first role question. Mounting once here to pay
+ * them was measured and is deliberately absent, because it lost on both counts.
+ * Alternating three times: 4.61 / 8.51 / 15.42 s of file with that mount against
+ * 3.77 / 4.61 / 5.84 s without, for a first test of 211 / 291 / 1193 ms against
+ * 462 / 570 / 624 ms. A whole extra mount buys a first test that is sometimes quicker and
+ * always less predictable, on a test that keeps two thirds of its budget spare either way.
+ */
+async function shown<T>(read: () => T): Promise<T> {
+  for (let turn = 0; turn < 20; turn++) {
+    try {
+      return read();
+    } catch {
+      await settle();
+    }
+  }
+  return read();
+}
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -76,12 +133,12 @@ describe('Rafraichir un compte quand la source est tombee', () => {
     );
 
     renderManager();
-    const sync = await screen.findByRole('button', { name: /synchroniser|sync/i });
+    const sync = await shown(() => screen.getByRole('button', { name: /synchroniser|sync/i }));
     await act(async () => {
       sync.click();
     });
 
-    const alert = await screen.findByRole('alert');
+    const alert = await shown(() => screen.getByRole('alert'));
     expect(alert.textContent).toContain('CoinGecko');
   });
 });
@@ -128,7 +185,7 @@ describe('La fraicheur des cours sur lesquels reposent les valeurs de comptes', 
     get.mockResolvedValue([account({}), account({ id: 'acc-2', name: 'Mon PEA', type: 'pea' })]);
     renderManager();
 
-    expect(await screen.findByText('Mon CTO')).toBeTruthy();
+    expect(await shown(() => screen.getByText('Mon CTO'))).toBeTruthy();
     expect(screen.queryByRole('status')).toBeNull();
     expect(screen.queryAllByText(/Valeur incomplète/)).toHaveLength(0);
     expect(screen.queryAllByText(/^Cours du /)).toHaveLength(0);
@@ -141,7 +198,7 @@ describe('La fraicheur des cours sur lesquels reposent les valeurs de comptes', 
     ]);
     renderManager();
 
-    const note = await screen.findByRole('status');
+    const note = await shown(() => screen.getByRole('status'));
     expect(note.textContent).toContain('2 lignes sans cours connu');
     expect(note.textContent).toContain('ne sont pas comptées dans ce total');
   });
@@ -153,7 +210,7 @@ describe('La fraicheur des cours sur lesquels reposent les valeurs de comptes', 
     ]);
     renderManager();
 
-    await screen.findByText('Mon CTO');
+    await shown(() => screen.getByText('Mon CTO'));
     // Two marks: the account's own value, and the category subtotal above it,
     // which is a total of the same incomplete figure. The other category, whose
     // lines are all priced, carries none.
@@ -173,7 +230,7 @@ describe('La fraicheur des cours sur lesquels reposent les valeurs de comptes', 
     ]);
     renderManager();
 
-    await screen.findByText('Mon CTO');
+    await shown(() => screen.getByText('Mon CTO'));
     expect(screen.getAllByText(/^Cours du /).length).toBeGreaterThan(0);
     // The oldest date wins for the whole table, not the newest of the two.
     const note = screen.getByRole('status');
@@ -189,9 +246,11 @@ describe('La fraicheur des cours sur lesquels reposent les valeurs de comptes', 
     ]);
     renderManager();
 
-    await screen.findByText('Mon CTO');
+    await shown(() => screen.getByText('Mon CTO'));
     expect(screen.queryByText('Vieux PEA')).toBeNull();
-    const notes = (await screen.findAllByRole('status')).map((n) => n.textContent ?? '');
+    const notes = (await shown(() => screen.getAllByRole('status'))).map(
+      (n) => n.textContent ?? '',
+    );
     expect(notes.some((n) => n.includes('1 ligne sans cours connu'))).toBe(true);
   });
 });
@@ -235,7 +294,7 @@ describe('La part du total portee par des comptes archives', () => {
     get.mockResolvedValue([account({}), account({ id: 'acc-2', name: 'Mon PEA', type: 'pea' })]);
     renderManager();
 
-    await screen.findByText('Mon CTO');
+    await shown(() => screen.getByText('Mon CTO'));
     expect(screen.queryByText(/comptes? archivé/)).toBeNull();
   });
 
@@ -246,10 +305,10 @@ describe('La part du total portee par des comptes archives', () => {
     ]);
     renderManager();
 
-    await screen.findByText('Mon CTO');
+    await shown(() => screen.getByText('Mon CTO'));
     // The row is not drawn, and its value is in the header figure all the same.
     expect(screen.queryByText('Vieux PEA')).toBeNull();
-    const note = await screen.findByText(/compte archivé/);
+    const note = await shown(() => screen.getByText(/compte archivé/));
     expect(note.textContent).toContain('1 compte archivé');
     // Narrow no-break space between the thousands, hence the regex.
     expect(note.textContent).toMatch(/4\s200,50\s€/);
@@ -265,7 +324,7 @@ describe('La part du total portee par des comptes archives', () => {
     ]);
     renderManager();
 
-    const toggle = await screen.findByRole('button', { name: /Afficher les archivés/ });
+    const toggle = await shown(() => screen.getByRole('button', { name: /Afficher les archivés/ }));
     await act(async () => {
       toggle.click();
     });
@@ -330,7 +389,7 @@ describe('Les sous-totaux par categorie et les comptes archives', () => {
     get.mockResolvedValue(jeu);
     renderManager();
 
-    await screen.findByText('Mon CTO');
+    await shown(() => screen.getByText('Mon CTO'));
     const masque = groupRow('Actions & Fonds');
     expect(screen.queryByText('Vieux PEA')).toBeNull();
 
@@ -350,7 +409,7 @@ describe('Les sous-totaux par categorie et les comptes archives', () => {
     get.mockResolvedValue(jeu);
     renderManager();
 
-    await screen.findByText('Mon CTO');
+    await shown(() => screen.getByText('Mon CTO'));
     // 18 500 on screen, 22 700,50 counted: the difference is the hidden row.
     expect(groupRow('Actions & Fonds')).toMatch(/22\s700,50\s€/);
     expect(groupRow('Livrets')).toMatch(/9\s000,00\s€/);
@@ -360,7 +419,7 @@ describe('Les sous-totaux par categorie et les comptes archives', () => {
     get.mockResolvedValue(jeu);
     renderManager();
 
-    await screen.findByText('Mon CTO');
+    await shown(() => screen.getByText('Mon CTO'));
     // 22 700,50 / 31 700,50 = 72 %, and not 18 500 / 27 500 = 67 % with the rows hidden.
     expect(groupRow('Actions & Fonds')).toMatch(/(^|\D)72(\D|$)/);
 
@@ -379,7 +438,7 @@ describe('Les sous-totaux par categorie et les comptes archives', () => {
     ]);
     renderManager();
 
-    await screen.findByText('Mon CTO');
+    await shown(() => screen.getByText('Mon CTO'));
     expect(screen.queryByText('Livret A')).toBeNull();
     const livrets = screen.getByText('Livrets').closest('tr')!;
     expect(livrets.textContent).toMatch(/9\s000,00\s€/);
@@ -391,7 +450,7 @@ describe('Les sous-totaux par categorie et les comptes archives', () => {
     get.mockResolvedValue(jeu);
     renderManager();
 
-    await screen.findByText('Mon CTO');
+    await shown(() => screen.getByText('Mon CTO'));
     // One sentence for the table, under the figure it qualifies, and not one per
     // category: six copies of the same reserve is the noise this avoids.
     const notes = screen.getAllByText(/sous-total/);
