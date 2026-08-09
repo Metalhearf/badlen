@@ -56,13 +56,13 @@ export function FilterChip({
         setOpen(false);
       }}
     >
-      {/* 44px tall under `lg`, like every other control a thumb has to hit on this
-          screen. The chip and its clear button are two targets and not one: pressing
+      {/* 44px tall under a coarse pointer, like every other control a thumb has to hit
+          on this screen. The chip and its clear button are two targets and not one: pressing
           "Type: 2" has to reopen the list, or the only way back to the list is to clear
           the filter first. */}
       <span
         className={clsx(
-          'inline-flex items-center rounded-full border text-xs font-medium max-lg:min-h-11',
+          'inline-flex items-center rounded-full border text-xs font-medium pointer-coarse:min-h-11',
           active ? 'border-brand bg-brand-soft text-brand' : 'border-dashed border-line-strong',
         )}
       >
@@ -151,7 +151,7 @@ export function AssetSearch({ value, onChange }: { value: string; onChange: (v: 
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={t('v2.assets.search')}
-        className="w-full rounded-full border border-line-strong bg-surface py-2 pr-3 pl-8 text-sm text-ink placeholder:text-ink-faint focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-brand max-lg:min-h-11"
+        className="w-full rounded-full border border-line-strong bg-surface py-2 pr-3 pl-8 text-sm text-ink placeholder:text-ink-faint focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-brand pointer-coarse:min-h-11"
       />
     </div>
   );

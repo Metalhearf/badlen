@@ -84,7 +84,7 @@ function AddAction({
       className={clsx(
         // The floor sits on the shared classes, not on one branch of the ternary:
         // folded, this is a 34px square, which is the smaller of the two.
-        'flex items-center gap-2.5 rounded-[var(--radius-sm)] bg-brand font-medium text-paper transition-all duration-150 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:brightness-95 max-lg:min-h-11 max-lg:min-w-11',
+        'flex items-center gap-2.5 rounded-[var(--radius-sm)] bg-brand font-medium text-paper transition-all duration-150 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:brightness-95 pointer-coarse:min-h-11 pointer-coarse:min-w-11',
         collapsed ? 'justify-center p-2' : 'px-3 py-2.5 text-sm',
         className,
       )}
@@ -153,14 +153,16 @@ function NavList({
                 onClick={() => setOpen((p) => ({ ...p, [section.titleKey!]: !isOpen }))}
                 // 20px is the smallest control in the shell and the one a thumb has
                 // to hit exactly, since the entries it folds sit 2px below it. Under
-                // `lg` the box takes the 44px floor and the caret stays put; above
-                // it the header keeps the 20px the section list was spaced for.
+                // a coarse pointer the box takes the 44px floor and the caret stays
+                // put; under a fine one the header keeps the 20px the section list
+                // was spaced for.
                 //
-                // The two floors stop at different widths on purpose. A target is
-                // about reaching the control, and md-to-lg is a thumb's band (see
-                // `folderTab`); the type step is about reading it, and 10.4px on a
-                // tablet held at arm's length is not the 10.4px on a phone. The text
-                // floor is the one the brief asked for, on the phone.
+                // The two floors ask different questions on purpose. A target is
+                // about reaching the control, so it asks what is doing the reaching
+                // (see `railTab` in ui.tsx); the type step is about reading it, and
+                // 10.4px on a tablet held at arm's length is not the 10.4px on a
+                // phone, so it stays a width. The text floor is the one the brief
+                // asked for, on the phone.
                 //
                 // The text floor is the `max-md:` variant and not a mobile-first
                 // pair, which is not a style choice: `text-xs` carries a line-height
@@ -169,7 +171,7 @@ function NavList({
                 // branch, that took every section header from 19.61px to 17.88px and
                 // walked the whole column up with it. As a variant the desktop
                 // declaration is the one that was already there, untouched.
-                className="flex items-center gap-1 px-3 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-faint hover:text-ink-soft max-lg:min-h-11 max-md:text-xs"
+                className="flex items-center gap-1 px-3 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-faint hover:text-ink-soft pointer-coarse:min-h-11 max-md:text-xs"
               >
                 {t(section.titleKey)}
                 <IconCaretUp
@@ -201,7 +203,7 @@ function NavList({
                         // The rows are 8px apart at 44px instead of 36px and the nav
                         // already scrolls (`overflow-y-auto`), so the list lengthens
                         // rather than crowds, in the drawer and in the rail alike.
-                        'max-lg:min-h-11',
+                        'pointer-coarse:min-h-11',
                         collapsed && 'justify-center px-0',
                         isActive
                           ? 'bg-brand-soft font-medium text-brand'
@@ -245,7 +247,7 @@ function UserMenu({
           onClick={() => setMenuOpen((v) => !v)}
           title={collapsed ? user?.username : undefined}
           className={clsx(
-            'group flex items-center gap-2 rounded-[var(--radius-sm)] py-1.5 text-left transition-colors hover:bg-surface-2 max-lg:min-h-11 max-lg:min-w-11',
+            'group flex items-center gap-2 rounded-[var(--radius-sm)] py-1.5 text-left transition-colors hover:bg-surface-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11',
             collapsed ? 'justify-center px-1.5' : 'min-w-0 flex-1 px-2',
             menuOpen && 'bg-surface-2',
           )}
@@ -287,7 +289,7 @@ function UserMenu({
               onClick={() => {
                 toggle();
               }}
-              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink max-lg:min-h-11"
+              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
             >
               {theme === 'dark' ? (
                 <IconSun width={16} height={16} />
@@ -298,7 +300,7 @@ function UserMenu({
             </button>
             <button
               onClick={togglePrivacy}
-              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink max-lg:min-h-11"
+              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
             >
               <svg
                 width={16}
@@ -336,7 +338,7 @@ function UserMenu({
                   setMenuOpen(false);
                   onNavigate?.();
                 }}
-                className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink max-lg:min-h-11"
+                className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
               >
                 <svg
                   width={16}
@@ -360,7 +362,7 @@ function UserMenu({
                 setMenuOpen(false);
                 onNavigate?.();
               }}
-              className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink max-lg:min-h-11"
+              className="flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
             >
               <IconSettings width={16} height={16} /> {t('menu.settings')}
             </NavLink>
@@ -369,7 +371,7 @@ function UserMenu({
                 setMenuOpen(false);
                 void logout();
               }}
-              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-negative hover:bg-negative/10 max-lg:min-h-11"
+              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-negative hover:bg-negative/10 pointer-coarse:min-h-11"
             >
               <IconLogout width={16} height={16} /> {t('menu.logout')}
             </button>
@@ -495,11 +497,11 @@ export function AppLayout() {
         <div className={clsx('flex items-center gap-2 px-2', collapsed && 'justify-center px-0')}>
           {/* 32 by 16px once the sidebar is a rail: the "B" is the whole target, and
               it is the way home from every page. The variant carries the display too,
-              so above `lg` the anchor is the `inline-block` it always was. */}
+              so under a fine pointer the anchor is the `inline-block` it always was. */}
           <Link
             to="/"
             aria-label="Badlen"
-            className="inline-block max-lg:inline-flex max-lg:min-h-11 max-lg:min-w-11 max-lg:items-center max-lg:justify-center"
+            className="inline-block pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:items-center pointer-coarse:justify-center"
           >
             {collapsed ? (
               <span className="font-display text-2xl font-semibold text-brand">B</span>

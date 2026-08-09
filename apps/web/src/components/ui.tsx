@@ -25,9 +25,9 @@ import { useTranslation } from 'react-i18next';
  * stay tappable.
  *
  * "Enough of a box" was true of a pointer and not of a thumb: 40px at `md` and 32px
- * at `sm`, both under the platform floor. Both take a 44px minimum below the phone
- * breakpoint and neither changes above it, so the two sizes still read as primary
- * and secondary side by side on a desktop, at exactly the heights they had.
+ * at `sm`, both under the platform floor. Both take a 44px minimum under a coarse
+ * pointer and neither changes under a fine one, so the two sizes still read as
+ * primary and secondary side by side on a desktop, at exactly the heights they had.
  */
 export function Button({
   variant = 'primary',
@@ -41,7 +41,7 @@ export function Button({
   return (
     <button
       className={clsx(
-        'inline-flex items-center justify-center rounded-[var(--radius-sm)] font-medium max-lg:min-h-11',
+        'inline-flex items-center justify-center rounded-[var(--radius-sm)] font-medium pointer-coarse:min-h-11',
         size === 'md' && 'gap-2 px-4 py-2.5 text-sm',
         size === 'sm' && 'gap-1.5 px-3 py-2 text-xs',
         'transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
@@ -107,16 +107,27 @@ const railTab = (isActive: boolean) =>
     'flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors',
     // 38px of tab is a mouse target, not a thumb one, so it takes the 44px floor.
     //
-    // `max-lg:` is where that floor stops, and the line is the project's own, not a
-    // guess about screens. `NARROW_VIEWPORT` in AppLayout draws md-to-lg and calls
-    // it "the tablet in portrait, and the phone in landscape"; the sidebar folds to
-    // its rail by default across that band, and the collapse toggle is revealed
-    // there by `pointer-coarse:` precisely because there is no pointer to hover
-    // with. So md-to-lg is a thumb's band by this app's own reckoning, and a floor
-    // that stopped at `md` left every control in it at its pointer size: measured at
-    // 768px, tabs 36px, chips 24px, sidebar entries 34px. Above `lg` nothing moves,
-    // which is the width the desktop rendering is promised at.
-    'max-lg:min-h-11',
+    // `pointer-coarse:` is what turns that floor on, here and at every one of the
+    // app's other forty-odd targets, and it is the whole rule: the floor protects a
+    // finger, and a finger is a pointing device, not a width. Under `max-lg:` it was
+    // a width, and a 900px window on a laptop, driven by a mouse, got the thumb size
+    // anyway: the time-window selector went from 24px to 44px the moment the window
+    // crossed 1024, which is what a reader saw and reported as the control suddenly
+    // thickening. The same rule was wrong in the other direction too, and more
+    // quietly: a tablet in landscape is 1366px wide, so it sat above `lg` and every
+    // one of these targets came back at its pointer size under a thumb.
+    //
+    // `pointer: coarse` is the browser's word for the primary pointing device, which
+    // is exactly the question being asked. `any-pointer: coarse` was the other
+    // candidate and is the wrong one: it is true of every touch-screen laptop, so it
+    // would hand the 44px floor back to the mouse that started this and move the
+    // mistake rather than lift it. The cost of the choice is a convertible held as a
+    // tablet with its mouse still attached, which reports a fine pointer and keeps
+    // the pointer sizes; the trade is deliberate, and it favours the common reading.
+    //
+    // The sidebar's collapse toggle in AppLayout already read the pointer, for this
+    // reason and in these words. This is the rest of the app agreeing with it.
+    'pointer-coarse:min-h-11',
     isActive ? 'bg-brand-soft font-medium text-brand' : 'text-ink-soft hover:bg-surface-2',
   );
 /**
@@ -378,7 +389,7 @@ export function TextField({
           className={clsx(
             'w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink',
             // 42px, two short of the floor, on every form in the app.
-            'max-lg:min-h-11',
+            'pointer-coarse:min-h-11',
             'placeholder:text-ink-faint focus:border-brand focus:outline-none',
             isNumber && 'no-spinner pr-9',
             isPassword && 'pr-10',
@@ -405,9 +416,9 @@ export function TextField({
             tabIndex={-1}
             aria-label={reveal ? t('password.hide') : t('password.show')}
             onClick={() => setReveal((v) => !v)}
-            // 28px, and it fits: the field it sits in is 44px below `lg`, and the
-            // `pr-10` that reserves its lane is wider than the eye either way.
-            className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-ink-faint hover:bg-surface-2 hover:text-ink max-lg:h-11 max-lg:w-11"
+            // 28px, and it fits: the field it sits in is 44px under a coarse pointer,
+            // and the `pr-10` that reserves its lane is wider than the eye either way.
+            className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-ink-faint hover:bg-surface-2 hover:text-ink pointer-coarse:h-11 pointer-coarse:w-11"
           >
             {reveal ? <IconEyeOff width={16} height={16} /> : <IconEye width={16} height={16} />}
           </button>
@@ -687,7 +698,7 @@ export function Select<T extends string>({
           // deliberate size quietly stops being one.
           buttonClassName ??
             clsx(
-              'max-lg:min-h-11',
+              'pointer-coarse:min-h-11',
               fullWidth
                 ? 'flex w-full items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink'
                 : 'inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink-soft hover:text-ink',
@@ -850,10 +861,11 @@ export function Switch({
  * The small pill that switches a view: the window chips over the wealth curve,
  * net/invested on Performance, grouped/flat on the accounts table.
  *
- * 24px tall on a phone, which is a pointer's target and not a thumb's. The floor
- * takes the height to 44px under the phone breakpoint and nothing above it, so the
- * row keeps the density it was drawn with wherever a pointer is the tool. The box
- * grows, the pill does not: same type step, same padding, same radius. A `<button>`
+ * 24px tall as drawn, which is a pointer's target and not a thumb's. The floor takes
+ * the height to 44px under a coarse pointer and leaves it alone under a fine one, so
+ * the row keeps the density it was drawn with wherever a pointer is the tool, at
+ * every width. The box grows, the pill does not: same type step, same padding, same
+ * radius. A `<button>`
  * centres its label horizontally on its own but not vertically once a minimum
  * height exceeds the content, hence `inline-flex`, which draws identically at the
  * size the chip already was.
@@ -864,9 +876,10 @@ export function Switch({
  *
  * The seven windows over the wealth curve are the one row that does not, and they
  * are handled where they are laid out rather than here: seven 44px chips are 308px
- * with no gaps and no padding at all, which is the whole card. `NetWorthOverviewCard`
- * gives that row the card's full width and drops the pill's own padding to pay for
- * it. A chip that is given no room to reach 44px shrinks as it always did, which is
+ * with no gaps and no padding at all, which is the whole card. `WindowChips` gives
+ * that row the card's full width and drops the pill's own padding to pay for it,
+ * where the floor applies and the card is narrow enough to need it. A chip that is
+ * given no room to reach 44px shrinks as it always did, which is
  * the honest failure mode: it stays a chip instead of wrapping onto a second line.
  */
 export function Chip({
@@ -878,7 +891,7 @@ export function Chip({
     <button
       className={clsx(
         'inline-flex items-center justify-center rounded-full px-3 py-1 text-xs font-medium tabular-nums transition-colors',
-        'max-lg:min-h-11 max-lg:min-w-11',
+        'pointer-coarse:min-h-11 pointer-coarse:min-w-11',
         active ? 'bg-ink text-paper' : 'text-ink-soft hover:bg-surface-2',
         className,
       )}

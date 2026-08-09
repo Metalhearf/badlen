@@ -139,21 +139,21 @@ export function AllocationCard({
             }))}
           />
           {/* 28px square each, and the two of them 4px apart: the smallest pair of
-              targets on Synthèse. Same 44px floor as the rest of the shell, under
-              `lg` only, so the pair keeps its compact look beside
-              the grouping select wherever a pointer is the tool. */}
+              targets on Synthèse. Same 44px floor as the rest of the shell, for a
+              coarse pointer only, so the pair keeps its compact look beside the
+              grouping select wherever a pointer is the tool. */}
           <div className="flex gap-1 rounded-[var(--radius-sm)] border border-line p-0.5">
             <button
               onClick={() => setView('pie')}
               aria-label={t('allocation.viewPie')}
-              className={`inline-flex items-center justify-center rounded p-1.5 max-lg:min-h-11 max-lg:min-w-11 ${view === 'pie' ? 'bg-surface-2 text-ink' : 'text-ink-faint'}`}
+              className={`inline-flex items-center justify-center rounded p-1.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 ${view === 'pie' ? 'bg-surface-2 text-ink' : 'text-ink-faint'}`}
             >
               <IconPie width={16} height={16} />
             </button>
             <button
               onClick={() => setView('treemap')}
               aria-label={t('allocation.viewTreemap')}
-              className={`inline-flex items-center justify-center rounded p-1.5 max-lg:min-h-11 max-lg:min-w-11 ${view === 'treemap' ? 'bg-surface-2 text-ink' : 'text-ink-faint'}`}
+              className={`inline-flex items-center justify-center rounded p-1.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 ${view === 'treemap' ? 'bg-surface-2 text-ink' : 'text-ink-faint'}`}
             >
               <IconGrid width={16} height={16} />
             </button>

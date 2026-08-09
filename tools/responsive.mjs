@@ -551,8 +551,16 @@ try {
       storageState: session,
       viewport: { width: vp.w, height: vp.h },
       locale: 'fr-FR',
-      hasTouch: vp.w < 900,
-      isMobile: vp.w < 900,
+      // Every width in `ALL_WIDTHS` is a phone or a tablet, so every one of them is
+      // touched, and a touched context is what reports `(pointer: coarse)`. The 44px
+      // floor now asks that query rather than a breakpoint (see `railTab` in ui.tsx),
+      // so a context that answers `fine` draws the mouse sizes: at 1024, the width this
+      // file itself calls "tablet landscape", the run would measure a page no tablet is
+      // ever shown and report its own targets as too small. The cutoff this replaces was
+      // `vp.w < 900`, which had no observable effect while the floor followed the width
+      // and became a blind spot the moment it stopped.
+      hasTouch: true,
+      isMobile: true,
     });
     const page = await context.newPage();
 

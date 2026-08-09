@@ -775,11 +775,12 @@ function AssetName({ row, onOpen }: { row: AssetRow; onOpen?: (row: AssetRow) =>
       {row.subtitle && <span className="block text-xs text-ink-faint">{row.subtitle}</span>}
     </>
   );
-  // 44px tall under `lg`, which is what a thumb is given everywhere else on this screen.
-  // `flex-col` and not padding: the padding would move the name away from the amount it
-  // shares a line with in the record shape.
+  // 44px tall under a coarse pointer, which is what a thumb is given everywhere else on
+  // this screen. `flex-col` and not padding: the padding would move the name away from
+  // the amount it shares a line with in the record shape. The three layout utilities are
+  // what centres the name in that taller box, so they ride with the floor, not beside it.
   const reach =
-    'block min-w-0 rounded-[var(--radius-sm)] text-left text-sm hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand max-lg:flex max-lg:min-h-11 max-lg:flex-col max-lg:justify-center';
+    'block min-w-0 rounded-[var(--radius-sm)] text-left text-sm hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:flex-col pointer-coarse:justify-center';
 
   // An account is a place and is led to; a held line is a thing to correct and is opened
   // where it is read. Same box either way, so a reader learns one target.

@@ -46,7 +46,7 @@ export function RowIconButton({
       title={title ?? label}
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex items-center justify-center rounded p-2 max-lg:min-h-11 max-lg:min-w-11 text-ink-soft transition-colors disabled:opacity-40 ${
+      className={`inline-flex items-center justify-center rounded p-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-ink-soft transition-colors disabled:opacity-40 ${
         hoverFill === 'surface' ? 'hover:bg-surface' : 'hover:bg-surface-2'
       } ${danger ? 'hover:text-negative' : 'hover:text-ink'}`}
     >

@@ -23,7 +23,7 @@ export interface AccountChoice {
  * own label riding above the others and the row reads as three rows.
  */
 const CONTROL =
-  'flex min-w-[11rem] items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink max-lg:min-h-11';
+  'flex min-w-[11rem] items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink pointer-coarse:min-h-11';
 
 /** How long a reader stops typing before the search leaves for the server. */
 const TYPING_PAUSE_MS = 300;
@@ -222,7 +222,7 @@ export function TransactionSearchBar({
                 set({ q: '' });
               }
             }}
-            className="no-native-clear w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface py-2.5 pr-10 pl-10 text-sm text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none max-lg:min-h-11"
+            className="no-native-clear w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface py-2.5 pr-10 pl-10 text-sm text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none pointer-coarse:min-h-11"
           />
           {typed && (
             <button
@@ -233,7 +233,7 @@ export function TransactionSearchBar({
                 committed.current = '';
                 set({ q: '' });
               }}
-              className="absolute top-1/2 right-2 -translate-y-1/2 inline-flex items-center justify-center rounded p-1.5 text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink max-lg:min-h-11 max-lg:min-w-11"
+              className="absolute top-1/2 right-2 -translate-y-1/2 inline-flex items-center justify-center rounded p-1.5 text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
             >
               <IconClose width={14} height={14} />
             </button>
@@ -289,7 +289,7 @@ export function TransactionSearchBar({
                   type="button"
                   aria-pressed={filters.direction === way}
                   onClick={() => set({ direction: filters.direction === way ? '' : way })}
-                  className={`inline-flex items-center justify-center rounded-[var(--radius-sm)] px-3 py-1.5 text-xs font-medium transition-colors max-lg:min-h-11 ${
+                  className={`inline-flex items-center justify-center rounded-[var(--radius-sm)] px-3 py-1.5 text-xs font-medium transition-colors pointer-coarse:min-h-11 ${
                     filters.direction === way
                       ? 'bg-ink text-paper'
                       : 'text-ink-soft hover:bg-surface-2 hover:text-ink'
@@ -302,7 +302,7 @@ export function TransactionSearchBar({
           </Field>
           {/* The one box to tick, and the only filter that asks for an absence: the
             operations nothing files are exactly the ones a reader opens this page to file. */}
-          <label className="flex h-[2.625rem] items-center gap-2 text-sm text-ink-soft max-lg:h-11">
+          <label className="flex h-[2.625rem] items-center gap-2 text-sm text-ink-soft pointer-coarse:h-11">
             <input
               type="checkbox"
               checked={filters.uncategorized}
@@ -334,7 +334,7 @@ export function TransactionSearchBar({
                 type="button"
                 aria-label={t('transactions.filters.remove', { label: f.label })}
                 onClick={() => set(f.clear)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-xs text-ink transition-colors hover:bg-line max-lg:min-h-11"
+                className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-xs text-ink transition-colors hover:bg-line pointer-coarse:min-h-11"
               >
                 {f.label}
                 <IconClose width={12} height={12} aria-hidden />
@@ -343,7 +343,7 @@ export function TransactionSearchBar({
             <button
               type="button"
               onClick={() => onChange(NO_FILTERS)}
-              className="ml-auto inline-flex items-center rounded-[var(--radius-sm)] px-2 py-1 text-xs font-medium text-ink-soft underline-offset-2 transition-colors hover:text-ink hover:underline max-lg:min-h-11"
+              className="ml-auto inline-flex items-center rounded-[var(--radius-sm)] px-2 py-1 text-xs font-medium text-ink-soft underline-offset-2 transition-colors hover:text-ink hover:underline pointer-coarse:min-h-11"
             >
               {t('transactions.filters.clearAll')}
             </button>
