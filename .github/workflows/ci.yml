@@ -52,17 +52,17 @@ jobs:
       - name: Build
         run: pnpm -r build
 
-  # The tests `check` cannot run, six files of them, because they need a PostgreSQL and
+  # The tests `check` cannot run, because they need a PostgreSQL and
   # `check` has none. They guard themselves with `describe.skipIf(!LIVE_DB_URL)`,
   # nothing in the repository ever set that variable, and a skipped test says nothing:
   # one of these files was red for 81 commits and no run ever mentioned it.
   #
-  # A job of its own rather than six lines added to `check`, for three reasons:
+  # A job of its own rather than a few lines added to `check`, for three reasons:
   #
   #   - `check` is deliberately database-free, and vitest.setup.ts argues that at
   #     length. Hanging a real DATABASE_URL on it would make that comment false and
   #     would put a reachable cluster behind the placeholder the unit suite relies on.
-  #   - `pnpm -r test` cannot run these six as they are. One of them asserts against a
+  #   - `pnpm -r test` cannot run them as they are. One of them asserts against a
   #     database its own earlier phase filled, so it needs two invocations with a fresh
   #     database between them, which a single `-r test` has no way to express.
   #   - It runs beside `check` instead of after it, so the wall clock of a run is
@@ -103,6 +103,12 @@ jobs:
       SUITES_DB_URL: postgresql://badlen:badlen@localhost:5432/live_suites?schema=public
       SEED_DB_URL: postgresql://badlen:badlen@localhost:5432/live_roundtrip_seed?schema=public
       RESTORE_DB_URL: postgresql://badlen:badlen@localhost:5432/live_roundtrip_restore?schema=public
+      # The one live file that cannot share a database, spelled once for the three steps
+      # that care: the invocation that must leave it out, and the guard that expects it
+      # to have run twice rather than once. Relative to apps/api, like every path the
+      # suites are named by. Renaming or moving the file means changing it here and in
+      # the two roundtrip steps below, which the guard will insist on.
+      TWO_PHASE: src/data-io/roundtrip.live.test.ts
       # LIVE_DUMP_DIR is set on the two roundtrip steps rather than here: it wants
       # `runner.temp`, and the runner context is not one of the few a job-level `env`
       # can see. Spelled at job level it expands to the empty string, and the phase that
@@ -128,31 +134,45 @@ jobs:
       - name: Build shared package
         run: pnpm --filter @badlen/shared build
 
-      # Five of the six share one database and one invocation. Their headers each
-      # describe a container of their own, but every one of them scopes its rows to a
-      # username it owns and clears them by that same username, so they do not collide;
-      # five containers would buy nothing.
+      # Every live file but the two-phase one shares this database and this invocation.
+      # Their headers each describe a container of their own, but every one of them
+      # scopes its rows to a username it owns and clears them by that same username, so
+      # they do not collide; a container apiece would buy nothing.
+      #
+      # The list is found rather than written. It used to be five paths typed here, and
+      # what that cost is on the record: src/transactions/search-fold.live.test.ts landed
+      # in 804df14 and was never added, so it ran in no job at all, and since a `.live`
+      # file skips itself without LIVE_DB_URL it had never executed anywhere. The step
+      # below said "every live test ran against a real PostgreSQL" throughout, because it
+      # too was reading a hand-written list and could only ever check the paths already
+      # on it. A file that exists is now what both of them start from.
       #
       # --no-file-parallelism, though: two of these files hold wall-clock budgets, and
       # the runner has two cores. The budgets have room (the slowest page measured 1.9s
-      # against 30s) and that room is exactly what four other files hammering the same
-      # cluster would spend. Serial costs 4s here and removes a class of flake this
-      # repository has paid for before.
-      - name: Prepare the database the five share
+      # against 30s) and that room is exactly what the others hammering the same cluster
+      # would spend. Serial costs 4s here and removes a class of flake this repository
+      # has paid for before.
+      - name: Prepare the database they share
         run: pnpm --filter @badlen/api exec prisma migrate deploy
         env:
           DATABASE_URL: ${{ env.SUITES_DB_URL }}
 
-      - name: The five suites that share a database
+      - name: Every live suite that shares a database
         run: |
+          set -euo pipefail
+          shared=$(cd apps/api && find src -name '*.live.test.ts' ! -path "$TWO_PHASE" | sort)
+          if [ -z "$shared" ]; then
+            echo "::error::no live suite was found to run under apps/api/src"
+            exit 1
+          fi
+          echo "$shared"
+          # Deliberately unquoted: these are the paths just found, one per line and none
+          # of them carrying a space, and vitest wants them as separate arguments.
+          # shellcheck disable=SC2086
           pnpm --filter @badlen/api exec vitest run --no-file-parallelism \
             --reporter=default --reporter=json \
             --outputFile.json="$RUNNER_TEMP/live-suites.json" \
-            src/accounts/decimal-columns.live.test.ts \
-            src/accounts/reconstruction-bound.live.test.ts \
-            src/achievements/signals.live.test.ts \
-            src/common/page-cost.live.test.ts \
-            src/common/tenant-isolation.live.test.ts
+            $shared
         env:
           LIVE_DB_URL: ${{ env.SUITES_DB_URL }}
 
@@ -212,41 +232,58 @@ jobs:
       # you want the numbers, they are printed below, unasserted.
       #
       # `fileRuns` in particular proves nothing on its own, which was checked rather than
-      # assumed: with no LIVE_DB_URL the six files are still loaded and still reported,
-      # so all seven runs are there and every one of them is green and empty. Being
-      # loaded and having run are different facts.
+      # assumed: with no LIVE_DB_URL the files are still loaded and still reported, so
+      # all the runs are there and every one of them is green and empty. Being loaded and
+      # having run are different facts.
       #
-      # The three that do carry the meaning:
+      # This walks apps/api/src for `*.live.test.ts` itself rather than reading the list
+      # the step above ran, and the independence is the point: a discovery that silently
+      # matched nothing would take the invocation down with it, and a guard sharing that
+      # list would agree that nothing was left unrun. Two walks of the same tree, one
+      # deciding what to run and one deciding what should have run, disagree loudly when
+      # either breaks. It is also what closes the hole a written list left open, where a
+      # file nobody added was a file nobody could miss.
       #
-      #   - each of the six was invoked, as many times as a step above invokes it, so
-      #     dropping a path from one of those command lines is caught by name and not as
-      #     a lowered number that reads like a deleted test;
+      # The four that carry the meaning:
+      #
+      #   - the walk found something, and found the two-phase file where TWO_PHASE says
+      #     it is, since the two steps running that one still name it by hand;
+      #   - every file on disk was invoked, as many times as a step above invokes it, so
+      #     a file that runs nowhere is caught by name and not as a lowered number that
+      #     reads like a deleted test;
       #   - nothing failed;
       #   - nothing was skipped except the roundtrip's two phases seeing each other's
       #     tests. That last one is the whole point: "skipped" is what a missing
-      #     LIVE_DB_URL looks like, so the five single-phase files must skip nothing at
-      #     all, and every test of the two-phase file must have passed in one phase or
-      #     the other. Should one of the five ever gain a test that is legitimately
-      #     skipped, name that test here rather than relaxing the rule.
+      #     LIVE_DB_URL looks like, so the single-phase files must skip nothing at all,
+      #     and every test of the two-phase file must have passed in one phase or the
+      #     other. Should one of them ever gain a test that is legitimately skipped, name
+      #     that test here rather than relaxing the rule.
       #
       # node rather than jq, which would read better: setup-node ran six steps above, so
       # node is provably on this runner, and whether jq is depends on the image rather
       # than on anything this file says. A step whose job is to catch a silent skip is
       # the wrong place to leave a tool it might not find.
-      - name: None of the six was quietly skipped
+      - name: None of them was quietly skipped
         run: |
           node -e '
-            const { readFileSync } = require("node:fs");
-            // Each of the six, and how many of the steps above invoke it.
-            const TWO_PHASE = "src/data-io/roundtrip.live.test.ts";
-            const want = new Map([
-              ["src/accounts/decimal-columns.live.test.ts", 1],
-              ["src/accounts/reconstruction-bound.live.test.ts", 1],
-              ["src/achievements/signals.live.test.ts", 1],
-              ["src/common/page-cost.live.test.ts", 1],
-              ["src/common/tenant-isolation.live.test.ts", 1],
-              [TWO_PHASE, 2],
-            ]);
+            const { readFileSync, readdirSync } = require("node:fs");
+            const TWO_PHASE = process.env.TWO_PHASE;
+            // Every live file that exists, and how many of the steps above invoke it.
+            // readdirSync gives paths relative to the directory walked, so they are put
+            // back under "src/" to read the way the suites are named everywhere else.
+            const found = readdirSync("apps/api/src", { recursive: true })
+              .map((p) => "src/" + String(p).split(require("node:path").sep).join("/"))
+              .filter((p) => p.endsWith(".live.test.ts"))
+              .sort();
+            if (found.length === 0) {
+              console.log("::error::no live suite was found under apps/api/src, so this job proved nothing");
+              process.exit(1);
+            }
+            if (!found.includes(TWO_PHASE)) {
+              console.log(`::error::TWO_PHASE names ${TWO_PHASE}, which no longer exists; the two roundtrip steps are running a path that moved`);
+              process.exit(1);
+            }
+            const want = new Map(found.map((f) => [f, f === TWO_PHASE ? 2 : 1]));
             const reports = ["live-suites", "live-roundtrip-seed", "live-roundtrip-restore"]
               .map((n) => JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/" + n + ".json", "utf8")));
             const runs = reports.flatMap((r) => r.testResults).map((f) => ({
@@ -255,13 +292,13 @@ jobs:
             }));
             const wrong = [];
 
-            // Every one of the six was loaded, as often as it is invoked.
+            // Every live file on disk was loaded, as often as it is invoked.
             for (const [file, times] of want) {
               const got = runs.filter((run) => run.file === file).length;
               if (got !== times) wrong.push(`${file} was loaded ${got} time(s), expected ${times}`);
             }
             for (const run of runs) {
-              if (!want.has(run.file)) wrong.push(`${run.file} ran and is not one of the six`);
+              if (!want.has(run.file)) wrong.push(`${run.file} ran and is not a live suite this job knows about`);
             }
 
             // Nothing failed.
@@ -271,7 +308,7 @@ jobs:
               }
             }
 
-            // The five single-phase files skip nothing.
+            // The single-phase files skip nothing.
             for (const run of runs.filter((run) => run.file !== TWO_PHASE)) {
               for (const t of run.tests) {
                 if (t.status !== "passed") wrong.push(`${run.file} did not run (${t.status}): ${t.fullName}`);
