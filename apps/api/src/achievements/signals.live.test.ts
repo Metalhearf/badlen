@@ -102,7 +102,26 @@ describe.skipIf(!LIVE_DB_URL)('les signaux contre une vraie base', () => {
     expect(first.unseen).toEqual([]);
     expect(first.done).toBeGreaterThan(1);
     const rows = await prisma.userAchievement.findMany({ where: { userId: old.id } });
-    expect(rows.length).toBe(first.done);
+
+    // What the first read finds is banked, and banked already seen, so not one of it
+    // can raise a card afterwards. Everything it finds, that is, except the criteria
+    // met only because this reader has nothing to do about them: the sole account here
+    // is a livret, whose opening date the application never reads, so
+    // `accounts_opened_at` is shown as met and deliberately left off the file
+    // (`nothingToDo`, in the registry). Leaving it unbanked is what lets the line be
+    // asked for again on the day a PEA, a contract or a loan arrives, and it is the
+    // reason this is a comparison of keys rather than of `first.done` against a count.
+    const doneKeys = first.tiers
+      .flatMap((t) => t.achievements)
+      .filter((a) => a.done)
+      .map((a) => a.key);
+    // The fixture is built so that branch is walked; if the livret ever became a type
+    // carrying an opening date, this account would have none and the criterion would
+    // simply be undone, quietly costing the test its subject.
+    expect(doneKeys).toContain('accounts_opened_at');
+    expect(new Set(rows.map((r) => r.key))).toEqual(
+      new Set(doneKeys.filter((key) => key !== 'accounts_opened_at')),
+    );
     expect(rows.every((r) => r.seenAt !== null)).toBe(true);
 
     await prisma.user.delete({ where: { id: old.id } });
