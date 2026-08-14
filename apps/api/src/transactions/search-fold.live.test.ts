@@ -13,11 +13,14 @@ import { TransactionsService } from './transactions.service';
  * `search.test.ts` proves the half that belongs to us: the query folds the reader's term,
  * the write paths fold what they store, and the two meet. It cannot prove either of these:
  *
- * - The migration's backfill. It is SQL, and the rows it repaired on the maintainer's database
- *   and on every self-hoster's were folded by that SQL rather than by `foldForSearch`. If
- *   the two ever disagree, those rows stop answering to the terms a reader types, silently
- *   and only on data nobody re-saves. So the shipped statement is run here, verbatim, and
- *   its answer held against the shared function character for character.
+ * - The migrations' backfills. They are SQL, and the rows they repaired on the maintainer's
+ *   database and on every self-hoster's were folded by that SQL rather than by
+ *   `foldForSearch`. If the two ever disagree, those rows stop answering to the terms a
+ *   reader types, silently and only on data nobody re-saves. So the shipped statements are
+ *   run here, verbatim and in the order a database runs them, and their answer held
+ *   against the shared function character for character. There are two of them now, and
+ *   the second one exists because the first one shipped before the fold learned to space
+ *   out a hyphen: that is the shape every later change to the fold has to take.
  * - The `contains`. Prisma turns it into a `LIKE` and PostgreSQL runs it; a fake that calls
  *   `String.includes` agrees with that today and is not what ships.
  *
@@ -36,22 +39,34 @@ import { TransactionsService } from './transactions.service';
 
 const LIVE_DB_URL = process.env.LIVE_DB_URL;
 
-const MIGRATION = join(
-  __dirname,
-  '../../prisma/migrations/20260803120000_transaction_search_text/migration.sql',
-);
+/**
+ * Every migration that writes `searchText`, oldest first.
+ *
+ * Two of them now, and the order is the point: the first one folded the column out of
+ * `label` and `note`, the second one maps the separators of what the first one left. A
+ * reader's database has run both, in this order, and so does this test.
+ */
+const MIGRATIONS = [
+  '20260803120000_transaction_search_text',
+  '20260814090000_search_text_separators',
+].map((dir) => join(__dirname, `../../prisma/migrations/${dir}/migration.sql`));
 
 /**
- * The backfill as it shipped, read out of the migration rather than retyped here: a second
- * copy of the statement would agree with itself forever and prove nothing about the one
- * that ran on a reader's database. Scoped to one account on the way out, because the
- * statement rewrites the whole table by design and a live database holds other tests' rows.
+ * The backfills as they shipped, read out of the migrations rather than retyped here: a
+ * second copy of a statement would agree with itself forever and prove nothing about the
+ * one that ran on a reader's database. Scoped to one account on the way out, because each
+ * statement rewrites the whole table by design and a live database holds other tests'
+ * rows. A statement that already carries a `WHERE` of its own is narrowed with an `AND`,
+ * so the scoping never quietly replaces a condition the migration meant to apply.
  */
-function shippedBackfill(): string {
-  const sql = readFileSync(MIGRATION, 'utf8');
-  const from = sql.indexOf('UPDATE "Transaction"');
-  expect(from, 'the migration still carries its backfill').toBeGreaterThan(-1);
-  return sql.slice(from, sql.indexOf(';', from));
+function shippedBackfills(): string[] {
+  return MIGRATIONS.map((path) => {
+    const sql = readFileSync(path, 'utf8');
+    const from = sql.indexOf('UPDATE "Transaction"');
+    expect(from, `${path} still carries its backfill`).toBeGreaterThan(-1);
+    const statement = sql.slice(from, sql.indexOf(';', from));
+    return `${statement} ${/\bWHERE\b/.test(statement) ? 'AND' : 'WHERE'} "accountId" = $1`;
+  });
 }
 
 /** Label, note: the shapes the fold has to answer for, French statement first. */
@@ -64,8 +79,13 @@ const TEXTS: Array<[string, string | null]> = [
   ['Au Cœur du Pain', null],
   ['Électroménager ÉTÉ', 'Régularisation annuelle'],
   ['Straße Æquilibre', 'Œuvre commune'],
-  // No accent anywhere, so the fold has nothing to do but lowercase: the case that fails
-  // if a step is applied twice or in the wrong order.
+  // The separators, in the two spellings a French statement really carries: the hyphen a
+  // bank glues a compound word with, and the apostrophe. Both have to survive the two
+  // backfills as a space, or a reader typing the words apart finds nothing.
+  ['PRLV ASSURANCE-VIE LUXOR', "Contrat n°4, versement d'août"],
+  ['Achat compte-titres', null],
+  // No accent and no separator anywhere, so the fold has nothing to do but lowercase: the
+  // case that fails if a step is applied twice or in the wrong order.
   ['Virement salaire', 'Prime'],
 ];
 
@@ -119,7 +139,9 @@ describe.skipIf(!LIVE_DB_URL)('Le repli des accents contre un vrai PostgreSQL', 
       })),
     });
 
-    await prisma.$executeRawUnsafe(`${shippedBackfill()} WHERE "accountId" = $1`, accountId);
+    for (const statement of shippedBackfills()) {
+      await prisma.$executeRawUnsafe(statement, accountId);
+    }
 
     const rows = await prisma.transaction.findMany({
       where: { accountId },
@@ -149,6 +171,16 @@ describe.skipIf(!LIVE_DB_URL)('Le repli des accents contre un vrai PostgreSQL', 
     expect(await found("diner d'equipe")).toEqual(['Restaurant Le Zinc']);
     expect(await found('coeur')).toEqual(['Au Cœur du Pain']);
     expect(await found('strasse aequilibre')).toEqual(['Straße Æquilibre']);
+
+    // The separators, both ways round. The reader who types the hyphen and the reader who
+    // types the space are looking for the same operation, and after the second backfill
+    // they both reach it. `compte titres` is the case that would have passed had the
+    // separator been dropped instead of spaced, so it is here as well as the other.
+    expect(await found('assurance vie')).toEqual(['PRLV ASSURANCE-VIE LUXOR']);
+    expect(await found('assurance-vie')).toEqual(['PRLV ASSURANCE-VIE LUXOR']);
+    expect(await found('versement d aout')).toEqual(['PRLV ASSURANCE-VIE LUXOR']);
+    expect(await found("versement d'août")).toEqual(['PRLV ASSURANCE-VIE LUXOR']);
+    expect(await found('compte titres')).toEqual(['Achat compte-titres']);
   });
 
   /** A row written by the API, folded by the code rather than by the migration, same search. */

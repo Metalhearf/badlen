@@ -212,15 +212,48 @@ describe('la recherche sur les operations', () => {
   });
 
   /**
+   * The separator a bank glues a compound word with is not part of what a reader hears, so
+   * it is not part of what they have to type. `assurance vie` and `assurance-vie` are the
+   * same question and reach the same row, in both directions: the fold spaces the hyphen
+   * out on the stored side and on the typed side alike.
+   */
+  it('trouve un libelle a trait d union quand le lecteur ecrit les mots separes', async () => {
+    const db = world();
+    add(db, 'av', 'PRLV ASSURANCE-VIE LUXOR');
+    const svc = service(db);
+
+    expect((await svc.page(USER, { q: 'assurance vie' })).rows.map((r) => r.id)).toEqual(['av']);
+    expect((await svc.page(USER, { q: 'assurance-vie' })).rows.map((r) => r.id)).toEqual(['av']);
+  });
+
+  /**
+   * The apostrophe, the other separator a French statement carries. Folded to a space and
+   * not dropped, so the two words stay two: dropping it would store `dequipe` and answer
+   * nothing to the reader who typed the words apart.
+   */
+  it('trouve une apostrophe ecrite comme une espace, et l inverse', async () => {
+    const db = world();
+    add(db, 'resto', 'Restaurant Le Zinc', "D\u00eener d'\u00e9quipe, \u00e0 refacturer");
+    const svc = service(db);
+
+    expect((await svc.page(USER, { q: 'diner d equipe' })).rows.map((r) => r.id)).toEqual(['resto']);
+    expect((await svc.page(USER, { q: 'diner d\u2019equipe' })).rows.map((r) => r.id)).toEqual(['resto']);
+  });
+
+  /**
    * A term the fold empties is treated as a blank one. A combining mark on its own is what
    * arrives when a reader pastes a fragment out of a statement, and it leaves nothing behind
    * once the marks are dropped: asked as `contains ''` it would scan the whole table to
-   * match every row of it, so it is dropped before it gets there.
+   * match every row of it, so it is dropped before it gets there. A lone separator is the
+   * same case since the fold spaces it out, and it is the one that needs the trim to happen
+   * after the fold rather than only before it.
    */
   it('rend la liste entiere quand le terme ne reste qu une marque', async () => {
     const db = world();
 
     expect((await service(db).page(USER, { q: '\u0301' })).total).toBe(TRANSACTIONS_PAGE_SIZE * 3);
+    expect((await service(db).page(USER, { q: '-' })).total).toBe(TRANSACTIONS_PAGE_SIZE * 3);
+    expect((await service(db).page(USER, { q: " ' " })).total).toBe(TRANSACTIONS_PAGE_SIZE * 3);
   });
 
   /**

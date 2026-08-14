@@ -94,16 +94,31 @@ export const TRANSACTION_NOTE_MAX_LENGTH = 1000;
 export const TRANSACTION_SEARCH_MAX_LENGTH = 120;
 
 /**
- * The plain form of a piece of text, as a search compares it: no case, no accents.
+ * The plain form of a piece of text, as a search compares it: no case, no accents, and no
+ * hyphen or apostrophe holding two words apart.
  *
  * `"Café"`, `"CAFE"` and `"café"` all come out `cafe`, so a reader who types no accents
  * finds the row anyway. That is the whole point on a French statement, where the labels
  * are full of accented words and nobody reaches for the dead keys to look one up.
  *
- * Three steps and nothing clever. NFD splits an accented letter into the letter and its
+ * Four steps and nothing clever. NFD splits an accented letter into the letter and its
  * mark, `\p{M}` drops every mark that split off, and the rest is lowercased. The three
  * lowercase ligatures are then spelled out, because `œ` does not decompose and a reader
  * looking for `Au Cœur du Pain` types `coeur`.
+ *
+ * The fourth step turns the hyphen and the two apostrophes into a space, and it is a
+ * space rather than nothing on purpose: `assurance-vie` has to be found by someone typing
+ * `assurance vie`, which is how the word is said, and dropping the hyphen instead would
+ * store `assurancevie` and answer that reader nothing. A separator nobody hears is not
+ * part of what was typed, and a reader looking up `PRLV ASSURANCE-VIE` should not have to
+ * guess which of the two spellings their bank chose.
+ *
+ * That last step is a per-character map over the output of the first three, which is what
+ * makes it cheap to retrofit: the rows already stored by an earlier version of this
+ * function are brought level by the same map applied to the stored value, and that is
+ * exactly what the `20260814090000_search_text_separators` migration does. It is also why
+ * the step stays last. Move it earlier and the stored column can no longer be repaired
+ * without recomputing it from `label` and `note`.
  *
  * Deliberately NOT the database's job. Postgres folds accents with the `unaccent`
  * extension, and `CREATE EXTENSION` needs superuser: a self-hosted Badlen on a managed
@@ -114,8 +129,12 @@ export const TRANSACTION_SEARCH_MAX_LENGTH = 120;
  * Both sides of the comparison have to pass through here, and one function is how they
  * are kept from disagreeing: the write path folds what it stores (see
  * `transactionSearchText`), the query path folds what the reader typed, and a change to
- * either is a change to both. Not to be confused with `normalizeLabel` in the API, which
- * folds to UPPERCASE for a different job: matching categorization rules.
+ * either is a change to both. It is also what the Learn area searches its own vocabulary
+ * with, so a term is looked up by the same rules an operation is. Changing this function
+ * without a migration leaves every already-folded row answering to the old rules:
+ * `search-fold.live.test.ts` is what says so out loud. Not to be confused with
+ * `normalizeLabel` in the API, which folds to UPPERCASE for a different job: matching
+ * categorization rules.
  */
 export function foldForSearch(text: string): string {
   return text
@@ -124,7 +143,8 @@ export function foldForSearch(text: string): string {
     .toLowerCase()
     .replace(/œ/g, 'oe')
     .replace(/æ/g, 'ae')
-    .replace(/ß/g, 'ss');
+    .replace(/ß/g, 'ss')
+    .replace(/[-'’]/g, ' ');
 }
 
 /**

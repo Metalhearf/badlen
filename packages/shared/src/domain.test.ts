@@ -9,11 +9,89 @@ import {
   assetClassLabel,
   assetClassPhrase,
   categoryLabel,
+  foldForSearch,
   hasCashPocket,
   isLiabilityAccount,
+  transactionSearchText,
   ACCOUNT_TYPES,
 } from './domain.js';
 import { LOCALES } from './locale.js';
+
+/**
+ * The fold both searches of this application compare through: the operations, whose stored
+ * `searchText` column is written with it, and the Learn area, whose vocabulary is filtered
+ * with it. Proved here rather than on either side, because the property that matters is
+ * the one they share, and because the migration that repairs the stored column leans on
+ * the shape of the function rather than on its output.
+ */
+describe('the fold a search compares through', () => {
+  it('drops the case and the accents', () => {
+    expect(foldForSearch('Café')).toBe('cafe');
+    expect(foldForSearch('CAFÉ DE LA GARE')).toBe('cafe de la gare');
+    expect(foldForSearch('Épargne')).toBe('epargne');
+  });
+
+  it('spells out the three ligatures that do not decompose', () => {
+    expect(foldForSearch('Au Cœur du Pain')).toBe('au coeur du pain');
+    expect(foldForSearch('Æquilibre')).toBe('aequilibre');
+    expect(foldForSearch('Straße')).toBe('strasse');
+  });
+
+  /**
+   * The reason for the fourth step. A hyphen and an apostrophe hold two words apart in
+   * writing and are not heard when the words are said, so the reader who types them and
+   * the reader who does not are asking the same question.
+   */
+  it('turns a hyphen and an apostrophe into a space, so both spellings meet', () => {
+    expect(foldForSearch('Assurance-vie')).toBe('assurance vie');
+    expect(foldForSearch('assurance vie')).toBe('assurance vie');
+    expect(foldForSearch("Dîner d'équipe")).toBe('diner d equipe');
+    expect(foldForSearch('Dîner d’équipe')).toBe('diner d equipe');
+  });
+
+  /**
+   * A space and not nothing, and this is the assertion that says why: dropped, the stored
+   * form would be `assurancevie`, and the reader typing the two words would find nothing.
+   * The separator is spaced out so that the words on either side of it stay words.
+   */
+  it('spaces the separator out rather than dropping it', () => {
+    expect(foldForSearch('compte-titres')).not.toBe('comptetitres');
+    expect(foldForSearch('compte-titres').includes('compte titres')).toBe(true);
+  });
+
+  /**
+   * The property the `20260814090000_search_text_separators` migration is built on: the
+   * separator step is last and per-character, so a value folded by the previous version of
+   * this function is brought level by that step alone, without recomputing anything. Break
+   * this and the migration silently stops repairing the rows it claims to repair.
+   */
+  it('keeps the separator step last, so an already-folded value can be repaired in place', () => {
+    const previously = (text: string) =>
+      text
+        .normalize('NFD')
+        .replace(/\p{M}/gu, '')
+        .toLowerCase()
+        .replace(/œ/g, 'oe')
+        .replace(/æ/g, 'ae')
+        .replace(/ß/g, 'ss');
+    for (const text of [
+      'PRLV ASSURANCE-VIE LUXOR',
+      "Dîner d'équipe, à refacturer",
+      'Au Cœur du Pain',
+      'Virement salaire',
+      'Straße Æquilibre',
+    ]) {
+      expect(previously(text).replace(/[-'’]/g, ' '), text).toBe(foldForSearch(text));
+    }
+  });
+
+  /** Label and note stay two texts, so no term straddles the join. */
+  it('joins the two searchable texts of an operation with a newline', () => {
+    expect(transactionSearchText('Café', 'Déjeuner')).toBe('cafe\ndejeuner');
+    expect(transactionSearchText('Café')).toBe('cafe');
+    expect(transactionSearchText('Café', '')).toBe('cafe');
+  });
+});
 
 describe('object (collectible) account type', () => {
   it('maps to the collectible asset class', () => {

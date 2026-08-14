@@ -222,9 +222,11 @@ function behind(at: CursorRow): Prisma.TransactionWhereInput {
  *
  * A term that folds away to nothing (a lone accent, a stray space) is dropped like a blank
  * one: `contains ''` matches every row, which is not what typing punctuation asks for.
+ * Trimmed after the fold and not only before it, because the fold turns a separator into a
+ * space: a lone `-` would otherwise arrive as `contains ' '` and return the whole table.
  */
 function searchTerm(q: string | undefined): Prisma.TransactionWhereInput | null {
-  const term = foldForSearch(q?.trim() ?? '');
+  const term = foldForSearch(q ?? '').trim();
   if (term === '') return null;
   return { searchText: { contains: term } };
 }
