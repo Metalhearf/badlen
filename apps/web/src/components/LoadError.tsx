@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
-import { ApiError } from '../lib/api';
 import { Button, Card } from './ui';
 
 /**
@@ -36,15 +35,17 @@ function useOnline(): boolean {
 }
 
 /**
- * Which of the two sentences fits. A failure with no HTTP status behind it never
- * reached a server, so it is the network that is missing and not the server that
- * refused; `navigator.onLine` confirms it when the browser knows. Everything else
- * is the server, whatever its status, because a reader can do nothing with the
- * difference between a 500 and a 502.
+ * Which of the two sentences fits, and the browser is the only thing asked.
+ *
+ * The failure itself cannot tell them apart: a dev proxy with nothing behind it
+ * answers 502, a machine back from sleep rejects the fetch outright, and both are
+ * "the data did not come". `navigator.onLine` is the one signal that means something
+ * to the reader, because it names something they can go and fix. Everything else is
+ * the server, whatever its status, since nobody can act on the difference between a
+ * 500 and a 502.
  */
-function cause(error: unknown, online: boolean): 'offline' | 'server' {
-  if (!online) return 'offline';
-  return error instanceof ApiError ? 'server' : 'offline';
+function cause(online: boolean): 'offline' | 'server' {
+  return online ? 'server' : 'offline';
 }
 
 /**
@@ -53,20 +54,17 @@ function cause(error: unknown, online: boolean): 'offline' | 'server' {
  * of a child's error handling.
  */
 export interface LoadFailure {
-  error: unknown;
   onRetry: () => void;
   retrying: boolean;
 }
 
 export function LoadError({
-  error,
   onRetry,
   retrying = false,
   /** Drop the card around it, for a block that already sits inside one. */
   inline = false,
   className,
 }: {
-  error?: unknown;
   onRetry?: () => void;
   retrying?: boolean;
   inline?: boolean;
@@ -74,7 +72,7 @@ export function LoadError({
 }) {
   const { t } = useTranslation();
   const online = useOnline();
-  const kind = cause(error, online);
+  const kind = cause(online);
 
   const content = (
     <div

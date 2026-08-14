@@ -72,9 +72,7 @@ export function CategoriesTab() {
    * comes to believe their settings were wiped.
    */
   const failureOf = (q: typeof cats | typeof rulesQuery): LoadFailure | null =>
-    q.isError && !q.data
-      ? { error: q.error, onRetry: () => void q.refetch(), retrying: q.isFetching }
-      : null;
+    q.isError && !q.data ? { onRetry: () => void q.refetch(), retrying: q.isFetching } : null;
 
   /**
    * The one banner these cards answer with, for their six mutations alike. It carries

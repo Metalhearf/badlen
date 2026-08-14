@@ -133,7 +133,7 @@ export function Budget() {
   // For a custom window, hold the query until both bounds are provided.
   const customReady = !custom || (Boolean(start) && Boolean(end));
 
-  const { data, error, isError, isLoading, isFetching, refetch } = useQuery({
+  const { data, isError, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['budget', window, accountId, monthAligned, start, end],
     queryFn: () => {
       const params = new URLSearchParams({ window });
@@ -220,7 +220,7 @@ export function Budget() {
       )}
 
       {isError && !data ? (
-        <LoadError error={error} onRetry={() => void refetch()} retrying={isFetching} />
+        <LoadError onRetry={() => void refetch()} retrying={isFetching} />
       ) : isLoading || !data ? (
         <p className="text-sm text-ink-faint">{t('budget.loading')}</p>
       ) : blank ? (

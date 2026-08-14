@@ -71,7 +71,7 @@ export function Projections() {
   const [rate, setRate] = useState(5);
   const [seeded, setSeeded] = useState(false);
 
-  const { data, error, isError, isLoading, isFetching, refetch } = useQuery({
+  const { data, isError, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['analytics', 'projections', rate],
     queryFn: () => api.get<AnalyticsResponse>(`/analytics?rate=${rate}`),
     placeholderData: keepPreviousData,
@@ -355,7 +355,7 @@ export function Projections() {
               /* "Pas encore de projection. Les jalons apparaissent une fois l'historique
                 constitué." is a sentence about a young account, and it was what a reader
                 with ten years of history met when the request failed. */
-              <LoadError inline error={error} onRetry={() => void refetch()} retrying={isFetching} />
+              <LoadError inline onRetry={() => void refetch()} retrying={isFetching} />
             ) : isLoading && !data ? (
               <p className="py-8 text-sm text-ink-faint">{t('projections.loading')}</p>
             ) : milestones.length === 0 ? (

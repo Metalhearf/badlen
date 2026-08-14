@@ -93,7 +93,7 @@ export function Positions() {
 // because the book with no line at all answers with a link to the add forms.
 export function PositionsView({ openLine }: { openLine?: string | null }) {
   const { t } = useTranslation('wealth');
-  const { data, error, isError, isLoading, isFetching, refetch } = useQuery({
+  const { data, isError, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['positions'],
     queryFn: () => api.get<PositionsData>('/positions'),
   });
@@ -144,8 +144,7 @@ export function PositionsView({ openLine }: { openLine?: string | null }) {
   // 768px one leaves this box narrower than a 700px one does.
   const { ref: tableCardRef, narrow } = useNarrowerThan(POSITIONS_MIN_WIDTH);
 
-  if (isError && !data)
-    return <LoadError error={error} onRetry={() => void refetch()} retrying={isFetching} />;
+  if (isError && !data) return <LoadError onRetry={() => void refetch()} retrying={isFetching} />;
   if (isLoading || !data) return <Loading label={t('loading')} />;
 
   /* No line and no movement: the three summary tiles were a +0,00 € beside two

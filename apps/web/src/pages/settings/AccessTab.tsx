@@ -143,7 +143,6 @@ function ApiKeysCard() {
   const qc = useQueryClient();
   const {
     data: keys,
-    error: keysError,
     isError: keysFailed,
     isFetching: keysFetching,
     refetch: refetchKeys,
@@ -374,12 +373,7 @@ function ApiKeysCard() {
         ) : keysFailed ? (
           /* "Aucune clé pour l'instant" over a list that could not be read is how a
             reader concludes their keys were revoked and mints new ones. */
-          <LoadError
-            inline
-            error={keysError}
-            onRetry={() => void refetchKeys()}
-            retrying={keysFetching}
-          />
+          <LoadError inline onRetry={() => void refetchKeys()} retrying={keysFetching} />
         ) : (
           <p className="text-sm text-ink-faint">{t('apiKeys.empty')}</p>
         )}

@@ -20,7 +20,7 @@ export function RealEstate() {
   // 'new' opens the sheet in create mode; a PropertyRow opens it in edit mode.
   const [editing, setEditing] = useState<PropertyRow | 'new' | null>(null);
   const [params, setParams] = useSearchParams();
-  const { data, error, isError, isFetching, refetch } = useQuery({
+  const { data, isError, isFetching, refetch } = useQuery({
     queryKey: ['real-estate'],
     queryFn: () => api.get<RealEstateResponse>('/real-estate'),
   });
@@ -66,9 +66,7 @@ export function RealEstate() {
       {/* A skeleton is a promise that something is coming. When the request has
           failed it is a promise that will not be kept, and this page shimmered for
           as long as the reader watched it. */}
-      {isError && !data && (
-        <LoadError error={error} onRetry={() => void refetch()} retrying={isFetching} />
-      )}
+      {isError && !data && <LoadError onRetry={() => void refetch()} retrying={isFetching} />}
 
       {!data && !isError && (
         <>

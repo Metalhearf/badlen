@@ -119,7 +119,6 @@ export function Performance() {
   const lang = i18n.language?.startsWith('en') ? 'en' : 'fr';
   const {
     data: perf,
-    error,
     isError,
     isFetching,
     refetch,
@@ -138,7 +137,7 @@ export function Performance() {
       </div>
 
       {isError && !perf ? (
-        <LoadError error={error} onRetry={() => void refetch()} retrying={isFetching} />
+        <LoadError onRetry={() => void refetch()} retrying={isFetching} />
       ) : !perf ? (
         <Loading label={t('loading')} />
       ) : hasNothingToShow(perf) ? (

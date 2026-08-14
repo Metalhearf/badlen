@@ -78,7 +78,6 @@ export function SecurityTab() {
   const [showAll, setShowAll] = useState(false);
   const {
     data: sessions,
-    error: sessionsError,
     isError: sessionsFailed,
     isFetching: sessionsFetching,
     refetch: refetchSessions,
@@ -188,12 +187,7 @@ export function SecurityTab() {
           /* "Aucune autre session active" is a claim about who is signed in to this
             account, and printing it because a request failed is how a reader stops
             looking for the session they came here to revoke. */
-          <LoadError
-            inline
-            error={sessionsError}
-            onRetry={() => void refetchSessions()}
-            retrying={sessionsFetching}
-          />
+          <LoadError inline onRetry={() => void refetchSessions()} retrying={sessionsFetching} />
         ) : (
           <p className="px-5 py-5 text-sm text-ink-faint">{t('sessions.empty')}</p>
         )}
@@ -207,7 +201,6 @@ function TwoFactorCard() {
   const qc = useQueryClient();
   const {
     data: status,
-    error: statusError,
     isError: statusFailed,
     isFetching: statusFetching,
     refetch: refetchStatus,
@@ -311,12 +304,7 @@ function TwoFactorCard() {
     return (
       <Card className="animate-rise">
         <h2 className="font-display text-lg tracking-tight">{t('twoFactor.title')}</h2>
-        <LoadError
-          inline
-          error={statusError}
-          onRetry={() => void refetchStatus()}
-          retrying={statusFetching}
-        />
+        <LoadError inline onRetry={() => void refetchStatus()} retrying={statusFetching} />
       </Card>
     );
 

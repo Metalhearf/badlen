@@ -38,11 +38,20 @@ export class RouteErrorBoundary extends Component<Props, State> {
 
   override render() {
     if (!this.state.hasError) return this.props.children;
+    // A route whose code has not been fetched yet cannot be fetched at all without a
+    // network, and that is the commonest way to land here: the reader walks into a
+    // tunnel and clicks a sidebar entry. "La page n'a pas pu se charger. Réessayez."
+    // is true and unhelpful there, so the offline sentence, the same one every failed
+    // load uses, takes its place. The reload stays: it is what to do once the network
+    // is back, and it is the only thing that can recover a chunk that never arrived.
+    const offline = typeof navigator !== 'undefined' && !navigator.onLine;
     return (
       <div className="grid min-h-[50vh] place-items-center">
         <div className="flex max-w-sm flex-col items-center gap-3 text-center">
           <p className="font-display text-xl tracking-tight">{i18n.t('common:error.title')}</p>
-          <p className="text-sm text-ink-soft">{i18n.t('common:error.message')}</p>
+          <p className="text-sm text-ink-soft">
+            {i18n.t(offline ? 'common:loadError.offline' : 'common:error.message')}
+          </p>
           <Button onClick={this.reload} className="mt-1">
             {i18n.t('common:error.reload')}
           </Button>

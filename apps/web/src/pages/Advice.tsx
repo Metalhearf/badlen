@@ -39,7 +39,7 @@ function scoreBand(score: number): { key: 'strong' | 'good' | 'watch'; color: st
 
 export function Advice() {
   const { t } = useTranslation('advice');
-  const { data, error, isLoading, isError, isFetching, refetch } = useQuery({
+  const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ['recommendations'],
     queryFn: () => api.get<RecommendationsResponse>('/recommendations'),
   });
@@ -67,9 +67,7 @@ export function Advice() {
       {/* This page was the one that already said something when its request failed,
           and it said it as a red line with no way to ask again. It joins the shared
           treatment so the whole app answers a failure the same way. */}
-      {isError && !data && (
-        <LoadError error={error} onRetry={() => void refetch()} retrying={isFetching} />
-      )}
+      {isError && !data && <LoadError onRetry={() => void refetch()} retrying={isFetching} />}
 
       {/* Nothing to measure: no score at all rather than a made-up one. The card
           that used to stand here read 100 / 100 "Solide" on a full green bar for an

@@ -264,11 +264,7 @@ export function Transactions() {
           pour l'instant. Importez un relevé pour commencer." over four hundred of them,
           because the API was down. Telling a reader their data is gone is the one thing
           a failure must never do. */
-        <LoadError
-          error={list.error}
-          onRetry={() => void list.refetch()}
-          retrying={list.isFetching}
-        />
+        <LoadError onRetry={() => void list.refetch()} retrying={list.isFetching} />
       ) : reversed ? (
         /* Not a list at all: the question has no answer rather than no result, and the two
           are not the same thing to tell a reader. Before the branches below, because the
