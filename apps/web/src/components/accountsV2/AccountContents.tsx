@@ -20,6 +20,7 @@ import { ValueAgeMark } from '../ValueAge';
 import { IconPlus } from '../icons';
 import { AccountSheet } from './AccountSheet';
 import { AssetsTable } from './AssetsTable';
+import { ContributionCap } from './ContributionCap';
 import { linesAsAssets } from './assets';
 
 /**
@@ -81,6 +82,12 @@ export function AccountContents({ account }: { account: AccountRow }) {
           </Card>
         )
       )}
+
+      {/* What is left of the ceiling on payments into this envelope, on the one type that
+          has one. Last, and after the cash: the two cards above answer what the account
+          holds today, and this one answers a question about its whole life that only the
+          reader can. It draws nothing at all on an account with no ceiling. */}
+      <ContributionCap account={account} onChanged={invalidate} />
     </div>
   );
 }

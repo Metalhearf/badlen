@@ -483,7 +483,7 @@ describe('Cloisonnement: /accounts', () => {
     expect(own.map((b: { id: string }) => b.id)).toEqual(['bal-bob']);
   });
 
-  it("GET /accounts/:id/contributions/estimate ne somme pas les ordres d un autre", async () => {
+  it('GET /accounts/:id/contributions/estimate ne somme pas les ordres d un autre', async () => {
     const db = world();
     await expect(
       accountsController(db).contributionEstimate(bob, 'acc-alice'),

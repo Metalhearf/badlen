@@ -185,7 +185,8 @@ function contributionsOf(account: {
   contributionsEur?: { toString(): string } | null;
   contributionsStatedAt?: Date | null;
 }): Pick<AccountValuation, 'contributionsEur' | 'contributionsStatedAt'> {
-  const stated = contributionCapEur(account.type) === null ? null : (account.contributionsEur ?? null);
+  const stated =
+    contributionCapEur(account.type) === null ? null : (account.contributionsEur ?? null);
   return {
     contributionsEur: stated === null ? null : new Decimal(stated.toString()).toFixed(2),
     contributionsStatedAt: stated === null ? null : isoDay(account.contributionsStatedAt ?? null),

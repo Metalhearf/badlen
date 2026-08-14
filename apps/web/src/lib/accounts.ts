@@ -46,6 +46,18 @@ export interface AccountRow {
    * all, where a stated balance is the whole account rather than one part of it.
    */
   cashEur?: string | null;
+  /**
+   * What the reader says they have paid into this envelope, and the day they said it.
+   * Both null until they state one, and both absent on an account whose type carries no
+   * ceiling on its payments (`contributionCapEur`).
+   *
+   * Never `valueEur` and never derived from it. The ceiling of a PEA is on the
+   * versements, and what the plan is worth says nothing about them: a PEA worth
+   * 300 000 EUR may have been paid 40 000. This is the reader's own figure, which is why
+   * the screen that draws it says so and offers no computed one.
+   */
+  contributionsEur?: string | null;
+  contributionsStatedAt?: string | null;
   /** Lines with no known price: they weigh zero in `valueEur`, which therefore
    * understates the account by an unknown amount. */
   unpricedHoldings: number;
