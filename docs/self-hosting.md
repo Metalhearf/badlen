@@ -117,6 +117,7 @@ Once it does build, five lines account for most first starts:
 | `Invalid environment configuration:`                     | a variable is missing or malformed; the line under it names which one and what to run        |
 | `SECRET_ENCRYPTION_KEY: must be 32 bytes base64-encoded` | `openssl rand -hex 32` decodes to 48 bytes, not 32; that key wants `openssl rand -base64 32` |
 | `P1013: The provided database string is invalid`         | `POSTGRES_PASSWORD` holds a `/`, a `?` or a `#`, which the connection URL reads as its own   |
+| `P1001: Can't reach database server`                     | the database was not up yet, usually after a reboot; the restart clears it within seconds    |
 | `P1000: Authentication failed against database server`   | `POSTGRES_PASSWORD` was changed after the first start; the database still holds the old one  |
 
 Putting the old password back is the way out of that last one. Starting from an empty database
