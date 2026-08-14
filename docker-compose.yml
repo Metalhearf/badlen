@@ -67,7 +67,11 @@ services:
       COINGECKO_DEMO_KEY: ${COINGECKO_DEMO_KEY:-}
       OPENFIGI_API_KEY: ${OPENFIGI_API_KEY:-}
     healthcheck:
-      # Uses Node's global fetch against the public /api/health route (checks the DB too).
+      # Node's global fetch against the public /api/health route, which answers 503
+      # rather than 200 when the database does not answer. Only `r.ok` is read here,
+      # so that route's status code is what `healthy` means: the application is
+      # serving *and* it can reach its database. It used to answer 200 either way,
+      # which reported this container `healthy` right through a database outage.
       test:
         - CMD
         - node
