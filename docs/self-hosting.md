@@ -188,6 +188,12 @@ throughout, from the container still running the previous image. The interruptio
 end: for a few seconds the address answers nothing, which is the new container starting and applying
 the new migrations before it serves.
 
+A browser that already had the instance open is one visit behind it. Badlen registers a service
+worker, so the first page load after an update comes from that browser's own cache and is still the
+previous build, now talking to an updated API. What that tends to give is the application's own
+"Something went wrong" screen and its Reload button. That reload lands on the new build and is all it
+takes: the session survives it, and so do the figures.
+
 ### Moving the database to a new PostgreSQL major
 
 When the `postgres` image changes major version, that is not enough. PostgreSQL refuses to start on a
