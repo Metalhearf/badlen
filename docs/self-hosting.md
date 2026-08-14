@@ -181,6 +181,13 @@ something you have tested rather than something you have.
 An ordinary update is `git pull && docker compose up -d --build`: the application applies its own new
 migrations before it serves.
 
+That second command is not the seconds a restart takes. The pull changed the sources, so the image is
+built from them again, which on a small home machine is minutes rather than seconds, most of it the
+interface being compiled, and Docker prints the build as it goes. The instance keeps answering
+throughout, from the container still running the previous image. The interruption is the swap at the
+end: for a few seconds the address answers nothing, which is the new container starting and applying
+the new migrations before it serves.
+
 ### Moving the database to a new PostgreSQL major
 
 When the `postgres` image changes major version, that is not enough. PostgreSQL refuses to start on a
