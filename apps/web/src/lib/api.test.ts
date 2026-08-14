@@ -16,6 +16,9 @@ const { api, ApiError, onSessionExpired } = await import('./api');
  */
 
 type Answer = { status: number; body?: unknown };
+
+/** A 401 from the API's auth guard: the session, not the reader's typing. */
+const SESSION_DEAD: Answer = { status: 401, body: { code: 'session', message: 'Jeton expiré' } };
 let answers: Map<string, Answer[]>;
 let calls: string[];
 
@@ -47,7 +50,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('a 401 in the middle of a session', () => {
   it('renews once and sends the request again, so the reader notices nothing', async () => {
-    answer('/fees', { status: 401 }, { status: 200, body: { totalPaid: 12 } });
+    answer('/fees', SESSION_DEAD, { status: 200, body: { totalPaid: 12 } });
     answer('/auth/refresh', { status: 201 });
     const expired = vi.fn();
     const off = onSessionExpired(expired);
@@ -61,7 +64,7 @@ describe('a 401 in the middle of a session', () => {
 
   it('renews once for a whole page of queries, not once each', async () => {
     for (const p of ['/fees', '/accounts', '/positions'])
-      answer(p, { status: 401 }, { status: 200, body: {} });
+      answer(p, SESSION_DEAD, { status: 200, body: {} });
     answer('/auth/refresh', { status: 201 });
 
     await Promise.all([api.get('/fees'), api.get('/accounts'), api.get('/positions')]);
@@ -70,7 +73,7 @@ describe('a 401 in the middle of a session', () => {
   });
 
   it('says the session is over when the renewal fails too', async () => {
-    answer('/fees', { status: 401 });
+    answer('/fees', SESSION_DEAD);
     answer('/auth/refresh', { status: 401 });
     const expired = vi.fn();
     const off = onSessionExpired(expired);
@@ -98,7 +101,7 @@ describe('a 401 in the middle of a session', () => {
   });
 
   it('leaves the boot-time /auth/me alone, which reads its own 401', async () => {
-    answer('/auth/me', { status: 401 });
+    answer('/auth/me', SESSION_DEAD);
     const expired = vi.fn();
     const off = onSessionExpired(expired);
 
@@ -109,7 +112,7 @@ describe('a 401 in the middle of a session', () => {
   });
 
   it('replays the body of a write, so nothing typed is lost to a dead token', async () => {
-    answer('/goals', { status: 401 }, { status: 201, body: { id: 'g1' } });
+    answer('/goals', SESSION_DEAD, { status: 201, body: { id: 'g1' } });
     answer('/auth/refresh', { status: 201 });
 
     await expect(api.post('/goals', { name: 'Vacances' })).resolves.toEqual({ id: 'g1' });
@@ -117,5 +120,20 @@ describe('a 401 in the middle of a session', () => {
     const sent = vi.mocked(fetch).mock.calls.filter(([u]) => String(u).endsWith('/goals'));
     expect(sent).toHaveLength(2);
     for (const [, init] of sent) expect(init?.body).toBe(JSON.stringify({ name: 'Vacances' }));
+  });
+  it('leaves a wrong password alone: a 401 about typing is not a dead session', async () => {
+    // The API answers 401 here too, without the guard's marker. Renewing and sending
+    // the same wrong password again would spend a second attempt for the same answer.
+    answer('/auth/2fa/disable', { status: 401, body: { message: 'Mot de passe incorrect' } });
+    const expired = vi.fn();
+    const off = onSessionExpired(expired);
+
+    await expect(api.post('/auth/2fa/disable', { password: 'nope' })).rejects.toThrow(
+      'Mot de passe incorrect',
+    );
+
+    expect(calls).toEqual(['POST /auth/2fa/disable']);
+    expect(expired).not.toHaveBeenCalled();
+    off();
   });
 });

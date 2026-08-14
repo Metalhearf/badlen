@@ -29,6 +29,13 @@ const SIGNED_OUT_ROUTES = [
   '/auth/forgot-password',
   '/auth/reset-password',
 ];
+/**
+ * What the API's auth guard puts in a 401 that is about the session rather than about
+ * what the reader typed. Spelled here rather than imported: the web app does not
+ * depend on the API package, and the guard's docblock points back at this line.
+ */
+const SESSION_401 = 'session';
+
 const isSignedOutRoute = (path: string) =>
   SIGNED_OUT_ROUTES.some((r) => path === r || path.startsWith(`${r}?`));
 
@@ -75,24 +82,30 @@ async function request<T>(path: string, init?: RequestInit, retried = false): Pr
     },
   });
 
-  // The access token is short-lived by design, so it dies under a reader who did
-  // nothing wrong. Renew once and send the request again: a reader whose refresh
-  // cookie is still good never learns any of this happened. When the renewal fails
-  // too, the session is genuinely over, and saying so is the whole point — a page
-  // left sitting on "Chargement…" for ever is what this used to be.
-  //
-  // `init.body` is a string here (every caller goes through the verbs below, which
-  // stringify), so replaying it is safe: there is no consumed stream to rewind.
-  if (res.status === 401 && !retried && !isSignedOutRoute(path)) {
-    if (await renewSession()) return request<T>(path, init, true);
-    for (const fn of expiryListeners) fn();
-  }
-
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as {
       message?: string | string[];
       [k: string]: unknown;
     };
+
+    // The access token is short-lived by design, so it dies under a reader who did
+    // nothing wrong. Renew once and send the request again: a reader whose refresh
+    // cookie is still good never learns any of this happened. When the renewal fails
+    // too, the session is genuinely over, and saying so is the whole point — a page
+    // left sitting on "Chargement…" for ever is what this used to be.
+    //
+    // Only the guard's own 401 is renewed, which is what `code` marks (see
+    // apps/api/src/auth/jwt-auth.guard.ts). A wrong password and a spent 2FA code are
+    // 401s too, and replaying those would spend a second attempt against the rate
+    // limiter to arrive at the same refusal.
+    //
+    // `init.body` is a string here (every caller goes through the verbs below, which
+    // stringify), so replaying it is safe: there is no consumed stream to rewind.
+    if (res.status === 401 && !retried && body.code === SESSION_401 && !isSignedOutRoute(path)) {
+      if (await renewSession()) return request<T>(path, init, true);
+      for (const fn of expiryListeners) fn();
+    }
+
     const msg = Array.isArray(body.message) ? body.message.join(', ') : body.message;
     throw new ApiError(res.status, msg ?? res.statusText, body);
   }

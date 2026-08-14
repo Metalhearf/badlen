@@ -5,6 +5,18 @@ import type { Request } from 'express';
 import { IS_PUBLIC_KEY } from './decorators';
 import { msg } from '../common/errors';
 
+/**
+ * The mark that says a 401 is about the session and not about what was typed.
+ *
+ * Both are 401s and the browser has to tell them apart: a dead access token is
+ * renewed silently and the request sent again, while a wrong password is an answer
+ * to show. Without this, the web client renewed on every 401 and replayed the wrong
+ * password behind the reader's back, which is one more attempt against the rate
+ * limiter for nothing. Read by apps/web/src/lib/api.ts; changing the string means
+ * changing it there too.
+ */
+export const SESSION_401 = 'session';
+
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(
@@ -21,14 +33,21 @@ export class JwtAuthGuard implements CanActivate {
 
     const req = context.switchToHttp().getRequest<Request>();
     const token = this.extractToken(req);
-    if (!token) throw new UnauthorizedException(msg('auth.missingAccessToken'));
+    if (!token)
+      throw new UnauthorizedException({
+        message: msg('auth.missingAccessToken'),
+        code: SESSION_401,
+      });
 
     try {
       const payload = await this.jwt.verifyAsync<{ sub: string }>(token);
       (req as Request & { user: { id: string } }).user = { id: payload.sub };
       return true;
     } catch {
-      throw new UnauthorizedException(msg('auth.invalidAccessToken'));
+      throw new UnauthorizedException({
+        message: msg('auth.invalidAccessToken'),
+        code: SESSION_401,
+      });
     }
   }
 
