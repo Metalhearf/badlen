@@ -103,7 +103,14 @@ pass rather than one per run, so a `.env` copied and not edited prints all three
 `POSTGRES_PASSWORD` twice because both services read it. Fill them, run the command again, and
 nothing is built until they are all there.
 
-Once it does build, four lines account for most first starts:
+A port already taken stops just as early, and leaves that log empty too. `docker compose up` builds
+the image, starts the database, then prints `failed to bind host port 0.0.0.0:8080/tcp: address
+already in use` and stops there. The application container was created but never started, so
+`docker compose logs app` prints nothing at all and `docker compose ps` shows the database alone.
+Set `WEB_PORT` in `.env` to a free port, move `PUBLIC_URL` to the same one, and run the command
+again; `docker compose down` first if you would rather not leave the half-started stack behind.
+
+Once it does build, five lines account for most first starts:
 
 | What the log says                                        | What it means                                                                                |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
