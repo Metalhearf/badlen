@@ -53,7 +53,8 @@ Badlen is meant to be self-hosted, and the deployment is your half of the securi
 - set your own `JWT_ACCESS_SECRET` and `SECRET_ENCRYPTION_KEY`; never ship the example values;
 - serve it over HTTPS through a reverse proxy and set `COOKIE_SECURE=true`;
 - behind that proxy, set `TRUSTED_PROXY_HOPS` to the number of proxies in front, so the rate limits
-  count each reader instead of counting the proxy for all of them. Set it only while nothing can
+  count each reader instead of counting the proxy for all of them, and so each session is listed at
+  the address it was opened from rather than all of them at the proxy's. Set it only while nothing can
   reach the app around the proxy: a positive value trusts the `X-Forwarded-For` the proxy writes, and
   a request that arrives directly writes that header itself. `docs/self-hosting.md` has the rest;
 - set `REGISTRATION_ENABLED=false` once your account exists;

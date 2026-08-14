@@ -35,7 +35,10 @@ per minute on the five that check a password, a TOTP code or a recovery code, an
 an hour on sign-up and the two ends of a password reset. Which IP that is behind a reverse proxy is
 the operator's declaration and not the header's word: `TRUSTED_PROXY_HOPS` counts the trusted proxies
 in front, and `common/throttling.ts` says which address of the `X-Forwarded-For` chain it then reads
-and what it does when the chain is shorter than declared. Two things are encrypted at rest
+and what it does when the chain is shorter than declared. The session list under Settings then
+Security asks that same reading for the address it records, because a visitor who could choose it
+would be able to sign in wearing the owner's own address on the screen built to notice.
+Two things are encrypted at rest
 with AES-256-GCM, keyed by `SECRET_ENCRYPTION_KEY`: the TOTP secret of an account with 2FA
 on, and the provider API keys a reader pastes in the settings screen. A crypto wallet
 address is not one of them; it is public by construction and is stored in the clear.
