@@ -368,7 +368,7 @@
     },
     "backToHub": "← All categories",
     "backToAccounts": "← My accounts",
-    "importNote": "Importing bank statements (CSV, PDF) will happen through the MCP integration, no longer from the web.",
+    "importNote": "Importing bank statements (CSV, PDF) goes through the MCP integration, not through the web.",
     "tiles": {
       "checking": {
         "title": "Checking accounts",

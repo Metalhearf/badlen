@@ -368,7 +368,7 @@
     },
     "backToHub": "← Toutes les catégories",
     "backToAccounts": "← Mes comptes",
-    "importNote": "L'import de relevés bancaires (CSV, PDF) se fera via l'intégration MCP, plus depuis le web.",
+    "importNote": "L'import de relevés bancaires (CSV, PDF) passe par l'intégration MCP, et non par le web.",
     "tiles": {
       "checking": {
         "title": "Comptes courants",
