@@ -311,7 +311,13 @@
       "firstLotSwitch": "Dès votre premier lot, la quantité de cette ligne ({{quantity}}) et son montant investi cessent d'être saisis et se déduisent de vos lots : ce sont eux qui font foi. Vos valeurs saisies sont conservées telles quelles et redeviennent la vérité si vous supprimez tous les lots."
     },
     "quantityFromLots": "Quantité et montant investi déduits de vos lots datés.",
-    "quantityStated": "Saisis à la main. Ils se déduiront de vos lots dès que vous en aurez saisi un."
+    "quantityStated": "Saisis à la main. Ils se déduiront de vos lots dès que vous en aurez saisi un.",
+    "blank": {
+      "title": "Aucune ligne pour l'instant",
+      "help": "Cette page liste vos titres et vos cryptos ligne par ligne : quantité détenue, prix de revient, dernier cours connu, poids dans le portefeuille et plus-value. C'est aussi là que se saisissent les lots datés, ceux qui rendent votre plus-value réalisée calculable.",
+      "cta": "Ajouter une ligne",
+      "footnote": "Une ligne se pose dans un compte : un ETF dans un PEA, un CTO ou une assurance-vie, une crypto dans un portefeuille."
+    }
   },
   "allocation": {
     "title": "Allocation",

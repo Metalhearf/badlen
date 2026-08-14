@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { installLocalStorage } from '../test/localStorage';
 import { PREF_LANG_KEY } from '../lib/prefs';
 
@@ -143,7 +144,12 @@ function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <PositionsView />
+      {/* A memory router, because the book with no line at all answers with a link
+          to the add forms. Everything below feeds the view real lines, so the tests
+          themselves never take that branch. */}
+      <MemoryRouter>
+        <PositionsView />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }

@@ -27,7 +27,8 @@
     "splitChart": "What you repay each year",
     "today": "Today"
   },
-  "empty": "No property or loan recorded.",
+  "empty": "No property or loan yet",
+  "emptyHelp": "This page holds the value of your properties, the capital you still owe, how far each loan has run and the amortisation schedule behind it. A property held directly and REIT shares each get their own record.",
   "kind": {
     "residence_principale": "Primary residence",
     "residence_secondaire": "Second home",

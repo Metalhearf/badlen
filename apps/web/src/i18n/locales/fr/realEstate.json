@@ -27,7 +27,8 @@
     "splitChart": "Ce que vous remboursez chaque année",
     "today": "Aujourd'hui"
   },
-  "empty": "Aucun bien immobilier ni crédit enregistré.",
+  "empty": "Aucun bien ni crédit pour l'instant",
+  "emptyHelp": "Cette page tient la valeur de vos biens, le capital qu'il vous reste à rembourser, l'avancement de chaque crédit et le tableau d'amortissement qui va avec. Un bien détenu en direct comme des parts de SCPI ont chacun leur fiche.",
   "kind": {
     "residence_principale": "Résidence principale",
     "residence_secondaire": "Résidence secondaire",

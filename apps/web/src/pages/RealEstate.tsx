@@ -95,7 +95,11 @@ export function RealEstate() {
               <path d="M5 9.5V21h14V9.5" />
               <path d="M9 21v-6h6v6" />
             </svg>
-            <p className="text-ink-soft">{t('empty')}</p>
+            {/* The line above the button used to be the whole answer: "Aucun bien
+                immobilier ni crédit enregistré", which names what is absent and
+                nothing of what this page does with a property once there is one. */}
+            <h2 className="font-display text-lg tracking-tight">{t('empty')}</h2>
+            <p className="max-w-prose text-sm text-ink-soft">{t('emptyHelp')}</p>
             {canEdit ? (
               <Button onClick={() => setEditing('new')}>{t('emptyCta')}</Button>
             ) : (

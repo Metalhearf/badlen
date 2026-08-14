@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { clsx } from 'clsx';
 import {
   Area,
@@ -20,7 +20,7 @@ import {
 import { PALETTE } from '../lib/assetClasses';
 import { api } from '../lib/api';
 import { IN_FRONT, TOOLTIP_STYLE } from '../lib/chart';
-import { Card, Loading, StatTile } from '../components/ui';
+import { Button, Card, EmptyState, Loading, StatTile } from '../components/ui';
 import {
   chartNumber,
   formatEur,
@@ -88,7 +88,8 @@ export function Positions() {
 
 // The positions body: summary tiles, the positions table and the expandable
 // detail. Kept apart from the page header above so the tests can render the
-// figures without a router.
+// figures without reading the address; they still wrap it in a memory router,
+// because the book with no line at all answers with a link to the add forms.
 export function PositionsView({ openLine }: { openLine?: string | null }) {
   const { t } = useTranslation('wealth');
   const { data, isLoading } = useQuery({
@@ -143,6 +144,26 @@ export function PositionsView({ openLine }: { openLine?: string | null }) {
   const { ref: tableCardRef, narrow } = useNarrowerThan(POSITIONS_MIN_WIDTH);
 
   if (isLoading || !data) return <Loading label={t('loading')} />;
+
+  /* No line and no movement: the three summary tiles were a +0,00 € beside two
+     dashes, the table a header carrying a 0,00 € total of nothing, and the
+     movements card a paragraph explaining what a movement is to a reader who
+     cannot record one yet. Each of those sentences is right in its place, and
+     none of them is the answer to a first visit. */
+  if (data.positions.length === 0 && data.movements.length === 0) {
+    return (
+      <EmptyState
+        title={t('positions.blank.title')}
+        help={t('positions.blank.help')}
+        action={
+          <Link to="/ajouter">
+            <Button>{t('positions.blank.cta')}</Button>
+          </Link>
+        }
+        footnote={t('positions.blank.footnote')}
+      />
+    );
+  }
 
   return (
     <>

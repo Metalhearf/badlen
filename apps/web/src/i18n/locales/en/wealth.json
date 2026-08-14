@@ -311,7 +311,13 @@
       "firstLotSwitch": "From your first lot on, the quantity of this line ({{quantity}}) and the amount invested in it stop being typed and are deduced from your lots: the lots decide. The values you typed are kept exactly as they are and become the truth again if you delete every lot."
     },
     "quantityFromLots": "Quantity and amount invested deduced from your dated lots.",
-    "quantityStated": "Typed by hand. They are deduced from your lots as soon as you enter one."
+    "quantityStated": "Typed by hand. They are deduced from your lots as soon as you enter one.",
+    "blank": {
+      "title": "No line yet",
+      "help": "This page lists your securities and crypto line by line: quantity held, cost basis, latest known price, weight in the portfolio and gain. It is also where dated lots are entered, the ones that make your realized gain computable.",
+      "cta": "Add a line",
+      "footnote": "A line sits inside an account: an ETF in a share plan, a brokerage account or a life-insurance contract, a coin in a wallet."
+    }
   },
   "allocation": {
     "title": "Allocation",

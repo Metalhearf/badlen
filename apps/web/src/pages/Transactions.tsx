@@ -153,6 +153,14 @@ export function Transactions() {
   });
   /** No operation at all and nothing being asked of the list: the first-run state. */
   const blank = !reversed && !searching && !list.isLoading && txs.length === 0;
+  /**
+   * Whether an operation can be recorded at all. Every one of them sits on an account,
+   * and the dialog's account picker is a required field: with no account it opened on
+   * an empty dropdown with no option in it and a save button greyed out saying nothing.
+   * The button is withheld instead, and the card below sends the reader to the account
+   * forms, which is the step that has to come first.
+   */
+  const canRecord = accounts != null && accounts.length > 0;
 
   /**
    * Everything an operation moves: the list itself, the category totals, and the money
@@ -224,10 +232,12 @@ export function Transactions() {
           <h1 className="font-display text-3xl tracking-tight">{t('transactions.title')}</h1>
           <p className="mt-1 text-sm text-ink-soft">{t('transactions.subtitle')}</p>
         </div>
-        <Button onClick={() => setDialog(NEW)}>
-          <IconPlus width={16} height={16} />
-          {t('transactions.new')}
-        </Button>
+        {canRecord && (
+          <Button onClick={() => setDialog(NEW)}>
+            <IconPlus width={16} height={16} />
+            {t('transactions.new')}
+          </Button>
+        )}
       </div>
 
       {/* Above the list and outside every branch below it, because a reader whose filters
@@ -446,21 +456,17 @@ export function Transactions() {
           made; the reader who has one is sent to the button at the top of this page. */
         <EmptyState
           title={t('transactions.blank.title')}
-          help={
-            (accounts ?? []).length === 0
-              ? t('transactions.blank.helpNoAccount')
-              : t('transactions.blank.help')
-          }
+          help={canRecord ? t('transactions.blank.help') : t('transactions.blank.helpNoAccount')}
           action={
-            (accounts ?? []).length === 0 ? (
-              <Link to="/ajouter">
-                <Button>{t('transactions.blank.ctaAccount')}</Button>
-              </Link>
-            ) : (
+            canRecord ? (
               <Button onClick={() => setDialog(NEW)}>
                 <IconPlus width={16} height={16} />
                 {t('transactions.new')}
               </Button>
+            ) : (
+              <Link to="/ajouter">
+                <Button>{t('transactions.blank.ctaAccount')}</Button>
+              </Link>
             )
           }
           footnote={t('transactions.blank.footnote')}
