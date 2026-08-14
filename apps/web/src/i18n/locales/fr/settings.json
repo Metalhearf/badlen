@@ -232,7 +232,7 @@
   "admin.never": "Jamais",
   "progressReset.title": "Réinitialiser ma progression",
   "progressReset.description": "Recommencer le parcours de succès, ou effacer votre place dans le cours. Vos comptes, transactions et réglages ne sont pas touchés.",
-  "progressReset.recapEmpty": "Vous n'avez pas encore commencé : aucun succès obtenu, aucune section du cours lue. Il n'y a rien à effacer pour l'instant.",
+  "progressReset.recapEmpty": "Rien à effacer pour l'instant : aucun succès obtenu, aucune section du cours lue.",
   "progressReset.recapCourse_one": "Cours : {{count}} section lue sur {{total}}",
   "progressReset.recapCourse_other": "Cours : {{count}} sections lues sur {{total}}",
   "progressReset.achievements": "Réinitialiser les succès",

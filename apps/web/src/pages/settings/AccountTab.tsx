@@ -783,13 +783,21 @@ function ProgressRecap() {
     .filter((a) => a.done && a.key !== GIVEN_ON_SIGN_UP).length;
 
   // Nothing started is a sentence, not a ring at nothing: an empty arc under a
-  // destructive button reads as a page that failed to load.
+  // destructive button reads as a page that failed to load. Same box either way, so
+  // the recap is one object a reader learns once rather than two.
   if (!earned && !sectionsRead) {
-    return <p className="mt-4 text-sm text-ink-faint">{t('progressReset.recapEmpty')}</p>;
+    return (
+      <p className="mt-4 w-fit max-w-full rounded-[var(--radius-sm)] bg-surface-2/70 px-3 py-2.5 text-sm text-ink-soft">
+        {t('progressReset.recapEmpty')}
+      </p>
+    );
   }
 
+  // `w-fit`, so the recap stays the small object it is: stretched to the card it
+  // became a band of empty surface on a wide screen, which is the shape a dashboard
+  // has and this block must not grow into.
   return (
-    <div className="mt-4 flex items-center gap-4 rounded-[var(--radius-sm)] bg-surface-2/70 px-3 py-2.5">
+    <div className="mt-4 flex w-fit max-w-full items-center gap-4 rounded-[var(--radius-sm)] bg-surface-2/70 px-3 py-2.5">
       <TierRing pct={data.pct} size={48} stroke={4}>
         <span className="font-mono text-[0.72rem] text-ink max-md:text-xs">
           {tp('percent', { pct: data.pct })}

@@ -232,7 +232,7 @@
   "admin.never": "Never",
   "progressReset.title": "Reset my progress",
   "progressReset.description": "Restart the achievement path, or clear your place in the course. Your accounts, transactions and settings are untouched.",
-  "progressReset.recapEmpty": "You have not started yet: no achievement earned, no course section read. There is nothing to erase for now.",
+  "progressReset.recapEmpty": "Nothing to erase yet: no achievement earned, no course section read.",
   "progressReset.recapCourse_one": "Course: {{count}} section read out of {{total}}",
   "progressReset.recapCourse_other": "Course: {{count}} sections read out of {{total}}",
   "progressReset.achievements": "Reset achievements",
