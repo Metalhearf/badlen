@@ -141,7 +141,7 @@ function forwardedChain(header: string | string[] | undefined): string[] {
  * once a minute with a count of what it covers: a misconfiguration that lasts stays
  * visible in `docker compose logs app` without becoming the log.
  */
-export const FORWARDED_WARNING_INTERVAL_MS = 60_000;
+const FORWARDED_WARNING_INTERVAL_MS = 60_000;
 
 /** The global tier, wired in AppModule and reused as-is by the tests. */
 export const THROTTLER_OPTIONS: ThrottlerModuleOptions = [

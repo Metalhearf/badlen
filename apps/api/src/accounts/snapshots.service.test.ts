@@ -1074,6 +1074,6 @@ describe('a docblock and the declaration it opens', () => {
     // it, and the limit on the next line inherits the summary. Named rather than pattern-
     // exempted, so a second pair claiming the same excuse still has to be looked at, and so
     // this list goes red the day somebody tidies that one away.
-    expect(orphans).toEqual(['src/common/throttling.ts:45']);
+    expect(orphans).toEqual(['src/common/throttling.ts:51']);
   });
 });
