@@ -49,6 +49,11 @@
       "ignoreDependencies": ["@typescript/native"],
     },
     "apps/api": {
+      // Two entry points, not one. The nest plugin finds `main.ts` on its own;
+      // `preflight.ts` is reached only by the image's CMD, which runs it ahead of
+      // the migration so a malformed `.env` is refused in the words of
+      // config/configuration.ts (see the file, and Dockerfile.api).
+      "entry": ["src/main.ts", "src/preflight.ts"],
       // Imported only by src/generated/prisma/**, which `prisma generate`
       // writes at install time and git ignores. Knip honours .gitignore, so it
       // reads the imports of a client that is not there.

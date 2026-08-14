@@ -65,9 +65,14 @@ COPY --from=webbuild /repo/apps/web/dist /app/public
 # Run as the unprivileged user shipped with the base image.
 USER node
 EXPOSE 3001
-# Migrate, then serve, and only in that order: `&&` starts the server on an exit code
-# of zero and on nothing else, so a migration that fails takes the container down
-# with it instead of answering requests against a schema it does not match. Docker
-# restarts it, it fails the same way, and the port never serves. Replaying the
-# migrations on an up-to-date database is a no-op costing about three seconds.
-CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && exec node dist/main.js"]
+# Check the configuration, migrate, then serve, and only in that order: `&&` moves on
+# an exit code of zero and on nothing else, so a migration that fails takes the
+# container down with it instead of answering requests against a schema it does not
+# match. Docker restarts it, it fails the same way, and the port never serves.
+# Replaying the migrations on an up-to-date database is a no-op costing about three
+# seconds.
+#
+# The check comes first because the migration reads `DATABASE_URL` too, and reads it
+# with a worse vocabulary: a malformed one gets Prisma's `P1013` here and the
+# sentence naming `POSTGRES_PASSWORD` in `.env` never ran. See dist/preflight.js.
+CMD ["sh", "-c", "node dist/preflight.js && node_modules/.bin/prisma migrate deploy && exec node dist/main.js"]
