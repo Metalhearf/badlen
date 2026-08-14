@@ -158,7 +158,7 @@ export function AdminTab() {
           </p>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[44rem] text-sm">
+          <table className="w-full min-w-[48rem] text-sm">
             <thead>
               <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-faint">
                 <th className="px-5 py-2.5 font-medium">{t('admin.colUser')}</th>
@@ -166,6 +166,13 @@ export function AdminTab() {
                 <th className="px-3 py-2.5 font-medium">{t('admin.colSecurity')}</th>
                 <th className="px-3 py-2.5 font-medium">{t('admin.colCreated')}</th>
                 <th className="px-3 py-2.5 font-medium">{t('admin.colLastSeen')}</th>
+                {/* Counted, right-aligned and tabular, like the two beside it: the
+                    keys used to be a pill inside "Security", where a figure had to be
+                    read out of a sentence ("1 clé API") in a column otherwise made of
+                    states, and where nothing said which readers had none. A column of
+                    its own answers both, and it answers by scanning down rather than
+                    by reading across. */}
+                <th className="px-3 py-2.5 text-right font-medium">{t('admin.colKeys')}</th>
                 <th className="px-3 py-2.5 text-right font-medium">{t('admin.colAccounts')}</th>
                 <th className="px-3 py-2.5 text-right font-medium">{t('admin.colTx')}</th>
                 <th className="px-3 py-2.5" />
@@ -202,8 +209,7 @@ export function AdminTab() {
                       )}
                     </td>
                     <td className="px-3 py-3">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                        {/*
+                      {/*
                           The column is scanned down, so the two states have to differ
                           before they are read. They differ by shape first: a checked
                           shield against a struck-through one, which survives greyscale
@@ -221,25 +227,19 @@ export function AdminTab() {
                           light), while on the pill's --surface-2 fifteen of the
                           twenty-four combinations fall under it.
                         */}
-                        <span
-                          className={clsx(
-                            'inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium',
-                            u.totpEnabled ? 'text-positive' : 'text-negative',
-                          )}
-                        >
-                          {u.totpEnabled ? (
-                            <IconShieldCheck width={14} height={14} aria-hidden="true" />
-                          ) : (
-                            <IconShieldOff width={14} height={14} aria-hidden="true" />
-                          )}
-                          {u.totpEnabled ? t('admin.totpOn') : t('admin.totpOff')}
-                        </span>
-                        {u.apiKeys > 0 && (
-                          <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-ink-soft">
-                            {t('admin.apiKeys', { count: u.apiKeys })}
-                          </span>
+                      <span
+                        className={clsx(
+                          'inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium',
+                          u.totpEnabled ? 'text-positive' : 'text-negative',
                         )}
-                      </div>
+                      >
+                        {u.totpEnabled ? (
+                          <IconShieldCheck width={14} height={14} aria-hidden="true" />
+                        ) : (
+                          <IconShieldOff width={14} height={14} aria-hidden="true" />
+                        )}
+                        {u.totpEnabled ? t('admin.totpOn') : t('admin.totpOff')}
+                      </span>
                     </td>
                     <td className="px-3 py-3 text-ink-soft">{formatDate(u.createdAt)}</td>
                     <td className="px-3 py-3 text-ink-soft">
@@ -255,6 +255,9 @@ export function AdminTab() {
                       ) : (
                         <span className="text-ink-faint">{t('admin.never')}</span>
                       )}
+                    </td>
+                    <td className="px-3 py-3 text-right tabular-nums text-ink-soft">
+                      {u.apiKeys}
                     </td>
                     <td className="px-3 py-3 text-right tabular-nums text-ink-soft">
                       {u.accounts}

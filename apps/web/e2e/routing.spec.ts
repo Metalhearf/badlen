@@ -86,6 +86,7 @@ test.describe('routing', () => {
       ['/reglages', 'Vous'],
       ['/reglages/apparence', 'Apparence'],
       ['/reglages/securite', 'Sécurité'],
+      ['/reglages/acces', 'Accès'],
       ['/reglages/donnees', 'Données'],
       ['/reglages/apropos', 'À propos'],
     ] as const) {
@@ -102,7 +103,7 @@ test.describe('routing', () => {
     for (const [from, to] of [
       ['/reglages?tab=profil', '/reglages'],
       ['/reglages?tab=compte', '/reglages'],
-      ['/reglages?tab=cles', '/reglages/securite'],
+      ['/reglages?tab=cles', '/reglages/acces'],
       ['/reglages?tab=preferences', '/reglages/apparence'],
       ['/reglages?tab=securite', '/reglages/securite'],
       ['/reglages?tab=apropos', '/reglages/apropos'],

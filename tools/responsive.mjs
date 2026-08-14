@@ -121,6 +121,7 @@ const STATIC_ROUTES = [
   'reglages',
   'reglages/apparence',
   'reglages/securite',
+  'reglages/acces',
   'reglages/donnees',
   'reglages/categories',
   'reglages/apropos',

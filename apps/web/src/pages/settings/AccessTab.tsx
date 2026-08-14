@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { clsx } from 'clsx';
 import { API_KEY_SCOPES, API_KEY_SCOPE_LABELS, type ApiKeyScope } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
 import { formatDate } from '../../lib/prefs';
 import { copyText } from '../../lib/clipboard';
 import { Button, Card, DateField, TextField } from '../../components/ui';
+import { IconEdit, IconEye } from '../../components/icons';
 
 interface CredentialInfo {
   provider: string;
@@ -17,7 +19,21 @@ interface CredentialInfo {
 
 const PROVIDER_KEYS = ['moralis', 'coingecko', 'openfigi'] as const;
 
-export function CredentialsTab() {
+/**
+ * "Access": every key that crosses the boundary of this instance, in both
+ * directions, and nothing else.
+ *
+ * It used to be the bottom two thirds of "Security", under a password, a second
+ * factor and a session list. Those three answer "is my account mine"; these answer
+ * "what can reach my figures, and how far in". Both are credentials, which is what
+ * held them together, but a reader does not arrive looking for a credential: they
+ * arrive looking for the key they gave a script, and every time that meant scrolling
+ * past the second factor to find it.
+ *
+ * The programmatic keys come first because they are the ones a reader comes here to
+ * make or revoke; the provider keys follow, since they are set once and forgotten.
+ */
+export function AccessTab() {
   const { t } = useTranslation('settings');
   const { data: creds } = useQuery({
     queryKey: ['credentials'],
@@ -25,11 +41,14 @@ export function CredentialsTab() {
   });
   return (
     <div className="flex flex-col gap-4">
+      <ApiKeysCard />
       {/* What used to be half of the whole screen's subtitle, said beside the keys it
           describes and said true: `exportSecrets` in data-io.service.ts decrypts these
           rows into a sealed backup, so "never leaves your server" was a promise the
-          export breaks by design. */}
-      <p className="text-sm text-ink-soft">{t('providers.encryption')}</p>
+          export breaks by design. It sits here, above the three provider cards, and
+          not at the top of the tab: the sentence is about these rows only, and the API
+          keys above it are hashed rather than encrypted and no backup carries them. */}
+      <p className="mt-2 text-sm text-ink-soft">{t('providers.encryption')}</p>
       {PROVIDER_KEYS.map((key) => (
         <CredentialCard
           key={key}
@@ -37,7 +56,6 @@ export function CredentialsTab() {
           current={creds?.find((c) => c.provider === key)}
         />
       ))}
-      <ApiKeysCard />
     </div>
   );
 }
@@ -53,6 +71,52 @@ interface ApiKeyInfo {
 }
 interface CreatedApiKey extends ApiKeyInfo {
   key: string;
+}
+
+/**
+ * A scope either reads or writes, and the suffix is the whole test: the shared list
+ * in api-keys.ts spells every one of them `<subject>:read` or `<subject>:write`, and
+ * the API validates against that same list. Splitting on the suffix rather than on a
+ * second hand-kept list is what makes a scope added there turn up in the right group
+ * here without anyone remembering to say so.
+ */
+const isWriteScope = (scope: string) => scope.endsWith(':write');
+const READ_SCOPES = API_KEY_SCOPES.filter((s) => !isWriteScope(s));
+const WRITE_SCOPES = API_KEY_SCOPES.filter(isWriteScope);
+
+/**
+ * What a key is allowed to do, in one line, before its scopes are read one by one.
+ *
+ * The owner of this instance asked out loud whether his API was read-only. It is
+ * not, and it had no way of saying so: the seven read scopes and the two write ones
+ * were the same grey pill in the same wrapped row, so answering the question meant
+ * knowing which of nine French labels means writing. A key you cannot read the reach
+ * of is a key you do not dare use.
+ *
+ * The two states differ by shape first, an eye against a pencil, which survives
+ * greyscale and colour blindness, with the colour seconding it. `--negative` is the
+ * ink and there is no filled pill under it, for the reason measured in AdminTab.tsx:
+ * on `--surface` the colour clears 4.5:1 in all twenty-four palette-and-mode
+ * combinations, on the pill's `--surface-2` fifteen of them fall under it. Red is not
+ * saying "wrong" here, it is saying "this is the one whose leak writes into your
+ * accounts", which is the same thing the scope list itself says in words.
+ */
+function KeyReach({ scopes, className }: { scopes: string[]; className?: string }) {
+  const { t } = useTranslation('settings');
+  const writes = scopes.some(isWriteScope);
+  const Icon = writes ? IconEdit : IconEye;
+  return (
+    <span
+      className={clsx(
+        'inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium',
+        writes ? 'text-negative' : 'text-ink-soft',
+        className,
+      )}
+    >
+      <Icon width={13} height={13} aria-hidden="true" />
+      {writes ? t('apiKeys.reachWrite') : t('apiKeys.reachRead')}
+    </span>
+  );
 }
 
 function ApiKeysCard() {
@@ -111,10 +175,28 @@ function ApiKeysCard() {
 
   const canCreate = name.trim().length > 0 && scopes.length > 0 && !create.isPending;
 
+  const scopeBox = (s: ApiKeyScope) => (
+    <label
+      key={s}
+      className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-sm)] border border-line px-3 py-2 hover:bg-surface-2 pointer-coarse:min-h-11"
+    >
+      <input
+        type="checkbox"
+        className="mt-0.5 accent-[var(--color-brand)]"
+        checked={scopes.includes(s)}
+        onChange={() => toggleScope(s)}
+      />
+      <span>
+        <span className="block text-sm font-medium">{API_KEY_SCOPE_LABELS[s].label}</span>
+        <span className="block text-xs text-ink-faint">{API_KEY_SCOPE_LABELS[s].help}</span>
+      </span>
+    </label>
+  );
+
   return (
     <Card className="animate-rise">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h2 className="font-display text-lg tracking-tight">{t('apiKeys.title')}</h2>
           <p className="mt-1 text-sm text-ink-soft">{t('apiKeys.description')}</p>
         </div>
@@ -127,12 +209,16 @@ function ApiKeysCard() {
       {fresh && (
         <div className="mt-4 rounded-[var(--radius-sm)] border border-brand bg-brand-soft p-4">
           <p className="text-sm font-medium text-brand">{t('apiKeys.copyNow')}</p>
-          <div className="mt-3 flex items-center gap-2">
-            <code className="flex-1 break-all rounded-[var(--radius-sm)] bg-surface px-3 py-2 font-mono text-sm">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <code className="min-w-0 flex-1 break-all rounded-[var(--radius-sm)] bg-surface px-3 py-2 font-mono text-sm">
               {fresh.key}
             </code>
             <Button onClick={copyFresh}>{copied ? t('apiKeys.copied') : t('apiKeys.copy')}</Button>
           </div>
+          {/* The one moment this sentence is worth reading is the one moment the
+              secret is on screen. It was written for this card and rendered nowhere
+              until now. */}
+          <p className="mt-3 text-xs text-ink-soft">{t('apiKeys.warning')}</p>
           <div className="mt-3">
             <Button variant="ghost" onClick={() => setFresh(null)}>
               {t('apiKeys.copiedDone')}
@@ -153,34 +239,25 @@ function ApiKeysCard() {
             spellCheck={false}
             autoComplete="off"
           />
-          <div>
-            <span className="mb-2 block text-xs font-medium uppercase tracking-wider text-ink-faint">
+          {/* The two groups are the answer to the same question the list of keys
+              answers above: which of these lets the holder change something. They are
+              named and separated rather than mixed into one column of nine identical
+              boxes, so the choice is made knowingly instead of by reading nine help
+              lines to the end. The write heading is not conditional: it says what the
+              group costs before anything in it is ticked. */}
+          <fieldset className="min-w-0">
+            <legend className="mb-2 block text-xs font-medium uppercase tracking-wider text-ink-faint">
               {t('apiKeys.scopesLabel')}
-            </span>
-            <div className="flex flex-col gap-2">
-              {API_KEY_SCOPES.map((s) => (
-                <label
-                  key={s}
-                  className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-sm)] border border-line px-3 py-2 hover:bg-surface-2"
-                >
-                  <input
-                    type="checkbox"
-                    className="mt-0.5 accent-[var(--color-brand)]"
-                    checked={scopes.includes(s)}
-                    onChange={() => toggleScope(s)}
-                  />
-                  <span>
-                    <span className="block text-sm font-medium">
-                      {API_KEY_SCOPE_LABELS[s].label}
-                    </span>
-                    <span className="block text-xs text-ink-faint">
-                      {API_KEY_SCOPE_LABELS[s].help}
-                    </span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </div>
+            </legend>
+            <p className="mb-2 text-sm font-medium">{t('apiKeys.readGroup')}</p>
+            <div className="flex flex-col gap-2">{READ_SCOPES.map(scopeBox)}</div>
+            <p className="mt-4 mb-1 flex items-center gap-1.5 text-sm font-medium text-negative">
+              <IconEdit width={14} height={14} aria-hidden="true" />
+              {t('apiKeys.writeGroup')}
+            </p>
+            <p className="mb-2 text-xs text-ink-soft">{t('apiKeys.writeGroupHelp')}</p>
+            <div className="flex flex-col gap-2">{WRITE_SCOPES.map(scopeBox)}</div>
+          </fieldset>
           <div className="sm:max-w-xs">
             <DateField
               id="apikey-expiry"
@@ -189,7 +266,7 @@ function ApiKeysCard() {
               onChange={setExpiresAt}
             />
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Button onClick={() => create.mutate()} disabled={!canCreate}>
               {create.isPending ? '…' : t('apiKeys.create')}
             </Button>
@@ -222,15 +299,28 @@ function ApiKeysCard() {
                     {k.name}
                     <span className="ml-2 font-mono text-xs text-ink-faint">{k.prefix}…</span>
                   </p>
-                  <div className="mt-1.5 flex flex-wrap gap-1">
-                    {k.scopes.map((s) => (
-                      <span
-                        key={s}
-                        className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-ink-soft"
-                      >
-                        {API_KEY_SCOPE_LABELS[s as ApiKeyScope]?.label ?? s}
-                      </span>
-                    ))}
+                  {/* The reach leads the row of scopes rather than sitting beside the
+                      name: on a 390px screen the name and its prefix already fill their
+                      line, and a reader scanning several keys wants the one-word answer
+                      in the same column each time. The scopes that write follow it in
+                      the same ink, so the summary and the detail cannot disagree. */}
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                    <KeyReach scopes={k.scopes} />
+                    {[...k.scopes]
+                      .sort((a, b) => Number(isWriteScope(b)) - Number(isWriteScope(a)))
+                      .map((s) => (
+                        <span
+                          key={s}
+                          className={clsx(
+                            'rounded-full px-2 py-0.5 text-xs',
+                            isWriteScope(s)
+                              ? 'border border-negative text-negative'
+                              : 'bg-surface-2 text-ink-soft',
+                          )}
+                        >
+                          {API_KEY_SCOPE_LABELS[s as ApiKeyScope]?.label ?? s}
+                        </span>
+                      ))}
                   </div>
                   <p className="mt-1 text-xs text-ink-faint">
                     {k.lastUsedAt
@@ -245,6 +335,7 @@ function ApiKeysCard() {
                 <button
                   onClick={() => revoke.mutate(k.id)}
                   disabled={revoke.isPending}
+                  aria-label={t('apiKeys.revokeNamed', { name: k.name })}
                   className="shrink-0 text-xs text-ink-faint hover:text-negative"
                 >
                   {t('apiKeys.revoke')}
@@ -287,8 +378,8 @@ function CredentialCard({
   return (
     <Card className="animate-rise">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-display text-lg tracking-tight">
               {t(`providers.${providerKey}.name`)}
             </h2>
@@ -314,8 +405,8 @@ function CredentialCard({
           </button>
         )}
       </div>
-      <div className="mt-4 flex items-end gap-3">
-        <div className="flex-1">
+      <div className="mt-4 flex flex-wrap items-end gap-3">
+        <div className="min-w-0 flex-1">
           <TextField
             id={`cred-${providerKey}`}
             label={current ? t('credential.replaceKey') : t('credential.key')}

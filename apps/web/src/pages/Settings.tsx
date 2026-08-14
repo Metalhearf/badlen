@@ -11,7 +11,7 @@ import {
   FinancialWipeCard,
   DangerZoneCard,
 } from './settings/AccountTab';
-import { CredentialsTab } from './settings/AccessKeysTab';
+import { AccessTab } from './settings/AccessTab';
 import { PreferencesCard } from './settings/PreferencesTab';
 import { SecurityTab } from './settings/SecurityTab';
 import { AboutCard } from './settings/AboutTab';
@@ -20,7 +20,7 @@ import { AdminTab } from './settings/AdminTab';
 import { CategoriesTab } from './settings/CategoriesTab';
 
 /**
- * Seven tabs, one subject each, so a reader looking for something has one place to
+ * Eight tabs, one subject each, so a reader looking for something has one place to
  * look rather than a guess between two.
  *
  * The word "Profile" is deliberately absent, as a tab name and as a section title:
@@ -30,8 +30,8 @@ import { CategoriesTab } from './settings/CategoriesTab';
  *
  * What moved, and why: the name and email join the questionnaire under "You", since
  * both answer "who am I"; the password joins the second factor and the sessions
- * under "Security", where the provider secrets and API keys also belong, being
- * credentials; the backup, the progress reset, the erasure and the deletion gather
+ * under "Security", which is the one question "is this account still mine"; the
+ * backup, the progress reset, the erasure and the deletion gather
  * under "Data", with the backup at the top of them, because exporting before
  * destroying is the sequence and reading down the tab is what makes it obvious. The
  * four are in order of what they cost: nothing, the course progress, every figure, the
@@ -43,6 +43,17 @@ import { CategoriesTab } from './settings/CategoriesTab';
  * their money, which is a setting they choose and not a figure it computes. They were
  * two thirds of a `/categories` page whose remaining third, the spending donut, is
  * analysis and went to the synthesis instead. The page is gone; App.tsx redirects it.
+ *
+ * "Access" is the newest, and left "Security" for the same rule that built the rest
+ * of this list. It holds every key that crosses the edge of the instance: the
+ * programmatic keys a script or an assistant presents to come in, and the three
+ * provider keys this instance presents to go out. They are credentials, which is
+ * what kept them under "Security" for a while, but a reader does not arrive looking
+ * for a credential; they arrive looking for the key they handed a script, and
+ * finding it meant scrolling past a password and a second factor every time. The
+ * word is French, singular, and names the question the tab answers rather than the
+ * objects on it: what may reach your figures, and how far in. "API" and "tokens"
+ * were the other candidates and are neither French nor a subject.
  *
  * "About" keeps a tab of its own as a still-open question rather than a settled
  * placement, so it stays one entry to move elsewhere later. "Administration" stays
@@ -63,6 +74,9 @@ const TABS = [
   // behave for this reader, one about what it looks like and one about how it files.
   { id: 'categories', segment: 'categories' },
   { id: 'security', segment: 'securite' },
+  // Beside "Security" because the two share a border: one is who may become you,
+  // the other is what may act for you once it holds a key.
+  { id: 'access', segment: 'acces' },
   { id: 'data', segment: 'donnees' },
   { id: 'about', segment: 'apropos' },
   { id: 'administration', segment: 'administration' },
@@ -82,7 +96,9 @@ const href = (segment: string) => (segment ? `/reglages/${segment}` : '/reglages
 const MOVED: Record<string, string> = {
   profil: '/reglages',
   compte: '/reglages',
-  cles: '/reglages/securite',
+  // The keys had a tab of their own under ?tab=, were folded into "Security", and
+  // now have one again. This entry has always pointed at wherever they live.
+  cles: '/reglages/acces',
   preferences: '/reglages/apparence',
   securite: '/reglages/securite',
   apropos: '/reglages/apropos',
@@ -150,9 +166,9 @@ export function Settings() {
             <>
               <PasswordCard />
               <SecurityTab />
-              <CredentialsTab />
             </>
           )}
+          {tab === 'access' && <AccessTab />}
           {tab === 'data' && (
             <>
               <DataCard />
