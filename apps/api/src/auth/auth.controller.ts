@@ -30,17 +30,37 @@ import { Public, CurrentUser, type AuthUser } from './decorators';
 import type { AppConfig } from '../config/configuration';
 import { SettingsService, REGISTRATION_KEY, DEMO_KEY } from '../settings/settings.service';
 import { msg } from '../common/errors';
-import { ThrottleAccountRequests, ThrottleCredentials } from '../common/throttling';
+import {
+  ThrottleAccountRequests,
+  ThrottleCredentials,
+  trustedRequestIp,
+} from '../common/throttling';
 
 const ACCESS_COOKIE = 'access_token';
 const REFRESH_COOKIE = 'refresh_token';
 
-// Best-effort client IP: first X-Forwarded-For hop (behind a reverse proxy),
-// else the socket address. Stored per session for the security view.
-function clientIp(req: Request): string | undefined {
-  const fwd = req.headers['x-forwarded-for'];
-  const first = Array.isArray(fwd) ? fwd[0] : fwd?.split(',')[0];
-  return first?.trim() || req.ip || req.socket?.remoteAddress || undefined;
+/**
+ * The address stored on a session, which the list under Settings then Security shows.
+ *
+ * That list exists so a reader can spot a sign-in that is not theirs, so the address on
+ * it must be one the party signing in could not choose. Which is the same question the
+ * rate limiter answers about which address a budget is charged to, and it has to have
+ * the same answer: the operator's `TRUSTED_PROXY_HOPS` declaration, and the entry of the
+ * forwarded chain a proxy of theirs wrote. `trustedRequestIp` in common/throttling.ts is
+ * that reading, and is asked rather than repeated here, since two readings of one trust
+ * judgement drift and the gap between them is the hole. With nothing declared it answers
+ * nothing, and the connection's own address is recorded, the only address a client cannot
+ * claim.
+ *
+ * What this replaced, and why it mattered: the first hop of the forwarded chain, which is
+ * whatever the client put there. Anyone signing in chose the address the screen showed,
+ * the owner's included, so an intrusion could be made to read as the owner's own laptop
+ * on the single screen built to catch it. The chain read from the right, by as many hops
+ * as were declared, is not a client's to pick: a hop they prepend is further left than
+ * anything the trusted proxy appended, and so is never the one read.
+ */
+function clientIp(req: Request, hops: number): string | undefined {
+  return trustedRequestIp(req.headers, hops) || req.ip || req.socket?.remoteAddress || undefined;
 }
 
 @Controller('auth')
@@ -50,6 +70,15 @@ export class AuthController {
     private readonly config: ConfigService<AppConfig, true>,
     private readonly settings: SettingsService,
   ) {}
+
+  /**
+   * The address to store on a session this request creates. A missing declaration reads
+   * as zero proxies, the same stand-in the throttler's guard uses for a config it was
+   * wired without: no proxy declared, record the connection.
+   */
+  private clientIp(req: Request): string | undefined {
+    return clientIp(req, this.config.get('TRUSTED_PROXY_HOPS', { infer: true }) ?? 0);
+  }
 
   private registrationEnabled() {
     return this.settings.getBool(
@@ -81,7 +110,11 @@ export class AuthController {
     if (!(await this.demoEnabled())) throw new ForbiddenException(msg('auth.demoDisabled'));
     const user = await this.auth.findDemoUser();
     if (!user) throw new UnauthorizedException(msg('auth.noDemoAccount'));
-    const tokens = await this.auth.issueTokens(user.id, req.headers['user-agent'], clientIp(req));
+    const tokens = await this.auth.issueTokens(
+      user.id,
+      req.headers['user-agent'],
+      this.clientIp(req),
+    );
     // Session cookie (not persistent): the demo should not linger across restarts.
     this.setCookies(res, tokens, false);
     return user;
@@ -99,7 +132,11 @@ export class AuthController {
       throw new ForbiddenException(msg('auth.registrationClosed'));
     }
     const user = await this.auth.register(dto);
-    const tokens = await this.auth.issueTokens(user.id, req.headers['user-agent'], clientIp(req));
+    const tokens = await this.auth.issueTokens(
+      user.id,
+      req.headers['user-agent'],
+      this.clientIp(req),
+    );
     this.setCookies(res, tokens);
     return user;
   }
@@ -115,7 +152,11 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const user = await this.auth.validateUser(dto);
-    const tokens = await this.auth.issueTokens(user.id, req.headers['user-agent'], clientIp(req));
+    const tokens = await this.auth.issueTokens(
+      user.id,
+      req.headers['user-agent'],
+      this.clientIp(req),
+    );
     this.setCookies(res, tokens, dto.rememberMe !== false);
     return user;
   }
@@ -248,7 +289,7 @@ export class AuthController {
     // Old sessions were revoked; refresh the current one so the user stays logged in.
     this.setCookies(
       res,
-      await this.auth.issueTokens(user.id, req.headers['user-agent'], clientIp(req)),
+      await this.auth.issueTokens(user.id, req.headers['user-agent'], this.clientIp(req)),
     );
     return { ok: true };
   }

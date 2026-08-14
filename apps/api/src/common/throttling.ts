@@ -125,6 +125,24 @@ export function trustedForwardedIp(
   return chain.length < hops ? undefined : chain[chain.length - hops];
 }
 
+/**
+ * The same answer for a whole request, which is what a caller outside this file wants.
+ *
+ * It exists so that the header's own name stays in this file. The rate limiter is not
+ * the only thing that needs to know who a request came from: auth.controller.ts records
+ * an address on every session it creates, and the list under Settings then Security
+ * shows it to a reader looking for a sign-in that is not theirs. That reading was once
+ * its own, and took the first hop, so anybody signing in named the address that screen
+ * displayed. One judgement of who to trust, in one place, is what stops the pair drifting
+ * apart again; `session-ip.test.ts` fails if a second reader of the header appears.
+ */
+export function trustedRequestIp(
+  headers: IncomingHttpHeaders | undefined,
+  hops: number,
+): string | undefined {
+  return trustedForwardedIp(headers?.['x-forwarded-for'], hops);
+}
+
 /** The `X-Forwarded-For` addresses in the order the proxies appended them. */
 function forwardedChain(header: string | string[] | undefined): string[] {
   // Node joins repeated header lines into one comma-separated value; an array is

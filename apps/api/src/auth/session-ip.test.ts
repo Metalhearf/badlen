@@ -1,0 +1,234 @@
+import { Test } from '@nestjs/testing';
+import { ConfigModule } from '@nestjs/config';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { AuthController } from './auth.controller';
+import { AuthService } from './auth.service';
+import { SettingsService } from '../settings/settings.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { validateEnv } from '../config/configuration';
+import { localeContext } from '../common/request-locale';
+
+/**
+ * Which address a session is recorded under, asked of a running server.
+ *
+ * The screen this feeds, Settings then Security, is the only one that shows a reader
+ * who is signed in as them, so an address on it that the party signing in chose makes
+ * that screen worse than absent: an intrusion wearing the owner's own address reads as
+ * the owner. Until this suite, the recorded address was the first hop of
+ * `X-Forwarded-For`, which is the one entry of the chain nobody but the client writes.
+ *
+ * Over HTTP rather than by calling the reading directly, because half of what has to
+ * hold is express's own: with no `trust proxy` set, `req.ip` is the socket's address and
+ * not the header's, and a test that fabricated a request object would pass while the
+ * server handed the header straight back.
+ *
+ * Two applications, differing only in the operator's declaration, since the whole
+ * mechanism is that declaration: without it no header is read at all, and with it the
+ * chain is read from the end a trusted proxy writes.
+ */
+
+/** What a proxy of the operator's does: append the address it received from. */
+const proxyAppends = (chain: string) => ({ 'x-forwarded-for': chain });
+
+/** A stranger's own machine, and the address they would rather the screen showed. */
+const INTRUDER = '198.51.100.66';
+const OWNERS_LAPTOP = '203.0.113.4';
+/** What a single trusted nginx would have appended for a genuine outside reader. */
+const READER_AS_SEEN_BY_NGINX = '203.0.113.7';
+
+interface Stack {
+  base: string;
+  /** The `ip` argument every session created on this application was stored with. */
+  recorded: (string | undefined)[];
+  close: () => Promise<void>;
+}
+
+async function startStack(hops: number): Promise<Stack> {
+  const recorded: (string | undefined)[] = [];
+  const auth = {
+    validateUser: () => Promise.resolve({ id: 'u-1', username: 'owner' }),
+    register: () => Promise.resolve({ id: 'u-1', username: 'owner' }),
+    issueTokens: (_userId: string, _userAgent?: string, ip?: string) => {
+      recorded.push(ip);
+      return Promise.resolve({
+        accessToken: 'a',
+        refreshToken: 'r',
+        refreshExpiresAt: new Date(0),
+      });
+    },
+  };
+  // No AppSetting rows, so every toggle falls back to its environment default, which
+  // leaves sign-up open. Nothing here reads any other table.
+  const prisma = { appSetting: { findUnique: () => Promise.resolve(null) } };
+
+  const moduleRef = await Test.createTestingModule({
+    imports: [
+      ConfigModule.forRoot({
+        isGlobal: true,
+        ignoreEnvFile: true,
+        load: [
+          () =>
+            validateEnv({
+              DATABASE_URL: 'postgresql://badlen:secret@db:5432/badlen?schema=public',
+              JWT_ACCESS_SECRET: 'x'.repeat(32),
+              SECRET_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+              // The declaration under test, spelled the way an operator spells it.
+              TRUSTED_PROXY_HOPS: String(hops),
+            }),
+        ],
+      }),
+    ],
+    controllers: [AuthController],
+    providers: [
+      { provide: AuthService, useValue: auth },
+      { provide: PrismaService, useValue: prisma },
+      SettingsService,
+    ],
+  }).compile();
+
+  const app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
+  app.use(localeContext());
+  app.setGlobalPrefix('api');
+  await app.listen(0);
+  const { port } = app.getHttpServer().address() as { port: number };
+  return { base: `http://127.0.0.1:${port}`, recorded, close: () => app.close() };
+}
+
+/** Signs in over the loopback, optionally carrying the headers named. */
+async function signIn(stack: Stack, headers: Record<string, string> = {}): Promise<void> {
+  const res = await fetch(`${stack.base}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    body: JSON.stringify({ identifier: 'owner', password: 'correct horse' }),
+  });
+  expect(res.status).toBe(201);
+}
+
+describe('with no proxy declared', () => {
+  let stack: Stack;
+
+  beforeAll(async () => {
+    stack = await startStack(0);
+  });
+  afterAll(() => stack.close());
+  beforeEach(() => {
+    stack.recorded.length = 0;
+  });
+
+  it('records the connection, not the header the client sent', async () => {
+    await signIn(stack, proxyAppends(OWNERS_LAPTOP));
+    expect(stack.recorded).toEqual(['::ffff:127.0.0.1']);
+  });
+
+  it('records the same address whatever the client puts in the header', async () => {
+    await signIn(stack);
+    await signIn(stack, proxyAppends(`${OWNERS_LAPTOP}, ${INTRUDER}`));
+    await signIn(stack, proxyAppends('not-even-an-address'));
+    expect(new Set(stack.recorded)).toEqual(new Set(['::ffff:127.0.0.1']));
+  });
+
+  it('records the connection on sign-up too, which is reachable by the same stranger', async () => {
+    const res = await fetch(`${stack.base}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...proxyAppends(OWNERS_LAPTOP) },
+      body: JSON.stringify({ email: 'a@b.c', username: 'owner', password: 'correct horse' }),
+    });
+    expect(res.status).toBe(201);
+    expect(stack.recorded).toEqual(['::ffff:127.0.0.1']);
+  });
+});
+
+describe('behind one declared proxy', () => {
+  let stack: Stack;
+
+  beforeAll(async () => {
+    stack = await startStack(1);
+  });
+  afterAll(() => stack.close());
+  beforeEach(() => {
+    stack.recorded.length = 0;
+  });
+
+  it('records the reader as the proxy saw them, not the proxy', async () => {
+    await signIn(stack, proxyAppends(READER_AS_SEEN_BY_NGINX));
+    expect(stack.recorded).toEqual([READER_AS_SEEN_BY_NGINX]);
+  });
+
+  /**
+   * The heart of it. A stranger who knows the header is read sends one hop of their own
+   * before signing in; the trusted proxy then appends what it actually saw, so the entry
+   * this reads is the proxy's and the stranger's invention sits to the left of it,
+   * unread. What they wrote does not reach the screen, and what does reach it is theirs.
+   */
+  it('does not let a client choose the address by prepending a hop', async () => {
+    await signIn(stack, proxyAppends(`${OWNERS_LAPTOP}, ${READER_AS_SEEN_BY_NGINX}`));
+    expect(stack.recorded).toEqual([READER_AS_SEEN_BY_NGINX]);
+    expect(stack.recorded).not.toContain(OWNERS_LAPTOP);
+  });
+
+  it('is not fooled by a longer forged chain either', async () => {
+    const forged = [OWNERS_LAPTOP, '10.0.0.1', '172.16.0.9'].join(', ');
+    await signIn(stack, proxyAppends(`${forged}, ${READER_AS_SEEN_BY_NGINX}`));
+    expect(stack.recorded).toEqual([READER_AS_SEEN_BY_NGINX]);
+  });
+
+  it('records the connection when the chain is shorter than the declaration', async () => {
+    // Nothing appended the header: a proxy that does not add it, or something that
+    // reached the process around it. There is no vouched-for address to read, so the
+    // recording falls back to where the declaration-free instance would have been.
+    await signIn(stack);
+    expect(stack.recorded).toEqual(['::ffff:127.0.0.1']);
+  });
+
+  it('does trust a bare client header, which is what declaring a proxy costs', async () => {
+    // Stated rather than hidden, and the same cost the rate limiter's suite names: a
+    // positive TRUSTED_PROXY_HOPS asserts both that a proxy is in front and that this
+    // process cannot be reached around it. Reached directly, one forged hop is read as
+    // the proxy's. docs/self-hosting.md carries that condition beside the variable,
+    // which is why BIND_ADDRESS=127.0.0.1 belongs with it.
+    await signIn(stack, proxyAppends(OWNERS_LAPTOP));
+    expect(stack.recorded).toEqual([OWNERS_LAPTOP]);
+  });
+});
+
+/**
+ * Every API source that looks the header up on a request, this suite excepted,
+ * root-relative. The lowercase quoted form is the one that reads it: Node lowercases
+ * what it received, so `headers['x-forwarded-for']` is a lookup while the capitalised
+ * `X-Forwarded-For` of a docblock or of a header a test sends is not.
+ */
+function filesReadingTheHeader(): string[] {
+  const root = join(__dirname, '..');
+  const found: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name !== 'generated' && entry.name !== 'node_modules') walk(full);
+      } else if (entry.name.endsWith('.ts') && entry.name !== 'session-ip.test.ts') {
+        if (/['"]x-forwarded-for['"]/.test(readFileSync(full, 'utf8'))) {
+          found.push(full.slice(root.length + 1));
+        }
+      }
+    }
+  };
+  walk(root);
+  return found.sort();
+}
+
+/**
+ * One reading of the header, in one file. Two would be two trust judgements to keep in
+ * step, and the defect this suite covers was born of exactly that: the rate limiter's
+ * reading was corrected while the sessions view kept its own first-hop one. A new reader
+ * anywhere in the API reddens this until it asks `trustedRequestIp` instead.
+ */
+describe('the header is read in one place', () => {
+  it('looks the header up nowhere but common/throttling.ts', () => {
+    // auth.controller.ts asks `trustedRequestIp` for a whole request and so never has to
+    // name the header, which is the only reason this list can hold a single entry.
+    expect(filesReadingTheHeader()).toEqual(['common/throttling.ts']);
+  });
+});
