@@ -47,6 +47,24 @@ describe('a language is fetched, not bundled', () => {
     await switchLanguage(start);
   });
 
+  it('runs the caller back before it applies the language, never after', async () => {
+    const start = i18n.language;
+    const other = start === 'en' ? 'fr' : 'en';
+    const order: string[] = [];
+    const applied = () => order.push('applied');
+
+    i18n.on('languageChanged', applied);
+    await switchLanguage(other, () => order.push('recorded'));
+    i18n.off('languageChanged', applied);
+
+    // The stored language preference is written in that callback, and lib/format.ts
+    // reads it for every figure, date and window label instead of asking i18next.
+    // Applied first, those render one pass behind the heading above them.
+    expect(order).toEqual(['recorded', 'applied']);
+
+    await switchLanguage(start);
+  });
+
   it('lands on the last language asked for when two switches overlap', async () => {
     const start = i18n.language;
     const other = start === 'en' ? 'fr' : 'en';

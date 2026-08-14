@@ -117,10 +117,17 @@ await i18n
  * Returns false when the language could not be fetched. Nothing changes then, and
  * the caller is expected to say so — a switch that silently does nothing is the
  * failure mode this file has to avoid.
+ *
+ * `onLoaded` runs once the language is in and before it is applied, and that order
+ * is load-bearing: the stored preference is what `lib/format.ts` reads for figures,
+ * dates and window labels, not i18next. Written after the switch instead, those
+ * would render one pass behind — "Default period: 1 an" on an otherwise English
+ * screen — because nothing re-renders their owner a second time. It does not run
+ * when the fetch fails, so a language that never arrived is never recorded either.
  */
 let wantedLng = initialLng;
 
-export async function switchLanguage(lng: string): Promise<boolean> {
+export async function switchLanguage(lng: string, onLoaded?: () => void): Promise<boolean> {
   wantedLng = lng;
   try {
     await loadLocale(lng);
@@ -130,6 +137,7 @@ export async function switchLanguage(lng: string): Promise<boolean> {
   // A later switch won the race while this one was fetching: its own call applies
   // it, and this one is done. The fetch still counts as having succeeded.
   if (wantedLng !== lng) return true;
+  onLoaded?.();
   await i18n.changeLanguage(lng);
   return true;
 }

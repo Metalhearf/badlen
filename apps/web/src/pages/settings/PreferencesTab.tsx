@@ -127,10 +127,10 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
               value={lang}
               onChange={(v) => {
                 setLangFailed(false);
-                void switchLanguage(v).then((ok) => {
-                  if (ok) setLang(v);
-                  else setLangFailed(true);
-                });
+                // The preference is recorded as the language lands and before it is
+                // applied: the window labels next to this row read it rather than
+                // i18next, so writing it afterwards left them a language behind.
+                void switchLanguage(v, () => setLang(v)).then((ok) => setLangFailed(!ok));
               }}
               align="right"
               options={[

@@ -26,10 +26,13 @@ vi.mock('../lib/api', () => ({
  * not record a language the app could not show, and the reader must be told rather
  * than left clicking a button that does nothing.
  */
-const switchLanguage = vi.fn<(lng: string) => Promise<boolean>>();
+const switchLanguage = vi.fn<(lng: string, onLoaded?: () => void) => Promise<boolean>>();
 vi.mock('../i18n', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../i18n')>();
-  return { ...actual, switchLanguage: (lng: string) => switchLanguage(lng) };
+  return {
+    ...actual,
+    switchLanguage: (lng: string, onLoaded?: () => void) => switchLanguage(lng, onLoaded),
+  };
 });
 
 // Imported after the mocks so the component picks them up.
@@ -64,19 +67,27 @@ describe('the language switch on the sign-in page', () => {
 
   afterEach(cleanup);
 
-  it('records the preference once the language is actually in', async () => {
-    switchLanguage.mockImplementation(async (lng) => {
+  it('records the preference before the language is applied', async () => {
+    // What the stored preference said at the moment the language would be applied.
+    // Everything that formats a figure, a date or a window label reads that key
+    // rather than i18next, so a preference written after the switch renders one
+    // pass behind: "1 an" sitting under an English heading.
+    let atApply: string | null = 'never applied';
+    switchLanguage.mockImplementation(async (lng, onLoaded) => {
+      onLoaded?.();
+      atApply = localStorage.getItem(PREF_LANG_KEY);
       await i18n.changeLanguage(lng);
       return true;
     });
     mount();
 
     await act(async () => button('en').click());
-    // A language is a fetch, so the preference is written a few ticks after the
-    // click rather than inside it. Wait on the condition, not on a delay.
-    await waitFor(() => expect(localStorage.getItem(PREF_LANG_KEY)).toBe('en'));
+    // A language is a fetch, so this settles a few ticks after the click rather
+    // than inside it. Wait on the condition, not on a delay.
+    await waitFor(() => expect(i18n.language).toBe('en'));
 
-    expect(i18n.language).toBe('en');
+    expect(atApply).toBe('en');
+    expect(localStorage.getItem(PREF_LANG_KEY)).toBe('en');
     expect(screen.queryByRole('alert')).toBeNull();
 
     await act(() => i18n.changeLanguage('fr'));
@@ -101,7 +112,8 @@ describe('the language switch on the sign-in page', () => {
     await act(async () => button('en').click());
     expect(screen.getByRole('alert')).toBeTruthy();
 
-    switchLanguage.mockImplementation(async (lng) => {
+    switchLanguage.mockImplementation(async (lng, onLoaded) => {
+      onLoaded?.();
       await i18n.changeLanguage(lng);
       return true;
     });

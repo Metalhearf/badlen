@@ -55,11 +55,11 @@ export function Login() {
     setLangError(false);
     // The strings for `l` are fetched before anything is written down: the stored
     // preference has to name a language the app was actually able to show, or the
-    // next reload starts by failing again.
-    void switchLanguage(l).then((ok) => {
-      if (ok) localStorage.setItem(PREF_LANG_KEY, l);
-      else setLangError(true);
-    });
+    // next reload starts by failing again. It is written as they land and before
+    // they are applied, because the figures on screen read that key and not i18next.
+    void switchLanguage(l, () => localStorage.setItem(PREF_LANG_KEY, l)).then((ok) =>
+      setLangError(!ok),
+    );
   }
 
   function resetToStart() {
