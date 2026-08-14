@@ -108,6 +108,18 @@ and answers anything larger with its own `413 Request Entity Too Large` page. Th
 reaches Badlen at all, so the application log holds nothing about it and the failure is the proxy's
 rather than the app's. `client_max_body_size 25m;` in the proxied location matches the two.
 
+`COOKIE_SECURE=true` then means what it says, and it is the one setting that can send you back to the
+sign-in page in a loop. The browser keeps a cookie marked that way on an HTTPS origin and throws it
+away on a cleartext one, `localhost` excepted. So reaching the same instance directly at
+`http://<lan-ip>:8080` while it is set signs you in and loses the session on the spot: the sign-in
+request answers `201`, the app opens, the first navigation lands back on the sign-in page, and
+nothing anywhere says why, because the server did its part and the browser dropped the result. Go
+through the proxy, or set `COOKIE_SECURE=false` while there is no HTTPS in front.
+
+One last thing the browser decides on its own: a certificate it does not trust, a self-signed one,
+costs the installable app. It refuses to register the service worker and prints an SSL error in the
+console. The interface and the data are unaffected.
+
 ## When it does not come up
 
 The application container applies its migrations and then serves, and it takes itself down rather
