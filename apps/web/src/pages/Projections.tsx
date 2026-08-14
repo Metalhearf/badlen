@@ -167,6 +167,11 @@ export function Projections() {
         <p className="mt-1 text-sm text-ink-soft">{t('projections.subtitle')}</p>
       </div>
 
+      {/* Everything below compounds one answer, so without it the page is a heading
+          and nothing else: every card is gated on a figure that is only there when
+          the request landed. Said here, under the title, rather than left blank. */}
+      {isError && !data && <LoadError onRetry={() => void refetch()} retrying={isFetching} />}
+
       {/* Nothing to project from. Every figure of this page compounds the latest net
           worth, and compounding zero is zero at any rate and any horizon: the card
           below drew eleven milestones whose date was a dash, one per line, which is a
@@ -357,12 +362,7 @@ export function Projections() {
           </div>
 
           <div ref={milestonesRef}>
-            {isError && !data ? (
-              /* "Pas encore de projection. Les jalons apparaissent une fois l'historique
-                constitué." is a sentence about a young account, and it was what a reader
-                with ten years of history met when the request failed. */
-              <LoadError inline onRetry={() => void refetch()} retrying={isFetching} />
-            ) : isLoading && !data ? (
+            {isLoading && !data ? (
               <p className="py-8 text-sm text-ink-faint">{t('projections.loading')}</p>
             ) : milestones.length === 0 ? (
               <p className="py-8 text-ink-soft">{t('projections.empty')}</p>
