@@ -13,9 +13,10 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { Link } from 'react-router';
 import { api } from '../lib/api';
 import { TOOLTIP_STYLE } from '../lib/chart';
-import { Card, Chip, DateField, Select } from '../components/ui';
+import { Button, Card, Chip, DateField, EmptyState, Select } from '../components/ui';
 import { chartNumber, formatEur, signClass } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { PALETTE } from '../lib/assetClasses';
@@ -170,6 +171,9 @@ export function Budget() {
     ];
   }, [data?.accounts, t]);
 
+  /** No current account at all: nothing this page reads exists yet. */
+  const blank = !isLoading && data != null && data.accounts.length === 0;
+
   const pf = usePrivacyFormat();
   const income = Number(data?.income ?? 0);
   const expenses = Number(data?.expenses ?? 0);
@@ -183,39 +187,53 @@ export function Budget() {
         <p className="mt-1 text-sm text-ink-soft">{t('budget.subtitle')}</p>
       </div>
 
-      {/* Controls */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex gap-1 rounded-full border border-line bg-surface p-1">
-          {(['1m', '3m', '6m', '1y', 'custom'] as Window[]).map((w) => (
-            <Chip key={w} active={w === window} onClick={() => setWindow(w)}>
-              {w === 'custom' ? t('budget.window.custom') : WINDOW_LABEL[w]}
-            </Chip>
-          ))}
-        </div>
-        <Select value={accountId} onChange={setAccountId} options={accountOptions} />
-        <Chip active={monthAligned} onClick={() => setMonthAligned((v) => !v)}>
-          {t('budget.monthAligned')}
-        </Chip>
-        {custom && (
-          <div className="flex items-end gap-2">
-            <DateField
-              id="budget-start"
-              label={t('budget.start')}
-              value={start}
-              onChange={setStart}
-            />
-            <span className="pb-2.5 text-ink-faint">→</span>
-            <DateField id="budget-end" label={t('budget.end')} value={end} onChange={setEnd} />
+      {/* Controls. Not drawn before the first current account: a window picker, an
+          account picker holding only "all accounts" and a month-alignment switch all
+          narrow down a set that does not exist yet. */}
+      {!blank && (
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex gap-1 rounded-full border border-line bg-surface p-1">
+            {(['1m', '3m', '6m', '1y', 'custom'] as Window[]).map((w) => (
+              <Chip key={w} active={w === window} onClick={() => setWindow(w)}>
+                {w === 'custom' ? t('budget.window.custom') : WINDOW_LABEL[w]}
+              </Chip>
+            ))}
           </div>
-        )}
-      </div>
+          <Select value={accountId} onChange={setAccountId} options={accountOptions} />
+          <Chip active={monthAligned} onClick={() => setMonthAligned((v) => !v)}>
+            {t('budget.monthAligned')}
+          </Chip>
+          {custom && (
+            <div className="flex items-end gap-2">
+              <DateField
+                id="budget-start"
+                label={t('budget.start')}
+                value={start}
+                onChange={setStart}
+              />
+              <span className="pb-2.5 text-ink-faint">→</span>
+              <DateField id="budget-end" label={t('budget.end')} value={end} onChange={setEnd} />
+            </div>
+          )}
+        </div>
+      )}
 
       {isLoading || !data ? (
         <p className="text-sm text-ink-faint">{t('budget.loading')}</p>
-      ) : data.accounts.length === 0 ? (
-        <Card className="animate-rise">
-          <p className="py-8 text-center text-ink-soft">{t('budget.noAccount')}</p>
-        </Card>
+      ) : blank ? (
+        /* "Aucun compte courant." was the whole of this page for a new reader: a
+           four-word dead end saying what is missing and neither what the page does
+           nor where to get it. */
+        <EmptyState
+          title={t('budget.blank.title')}
+          help={t('budget.blank.help')}
+          action={
+            <Link to="/ajouter/courant">
+              <Button>{t('budget.blank.cta')}</Button>
+            </Link>
+          }
+          footnote={t('budget.blank.footnote')}
+        />
       ) : (
         <>
           {/* Stat row */}

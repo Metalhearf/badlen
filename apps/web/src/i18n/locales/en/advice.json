@@ -8,6 +8,11 @@
       "strong": "Solid",
       "good": "Fair",
       "watch": "Needs attention"
+    },
+    "unknown": {
+      "title": "Nothing to analyse yet",
+      "help": "This page scores your portfolio's health on six dimensions: diversification, cash reserves, contribution regularity, crypto exposure, wrapper taxation and fees. Every one of them needs a valued account before it can say anything. Add one and the score appears here, along with the recommendations behind it.",
+      "cta": "Add an account"
     }
   },
   "category": {

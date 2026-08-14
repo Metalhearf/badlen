@@ -3,7 +3,6 @@
   "evolution": {
     "title": "Évolution",
     "subtitle": "Historique de la valeur du portefeuille et dérive de l'allocation.",
-    "empty": "Pas encore d'historique. Les points apparaissent au fil des snapshots mensuels.",
     "portfolio": {
       "title": "Évolution du portefeuille",
       "total": "Patrimoine net",
@@ -75,7 +74,13 @@
     "summaryNow": "Patrimoine actuel",
     "summaryChange": "Variation sur la période",
     "summaryDrawdown": "Repli maximal",
-    "summaryDrawdownInfo": "Plus forte baisse depuis un sommet sur la période affichée."
+    "summaryDrawdownInfo": "Plus forte baisse depuis un sommet sur la période affichée.",
+    "blank": {
+      "title": "Pas encore d'historique",
+      "help": "Cette page dessine la valeur de votre patrimoine dans le temps, sa plus forte baisse, et la façon dont sa répartition entre livrets, actions, immobilier et crypto se déforme au fil des mois. Elle se nourrit d'un relevé quotidien de vos comptes : il faut d'abord qu'il y en ait un.",
+      "cta": "Ajouter un compte",
+      "footnote": "Le premier point apparaît dès le lendemain, et la courbe se lit vraiment après quelques mois."
+    }
   },
   "projections": {
     "title": "Projections",
@@ -106,6 +111,12 @@
       "yearsUnit": "ans",
       "reached": "Atteint",
       "note": "Estimation depuis votre patrimoine et vos 12 derniers mois (dépenses et épargne). Années calculées au taux choisi ci-dessous, apports constants."
+    },
+    "nothing": {
+      "title": "Rien à projeter pour l'instant",
+      "help": "Cette page part de votre patrimoine d'aujourd'hui, le fait croître au rythme annuel que vous choisissez, et date au passage les jalons que vous croisez : 10 k€, 100 k€, le million. Elle estime aussi le capital qui couvrirait vos dépenses, et dans combien d'années vous l'atteindriez. Il lui faut un point de départ : un patrimoine nul reste nul quel que soit le rythme.",
+      "cta": "Ajouter un compte",
+      "footnote": "Le capital à atteindre et le nombre d'années se calculent en plus à partir de vos dépenses, lues sur les opérations de vos comptes courants."
     }
   },
   "insights": {
@@ -119,7 +130,13 @@
   },
   "performance": {
     "title": "Performance",
-    "subtitle": "TRI, volatilité, comparaison à l'indice et bilan annuel de votre portefeuille investi."
+    "subtitle": "TRI, volatilité, comparaison à l'indice et bilan annuel de votre portefeuille investi.",
+    "empty": {
+      "title": "Pas encore de performance à mesurer",
+      "help": "Cette page compare votre portefeuille investi à un indice mondial, calcule son TRI, sa volatilité et sa pire baisse, et récapitule chaque mois et chaque année en euros. Tout cela se chaîne sur les valeurs de fin de mois : elle se remplit d'elle-même dès qu'un compte est valorisé, puis s'étoffe à chaque nouveau mois.",
+      "cta": "Ajouter un compte",
+      "footnote": "Les mesures du portefeuille investi (TRI, volatilité, comparaison à l'indice) demandent en plus des lots datés d'achat et de vente, saisis ligne par ligne depuis Positions."
+    }
   },
   "bridge": {
     "scope": "Patrimoine {{year}}",

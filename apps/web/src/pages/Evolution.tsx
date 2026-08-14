@@ -13,7 +13,8 @@ import {
   YAxis,
 } from 'recharts';
 import { api } from '../lib/api';
-import { Card, Loading, StatTile } from '../components/ui';
+import { Link } from 'react-router';
+import { Button, Card, EmptyState, Loading, StatTile } from '../components/ui';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/prefs';
@@ -95,9 +96,21 @@ export function Evolution() {
       </div>
 
       {!hasData ? (
-        <Card className="animate-rise">
-          <p className="py-8 text-ink-soft">{t('evolution.empty')}</p>
-        </Card>
+        /* The line it replaces said the points arrive "au fil des snapshots mensuels",
+           which names the mechanism and not the condition: a snapshot of nothing is
+           still nothing, so what a reader with no account has to do first is add one.
+           The mechanism keeps its place, as the footnote, because it is the honest
+           answer to "and then how long". */
+        <EmptyState
+          title={t('evolution.blank.title')}
+          help={t('evolution.blank.help')}
+          action={
+            <Link to="/ajouter">
+              <Button>{t('evolution.blank.cta')}</Button>
+            </Link>
+          }
+          footnote={t('evolution.blank.footnote')}
+        />
       ) : (
         <>
           <SummaryRow series={data.series} drawdownMax={data.drawdown.max} />

@@ -79,7 +79,6 @@
     "subtitle": "Performance calculée depuis l'acquisition.",
     "viewSplit": "Détaillé",
     "viewGrouped": "Groupé",
-    "empty": "Aucun compte. Ajoutez-en un ci-dessus.",
     "actionSync": "Synchroniser",
     "syncFailed": "La synchronisation a échoué.",
     "actionEdit": "Modifier",
@@ -89,7 +88,11 @@
     "addToggleHide": "Masquer",
     "addToggleShow": "Ajouter un compte ou une ligne",
     "foldedCount": "Comptes repliés",
-    "actionAddLine": "Ajouter une ligne"
+    "actionAddLine": "Ajouter une ligne",
+    "blank": {
+      "title": "Aucun compte pour l'instant",
+      "help": "Vos comptes se rangent ici, groupés par famille, avec leur solde le plus récent, leur part du patrimoine et leur performance depuis l'acquisition. Commencez par celui que vous connaissez par cœur : votre compte courant ou votre livret."
+    }
   },
   "editDialog": {
     "title": "Modifier le compte",

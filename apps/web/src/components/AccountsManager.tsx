@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
 import type { AccountRow } from '../lib/accounts';
-import { Button, Card, Chip, Skeleton } from './ui';
+import { Button, Card, Chip, EmptyState, Skeleton } from './ui';
 import { formatEur } from '../lib/format';
 import { Money } from '../lib/privacy';
 import { usePersistentState } from '../lib/usePersistentState';
@@ -133,6 +133,28 @@ export function AccountsManager() {
   // this box narrower than a 700px one does.
   const { ref: cardRef, narrow } = useNarrowerThan(TABLE_MIN_WIDTH);
 
+  /* Before the first account there is no table to head, so the header is not drawn
+     either. It used to stand over the empty row carrying a 0,00 € total of nothing and
+     a grouped/split switch with nothing to switch, above a line reading "add one above"
+     while the only button on the page was below. One card instead, saying what the
+     table will hold and carrying the way to fill it. */
+  if (!isLoading && (accounts ?? []).length === 0) {
+    return (
+      <EmptyState
+        title={t('manager.blank.title')}
+        help={t('manager.blank.help')}
+        action={
+          <Link to="/ajouter">
+            <Button>
+              <IconPlus width={16} height={16} />
+              {t('manager.addToggleShow')}
+            </Button>
+          </Link>
+        }
+      />
+    );
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <Card className="animate-rise overflow-hidden !p-0" ref={cardRef}>
@@ -185,8 +207,6 @@ export function AccountsManager() {
               <Skeleton key={i} className="h-8 w-full" />
             ))}
           </div>
-        ) : (accounts ?? []).length === 0 ? (
-          <p className="px-5 py-6 text-sm text-ink-faint">{t('manager.empty')}</p>
         ) : narrow ? (
           <>
             {/* The sort the column headers carry, for a list that has none. */}

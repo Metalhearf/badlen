@@ -199,7 +199,7 @@ describe('RecommendationsService.build', () => {
     expect(await monthsCounted(11)).toBe('11/12 mois');
   });
 
-  it('returns a perfect score and no cards for an empty portfolio', async () => {
+  it('returns no score and no cards for an empty portfolio', async () => {
     const prisma = {
       trade: { findMany: vi.fn().mockResolvedValue([]) },
       transaction: { findMany: vi.fn().mockResolvedValue([]) },
@@ -223,7 +223,9 @@ describe('RecommendationsService.build', () => {
 
     const res = await svc.build('user-1');
     expect(res.recommendations).toHaveLength(0);
-    expect(res.score).toBe(100);
+    // Null, not 100: no dimension applied, so the health of this portfolio is
+    // unknown. A brand new account opened this page on a full green 100 / 100.
+    expect(res.score).toBeNull();
   });
 });
 

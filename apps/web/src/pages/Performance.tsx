@@ -17,9 +17,10 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { Link } from 'react-router';
 import { api } from '../lib/api';
 import { IN_FRONT } from '../lib/chart';
-import { Card, Chip, Loading, StatTile } from '../components/ui';
+import { Button, Card, Chip, EmptyState, Loading, StatTile } from '../components/ui';
 import { InfoDot } from '../components/HoverCard';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
@@ -91,6 +92,26 @@ const MONTH_AXIS = {
   minTickGap: 44,
 } as const;
 
+/**
+ * Whether this page has literally nothing to draw.
+ *
+ * Every card below rests on a month-end series, and on a book that owns nothing there
+ * is none: the drawdown drew an empty 256px plot with one flat rule through it, the
+ * monthly grid a row of twelve month names over no row at all, and the annual table
+ * five column heads followed by a footnote explaining columns that were not there.
+ * Three empty frames and a metric grid of dashes is not an answer to "what is this
+ * page", so the whole thing is replaced by one card that answers it.
+ */
+function hasNothingToShow(perf: PerformanceData): boolean {
+  return (
+    perf.annual.length === 0 &&
+    perf.monthly.length === 0 &&
+    perf.monthlyNet.length === 0 &&
+    perf.drawdownPerf.series.length === 0 &&
+    !perf.summary.investedValue
+  );
+}
+
 export function Performance() {
   const { t, i18n } = useTranslation('analytics');
   // The invested-portfolio caveat note is localized server side.
@@ -111,6 +132,17 @@ export function Performance() {
 
       {!perf ? (
         <Loading label={t('loading')} />
+      ) : hasNothingToShow(perf) ? (
+        <EmptyState
+          title={t('performance.empty.title')}
+          help={t('performance.empty.help')}
+          action={
+            <Link to="/ajouter">
+              <Button>{t('performance.empty.cta')}</Button>
+            </Link>
+          }
+          footnote={t('performance.empty.footnote')}
+        />
       ) : (
         <>
           <PerformanceInvestmentsCard perf={perf} />

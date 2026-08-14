@@ -12,6 +12,11 @@
   "transactions.noMatch.title": "No operation matches",
   "transactions.noMatch.body": "Your operations are all still there: it is this search that finds nothing. It looks at every operation you own, not only at the ones on screen.",
   "transactions.noMatch.clear": "Clear the filters",
+  "transactions.blank.title": "No operations yet",
+  "transactions.blank.help": "The money coming in and going out sits here, with its category, its fees and its taxes. It feeds the budget, the expenses donut and your real cost of ownership. Record the first one by hand.",
+  "transactions.blank.helpNoAccount": "The money coming in and going out sits here, with its category, its fees and its taxes. An operation sits on an account, so start by creating the one it moves: a current account, for instance.",
+  "transactions.blank.ctaAccount": "Add an account",
+  "transactions.blank.footnote": "Bank statement import (CSV, PDF) goes through the MCP integration, not through this page.",
   "transactions.filters.search": "Search an operation",
   "transactions.filters.searchPlaceholder": "Bank label or note: plumber, invoice 2026-114...",
   "transactions.filters.searchClear": "Clear the search",
@@ -113,7 +118,10 @@
   "budget.start": "Start",
   "budget.end": "End",
   "budget.loading": "Loading…",
-  "budget.noAccount": "No checking account.",
+  "budget.blank.title": "No current account yet",
+  "budget.blank.help": "This page follows what comes in and what goes out of your current accounts over the period you pick: income, expenses, what is left, savings rate, breakdown by category and the charges that come back every month. It needs a current account and its operations.",
+  "budget.blank.cta": "Add a current account",
+  "budget.blank.footnote": "Only current accounts feed this calculation: a savings account or a share plan does not appear here.",
   "budget.stat.income": "Inflows",
   "budget.stat.expenses": "Outflows",
   "budget.stat.available": "Available",
@@ -133,6 +141,5 @@
   "budget.trends.flows": "Income and expenses",
   "budget.trends.income": "Income",
   "budget.trends.expenses": "Expenses",
-  "budget.trends.savingsRate": "Savings rate",
-  "transactions.empty": "No operations yet. Import a statement to get started."
+  "budget.trends.savingsRate": "Savings rate"
 }

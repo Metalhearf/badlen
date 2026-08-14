@@ -66,7 +66,7 @@ export class RecommendationsService {
 
     const score = healths.length
       ? Math.round((healths.reduce((a, b) => a + b, 0) / healths.length) * 100)
-      : 100;
+      : null;
 
     recos.sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]);
     return { score, recommendations: recos };

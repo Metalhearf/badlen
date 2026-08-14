@@ -3,7 +3,6 @@
   "evolution": {
     "title": "Evolution",
     "subtitle": "Portfolio value history and allocation drift.",
-    "empty": "No history yet. Points appear as the monthly snapshots build up.",
     "portfolio": {
       "title": "Portfolio evolution",
       "total": "Net worth",
@@ -75,7 +74,13 @@
     "summaryNow": "Current net worth",
     "summaryChange": "Change over the period",
     "summaryDrawdown": "Largest drawdown",
-    "summaryDrawdownInfo": "Biggest drop from a peak over the shown period."
+    "summaryDrawdownInfo": "Biggest drop from a peak over the shown period.",
+    "blank": {
+      "title": "No history yet",
+      "help": "This page draws your net worth over time, its worst drawdown, and the way its split between savings, equities, property and crypto drifts month after month. It feeds on a daily reading of your accounts: there has to be one first.",
+      "cta": "Add an account",
+      "footnote": "The first point appears the next day, and the curve really starts reading after a few months."
+    }
   },
   "projections": {
     "title": "Projections",
@@ -106,6 +111,12 @@
       "yearsUnit": "yrs",
       "reached": "Reached",
       "note": "Estimated from your net worth and last 12 months (expenses and savings). Years computed at the rate below, constant contributions."
+    },
+    "nothing": {
+      "title": "Nothing to project yet",
+      "help": "This page takes your net worth today, grows it at the annual rate you pick, and dates the milestones you cross along the way: 10k, 100k, a million. It also estimates the capital that would cover your expenses, and how many years away it is. It needs a starting point: a net worth of zero stays zero at any rate.",
+      "cta": "Add an account",
+      "footnote": "The capital to reach and the number of years additionally come from your expenses, read off the transactions on your current accounts."
     }
   },
   "insights": {
@@ -119,7 +130,13 @@
   },
   "performance": {
     "title": "Performance",
-    "subtitle": "IRR, volatility, index comparison and annual summary of your invested portfolio."
+    "subtitle": "IRR, volatility, index comparison and annual summary of your invested portfolio.",
+    "empty": {
+      "title": "No performance to measure yet",
+      "help": "This page compares your invested portfolio to a world index, works out its IRR, its volatility and its worst drawdown, and sums up every month and every year in euros. All of it is chained from month-end values: it fills in on its own as soon as one account is valued, then grows with every new month.",
+      "cta": "Add an account",
+      "footnote": "The invested-portfolio metrics (IRR, volatility, index comparison) additionally need dated buy and sell lots, entered line by line from Positions."
+    }
   },
   "bridge": {
     "scope": "Net worth {{year}}",

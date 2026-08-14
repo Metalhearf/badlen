@@ -14,6 +14,12 @@ export interface Recommendation {
 }
 
 export interface RecommendationsResponse {
-  score: number; // 0-100 overall portfolio-health score
+  /**
+   * 0-100 overall portfolio-health score, or null when not a single dimension
+   * applied. Null rather than 100: a portfolio nothing could be measured on is
+   * unknown, not perfect, and an empty account used to open on a full green bar
+   * reading 100 / 100 "Solide".
+   */
+  score: number | null;
   recommendations: Recommendation[]; // ordered worst-first (warning, info, good)
 }

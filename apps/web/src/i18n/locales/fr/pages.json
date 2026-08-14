@@ -12,6 +12,11 @@
   "transactions.noMatch.title": "Aucune opération ne correspond",
   "transactions.noMatch.body": "Vos opérations sont toujours là : c'est cette recherche qui ne trouve rien. Elle porte sur la totalité de vos opérations, pas seulement sur celles affichées.",
   "transactions.noMatch.clear": "Effacer les filtres",
+  "transactions.blank.title": "Aucune opération pour l'instant",
+  "transactions.blank.help": "Vos entrées et vos sorties d'argent se rangent ici, avec leur catégorie, leurs frais et leurs impôts. Elles alimentent le budget, la donut des dépenses et le calcul de vos frais réels. Saisissez la première à la main.",
+  "transactions.blank.helpNoAccount": "Vos entrées et vos sorties d'argent se rangent ici, avec leur catégorie, leurs frais et leurs impôts. Une opération se pose sur un compte : créez d'abord celui qu'elle mouvemente, un compte courant par exemple.",
+  "transactions.blank.ctaAccount": "Ajouter un compte",
+  "transactions.blank.footnote": "L'import de relevés bancaires (CSV, PDF) passe par l'intégration MCP et non par cette page.",
   "transactions.filters.search": "Rechercher une opération",
   "transactions.filters.searchPlaceholder": "Libellé de la banque ou note : plombier, facture 2026-114...",
   "transactions.filters.searchClear": "Effacer la recherche",
@@ -113,7 +118,10 @@
   "budget.start": "Début",
   "budget.end": "Fin",
   "budget.loading": "Chargement…",
-  "budget.noAccount": "Aucun compte courant.",
+  "budget.blank.title": "Aucun compte courant pour l'instant",
+  "budget.blank.help": "Cette page suit ce qui entre et ce qui sort de vos comptes courants sur la période de votre choix : revenus, dépenses, reste à vivre, taux d'épargne, répartition par catégorie et charges qui reviennent chaque mois. Elle a besoin d'un compte courant et de ses opérations.",
+  "budget.blank.cta": "Ajouter un compte courant",
+  "budget.blank.footnote": "Seuls les comptes courants entrent dans ce calcul : un livret ou un PEA n'y figure pas.",
   "budget.stat.income": "Entrées",
   "budget.stat.expenses": "Sorties",
   "budget.stat.available": "Disponible",
@@ -133,6 +141,5 @@
   "budget.trends.flows": "Revenus et dépenses",
   "budget.trends.income": "Revenus",
   "budget.trends.expenses": "Dépenses",
-  "budget.trends.savingsRate": "Taux d'épargne",
-  "transactions.empty": "Aucune opération pour l'instant. Importez un relevé pour commencer."
+  "budget.trends.savingsRate": "Taux d'épargne"
 }

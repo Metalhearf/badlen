@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
+import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
-import { Card, Skeleton, CardSkeleton } from '../components/ui';
+import { Button, Card, EmptyState, Skeleton, CardSkeleton } from '../components/ui';
 import { IconCheck, IconInfo, IconAlert } from '../components/icons';
 
 type RecoSeverity = 'good' | 'info' | 'warning';
@@ -17,7 +18,8 @@ interface Recommendation {
 }
 
 interface RecommendationsResponse {
-  score: number;
+  /** Null when no dimension applied: unknown health, not perfect health. */
+  score: number | null;
   recommendations: Recommendation[];
 }
 
@@ -41,7 +43,7 @@ export function Advice() {
     queryFn: () => api.get<RecommendationsResponse>('/recommendations'),
   });
 
-  const band = useMemo(() => (data ? scoreBand(data.score) : null), [data]);
+  const band = useMemo(() => (data?.score != null ? scoreBand(data.score) : null), [data]);
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -67,40 +69,59 @@ export function Advice() {
         </p>
       )}
 
-      {data && band && (
+      {/* Nothing to measure: no score at all rather than a made-up one. The card
+          that used to stand here read 100 / 100 "Solide" on a full green bar for an
+          account holding nothing, which is the one reading a newcomer must not be
+          given. It says what the page will hold and points at what fills it. */}
+      {data && data.score == null && data.recommendations.length === 0 && (
+        <EmptyState
+          title={t('score.unknown.title')}
+          help={t('score.unknown.help')}
+          action={
+            <Link to="/ajouter">
+              <Button>{t('score.unknown.cta')}</Button>
+            </Link>
+          }
+          footnote={t('disclaimer')}
+        />
+      )}
+
+      {data && (data.score != null || data.recommendations.length > 0) && (
         <div className="flex flex-col gap-6">
-          {/* Portfolio-health score */}
-          <Card>
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">
-                  {t('score.label')}
-                </p>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="font-display text-5xl tabular-nums leading-none">
-                    {data.score}
-                  </span>
-                  <span className="text-lg text-ink-faint">/ 100</span>
+          {/* Portfolio-health score, when there is one to show */}
+          {band && (
+            <Card>
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">
+                    {t('score.label')}
+                  </p>
+                  <div className="mt-1 flex items-baseline gap-2">
+                    <span className="font-display text-5xl tabular-nums leading-none">
+                      {data.score}
+                    </span>
+                    <span className="text-lg text-ink-faint">/ 100</span>
+                  </div>
                 </div>
+                <span
+                  className="rounded-full px-3 py-1 text-sm font-medium"
+                  style={{
+                    color: band.color,
+                    background: 'color-mix(in srgb, ' + band.color + ' 12%, transparent)',
+                  }}
+                >
+                  {t(`score.band.${band.key}`)}
+                </span>
               </div>
-              <span
-                className="rounded-full px-3 py-1 text-sm font-medium"
-                style={{
-                  color: band.color,
-                  background: 'color-mix(in srgb, ' + band.color + ' 12%, transparent)',
-                }}
-              >
-                {t(`score.band.${band.key}`)}
-              </span>
-            </div>
-            <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface-2">
-              <div
-                className="h-full rounded-full transition-all"
-                style={{ width: `${data.score}%`, background: band.color }}
-              />
-            </div>
-            <p className="mt-3 text-xs text-ink-faint">{t('score.caption')}</p>
-          </Card>
+              <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface-2">
+                <div
+                  className="h-full rounded-full transition-all"
+                  style={{ width: `${data.score}%`, background: band.color }}
+                />
+              </div>
+              <p className="mt-3 text-xs text-ink-faint">{t('score.caption')}</p>
+            </Card>
+          )}
 
           {/* Recommendation list, worst-first (already ordered by the API) */}
           {data.recommendations.length === 0 ? (

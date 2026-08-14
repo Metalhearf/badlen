@@ -966,3 +966,39 @@ export function StatTile({
     </div>
   );
 }
+
+/**
+ * What a page shows before it has anything to show: what it is, what will appear
+ * here, and the one action that fills it. Modelled on the goals card, which said
+ * all three first, so a reader landing on a page for the first time meets the same
+ * shape everywhere rather than a different half-answer per page.
+ *
+ * `action` is the button, and it is optional on purpose: a page whose emptiness the
+ * reader cannot act on from here (an history that only time fills) says so and stops
+ * rather than inventing a button that leads nowhere.
+ */
+export function EmptyState({
+  title,
+  help,
+  action,
+  footnote,
+  className,
+}: {
+  title: string;
+  help: string;
+  action?: ReactNode;
+  /** A second, quieter line: the condition under which the page starts filling. */
+  footnote?: string;
+  className?: string;
+}) {
+  return (
+    <Card className={clsx('animate-rise', className)}>
+      <div className="flex max-w-prose flex-col items-start gap-1">
+        <h2 className="font-display text-lg tracking-tight">{title}</h2>
+        <p className="text-sm text-ink-soft">{help}</p>
+        {action && <div className="mt-3">{action}</div>}
+        {footnote && <p className="mt-3 text-xs text-ink-faint">{footnote}</p>}
+      </div>
+    </Card>
+  );
+}

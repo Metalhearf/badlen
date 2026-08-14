@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import type { TFunction } from 'i18next';
 import {
   keepPreviousData,
@@ -11,7 +11,7 @@ import {
 } from '@tanstack/react-query';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
-import { Button, Card } from '../components/ui';
+import { Button, Card, EmptyState } from '../components/ui';
 import { IconEdit, IconNote, IconPlus, IconTrash } from '../components/icons';
 import { TransactionDialog, type TxRow } from '../components/TransactionDialog';
 import { ConfirmDeleteDialog } from '../components/ConfirmDeleteDialog';
@@ -151,6 +151,8 @@ export function Transactions() {
     queryKey: ['accounts'],
     queryFn: () => api.get<AccountChoice[]>('/accounts'),
   });
+  /** No operation at all and nothing being asked of the list: the first-run state. */
+  const blank = !reversed && !searching && !list.isLoading && txs.length === 0;
 
   /**
    * Everything an operation moves: the list itself, the category totals, and the money
@@ -230,13 +232,20 @@ export function Transactions() {
 
       {/* Above the list and outside every branch below it, because a reader whose filters
         match nothing is exactly the reader who needs these controls: drawn only over a
-        non-empty table, they would vanish at the moment they are wanted. */}
-      <TransactionSearchBar
-        filters={filters}
-        onChange={setFilters}
-        accounts={accounts ?? []}
-        categories={categories ?? []}
-      />
+        non-empty table, they would vanish at the moment they are wanted.
+
+        The one state they are not drawn in is the account that holds no operation at
+        all and is filtering nothing: six controls for narrowing down a set of zero,
+        above a card saying the set is empty. Anything a filter could hide is already
+        on screen. */}
+      {!blank && (
+        <TransactionSearchBar
+          filters={filters}
+          onChange={setFilters}
+          accounts={accounts ?? []}
+          categories={categories ?? []}
+        />
+      )}
 
       {reversed ? (
         /* Not a list at all: the question has no answer rather than no result, and the two
@@ -430,11 +439,32 @@ export function Transactions() {
           </div>
         </Card>
       ) : (
-        <Card className="animate-rise">
-          <div className="flex flex-col items-center gap-4 py-12 text-center">
-            <p className="text-ink-soft">{t('transactions.empty')}</p>
-          </div>
-        </Card>
+        /* Two different dead ends wore the same sentence, and it named a way in that no
+          longer exists: "import a statement to get started", while statement import left
+          the web for the MCP integration. An operation is attached to an account, so the
+          reader with no account cannot record one yet and is sent where accounts are
+          made; the reader who has one is sent to the button at the top of this page. */
+        <EmptyState
+          title={t('transactions.blank.title')}
+          help={
+            (accounts ?? []).length === 0
+              ? t('transactions.blank.helpNoAccount')
+              : t('transactions.blank.help')
+          }
+          action={
+            (accounts ?? []).length === 0 ? (
+              <Link to="/ajouter">
+                <Button>{t('transactions.blank.ctaAccount')}</Button>
+              </Link>
+            ) : (
+              <Button onClick={() => setDialog(NEW)}>
+                <IconPlus width={16} height={16} />
+                {t('transactions.new')}
+              </Button>
+            )
+          }
+          footnote={t('transactions.blank.footnote')}
+        />
       )}
 
       {dialog && (

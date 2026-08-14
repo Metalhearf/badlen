@@ -8,6 +8,11 @@
       "strong": "Solide",
       "good": "Correct",
       "watch": "À surveiller"
+    },
+    "unknown": {
+      "title": "Rien à analyser pour l'instant",
+      "help": "Cette page note la santé de votre patrimoine sur six axes : diversification, liquidités, régularité des versements, exposition à la crypto, fiscalité des enveloppes et frais. Chacun a besoin d'un compte valorisé pour dire quoi que ce soit. Ajoutez-en un et le score apparaîtra ici, avec les recommandations qui l'expliquent.",
+      "cta": "Ajouter un compte"
     }
   },
   "category": {

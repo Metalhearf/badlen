@@ -79,7 +79,6 @@
     "subtitle": "Performance computed since acquisition.",
     "viewSplit": "Detailed",
     "viewGrouped": "Grouped",
-    "empty": "No account. Add one above.",
     "actionSync": "Sync",
     "syncFailed": "The sync failed.",
     "actionEdit": "Edit",
@@ -89,7 +88,11 @@
     "addToggleHide": "Hide",
     "addToggleShow": "Add an account or a line",
     "foldedCount": "Accounts folded",
-    "actionAddLine": "Add a line"
+    "actionAddLine": "Add a line",
+    "blank": {
+      "title": "No account yet",
+      "help": "Your accounts sit here, grouped by family, with their most recent balance, their share of your net worth and their performance since acquisition. Start with the one you know by heart: your current account or your savings account."
+    }
   },
   "editDialog": {
     "title": "Edit account",
