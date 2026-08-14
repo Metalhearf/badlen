@@ -18,7 +18,8 @@ services:
     # The mount is the whole data home, not `data` inside it: since 18 the official
     # image puts the cluster in a per-major subdirectory (18/docker) of this path.
     # An existing volume written by an earlier major is refused rather than ignored,
-    # so moving one across takes the dump and restore the README spells out.
+    # so moving one across takes the dump and restore docs/self-hosting.md spells out,
+    # under "Moving the database to a new PostgreSQL major".
     volumes:
       - pgdata:/var/lib/postgresql
     healthcheck:
