@@ -9,6 +9,7 @@ import { usePersistentState } from '../lib/usePersistentState';
 import { getPreferences, setPreference, subscribeToPreferences } from '../lib/preferences';
 import { Skeleton, CardSkeleton } from './ui';
 import { RouteErrorBoundary } from './ErrorBoundary';
+import { ServerOutageBanner } from './ServerOutageBanner';
 import {
   IconInfo,
   IconPlus,
@@ -598,6 +599,10 @@ export function AppLayout() {
         </header>
 
         <div className="px-6 py-8 max-md:px-4">
+          {/* Above the route and outside its error boundary, so the one sentence about
+              the server outliving the page it was noticed on survives a route change
+              and a thrown render alike. */}
+          <ServerOutageBanner />
           <RouteErrorBoundary resetKey={location.pathname}>
             <Suspense
               fallback={
