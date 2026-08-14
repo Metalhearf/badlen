@@ -199,6 +199,9 @@ function ApiKeysCard() {
     >
       <input
         type="checkbox"
+        // The scope it stands for, so the box says which permission it is in the
+        // form data and not only in the label beside it.
+        value={s}
         className="mt-0.5 accent-[var(--color-brand)]"
         checked={scopes.includes(s)}
         onChange={() => toggleScope(s)}

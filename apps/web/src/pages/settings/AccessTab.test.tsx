@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '../../i18n';
 import { installLocalStorage } from '../../test/localStorage';
@@ -70,13 +70,36 @@ const settle = () =>
     for (let i = 0; i < 3; i++) await new Promise((r) => setTimeout(r, 0));
   });
 
+/**
+ * Everything below reaches for the DOM by selector and by text, and never by
+ * accessible role.
+ *
+ * Computing an accessible name is the expensive part of a `*ByRole` query, and
+ * this file drives a whole form: naming its dozen buttons and nine checkboxes
+ * one query at a time ran the creation test past vitest's 5 s budget inside the
+ * full suite while passing on its own, which is the shape of a gate that stops
+ * being believed. The one accessible name this file does care about, the revoke
+ * button's, is read off the attribute rather than searched for.
+ */
+let root: HTMLElement;
+
+const buttonSaying = (label: string) => {
+  const found = [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === label);
+  if (!found) throw new Error(`no button saying ${label}`);
+  return found;
+};
+const scopeBox = (scope: string) =>
+  root.querySelector<HTMLInputElement>(`input[type=checkbox][value="${scope}"]`)!;
+const says = (text: string) => root.textContent?.includes(text) ?? false;
+
 function mount() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  const { container } = render(
     <QueryClientProvider client={qc}>
       <AccessTab />
     </QueryClientProvider>,
   );
+  root = container;
 }
 
 const click = (el: Element) => act(async () => (el as HTMLElement).click());
@@ -110,41 +133,42 @@ describe('the access tab', () => {
     await settle();
 
     // One summary per key, and they disagree: that is the whole point of the line.
-    expect(screen.getAllByText(label('apiKeys.reachRead'))).toHaveLength(1);
-    expect(screen.getAllByText(label('apiKeys.reachWrite'))).toHaveLength(1);
+    const reaches = [...root.querySelectorAll('span')]
+      .map((s) => s.textContent?.trim())
+      .filter(
+        (text) => text === label('apiKeys.reachRead') || text === label('apiKeys.reachWrite'),
+      );
+    expect(reaches).toEqual([label('apiKeys.reachRead'), label('apiKeys.reachWrite')]);
   });
 
   it('shows a freshly created secret once, and never again after it is dismissed', async () => {
     mount();
     await settle();
 
-    await click(screen.getByRole('button', { name: label('apiKeys.new') }));
-    await type(screen.getByLabelText(label('apiKeys.nameLabel')), 'Import');
+    await click(buttonSaying(label('apiKeys.new')));
+    await type(root.querySelector('#apikey-name')!, 'Import');
     // The write scopes are offered on this form, so a key that writes is one the
     // reader can actually make here.
-    await click(screen.getByRole('checkbox', { name: /Import de transactions/ }));
+    await click(scopeBox('accounts:read'));
+    await click(scopeBox('transactions:write'));
 
     post.mockImplementation(() => {
       const made = { ...WRITER, id: 'k3', name: 'Import', key: SECRET };
       keys = [made];
       return Promise.resolve(made);
     });
-    await click(screen.getByRole('button', { name: label('apiKeys.create') }));
+    await click(buttonSaying(label('apiKeys.create')));
     await settle();
 
-    expect(screen.getByText(SECRET)).toBeTruthy();
-    expect(screen.getByText(label('apiKeys.copyNow'))).toBeTruthy();
+    expect(says(SECRET)).toBe(true);
+    expect(says(label('apiKeys.copyNow'))).toBe(true);
 
-    await click(screen.getByRole('button', { name: label('apiKeys.copiedDone') }));
+    await click(buttonSaying(label('apiKeys.copiedDone')));
     await settle();
-    expect(screen.queryByText(SECRET)).toBeNull();
+    expect(says(SECRET)).toBe(false);
 
     // The key itself survived the dismissal; only the secret went.
-    expect(
-      screen.getByRole('button', {
-        name: i18n.t('settings:apiKeys.revokeNamed', { name: 'Import' }),
-      }),
-    ).toBeTruthy();
+    expect(says('Import')).toBe(true);
   });
 
   it('revokes the key the button names, and not the one beside it', async () => {
@@ -152,19 +176,25 @@ describe('the access tab', () => {
     mount();
     await settle();
 
+    // Two identical "Révoquer" labels, so the accessible name is what tells a
+    // reader which key each one ends.
+    const revokes = [...root.querySelectorAll('button')].filter(
+      (b) => b.textContent?.trim() === label('apiKeys.revoke'),
+    );
+    expect(revokes.map((b) => b.getAttribute('aria-label'))).toEqual([
+      i18n.t('settings:apiKeys.revokeNamed', { name: READER.name }),
+      i18n.t('settings:apiKeys.revokeNamed', { name: WRITER.name }),
+    ]);
+
     del.mockImplementation(() => {
       keys = [READER];
       return Promise.resolve({});
     });
-    await click(
-      screen.getByRole('button', {
-        name: i18n.t('settings:apiKeys.revokeNamed', { name: WRITER.name }),
-      }),
-    );
+    await click(revokes[1]!);
     await settle();
 
     expect(del).toHaveBeenCalledWith(`/api-keys/${WRITER.id}`);
-    expect(screen.queryByText(label('apiKeys.reachWrite'))).toBeNull();
-    expect(screen.getByText(label('apiKeys.reachRead'))).toBeTruthy();
+    expect(says(label('apiKeys.reachWrite'))).toBe(false);
+    expect(says(label('apiKeys.reachRead'))).toBe(true);
   });
 });
