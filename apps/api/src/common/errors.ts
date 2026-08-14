@@ -178,6 +178,13 @@ const FR = {
   // Provider credentials
   'credential.emptyValue': 'Valeur vide',
   'credential.notFound': 'Aucune clé enregistrée pour ce fournisseur',
+  // A stored key that no longer opens: the row was written under another
+  // SECRET_ENCRYPTION_KEY, which is what a restored dump looks like on a machine that
+  // never had the old key. Naming the variable is the whole message: without it the
+  // reader reads an outage at the provider and goes looking for a fault that is not
+  // theirs, and there is nothing to wait for.
+  'credential.unreadable':
+    'La clé enregistrée est illisible: elle a été chiffrée avec une autre SECRET_ENCRYPTION_KEY que celle de cette instance. Saisissez-la à nouveau dans Réglages > Accès.',
 
   // AI extraction
   'ai.unsupportedFileType': 'Type de fichier non supporté (PDF ou image attendus)',
@@ -486,6 +493,8 @@ const EN: Record<keyof typeof FR, string> = {
 
   'credential.emptyValue': 'Empty value',
   'credential.notFound': 'No key stored for this provider',
+  'credential.unreadable':
+    'The stored key is unreadable: it was encrypted with a SECRET_ENCRYPTION_KEY other than the one this instance runs on. Enter it again under Settings > Access.',
 
   'ai.unsupportedFileType': 'Unsupported file type (a PDF or an image is expected)',
   'ai.noContent': 'Nothing to analyse',

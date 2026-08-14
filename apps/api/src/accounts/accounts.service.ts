@@ -869,14 +869,28 @@ export class AccountsService {
     return balance;
   }
 
+  /**
+   * The stored key for a provider, or undefined when the reader never pasted one.
+   *
+   * A row that is there and does not open is its own case, and not an absent key: it
+   * is what a `pg_dump` restored under another SECRET_ENCRYPTION_KEY leaves behind.
+   * Left to itself the AES failure came out of here as a bare Error, went through the
+   * `catch` around the sync, which passes anything that is not a source outage
+   * straight on, and reached the reader as a 500 with no sentence in it. Naming the
+   * variable is the only thing that turns that into something to act on.
+   */
   private async userKey(userId: string, provider: string): Promise<string | undefined> {
     const cred = await this.prisma.credential.findFirst({ where: { userId, provider } });
     if (!cred) return undefined;
-    return this.secrets.decrypt({
-      ciphertext: cred.ciphertext,
-      iv: cred.iv,
-      authTag: cred.authTag,
-    });
+    try {
+      return this.secrets.decrypt({
+        ciphertext: cred.ciphertext,
+        iv: cred.iv,
+        authTag: cred.authTag,
+      });
+    } catch {
+      throw new BadRequestException(msg('credential.unreadable'));
+    }
   }
 
   /**

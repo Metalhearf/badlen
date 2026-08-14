@@ -154,6 +154,20 @@ describe('the provider keys this service stores, against the ones something read
     expect(other[0]).toMatchObject({ configured: true, readable: false, hint: '3456' });
   });
 
+  it('refuses a wallet sync by naming the variable, rather than by a bare failure', async () => {
+    const db = new FakePrisma();
+    seedWalletWithEveryKey(db, makeSecrets());
+
+    const eth = { getBalance: async () => ({ chain: 'ETH', address: '0xabc', balances: [] }) };
+    // The same rows, on an instance running on another key.
+    const sync = makeAccounts(db, makeSecrets(), eth).sync('u1', 'acc-eth');
+
+    // A bare AES failure came back as a 500 with no sentence in it, which reads as
+    // the provider being down: the one thing that is not happening here.
+    await expect(sync).rejects.toMatchObject({ status: 400 });
+    await expect(sync).rejects.toThrow(/SECRET_ENCRYPTION_KEY/);
+  });
+
   it('sends CoinGecko the environment key, and has no way to send a stored one', async () => {
     const calls: Array<Record<string, string>> = [];
     vi.stubGlobal(
