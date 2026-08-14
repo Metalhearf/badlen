@@ -82,6 +82,33 @@ export interface TotpSetup {
   qrDataUrl: string;
 }
 
+/**
+ * What may be put in front of turning the second factor off.
+ *
+ * A code in the ordinary case, a password in the one case where no code can exist
+ * any more. Both optional here because which of the two is required is decided by
+ * the server from the state of the stored secret, never by which field arrived.
+ */
+export interface TotpDisableProof {
+  code?: string;
+  password?: string;
+}
+
+/**
+ * What the security card is allowed to say about the second factor.
+ *
+ * `secretReadable` is false only for an account whose stored TOTP secret no longer
+ * decrypts, which happens when the instance runs on a `SECRET_ENCRYPTION_KEY` other
+ * than the one that wrote it. It is computed here, from the row, for the same reason
+ * `CredentialsService.list` opens each key before calling it configured: a screen that
+ * offers a code field no code can ever satisfy is a screen telling a lie.
+ */
+export interface TotpStatus {
+  enabled: boolean;
+  recoveryCodesLeft: number;
+  secretReadable: boolean;
+}
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -256,23 +283,76 @@ export class AuthService {
     return { recoveryCodes };
   }
 
-  /** Verify the code, then clear the secret and turn 2FA off. */
-  async disableTotp(userId: string, code: string): Promise<void> {
+  /**
+   * Verify the code, then clear the secret and turn 2FA off.
+   *
+   * One exception, and it exists because of a door that could otherwise never be
+   * opened again. The stored secret is encrypted with `SECRET_ENCRYPTION_KEY`; an
+   * instance restored under another key holds a secret it cannot read, so the
+   * authenticator that was paired with the account produces codes nothing here can
+   * check, and no code a reader can obtain will ever be accepted. Asked for a code
+   * in that state, this refused for ever: the account stayed on a second factor with
+   * nothing left but recovery codes, one spent per sign-in, and no way out.
+   *
+   * So when, and only when, the stored secret does not decrypt, the password takes
+   * the code's place. Three things make that a narrow door rather than a bypass:
+   *
+   * **The server decides, not the caller.** The degraded path is opened by
+   * `totpSecretIsLost` returning true on the row, a fact of the database and of the
+   * key this process was started with. No field, no flag and no parameter of the
+   * request reaches that decision, so nobody can ask for it. A caller who sends a
+   * password to an account whose secret is perfectly readable is answered exactly
+   * what they were answered before: the code is what is missing.
+   *
+   * **The password is still verified, in the holder's own session.** The route is
+   * behind the JWT guard and acts on `@CurrentUser`, so this is the account holder
+   * proving the password again, which is what the sign-in screen would have asked
+   * for anyway. It is strictly more than a recovery code, which is what already gets
+   * such an account through the sign-in screen today.
+   *
+   * **What is erased is erased whole.** The unreadable secret and the recovery codes
+   * go with the flag, so nothing is left behind to make a later read believe there
+   * is still a second factor half-standing.
+   *
+   * A `totpEnabled` account whose secret is null keeps the old refusal on purpose:
+   * nothing in this build writes that state, so meeting it means something else is
+   * wrong, and a broken invariant is not a reason to hand out a way around 2FA.
+   */
+  async disableTotp(userId: string, proof: TotpDisableProof): Promise<void> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (!user.totpEnabled) throw new BadRequestException(msg('auth.totpNotEnabled'));
-    if (!this.checkUserTotp(user.totpSecret, code)) {
+
+    if (this.totpSecretIsLost(user)) {
+      // Says which of the two it is missing rather than judging a code it cannot check:
+      // answering "invalid code" to a code that is right is the lie this path exists to
+      // stop telling.
+      if (!proof.password) {
+        throw new BadRequestException(msg('auth.totpSecretUnreadable'));
+      }
+      const ok = await argon2.verify(user.passwordHash, proof.password).catch(() => false);
+      if (!ok) throw new UnauthorizedException(msg('auth.wrongPassword'));
+    } else if (!proof.code || !this.checkUserTotp(user.totpSecret, proof.code)) {
       throw new BadRequestException(msg('auth.invalidCode'));
     }
+
     await this.prisma.user.update({
       where: { id: userId },
-      // Clearing 2FA also voids any leftover recovery codes.
+      // Clearing 2FA also voids any leftover recovery codes, and the secret that could
+      // not be opened leaves with them.
       data: { totpSecret: null, totpEnabled: false, recoveryCodes: [] },
     });
   }
 
-  async totpStatus(userId: string): Promise<{ enabled: boolean; recoveryCodesLeft: number }> {
+  async totpStatus(userId: string): Promise<TotpStatus> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
-    return { enabled: user.totpEnabled, recoveryCodesLeft: user.recoveryCodes.length };
+    return {
+      enabled: user.totpEnabled,
+      recoveryCodesLeft: user.recoveryCodes.length,
+      // The same predicate `disableTotp` branches on, so the card cannot offer a field
+      // the route would then refuse. An account without a second factor has no secret
+      // to fail to read, and answers true.
+      secretReadable: !this.totpSecretIsLost(user),
+    };
   }
 
   /** Mint a fresh set of recovery codes for an enabled account, invalidating the old set. */
@@ -360,14 +440,42 @@ export class AuthService {
 
   /** Decrypt the stored secret (JSON EncryptedSecret) and verify a code against it. */
   private checkUserTotp(storedSecret: string | null, code: string): boolean {
-    if (!storedSecret) return false;
-    let secret: string;
-    try {
-      secret = this.secrets.decrypt(JSON.parse(storedSecret) as EncryptedSecret);
-    } catch {
-      return false;
-    }
+    const secret = this.readTotpSecret(storedSecret);
+    if (secret === null) return false;
     return verifyTotpCode(secret, code);
+  }
+
+  /**
+   * The stored secret in clear, or null when this instance cannot open it.
+   *
+   * Null covers both nothing stored and stored under another `SECRET_ENCRYPTION_KEY`;
+   * `totpSecretIsLost` is what tells those two apart, in the one place the difference
+   * matters.
+   */
+  private readTotpSecret(storedSecret: string | null): string | null {
+    if (!storedSecret) return null;
+    try {
+      return this.secrets.decrypt(JSON.parse(storedSecret) as EncryptedSecret);
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * The one server-side fact that lets a password stand in for a code.
+   *
+   * True for an account whose second factor is on, whose secret is there, and whose
+   * secret does not decrypt: the shape a restore under another `SECRET_ENCRYPTION_KEY`
+   * leaves behind. Nothing a request carries takes part in this, which is what keeps
+   * the degraded path from being something an attacker can ask for.
+   *
+   * A missing secret is deliberately not this state. Nothing in this build writes a
+   * `totpEnabled` row without a secret, so meeting one means an invariant broke, and a
+   * broken invariant is not a reason to hand out a way around 2FA.
+   */
+  private totpSecretIsLost(user: { totpEnabled: boolean; totpSecret: string | null }): boolean {
+    if (!user.totpEnabled || user.totpSecret === null) return false;
+    return this.readTotpSecret(user.totpSecret) === null;
   }
 
   async me(userId: string): Promise<PublicUser> {

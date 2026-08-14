@@ -6,13 +6,20 @@ import { api, ApiError } from '../../lib/api';
 import { formatDate } from '../../lib/prefs';
 import { copyText } from '../../lib/clipboard';
 import { downloadBlob } from '../../lib/download';
-import { Button, Card, CodeField } from '../../components/ui';
+import { Button, Card, CodeField, TextField } from '../../components/ui';
 import { LoadError } from '../../components/LoadError';
 import { IconTrash } from '../../components/icons';
 
 interface TotpStatus {
   enabled: boolean;
   recoveryCodesLeft: number;
+  /**
+   * False when the stored secret no longer decrypts, which is what a restore under
+   * another `SECRET_ENCRYPTION_KEY` leaves behind. The server computes it from the row;
+   * the card reads it to know which of the two proofs turning 2FA off will accept, and
+   * never to decide anything itself.
+   */
+  secretReadable: boolean;
 }
 interface RecoveryCodesResponse {
   recoveryCodes: string[];
@@ -212,6 +219,9 @@ function TwoFactorCard() {
   // Local flow state: the pending setup (secret + QR) and the code being typed.
   const [setup, setSetup] = useState<TotpSetup | null>(null);
   const [code, setCode] = useState('');
+  // Only ever typed on the account whose stored secret no longer opens, where it is
+  // what turns the second factor off in the code's place.
+  const [password, setPassword] = useState('');
   const [disabling, setDisabling] = useState(false);
   // `error` covers the card-level failures (setup, regeneration). The code
   // checks get their own messages, rendered against the input they are about.
@@ -224,6 +234,12 @@ function TwoFactorCard() {
   const [confirmed, setConfirmed] = useState<'enabled' | 'disabled' | null>(null);
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ['totp-status'] });
+
+  // The account whose stored secret this instance can no longer decrypt: no code it can
+  // be shown will ever be accepted, so the card asks for the password instead. Unread
+  // status counts as readable, so a slow or failed call never offers the degraded field
+  // to somebody whose authenticator works; the server decides either way.
+  const secretLost = (status?.enabled ?? false) && status?.secretReadable === false;
 
   const startSetup = useMutation({
     mutationFn: () => api.post<TotpSetup>('/auth/2fa/setup'),
@@ -254,10 +270,13 @@ function TwoFactorCard() {
   });
 
   const disable = useMutation({
-    mutationFn: () => api.post('/auth/2fa/disable', { code }),
+    // One field or the other, never both: the server reads the stored secret to decide
+    // which it requires, and sending the one it did not ask for buys nothing.
+    mutationFn: () => api.post('/auth/2fa/disable', secretLost ? { password } : { code }),
     onSuccess: () => {
       setDisabling(false);
       setCode('');
+      setPassword('');
       setError(null);
       setCodeError(null);
       setConfirmed('disabled');
@@ -282,6 +301,7 @@ function TwoFactorCard() {
     setSetup(null);
     setDisabling(false);
     setCode('');
+    setPassword('');
     setError(null);
     setCodeError(null);
   }
@@ -290,6 +310,13 @@ function TwoFactorCard() {
   // The value arrives normalised: CodeField strips before it slices.
   function onCodeChange(v: string) {
     setCode(v);
+    if (codeError) setCodeError(null);
+  }
+
+  // Same rule for the password the degraded path asks for: the refusal it earned goes
+  // as soon as the value it judged changes.
+  function onPasswordChange(v: string) {
+    setPassword(v);
     if (codeError) setCodeError(null);
   }
 
@@ -325,6 +352,14 @@ function TwoFactorCard() {
             )}
           </div>
           <p className="mt-1 text-sm text-ink-soft">{t('twoFactor.description')}</p>
+          {/* Said on arrival and not only once the disable step is open: this reader's
+              authenticator has been refused at every sign-in since the restore, and
+              nothing on this screen told them why. */}
+          {secretLost && (
+            <p role="status" className="mt-1 max-w-prose text-sm text-negative">
+              {t('twoFactor.secretLost')}
+            </p>
+          )}
         </div>
         {enabled && !disabling && (
           <Button variant="outline" onClick={() => setDisabling(true)}>
@@ -378,25 +413,46 @@ function TwoFactorCard() {
         </div>
       )}
 
-      {/* Disable step: confirm with a code. */}
+      {/* Disable step: confirm with a code, or with the password when the stored
+          secret can no longer be opened and no code could ever be right. */}
       {enabled && disabling && (
         <div className="mt-5 border-t border-line pt-5">
+          {secretLost && (
+            <p className="mb-4 max-w-prose rounded-[var(--radius-sm)] bg-negative/10 px-4 py-3 text-sm text-negative">
+              {t('twoFactor.secretLostDisable')}
+            </p>
+          )}
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-[10rem] flex-1 sm:max-w-xs">
-              <CodeField
-                id="totp-disable-code"
-                label={t('twoFactor.disableCodeLabel')}
-                value={code}
-                onChange={onCodeChange}
-                placeholder="000000"
-                invalid={Boolean(codeError)}
-                describedBy={codeError ? 'totp-disable-code-error' : undefined}
-              />
+              {secretLost ? (
+                <TextField
+                  id="totp-disable-password"
+                  label={t('twoFactor.disablePasswordLabel')}
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => onPasswordChange(e.target.value)}
+                  aria-invalid={codeError ? true : undefined}
+                  aria-describedby={codeError ? 'totp-disable-code-error' : undefined}
+                />
+              ) : (
+                <CodeField
+                  id="totp-disable-code"
+                  label={t('twoFactor.disableCodeLabel')}
+                  value={code}
+                  onChange={onCodeChange}
+                  placeholder="000000"
+                  invalid={Boolean(codeError)}
+                  describedBy={codeError ? 'totp-disable-code-error' : undefined}
+                />
+              )}
             </div>
             <Button
               variant="outline"
               onClick={() => disable.mutate()}
-              disabled={code.length !== 6 || disable.isPending}
+              disabled={
+                (secretLost ? password.length === 0 : code.length !== 6) || disable.isPending
+              }
             >
               {disable.isPending ? '…' : t('twoFactor.confirmDisable')}
             </Button>

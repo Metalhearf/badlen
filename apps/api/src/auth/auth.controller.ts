@@ -21,6 +21,7 @@ import {
   UpdatePreferencesDto,
   ChangePasswordDto,
   TotpCodeDto,
+  DisableTotpDto,
   DeleteAccountDto,
   ForgotPasswordDto,
   ResetPasswordDto,
@@ -182,10 +183,13 @@ export class AuthController {
     return this.auth.enableTotp(user.id, dto.code);
   }
 
+  // A code in the ordinary case; a password for the account whose stored secret this
+  // instance can no longer decrypt, and which no code could therefore ever satisfy.
+  // Which one is required is decided in the service, from the row, never from here.
   @ThrottleCredentials()
   @Post('2fa/disable')
-  async disableTotp(@CurrentUser() user: AuthUser, @Body() dto: TotpCodeDto) {
-    await this.auth.disableTotp(user.id, dto.code);
+  async disableTotp(@CurrentUser() user: AuthUser, @Body() dto: DisableTotpDto) {
+    await this.auth.disableTotp(user.id, { code: dto.code, password: dto.password });
     return { ok: true };
   }
 

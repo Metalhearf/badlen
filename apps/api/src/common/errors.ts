@@ -32,6 +32,12 @@ const FR = {
   'auth.totpNotEnabled': "2FA n'est pas active",
   'auth.invalidCode': 'Code invalide',
   'auth.codeRequired': 'Code requis',
+  // Said instead of "code invalide" to whoever tries to turn 2FA off on an account whose
+  // stored secret no longer decrypts: their code may well be the right one, and it is the
+  // secret this instance holds that can no longer be opened. Naming the password here is
+  // not an offer made to the caller, it is what the server has already decided to accept.
+  'auth.totpSecretUnreadable':
+    'Le secret de double authentification enregistré est illisible: il a été chiffré avec une autre SECRET_ENCRYPTION_KEY que celle de cette instance. Aucun code ne peut plus être vérifié; saisissez votre mot de passe pour désactiver la double authentification.',
   // Said in one sentence because the two cases cannot be told apart: only the hashes of
   // the codes still standing are kept, so a spent code leaves nothing to recognise it by.
   'auth.recoveryCodeSpent': 'Code de récupération inconnu ou déjà utilisé',
@@ -386,6 +392,8 @@ const EN: Record<keyof typeof FR, string> = {
   'auth.totpNotEnabled': 'Two-factor authentication is not on',
   'auth.invalidCode': 'Invalid code',
   'auth.codeRequired': 'Code required',
+  'auth.totpSecretUnreadable':
+    'The stored two-factor secret is unreadable: it was encrypted with a SECRET_ENCRYPTION_KEY other than the one this instance runs on. No code can be checked any more; enter your password to turn two-factor authentication off.',
   'auth.recoveryCodeSpent': 'Unknown or already-used recovery code',
   'auth.sessionNotFound': 'Session not found',
 

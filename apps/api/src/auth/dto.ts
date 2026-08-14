@@ -67,11 +67,33 @@ export class LoginDto {
   rememberMe?: boolean;
 }
 
-// A standalone 6-digit TOTP code, used to enable/disable 2FA.
+// A standalone 6-digit TOTP code, used to enable 2FA.
 export class TotpCodeDto {
   @IsString(says('auth.codeNotText'))
   @Matches(TOTP_CODE, saysAbout('auth.codeFormat', String(TOTP_CODE_DIGITS)))
   code!: string;
+}
+
+/**
+ * What turning 2FA off accepts: a code, or a password.
+ *
+ * Both optional, and that is a shape rather than a permission. Which of the two is
+ * required is read by `AuthService.disableTotp` from the stored secret, which is the
+ * only thing that knows whether a code can still be checked at all; a decorator here
+ * cannot see the row, and making either field mandatory would either lock out the
+ * account whose secret no longer decrypts or let a caller pick their own proof.
+ */
+export class DisableTotpDto {
+  @IsOptional()
+  @IsString(says('auth.codeNotText'))
+  @Matches(TOTP_CODE, saysAbout('auth.codeFormat', String(TOTP_CODE_DIGITS)))
+  code?: string;
+
+  // Only ever looked at when the stored secret cannot be decrypted.
+  @IsOptional()
+  @IsString(says('auth.passwordNotText'))
+  @MaxLength(200, saysLimit('auth.passwordTooLong'))
+  password?: string;
 }
 
 export class UpdateProfileDto {
