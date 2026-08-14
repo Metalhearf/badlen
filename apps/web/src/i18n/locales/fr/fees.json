@@ -25,5 +25,11 @@
   "funds.terPlaceholder": "—",
   "funds.hint": "Les frais courants (le TER) sont le pourcentage annuel prélevé par le fonds, dans sa valeur liquidative et non sur votre compte espèces. Ils sont récupérés automatiquement à l'ajout ou à la synchro d'un ETF quand la source les fournit; sinon saisissez-les ici. Un ETF large tourne autour de 0,20 %.",
   "funds.empty": "Aucune ligne de fonds pour l'instant.",
-  "note": "Estimation indicative. Les frais affichés sont ceux réellement déclarés (relevés, import) plus les frais courants des fonds; les frais non déclarés (arbitrage, garde) ne sont pas devinés."
+  "note": "Estimation indicative. Les frais affichés sont ceux réellement déclarés (relevés, import) plus les frais courants des fonds; les frais non déclarés (arbitrage, garde) ne sont pas devinés.",
+  "blank": {
+    "title": "Aucun frais à mesurer pour l'instant",
+    "help": "Cette page additionne ce que vous coûte réellement votre portefeuille : les frais et taxes portés par vos opérations, ceux saisis sur chaque ligne, et les frais courants prélevés chaque année par vos fonds. Elle projette ensuite ce total sur vingt ans. Rien n'y est deviné, donc rien ne s'y affiche avant votre première ligne.",
+    "cta": "Ajouter une ligne",
+    "footnote": "Les frais courants (le TER) sont récupérés automatiquement à l'ajout d'un ETF quand la source les fournit ; sinon vous les saisirez ici."
+  }
 }

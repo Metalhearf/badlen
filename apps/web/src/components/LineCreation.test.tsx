@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import i18n from '../i18n';
 import { installLocalStorage } from '../test/localStorage';
 import { decimalInput, optionalDecimalInput } from '../lib/decimal';
@@ -49,9 +50,14 @@ const accounts = [
   { id: 'acc-wallet', name: 'Ledger', type: 'crypto_wallet', archived: false },
 ] as never;
 
+/** A router around the cards: two of them answer a save with a link to /comptes. */
 function wrap(node: React.ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}>{node}</QueryClientProvider>);
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>{node}</MemoryRouter>
+    </QueryClientProvider>,
+  );
 }
 
 /** The form fields carry a `name`: fill by it, so the test does not depend on wording. */

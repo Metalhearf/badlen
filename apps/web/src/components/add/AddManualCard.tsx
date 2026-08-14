@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { hasCashPocket } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
@@ -40,6 +41,11 @@ const MANUAL_TYPES = [
 export function AddManualCard({ onDone, presetType }: { onDone: () => void; presetType?: string }) {
   const { t } = useTranslation('wealth');
   const [error, setError] = useState<string | null>(null);
+  // The name of the account just created, the way the ETF and crypto forms already
+  // name the line they just added. Creating the very first account is the one gesture
+  // of the first hour, and it was the only one of the five that answered with nothing:
+  // the fields cleared themselves and no word on the page said an account now exists.
+  const [added, setAdded] = useState<string | null>(null);
   // When a category preselects the type (from the add hub), lock it and hide the picker.
   const [type, setType] = useState(presetType ?? 'checking');
   const mut = useMutation({
@@ -57,9 +63,11 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
       if (body.balance !== undefined) {
         await api.post(`/accounts/${account.id}/balance`, { balance: body.balance });
       }
+      return body.name;
     },
-    onSuccess: () => {
+    onSuccess: (name) => {
       setError(null);
+      setAdded(name);
       onDone();
     },
     onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
@@ -67,6 +75,7 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setAdded(null);
     const f = new FormData(e.currentTarget);
     mut.mutate({
       name: String(f.get('name')),
@@ -127,6 +136,14 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
         {error && (
           <p role="alert" className="text-sm text-negative">
             {error}
+          </p>
+        )}
+        {added && !error && (
+          <p role="status" className="text-sm text-brand">
+            {t('addManual.added', { name: added })}{' '}
+            <Link to="/comptes" className="underline">
+              {t('addManual.addedLink')}
+            </Link>
           </p>
         )}
         <Button type="submit" disabled={mut.isPending} className="mt-1 self-start">

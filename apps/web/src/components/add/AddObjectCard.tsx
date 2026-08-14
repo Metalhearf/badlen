@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { multiplyToCents } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
@@ -22,6 +23,8 @@ export function AddObjectCard({
   const [error, setError] = useState<string | null>(null);
   const [category, setCategory] = useState(presetCategory ?? 'metaux');
   const [purchaseDate, setPurchaseDate] = useState('');
+  // Same answer the ETF and crypto forms already give: the thing just created, named.
+  const [added, setAdded] = useState<string | null>(null);
   const mut = useMutation({
     mutationFn: async (body: {
       name: string;
@@ -50,9 +53,10 @@ export function AddObjectCard({
         balance: multiplyToCents(body.quantity, body.unitValue),
       });
     },
-    onSuccess: () => {
+    onSuccess: (_res, body) => {
       setError(null);
       setPurchaseDate('');
+      setAdded(body.name);
       onDone();
     },
     onError: (e) => setError(e instanceof ApiError ? e.message : t('errorFallback')),
@@ -60,6 +64,7 @@ export function AddObjectCard({
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setAdded(null);
     const f = new FormData(e.currentTarget);
     mut.mutate({
       name: String(f.get('name')),
@@ -145,6 +150,14 @@ export function AddObjectCard({
         {error && (
           <p role="alert" className="text-sm text-negative">
             {error}
+          </p>
+        )}
+        {added && !error && (
+          <p role="status" className="text-sm text-brand">
+            {t('addManual.added', { name: added })}{' '}
+            <Link to="/comptes" className="underline">
+              {t('addManual.addedLink')}
+            </Link>
           </p>
         )}
         <p className="text-xs text-ink-faint">{t('add.addObject.hint')}</p>

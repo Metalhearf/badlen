@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Link } from 'react-router';
 import { api } from '../lib/api';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { categoryLabel } from '../lib/assetClasses';
-import { Card, StatTile, Loading } from '../components/ui';
+import { Button, Card, EmptyState, StatTile, Loading } from '../components/ui';
 import { InfoDot } from '../components/HoverCard';
 import { chartNumber, formatEur, formatNumber } from '../lib/format';
 import { Money } from '../lib/privacy';
@@ -41,6 +42,16 @@ export function Fees() {
 
   if (!data) return <Loading label={t('loading')} />;
 
+  /* Nothing declared and nothing to declare it on: no fee, no operation, no fund line
+     and no invested value. Three large tiles reading 0,00 €, 0,00 % and a twenty-year
+     projection of 0,00 € are three claims about a portfolio that does not exist. */
+  const blank =
+    data.totalPaid === 0 &&
+    data.byAccount.length === 0 &&
+    data.byYear.length === 0 &&
+    data.funds.length === 0 &&
+    data.investedValue === 0;
+
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -48,136 +59,157 @@ export function Fees() {
         <p className="mt-1 text-sm text-ink-soft">{t('subtitle')}</p>
       </div>
 
-      <div className="grid grid-cols-3 gap-5 max-md:grid-cols-1">
-        <StatTile
-          card
-          large
-          money
-          label={t('kpi.total')}
-          value={formatEur(data.totalPaid)}
-          sub={t('kpi.totalNote')}
-          subClass="text-ink-faint"
-        />
-        <StatTile card large label={t('kpi.pct')} value={`${num2(data.pctOfInvested)} %`} />
-        <StatTile
-          card
-          large
-          money
-          info={t('kpi.projectedInfo')}
-          label={t('kpi.projected', { years: data.projected.years })}
-          value={formatEur(data.projected.amount)}
-          sub={
-            data.avgTer != null
-              ? t('kpi.projectedNote', { ter: num2(data.projected.ter) })
-              : t('kpi.projectedNoteDefault', { ter: num2(data.projected.ter) })
+      {blank && (
+        <EmptyState
+          title={t('blank.title')}
+          help={t('blank.help')}
+          action={
+            <Link to="/ajouter/titres">
+              <Button>{t('blank.cta')}</Button>
+            </Link>
           }
-          subClass="text-ink-faint"
+          footnote={t('blank.footnote')}
         />
-      </div>
+      )}
 
-      <div className="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
-        <Card className="animate-rise">
-          <h2 className="mb-4 font-display text-lg tracking-tight">{t('byAccount.title')}</h2>
-          {data.byAccount.length === 0 ? (
-            <p className="py-4 text-sm text-ink-faint">{t('byAccount.empty')}</p>
-          ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
-                  <th className="py-2 text-left font-medium">{t('byAccount.account')}</th>
-                  <th className="py-2 text-right font-medium">{t('byAccount.fees')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.byAccount.map((a) => (
-                  <tr key={a.accountId} className="border-b border-line last:border-0">
-                    <td className="py-2.5">
-                      <span className="font-medium">{a.name}</span>
-                      <span className="ml-2 text-xs text-ink-faint">
-                        {categoryLabel(a.category)}
-                      </span>
-                    </td>
-                    <td className="py-2.5 text-right tnum text-negative">
-                      <Money>{formatEur(a.fees)}</Money>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </Card>
+      {!blank && (
+        <>
+          <div className="grid grid-cols-3 gap-5 max-md:grid-cols-1">
+            <StatTile
+              card
+              large
+              money
+              label={t('kpi.total')}
+              value={formatEur(data.totalPaid)}
+              sub={t('kpi.totalNote')}
+              subClass="text-ink-faint"
+            />
+            <StatTile card large label={t('kpi.pct')} value={`${num2(data.pctOfInvested)} %`} />
+            <StatTile
+              card
+              large
+              money
+              info={t('kpi.projectedInfo')}
+              label={t('kpi.projected', { years: data.projected.years })}
+              value={formatEur(data.projected.amount)}
+              sub={
+                data.avgTer != null
+                  ? t('kpi.projectedNote', { ter: num2(data.projected.ter) })
+                  : t('kpi.projectedNoteDefault', { ter: num2(data.projected.ter) })
+              }
+              subClass="text-ink-faint"
+            />
+          </div>
 
-        <Card className="animate-rise">
-          <h2 className="mb-4 font-display text-lg tracking-tight">{t('byYear.title')}</h2>
-          {data.byYear.length === 0 ? (
-            <p className="py-4 text-sm text-ink-faint">{t('byYear.empty')}</p>
-          ) : (
-            <div className="h-56">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data.byYear} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-                  <XAxis
-                    dataKey="year"
-                    tick={{ fontSize: 11, fill: 'var(--ink-faint)' }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tick={{ fontSize: 11, fill: 'var(--ink-faint)' }}
-                    axisLine={false}
-                    tickLine={false}
-                    width={44}
-                  />
-                  <Tooltip
-                    contentStyle={TOOLTIP_STYLE}
-                    formatter={(v) => formatEur(chartNumber(v))}
-                    cursor={{ fill: 'var(--surface-2)' }}
-                  />
-                  <Bar dataKey="fees" radius={[4, 4, 0, 0]}>
-                    {data.byYear.map((d) => (
-                      <Cell key={d.year} fill="var(--negative)" />
+          <div className="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
+            <Card className="animate-rise">
+              <h2 className="mb-4 font-display text-lg tracking-tight">{t('byAccount.title')}</h2>
+              {data.byAccount.length === 0 ? (
+                <p className="py-4 text-sm text-ink-faint">{t('byAccount.empty')}</p>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
+                      <th className="py-2 text-left font-medium">{t('byAccount.account')}</th>
+                      <th className="py-2 text-right font-medium">{t('byAccount.fees')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.byAccount.map((a) => (
+                      <tr key={a.accountId} className="border-b border-line last:border-0">
+                        <td className="py-2.5">
+                          <span className="font-medium">{a.name}</span>
+                          <span className="ml-2 text-xs text-ink-faint">
+                            {categoryLabel(a.category)}
+                          </span>
+                        </td>
+                        <td className="py-2.5 text-right tnum text-negative">
+                          <Money>{formatEur(a.fees)}</Money>
+                        </td>
+                      </tr>
                     ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </Card>
-      </div>
+                  </tbody>
+                </table>
+              )}
+            </Card>
 
-      <Card className="animate-rise">
-        <div className="mb-1 flex items-baseline justify-between">
-          <h2 className="font-display text-lg tracking-tight">{t('funds.title')}</h2>
-          <span className="text-xs uppercase tracking-wider text-ink-faint">
-            {t('funds.subtitle')}
-          </span>
-        </div>
-        <p className="mb-4 text-xs text-ink-faint">{t('funds.hint')}</p>
-        {data.funds.length === 0 ? (
-          <p className="py-4 text-sm text-ink-faint">{t('funds.empty')}</p>
-        ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
-                <th className="py-2 text-left font-medium">{t('funds.name')}</th>
-                <th className="py-2 text-right font-medium">{t('funds.value')}</th>
-                <th className="py-2 text-right font-medium">
-                  <span className="inline-flex items-center gap-1">
-                    {t('funds.terCol')}
-                    <InfoDot text={t('funds.terInfo')} title={t('funds.terCol')} align="right" />
-                  </span>
-                </th>
-                <th className="py-2 text-right font-medium">{t('funds.annualCost')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.funds.map((f) => (
-                <FundRow key={f.holdingId} fund={f} />
-              ))}
-            </tbody>
-          </table>
-        )}
-        <p className="mt-4 text-xs text-ink-faint">{t('note')}</p>
-      </Card>
+            <Card className="animate-rise">
+              <h2 className="mb-4 font-display text-lg tracking-tight">{t('byYear.title')}</h2>
+              {data.byYear.length === 0 ? (
+                <p className="py-4 text-sm text-ink-faint">{t('byYear.empty')}</p>
+              ) : (
+                <div className="h-56">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={data.byYear} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
+                      <XAxis
+                        dataKey="year"
+                        tick={{ fontSize: 11, fill: 'var(--ink-faint)' }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        tick={{ fontSize: 11, fill: 'var(--ink-faint)' }}
+                        axisLine={false}
+                        tickLine={false}
+                        width={44}
+                      />
+                      <Tooltip
+                        contentStyle={TOOLTIP_STYLE}
+                        formatter={(v) => formatEur(chartNumber(v))}
+                        cursor={{ fill: 'var(--surface-2)' }}
+                      />
+                      <Bar dataKey="fees" radius={[4, 4, 0, 0]}>
+                        {data.byYear.map((d) => (
+                          <Cell key={d.year} fill="var(--negative)" />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+            </Card>
+          </div>
+
+          <Card className="animate-rise">
+            <div className="mb-1 flex items-baseline justify-between">
+              <h2 className="font-display text-lg tracking-tight">{t('funds.title')}</h2>
+              <span className="text-xs uppercase tracking-wider text-ink-faint">
+                {t('funds.subtitle')}
+              </span>
+            </div>
+            <p className="mb-4 text-xs text-ink-faint">{t('funds.hint')}</p>
+            {data.funds.length === 0 ? (
+              <p className="py-4 text-sm text-ink-faint">{t('funds.empty')}</p>
+            ) : (
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
+                    <th className="py-2 text-left font-medium">{t('funds.name')}</th>
+                    <th className="py-2 text-right font-medium">{t('funds.value')}</th>
+                    <th className="py-2 text-right font-medium">
+                      <span className="inline-flex items-center gap-1">
+                        {t('funds.terCol')}
+                        <InfoDot
+                          text={t('funds.terInfo')}
+                          title={t('funds.terCol')}
+                          align="right"
+                        />
+                      </span>
+                    </th>
+                    <th className="py-2 text-right font-medium">{t('funds.annualCost')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.funds.map((f) => (
+                    <FundRow key={f.holdingId} fund={f} />
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <p className="mt-4 text-xs text-ink-faint">{t('note')}</p>
+          </Card>
+        </>
+      )}
     </div>
   );
 }

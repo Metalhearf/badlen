@@ -5,11 +5,14 @@
   "errorFallback": "Failed",
   "dashboard": {
     "title": "Dashboard",
-    "empty": "No account yet. Add a crypto wallet or a manual account.",
     "addAccount": "Add an account",
     "allCategories": "All categories",
     "snapshotNote": "The history builds up as daily snapshots accumulate.",
-    "insightsTitle": "Key figures"
+    "insightsTitle": "Key figures",
+    "blank": {
+      "title": "Your net worth starts here",
+      "help": "This page brings together the value of everything you hold, how it splits between savings, equities, property and crypto, and where your money went over the period you pick. Open a first account, even a rough one: a current-account balance is enough to bring it to life."
+    }
   },
   "perf": {
     "title": "Investment performance",
@@ -157,7 +160,9 @@
     "loanNote": "A loan is a liability: this amount is subtracted from your net worth.",
     "cashNote": "An envelope of this type carries a cash account beside its securities: money paid in and not yet invested. Leave it empty if you have none; it can be stated from the account at any time.",
     "submit": "Add",
-    "submitting": "Adding…"
+    "submitting": "Adding…",
+    "added": "{{name}} added. It is now part of your net worth.",
+    "addedLink": "See my accounts"
   },
   "addEtf": {
     "title": "ETF line",

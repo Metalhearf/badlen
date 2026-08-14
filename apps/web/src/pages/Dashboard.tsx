@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { TimeWindow } from '@badlen/shared';
-import { Button, Card, Loading, Select } from '../components/ui';
+import { Button, EmptyState, Loading, Select } from '../components/ui';
 import { readDefaultWindow } from '../lib/prefs';
 import { categoryLabel } from '../lib/assetClasses';
 import { AllocationCard } from '../components/AllocationCard';
@@ -37,14 +37,19 @@ export function Dashboard() {
       <div className="flex flex-col gap-6">
         <h1 className="font-display text-3xl tracking-tight">{t('dashboard.title')}</h1>
         <OnboardingCard />
-        <Card className="animate-rise">
-          <div className="flex flex-col items-start gap-3 py-8">
-            <p className="text-ink-soft">{t('dashboard.empty')}</p>
-            <Link to="/comptes">
+        {/* Straight to the forms, not to /comptes. The button under the very first
+            sentence a new reader is shown used to land on an accounts page that was
+            itself empty, where the way in was a second button further down: two clicks
+            and one dead page for the one gesture this card exists to ask for. */}
+        <EmptyState
+          title={t('dashboard.blank.title')}
+          help={t('dashboard.blank.help')}
+          action={
+            <Link to="/ajouter">
               <Button>{t('dashboard.addAccount')}</Button>
             </Link>
-          </div>
-        </Card>
+          }
+        />
       </div>
     );
   }

@@ -25,5 +25,11 @@
   "funds.terPlaceholder": "—",
   "funds.hint": "The ongoing charge (the TER) is the annual percentage a fund takes from its NAV, not from your cash account. It is fetched automatically when you add or sync an ETF if the source provides it; otherwise enter it here. A broad ETF is around 0.20 %.",
   "funds.empty": "No fund lines yet.",
-  "note": "Indicative estimate. The fees shown are those actually declared (statements, import) plus fund ongoing charges; undeclared fees (arbitrage, custody) are not guessed."
+  "note": "Indicative estimate. The fees shown are those actually declared (statements, import) plus fund ongoing charges; undeclared fees (arbitrage, custody) are not guessed.",
+  "blank": {
+    "title": "No fees to measure yet",
+    "help": "This page adds up what your portfolio really costs you: the fees and taxes carried by your operations, those entered on each line, and the ongoing charges your funds take every year. It then projects that total over twenty years. Nothing here is guessed, so nothing shows before your first line.",
+    "cta": "Add a line",
+    "footnote": "Ongoing charges (the TER) are fetched automatically when an ETF is added and the source provides them; otherwise you enter them here."
+  }
 }

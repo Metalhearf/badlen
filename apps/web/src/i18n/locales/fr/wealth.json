@@ -5,11 +5,14 @@
   "errorFallback": "Échec",
   "dashboard": {
     "title": "Tableau de bord",
-    "empty": "Aucun compte pour l'instant. Ajoutez un portefeuille crypto ou un compte manuel.",
     "addAccount": "Ajouter un compte",
     "allCategories": "Toutes les catégories",
     "snapshotNote": "L'historique s'étoffe au fil des snapshots quotidiens.",
-    "insightsTitle": "Chiffres clés"
+    "insightsTitle": "Chiffres clés",
+    "blank": {
+      "title": "Votre patrimoine commence ici",
+      "help": "Cette page réunit la valeur de tout ce que vous détenez, sa répartition entre livrets, actions, immobilier et crypto, et le détail de vos dépenses sur la période choisie. Ouvrez un premier compte, même approximatif : un solde de compte courant suffit à la faire vivre."
+    }
   },
   "perf": {
     "title": "Performance des investissements",
@@ -157,7 +160,9 @@
     "loanNote": "Un prêt est un passif : ce montant est soustrait de votre patrimoine net.",
     "cashNote": "Une enveloppe de ce type porte un compte espèces à côté de ses titres : l'argent versé et pas encore investi. Laissez vide si vous n'en avez pas, cela se saisit à tout moment depuis le compte.",
     "submit": "Ajouter",
-    "submitting": "Ajout…"
+    "submitting": "Ajout…",
+    "added": "{{name}} ajouté. Il apparaît maintenant dans votre patrimoine.",
+    "addedLink": "Voir mes comptes"
   },
   "addEtf": {
     "title": "Ligne ETF",
