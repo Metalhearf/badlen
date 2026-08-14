@@ -20,9 +20,15 @@ import { commonFr, hasDevCredentials, login, wealthFr } from './helpers';
  * A euro amount as the app renders it ("1 234,56 €"), read back as a number.
  * French groups thousands with a narrow no-break space and separates decimals
  * with a comma, so only the digits, the sign and that comma carry meaning.
+ *
+ * The first amount of the text rather than the whole of it: the headline block holds
+ * the figure twice, once for the eye and once for the control that masks it, and
+ * stripping the whole string down to its digits welds the two into one number that
+ * matches nothing.
  */
 function parseEur(text: string): number {
-  return Number(text.replace(/[^\d,-]/g, '').replace(',', '.'));
+  const first = text.match(/-?\d[\d\s\u202f\u00a0]*(?:,\d+)?/);
+  return first ? Number(first[0].replace(/[^\d,-]/g, '').replace(',', '.')) : NaN;
 }
 
 /**
@@ -120,6 +126,10 @@ async function deleteAccount(page: Page, type: string, name: string): Promise<vo
   const id = href.split('/compte/')[1]?.split('/')[0] ?? '';
   expect(id).not.toBe('');
   expect((await page.request.delete(`/api/accounts/${id}`)).ok()).toBe(true);
+  // The app did not make that call and so knows nothing about it: react-query is
+  // holding the totals it fetched before. A reload is what a deletion made outside
+  // the app costs, and it is why the gesture belongs inside one.
+  await page.reload();
 }
 
 /** The Valeur column of the assets table, fourth of name/type/share/value. */
