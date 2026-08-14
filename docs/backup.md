@@ -231,7 +231,7 @@ docker run -d --name badlen-restore-db --network badlen-restore-test \
 docker build -t badlen-restore-test -f Dockerfile.api --target runtime .
 docker run -d --name badlen-restore-app --network badlen-restore-test -p 8099:3001 \
   -e DATABASE_URL='postgresql://rt:rt@badlen-restore-db:5432/rt?schema=public' \
-  -e JWT_ACCESS_SECRET=throwaway \
+  -e JWT_ACCESS_SECRET="$(openssl rand -hex 32)" \
   -e SECRET_ENCRYPTION_KEY="$(openssl rand -base64 32)" \
   -e WEB_ORIGIN=http://localhost:8099 \
   badlen-restore-test
@@ -243,6 +243,16 @@ docker rm -f badlen-restore-app badlen-restore-db
 docker volume rm badlen-restore-test-pgdata
 docker network rm badlen-restore-test
 ```
+
+Both secrets on that `docker run` are generated rather than typed, and the access one especially:
+the boot check refuses a `JWT_ACCESS_SECRET` shorter than 16 characters, and a container it refuses
+exits at once, after applying the migrations. Nothing then listens on 8099, so the browser you were
+told to open answers nothing at all, and the refusal is only in `docker logs badlen-restore-app`,
+where it names the variable.
+
+The encryption key on the line under it is a new one every time, and that is the point of the
+drill rather than a shortcut: a sealed file opens here, on an instance that has never seen the key
+of the one that wrote it.
 
 Then compare three figures against the real instance: the net worth, the number of operations on
 your busiest account, and one line's cost basis. Those three catch a restore that came back short.
