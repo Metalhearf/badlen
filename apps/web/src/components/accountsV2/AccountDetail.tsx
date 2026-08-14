@@ -80,19 +80,19 @@ export function AccountDetail({
               foreignCurrency: account.foreignCurrency,
             }}
           />
+          {/* How old the stated figure is, and -- on an envelope that holds cash --
+              what of the amount above it is. The two belong on one line: alone under a
+              PEA worth 47 000 EUR, "il y a 11 jours" reads as an age for the whole
+              figure, when it is the age of the 312 EUR waiting inside it. Naming the
+              cash first is what gives the age something to be the age of. */}
           {account.balanceAsOf && (
-            <div>
+            <div className={cash === null ? undefined : 'text-ink-soft'}>
+              {cash !== null && (
+                <>
+                  <MoneyText>{t('v2.cash.share', { amount: formatEur(cash) })}</MoneyText>{' '}
+                </>
+              )}
               <ValueAgeMark date={account.balanceAsOf} />
-            </div>
-          )}
-          {/* What of this figure is cash rather than securities, on the envelopes that
-              hold cash: the amount above is the two added together, and a reader who has
-              just been told the account is worth 24 000 EUR is owed the sentence that
-              says 214 of them are waiting rather than invested. Silent when the pocket
-              is empty, which is the ordinary state of most envelopes. */}
-          {cash !== null && (
-            <div className="text-ink-soft">
-              <MoneyText>{t('v2.cash.share', { amount: formatEur(cash) })}</MoneyText>
             </div>
           )}
         </>
