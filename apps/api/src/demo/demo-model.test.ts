@@ -22,6 +22,8 @@ import {
   HOUSE_VALUE_NOW,
   LOAN_PRINCIPAL,
   MONTHS,
+  PEA_CASH_DAYS,
+  PEA_CASH_NOW,
   SCPI_NOW,
   STUDIO_PRINCIPAL,
   STUDIO_VALUE_NOW,
@@ -173,10 +175,13 @@ describe('history sampling', () => {
     expect(last.date.toISOString().slice(0, 10)).toBe('2026-07-29');
     expect(near(last.byCat.courant!, CHECKING_NOW, 500)).toBe(true);
     expect(near(last.byCat.crypto!, BTC_VALUE_NOW + ETH_VALUE_NOW, 5)).toBe(true);
+    // The lines AND the cash of the PEA: an envelope's stated balance is added to its
+    // holdings by the valuation, so a stored history that counted the lines alone would
+    // end below the figure the screens show for the same day.
     expect(
       near(
         last.byCat.investissement!,
-        model.valueNow.etf + model.valueNow.fund + model.valueNow.stock,
+        model.valueNow.etf + model.valueNow.fund + model.valueNow.stock + PEA_CASH_NOW,
         5,
       ),
     ).toBe(true);
@@ -218,6 +223,30 @@ describe('history sampling', () => {
  * Held from both ends: the figures have to agree with the savings curve the stored history
  * already draws, and the run has to say something a reader recognises between those anchors.
  */
+describe("the cash on the plan's compte espèces", () => {
+  it('is stated on a day that is behind us, and lands on a day the history has a point for', () => {
+    const day = model.peaCash.date.toISOString().slice(0, 10);
+    expect(model.peaCash.amount).toBe(PEA_CASH_NOW);
+    expect(day).toBe(
+      new Date(NOW.getTime() - PEA_CASH_DAYS * 86_400_000).toISOString().slice(0, 10),
+    );
+    expect(model.snapshots.some((s) => s.date.toISOString().slice(0, 10) === day)).toBe(true);
+  });
+
+  it('weighs on the investissement line from that day on, and on no day before it', () => {
+    const day = model.peaCash.date.getTime();
+    const before = model.snapshots.filter((s) => s.date.getTime() < day);
+    const after = model.snapshots.filter((s) => s.date.getTime() >= day);
+    // The step over that one day is the cash plus whatever the three lines did in a
+    // day, which on this model is a few tens of euros either way. Bounded on both
+    // sides rather than pinned: below catches a pocket that never arrived, above
+    // catches one counted twice.
+    const step = after[0]!.byCat.investissement! - before[before.length - 1]!.byCat.investissement!;
+    expect(step).toBeGreaterThan(PEA_CASH_NOW * 0.5);
+    expect(step).toBeLessThan(PEA_CASH_NOW * 1.5);
+  });
+});
+
 describe('the days a livret balance was typed on', () => {
   const runs = [
     { name: 'Livret A', run: model.typedBalances.livretA, now: LIVRET_A_NOW },

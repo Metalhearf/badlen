@@ -329,12 +329,26 @@ describe("La distribution d'un compte", () => {
     expect(text(container)).toContain('Cours indisponible');
   });
 
-  it('previent que le solde saisi a la main n entre dans aucune part', async () => {
+  it('previent que les especes du PEA n entrent dans aucune part', async () => {
     get.mockResolvedValue(
       positions([line({}), line({ id: 'pos-2', name: 'Air Liquide', value: 2000 })]),
     );
     const { container } = renderCard(
       <AccountDistribution account={account({ balanceAsOf: '2026-07-31' })} />,
+    );
+    await settle();
+
+    expect(text(container)).toContain('ses espèces');
+  });
+
+  // La meme phrase sur une enveloppe qui n a pas de poche: le solde d une assurance-vie
+  // est un solde saisi et rien d autre, et l appeler especes serait une invention.
+  it('parle de solde saisi la ou le compte ne porte pas de poche d especes', async () => {
+    get.mockResolvedValue(
+      positions([line({}), line({ id: 'pos-2', name: 'Air Liquide', value: 2000 })]),
+    );
+    const { container } = renderCard(
+      <AccountDistribution account={account({ type: 'av', balanceAsOf: '2026-07-31' })} />,
     );
     await settle();
 

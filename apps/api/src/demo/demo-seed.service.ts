@@ -419,6 +419,19 @@ export class DemoSeedService implements OnApplicationBootstrap {
         data: { accountId, date: today, balance: amount.toFixed(2) },
       });
     await balance(checking.id, CHECKING_NOW);
+    // The PEA's compte espèces, on the day the transfer landed rather than today: a
+    // stated balance on an account that also holds lines is the cash beside them, which
+    // is the whole of what the Espèces card draws, and a demonstration that never showed
+    // one left the card with nothing to demonstrate. The crypto wallet is a Ledger, keys
+    // in hand and no exchange behind it, and the compte-titres keeps its pocket empty:
+    // between the three, a visitor meets cash stated, cash absent, and cash impossible.
+    await this.prisma.manualBalance.create({
+      data: {
+        accountId: pea.id,
+        date: m.peaCash.date,
+        balance: m.peaCash.amount.toFixed(2),
+      },
+    });
     await balance(crowd.id, CROWD_NOW);
     await balance(scpi.id, SCPI_NOW);
     await balance(house.id, m.house.value(0));

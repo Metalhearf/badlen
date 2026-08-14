@@ -59,6 +59,18 @@ export const CHECKING_NOW = 2_500;
 export const LIVRET_A_NOW = 12_000;
 export const LDDS_NOW = 6_000;
 export const CROWD_NOW = 5_300;
+/**
+ * What waits on the PEA's compte espèces, and since when.
+ *
+ * A PEA is two accounts, and the demonstration used to show only one of them: five lines
+ * of securities and not a euro of the cash every one of those lines was bought with. A
+ * visitor could therefore see the screen where cash is stated without ever seeing what it
+ * is for. This is an ordinary, modest amount -- a transfer made and not yet placed, which
+ * is exactly the state the pocket exists to hold -- dated a few days back rather than
+ * today, so its age reads as a real statement made on a real day.
+ */
+export const PEA_CASH_NOW = 312.4;
+export const PEA_CASH_DAYS = 11;
 export const SCPI_NOW = 1_000;
 export const SCPI_COST = 950;
 
@@ -184,6 +196,12 @@ export interface DemoModel {
    * The accounts valued by hand that hold none carry today's figure alone: see the seeding.
    */
   typedBalances: { livretA: TypedBalance[]; ldds: TypedBalance[] };
+  /**
+   * The day the PEA's cash was last stated, and the figure stated on it. One reading and
+   * not a run: the plan's espèces are what a transfer left there, and nothing about them
+   * moves until the visitor moves it.
+   */
+  peaCash: { date: Date; amount: number };
 }
 
 /** Monthly payment of a fixed-rate amortizing loan. */
@@ -359,10 +377,16 @@ export function buildDemoModel(now: Date): DemoModel {
   for (let d = DAILY_DAYS; d >= 0; d--) points.push({ date: dayDate(d), age: d / DAYS_PER_MONTH });
 
   // --- balances through time ------------------------------------------------
+  // The cash on the PEA is part of the investissement category from the day it landed,
+  // and of nothing before it: the stored history and the live valuation both add the
+  // plan's espèces to its lines, so a curve that left them out would end a few hundred
+  // euros under the figure every screen shows today.
+  const peaCashAt = (age: number) => (age <= PEA_CASH_DAYS / DAYS_PER_MONTH ? PEA_CASH_NOW : 0);
   const investedAt = (age: number) =>
     quantityAt('etf', age) * price.etf(age) +
     quantityAt('fund', age) * price.fund(age) +
-    quantityAt('stock', age) * price.stock(age);
+    quantityAt('stock', age) * price.stock(age) +
+    peaCashAt(age);
   const cryptoAt = (age: number) =>
     quantityAt('btc', age) * price.btc(age) + quantityAt('eth', age) * price.eth(age);
   // Checking wobbles month to month around a rising baseline.
@@ -507,5 +531,6 @@ export function buildDemoModel(now: Date): DemoModel {
       livretA: typedBalances(LIVRET_A_NOW, LIVRET_A_DEPOSIT),
       ldds: typedBalances(LDDS_NOW, LDDS_DEPOSIT),
     },
+    peaCash: { date: dayDate(PEA_CASH_DAYS), amount: PEA_CASH_NOW },
   };
 }
