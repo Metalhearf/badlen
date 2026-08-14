@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { installLocalStorage } from '../test/localStorage';
 
@@ -861,5 +861,76 @@ describe("l'etat de la recherche dans l'adresse", () => {
     });
 
     expect(await screen.findByRole('table')).toBeTruthy();
+  });
+});
+
+/**
+ * A request that failed and an account with nothing in it are two different sentences,
+ * and this page used to print the second for the first.
+ *
+ * With the API down, the operations screen said "Aucune opération pour l'instant.
+ * Importez un relevé pour commencer." over a database holding four hundred of them.
+ * That is worse than a blank screen: a blank screen puzzles a reader, and this one
+ * tells them their money is gone.
+ */
+describe("quand la liste n'arrive pas", () => {
+  const refuse = () =>
+    get.mockImplementation((path: string) => {
+      if (path.startsWith('/transactions')) return Promise.reject(new FakeApiError(502, '502'));
+      if (path === '/categories') return Promise.resolve(CATEGORIES);
+      if (path === '/accounts') return Promise.resolve(ACCOUNTS);
+      return Promise.resolve([]);
+    });
+
+  it('ne dit jamais que le compte est vide', async () => {
+    refuse();
+    renderAt('/operations');
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.queryByText(/Aucune opération pour l'instant/)).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('dit ce qui se passe, et propose de redemander', async () => {
+    refuse();
+    renderAt('/operations');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain("Ces données n'ont pas pu être chargées");
+    // The failure itself never reaches the reader; the way out does.
+    expect(alert.textContent).not.toContain('502');
+
+    const calls = get.mock.calls.filter(([p]: [string]) => p.startsWith('/transactions')).length;
+    await act(async () => {
+      screen.getByRole('button', { name: 'Réessayer' }).click();
+    });
+    await waitFor(() =>
+      expect(
+        get.mock.calls.filter(([p]: [string]) => p.startsWith('/transactions')).length,
+      ).toBeGreaterThan(calls),
+    );
+  });
+
+  it("garde les opérations déjà à l'écran quand une requête échoue", async () => {
+    answer(12);
+    await renderPage('/operations');
+    expect(rowCount()).toBe(12);
+
+    // The next question fails. What is on screen answered the previous one and is
+    // still true: a momentary failure must not empty a page that had data.
+    get.mockImplementation((path: string) =>
+      path.startsWith('/transactions')
+        ? Promise.reject(new FakeApiError(502, '502'))
+        : Promise.resolve([]),
+    );
+    await act(async () => {
+      fireEvent.change(searchBox(), { target: { value: 'carburant' } });
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(rowCount()).toBe(12);
+    expect(screen.queryByText(/Aucune opération pour l'instant/)).toBeNull();
   });
 });

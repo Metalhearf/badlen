@@ -1,0 +1,121 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { installLocalStorage } from '../test/localStorage';
+
+installLocalStorage();
+
+const { api, ApiError, onSessionExpired } = await import('./api');
+
+/**
+ * What happens to a request whose cookies have stopped being accepted.
+ *
+ * The access token is short-lived by design, so a 401 lands under a reader who did
+ * nothing wrong; a browser tab left open across the token's life met it every time.
+ * Before this, react-query did not retry a 4xx and no page had anything to say about
+ * one: /frais sat on "Chargement des frais…" for as long as anyone watched it, in a
+ * shell still bearing the reader's name.
+ */
+
+type Answer = { status: number; body?: unknown };
+let answers: Map<string, Answer[]>;
+let calls: string[];
+
+function answer(path: string, ...queue: Answer[]) {
+  answers.set(path, queue);
+}
+
+beforeEach(() => {
+  answers = new Map();
+  calls = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string, init?: RequestInit) => {
+      const path = url.replace('/api', '');
+      calls.push(`${init?.method ?? 'GET'} ${path}`);
+      const queue = answers.get(path) ?? [];
+      const a = queue.length > 1 ? queue.shift()! : (queue[0] ?? { status: 200, body: {} });
+      return Promise.resolve({
+        ok: a.status < 400,
+        status: a.status,
+        statusText: String(a.status),
+        json: () => Promise.resolve(a.body ?? {}),
+      });
+    }),
+  );
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('a 401 in the middle of a session', () => {
+  it('renews once and sends the request again, so the reader notices nothing', async () => {
+    answer('/fees', { status: 401 }, { status: 200, body: { totalPaid: 12 } });
+    answer('/auth/refresh', { status: 201 });
+    const expired = vi.fn();
+    const off = onSessionExpired(expired);
+
+    await expect(api.get('/fees')).resolves.toEqual({ totalPaid: 12 });
+
+    expect(calls).toEqual(['GET /fees', 'POST /auth/refresh', 'GET /fees']);
+    expect(expired).not.toHaveBeenCalled();
+    off();
+  });
+
+  it('renews once for a whole page of queries, not once each', async () => {
+    for (const p of ['/fees', '/accounts', '/positions'])
+      answer(p, { status: 401 }, { status: 200, body: {} });
+    answer('/auth/refresh', { status: 201 });
+
+    await Promise.all([api.get('/fees'), api.get('/accounts'), api.get('/positions')]);
+
+    expect(calls.filter((c) => c.includes('/auth/refresh'))).toHaveLength(1);
+  });
+
+  it('says the session is over when the renewal fails too', async () => {
+    answer('/fees', { status: 401 });
+    answer('/auth/refresh', { status: 401 });
+    const expired = vi.fn();
+    const off = onSessionExpired(expired);
+
+    await expect(api.get('/fees')).rejects.toBeInstanceOf(ApiError);
+
+    expect(expired).toHaveBeenCalledTimes(1);
+    // One renewal attempt, and one replay is never tried on a dead session.
+    expect(calls).toEqual(['GET /fees', 'POST /auth/refresh']);
+    off();
+  });
+
+  it('leaves the sign-in screen alone: its own 401 is an answer, not an expiry', async () => {
+    answer('/auth/login', { status: 401, body: { message: 'Identifiants invalides' } });
+    const expired = vi.fn();
+    const off = onSessionExpired(expired);
+
+    await expect(api.post('/auth/login', { identifier: 'x' })).rejects.toThrow(
+      'Identifiants invalides',
+    );
+
+    expect(expired).not.toHaveBeenCalled();
+    expect(calls).toEqual(['POST /auth/login']);
+    off();
+  });
+
+  it('leaves the boot-time /auth/me alone, which reads its own 401', async () => {
+    answer('/auth/me', { status: 401 });
+    const expired = vi.fn();
+    const off = onSessionExpired(expired);
+
+    await expect(api.get('/auth/me')).rejects.toBeInstanceOf(ApiError);
+
+    expect(expired).not.toHaveBeenCalled();
+    off();
+  });
+
+  it('replays the body of a write, so nothing typed is lost to a dead token', async () => {
+    answer('/goals', { status: 401 }, { status: 201, body: { id: 'g1' } });
+    answer('/auth/refresh', { status: 201 });
+
+    await expect(api.post('/goals', { name: 'Vacances' })).resolves.toEqual({ id: 'g1' });
+
+    const sent = vi.mocked(fetch).mock.calls.filter(([u]) => String(u).endsWith('/goals'));
+    expect(sent).toHaveLength(2);
+    for (const [, init] of sent) expect(init?.body).toBe(JSON.stringify({ name: 'Vacances' }));
+  });
+});

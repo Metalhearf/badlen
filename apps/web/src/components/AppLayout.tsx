@@ -598,7 +598,7 @@ export function AppLayout() {
         </header>
 
         <div className="px-6 py-8 max-md:px-4">
-          <RouteErrorBoundary>
+          <RouteErrorBoundary resetKey={location.pathname}>
             <Suspense
               fallback={
                 <div className="mx-auto flex max-w-5xl flex-col gap-6">

@@ -7,6 +7,7 @@ import cookieParser from 'cookie-parser';
 import compression from 'compression';
 import { localeContext } from './common/request-locale';
 import { securityHeaders } from './common/security-headers';
+import { UnexpectedFailureFilter } from './common/unexpected-failure.filter';
 import { watchBuildFreshness } from './common/build-freshness';
 import { AppModule } from './app.module';
 import { resolveWebRoot, spaHandler } from './static/spa';
@@ -81,6 +82,9 @@ async function bootstrap(): Promise<void> {
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
   );
+  // Registered after the locale middleware above, so the sentence it answers with is
+  // phrased in the language the reader is looking at.
+  app.useGlobalFilters(new UnexpectedFailureFilter());
   app.enableCors({
     origin: config.get('WEB_ORIGIN', { infer: true }),
     credentials: true,

@@ -347,9 +347,18 @@ const FR = {
   // Export et effacement (POST /data/export, DELETE /data/financial)
   'backup.passphraseNotText': 'La phrase de passe se transmet en texte.',
   'backup.wipePasswordNotText': 'Le mot de passe se transmet en texte.',
+
+  // La panne que personne n'a prévue : ce que dit une exception qui n'était pas
+  // une réponse. Elle ne nomme pas la cause, qui est dans les journaux et ne veut
+  // rien dire ici, et elle ne laisse pas partir le lecteur sans rien à faire.
+  'server.unexpected':
+    "Le serveur n'a pas pu traiter cette demande. Réessayez dans un instant ; si cela se répète, regardez les journaux du serveur.",
 } as const;
 
 const EN: Record<keyof typeof FR, string> = {
+  'server.unexpected':
+    'The server could not handle this request. Try again in a moment; if it keeps happening, check the server logs.',
+
   'auth.missingAccessToken': 'Missing access token',
   'auth.invalidAccessToken': 'Invalid access token',
   'auth.missingRefreshToken': 'Missing refresh token',

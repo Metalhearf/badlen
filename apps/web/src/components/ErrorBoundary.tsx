@@ -4,6 +4,14 @@ import { Button } from './ui';
 
 interface Props {
   children: ReactNode;
+  /**
+   * Changes when the reader goes somewhere else. A caught error belongs to the page
+   * that threw it, and leaving that page has to clear it: without this the card stayed
+   * up for the rest of the session, so one failed chunk on /frais turned every later
+   * click in the sidebar into the same "Une erreur est survenue", and the only way out
+   * of the app was to reload it by hand.
+   */
+  resetKey: string;
 }
 interface State {
   hasError: boolean;
@@ -19,6 +27,11 @@ export class RouteErrorBoundary extends Component<Props, State> {
 
   static getDerivedStateFromError(): State {
     return { hasError: true };
+  }
+
+  override componentDidUpdate(prev: Props) {
+    if (this.state.hasError && prev.resetKey !== this.props.resetKey)
+      this.setState({ hasError: false });
   }
 
   private reload = () => window.location.reload();
