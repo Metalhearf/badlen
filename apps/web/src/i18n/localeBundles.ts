@@ -3,7 +3,7 @@
  *
  * `index.ts` used to glob every locale file with `eager: true`, which put both
  * languages in the first-screen bundle: a French reader downloaded the whole English
- * translation on every cold load, and the other way round, for 102,9 kB raw. Here a
+ * translation on every cold load, and the other way round, for 108,8 kB raw. Here a
  * language is one dynamic import, so only the one being read comes down.
  *
  * Each language gathers its own namespaces in `locales/<lng>/index.ts`, and this

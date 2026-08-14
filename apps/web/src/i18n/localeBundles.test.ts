@@ -8,7 +8,7 @@ import { LANGUAGES } from './localeBundles';
 /**
  * One language on the first screen, and the other one on demand.
  *
- * The eager glob this replaced put both languages in the entry bundle, 102,9 kB raw
+ * The eager glob this replaced put both languages in the entry bundle, 108,8 kB raw
  * a reader never read. Splitting it is only worth having if two things hold: the
  * language in use is in before anything renders, and the one that is not in use
  * stays out until someone asks for it. The first assertion below is the one that
