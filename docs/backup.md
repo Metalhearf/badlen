@@ -240,13 +240,19 @@ more: the code is correct and the secret it is checked against cannot be opened,
 `Code requis`, the same one an empty field gets. Sign in with one of the **recovery codes** printed
 when 2FA was turned on. That works, and it is the only thing that does.
 
-Two things about that account afterwards. Turning 2FA off asks for a code from the authenticator,
-and no code can be right, so it stays on. And each sign-in spends one recovery code. Once signed in,
-mint a fresh set from Settings -> Security before you run out: that needs no code, only the session
-you are already in.
+Each sign-in spends one recovery code, so the way out is to turn 2FA off once you are in. Settings
+-> Security says the stored secret is unreadable and asks for your **password** instead of a code,
+because a code is exactly what nothing here can check any more. Confirm it and the second factor is
+off, the unreadable secret and the leftover recovery codes gone with it; sign in with your password
+alone from then on, and turn 2FA back on whenever you like, which mints a secret under the key this
+instance actually runs on. Only that one account is concerned, and only while its secret cannot be
+opened: everywhere else, turning 2FA off still takes a code.
 
-So a key you no longer have costs you your provider keys and pins 2FA on for the accounts that had
-it. Neither loses a figure. It is still the one file to keep beside the dump.
+If you would rather keep the second factor as it is, mint a fresh set of recovery codes from the
+same screen before you run out. That needs no code either, only the session you are already in.
+
+So a key you no longer have costs you your provider keys and one round trip through 2FA for the
+accounts that had it. Neither loses a figure. It is still the one file to keep beside the dump.
 
 ## Checking that a backup is real
 
