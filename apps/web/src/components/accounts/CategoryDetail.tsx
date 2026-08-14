@@ -133,8 +133,8 @@ function AccountList({ group }: { group: AccountCategoryGroup }) {
 
 /**
  * Why an account's figure is what it is, when that is worth a word: a price nobody
- * refreshed, or a balance somebody typed months ago. The same two marks the older table
- * carries, for the same reason -- neither may read as current.
+ * refreshed, or a balance somebody typed months ago. The same two marks the table this
+ * screen replaced carried, for the same reason -- neither may read as current.
  */
 function AccountValueNote({ account, accounts }: { account: string; accounts: AccountRow[] }) {
   const a = accounts.find((it) => it.id === account);

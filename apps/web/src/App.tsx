@@ -115,8 +115,9 @@ export function App() {
                       siblings. /comptes and /positions are not new names: they
                       are the ones this app minted before the /patrimoine hub
                       absorbed them, and the two redirects below simply point the
-                      other way now that the hub is gone. */}
-                    {/* The accounts, by category. The category and the tab are
+                      other way now that the hub is gone.
+
+                      The accounts, by category. The category and the tab are
                       segments and not state: a tab has to survive a reload and be
                       sendable. */}
                     <Route path="comptes" element={<Accounts />} />
