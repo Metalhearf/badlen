@@ -19,6 +19,7 @@ import { PriceAgeMark } from '../PriceFreshness';
 import { PriceRefreshButton } from '../PriceRefreshButton';
 import { ValueAgeMark } from '../ValueAge';
 import { IconPlus } from '../icons';
+import { AccountActions } from './AccountActions';
 import { AccountSheet } from './AccountSheet';
 import { AssetsTable } from './AssetsTable';
 import { ContributionCap } from './ContributionCap';
@@ -89,6 +90,11 @@ export function AccountContents({ account }: { account: AccountRow }) {
           holds today, and this one answers a question about its whole life that only the
           reader can. It draws nothing at all on an account with no ceiling. */}
       <ContributionCap account={account} onChanged={invalidate} />
+
+      {/* Last of all, and deliberately: everything above acts on what the account holds,
+          this one acts on the account. A reader who came here to type a balance passes
+          the delete button on the way out rather than on the way in. */}
+      <AccountActions account={account} onChanged={invalidate} />
     </div>
   );
 }

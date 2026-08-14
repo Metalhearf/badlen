@@ -60,6 +60,14 @@ export const wealthFr = JSON.parse(
   netWorth: { net: string; gross: string };
   addManual: { submit: string };
   add: { tiles: Record<string, { title: string }> };
+  accounts: {
+    manage: {
+      archive: string;
+      unarchive: string;
+      delete: string;
+      deleteBody: string;
+    };
+  };
 };
 
 /** The sidebar's own labels, read from the locale for the same reason. */

@@ -114,22 +114,19 @@ async function addManualAccount(
 }
 
 /**
- * Remove the account the test created.
- *
- * A DELETE and not a click: the accounts screen offers no gesture to delete an
- * account since the table that carried one was replaced, and a money journey that
- * could not clean up after itself would only run once on a given database.
+ * Remove the account the test created, through the screen rather than through the API:
+ * a journey that cleaned up behind the reader's back would leave the gesture the reader
+ * actually has untested, and this file is about what the totals do when somebody acts.
  */
 async function deleteAccount(page: Page, type: string, name: string): Promise<void> {
   const row = await openAccountRow(page, type, name);
-  const href = (await row.getByRole('link').first().getAttribute('href')) ?? '';
-  const id = href.split('/compte/')[1]?.split('/')[0] ?? '';
-  expect(id).not.toBe('');
-  expect((await page.request.delete(`/api/accounts/${id}`)).ok()).toBe(true);
-  // The app did not make that call and so knows nothing about it: react-query is
-  // holding the totals it fetched before. A reload is what a deletion made outside
-  // the app costs, and it is why the gesture belongs inside one.
-  await page.reload();
+  await row.getByRole('link').first().click();
+  const manage = wealthFr.accounts.manage;
+  await page.getByRole('button', { name: manage.delete, exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText(name);
+  await dialog.getByRole('button', { name: manage.delete, exact: true }).click();
+  await expect(page.getByText(name)).toHaveCount(0);
 }
 
 /** The Valeur column of the assets table, fourth of name/type/share/value. */

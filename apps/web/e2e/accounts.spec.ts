@@ -1,29 +1,30 @@
 import { test, expect } from '@playwright/test';
-import { hasDevCredentials, login } from './helpers';
+import { hasDevCredentials, login, wealthFr } from './helpers';
 
 /**
- * Opening an account, end to end, and finding it where the reader would look.
+ * The whole life of an account through the interface: opened, found where the reader
+ * would look, closed, reopened, and deleted.
  *
- * Self-cleaning: it adds a uniquely-named manual account, reads it back off the
- * accounts screen, then removes it, so it leaves the dev data as it found it. A
- * unique name avoids clashing with existing accounts. The demo account is
- * read-only server-side, so this one needs real credentials.
+ * Self-cleaning by construction, since deleting it is the last thing asserted: it adds
+ * a uniquely-named manual account and ends with it gone, so it leaves the dev data as
+ * it found it and can run again on the same database. A unique name avoids clashing
+ * with existing accounts. The demo account is read-only server-side, so this one needs
+ * real credentials.
  *
- * The removal is a DELETE and not a click, and that is a statement about the
- * interface rather than a shortcut: the accounts screen offers no gesture to
- * delete an account since the table that carried one was replaced. The route is
- * still there, which is exactly what this line proves.
+ * Every step is a click and none is a request: what is being proved is that the screen
+ * can do these things, which is exactly what a call to the API would not prove.
  */
-test('opens a manual account, finds it under its category, then removes it', async ({ page }) => {
+test('opens an account, archives it, reopens it, then deletes it', async ({ page }) => {
   test.skip(!hasDevCredentials, 'set E2E_PASSWORD to run the write path');
   await login(page);
   const name = `E2E compte ${Date.now()}`;
+  const manage = wealthFr.accounts.manage;
 
   // Through the add hub: an account is a container, so it lives in section 1.
   await page.goto('/ajouter/courant');
   await page.locator('#m-name').fill(name);
   await page.locator('#m-bal').fill('4242');
-  await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await page.getByRole('button', { name: wealthFr.addManual.submit, exact: true }).click();
 
   // Its category, on the accounts screen, then the account inside it.
   await page.getByRole('link', { name: 'Comptes', exact: true }).click();
@@ -33,12 +34,24 @@ test('opens a manual account, finds it under its category, then removes it', asy
   await expect(row).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: name })).toContainText('4 242,00');
 
-  const href = (await row.getAttribute('href')) ?? '';
-  const id = href.split('/compte/')[1]?.split('/')[0] ?? '';
-  expect(id).not.toBe('');
-  const removed = await page.request.delete(`/api/accounts/${id}`);
-  expect(removed.ok()).toBe(true);
+  await row.click();
+  await expect(page).toHaveURL(/\/comptes\/courant\/compte\/[^/]+\/details$/);
 
-  await page.reload();
+  // Closed, and the button says so by offering the other direction.
+  await page.getByRole('button', { name: manage.archive, exact: true }).click();
+  await expect(page.getByRole('button', { name: manage.unarchive, exact: true })).toBeVisible();
+  await page.getByRole('button', { name: manage.unarchive, exact: true }).click();
+  await expect(page.getByRole('button', { name: manage.archive, exact: true })).toBeVisible();
+
+  // Deleting asks first, and names the account it is about.
+  await page.getByRole('button', { name: manage.delete, exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText(name);
+  await expect(dialog).toContainText(manage.deleteBody);
+  await dialog.getByRole('button', { name: manage.delete, exact: true }).click();
+
+  // The account is gone, and the screen has sent the reader back up to the category
+  // rather than left them on the page of something that no longer exists.
+  await expect(page).toHaveURL(/\/comptes\/courant\/comptes$/);
   await expect(page.getByText(name)).toHaveCount(0);
 });

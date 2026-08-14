@@ -296,6 +296,19 @@
       "title": "No account yet",
       "help": "Your accounts sit here, grouped by family, with their most recent balance, their share of your net worth and their performance since acquisition. Start with the one you know by heart: your current account or your savings account.",
       "action": "Add an account or a line"
+    },
+    "manage": {
+      "title": "Manage this account",
+      "hint": "An archived account is a closed one: still listed and still counted, greyed out, but no longer written to. Deleting it erases the account and everything in it.",
+      "sync": "Sync",
+      "syncing": "Syncing…",
+      "syncFailed": "The sync failed.",
+      "archive": "Archive",
+      "unarchive": "Reactivate",
+      "delete": "Delete",
+      "deleting": "Deleting…",
+      "deleteTitle": "Delete this account?",
+      "deleteBody": "and all its data (positions, balances, transactions) will be permanently deleted. This action cannot be undone."
     }
   },
   "addLine": {

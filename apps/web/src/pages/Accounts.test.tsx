@@ -705,6 +705,27 @@ describe('Un compte de la page Comptes', () => {
     expect(screen.getByRole('button', { name: 'Saisir un solde' })).toBeTruthy();
   });
 
+  /**
+   * The card that acts on the account rather than on what it holds, on both shapes of
+   * the first tab: a compte whose value is a stated balance and one made of lines. What
+   * each gesture does is asserted in `AccountActions.test.tsx`; what is asserted here is
+   * that a reader who opens an account can reach them at all.
+   */
+  it('porte les gestes du compte sur les deux formes du premier onglet', async () => {
+    renderAt(`${LIVRET}/details`);
+    await settle();
+    expect(screen.getByRole('heading', { name: 'Gérer ce compte' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Archiver' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Supprimer' })).toBeTruthy();
+
+    cleanup();
+    renderAt(`${PEA}/actifs`);
+    await settle();
+    expect(screen.getByRole('heading', { name: 'Gérer ce compte' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Archiver' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Supprimer' })).toBeTruthy();
+  });
+
   it('ouvre le formulaire de saisie du solde au clic, pas avant', async () => {
     renderAt(`${LIVRET}/details`);
     await settle();

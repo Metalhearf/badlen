@@ -296,6 +296,19 @@
       "title": "Aucun compte pour l'instant",
       "help": "Vos comptes se rangent ici, groupés par famille, avec leur solde le plus récent, leur part du patrimoine et leur performance depuis l'acquisition. Commencez par celui que vous connaissez par cœur : votre compte courant ou votre livret.",
       "action": "Ajouter un compte ou une ligne"
+    },
+    "manage": {
+      "title": "Gérer ce compte",
+      "hint": "Un compte archivé est un compte fermé : il reste listé et compté, en grisé, mais ne s'écrit plus. Le supprimer efface le compte et tout ce qu'il contient.",
+      "sync": "Synchroniser",
+      "syncing": "Synchronisation…",
+      "syncFailed": "La synchronisation a échoué.",
+      "archive": "Archiver",
+      "unarchive": "Réactiver",
+      "delete": "Supprimer",
+      "deleting": "Suppression…",
+      "deleteTitle": "Supprimer ce compte ?",
+      "deleteBody": "et toutes ses données (positions, soldes, transactions) seront définitivement supprimés. Cette action est irréversible."
     }
   },
   "addLine": {
