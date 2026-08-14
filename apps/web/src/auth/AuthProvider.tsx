@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { api, ApiError } from '../lib/api';
+import { api, ApiError, onSessionExpired } from '../lib/api';
 import { adoptServerPreferences, clearPreferences, type Preferences } from '../lib/preferences';
+import { queryClient } from '../lib/queryClient';
 
 interface User {
   id: string;
@@ -25,6 +26,8 @@ interface AuthCtx {
   loading: boolean;
   /** The API is not answering and the boot query is still retrying. */
   unreachable: boolean;
+  /** The session ended under the reader rather than at their request. */
+  sessionExpired: boolean;
   login: (
     identifier: string,
     password: string,
@@ -57,6 +60,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // which is the ordinary first-paint wait, and distinct from a null user, which is
   // an answered "nobody is signed in".
   const [unreachable, setUnreachable] = useState(false);
+  // The session stopped being accepted mid-use and could not be renewed. Distinct from
+  // signing out, which is the reader's own doing and needs no explanation on arrival.
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  // Any request that met a 401 it could not renew lands here. Dropping the user is what
+  // sends the reader back to the sign-in screen: before this, a dead session left every
+  // page spinning on data that would never come, in a shell that still said "demo".
+  useEffect(
+    () =>
+      onSessionExpired(() => {
+        setUser((current) => {
+          if (current) setSessionExpired(true);
+          return null;
+        });
+        // Nothing cached belongs to a session that is over. Whoever signs in next on
+        // this machine is not necessarily the same person, and a self-hosted app is
+        // the one a household shares.
+        queryClient.clear();
+      }),
+    [],
+  );
 
   // Every path that sets a user — the initial /auth/me, a sign-in, a registration, the
   // demo account — lands here, and so does signing out. One effect rather than a call
@@ -75,6 +99,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (user) {
       wasSignedIn.current = true;
+      // Whoever is here now signed in, so the expiry notice has said its piece.
+      setSessionExpired(false);
       adoptServerPreferences(user.preferences);
     } else if (wasSignedIn.current) {
       wasSignedIn.current = false;
@@ -165,8 +191,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(await api.post<User>('/auth/demo'));
   };
   const logout = async () => {
-    await api.post('/auth/logout');
+    // The local half happens whatever the server answers. Signing out with the API
+    // down used to do nothing at all: the promise rejected, the reader stayed on a
+    // dashboard bearing their figures, and the only trace was a console error. The
+    // cookies are the server's to revoke, but leaving the screen is ours.
+    try {
+      await api.post('/auth/logout');
+    } catch {
+      /* the session is being abandoned either way */
+    }
     setUser(null);
+    setSessionExpired(false);
+    queryClient.clear();
   };
   const refresh = async () => {
     setUser(await api.get<User>('/auth/me'));
@@ -174,7 +210,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <Ctx.Provider
-      value={{ user, loading, unreachable, login, register, demoLogin, logout, refresh }}
+      value={{
+        user,
+        loading,
+        unreachable,
+        sessionExpired,
+        login,
+        register,
+        demoLogin,
+        logout,
+        refresh,
+      }}
     >
       {children}
     </Ctx.Provider>

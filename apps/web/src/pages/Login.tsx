@@ -9,7 +9,7 @@ import i18n from '../i18n';
 
 export function Login() {
   const { t } = useTranslation('auth');
-  const { user, login, register, demoLogin } = useAuth();
+  const { user, sessionExpired, login, register, demoLogin } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [error, setError] = useState<string | null>(null);
@@ -173,6 +173,21 @@ export function Login() {
                 ? t('subtitle.login')
                 : t('subtitle.register')}
           </p>
+
+          {/* Why the reader is looking at this screen, when they did not ask to be.
+              A session that dies mid-use used to end on a dashboard emptying itself,
+              and a sign-in form is a bewildering thing to be handed with no reason
+              given. Above the form rather than in its error slot: it is the state
+              this page was entered in, not something the reader just did wrong. */}
+          {sessionExpired && !pending && (
+            <div
+              role="status"
+              className="mb-6 rounded-[var(--radius-sm)] border border-line-strong bg-surface-2 px-4 py-3"
+            >
+              <p className="text-sm font-medium text-ink">{t('sessionExpired.title')}</p>
+              <p className="mt-1 text-sm text-ink-soft">{t('sessionExpired.message')}</p>
+            </div>
+          )}
 
           <form onSubmit={onSubmit} className="flex flex-col gap-4">
             {pending && !useRecovery && (

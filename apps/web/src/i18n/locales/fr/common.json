@@ -60,5 +60,10 @@
   "sort.ascending": "Ordre croissant",
   "sort.descending": "Ordre décroissant",
   "sort.toAscending": "Trier par ordre croissant",
-  "sort.toDescending": "Trier par ordre décroissant"
+  "sort.toDescending": "Trier par ordre décroissant",
+  "loadError.title": "Ces données n'ont pas pu être chargées",
+  "loadError.server": "Le serveur n'a pas répondu. Rien n'est perdu : réessayez dans un instant.",
+  "loadError.offline": "Votre navigateur n'est plus connecté au réseau. Vérifiez votre connexion, puis réessayez.",
+  "loadError.retry": "Réessayer",
+  "loadError.retrying": "Nouvelle tentative…"
 }

@@ -13,7 +13,55 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+/**
+ * The routes a signed-out visitor is expected to call, where a 401 is an answer and
+ * not the end of a session: the sign-in screen's own calls, and the boot-time
+ * /auth/me, which AuthProvider already reads for itself. Every other 401 means the
+ * cookies this page was working with have stopped being accepted.
+ */
+const SIGNED_OUT_ROUTES = [
+  '/auth/login',
+  '/auth/register',
+  '/auth/demo',
+  '/auth/refresh',
+  '/auth/me',
+  '/auth/config',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+];
+const isSignedOutRoute = (path: string) =>
+  SIGNED_OUT_ROUTES.some((r) => path === r || path.startsWith(`${r}?`));
+
+type Listener = () => void;
+const expiryListeners = new Set<Listener>();
+
+/**
+ * Told when the session this page was using has stopped being accepted and could not
+ * be renewed. AuthProvider is the one subscriber; it drops the user, which is what
+ * carries the reader back to the sign-in screen.
+ */
+export function onSessionExpired(fn: Listener): () => void {
+  expiryListeners.add(fn);
+  return () => expiryListeners.delete(fn);
+}
+
+/**
+ * One silent renewal at a time, shared by every request that met a 401 at once.
+ * A dashboard fires six queries together, and six refreshes would rotate the token
+ * six times over, with five of them racing to lose.
+ */
+let renewal: Promise<boolean> | null = null;
+function renewSession(): Promise<boolean> {
+  renewal ??= request<unknown>('/auth/refresh', { method: 'POST' })
+    .then(() => true)
+    .catch(() => false)
+    .finally(() => {
+      renewal = null;
+    });
+  return renewal;
+}
+
+async function request<T>(path: string, init?: RequestInit, retried = false): Promise<T> {
   const res = await fetch(`/api${path}`, {
     ...init,
     credentials: 'include',
@@ -26,6 +74,19 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       ...(init?.headers ?? {}),
     },
   });
+
+  // The access token is short-lived by design, so it dies under a reader who did
+  // nothing wrong. Renew once and send the request again: a reader whose refresh
+  // cookie is still good never learns any of this happened. When the renewal fails
+  // too, the session is genuinely over, and saying so is the whole point — a page
+  // left sitting on "Chargement…" for ever is what this used to be.
+  //
+  // `init.body` is a string here (every caller goes through the verbs below, which
+  // stringify), so replaying it is safe: there is no consumed stream to rewind.
+  if (res.status === 401 && !retried && !isSignedOutRoute(path)) {
+    if (await renewSession()) return request<T>(path, init, true);
+    for (const fn of expiryListeners) fn();
+  }
 
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as {
