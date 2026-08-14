@@ -236,8 +236,12 @@ describe('la recherche sur les operations', () => {
     add(db, 'resto', 'Restaurant Le Zinc', "D\u00eener d'\u00e9quipe, \u00e0 refacturer");
     const svc = service(db);
 
-    expect((await svc.page(USER, { q: 'diner d equipe' })).rows.map((r) => r.id)).toEqual(['resto']);
-    expect((await svc.page(USER, { q: 'diner d\u2019equipe' })).rows.map((r) => r.id)).toEqual(['resto']);
+    expect((await svc.page(USER, { q: 'diner d equipe' })).rows.map((r) => r.id)).toEqual([
+      'resto',
+    ]);
+    expect((await svc.page(USER, { q: 'diner d\u2019equipe' })).rows.map((r) => r.id)).toEqual([
+      'resto',
+    ]);
   });
 
   /**
