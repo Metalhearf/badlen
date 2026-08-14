@@ -9,7 +9,7 @@ import { usePersistentState } from '../../lib/usePersistentState';
 import { useNarrowerThan } from '../../lib/useNarrowerThan';
 import { Card, Switch } from '../ui';
 import { RecordCard, RecordFact, RecordList, SortMenu } from '../recordList';
-import { CategoryRing } from '../accountRows';
+import { CategoryRing } from './CategoryRing';
 import { IconCaretUp } from '../icons';
 import { AssetSearch, FilterChip } from './AssetFilters';
 import {
@@ -32,12 +32,12 @@ import {
  * since it was bought; and what it has done since January. The first says where the
  * money is, the last two say what it did there.
  *
- * **The share is the ring the grouped table already draws.** A share drawn a third way,
- * after the segmented bar of the category cards and this ring, would be a third visual
- * language on one screen: the ring is `CategoryRing` from the accounts table, at 16px and
- * without its centre figure, so the mark a reader learns on one screen means the same
- * thing on the other. It is a length beside a written percentage rather than instead of
- * one, which is what keeps a 0.4 % row readable at all.
+ * **The share is a ring, everywhere it is drawn.** A share drawn a third way, after the
+ * segmented bar of the category cards and this ring, would be a third visual language on
+ * one screen: the ring is `CategoryRing` at 16px and without its centre figure, so the
+ * mark a reader learns on one screen means the same thing on the other. It is a length
+ * beside a written percentage rather than instead of one, which is what keeps a 0.4 % row
+ * readable at all.
  *
  * **A percentage is never averaged.** The pill on a group header and on the Total row is
  * the sum of the gains over the sum of the capital they were made on, from `invested` in
@@ -770,17 +770,28 @@ function AssetRecord({
   );
 }
 
+/**
+ * The badge a closed account carries wherever it is listed.
+ *
+ * A component and not a span written at each call site: it is the one sentence telling
+ * a reader an account is closed, and `languageSwitch.test.tsx` holds it to reading in
+ * the reader's language, which it did not for as long as it was hard-coded French.
+ */
+export function ArchivedBadge() {
+  const { t } = useTranslation('wealth');
+  return (
+    <span className="ml-2 rounded-full border border-line px-1.5 py-0.5 align-middle text-[10px] uppercase tracking-wide text-ink-faint">
+      {t('accounts.archivedBadge')}
+    </span>
+  );
+}
+
 /** What the asset is called, and the way into it when there is one. */
 function AssetName({ row, onOpen }: { row: AssetRow; onOpen?: (row: AssetRow) => void }) {
-  const { t } = useTranslation('wealth');
   const body = (
     <>
       <span className="font-medium break-words">{row.name}</span>
-      {row.archived && (
-        <span className="ml-2 rounded-full border border-line px-1.5 py-0.5 align-middle text-[10px] uppercase tracking-wide text-ink-faint">
-          {t('accountsCol.archivedBadge')}
-        </span>
-      )}
+      {row.archived && <ArchivedBadge />}
       {row.subtitle && <span className="block text-xs text-ink-faint">{row.subtitle}</span>}
     </>
   );

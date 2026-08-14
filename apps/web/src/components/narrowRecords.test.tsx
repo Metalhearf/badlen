@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { installLocalStorage } from '../test/localStorage';
+import type { AssetRow } from './accounts/assets';
 
 installLocalStorage();
 
@@ -28,7 +29,7 @@ vi.mock('../lib/api', () => ({
   ApiError: FakeApiError,
 }));
 
-const { AccountsManager } = await import('./AccountsManager');
+const { AssetsTable } = await import('./accounts/AssetsTable');
 const { PositionsView } = await import('../pages/Positions');
 const { Transactions } = await import('../pages/Transactions');
 const { Performance } = await import('../pages/Performance');
@@ -44,7 +45,9 @@ const i18n = (await import('../i18n')).default;
  * card that scrolled sideways, so the amount column sat past the right edge and the
  * demonstration account read "285 0". Nothing said a swipe was needed. Measured before
  * the repair, 135 amounts were drawn outside the window across the three pages at 390px
- * and 768px.
+ * and 768px. The accounts table of the three is gone -- the categories screen took its
+ * address -- and `AssetsTable`, the table that lists a category's accounts and an
+ * account's lines on that screen, answers for it here.
  *
  * The analysis pages carried the same defect and kept it three months longer, because
  * the sweep that finds it could not yet look inside a scrolling card. At 390px the
@@ -122,30 +125,6 @@ function textNodes(root: Node = document.body): string[] {
   return out;
 }
 
-function account(over: Record<string, unknown> = {}) {
-  return {
-    id: 'acc-1',
-    name: 'Résidence principale',
-    type: 'real_estate',
-    institution: 'BoursoBank',
-    assetClass: 'real_estate',
-    valueEur: '285000',
-    gainAbs: null,
-    gainPct: null,
-    costBasis: null,
-    archived: false,
-    openedAt: null,
-    realEstateKind: null,
-    areaSqm: null,
-    address: null,
-    builtYear: null,
-    priceAsOf: null,
-    unpricedHoldings: 0,
-    pricedHoldings: 0,
-    ...over,
-  };
-}
-
 let restore = () => {};
 
 beforeAll(async () => {
@@ -163,15 +142,43 @@ afterEach(() => {
   localStorage.clear();
 });
 
+/** One row of the assets table, in the only terms the table reads. */
+function asset(over: Partial<AssetRow> = {}): AssetRow {
+  return {
+    id: 'acc-1',
+    name: 'Résidence principale',
+    subtitle: 'BoursoBank',
+    typeKey: 'immobilier',
+    typeLabel: 'Immobilier',
+    color: '#888888',
+    institution: 'BoursoBank',
+    value: '285000',
+    gainAbs: null,
+    gainPct: null,
+    gainBase: null,
+    ytdAbs: null,
+    ytdPct: null,
+    ytdBase: null,
+    to: '/comptes/immobilier/compte/acc-1',
+    toLabel: null,
+    archived: false,
+    ...over,
+  };
+}
+
 describe('Les comptes sur un ecran trop etroit pour le tableau', () => {
-  beforeAll(() => {
-    get.mockImplementation(() => Promise.resolve([]));
-  });
+  const table = () => (
+    <AssetsTable
+      rows={[asset(), asset({ id: 'acc-2', name: 'Studio locatif', value: '120000' })]}
+      label="Vos comptes"
+      storageKey="badlen:test:assets"
+      emptyLabel="Aucun compte"
+    />
+  );
 
   it('donne une liste d enregistrements, et non le tableau', async () => {
-    get.mockResolvedValue([account()]);
     restore = layOut(PHONE);
-    mount(<AccountsManager />);
+    mount(table());
     await settle();
 
     expect(document.querySelector('table')).toBeNull();
@@ -179,9 +186,8 @@ describe('Les comptes sur un ecran trop etroit pour le tableau', () => {
   });
 
   it('garde le tableau des qu il tient', async () => {
-    get.mockResolvedValue([account()]);
     restore = layOut(DESKTOP);
-    mount(<AccountsManager />);
+    mount(table());
     await settle();
 
     expect(document.querySelector('table')).toBeTruthy();
@@ -194,82 +200,38 @@ describe('Les comptes sur un ecran trop etroit pour le tableau', () => {
    * is a substring of "285 000,00 €", and a substring is exactly what the defect showed.
    */
   it('ecrit le solde en entier, dans un seul noeud', async () => {
-    get.mockResolvedValue([account()]);
     restore = layOut(PHONE);
-    mount(<AccountsManager />);
+    mount(table());
     await settle();
 
-    // Three times: the header total, the category subtotal, and the account itself.
-    expect(textNodes().filter((s) => s === '285 000,00 €')).toHaveLength(3);
+    // The account's own value, and the total of the two rows: both whole, both once.
+    expect(textNodes().filter((s) => s === '285 000,00 €')).toHaveLength(1);
+    expect(textNodes().filter((s) => s === '405 000,00 €')).toHaveLength(1);
   });
 
   /** The value carries the name of the column it left behind, for a reader who hears it. */
   it('nomme le montant pour un lecteur d ecran', async () => {
-    get.mockResolvedValue([account()]);
     restore = layOut(PHONE);
-    mount(<AccountsManager />);
+    mount(table());
     await settle();
 
-    const record = screen.getByRole('list', { name: 'Immobilier' }).querySelector('li')!;
+    const record = screen.getByRole('list', { name: 'Vos comptes' }).querySelector('li')!;
     expect(plain(record.textContent)).toContain('Valeur 285 000,00 €');
   });
 
-  it('garde le tri, l institution, la categorie et les actions', async () => {
-    get.mockResolvedValue([account()]);
+  /** The order of the table, kept: sorting is the same state the headers drive. */
+  it('garde le tri quand la table devient une liste', async () => {
     restore = layOut(PHONE);
-    mount(<AccountsManager />);
+    mount(table());
     await settle();
 
     expect(screen.getByRole('button', { name: 'Trier par' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Trier par ordre croissant' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Modifier' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Archiver' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Supprimer' })).toBeTruthy();
-    const record = screen.getByRole('list', { name: 'Immobilier' }).querySelector('li')!;
-    expect(plain(record.textContent)).toContain('BoursoBank');
-  });
-
-  /**
-   * The fold the table drives with a `<tr onClick>`, which no keyboard reaches and no
-   * screen reader announces. As a record list it is a button that says whether it is open.
-   */
-  it('replie une categorie par un bouton qui dit son etat', async () => {
-    get.mockResolvedValue([account(), account({ id: 'acc-2', name: 'Studio locatif' })]);
-    restore = layOut(PHONE);
-    mount(<AccountsManager />);
-    await settle();
-
-    const fold = screen.getByRole('button', { expanded: true });
-    expect(screen.getByText('Studio locatif')).toBeTruthy();
-
-    act(() => {
-      fireEvent.click(fold);
-    });
-    expect(screen.getByRole('button', { expanded: false })).toBeTruthy();
-    expect(screen.queryByText('Studio locatif')).toBeNull();
-  });
-
-  /** The order of the table, kept: sorting is the same state the headers drive. */
-  it('trie sur la meme cle que les en-tetes du tableau', async () => {
-    get.mockResolvedValue([
-      account({ id: 'a', name: 'Aaa', valueEur: '100' }),
-      account({ id: 'b', name: 'Zzz', valueEur: '900' }),
-    ]);
-    restore = layOut(PHONE);
-    mount(<AccountsManager />);
-    await settle();
-
     const names = () =>
-      [...screen.getByRole('list', { name: 'Immobilier' }).querySelectorAll('li')].map(
-        (li) => li.textContent?.match(/Aaa|Zzz/)?.[0],
+      [...screen.getByRole('list', { name: 'Vos comptes' }).querySelectorAll('li')].map(
+        (li) => li.textContent?.match(/Résidence principale|Studio locatif/)?.[0],
       );
-    // Value descending is where the page starts, so the biggest comes first.
-    expect(names()).toEqual(['Zzz', 'Aaa']);
-
-    act(() => {
-      fireEvent.click(screen.getByRole('button', { name: 'Trier par ordre croissant' }));
-    });
-    expect(names()).toEqual(['Aaa', 'Zzz']);
+    // Value descending is where the table starts, so the biggest comes first.
+    expect(names()).toEqual(['Résidence principale', 'Studio locatif']);
   });
 });
 
@@ -693,8 +655,8 @@ describe('La frise des jalons quand la rangee ne tient pas', () => {
  */
 describe('Quand rien ne mesure rien', () => {
   it('laisse le tableau en place', async () => {
-    get.mockResolvedValue([account()]);
-    mount(<AccountsManager />);
+    get.mockImplementation(() => Promise.resolve({ netWorth: { net: '500000' } }));
+    mount(<MonteCarlo />);
     await settle();
 
     expect(document.querySelector('table')).toBeTruthy();

@@ -319,7 +319,9 @@ function FromOrders({ account, onUse }: { account: AccountRow; onUse: (value: st
         )}
       </p>
       <Button variant="outline" type="button" onClick={() => onUse(data.amountEur)}>
-        <MoneyText>{t('accounts.cap.estimateUse', { amount: formatEur(data.amountEur) })}</MoneyText>
+        <MoneyText>
+          {t('accounts.cap.estimateUse', { amount: formatEur(data.amountEur) })}
+        </MoneyText>
       </Button>
     </div>
   );

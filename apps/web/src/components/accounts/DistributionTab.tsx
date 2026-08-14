@@ -257,7 +257,11 @@ export function AccountDistribution({ account }: { account: AccountRow }) {
       note={
         account.balanceAsOf === null
           ? null
-          : t(hasCashPocket(account.type) ? 'accounts.dist.linesOnlyCash' : 'accounts.dist.linesOnly')
+          : t(
+              hasCashPocket(account.type)
+                ? 'accounts.dist.linesOnlyCash'
+                : 'accounts.dist.linesOnly',
+            )
       }
     />
   );

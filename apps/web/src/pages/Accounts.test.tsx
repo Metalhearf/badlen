@@ -1212,3 +1212,42 @@ describe('L ancienne adresse /comptes-v2', () => {
     );
   });
 });
+
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The age of a balance somebody typed, where the reader meets the account.
+ *
+ * Two voices that must not be mistaken for one another: the quote mark is a date in
+ * brackets and only appears when a quote is overdue, this one is an age in words and
+ * appears whenever a person typed the figure. The age itself is asserted in
+ * `ValueAge.test.tsx`; what is asserted here is that the list of a category carries it,
+ * and carries it on the accounts whose value was typed rather than quoted.
+ */
+describe('La liste des comptes d une categorie', () => {
+  beforeAll(() => {
+    get.mockImplementation((path: string) => {
+      if (path === '/accounts') {
+        return Promise.resolve(
+          ACCOUNTS.map((a) => (a.id === 'acc-3' ? { ...a, balanceAsOf: '2021-04-18' } : a)),
+        );
+      }
+      return Promise.resolve(answer(path));
+    });
+  });
+
+  it('vieillit un solde saisi a la main a cote de son montant', async () => {
+    renderAt('/comptes/livret/comptes');
+    await settle();
+
+    const spoken = screen.getByText(/Valeur saisie le/);
+    expect(spoken.textContent).toContain('2021');
+  });
+
+  it('ne dit rien sur un compte titres, dont la fraicheur est celle des cours', async () => {
+    renderAt('/comptes/investissement/comptes');
+    await settle();
+
+    expect(screen.queryByText(/Valeur saisie le/)).toBeNull();
+  });
+});

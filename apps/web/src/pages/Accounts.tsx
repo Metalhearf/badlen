@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Navigate, useLocation, useParams } from 'react-router';
+import { Link, Navigate, useLocation, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
 import type { AccountRow } from '../lib/accounts';
-import { Card, Loading } from '../components/ui';
+import { Button, Card, EmptyState, Loading } from '../components/ui';
 import { readDefaultWindow } from '../lib/prefs';
+import { IconPlus } from '../components/icons';
 import { NetWorthOverviewCard, useDashboardData } from '../components/NetWorthOverviewCard';
 import { CategoryCard } from '../components/accounts/CategoryCard';
 import { CategoryDetail } from '../components/accounts/CategoryDetail';
@@ -60,6 +61,27 @@ export function Accounts() {
   const split = useMemo(() => splitAccountsByCategory(accounts ?? []), [accounts]);
 
   if (accountsLoading || !accounts) return <Loading label={t('loading')} />;
+
+  /* Before the first account there are no categories to list, and a curve of nothing
+     over a heading reading "Actifs" over nothing says less than one card that names what
+     this screen will hold and carries the way to fill it. The same shape every other
+     empty page of the app now uses. */
+  if (accounts.length === 0) {
+    return (
+      <EmptyState
+        title={t('accounts.blank.title')}
+        help={t('accounts.blank.help')}
+        action={
+          <Link to="/ajouter">
+            <Button>
+              <IconPlus width={16} height={16} />
+              {t('accounts.blank.action')}
+            </Button>
+          </Link>
+        }
+      />
+    );
+  }
 
   if (category) {
     const group = [...split.assets, ...split.liabilities].find((g) => g.key === category);

@@ -16,7 +16,6 @@ import {
   Plus,
   RefreshCw,
   Archive,
-  ArchiveRestore,
   ArrowUp,
   ArrowDown,
   ArrowLeft,
@@ -97,7 +96,6 @@ export const IconEye = make(Eye);
 export const IconEyeOff = make(EyeOff);
 export const IconBook = make(BookOpen);
 export const IconArchive = make(Archive);
-export const IconArchiveRestore = make(ArchiveRestore);
 export const IconArrowUp = make(ArrowUp);
 export const IconArrowDown = make(ArrowDown);
 export const IconArrowLeft = make(ArrowLeft);

@@ -1,59 +1,10 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
 import i18n from '../i18n';
 import { ValueAgeMark } from './ValueAge';
-import { AccountTableRow } from './accountRows';
-import type { AccountRow } from '../lib/accounts';
 
 // A fixed "today" so an age is asserted rather than observed.
 const TODAY = new Date('2026-08-01T10:00:00.000Z');
-
-const row = (over: Partial<AccountRow> = {}): AccountRow => ({
-  id: 'acc-1',
-  name: 'Appartement',
-  type: 'real_estate',
-  institution: null,
-  currency: 'EUR',
-  iban: null,
-  bic: null,
-  assetClass: 'real_estate',
-  valueEur: '320000',
-  gainAbs: null,
-  gainPct: null,
-  costBasis: null,
-  archived: false,
-  openedAt: null,
-  realEstateKind: null,
-  areaSqm: null,
-  address: null,
-  builtYear: null,
-  priceAsOf: null,
-  unpricedHoldings: 0,
-  pricedHoldings: 0,
-  balanceAsOf: null,
-  ...over,
-});
-
-function renderRow(account: AccountRow) {
-  return render(
-    <MemoryRouter>
-      <table>
-        <tbody>
-          <AccountTableRow
-            account={account}
-            onSync={() => {}}
-            syncing={false}
-            onEdit={() => {}}
-            onArchive={() => {}}
-            archiving={false}
-            onDelete={() => {}}
-          />
-        </tbody>
-      </table>
-    </MemoryRouter>,
-  );
-}
 
 describe('ValueAgeMark', () => {
   beforeAll(async () => {
@@ -108,35 +59,5 @@ describe('ValueAgeMark', () => {
     expect(html).not.toContain('text-warning');
     expect(container.querySelector('[role="alert"]')).toBeNull();
     expect(container.querySelector('[role="status"]')).toBeNull();
-  });
-});
-
-describe('La ligne de compte du tableau', () => {
-  beforeAll(async () => {
-    await i18n.changeLanguage('fr');
-  });
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(TODAY);
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-    cleanup();
-  });
-
-  it('vieillit un solde saisi a la main a cote de son montant', () => {
-    renderRow(row({ balanceAsOf: '2021-04-18' }));
-    expect(screen.getByText('il y a 5 ans')).toBeTruthy();
-  });
-
-  it('ne dit rien sur un compte titres, dont la fraicheur est celle des cours', () => {
-    // Two voices that must not be mistaken for one another: the quote mark is a
-    // date in brackets and only appears when a quote is overdue, this one is an
-    // age in words and appears whenever a person typed the figure.
-    renderRow(
-      row({ type: 'pea', assetClass: 'equities', priceAsOf: '2026-07-31', pricedHoldings: 3 }),
-    );
-    expect(screen.queryByText(/il y a/)).toBeNull();
-    expect(screen.queryByText(/aujourd/)).toBeNull();
   });
 });

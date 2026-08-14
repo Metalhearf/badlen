@@ -1,6 +1,12 @@
-import { compareAmounts, isLiabilityCategory, sumAmounts } from '@badlen/shared';
+import { ACCOUNT_CATEGORY, compareAmounts, isLiabilityCategory, sumAmounts } from '@badlen/shared';
 import { holdsLines, type AccountRow } from '../../lib/accounts';
-import { accountCategory } from '../accountsTable';
+import { categoryLabel } from '../../lib/assetClasses';
+
+/** Account category key + its label in the reader's language, from the type. */
+function accountCategory(type: string): { key: string; label: string } {
+  const key = ACCOUNT_CATEGORY[type] ?? 'autre';
+  return { key, label: categoryLabel(key) };
+}
 
 /**
  * The five questions this screen can be asked, in the order the bar draws them.
@@ -146,8 +152,9 @@ export interface CategorySplit {
  * Accounts grouped the way the product already groups them, then told apart by
  * whether the category holds things owned or debts.
  *
- * The grouping is `accountCategory`, the same one the current accounts table uses, so
- * the two screens cannot disagree about which category an account is in. Debts are
+ * The grouping is `accountCategory`, which reads `ACCOUNT_CATEGORY` from the shared
+ * package, so what a category holds here and what the API files under it cannot part
+ * company. Debts are
  * grouped like everything else and then set aside rather than dropped: the screen
  * shows them, it just does not show them under "assets", and it never adds one into a
  * total of assets. Which categories those are is the shared predicate's answer, not a

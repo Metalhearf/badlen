@@ -206,8 +206,6 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'tools:budget.seed.restaurants',
     'wealth:positions.title',
     'wealth:perf.sharpe.label',
-    'wealth:accountsCol.actions',
-    'wealth:editDialog.institutionPlaceholder',
     'wealth:addCryptoWallet.institutionPlaceholder',
     'wealth:addCrypto.symbol',
     'wealth:addManual.type',

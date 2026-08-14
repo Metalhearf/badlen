@@ -89,7 +89,9 @@ export function AccountDetail({
             <div className={cash === null ? undefined : 'text-ink-soft'}>
               {cash !== null && (
                 <>
-                  <MoneyText>{t('accounts.cash.share', { amount: formatEur(cash) })}</MoneyText>{' '}
+                  <MoneyText>
+                    {t('accounts.cash.share', { amount: formatEur(cash) })}
+                  </MoneyText>{' '}
                 </>
               )}
               <ValueAgeMark date={account.balanceAsOf} />

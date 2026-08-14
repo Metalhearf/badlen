@@ -53,26 +53,6 @@
       "info": "Return above the risk-free rate, relative to the risk taken. The higher it is, the better the return to risk ratio (> 1 = good)."
     }
   },
-  "accountsCol": {
-    "name": "Account",
-    "category": "Category",
-    "institution": "Institution",
-    "value": "Value",
-    "gain": "+/- gain",
-    "since": "since {{year}}",
-    "actions": "Actions",
-    "archivedBadge": "Archived"
-  },
-  "dashAccounts": {
-    "showArchived": "Show archived ({{count}})",
-    "hideArchived": "Hide archived ({{count}})"
-  },
-  "archived": {
-    "inTotal_one": "This total includes {{count}} archived account, {{amount}}: archiving does not remove its value.",
-    "inTotal_other": "This total includes {{count}} archived accounts, {{amount}}: archiving does not remove their value.",
-    "inTotalAndSubtotals_one": "This total and every category subtotal include {{count}} archived account, {{amount}}: archiving does not remove its value, so a subtotal can exceed the rows listed under it.",
-    "inTotalAndSubtotals_other": "This total and every category subtotal include {{count}} archived accounts, {{amount}}: archiving does not remove their value, so a subtotal can exceed the rows listed under it."
-  },
   "accounts": {
     "title": "Accounts",
     "subtitle": "Your wealth by category: what each one weighs, and the accounts it holds.",
@@ -309,45 +289,14 @@
       "search": "Search",
       "noMatch": "No asset matches your search.",
       "unvalued": "Not valued"
-    }
-  },
-  "manager": {
-    "title": "Your accounts",
-    "subtitle": "Performance computed since acquisition.",
-    "viewSplit": "Detailed",
-    "viewGrouped": "Grouped",
-    "actionSync": "Sync",
-    "syncFailed": "The sync failed.",
-    "actionEdit": "Edit",
-    "actionArchive": "Archive",
-    "actionUnarchive": "Reactivate",
-    "actionDelete": "Delete",
-    "addToggleHide": "Hide",
-    "addToggleShow": "Add an account or a line",
-    "foldedCount": "Accounts folded",
-    "actionAddLine": "Add a line",
+    },
+    "addLine": "Add a line",
+    "archivedBadge": "Archived",
     "blank": {
       "title": "No account yet",
-      "help": "Your accounts sit here, grouped by family, with their most recent balance, their share of your net worth and their performance since acquisition. Start with the one you know by heart: your current account or your savings account."
+      "help": "Your accounts sit here, grouped by family, with their most recent balance, their share of your net worth and their performance since acquisition. Start with the one you know by heart: your current account or your savings account.",
+      "action": "Add an account or a line"
     }
-  },
-  "editDialog": {
-    "title": "Edit account",
-    "name": "Name",
-    "institution": "Institution",
-    "institutionPlaceholder": "Boursorama",
-    "costBasis": "Cost basis (€, optional)",
-    "costBasisPlaceholder": "Amount invested out of pocket",
-    "saving": "…",
-    "openedAt": "Opening date (PEA/AV tax)",
-    "openedAtLoan": "Start date (loan schedule)",
-    "currentValue": "Current value (€)"
-  },
-  "deleteDialog": {
-    "title": "Delete this account?",
-    "bodySuffix": "and all its data (positions, balances, transactions) will be permanently deleted. This action cannot be undone.",
-    "confirm": "Delete",
-    "deleting": "Deleting…"
   },
   "addLine": {
     "targetAccount": "Destination account",

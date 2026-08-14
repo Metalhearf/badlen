@@ -53,26 +53,6 @@
       "info": "Rendement au-delà du taux sans risque, rapporté au risque pris. Plus c'est haut, meilleur est le rapport rendement/risque (> 1 = bon)."
     }
   },
-  "accountsCol": {
-    "name": "Compte",
-    "category": "Catégorie",
-    "institution": "Établissement",
-    "value": "Valeur",
-    "gain": "+/- value",
-    "since": "depuis {{year}}",
-    "actions": "Actions",
-    "archivedBadge": "Archivé"
-  },
-  "dashAccounts": {
-    "showArchived": "Afficher les archivés ({{count}})",
-    "hideArchived": "Masquer les archivés ({{count}})"
-  },
-  "archived": {
-    "inTotal_one": "Ce total comprend {{count}} compte archivé, soit {{amount}} : archiver ne retire pas sa valeur.",
-    "inTotal_other": "Ce total comprend {{count}} comptes archivés, soit {{amount}} : archiver ne retire pas leur valeur.",
-    "inTotalAndSubtotals_one": "Ce total et chaque sous-total par catégorie comprennent {{count}} compte archivé, soit {{amount}} : archiver ne retire pas sa valeur, et un sous-total peut donc dépasser les lignes affichées sous lui.",
-    "inTotalAndSubtotals_other": "Ce total et chaque sous-total par catégorie comprennent {{count}} comptes archivés, soit {{amount}} : archiver ne retire pas leur valeur, et un sous-total peut donc dépasser les lignes affichées sous lui."
-  },
   "accounts": {
     "title": "Comptes",
     "subtitle": "Votre patrimoine par catégorie : ce que chacune pèse, et les comptes qu'elle contient.",
@@ -309,45 +289,14 @@
       "search": "Rechercher",
       "noMatch": "Aucun actif ne correspond à votre recherche.",
       "unvalued": "Non valorisé"
-    }
-  },
-  "manager": {
-    "title": "Vos comptes",
-    "subtitle": "Performance calculée depuis l'acquisition.",
-    "viewSplit": "Détaillé",
-    "viewGrouped": "Groupé",
-    "actionSync": "Synchroniser",
-    "syncFailed": "La synchronisation a échoué.",
-    "actionEdit": "Modifier",
-    "actionArchive": "Archiver",
-    "actionUnarchive": "Réactiver",
-    "actionDelete": "Supprimer",
-    "addToggleHide": "Masquer",
-    "addToggleShow": "Ajouter un compte ou une ligne",
-    "foldedCount": "Comptes repliés",
-    "actionAddLine": "Ajouter une ligne",
+    },
+    "addLine": "Ajouter une ligne",
+    "archivedBadge": "Archivé",
     "blank": {
       "title": "Aucun compte pour l'instant",
-      "help": "Vos comptes se rangent ici, groupés par famille, avec leur solde le plus récent, leur part du patrimoine et leur performance depuis l'acquisition. Commencez par celui que vous connaissez par cœur : votre compte courant ou votre livret."
+      "help": "Vos comptes se rangent ici, groupés par famille, avec leur solde le plus récent, leur part du patrimoine et leur performance depuis l'acquisition. Commencez par celui que vous connaissez par cœur : votre compte courant ou votre livret.",
+      "action": "Ajouter un compte ou une ligne"
     }
-  },
-  "editDialog": {
-    "title": "Modifier le compte",
-    "name": "Nom",
-    "institution": "Établissement",
-    "institutionPlaceholder": "Boursorama",
-    "costBasis": "Prix de revient (€, optionnel)",
-    "costBasisPlaceholder": "Montant investi de votre poche",
-    "saving": "…",
-    "openedAt": "Date d'ouverture (fiscalité PEA/AV)",
-    "openedAtLoan": "Date de départ (échéancier du prêt)",
-    "currentValue": "Valeur actuelle (€)"
-  },
-  "deleteDialog": {
-    "title": "Supprimer ce compte ?",
-    "bodySuffix": "et toutes ses données (positions, soldes, transactions) seront définitivement supprimés. Cette action est irréversible.",
-    "confirm": "Supprimer",
-    "deleting": "Suppression…"
   },
   "addLine": {
     "targetAccount": "Compte de destination",

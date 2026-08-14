@@ -2,7 +2,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import i18n from '../i18n';
-import { ArchivedBadge } from './accountsTable';
+import { ArchivedBadge } from './accounts/AssetsTable';
 import { ProtectedRoute } from './ProtectedRoute';
 
 // The gate only reads `loading`; the provider itself would want a fetch.

@@ -279,7 +279,7 @@ function AddLine({ account }: { account: AccountRow }) {
       className="flex items-center gap-2 border-t border-line px-4 py-3 text-sm font-medium text-brand transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
     >
       <IconPlus width={16} height={16} />
-      {t('manager.actionAddLine')}
+      {t('accounts.addLine')}
     </Link>
   );
 }
@@ -315,7 +315,9 @@ function StatedBalance({ account, onChanged }: { account: AccountRow; onChanged:
           sentence below is what an empty account says instead. */}
       <BalanceHistory accountId={account.id} onChanged={onChanged} />
       {account.balanceAsOf === null && (
-        <p className="mt-4 border-t border-line pt-4 text-sm text-ink-soft">{t('accounts.noBalance')}</p>
+        <p className="mt-4 border-t border-line pt-4 text-sm text-ink-soft">
+          {t('accounts.noBalance')}
+        </p>
       )}
     </Card>
   );
