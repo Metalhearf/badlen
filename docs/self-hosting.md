@@ -179,7 +179,9 @@ something you have tested rather than something you have.
 ## Updating
 
 An ordinary update is `git pull && docker compose up -d --build`: the application applies its own new
-migrations before it serves.
+migrations before it serves. Take a backup before it, whichever of the two [backup.md](backup.md)
+describes you keep: an update brings the migrations it needs, a migration rewrites your tables, and
+there is no undoing one.
 
 That second command is not the seconds a restart takes. The pull changed the sources, so the image is
 built from them again, which on a small home machine is minutes rather than seconds, most of it the
