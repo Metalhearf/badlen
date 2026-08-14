@@ -7,6 +7,7 @@ import { SettingsService, DEMO_KEY } from '../settings/settings.service';
 import type { AppConfig } from '../config/configuration';
 import { seedDefaultCategories } from '../categories/default-taxonomy';
 import { transactionSearchText } from '@badlen/shared';
+import { isDatabaseUnreachable } from '../prisma/unreachable';
 import {
   buildDemoModel,
   AV_AGE,
@@ -100,7 +101,31 @@ export class DemoSeedService implements OnApplicationBootstrap {
     }
   }
 
+  /**
+   * Seeding is bookkeeping, and bookkeeping does not get to decide whether the API
+   * comes up.
+   *
+   * It used to: `isEnabled()` reads a row, and with the database not yet accepting
+   * connections that read threw out of the bootstrap hook and killed the process. A
+   * self-hoster whose Postgres was a few seconds behind got a container that
+   * restarted for ever and a Prisma stack trace for an explanation. The API is
+   * perfectly able to come up without a database — `/api/health` says `db: down`,
+   * and the web app has a stated wait for exactly that — so a database that is not
+   * there is one line in the log, and the seeding happens on the next start.
+   */
   async onApplicationBootstrap(): Promise<void> {
+    try {
+      await this.seedOnBoot();
+    } catch (err) {
+      if (isDatabaseUnreachable(err)) {
+        this.logger.warn('Database unreachable at boot: demo seeding skipped for this start');
+        return;
+      }
+      throw err;
+    }
+  }
+
+  private async seedOnBoot(): Promise<void> {
     if (!(await this.isEnabled())) return;
     const existing = await this.prisma.user.findFirst({ where: { isDemo: true } });
     try {

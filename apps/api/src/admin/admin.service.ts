@@ -12,6 +12,7 @@ import { SettingsService, REGISTRATION_KEY } from '../settings/settings.service'
 import { DemoSeedService } from '../demo/demo-seed.service';
 import type { AppConfig } from '../config/configuration';
 import { msg } from '../common/errors';
+import { isDatabaseUnreachable } from '../prisma/unreachable';
 
 @Injectable()
 export class AdminService implements OnApplicationBootstrap {
@@ -24,9 +25,25 @@ export class AdminService implements OnApplicationBootstrap {
     private readonly demo: DemoSeedService,
   ) {}
 
-  /** Ensure at least one admin exists: on existing single-user installs, promote
-   * the oldest real (non-demo) user so the owner can reach the admin surface. */
+  /**
+   * Ensure at least one admin exists: on existing single-user installs, promote the
+   * oldest real (non-demo) user so the owner can reach the admin surface.
+   *
+   * Skipped rather than fatal when the database is not up yet: this is a one-off
+   * migration of old installs, and it happens on the next start just as well. A boot
+   * hook that throws takes the whole process with it, which on a machine whose
+   * Postgres is a few seconds behind is a container that never comes up.
+   */
   async onApplicationBootstrap(): Promise<void> {
+    try {
+      await this.promoteFirstAdmin();
+    } catch (err) {
+      if (!isDatabaseUnreachable(err)) throw err;
+      this.logger.warn('Database unreachable at boot: admin check skipped for this start');
+    }
+  }
+
+  private async promoteFirstAdmin(): Promise<void> {
     const admins = await this.prisma.user.count({ where: { role: 'admin', isDemo: false } });
     if (admins > 0) return;
     const oldest = await this.prisma.user.findFirst({
