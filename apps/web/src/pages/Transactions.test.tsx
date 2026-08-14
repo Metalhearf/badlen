@@ -900,13 +900,13 @@ describe("quand la liste n'arrive pas", () => {
     // The failure itself never reaches the reader; the way out does.
     expect(alert.textContent).not.toContain('502');
 
-    const calls = get.mock.calls.filter(([p]: [string]) => p.startsWith('/transactions')).length;
+    const calls = get.mock.calls.filter((c) => String(c[0]).startsWith('/transactions')).length;
     await act(async () => {
       screen.getByRole('button', { name: 'Réessayer' }).click();
     });
     await waitFor(() =>
       expect(
-        get.mock.calls.filter(([p]: [string]) => p.startsWith('/transactions')).length,
+        get.mock.calls.filter((c) => String(c[0]).startsWith('/transactions')).length,
       ).toBeGreaterThan(calls),
     );
   });

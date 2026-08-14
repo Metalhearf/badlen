@@ -353,11 +353,17 @@ const FR = {
   // rien dire ici, et elle ne laisse pas partir le lecteur sans rien à faire.
   'server.unexpected':
     "Le serveur n'a pas pu traiter cette demande. Réessayez dans un instant ; si cela se répète, regardez les journaux du serveur.",
+  'body.tooLarge':
+    "Ce fichier est trop volumineux pour être envoyé d'un seul tenant (25 Mo au maximum). Reprenez un export plus récent, ou augmentez la limite du serveur.",
+  'body.notJson': "Ce fichier n'est pas lisible : le contenu envoyé n'est pas du JSON valide.",
 } as const;
 
 const EN: Record<keyof typeof FR, string> = {
   'server.unexpected':
     'The server could not handle this request. Try again in a moment; if it keeps happening, check the server logs.',
+  'body.tooLarge':
+    'This file is too large to be sent in one go (25 MB at most). Take a more recent export, or raise the limit on the server.',
+  'body.notJson': 'This file cannot be read: what was sent is not valid JSON.',
 
   'auth.missingAccessToken': 'Missing access token',
   'auth.invalidAccessToken': 'Invalid access token',

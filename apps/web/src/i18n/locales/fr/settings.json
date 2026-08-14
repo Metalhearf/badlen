@@ -298,5 +298,6 @@
   "categories.toast.renameFailed": "Le renommage a échoué",
   "categories.toast.ruleAdded": "Règle ajoutée",
   "categories.toast.ruleAddFailed": "Échec de l’ajout de la règle",
-  "categories.toast.deleteFailed": "Échec de la suppression"
+  "categories.toast.deleteFailed": "Échec de la suppression",
+  "data.fileTooLarge": "Ce fichier dépasse {{limit}} Mo et ne peut pas être envoyé. Reprenez un export plus récent, ou augmentez la limite de votre serveur."
 }

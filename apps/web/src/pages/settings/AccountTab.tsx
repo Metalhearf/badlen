@@ -379,6 +379,14 @@ function BackupChoice({
  * to find the field from outside React. One DataCard is on screen at a time, so fixed
  * ids collide with nothing.
  */
+/**
+ * The largest file this screen will read, matching the API's own body limit
+ * (`useBodyParser('json', { limit: '25mb' })` in apps/api/src/main.ts). Kept as one
+ * number so the sentence the reader gets and the size that is refused cannot drift.
+ */
+const MAX_IMPORT_MB = 25;
+const MAX_IMPORT_BYTES = MAX_IMPORT_MB * 1024 * 1024;
+
 const SHAPE_LEGEND_ID = 'data-shape-legend';
 const SHAPE_HELP_ID = 'data-shape-help';
 const PASSPHRASE_ID = 'data-passphrase';
@@ -539,6 +547,16 @@ export function DataCard() {
     setOpenWith('');
     const file = e.target.files?.[0];
     if (!file) return;
+    // Refused here rather than after the read, because the read is what hurts: a file
+    // this size is pulled whole into memory and parsed on the main thread, so the tab
+    // froze for as long as it took and then met a 500 at the far end. The limit is the
+    // one the API's body parser enforces, and it is named in the sentence: a reader who
+    // hits it has a choice to make about their own server.
+    if (file.size > MAX_IMPORT_BYTES) {
+      setError(t('data.fileTooLarge', { limit: MAX_IMPORT_MB }));
+      e.target.value = '';
+      return;
+    }
     try {
       const parsed: unknown = JSON.parse(await file.text());
       // A sealed file cannot be sent yet: it needs the passphrase beside it, and the

@@ -298,5 +298,6 @@
   "categories.toast.renameFailed": "The rename failed",
   "categories.toast.ruleAdded": "Rule added",
   "categories.toast.ruleAddFailed": "Failed to add the rule",
-  "categories.toast.deleteFailed": "Delete failed"
+  "categories.toast.deleteFailed": "Delete failed",
+  "data.fileTooLarge": "This file is over {{limit}} MB and cannot be sent. Take a more recent export, or raise the limit on your server."
 }

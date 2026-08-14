@@ -26,12 +26,39 @@ import { msg } from './errors';
  * is logged with its stack: the cause belongs in the journal the operator reads, not
  * in a sentence the reader can do nothing with.
  */
+/**
+ * The two refusals the body parser raises before any route runs.
+ *
+ * They are plain express errors and not HttpExceptions, so Nest called them unknown
+ * and answered 500 "Internal server error" for both. Neither is a server fault and
+ * both are a thing the reader did: a restore file over the limit, and a body that is
+ * not the JSON it claims to be. They are named here rather than left to the branch
+ * below because "réessayez dans un instant" is useless advice for a file that will be
+ * exactly as large the second time.
+ */
+const PARSER_REFUSALS: Record<
+  string,
+  { status: HttpStatus; key: 'body.tooLarge' | 'body.notJson' }
+> = {
+  'entity.too.large': { status: HttpStatus.PAYLOAD_TOO_LARGE, key: 'body.tooLarge' },
+  'entity.parse.failed': { status: HttpStatus.BAD_REQUEST, key: 'body.notJson' },
+};
+
 @Catch()
 export class UnexpectedFailureFilter implements ExceptionFilter {
   private readonly logger = new Logger('Unexpected');
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const res = host.switchToHttp().getResponse<Response>();
+
+    const refusal =
+      typeof exception === 'object' && exception !== null && 'type' in exception
+        ? PARSER_REFUSALS[String((exception as { type: unknown }).type)]
+        : undefined;
+    if (refusal) {
+      res.status(refusal.status).json({ statusCode: refusal.status, message: msg(refusal.key) });
+      return;
+    }
 
     if (exception instanceof HttpException) {
       const body = exception.getResponse();
