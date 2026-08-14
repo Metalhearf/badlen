@@ -256,9 +256,7 @@ export function AdminTab() {
                         <span className="text-ink-faint">{t('admin.never')}</span>
                       )}
                     </td>
-                    <td className="px-3 py-3 text-right tabular-nums text-ink-soft">
-                      {u.apiKeys}
-                    </td>
+                    <td className="px-3 py-3 text-right tabular-nums text-ink-soft">{u.apiKeys}</td>
                     <td className="px-3 py-3 text-right tabular-nums text-ink-soft">
                       {u.accounts}
                     </td>
