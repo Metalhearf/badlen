@@ -80,9 +80,27 @@ demonstration account with sample data, which is what the screenshots in the REA
 There is no mail server, so **password reset** does not send anything: the link is written to the
 application log, and you read it with `docker compose logs app | grep "reset link"`.
 
-**Behind a reverse proxy.** Point your proxy at the published `WEB_PORT` and let it terminate HTTPS.
-Two variables must then follow: `PUBLIC_URL` is the public address you serve the app on, and
-`COOKIE_SECURE=true` marks the session cookie as HTTPS-only. Restart the stack after changing them.
+## Behind a reverse proxy
+
+Point your proxy at the published `WEB_PORT` and let it terminate HTTPS. Two variables must then
+follow: `PUBLIC_URL` is the public address you serve the app on, and `COOKIE_SECURE=true` marks the
+session cookie as HTTPS-only. Restart the stack after changing them.
+
+Where the proxy itself runs decides what it points at. A proxy installed on the host reaches the
+published port at `127.0.0.1:8080`, which is what `BIND_ADDRESS=127.0.0.1` leaves it. A proxy that is
+a container of its own has its own loopback, so `127.0.0.1` there reaches nothing at all: every
+request answers `502`, and the proxy log says `connect() failed (111: Connection refused)`. Put that
+container on the stack's network and let it reach the application by name instead:
+
+```bash
+docker network connect badlen_default my-proxy   # before starting it
+```
+
+The upstream is then `http://badlen-app:3001`, the application container and the port it listens on
+inside. `badlen_default` is the network compose builds from the `name: badlen` at the top of
+`docker-compose.yml`. Connect the container before it starts: nginx resolves an upstream name once,
+at startup, and exits with `host not found in upstream "badlen-app"` if it is not on the network yet.
+Nothing needs to be published on the host in that arrangement.
 
 ## When it does not come up
 
