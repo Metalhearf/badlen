@@ -48,6 +48,10 @@ vi.mock('../lib/api', () => ({
     post: (path: string, body?: unknown) => post(path, body),
   },
   ApiError: FakeApiError,
+  // The provider subscribes to this on mount: a 401 the client could not renew is
+  // what drops the user and carries the reader to the sign-in screen. Nothing here
+  // fires it, so the double returns an unsubscribe and nothing else.
+  onSessionExpired: () => () => undefined,
 }));
 
 // Imported after the mock so both halves of the chain pick it up.

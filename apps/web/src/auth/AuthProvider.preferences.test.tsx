@@ -36,6 +36,9 @@ vi.mock('../lib/api', () => ({
     patch: (path: string, body?: unknown) => patch(path, body),
   },
   ApiError: FakeApiError,
+  // The provider subscribes on mount; nothing here fires it, so the double is an
+  // unsubscribe and nothing else.
+  onSessionExpired: () => () => undefined,
 }));
 
 const OWNER = {

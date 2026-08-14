@@ -372,14 +372,6 @@ function BackupChoice({
 }
 
 /**
- * The ids the passphrase controls point at each other with.
- *
- * Fixed rather than generated because they are wiring, not decoration: the field has
- * to name the sentence that refused it, and the focus move that refusal performs has
- * to find the field from outside React. One DataCard is on screen at a time, so fixed
- * ids collide with nothing.
- */
-/**
  * The largest file this screen will read, matching the API's own body limit
  * (`useBodyParser('json', { limit: '25mb' })` in apps/api/src/main.ts). Kept as one
  * number so the sentence the reader gets and the size that is refused cannot drift.
@@ -387,6 +379,14 @@ function BackupChoice({
 const MAX_IMPORT_MB = 25;
 const MAX_IMPORT_BYTES = MAX_IMPORT_MB * 1024 * 1024;
 
+/**
+ * The ids the passphrase controls point at each other with.
+ *
+ * Fixed rather than generated because they are wiring, not decoration: the field has
+ * to name the sentence that refused it, and the focus move that refusal performs has
+ * to find the field from outside React. One DataCard is on screen at a time, so fixed
+ * ids collide with nothing.
+ */
 const SHAPE_LEGEND_ID = 'data-shape-legend';
 const SHAPE_HELP_ID = 'data-shape-help';
 const PASSPHRASE_ID = 'data-passphrase';
