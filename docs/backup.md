@@ -184,24 +184,30 @@ docker volume rm badlen_pgdata
 docker compose up -d --wait db
 docker run --rm -i --network badlen_default -e PGPASSWORD postgres:18-alpine \
   psql -h badlen-db -U badlen -d badlen -v ON_ERROR_STOP=1 < badlen-2026-08-01.sql
+docker run --rm --network badlen_default -e PGPASSWORD postgres:18-alpine \
+  psql -h badlen-db -U badlen -d badlen -tAc \
+  'select (select count(*) from "User"), (select count(*) from "Account"), (select count(*) from "Transaction")'
 docker compose up -d app
 ```
-
-`--wait` is not a nicety on that third line. The volume you just deleted was the database's whole
-data home, so this start is the one where it creates its cluster from nothing, and that takes some
-ten seconds during which the container is up and the server is not listening. Without `--wait`,
-`up -d` hands back the moment the container exists, `psql` lands on `Connection refused` and exits
-2, and the next line brings the app up on an empty database: it applies the migrations and offers
-you a sign-up page. That looks exactly like a fresh install, which is the one thing a restore is
-not supposed to look like.
 
 The first line is the same one the dump block opens with, and it is repeated rather than assumed: a
 restore happens in a terminal opened long after the backup was taken, and `-e PGPASSWORD` passes a
 variable that is not there. What you get then is `password authentication failed for user "badlen"`,
 which reads as a wrong password in `.env` rather than as an export missing from this shell.
 
+`--wait` is not a nicety on the `up`. The volume you just deleted was the database's whole data
+home, so this start is the one where it creates its cluster from nothing, and that takes some ten
+seconds during which the container is up and the server is not listening. Without it, `up -d` hands
+back the moment the container exists and `psql` lands on `Connection refused`.
+
 `ON_ERROR_STOP=1` matters: without it `psql` reports every error and exits 0 anyway, and a restore
 that failed halfway looks like one that worked.
+
+The count is to the restore what the completion marker is to the dump, and it comes before the app
+rather than after it: readers, accounts, operations. Three zeroes, or an error naming a relation
+that does not exist, mean nothing was restored and the dump file is still your only copy. Bring the
+app up on an empty database and it applies the migrations and serves a sign-up page, which looks
+exactly like a first install, the one thing a restore is not supposed to look like.
 
 Once the volume is gone the dump file is the only copy. Keep it until you have signed in and seen
 your figures.
