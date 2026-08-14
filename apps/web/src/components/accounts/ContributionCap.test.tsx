@@ -8,6 +8,7 @@ const patch = vi.fn();
 
 vi.mock('../../lib/api', () => ({
   api: { get: (path: string) => get(path), post: vi.fn(), patch, del: vi.fn() },
+  ApiError: class ApiError extends Error {},
 }));
 
 const { AccountContents } = await import('./AccountContents');
@@ -173,8 +174,13 @@ describe('le plafond de versements du PEA', () => {
     expect(said).not.toContain('Il vous reste');
     // Dit et non sonné : rien de cette phrase ne porte l'encre des erreurs, et rien
     // ne s'annonce comme une alerte. Un PEA sur-versé se règle avec la banque.
-    expect(document.querySelector('[role="alert"]')).toBe(null);
-    expect(document.querySelector('.text-negative')).toBe(null);
+    // Sur la carte et non sur la page : l'onglet se termine par la carte des gestes du
+    // compte, dont le bouton Supprimer porte l'encre du danger à juste titre.
+    const card = screen
+      .getByRole('heading', { name: i18n.t('wealth:accounts.cap.title') })
+      .closest('.rounded-card')!;
+    expect(card.querySelector('[role="alert"]')).toBe(null);
+    expect(card.querySelector('.text-negative')).toBe(null);
   });
 
   it('explique que le plafond porte sur les versements et non sur la valeur', async () => {
