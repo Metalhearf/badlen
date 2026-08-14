@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { hasCashPocket } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
+import { LoadError } from '../LoadError';
 import { holdsLines, LINE_FORM, type AccountRow } from '../../lib/accounts';
 import { decimalInput } from '../../lib/decimal';
 import { formatEur } from '../../lib/format';
@@ -121,7 +122,7 @@ export function AccountContents({ account }: { account: AccountRow }) {
  */
 function HeldLines({ account }: { account: AccountRow }) {
   const { t } = useTranslation('wealth');
-  const { data, isLoading } = useQuery({
+  const { data, isError, isFetching, isLoading, refetch } = useQuery({
     queryKey: ['positions'],
     queryFn: () => api.get<PositionsData>('/positions'),
   });
@@ -144,6 +145,14 @@ function HeldLines({ account }: { account: AccountRow }) {
       ),
     [data, account.id, account.assetClass, t],
   );
+
+  if (isError && !data) {
+    return (
+      <Card>
+        <LoadError inline onRetry={() => void refetch()} retrying={isFetching} />
+      </Card>
+    );
+  }
 
   if (isLoading || !data) {
     return (

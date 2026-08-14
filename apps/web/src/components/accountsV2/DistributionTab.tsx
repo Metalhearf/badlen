@@ -10,6 +10,7 @@ import {
   subtractAmounts,
 } from '@badlen/shared';
 import { api } from '../../lib/api';
+import { LoadError } from '../LoadError';
 import type { AccountRow } from '../../lib/accounts';
 import type { PositionRow, PositionsData } from '../../lib/positions';
 import { formatEur, formatPercent } from '../../lib/format';
@@ -209,7 +210,7 @@ export function CategoryDistribution({ group }: { group: AccountCategoryGroup })
  */
 export function AccountDistribution({ account }: { account: AccountRow }) {
   const { t } = useTranslation('wealth');
-  const { data, isLoading } = useQuery({
+  const { data, isError, isFetching, isLoading, refetch } = useQuery({
     queryKey: ['positions'],
     queryFn: () => api.get<PositionsData>('/positions'),
   });
@@ -226,6 +227,14 @@ export function AccountDistribution({ account }: { account: AccountRow }) {
         })),
     [data, account.id, t],
   );
+
+  if (isError && !data) {
+    return (
+      <Card>
+        <LoadError inline onRetry={() => void refetch()} retrying={isFetching} />
+      </Card>
+    );
+  }
 
   if (isLoading || !data) {
     return (

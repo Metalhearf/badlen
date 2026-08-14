@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../../lib/api';
 import { useAuth } from '../../auth/AuthProvider';
 import { Card, TextField, DateField, Select, CardSkeleton } from '../../components/ui';
+import { LoadError } from '../../components/LoadError';
 import { PRO_OPTIONS, ageFrom, type ProfileData, type Situation } from '../../lib/profile';
 
 // The questionnaire form keeps strings for the inputs; parsed to a Situation on save.
@@ -66,7 +67,7 @@ export function ProfileTab() {
   const { t } = useTranslation('profile');
   const qc = useQueryClient();
   const { user, refresh } = useAuth();
-  const { data } = useQuery({
+  const { data, isError, isFetching, refetch } = useQuery({
     queryKey: ['profile'],
     queryFn: () => api.get<ProfileData>('/profile'),
   });
@@ -100,6 +101,13 @@ export function ProfileTab() {
     }
   };
 
+  // A skeleton that will never be filled is a promise this card cannot keep.
+  if (isError && !data)
+    return (
+      <Card>
+        <LoadError inline onRetry={() => void refetch()} retrying={isFetching} />
+      </Card>
+    );
   if (!data) return <CardSkeleton lines={5} />;
 
   const age = ageFrom(form.birthDate);

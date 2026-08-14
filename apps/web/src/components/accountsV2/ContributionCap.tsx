@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { compareAmounts, contributionCapEur, progressRatio, subtractAmounts } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
+import { LoadError } from '../LoadError';
 import type { AccountRow } from '../../lib/accounts';
 import { decimalInput } from '../../lib/decimal';
 import { formatEur } from '../../lib/format';
@@ -286,11 +287,13 @@ interface ContributionEstimate {
  */
 function FromOrders({ account, onUse }: { account: AccountRow; onUse: (value: string) => void }) {
   const { t } = useTranslation('wealth');
-  const { data, isLoading } = useQuery({
+  const { data, isError, isFetching, isLoading, refetch } = useQuery({
     queryKey: ['contributions-estimate', account.id],
     queryFn: () => api.get<ContributionEstimate>(`/accounts/${account.id}/contributions/estimate`),
   });
 
+  if (isError && !data)
+    return <LoadError inline onRetry={() => void refetch()} retrying={isFetching} />;
   if (isLoading) return <Loading label={t('loading')} />;
   if (!data) return null;
   if (data.orders === 0) {

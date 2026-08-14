@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
 import type { AccountRow } from '../lib/accounts';
 import { Button, Card, Chip, EmptyState, Skeleton } from './ui';
+import { LoadError } from './LoadError';
 import { formatEur } from '../lib/format';
 import { Money } from '../lib/privacy';
 import { usePersistentState } from '../lib/usePersistentState';
@@ -29,7 +30,13 @@ export function AccountsManager() {
     void qc.invalidateQueries({ queryKey: ['dashboard'] });
   };
 
-  const { data: accounts, isLoading } = useQuery({
+  const {
+    data: accounts,
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useQuery({
     queryKey: ['accounts'],
     queryFn: () => api.get<AccountRow[]>('/accounts'),
   });
@@ -138,6 +145,14 @@ export function AccountsManager() {
      a grouped/split switch with nothing to switch, above a line reading "add one above"
      while the only button on the page was below. One card instead, saying what the
      table will hold and carrying the way to fill it. */
+  /* A request that failed is not an account list that is empty, and "Aucun compte
+     pour l'instant" over a portfolio the server could not answer for is the worst
+     sentence this screen can say. Asked before the blank card below, which is about a
+     reader who has genuinely added nothing yet. */
+  if (isError && !accounts) {
+    return <LoadError onRetry={() => void refetch()} retrying={isFetching} />;
+  }
+
   if (!isLoading && (accounts ?? []).length === 0) {
     return (
       <EmptyState

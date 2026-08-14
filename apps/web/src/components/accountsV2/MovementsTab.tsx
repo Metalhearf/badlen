@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import type { BalanceChangeKind } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
+import { LoadError } from '../LoadError';
 import { formatEur, formatNumber, formatPct, signClass } from '../../lib/format';
 import { formatDate } from '../../lib/prefs';
 import { Money } from '../../lib/privacy';
@@ -87,7 +88,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
   const ids = useMemo(() => accounts.map((a) => a.id).sort(), [accounts]);
   const [limit, setLimit] = useState(MOVEMENTS_STEP);
 
-  const { data, isLoading } = useQuery({
+  const { data, isError, isFetching, isLoading, refetch } = useQuery({
     queryKey: ['movements', ids, limit],
     queryFn: () => api.get<MovementsAnswer>(movementsQuery(ids, limit)),
     enabled: ids.length > 0,
@@ -193,6 +194,14 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
     onError: (e) =>
       setDeleteError(e instanceof ApiError ? e.message : tPages('transactions.form.error')),
   });
+
+  if (isError && !data) {
+    return (
+      <Card>
+        <LoadError inline onRetry={() => void refetch()} retrying={isFetching} />
+      </Card>
+    );
+  }
 
   if (isLoading) {
     return (

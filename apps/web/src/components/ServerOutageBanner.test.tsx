@@ -33,16 +33,24 @@ beforeAll(async () => {
 });
 afterEach(cleanup);
 
-/** A client holding one answered query, and optionally one that failed. */
+/** A client holding one answered query, and optionally one that failed after it. */
 function clientWith({ failure, at }: { failure?: unknown; at?: number } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  client.setQueryData(['accounts'], [{ id: 'a1' }], { updatedAt: at ?? Date.now() });
-  if (failure !== undefined) {
-    const cache = client.getQueryCache();
-    const query = cache.build(client, { queryKey: ['fees'] });
-    query.setState({ status: 'error', error: failure as Error, fetchStatus: 'idle' });
-  }
+  const filled = at ?? Date.now();
+  client.setQueryData(['accounts'], [{ id: 'a1' }], { updatedAt: filled });
+  if (failure !== undefined) fail(client, ['fees'], failure, filled + 1000);
   return client;
+}
+
+/** Put one query in the error state, at a stated moment. */
+function fail(client: QueryClient, key: string[], error: unknown, at: number) {
+  const query = client.getQueryCache().build(client, { queryKey: key });
+  query.setState({
+    status: 'error',
+    error: error as Error,
+    errorUpdatedAt: at,
+    fetchStatus: 'idle',
+  });
 }
 
 const mount = (client: QueryClient) =>
@@ -87,10 +95,34 @@ describe('the outage banner', () => {
     // Nothing ever loaded, so the page itself is drawing LoadError; a banner here
     // would be the same sentence twice.
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const query = client.getQueryCache().build(client, { queryKey: ['fees'] });
-    query.setState({ status: 'error', error: new FakeApiError(502, 'x'), fetchStatus: 'idle' });
+    fail(client, ['fees'], new FakeApiError(502, 'x'), Date.now());
     mount(client);
     expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('is not held up by a failure the app has since recovered from', () => {
+    // The reader met a failure on /immobilier, went to /comptes, and the answers came
+    // back. That query is inactive and still errored: reading "is anything in error"
+    // kept this banner over an app that had been answering for minutes.
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    fail(client, ['real-estate'], new FakeApiError(502, 'x'), Date.now() - 60_000);
+    client.setQueryData(['accounts'], [{ id: 'a1' }], { updatedAt: Date.now() });
+
+    mount(client);
+
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('asks the queries the reader has left behind too', () => {
+    const client = clientWith({ failure: new FakeApiError(502, 'Bad Gateway') });
+    const refetch = vi.spyOn(client, 'refetchQueries').mockResolvedValue(undefined);
+    mount(client);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+
+    // The default is `active` only, and the query that failed is usually the one the
+    // reader navigated away from.
+    expect(refetch).toHaveBeenCalledWith({ type: 'all' });
   });
 
   it('asks the queries again rather than reloading the page', () => {

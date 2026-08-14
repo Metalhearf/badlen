@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { TimeWindow } from '@badlen/shared';
 import { Button, EmptyState, Loading, Select } from '../components/ui';
+import { LoadError } from '../components/LoadError';
 import { readDefaultWindow } from '../lib/prefs';
 import { categoryLabel } from '../lib/assetClasses';
 import { AllocationCard } from '../components/AllocationCard';
@@ -28,8 +29,12 @@ export function Dashboard() {
   const [window, setWindow] = useState<TimeWindow>(readDefaultWindow);
   const [category, setCategory] = useState('all');
 
-  const { data, isLoading } = useDashboardData(window, category);
+  const { data, isError, isFetching, isLoading, refetch } = useDashboardData(window, category);
 
+  // Before the blank card below, which is about a reader who owns nothing yet: with
+  // the API down this page sat on "Chargement…" for ever, and it is the one every
+  // session opens on.
+  if (isError && !data) return <LoadError onRetry={() => void refetch()} retrying={isFetching} />;
   if (isLoading || !data) return <Loading label={t('loading')} />;
 
   if (data.accounts.length === 0 && category === 'all') {

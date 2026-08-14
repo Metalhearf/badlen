@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import type { AssetClass } from '@badlen/shared';
 import { api } from '../lib/api';
+import { LoadError } from './LoadError';
 import { usePreference } from '../lib/preferences';
 import { HintText, InfoDot } from './HoverCard';
 import { Card } from './ui';
@@ -348,12 +349,14 @@ export function InsightsGrid({ title }: { title?: string }) {
   // Insight titles/details are localized server side; pass the UI language and
   // refetch when it changes.
   const lang = i18n.language?.startsWith('en') ? 'en' : 'fr';
-  const { data, isLoading } = useQuery({
+  const { data, isError, isFetching, isLoading, refetch } = useQuery({
     queryKey: ['insights', lang],
     queryFn: () => api.get<InsightsData>(`/insights?lang=${lang}`),
   });
   const profile = useProfileItems();
 
+  if (isError && !data)
+    return <LoadError inline onRetry={() => void refetch()} retrying={isFetching} />;
   if (isLoading || !data) return <p className="text-sm text-ink-faint">{t('loading')}</p>;
 
   // Insight figures mapped onto the shared tile shape.

@@ -15,6 +15,7 @@ import {
   YAxis,
 } from 'recharts';
 import { api } from '../../lib/api';
+import { LoadError } from '../LoadError';
 import { TOOLTIP_STYLE } from '../../lib/chart';
 import { chartNumber, formatEur, formatNumber, formatPercent } from '../../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../../lib/privacy';
@@ -128,7 +129,7 @@ export function MonteCarlo() {
 
   // The shortest window there is: the headline net worth does not depend on it, and
   // this page has no use for the series the window sizes.
-  const { data, isLoading } = useQuery({
+  const { data, isError, isFetching, refetch, isLoading } = useQuery({
     queryKey: ['dashboard', '7d', 'all'],
     queryFn: () => api.get<Wealth>('/dashboard?window=7d&category=all'),
   });
@@ -169,6 +170,12 @@ export function MonteCarlo() {
 
   const scenarios = formatNumber(SCENARIOS);
   const euro = (value: number) => formatEur(value, EURO);
+
+  // Before `EmptyWealth`, which says the reader owns nothing: a simulator that
+  // announces an empty portfolio because a request failed is a wrong answer, not a
+  // missing one.
+  if (isError && !data)
+    return <LoadError inline onRetry={() => void refetch()} retrying={isFetching} />;
 
   if (isLoading || capital === null) {
     if (netWorth === null && !isLoading) return <EmptyWealth />;

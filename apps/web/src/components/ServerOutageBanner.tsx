@@ -32,18 +32,26 @@ function isServerDown(error: unknown): boolean {
 /**
  * The moment the cache was last filled, or 0 when there is nothing to warn about.
  *
+ * The question is not "is any query in error" but "was the last thing we heard from
+ * the server a failure": a query that failed and was then left behind by a route
+ * change keeps its error state for ever, and asking the first question kept the
+ * banner up over an app that had been answering happily for minutes. Comparing the
+ * newest failure against the newest success answers the second, and clears itself the
+ * moment anything succeeds.
+ *
  * A single number rather than an object because `useSyncExternalStore` compares
  * snapshots by identity: a fresh object every call is an endless re-render.
  */
 function staleSince(client: QueryClient): number {
-  let failing = false;
+  let lastFailure = 0;
   let lastSuccess = 0;
   for (const query of client.getQueryCache().getAll()) {
-    const { status, error, dataUpdatedAt } = query.state;
-    if (status === 'error' && isServerDown(error)) failing = true;
+    const { error, errorUpdatedAt, dataUpdatedAt } = query.state;
+    if (error !== null && isServerDown(error) && errorUpdatedAt > lastFailure)
+      lastFailure = errorUpdatedAt;
     if (dataUpdatedAt > lastSuccess) lastSuccess = dataUpdatedAt;
   }
-  return failing ? lastSuccess : 0;
+  return lastFailure > lastSuccess ? lastSuccess : 0;
 }
 
 /** The hour and minute the figures date from, with the day when it is not today. */
@@ -89,7 +97,10 @@ export function ServerOutageBanner() {
         type="button"
         // Refetches what is on screen rather than reloading the page: a reload costs
         // the reader the filters they had typed, and the queries are what failed.
-        onClick={() => void client.refetchQueries()}
+        // `type: 'all'` and not the default `active`: the query that failed is often
+        // the one the reader has since navigated away from, and leaving it errored is
+        // what used to keep this banner up over an app that was answering again.
+        onClick={() => void client.refetchQueries({ type: 'all' })}
         className="shrink-0 rounded-[var(--radius-sm)] border border-line-strong px-3 py-1.5 text-sm text-ink hover:bg-surface pointer-coarse:min-h-11"
       >
         {t('outage.retry')}

@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 import { windowStart, type TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
+import { LoadError } from './LoadError';
 import { Card } from './ui';
 import { formatEur, formatPercent } from '../lib/format';
 import { PALETTE } from '../lib/assetClasses';
@@ -63,7 +64,7 @@ export function ExpensesDonutCard({
   // and a date-only bound would round it to somewhere between 0 and 24 hours wide.
   const from = useMemo(() => windowStart(new Date(), window)?.toISOString() ?? null, [window]);
 
-  const { data, isLoading } = useQuery({
+  const { data, isError, isFetching, isLoading, refetch } = useQuery({
     queryKey: ['categories', 'summary', window],
     queryFn: () =>
       api.get<SummaryRow[]>(
@@ -116,7 +117,11 @@ export function ExpensesDonutCard({
         )}
       </div>
 
-      {isLoading ? (
+      {isError && !data ? (
+        /* "Aucune dépense sur la période" is a sentence about a quiet month, and it
+           was what a failed request produced. */
+        <LoadError inline onRetry={() => void refetch()} retrying={isFetching} />
+      ) : isLoading ? (
         <p className="py-6 text-sm text-ink-faint">{t('expenses.loading')}</p>
       ) : rows.length === 0 ? (
         // Not a ring of one grey slice, and not a 100 % of nothing: a window can
