@@ -171,8 +171,14 @@ export function Projections() {
           worth, and compounding zero is zero at any rate and any horizon: the card
           below drew eleven milestones whose date was a dash, one per line, which is a
           list that answers nothing and cannot be acted on from here. Said once, with
-          the way out, instead. */}
-      {!isLoading && latestNet <= 0 && (
+          the way out, instead.
+
+          `data &&` is not decoration: with the request failed there is no net worth to
+          read either, `latestNet` falls back to the same zero, and this card told a
+          reader with a six-figure portfolio that they had nothing to project. The
+          milestones block below says what actually happened, and offers to ask
+          again. */}
+      {!isLoading && data && latestNet <= 0 && (
         <EmptyState
           title={t('projections.nothing.title')}
           help={t('projections.nothing.help')}
