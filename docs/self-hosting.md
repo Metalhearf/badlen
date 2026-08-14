@@ -125,7 +125,7 @@ instead is `docker compose down -v`, which deletes everything it holds.
 
 ## Backing up
 
-Two copies, and they answer different questions. A JSON export, from Settings -> Account, holds one
+Two copies, and they answer different questions. A JSON export, from Settings -> Data, holds one
 reader's data in a file you can read and re-import into any Badlen, including a newer one. A
 `pg_dump` holds the whole database and puts a machine back exactly as it was. Take both.
 

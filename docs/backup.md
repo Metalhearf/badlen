@@ -14,7 +14,7 @@ restores an instance without you signing up again.
 
 ## The JSON export
 
-**Settings -> Account -> Your data -> Export my data.** The file lands in your downloads as
+**Settings -> Data -> Your data -> Export my data.** The file lands in your downloads as
 `badlen-export-<date>_<time>.json`, or `badlen-export-<date>_<time>.chiffre.json` when a passphrase
 seals it. Two other buttons offer the same backup at the moment it is most wanted, in the wipe
 confirmation and in the danger zone, and they write the same name: it says what the file holds, not
@@ -95,7 +95,7 @@ nothing and take `full`.
 
 ### Restoring it
 
-**Settings -> Account -> Your data -> Import a file.** The restore merges into the account you are
+**Settings -> Data -> Your data -> Import a file.** The restore merges into the account you are
 signed in as. It never creates an account and never changes who you are, so on a fresh instance you
 sign up first, with any email and password you like, and restore into that.
 
