@@ -178,6 +178,7 @@ thing that tells you it is whole.
 Putting it back into an empty volume:
 
 ```bash
+export PGPASSWORD=$(grep -m1 '^POSTGRES_PASSWORD=' .env | cut -d= -f2-)
 docker compose down
 docker volume rm badlen_pgdata
 docker compose up -d --wait db
@@ -193,6 +194,11 @@ ten seconds during which the container is up and the server is not listening. Wi
 2, and the next line brings the app up on an empty database: it applies the migrations and offers
 you a sign-up page. That looks exactly like a fresh install, which is the one thing a restore is
 not supposed to look like.
+
+The first line is the same one the dump block opens with, and it is repeated rather than assumed: a
+restore happens in a terminal opened long after the backup was taken, and `-e PGPASSWORD` passes a
+variable that is not there. What you get then is `password authentication failed for user "badlen"`,
+which reads as a wrong password in `.env` rather than as an export missing from this shell.
 
 `ON_ERROR_STOP=1` matters: without it `psql` reports every error and exits 0 anyway, and a restore
 that failed halfway looks like one that worked.
