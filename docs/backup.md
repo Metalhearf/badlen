@@ -52,10 +52,12 @@ this build writes; it reads 1, 2 and 3, and refuses anything else rather than ha
 
 ### The passphrase, and what it buys
 
-The export field above the button takes a **passphrase, and leaving it empty is a real choice, not
-a step you skipped.**
+Above the button the screen asks **which of two files you want**, as two cards to pick between:
+without a passphrase, and with one. Each lists what its file holds and what it leaves behind, and
+the plain one is picked when the page opens, so taking it is a decision you make in front of the
+other one rather than a step you skipped.
 
-Leave it empty and you get exactly the file described above: plain JSON, readable, editable by
+Take the plain card and you get exactly the file described above: plain JSON, readable, editable by
 hand, carrying no provider API key.
 
 It does carry your **wallet addresses**, and that is worth knowing before you decide where the file
@@ -64,10 +66,15 @@ goes. An address is not a stored secret and never was: it sits in the clear on
 export is therefore a file that ties you to a public, permanent on-chain balance, which is the one
 thing in it that stays true after you delete the file.
 
-Type a passphrase and two things change at once. The file additionally carries your **provider API
-keys**, which nothing else in a backup has ever carried, and the whole file is encrypted, so it is
-no longer readable or editable, addresses included. You are choosing which of the two properties
-you want on this copy; taking one of each is a perfectly reasonable habit.
+Take the sealed card and a passphrase field appears under it, and two things change at once. The
+file additionally carries your **provider API keys**, which nothing else in a backup has ever
+carried, and the whole file is encrypted, so it is no longer readable or editable, addresses
+included. You are choosing which of the two properties you want on this copy; taking one of each is
+a perfectly reasonable habit.
+
+That field is not optional once the card is picked. Leaving it empty stops the export rather than
+falling back to the plain file, with a message saying so and pointing at the other card: the two
+ways to end up with a readable file are both deliberate, and neither is a typo.
 
 The key is derived from your passphrase with **argon2id**, salted per file, 64 MiB of memory and
 three passes. That is deliberately slow: a passphrase is short and typed by a person, so the
