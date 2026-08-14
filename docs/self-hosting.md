@@ -98,8 +98,10 @@ docker compose logs app | tail -30
 
 A stack whose `.env` still has an empty secret does not even reach that log: `docker compose up`
 refuses to interpolate the file and prints `required variable SECRET_ENCRYPTION_KEY is missing a
-value: empty in .env; fill it with openssl rand -base64 32`. It reports one variable at a time, so
-fill that one and run the command again until the stack builds.
+value: empty in .env; fill it with openssl rand -base64 32`. It names every empty variable in one
+pass rather than one per run, so a `.env` copied and not edited prints all three at once, and
+`POSTGRES_PASSWORD` twice because both services read it. Fill them, run the command again, and
+nothing is built until they are all there.
 
 Once it does build, four lines account for most first starts:
 
