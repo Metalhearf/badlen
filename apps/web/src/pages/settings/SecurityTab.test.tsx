@@ -43,6 +43,10 @@ const FIRST_CODE = 'aaaa-1111';
 const CODES = [FIRST_CODE, 'bbbb-2222'];
 
 let enabled = false;
+// What GET /auth/2fa/status answers about the stored secret. False is the account
+// restored under another SECRET_ENCRYPTION_KEY: the row is there and nothing can
+// open it, so no code the reader can be shown will ever be accepted.
+let secretReadable = true;
 
 function mount() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -77,12 +81,13 @@ const confirmCode = async () =>
 describe('SecurityTab two-factor flow', () => {
   beforeEach(async () => {
     enabled = false;
+    secretReadable = true;
     get.mockReset();
     post.mockReset();
     get.mockImplementation((path: string) =>
       path === '/auth/sessions'
         ? Promise.resolve([])
-        : Promise.resolve({ enabled, recoveryCodesLeft: enabled ? 2 : 0 }),
+        : Promise.resolve({ enabled, recoveryCodesLeft: enabled ? 2 : 0, secretReadable }),
     );
     await act(() => i18n.changeLanguage('fr'));
   });
@@ -154,5 +159,107 @@ describe('SecurityTab two-factor flow', () => {
     await act(async () => ack.click());
 
     await waitFor(() => expect(screen.queryByText(FIRST_CODE)).toBeNull());
+  });
+
+  /**
+   * The account restored under another SECRET_ENCRYPTION_KEY. Its authenticator is
+   * fine and its codes are right; the secret this instance holds is what cannot be
+   * opened, so the code field it used to be shown was a field no answer could satisfy.
+   */
+  describe('when the stored secret can no longer be opened', () => {
+    beforeEach(() => {
+      enabled = true;
+      secretReadable = false;
+    });
+
+    const openDisable = async () => {
+      mount();
+      const button = await screen.findByRole('button', {
+        name: i18n.t('settings:twoFactor.disable'),
+      });
+      await act(async () => button.click());
+    };
+
+    it('says so on arrival, before anything is clicked', async () => {
+      mount();
+      expect(await screen.findByText(i18n.t('settings:twoFactor.secretLost'))).toBeTruthy();
+    });
+
+    it('asks for the password instead of a code, and sends that', async () => {
+      post.mockImplementation(() => {
+        enabled = false;
+        secretReadable = true;
+        return Promise.resolve({ ok: true });
+      });
+      await openDisable();
+
+      // The code field is gone, because no code could ever be right here.
+      expect(screen.queryByLabelText(i18n.t('settings:twoFactor.disableCodeLabel'))).toBeNull();
+      const field = screen.getByLabelText(
+        i18n.t('settings:twoFactor.disablePasswordLabel'),
+      ) as HTMLInputElement;
+      expect(field.type).toBe('password');
+
+      const confirm = screen.getByRole('button', {
+        name: i18n.t('settings:twoFactor.confirmDisable'),
+      }) as HTMLButtonElement;
+      // Nothing typed, nothing to send.
+      expect(confirm.disabled).toBe(true);
+
+      await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        setter?.call(field, 'correct-horse-battery-staple');
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      await act(async () => confirm.click());
+
+      expect(post).toHaveBeenCalledWith('/auth/2fa/disable', {
+        password: 'correct-horse-battery-staple',
+      });
+    });
+
+    it('shows the refusal the server sends against the field it judges', async () => {
+      post.mockImplementation(() =>
+        Promise.reject(new FakeApiError(401, 'Mot de passe incorrect')),
+      );
+      await openDisable();
+
+      const field = screen.getByLabelText(i18n.t('settings:twoFactor.disablePasswordLabel'));
+      await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        setter?.call(field, 'wrong');
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      await act(async () => {
+        screen.getByRole('button', { name: i18n.t('settings:twoFactor.confirmDisable') }).click();
+      });
+
+      const alert = await screen.findByRole('alert');
+      expect(alert.textContent).toContain('Mot de passe incorrect');
+      expect(field.getAttribute('aria-describedby')).toBe(alert.id);
+    });
+  });
+
+  it('keeps asking for a code while the secret still opens', async () => {
+    enabled = true;
+    post.mockImplementation(() => Promise.resolve({ ok: true }));
+    mount();
+    await act(async () => {
+      (await screen.findByRole('button', { name: i18n.t('settings:twoFactor.disable') })).click();
+    });
+
+    expect(screen.queryByText(i18n.t('settings:twoFactor.secretLost'))).toBeNull();
+    expect(screen.queryByLabelText(i18n.t('settings:twoFactor.disablePasswordLabel'))).toBeNull();
+    const field = screen.getByLabelText(i18n.t('settings:twoFactor.disableCodeLabel'));
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(field, '123456');
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => {
+      screen.getByRole('button', { name: i18n.t('settings:twoFactor.confirmDisable') }).click();
+    });
+
+    expect(post).toHaveBeenCalledWith('/auth/2fa/disable', { code: '123456' });
   });
 });

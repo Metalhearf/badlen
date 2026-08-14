@@ -418,7 +418,10 @@ function TwoFactorCard() {
       {enabled && disabling && (
         <div className="mt-5 border-t border-line pt-5">
           {secretLost && (
-            <p className="mb-4 max-w-prose rounded-[var(--radius-sm)] bg-negative/10 px-4 py-3 text-sm text-negative">
+            <p
+              role="status"
+              className="mb-4 max-w-prose rounded-[var(--radius-sm)] bg-negative/10 px-4 py-3 text-sm text-negative"
+            >
               {t('twoFactor.secretLostDisable')}
             </p>
           )}
