@@ -102,6 +102,12 @@ inside. `badlen_default` is the network compose builds from the `name: badlen` a
 at startup, and exits with `host not found in upstream "badlen-app"` if it is not on the network yet.
 Nothing needs to be published on the host in that arrangement.
 
+Raise the body size your proxy accepts. The application takes requests up to 25 MB, which is the size
+a JSON export of a full instance reaches and has to be re-imported at; nginx accepts 1 MB by default
+and answers anything larger with its own `413 Request Entity Too Large` page. The request never
+reaches Badlen at all, so the application log holds nothing about it and the failure is the proxy's
+rather than the app's. `client_max_body_size 25m;` in the proxied location matches the two.
+
 ## When it does not come up
 
 The application container applies its migrations and then serves, and it takes itself down rather
