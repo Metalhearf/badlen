@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { randomBytes } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
-import { CREDENTIAL_PROVIDERS } from './credentials.service';
+import { CREDENTIAL_PROVIDERS, CredentialsService } from './credentials.service';
 import { AccountsService } from '../accounts/accounts.service';
 import { PriceService } from '../integrations/price.service';
 import { OpenFigiService } from '../integrations/openfigi.service';
@@ -118,6 +118,40 @@ describe('the provider keys this service stores, against the ones something read
     expect(db.rows('credential')).toHaveLength(3);
     expect(decrypt).toHaveBeenCalledTimes(1);
     expect(decrypt.mock.results[0]!.value).toBe('secret-for-moralis');
+  });
+
+  /**
+   * What the settings screen says about a row it cannot open.
+   *
+   * This is the shape of a `pg_dump` restored into an instance running on another
+   * SECRET_ENCRYPTION_KEY: the rows come back byte for byte, the hint beside them is
+   * in the clear, and the plaintext is gone. The listing used to answer `configured`
+   * on the strength of the row existing, so the screen printed `configured ••••3456`
+   * about a key nothing can use, and the reader learnt otherwise only from a wallet
+   * sync that blamed the provider.
+   */
+  it('reports a row it cannot open as unreadable, hint and all', async () => {
+    const db = new FakePrisma();
+    const written = makeSecrets();
+    db.seed('user', [{ id: 'u1', email: 'a@b.test', role: 'user' }]);
+    db.seed('credential', [
+      {
+        id: 'cred-moralis',
+        userId: 'u1',
+        provider: 'moralis',
+        label: null,
+        meta: { hint: '3456' },
+        updatedAt: new Date('2026-08-14T00:00:00Z'),
+        ...written.encrypt('moralis-key-ending-3456'),
+      },
+    ]);
+
+    const sameKey = await new CredentialsService(db.client(), written).list('u1');
+    expect(sameKey[0]).toMatchObject({ configured: true, readable: true, hint: '3456' });
+
+    // The same row, on an instance that has never seen the key that wrote it.
+    const other = await new CredentialsService(db.client(), makeSecrets()).list('u1');
+    expect(other[0]).toMatchObject({ configured: true, readable: false, hint: '3456' });
   });
 
   it('sends CoinGecko the environment key, and has no way to send a stored one', async () => {

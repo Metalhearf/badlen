@@ -36,6 +36,11 @@ export interface CredentialInfo {
   label: string | null;
   hint: string | null;
   configured: boolean;
+  /**
+   * Whether the stored row still opens under the SECRET_ENCRYPTION_KEY this instance
+   * runs on. False means the row is there and its plaintext is gone for good.
+   */
+  readable: boolean;
   updatedAt: Date;
 }
 
@@ -46,6 +51,16 @@ export class CredentialsService {
     private readonly secrets: SecretCryptoService,
   ) {}
 
+  /**
+   * The stored rows, each one opened to see whether it still opens.
+   *
+   * The hint is the last four characters of the key, written in the clear beside the
+   * ciphertext, so a row restored into an instance running on another
+   * SECRET_ENCRYPTION_KEY still prints a plausible `configured ••••3456` while its
+   * plaintext is unreachable. That is the one thing this screen must not say, so the
+   * row is decrypted here rather than assumed readable: three rows of some thirty
+   * bytes is a cost worth paying to never claim a key the instance cannot use.
+   */
   async list(userId: string): Promise<CredentialInfo[]> {
     const creds = await this.prisma.credential.findMany({ where: { userId } });
     return creds.map((c) => ({
@@ -53,8 +68,18 @@ export class CredentialsService {
       label: c.label,
       hint: (c.meta as { hint?: string } | null)?.hint ?? null,
       configured: true,
+      readable: this.opens(c),
       updatedAt: c.updatedAt,
     }));
+  }
+
+  private opens(cred: { ciphertext: string; iv: string; authTag: string }): boolean {
+    try {
+      this.secrets.decrypt(cred);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   async set(userId: string, provider: string, value: string, label?: string): Promise<void> {

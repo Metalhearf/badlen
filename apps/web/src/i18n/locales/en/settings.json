@@ -102,6 +102,8 @@
   "providers.openfigi.help": "Raises the rate limits for ISIN resolution. Works without a key.",
   "credential.configured": "configured ••••{{hint}}",
   "credential.notConfigured": "not configured",
+  "credential.unreadable": "unreadable ••••{{hint}}",
+  "credential.unreadableHelp": "This key was encrypted with a SECRET_ENCRYPTION_KEY other than the one this instance runs on, and its contents are gone. Delete it and paste it again.",
   "credential.remove": "Delete",
   "credential.replaceKey": "Replace the key",
   "credential.key": "Key",

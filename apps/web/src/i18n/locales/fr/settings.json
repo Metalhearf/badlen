@@ -102,6 +102,8 @@
   "providers.openfigi.help": "Augmente les limites de résolution d'ISIN. Fonctionne sans clé.",
   "credential.configured": "configurée ••••{{hint}}",
   "credential.notConfigured": "non configurée",
+  "credential.unreadable": "illisible ••••{{hint}}",
+  "credential.unreadableHelp": "Cette clé a été chiffrée avec une autre SECRET_ENCRYPTION_KEY que celle de cette instance, et son contenu est perdu. Supprimez-la et collez-la à nouveau.",
   "credential.remove": "Supprimer",
   "credential.replaceKey": "Remplacer la clé",
   "credential.key": "Clé",

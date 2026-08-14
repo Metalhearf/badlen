@@ -14,6 +14,7 @@ interface CredentialInfo {
   label: string | null;
   hint: string | null;
   configured: boolean;
+  readable: boolean;
   updatedAt: string;
 }
 
@@ -395,6 +396,26 @@ function CredentialCard({
     onSuccess: () => void invalidate(),
   });
 
+  /**
+   * Three states, not two. A row can be there and still be unopenable: the hint is
+   * written in the clear beside the ciphertext, so an instance restored under another
+   * SECRET_ENCRYPTION_KEY would otherwise print the same reassuring `••••3456` about a
+   * key nothing can decrypt. The third state says so, and says what to do about it.
+   */
+  const badge = !current
+    ? { className: 'bg-surface-2 text-ink-faint', text: t('credential.notConfigured'), note: '' }
+    : current.readable
+      ? {
+          className: 'bg-brand-soft font-medium text-brand',
+          text: t('credential.configured', { hint: current.hint }),
+          note: '',
+        }
+      : {
+          className: 'bg-negative/10 font-medium text-negative',
+          text: t('credential.unreadable', { hint: current.hint }),
+          note: t('credential.unreadableHelp'),
+        };
+
   return (
     <Card className="animate-rise">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -403,17 +424,16 @@ function CredentialCard({
             <h2 className="font-display text-lg tracking-tight">
               {t(`providers.${providerKey}.name`)}
             </h2>
-            {current ? (
-              <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">
-                {t('credential.configured', { hint: current.hint })}
-              </span>
-            ) : (
-              <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-ink-faint">
-                {t('credential.notConfigured')}
-              </span>
-            )}
+            <span className={clsx('rounded-full px-2 py-0.5 text-xs', badge.className)}>
+              {badge.text}
+            </span>
           </div>
           <p className="mt-1 text-sm text-ink-soft">{t(`providers.${providerKey}.help`)}</p>
+          {badge.note && (
+            <p role="status" className="mt-1 text-sm text-negative">
+              {badge.note}
+            </p>
+          )}
         </div>
         {current && (
           <button
