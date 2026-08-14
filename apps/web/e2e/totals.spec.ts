@@ -1,5 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { hasDevCredentials, login, wealthFr } from './helpers';
+import { ACCOUNT_CATEGORY, categoryLabel } from '@badlen/shared';
+import { commonFr, hasDevCredentials, login, wealthFr } from './helpers';
 
 /**
  * Money journeys: an amount is entered through the real forms, then every total
@@ -45,11 +46,20 @@ async function switchMode(page: Page, from: 'net' | 'gross', to: 'net' | 'gross'
   await expect(headline(page, to)).toBeVisible();
 }
 
-/** The running total in the header of the accounts card on Patrimoine. */
-function accountsTotal(page: Page): Locator {
-  return page
-    .getByRole('heading', { name: wealthFr.manager.title })
-    .locator('xpath=../following-sibling::div/span');
+/**
+ * The category an account of that type is filed under, named the way the screen
+ * names it. Read from the shared tables rather than spelled out here, for the same
+ * reason the locale strings are: a category renamed moves this with it.
+ */
+function categoryOf(type: string): string {
+  return categoryLabel(ACCOUNT_CATEGORY[type] ?? 'autre', 'fr');
+}
+
+/** The row of one account, inside the category the accounts screen files it under. */
+async function openAccountRow(page: Page, type: string, name: string): Promise<Locator> {
+  await page.getByRole('link', { name: 'Comptes', exact: true }).click();
+  await page.getByRole('link', { name: new RegExp(categoryOf(type)) }).click();
+  return page.getByRole('row').filter({ hasText: name });
 }
 
 /**
@@ -90,25 +100,29 @@ async function addManualAccount(
   name: string,
   balance: string,
 ): Promise<void> {
-  await page.getByRole('link', { name: 'Comptes', exact: true }).click();
-  await page.getByRole('link', { name: wealthFr.manager.addToggleShow }).click();
+  await page.getByRole('link', { name: commonFr['nav.add'], exact: true }).click();
   await page.getByRole('link', { name: wealthFr.add.tiles[tile].title }).click();
   await page.locator('#m-name').fill(name);
   await page.locator('#m-bal').fill(balance);
   await page.getByRole('button', { name: wealthFr.addManual.submit, exact: true }).click();
 }
 
-/** Remove the account the test created, through the row action and its dialog. */
-async function deleteAccount(page: Page, name: string): Promise<void> {
-  await page.getByRole('link', { name: 'Comptes', exact: true }).click();
-  const row = page.getByRole('row').filter({ hasText: name });
-  await row.getByRole('button', { name: wealthFr.deleteDialog.confirm }).click();
-  await expect(page.getByRole('heading', { name: wealthFr.deleteDialog.title })).toBeVisible();
-  await page.locator('button', { hasText: wealthFr.deleteDialog.confirm }).click();
-  await expect(page.getByText(name)).toHaveCount(0);
+/**
+ * Remove the account the test created.
+ *
+ * A DELETE and not a click: the accounts screen offers no gesture to delete an
+ * account since the table that carried one was replaced, and a money journey that
+ * could not clean up after itself would only run once on a given database.
+ */
+async function deleteAccount(page: Page, type: string, name: string): Promise<void> {
+  const row = await openAccountRow(page, type, name);
+  const href = (await row.getByRole('link').first().getAttribute('href')) ?? '';
+  const id = href.split('/compte/')[1]?.split('/')[0] ?? '';
+  expect(id).not.toBe('');
+  expect((await page.request.delete(`/api/accounts/${id}`)).ok()).toBe(true);
 }
 
-/** The Valeur column of the accounts table, fourth of name/category/institution/value. */
+/** The Valeur column of the assets table, fourth of name/type/share/value. */
 function rowValue(row: Locator): Locator {
   return row.getByRole('cell').nth(3);
 }
@@ -128,18 +142,15 @@ test.describe('les totaux suivent ce qui est saisi', () => {
 
     await addManualAccount(page, 'checking', name, String(AMOUNT));
 
-    // The account carries exactly what was typed, and the card total sums it in.
-    await page.getByRole('link', { name: 'Comptes', exact: true }).click();
-    const row = page.getByRole('row').filter({ hasText: name });
+    // The account carries exactly what was typed, where the screen files it.
+    const row = await openAccountRow(page, 'checking', name);
     await expect(row).toBeVisible();
     await expectEur(rowValue(row), AMOUNT);
-    await expectEur(accountsTotal(page), before.net + AMOUNT);
     // Cash is an asset, so both headline figures move by the same amount.
     await expectHeadlines(page, before.net + AMOUNT, before.gross + AMOUNT);
 
     // Deleting it puts every total back where it started.
-    await deleteAccount(page, name);
-    await expectEur(accountsTotal(page), before.net);
+    await deleteAccount(page, 'checking', name);
     await expectHeadlines(page, before.net, before.gross);
   });
 
@@ -154,15 +165,12 @@ test.describe('les totaux suivent ce qui est saisi', () => {
 
     await addManualAccount(page, 'loan', name, String(DEBT));
 
-    await page.getByRole('link', { name: 'Comptes', exact: true }).click();
-    const row = page.getByRole('row').filter({ hasText: name });
+    const row = await openAccountRow(page, 'loan', name);
     await expect(row).toBeVisible();
     await expectEur(rowValue(row), -DEBT);
-    await expectEur(accountsTotal(page), before.net - DEBT);
     await expectHeadlines(page, before.net - DEBT, before.gross);
 
-    await deleteAccount(page, name);
-    await expectEur(accountsTotal(page), before.net);
+    await deleteAccount(page, 'loan', name);
     await expectHeadlines(page, before.net, before.gross);
   });
 });

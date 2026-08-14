@@ -42,7 +42,7 @@ for (const { label, path } of NAV) {
 // its own that a click reaches directly.
 test('Comptes and Positions are two pages, each reached from the sidebar', async ({ page }) => {
   await page.getByRole('link', { name: 'Comptes', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Vos comptes' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Comptes', level: 1 })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Positions', exact: true })).toHaveCount(0);
 
   await page.getByRole('link', { name: 'Positions', exact: true }).click();
@@ -50,12 +50,17 @@ test('Comptes and Positions are two pages, each reached from the sidebar', async
   await expect(page.getByText('Plus-value latente').first()).toBeVisible();
 });
 
-// The accounts page can list every account (Détaillé) or group by category.
-test('Comptes toggles between detailed and grouped views', async ({ page }) => {
+// The accounts screen opens on its categories, and a category opens on the accounts
+// filed under it: the two levels the sidebar entry leads to, one click apart.
+test('Comptes opens a category on the accounts it holds', async ({ page }) => {
   await page.getByRole('link', { name: 'Comptes', exact: true }).click();
-  await page.getByRole('button', { name: 'Détaillé', exact: true }).click();
-  await expect(page.getByRole('columnheader', { name: 'Catégorie' })).toBeVisible();
-  await page.getByRole('button', { name: 'Groupé', exact: true }).click();
+  await page.getByRole('link', { name: /Actions & Fonds/ }).click();
+  await expect(page).toHaveURL(/\/comptes\/investissement\/comptes$/);
+  await expect(page.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Comptes', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
 });
 
 // Simulators are one hub page with a rail of tabs; pick the mortgage tool there.
@@ -198,12 +203,16 @@ test('the sidebar shows the tier being worked on', async ({ page }) => {
   await expect(page).toHaveURL(/\/progression$/);
 });
 
-// Each container in the accounts table links straight to its own line form,
-// with the account preselected.
-test('an account row links to its add-a-line form', async ({ page }) => {
+// An account opened on its own tab links straight to its line form, with itself
+// preselected: the gesture moved from the row of a table to the account's own page.
+test('an account links to its add-a-line form', async ({ page }) => {
   await page.getByRole('link', { name: 'Comptes', exact: true }).click();
-  const row = page.getByRole('row').filter({ hasText: 'Portefeuille crypto' });
-  await row.getByRole('link', { name: 'Ajouter une ligne' }).click();
+  await page
+    .getByRole('link', { name: /Crypto/ })
+    .first()
+    .click();
+  await page.getByRole('link', { name: /Portefeuille crypto/ }).click();
+  await page.getByRole('link', { name: 'Ajouter une ligne' }).click();
   await expect(page).toHaveURL(/\/ajouter\/crypto\?account=/);
   await expect(page.getByText('Compte de destination')).toBeVisible();
 });

@@ -58,11 +58,14 @@ export const wealthFr = JSON.parse(
   readFileSync(new URL('../src/i18n/locales/fr/wealth.json', import.meta.url), 'utf8'),
 ) as {
   netWorth: { net: string; gross: string };
-  manager: { title: string };
   addManual: { submit: string };
-  deleteDialog: { title: string; confirm: string };
   add: { tiles: Record<string, { title: string }> };
 };
+
+/** The sidebar's own labels, read from the locale for the same reason. */
+export const commonFr = JSON.parse(
+  readFileSync(new URL('../src/i18n/locales/fr/common.json', import.meta.url), 'utf8'),
+) as Record<string, string>;
 
 /** The transactions-page strings, read from the locale for the same reason as `wealthFr`:
  * the three one-line gestures anchor on button names and dialog titles, and a reworded
