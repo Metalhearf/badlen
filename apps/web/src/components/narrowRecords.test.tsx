@@ -655,6 +655,33 @@ describe('La frise des jalons quand la rangee ne tient pas', () => {
     expect(screen.queryByRole('list', { name: 'Jalons' })).toBeNull();
     expect(document.querySelector('.min-w-max')).toBeTruthy();
   });
+
+  /**
+   * The rules between the dots share out whatever the card has over the row's floor.
+   *
+   * Without that the row was laid out at exactly its floor and left flush, so every pixel
+   * a wide card offered beyond it piled up past the last milestone: measured on the
+   * demonstration account at a 1 600 px window, the card gave its content 1 262 px, the
+   * first dot sat 48 px from the inner edge and the last sat 94 px from the other. jsdom
+   * has no layout to measure that in, so what is held here is the one property that
+   * produces it: the rules grow and the dots do not.
+   */
+  it('etale les regles dans la place que la carte donne', async () => {
+    get.mockImplementation((path: string) =>
+      path.startsWith('/analytics?') ? Promise.resolve(answer(3)) : Promise.resolve(null),
+    );
+    restore = layOut(DESKTOP);
+    mount(<Projections />);
+    await settle();
+
+    const row = document.querySelector('.min-w-max')!;
+    const rules = [...row.children].filter((c) => c.classList.contains('h-0.5'));
+    const dots = [...row.children].filter((c) => c.classList.contains('relative'));
+    expect(dots).toHaveLength(3);
+    expect(rules).toHaveLength(2);
+    expect(rules.every((r) => r.classList.contains('grow'))).toBe(true);
+    expect(dots.some((d) => d.classList.contains('grow'))).toBe(false);
+  });
 });
 
 /**

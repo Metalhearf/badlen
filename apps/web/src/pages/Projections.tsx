@@ -92,14 +92,17 @@ export function Projections() {
   const nextIdx = milestones.findIndex((m) => !m.reached);
 
   /**
-   * What the horizontal strip below needs, in pixels, for the milestones it holds.
+   * The least the horizontal strip below needs, in pixels, for the milestones it holds.
    *
-   * Its parts are fixed widths and not proportions, so the number is arithmetic and not a
-   * guess: a dot is `w-4`, the rule between two of them is `w-24`, and the row carries
-   * `px-10`. Eleven milestones therefore ask for 1 216 px, which no window of this app
-   * ever gives a card: on the demonstration account the strip hid 900 px at 390px and was
-   * still hiding some at 1440. The strip is kept where it fits and stands up where it does
-   * not, so a reader with three milestones sees the same row they always saw.
+   * Its floor is arithmetic and not a guess: a dot is `w-4`, the rule between two of them
+   * is `w-24` at its narrowest, and the row carries `px-10`. Eleven milestones therefore
+   * ask for 1 216 px at minimum, which most windows of this app never give a card: on the
+   * demonstration account the strip hid 900 px at 390px and was still hiding some at 1440.
+   * The strip is kept where it fits and stands up where it does not, so a reader with
+   * three milestones sees the same row they always saw.
+   *
+   * This is a floor and not the drawn width: the rules `grow`, so past this the strip
+   * spreads into whatever the card gives it rather than stopping short of the right edge.
    *
    * Measured on the box the strip lives in and not on the card around it: that card
    * carries `p-5`, so its content has 40px less than it does.
@@ -400,6 +403,17 @@ export function Projections() {
               tabIndex={0}
             >
               <div className="flex min-w-max items-center px-10 py-9">
+                {/* The rules `grow` and the dots do not, so the extra room a wide card has
+                  over `stripWidth` is shared out between the milestones instead of piling
+                  up past the last one. Without it the row was laid out at its 1 216 px
+                  floor and left flush: at a 1 600 px window the card gave its content
+                  1 262 px, the last dot sat 94 px short of the inner edge and the first
+                  sat 48 px from its own, which is the lopsided rail this fixes. Sharing
+                  the slack only ever pushes the labels apart, so nothing that reads today
+                  starts colliding on a wider screen. The 48 px that stay either side are
+                  the dot's radius plus the `px-10` gutter the outermost labels hang into:
+                  measured on the demonstration account, the widest of them overhangs its
+                  dot by 37 px, so the gutter is what keeps them inside the card. */}
                 {milestones.map((m, i) => {
                   const isNext = i === nextIdx;
                   const reached = Boolean(m.reached);
@@ -412,7 +426,7 @@ export function Projections() {
                     <Fragment key={m.threshold}>
                       {i > 0 && (
                         <div
-                          className={`h-0.5 w-24 shrink-0 ${reached ? 'bg-positive/50' : 'bg-line'}`}
+                          className={`h-0.5 w-24 shrink-0 grow ${reached ? 'bg-positive/50' : 'bg-line'}`}
                         />
                       )}
                       <div className="relative flex h-4 w-4 shrink-0 items-center justify-center">
