@@ -162,7 +162,7 @@ docker run --rm --network badlen_default -e PGPASSWORD postgres:18-alpine \
 grep -c 'PostgreSQL database dump complete' badlen-dump.sql   # must print 1
 docker compose down
 docker volume rm badlen_pgdata
-docker compose up -d db
+docker compose up -d --wait db
 docker run --rm -i --network badlen_default -e PGPASSWORD postgres:18-alpine \
   psql -h badlen-db -U badlen -d badlen -v ON_ERROR_STOP=1 < badlen-dump.sql
 docker compose up -d app
@@ -173,6 +173,11 @@ dump. Both client containers run the new major on purpose: `pg_dump` should be a
 server the file is reloaded into, and the file it writes uses psql meta-commands an older `psql` does
 not know. Once the volume is gone `badlen-dump.sql` is the only copy of the old database, so keep it
 until you have logged in and seen your figures.
+
+`--wait` on the `up` is not a nicety. The volume was just deleted, so this start is the one where the
+database creates its cluster from nothing, and for some ten seconds the container is up and the
+server is not listening. Without it, `up -d` hands back as soon as the container exists and `psql`
+lands on `Connection refused` at the one moment when the dump file is your only copy.
 
 ## Running from source
 
