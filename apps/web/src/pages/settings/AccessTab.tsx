@@ -41,14 +41,31 @@ export function AccessTab() {
   });
   return (
     <div className="flex flex-col gap-4">
+      {/* Two halves, each named, because "a key" means two opposite things on this
+          page and a reader who mixes them up types a Moralis key into a field that
+          hashes it. The headings say the direction rather than the object.
+
+          They are text and not <h2>: the cards below each already carry one, and
+          promoting these would leave the tab with two heading levels where the
+          reader gains nothing from the outline. */}
+      <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">
+        {t('access.inboundSection')}
+      </p>
       <ApiKeysCard />
-      {/* What used to be half of the whole screen's subtitle, said beside the keys it
-          describes and said true: `exportSecrets` in data-io.service.ts decrypts these
-          rows into a sealed backup, so "never leaves your server" was a promise the
-          export breaks by design. It sits here, above the three provider cards, and
-          not at the top of the tab: the sentence is about these rows only, and the API
-          keys above it are hashed rather than encrypted and no backup carries them. */}
-      <p className="mt-2 text-sm text-ink-soft">{t('providers.encryption')}</p>
+      <div className="mt-2">
+        <p className="text-xs font-medium uppercase tracking-wider text-ink-faint">
+          {t('access.outboundSection')}
+        </p>
+        <p className="mt-2 text-sm text-ink-soft">{t('access.outboundHelp')}</p>
+        {/* What used to be half of the whole screen's subtitle, said beside the keys
+            it describes and said true: `exportSecrets` in data-io.service.ts decrypts
+            these rows into a sealed backup, so "never leaves your server" was a
+            promise the export breaks by design. It sits here, above the three provider
+            cards, and not at the top of the tab: the sentence is about these rows
+            only, and the API keys above it are hashed rather than encrypted and no
+            backup carries them. */}
+        <p className="mt-2 text-sm text-ink-soft">{t('providers.encryption')}</p>
+      </div>
       {PROVIDER_KEYS.map((key) => (
         <CredentialCard
           key={key}
