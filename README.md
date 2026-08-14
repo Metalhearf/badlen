@@ -180,7 +180,8 @@ what it protected unreadable, so 2FA stops accepting your codes and the provider
 it up alongside the database, and treat it as something you generate once.
 
 `docker compose up -d --build` takes a few minutes the first time, which is the image being built,
-and seconds every time after. It also hands back a few seconds before the address answers: the
+and seconds every time after, until a `git pull` changes the sources and it builds them again. It
+also hands back a few seconds before the address answers: the
 application applies its own migrations before it serves, so there is no separate schema step, and a
 browser opened the instant the command returns finds nothing there yet.
 
