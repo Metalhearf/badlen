@@ -230,6 +230,21 @@ model Account {
   archivedAt    DateTime? // closed/archived account: greyed in UI, still counts for history
   openedAt      DateTime? // account opening / first payment date (drives PEA 5y & AV 8y tax maturity); loan start date
   costBasis     Decimal? @db.Decimal(38, 2) // out-of-pocket invested (for manual investment accounts like crowdlending) -> drives +/- value
+  // What the reader says they have paid into an envelope whose payments are capped (see
+  // CONTRIBUTION_CAP_EUR in packages/shared: a PEA is capped at 150 000 EUR of
+  // versements), and the day they stated it.
+  //
+  // Stated and never derived. The cap is on the payments, not on the value, and this
+  // database holds no payment: a Trade is a buy order, which a sale made inside the plan
+  // can pay for without a euro being versed, and a versement left uninvested is in no
+  // order at all. So the column is the reader's own figure, null until they type one,
+  // and the screens say they do not know rather than reading the value of the account.
+  //
+  // The date is when the figure was stated, written by the API and not typed: the
+  // application knows when it was told, not what day the total is arrested at. It is what
+  // lets a screen say how old the figure is, exactly as a stated balance carries its own.
+  contributionsEur      Decimal?  @db.Decimal(38, 2)
+  contributionsStatedAt DateTime?
   // Loan terms (type 'loan'): drive the amortization schedule (principal vs interest, payoff date).
   loanOriginalPrincipal Decimal? @db.Decimal(38, 2)
   loanRatePct           Decimal? @db.Decimal(9, 4) // annual nominal rate, percent

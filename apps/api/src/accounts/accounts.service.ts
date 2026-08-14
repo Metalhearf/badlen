@@ -28,7 +28,7 @@ import type {
   PatchHoldingDto,
   PatchBalanceDto,
 } from './dto';
-import { utcToday, startOfUtcDay } from '../common/date-utc';
+import { utcToday, startOfUtcDay, ymd } from '../common/date-utc';
 import { toJson, readConnectorMeta, type CryptoMeta } from '../common/json';
 import { msg, msgWith } from '../common/errors';
 import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-currency';
@@ -99,6 +99,28 @@ export interface RefreshReport {
    * correct; no total reads it, because nothing here converts money.
    */
   foreignCurrency: number;
+}
+
+/**
+ * What the buy orders of one account add up to, offered as a starting point to a reader
+ * stating what they have paid into it. Never a computed answer to that question: see
+ * `contributionEstimate` for the two directions it is wrong in.
+ *
+ * The count and the span travel with the sum on purpose. A figure alone would read as a
+ * total; "24 orders, from August 2023 to May 2026" is a figure a reader can weigh against
+ * the plan they actually opened, and the plan opened in 2019 is exactly the case where
+ * they will see the estimate is short.
+ */
+export interface ContributionEstimate {
+  /** What the counted orders add up to, in euros, `"0.00"` when there are none. */
+  amountEur: string;
+  /** How many orders that sum is made of. */
+  orders: number;
+  /** Buy orders left out because they are quoted in another currency, nothing converts. */
+  otherCurrencyOrders: number;
+  /** The span the counted orders cover (`YYYY-MM-DD`), null when there are none. */
+  from: string | null;
+  to: string | null;
 }
 
 @Injectable()
@@ -176,6 +198,7 @@ export class AccountsService {
       linkedAccountId,
       iban,
       bic,
+      contributions,
       ...rest
     } = dto;
     // The second identifier this route accepts, in the body rather than the path: the
@@ -199,6 +222,17 @@ export class AccountsService {
         // different strings for one account. The screen puts the groups back to read it.
         ...(iban !== undefined ? { iban: iban ? normalizeIban(iban) : null } : {}),
         ...(bic !== undefined ? { bic: bic ? normalizeBic(bic) : null } : {}),
+        // The stated total of payments and the day it was stated, written together and
+        // cleared together: a date without a figure would be the age of nothing, and a
+        // figure without a date would read as fresh forever. The date is `now` rather
+        // than anything the caller sends, because what is known is when the reader said
+        // it and not what day their total stops at.
+        ...(contributions !== undefined
+          ? {
+              contributionsEur: contributions || null,
+              contributionsStatedAt: contributions ? new Date() : null,
+            }
+          : {}),
         ...(details !== undefined ? { details: details as Prisma.InputJsonValue } : {}),
       },
     });
@@ -455,6 +489,48 @@ export class AccountsService {
 
   /** The dated balance history of one account, newest first: what a reader picks a
    * line from to correct it. */
+  /**
+   * The one starting point this application can offer a reader who is asked what they
+   * have paid into a capped envelope: what their buy orders on it add up to.
+   *
+   * It is an estimate and the route says so by its shape: it returns the sum, how many
+   * orders it is made of and the span they cover, so the screen can show the working
+   * rather than a bare figure. What is returned is never written anywhere by this
+   * method -- the reader reads it, corrects it, and states their own number.
+   *
+   * Why it can be wrong, in both directions, and why no amount of care here fixes that:
+   *
+   *  - **too high**, whenever an order was paid for with the proceeds of a sale made
+   *    inside the plan. That money never left the envelope and consumed no ceiling, and
+   *    it is counted here as if it had been paid in;
+   *  - **too low**, whenever money was paid in and not invested, or invested through an
+   *    order this application does not hold. A versement waiting in the compte espèces
+   *    appears in no order at all, and 24 orders imported from a broker are 24 orders
+   *    and not the history of a plan opened in 2019.
+   *
+   * Orders quoted in another currency are left out and counted apart rather than added:
+   * nothing in this build converts (see `valuation-currency.ts`), and folding a 3 000 USD
+   * order into a euro total would be the silent conversion the whole application refuses.
+   */
+  async contributionEstimate(userId: string, accountId: string): Promise<ContributionEstimate> {
+    await this.ownedAccount(userId, accountId);
+    const orders = await this.prisma.trade.findMany({
+      where: { accountId, side: 'buy' },
+      orderBy: { date: 'asc' },
+      select: { date: true, amount: true, currency: true },
+    });
+    const counted = orders.filter((it) => isValuationCurrency(it.currency));
+    return {
+      amountEur: counted
+        .reduce((total, it) => total.plus(new Decimal(it.amount.toString())), new Decimal(0))
+        .toFixed(2),
+      orders: counted.length,
+      otherCurrencyOrders: orders.length - counted.length,
+      from: counted[0] ? ymd(counted[0].date) : null,
+      to: counted.at(-1) ? ymd(counted.at(-1)!.date) : null,
+    };
+  }
+
   async listBalances(userId: string, accountId: string) {
     await this.ownedAccount(userId, accountId);
     return this.prisma.manualBalance.findMany({

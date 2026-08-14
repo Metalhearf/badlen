@@ -138,6 +138,16 @@ export class AccountsController {
     return result;
   }
 
+  // What the buy orders of this account add up to, for a reader about to state what they
+  // have paid into it. Read-only and written nowhere: the reader corrects it and states
+  // their own figure through PATCH :id, whose `contributions` field is the stored one.
+  // Its own route rather than a field of the accounts list, because it walks the orders
+  // of one account and the list answers for every account of a reader.
+  @Get(':id/contributions/estimate')
+  contributionEstimate(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.accounts.contributionEstimate(user.id, id);
+  }
+
   // The dated balance history, and the two routes that repair one of its lines. Both
   // rewrite the stored history from the day they changed and then re-take the point of
   // today: an account's current value is its most recent balance, and every point since

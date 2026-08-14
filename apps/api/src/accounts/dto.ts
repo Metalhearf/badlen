@@ -20,6 +20,7 @@ import {
 } from '@badlen/shared';
 import {
   AMOUNT,
+  ClearableDecimalString,
   DecimalString,
   ISO_DAY,
   PERCENT,
@@ -95,6 +96,22 @@ export class PatchAccountDto {
   @IsOptional()
   @DecimalString(POSITIVE_AMOUNT)
   costBasis?: string;
+
+  /**
+   * What the reader says they have paid into this envelope since it was opened, against
+   * the ceiling its type carries (`contributionCapEur` in packages/shared). Empty string
+   * clears it, which puts the screen back to saying it does not know.
+   *
+   * Not the value of the account and not derived from anything stored: the ceiling is on
+   * the payments, and no order and no operation here is one. Accepted on any account
+   * rather than on `pea` alone, because the column is a fact the reader stated and
+   * refusing to store it would make the answer depend on the type at write time -- a
+   * reader who mistyped the type of their plan would silently lose the figure. Which
+   * accounts have a ceiling to read it against is decided where it is drawn.
+   */
+  @IsOptional()
+  @ClearableDecimalString(POSITIVE_AMOUNT)
+  contributions?: string;
 
   // Opening / first-payment date (empty string clears it). Drives tax maturity.
   @IsOptional()

@@ -9,6 +9,8 @@ import {
   assetClassLabel,
   assetClassPhrase,
   categoryLabel,
+  contributionCapEur,
+  CONTRIBUTION_CAP_EUR,
   foldForSearch,
   hasCashPocket,
   isLiabilityAccount,
@@ -141,6 +143,29 @@ describe('the cash pocket of an envelope', () => {
     // value is answered here, and the three that are in are exactly these three.
     expect(ACCOUNT_TYPES.filter(hasCashPocket)).toEqual(['cto', 'pea', 'crypto_wallet']);
     expect(hasCashPocket('not_a_type')).toBe(false);
+  });
+});
+
+describe('the ceiling on payments into an envelope', () => {
+  it('is 150 000 euros on a PEA', () => {
+    expect(contributionCapEur('pea')).toBe(150_000);
+  });
+
+  it('is nothing at all on every other declared type', () => {
+    // Named one by one for the same reason the pocket is: a type added to ACCOUNT_TYPES
+    // must acquire no ceiling until somebody writes its number into the table, and a
+    // ceiling shown on an account that has none is a legal statement about the wrong
+    // product. `av` and `cto` are the two that look closest and take what they are paid.
+    expect(ACCOUNT_TYPES.filter((it) => contributionCapEur(it) !== null)).toEqual(['pea']);
+    expect(contributionCapEur('not_a_type')).toBe(null);
+  });
+
+  it('has no entry for a product ACCOUNT_TYPES cannot name', () => {
+    // The PEA-PME's 225 000 EUR and the PEA jeunes' 20 000 belong in this table the day
+    // the type exists to carry them. Until then the table must not pretend: an entry
+    // under a key nothing writes would read as support for a product this build files
+    // under `pea` and applies 150 000 to.
+    expect(Object.keys(CONTRIBUTION_CAP_EUR)).toEqual(['pea']);
   });
 });
 

@@ -564,6 +564,52 @@ export function hasCashPocket(type: string): boolean {
 }
 
 /**
+ * The legal ceiling on what may be PAID INTO an envelope of this type, in euros, by the
+ * type of account it is. Absent from the table means no ceiling of this kind.
+ *
+ * The one sentence everything here depends on: **the ceiling is on the payments, not on
+ * the value**. A PEA is capped at 150 000 EUR of versements; the capital gains and the
+ * dividends reinvested inside it consume none of it, so a PEA worth 300 000 EUR is an
+ * ordinary PEA and not a breach of anything. Showing what the account is worth against
+ * this number would be a wrong statement about tax law, which is why no screen may take
+ * the figure it already has and call it consumption.
+ *
+ * And what this application knows about the payments: nothing. It stores buy orders and
+ * cash-flow operations; neither is a versement. An order paid for with the proceeds of a
+ * sale made inside the plan consumes not one cent of the ceiling, and money paid in and
+ * left uninvested appears in no order at all. So the amount paid in is a figure the
+ * reader states and maintains (`Account.contributionsEur`), and until they state one the
+ * screens say they do not know rather than guessing.
+ *
+ * Only `pea` is in the table, and the two ceilings that are not:
+ *
+ * - the **PEA-PME** is capped at 225 000 EUR, shared with the PEA of the same holder.
+ *   ACCOUNT_TYPES has no value for it: a reader who holds one files it under `pea`, and
+ *   this table would then apply the wrong ceiling to it. The screen that draws the
+ *   ceiling names the one it is applying and says the PEA-PME's own is different, so the
+ *   reader can see that Badlen is not telling their two plans apart. Adding the type is
+ *   what fixes it, and this table is where its 225 000 goes;
+ * - the **PEA jeunes** is capped at 20 000 EUR while the holder is attached to their
+ *   parents' tax household, which is a fact about a person and a year rather than about
+ *   an account, and nothing in this build carries it.
+ *
+ * `av`, `cto` and the rest are out because they have no such ceiling at all: a
+ * life-insurance contract and a securities account take what the reader pays into them.
+ * A `savings` livret does have one, per product rather than per type -- 22 950 EUR on a
+ * livret A, 12 000 on an LDDS -- and one `savings` row cannot say which product it is,
+ * so the type answers nothing and stays out.
+ */
+export const CONTRIBUTION_CAP_EUR: Partial<Record<AccountType, number>> = { pea: 150_000 };
+
+/**
+ * The ceiling on payments into this type of account, or null where there is none. See
+ * the table above for what the number means, and above all for what it does not.
+ */
+export function contributionCapEur(type: string): number | null {
+  return CONTRIBUTION_CAP_EUR[type as AccountType] ?? null;
+}
+
+/**
  * The account types whose opening date the application actually reads.
  *
  * `openedAt` is a column on every account, and the criterion that asks the reader to

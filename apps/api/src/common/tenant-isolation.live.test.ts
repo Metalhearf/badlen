@@ -425,6 +425,18 @@ const CASES: {
     },
   },
   {
+    route: 'GET /accounts/:id/contributions/estimate',
+    act: (w) => w.accounts.contributionEstimate(w.bob, w.ids.accAlice),
+    intact: async (w) => {
+      // His own answers, and it walks the orders of the account named in the path: an
+      // estimate built from somebody else's buy orders would be a wrong figure offered
+      // for a legal ceiling, which is the worst shape this one could take.
+      const own = await w.accounts.contributionEstimate(w.bob, w.ids.accBob);
+      expect(own.orders).toBe(0);
+      expect(own.amountEur).toBe('0.00');
+    },
+  },
+  {
     route: 'GET /accounts/:id/performance',
     act: (w) => w.accounts.accountPerformance(w.bob, w.ids.accAlice, '1y'),
     intact: async (w) => {

@@ -122,6 +122,22 @@ export function DecimalString(shape: DecimalShape): PropertyDecorator {
   return Matches(shape.pattern, saysDecimal(shape));
 }
 
+/**
+ * The same field, on a column an empty string is allowed to empty again.
+ *
+ * A figure the reader states about themselves rather than about a market -- what they
+ * have paid into a capped envelope -- can be wrong, and taking it back has to be possible
+ * or the first typo is permanent. Every optional text field on the accounts route already
+ * clears on an empty string, so this is that contract reaching the money columns rather
+ * than a second convention: the caller sends `""`, the column goes back to null, and the
+ * screens go back to saying they do not know.
+ *
+ * A field whose value comes from a source keeps `DecimalString` and no way to blank it.
+ */
+export function ClearableDecimalString(shape: DecimalShape): PropertyDecorator {
+  return Matches(new RegExp(`^$|${shape.pattern.source}`), saysDecimal(shape));
+}
+
 /** The sentence a decimal field refuses with, and the other one for a JSON number. */
 function saysDecimal(shape: DecimalShape): ValidationOptions {
   return {

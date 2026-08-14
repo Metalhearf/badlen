@@ -58,6 +58,7 @@ const ROUTES_WITH_AN_IDENTIFIER = [
   'PATCH /accounts/:id/holdings/:holdingId',
   'DELETE /accounts/:id/holdings/:holdingId',
   'GET /accounts/:id/balances',
+  'GET /accounts/:id/contributions/estimate',
   'GET /accounts/:id/performance',
   'PATCH /accounts/:id/balance/:balanceId',
   'DELETE /accounts/:id/balance/:balanceId',
@@ -480,6 +481,18 @@ describe('Cloisonnement: /accounts', () => {
     );
     const own = await accountsController(db).listBalances(bob, 'acc-bob');
     expect(own.map((b: { id: string }) => b.id)).toEqual(['bal-bob']);
+  });
+
+  it("GET /accounts/:id/contributions/estimate ne somme pas les ordres d un autre", async () => {
+    const db = world();
+    await expect(
+      accountsController(db).contributionEstimate(bob, 'acc-alice'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    // His own answers, and answers with his own orders: Alice's 4 000 EUR lot must not
+    // reach a figure Bob is about to state against a legal ceiling.
+    const own = await accountsController(db).contributionEstimate(bob, 'acc-bob');
+    expect(own.amountEur).toBe('2000.00');
+    expect(own.orders).toBe(1);
   });
 
   it('GET /accounts/:id/performance ne rend pas la courbe d un autre', async () => {

@@ -5,6 +5,7 @@ import {
   assetKindClass,
   computeAllocation,
   computeNetWorth,
+  contributionCapEur,
   hasCashPocket,
   isLiabilityAccount,
   type AllocationSlice,
@@ -85,6 +86,20 @@ interface AccountValuation {
    * it cash would be a lie about a passbook.
    */
   cashEur: string | null;
+  /**
+   * What the reader says they have paid into this envelope since it was opened, and the
+   * day they said it. Null on an account that has stated none, and null on every account
+   * whose type carries no ceiling to read it against (`contributionCapEur`).
+   *
+   * The one figure on this payload that comes from nowhere else in the database. Every
+   * other line here is computed from what is stored; this one is stored because it cannot
+   * be computed: the ceiling of a PEA is on the payments, and a payment is not an order,
+   * not an operation and above all not the value beside it. A screen that read `valueEur`
+   * against the ceiling would be saying something false about tax law, which is why the
+   * two figures travel under names that cannot be mistaken for one another.
+   */
+  contributionsEur: string | null;
+  contributionsStatedAt: string | null;
   /** Lines with no known price at all: they weigh zero in `valueEur`, which
    * therefore understates the account by an unknown amount. */
   unpricedHoldings: number;
@@ -153,6 +168,28 @@ interface KnownPrice {
 /** A price date as the plain day it belongs to, which is how it is read. */
 function isoDay(date: Date | null): string | null {
   return date ? date.toISOString().slice(0, 10) : null;
+}
+
+/**
+ * The two columns that carry what a reader stated about their payments, on the accounts
+ * that have a ceiling to read them against, and null everywhere else.
+ *
+ * Both or neither: a date with no figure is the age of nothing, and a figure with no date
+ * reads as stated this morning forever. The type decides whether they travel at all, so
+ * an account whose type has no cap sends nothing rather than a figure with nowhere to be
+ * read -- and a figure a reader stated before the type of their account was corrected is
+ * still in its column, ready to travel again the day the type says it should.
+ */
+function contributionsOf(account: {
+  type: string;
+  contributionsEur?: { toString(): string } | null;
+  contributionsStatedAt?: Date | null;
+}): Pick<AccountValuation, 'contributionsEur' | 'contributionsStatedAt'> {
+  const stated = contributionCapEur(account.type) === null ? null : (account.contributionsEur ?? null);
+  return {
+    contributionsEur: stated === null ? null : new Decimal(stated.toString()).toFixed(2),
+    contributionsStatedAt: stated === null ? null : isoDay(account.contributionsStatedAt ?? null),
+  };
 }
 
 /**
@@ -363,6 +400,12 @@ export class ValuationService {
         cashEur: hasCashPocket(account.type)
           ? new Decimal(balance?.balance.toString() ?? 0).toFixed(2)
           : null,
+        // The reader's own figure, carried only where there is a ceiling to read it
+        // against: an account with no cap has nothing to say about its payments, and a
+        // figure travelling anyway would invite a screen to draw one. Null and not zero
+        // when nothing was stated, because "nothing paid in" and "not told" are the two
+        // answers this whole card exists to keep apart.
+        ...contributionsOf(account),
         unpricedHoldings,
         pricedHoldings: account.holdings.length - unpricedHoldings - worthlessHoldings,
         worthlessHoldings,
