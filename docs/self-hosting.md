@@ -196,6 +196,10 @@ previous build, now talking to an updated API. What that tends to give is the ap
 "Something went wrong" screen and its Reload button. That reload lands on the new build and is all it
 takes: the session survives it, and so do the figures.
 
+Every update leaves the image it replaced on the machine, untagged, since only the tag moved to the
+new one, and as big as it is: close to 800 MB apiece. `docker image prune` takes the untagged ones
+away and nothing else; no image any container is using is untagged.
+
 ### Moving the database to a new PostgreSQL major
 
 When the `postgres` image changes major version, that is not enough. PostgreSQL refuses to start on a
