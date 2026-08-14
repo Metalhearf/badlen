@@ -678,7 +678,7 @@
       "cleared": "Total versé effacé : Badlen ne sait de nouveau pas.",
       "estimate_one": "Votre ordre d'achat enregistré, du {{from}}, totalise {{amount}}.",
       "estimate_other": "Vos {{count}} ordres d'achat enregistrés, du {{from}} au {{to}}, totalisent {{amount}}.",
-      "estimateWhy": "Ce n'est pas votre total versé : un achat payé avec le produit d'une vente faite dans ce compte ne consomme pas le plafond, et un versement que vous n'avez pas encore investi n'apparaît dans aucun ordre. Corrigez le montant avant d'enregistrer.",
+      "estimateWhy": "Ce n'est pas votre total versé : un achat payé avec le produit d'une vente faite dans ce compte ne consomme pas le plafond, et un versement que vous n'avez pas encore investi n'apparaît dans aucun ordre. Si vous reprenez cette estimation avec le bouton ci-dessous, ajustez le montant avant d'enregistrer.",
       "estimateOtherCurrency_one": "{{count}} ordre libellé dans une autre devise n'est pas compté, rien ici ne convertit.",
       "estimateOtherCurrency_other": "{{count}} ordres libellés dans une autre devise ne sont pas comptés, rien ici ne convertit.",
       "estimateUse": "Partir de {{amount}}",

@@ -678,7 +678,7 @@
       "cleared": "Total paid in cleared: Badlen does not know again.",
       "estimate_one": "Your recorded buy order, from {{from}}, adds up to {{amount}}.",
       "estimate_other": "Your {{count}} recorded buy orders, from {{from}} to {{to}}, add up to {{amount}}.",
-      "estimateWhy": "This is not your total paid in: an order paid for with the proceeds of a sale made inside this account consumes none of the ceiling, and a payment you have not invested yet appears in no order. Correct the amount before saving.",
+      "estimateWhy": "This is not your total paid in: an order paid for with the proceeds of a sale made inside this account consumes none of the ceiling, and a payment you have not invested yet appears in no order. If you take this estimate with the button below, adjust the amount before saving.",
       "estimateOtherCurrency_one": "{{count}} order quoted in another currency is left out, nothing here converts.",
       "estimateOtherCurrency_other": "{{count}} orders quoted in another currency are left out, nothing here converts.",
       "estimateUse": "Start from {{amount}}",
