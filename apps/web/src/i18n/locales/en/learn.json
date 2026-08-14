@@ -1,16 +1,15 @@
 {
   "title": "Learn",
-  "subtitle": "A course in chapters, the basics to invest, a glossary, and the savings pyramid.",
+  "subtitle": "A course in chapters, the ideas and the vocabulary to invest, and the savings pyramid.",
   "tabs": {
     "course": "Course",
     "concepts": "Concepts",
-    "glossary": "Glossary",
     "pyramid": "Pyramid"
   },
   "crossRef": {
     "label": "Read also",
     "openSection": "Open the course passage \"{{title}}\"",
-    "openTerm": "See the glossary definition of \"{{title}}\"",
+    "openTerm": "See the definition of \"{{title}}\"",
     "openTool": "Open the \"{{title}}\" simulator"
   },
   "bridge": {
@@ -19,6 +18,24 @@
   },
   "concepts": {
     "note": "Educational content, not investment advice. Caps and rates cited for 2026, subject to change.",
+    "search": {
+      "label": "Search an idea or a term",
+      "placeholder": "Search an idea or a term",
+      "clear": "Clear the search",
+      "count_one": "{{count}} card of {{total}}",
+      "count_other": "{{count}} cards of {{total}}",
+      "terms_one": "and {{count}} term of the vocabulary",
+      "terms_other": "and {{count}} terms of the vocabulary",
+      "empty": "Nothing matches \"{{query}}\", neither in the cards nor in the vocabulary.",
+      "emptyHint": "Try a word from the definition rather than the exact term, or a shorter spelling."
+    },
+    "vocabulary": {
+      "label": "The vocabulary",
+      "count_one": "{{count}} term",
+      "count_other": "{{count}} terms",
+      "toggle": "The vocabulary of \"{{title}}\"",
+      "note": "The vocabulary used in the course, explained in one line, filed under the idea it belongs to. Terms dotted-underlined in a chapter open their definition on hover."
+    },
     "list": [
       {
         "emoji": "🌱",
@@ -74,22 +91,35 @@
         "emoji": "🔥",
         "title": "The 4 % rule",
         "body": "To live off your capital, it is often estimated you can withdraw about 4 %/year from a diversified portfolio without depleting it. Hence the FIRE target: aim for 25 times your annual expenses. A 3 % rate calls for about 33 times, and leaves more room against sequence risk."
+      },
+      {
+        "emoji": "📈",
+        "title": "Markets and interest rates",
+        "body": "A share is a piece of ownership, a bond is a loan. A bond's price falls when rates rise, and the further out its maturity the harder it falls. The central bank sets the price of short money, and every holding is judged against what a government bond of the same maturity pays."
+      },
+      {
+        "emoji": "📐",
+        "title": "Measuring a holding",
+        "body": "Two numbers answer two different questions: the internal rate of return says what your money earned given when you paid it in, the time-weighted return says what the holding itself did without them. Comparing with an index needs the second one, and a price-only index understates reality by roughly 1.5 to 2 % a year."
+      },
+      {
+        "emoji": "🏠",
+        "title": "Property and credit",
+        "body": "Buying a home is investing with debt: leverage multiplies the outcome in both directions and only adds value if the property returns more than the full cost of the loan. Count the deed costs, roughly 7 to 8 % of the price on an existing property, the APR rather than the headline rate, and an effort ratio capped at 35 %."
+      },
+      {
+        "emoji": "👪",
+        "title": "The household, tax and passing it on",
+        "body": "Tax looks at a household and not at a person: the family quotient divides income into shares, and the marginal rate is what says how much the next euro costs. A gain is taxable only on the day it is realized. On death the law reserves a share for the children, and life insurance passes outside it through its beneficiary clause."
+      },
+      {
+        "emoji": "🔗",
+        "title": "Digital assets",
+        "body": "A digital asset lives on a replicated ledger, with no counter and no recourse: the recovery phrase is the access, and losing it or showing it is enough to lose the funds. So-called stable tokens are worth no more than their issuer's reserves. This is the top of the pyramid, for a share you accept could halve."
       }
     ]
   },
   "glossary": {
-    "note": "The vocabulary used in the course, explained in one line. Terms dotted-underlined in a chapter open their definition on hover.",
-    "search": {
-      "label": "Search for a term",
-      "placeholder": "Search a term or a definition",
-      "clear": "Clear the search",
-      "count": "{{shown}} of {{total}}",
-      "empty": "No term matches \"{{query}}\".",
-      "emptyHint": "Try a word from the definition rather than the exact term, or a shorter spelling."
-    },
-    "letters": {
-      "label": "Jump to"
-    },
     "list": [
       {
         "term": "Annual percentage rate (APR)",

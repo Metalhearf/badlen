@@ -202,7 +202,7 @@ no central registry to edit.
   namespaces are `common`, `auth`, `settings`, `profile`, `wealth`, `realEstate`, `fees`, `pages`,
   `analytics`, `tools`, `advice`, `learn` and `course`.
 - Both language files must carry the same keys. A key present on one side only is a bug.
-- `learn` and `course` are the exception to the glob: they hold the course text and the glossary,
+- `learn` and `course` are the exception to the glob: they hold the course text and the vocabulary,
   hundreds of kilobytes that only the Learn area reads, so they are excluded from the eager glob and
   registered from the lazily loaded Learn chunk (`components/learn/bundles.ts`). Keep them out of the
   initial bundle.

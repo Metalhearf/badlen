@@ -140,7 +140,10 @@ export const APP_ROUTES = [
   ...TOOL_SLUGS.map((s) => `/outils/${s}`),
   '/apprendre',
   '/apprendre/concepts',
-  '/apprendre/glossaire',
+  // The vocabulary of one card, opened by the query a cross reference carries: the
+  // definitions are collapsed until something asks for them, so walking the cards alone
+  // would audit sixteen closed disclosures and none of the sixty rows behind them.
+  '/apprendre/concepts?terme=taux-de-retrait',
   '/apprendre/pyramide',
   ...CHAPTER_SLUGS.map((s) => `/apprendre/cours/${s}`),
   '/progression',

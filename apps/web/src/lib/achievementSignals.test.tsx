@@ -198,9 +198,15 @@ describe('pyramid_visited et concept_read : les deux onglets de la page Apprendr
     expect(signalled()).toEqual(['concept_read']);
   });
 
-  it('le glossaire ne rapporte rien : aucun critere ne le nomme', async () => {
+  /**
+   * The course index is the third thing this page renders, and it is the one no criterion
+   * names: reading a chapter is what counts, opening the list of them is not. It is also
+   * where an unknown `/apprendre/*` segment lands, `/apprendre/glossaire` included now
+   * that the tab is gone and its address is a redirect the router resolves above this.
+   */
+  it('l index du cours ne rapporte rien : aucun critere ne le nomme', async () => {
     const { Learn } = await freshModules();
-    await act(async () => void mountLearn(Learn, '/apprendre/glossaire'));
+    await act(async () => void mountLearn(Learn, '/apprendre'));
     expect(signalled()).toEqual([]);
   });
 });

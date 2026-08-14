@@ -32,6 +32,11 @@ export type CrossRef =
       section: number;
       title: [fr: string, en: string];
     }
+  /**
+   * A term of the vocabulary, by its wording in both languages. Still called `glossary`
+   * after the tab of that name was folded into the concept cards, because that is what
+   * the reference means: a definition, wherever the page chooses to render it.
+   */
   | { to: 'glossary'; term: [fr: string, en: string] }
   /**
    * A simulator, by the registry slug `/outils/:slug` resolves. The only kind of
@@ -159,11 +164,15 @@ export const glossaryCrossRefs = (term: string): CrossRef[] =>
   GLOSSARY_CROSS_REFS.find((e) => e.term[0] === term || e.term[1] === term)?.refs ?? [];
 
 /**
- * The fragment that identifies a glossary term inside `/apprendre/glossaire`.
+ * The fragment that identifies a term of the vocabulary inside `/apprendre/concepts`.
  *
  * Derived from the term as the reader sees it, so the link an English reader copies says
  * `withdrawal-rate` rather than a French word they never saw. The path stays French; this
  * is content, not a route.
+ *
+ * It used to name a row of `/apprendre/glossaire`, and it is unchanged: the glossary tab
+ * became the vocabulary of the concept cards, the old address redirects with its query
+ * intact, and `lexicon.ts` is what turns the slug back into the card it now sits in.
  */
 export function termSlug(term: string): string {
   return term
@@ -189,5 +198,5 @@ export function crossRefHref(ref: CrossRef, lang: string): string {
     return `/apprendre/cours/${ref.chapter}#${sectionAnchorId(ref.section)}`;
   }
   if (ref.to === 'tool') return `/outils/${ref.slug}`;
-  return `/apprendre/glossaire?terme=${termSlug(crossRefLabel(ref, lang))}`;
+  return `/apprendre/concepts?terme=${termSlug(crossRefLabel(ref, lang))}`;
 }

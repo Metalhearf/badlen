@@ -172,7 +172,7 @@ The recommendations module derives advice cards from the user's own aggregates (
 concentration, cash share, fee level and so on). Nothing is fetched, nothing is stored: the rules run
 on read.
 
-The learning area (course, concepts, glossary, investment pyramid) is entirely client-side content
+The learning area (course, concepts and their vocabulary, investment pyramid) is entirely client-side content
 living in the `course` and `learn` i18n namespaces, excluded from the eager locale glob and registered
 from the lazily loaded Learn chunk so the login path stays small.
 

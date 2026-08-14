@@ -6,7 +6,9 @@ import { HintText } from '../HoverCard';
  * Inline glossary: financial terms met in the course text are underlined and
  * explained in a hover card, so a reader never has to leave the chapter to look
  * one up. Entries and their match forms come from the `learn` glossary, which is
- * also what the Glossary tab renders.
+ * also what the concept cards render as their vocabulary (`lexicon.ts`). That is
+ * why the list stayed a list when the Glossary tab went: it is read here too, and
+ * a term dropped from it would stop explaining itself mid-chapter.
  */
 interface GlossaryEntry {
   term: string;

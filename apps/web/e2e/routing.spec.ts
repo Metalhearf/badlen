@@ -124,10 +124,26 @@ test.describe('routing', () => {
     // Reach a chapter by URL, the way a bookmark would.
     await page.goto('/apprendre/concepts');
     await expect(page).toHaveURL('/apprendre/concepts');
-    await page.goto('/apprendre/glossaire');
-    await expect(page).toHaveURL('/apprendre/glossaire');
+    await page.goto('/apprendre/pyramide');
+    await expect(page).toHaveURL('/apprendre/pyramide');
     await page.goBack();
     await expect(page).toHaveURL('/apprendre/concepts');
+  });
+
+  /**
+   * The Glossary tab is gone and its sixty definitions are the vocabulary of the concept
+   * cards. Its address is in bookmarks and in every cross reference shared before the
+   * move, and half of those name a term in the query, so the redirect has to carry the
+   * question and not only the page.
+   */
+  test('the old glossary address lands on the vocabulary, term and all', async ({ page }) => {
+    await loginDemo(page);
+    await page.goto('/apprendre/glossaire');
+    await expect(page).toHaveURL('/apprendre/concepts');
+
+    await page.goto('/apprendre/glossaire?terme=taux-de-retrait');
+    await expect(page).toHaveURL('/apprendre/concepts?terme=taux-de-retrait');
+    await expect(page.getByText('Taux de retrait', { exact: true })).toBeVisible();
   });
 
   test('an unauthenticated deep link is sent to the sign-in page', async ({ page }) => {

@@ -186,10 +186,10 @@ describe('learn to learn cross references', () => {
       '/apprendre/cours/risque-horizon-allocation#section-5',
     );
     expect(crossRefHref(conceptCrossRefs(10)[1]!, 'fr')).toBe(
-      '/apprendre/glossaire?terme=taux-de-retrait',
+      '/apprendre/concepts?terme=taux-de-retrait',
     );
     expect(crossRefHref(conceptCrossRefs(10)[1]!, 'en')).toBe(
-      '/apprendre/glossaire?terme=withdrawal-rate',
+      '/apprendre/concepts?terme=withdrawal-rate',
     );
     expect(sectionAnchorId(5)).toBe('section-5');
   });

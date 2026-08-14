@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { queryClient } from './lib/queryClient';
 import { TOOLS } from './components/tools/registry';
 
@@ -56,6 +56,16 @@ const ForgotPassword = lazy(() =>
 const ResetPassword = lazy(() =>
   import('./pages/PasswordReset').then((m) => ({ default: m.ResetPassword })),
 );
+
+/**
+ * `/apprendre/glossaire` and whatever it was asking for, sent to the page that answers it
+ * now. A bare `<Navigate to>` would be a redirect that loses the question: the term is in
+ * the query string, and half the links that reach here name one.
+ */
+function GlossaryMoved() {
+  const { search } = useLocation();
+  return <Navigate to={`/apprendre/concepts${search}`} replace />;
+}
 
 export function App() {
   return (
@@ -151,7 +161,12 @@ export function App() {
                     <Route path="apprendre/cours" element={<Navigate to="/apprendre" replace />} />
                     <Route path="apprendre/cours/:slug" element={<Learn />} />
                     <Route path="apprendre/concepts" element={<Learn />} />
-                    <Route path="apprendre/glossaire" element={<Learn />} />
+                    {/* The Glossary tab is now the vocabulary of the concept cards.
+                      The address is in bookmarks and in the cross references shared
+                      before the move, and it carries `?terme=` on the ones that name
+                      a definition, so the query rides along: dropping it would land
+                      the reader on the page and not on the word they clicked. */}
+                    <Route path="apprendre/glossaire" element={<GlossaryMoved />} />
                     <Route path="apprendre/pyramide" element={<Learn />} />
                     <Route path="progression" element={<Progression />} />
                     {/* One route per settings tab, the way /apprendre/* already

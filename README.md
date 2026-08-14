@@ -21,7 +21,8 @@ Badlen brings every account you own into one clean dashboard: checking and savin
 insurance and securities accounts, ETFs and funds, crypto, real estate and mortgages, crowdlending,
 metals and collectibles. It computes your net and gross worth, tracks its evolution and allocation
 over time, measures real performance per position, and shows what your fees actually cost you. It
-also teaches: an eight chapter course, a glossary and a set of simulators sit next to your figures.
+also teaches: an eight chapter course, illustrated concepts and a set of simulators sit next to your
+figures.
 You host it yourself, so your figures live in your own database and the only thing this server
 sends out is the price and on-chain lookups you trigger. The interface ships in
 **French and English**, in **twelve colour themes**, light and dark.
@@ -109,7 +110,7 @@ sends out is the price and on-chain lookups you trigger. The interface ships in
 | **Crypto, two ways**                 | On-chain BTC and ETH balances, or any coin by ticker (`SOL`, `ADA`, `XRP` and more) with real historical curves back to the day the pair opened                                                                                                                                  |
 | **Real estate & loans**              | A detailed property sheet (surface, EPC, rooms, fees, amenities) and full mortgage amortization: principal versus interest, payoff date, equity built. Loans count as liabilities, so net worth is gross minus debt                                                              |
 | **Transactions, categories, budget** | A categorized ledger, one-line entry and editing, statements ingested through the MCP server with a dry run that names duplicates before anything is written, keyword categorization plus your own rules, spending breakdown, cashflow view with a Sankey and recurring expenses |
-| **Learn**                            | An eight chapter course on how wealth is built, measured and passed on: 48 sections, 238 teaching points, 96 questions, a 60 entry glossary that underlines its own terms in the text, 11 concept cards, the savings pyramid                                                     |
+| **Learn**                            | An eight chapter course on how wealth is built, measured and passed on: 48 sections, 238 teaching points, 96 questions, 16 concept cards carrying a 60 term vocabulary that underlines itself in the text, the savings pyramid                                                     |
 | **Progress**                         | Four tiers of things worth trying, from filling in an account to finishing the course. Nothing depends on what you own, nothing is locked behind them                                                                                                                            |
 | **Simulators**                       | Compound interest, wealth projection net of inflation, property finance, monthly budget with an editable Sankey and PNG export, rule of 72, monetary erosion, savings goal                                                                                                       |
 | **Security & administration**        | Argon2 and JWT auth, TOTP two-factor with single-use recovery codes, password reset, session list and revocation, AES-256-GCM encrypted provider credentials, scoped revocable API keys, users and registration control, JSON export and import                                  |
