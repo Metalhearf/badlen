@@ -52,6 +52,10 @@ Badlen is meant to be self-hosted, and the deployment is your half of the securi
 
 - set your own `JWT_ACCESS_SECRET` and `SECRET_ENCRYPTION_KEY`; never ship the example values;
 - serve it over HTTPS through a reverse proxy and set `COOKIE_SECURE=true`;
+- behind that proxy, set `TRUSTED_PROXY_HOPS` to the number of proxies in front, so the rate limits
+  count each reader instead of counting the proxy for all of them. Set it only while nothing can
+  reach the app around the proxy: a positive value trusts the `X-Forwarded-For` the proxy writes, and
+  a request that arrives directly writes that header itself. `docs/self-hosting.md` has the rest;
 - set `REGISTRATION_ENABLED=false` once your account exists;
 - the application container publishes its port on every interface (`BIND_ADDRESS=0.0.0.0`), because
   self-hosting usually means reaching the instance from another device on the network. Set

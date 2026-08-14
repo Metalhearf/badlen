@@ -32,7 +32,10 @@ decorator. A global `ThrottlerGuard` runs first for a generous rate limit of 300
 minute, counted per route per IP rather than across the whole API, suitable for self-hosting and
 easy to tighten if exposed publicly. Two tighter tiers override it on the authentication routes: 10
 per minute on the five that check a password, a TOTP code or a recovery code, and 10 per quarter of
-an hour on sign-up and the two ends of a password reset. Two things are encrypted at rest
+an hour on sign-up and the two ends of a password reset. Which IP that is behind a reverse proxy is
+the operator's declaration and not the header's word: `TRUSTED_PROXY_HOPS` counts the trusted proxies
+in front, and `common/throttling.ts` says which address of the `X-Forwarded-For` chain it then reads
+and what it does when the chain is shorter than declared. Two things are encrypted at rest
 with AES-256-GCM, keyed by `SECRET_ENCRYPTION_KEY`: the TOTP secret of an account with 2FA
 on, and the provider API keys a reader pastes in the settings screen. A crypto wallet
 address is not one of them; it is public by construction and is stored in the clear.

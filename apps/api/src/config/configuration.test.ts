@@ -74,6 +74,46 @@ describe('validateEnv', () => {
     expect(validateEnv({ ...base, DATABASE_URL: url }).DATABASE_URL).toBe(url);
   });
 
+  /**
+   * The variable that decides whether the rate limiter reads X-Forwarded-For at all.
+   * Its default is the one value that changes nothing, because an instance that never
+   * heard of it must keep counting the address the connection comes from; see the
+   * section on it in common/throttling.ts.
+   */
+  describe('TRUSTED_PROXY_HOPS', () => {
+    it('is 0 when nothing says otherwise, and 0 when the line is left empty', () => {
+      expect(validateEnv(base).TRUSTED_PROXY_HOPS).toBe(0);
+      expect(validateEnv({ ...base, TRUSTED_PROXY_HOPS: '' }).TRUSTED_PROXY_HOPS).toBe(0);
+      expect(validateEnv({ ...base, TRUSTED_PROXY_HOPS: '0' }).TRUSTED_PROXY_HOPS).toBe(0);
+    });
+
+    it('reads the number of proxies an operator writes', () => {
+      expect(validateEnv({ ...base, TRUSTED_PROXY_HOPS: '1' }).TRUSTED_PROXY_HOPS).toBe(1);
+      expect(validateEnv({ ...base, TRUSTED_PROXY_HOPS: '2' }).TRUSTED_PROXY_HOPS).toBe(2);
+    });
+
+    /**
+     * Every rejection says the same sentence, because the three ways of getting it
+     * wrong are one misreading of what the variable counts. `true` is the shape of the
+     * toggles around it, `8080` the shape of the ports two lines up, and zod's own
+     * "received NaN" or "Too big" would leave the reader none the wiser.
+     */
+    it.each([['true'], ['yes'], ['8080'], ['-1'], ['1.5'], ['one']])(
+      'refuses %s and says what the number counts',
+      (value) => {
+        let thrown: unknown;
+        try {
+          validateEnv({ ...base, TRUSTED_PROXY_HOPS: value });
+        } catch (e) {
+          thrown = e;
+        }
+        const message = thrown instanceof Error ? thrown.message : String(thrown);
+        expect(message).toContain('TRUSTED_PROXY_HOPS');
+        expect(message).toContain('reverse proxies standing in front of the app');
+      },
+    );
+  });
+
   it('reads "false" as false rather than as a non-empty string', () => {
     expect(validateEnv({ ...base, REGISTRATION_ENABLED: 'false' }).REGISTRATION_ENABLED).toBe(
       false,

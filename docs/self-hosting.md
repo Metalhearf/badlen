@@ -109,6 +109,32 @@ and answers anything larger with its own `413 Request Entity Too Large` page. Th
 reaches Badlen at all, so the application log holds nothing about it and the failure is the proxy's
 rather than the app's. `client_max_body_size 25m;` in the proxied location matches the two.
 
+**Tell the app how many proxies are in front of it**, with `TRUSTED_PROXY_HOPS=1`. Rate limits are
+counted per address, and behind a proxy every request arrives from the proxy: the ten-a-minute limit
+on the routes that check a password becomes ten a minute for the whole household, so one person
+mistyping their password twice locks everybody else out. Setting this variable to the number of your
+own proxies makes the limits count the reader again. Left unset, or at `0`, nothing changes and the
+address the connection comes from is what counts.
+
+The number is one for a single nginx or Caddy, two if something like a CDN sits in front of that one.
+It is read as a count from the end of the `X-Forwarded-For` header, because each proxy appends the
+address it received the request from: with one proxy in front, the last address in that header is the
+one your proxy wrote, and it is the reader. A client that sends an `X-Forwarded-For` of its own only
+pushes its invention to the left of that, so it buys nothing, which is the whole reason the count
+comes from you and not from the header. Get the number too low and the outer proxy is what gets
+counted, which is the shared budget again; too high, and there is no such address, so the limit falls
+back to the address the connection comes from and the log says so, once a minute:
+
+```bash
+docker compose logs app | grep TRUSTED_PROXY_HOPS
+```
+
+One condition comes with the setting: a positive value says a proxy is in front **and** that nothing
+reaches the app around it. If the app is also reachable directly, whoever reaches it that way writes
+that header themselves and gets a fresh limit on every request, which is worse than the shared one.
+`BIND_ADDRESS=127.0.0.1` is what closes that door for a proxy on the host; a proxy in a container on
+the stack's network needs nothing published at all.
+
 `COOKIE_SECURE=true` then means what it says, and it is the one setting that can send you back to the
 sign-in page in a loop. The browser keeps a cookie marked that way on an HTTPS origin and throws it
 away on a cleartext one, `localhost` excepted. So reaching the same instance directly at

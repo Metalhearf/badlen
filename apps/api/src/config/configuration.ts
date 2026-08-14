@@ -17,6 +17,18 @@ const envBool = (def: boolean) =>
     });
 
 /**
+ * One sentence for every way TRUSTED_PROXY_HOPS can be wrong, because they are all the
+ * same mistake read differently: `true` (the neighbouring toggles take that), a port
+ * pasted from another line, a negative number. Zod would otherwise answer "received
+ * NaN" for the first and "Too big" for the second, and neither says what the variable
+ * is counting.
+ */
+const HOPS_MESSAGE =
+  'is not a whole number of proxies between 0 and 4. It counts the reverse proxies ' +
+  'standing in front of the app, not a port and not a yes/no: 0 for none, 1 for a ' +
+  'single nginx or Caddy';
+
+/**
  * Environment schema. Validated at boot so the app fails fast on misconfiguration.
  * SECRET_ENCRYPTION_KEY must be 32 bytes, base64-encoded (AES-256-GCM key).
  *
@@ -62,6 +74,20 @@ const envSchema = z.object({
   // build is there and Vite serves the app instead.
   WEB_DIST: z.string().optional(),
   COOKIE_SECURE: envBool(false),
+  // How many reverse proxies of yours stand between a reader and this process. 0, the
+  // default, means none: the rate limiter counts the address the connection comes from,
+  // which is the only address that cannot be claimed. A positive value is a declaration
+  // that this many proxies are in front and that their `X-Forwarded-For` may be trusted;
+  // common/throttling.ts says which address of that chain it then reads, and why the
+  // declaration has to come from the operator rather than from the header. An empty
+  // value reads as 0; anything that is not a whole number between 0 and 4 refuses the
+  // boot, since a port number pasted here would otherwise quietly share one budget.
+  TRUSTED_PROXY_HOPS: z.coerce
+    .number({ error: HOPS_MESSAGE })
+    .int(HOPS_MESSAGE)
+    .min(0, HOPS_MESSAGE)
+    .max(4, HOPS_MESSAGE)
+    .default(0),
   // Self-host toggle: set to false to close public sign-ups once your account exists.
   REGISTRATION_ENABLED: envBool(true),
   // Optional free CoinGecko Demo key; raises rate limits for price lookups.

@@ -1,7 +1,10 @@
-import { Injectable, SetMetadata, applyDecorators } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional, SetMetadata, applyDecorators } from '@nestjs/common';
 import type { ExecutionContext } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { ThrottlerLimitDetail, ThrottlerModuleOptions } from '@nestjs/throttler';
+import type { IncomingHttpHeaders } from 'node:http';
+import type { AppConfig } from '../config/configuration';
 import { formatRetryDelay, msgWith } from './errors';
 
 /**
@@ -40,6 +43,9 @@ import { formatRetryDelay, msgWith } from './errors';
  *
  * The counters live in memory, so a restart clears them. That is the right trade for
  * one process: no Redis to run, and a restart is not something an attacker triggers.
+ *
+ * Every one of those budgets is spent by an address, and which address that is behind a
+ * reverse proxy is the question TRUSTED_PROXY_HOPS answers, further down this file.
  */
 
 /** Generous global budget: ordinary reads must never hit a wall. */
@@ -70,6 +76,73 @@ export const ACCOUNT_LIMIT = 10;
  */
 export const CREDENTIAL_ROUTE = 'badlen:credential-route';
 
+/**
+ * Who spends a budget, behind a reverse proxy.
+ *
+ * The counters are keyed on the address the request comes from, and behind a proxy every
+ * request comes from the proxy. The ten-a-minute tier then becomes ten a minute for the
+ * whole household: one person mistyping their password twice locks everybody else out
+ * of an instance they are all reading through the same nginx. That is the defect
+ * TRUSTED_PROXY_HOPS exists for.
+ *
+ * It is deliberately not "read `X-Forwarded-For` when it is there". That header is a
+ * header, so anyone who can reach this process directly writes whatever they like in
+ * it, and reading it unconditionally would hand an attacker a fresh budget per request:
+ * an unlimited rate on exactly the routes the strict tiers protect, which is worse than
+ * the shared one. So the trust comes from the operator, who is the only party that knows
+ * the topology: a positive TRUSTED_PROXY_HOPS is them stating "this many proxies of mine
+ * are in front of you, and this process is not reachable around them". With the variable
+ * unset, nothing here changes.
+ *
+ * Which address of the chain, then. Each hop appends the address it received the request
+ * from, so a request that crossed one proxy arrives with that proxy's own observation as
+ * the *last* entry, and anything the client sent under this header's name pushed to the
+ * left of it. Reading from the right by as many hops as were declared therefore reads an
+ * address written by a proxy the operator vouches for, never one written by the client:
+ * `X-Forwarded-For: 9.9.9.9, 203.0.113.7` behind one proxy is read as 203.0.113.7, and
+ * rotating that 9.9.9.9 on every request buys nothing at all. Reading the first entry
+ * instead, which is the usual reflex and what auth.controller.ts does for the sessions
+ * view, is precisely the reading a client controls.
+ *
+ * The chain can be shorter than the declaration: a proxy that does not add the header, a
+ * count that is one too high, or something reaching the process directly. There is no
+ * address to trust then, so the counter falls back to the connecting address, which is
+ * the behaviour of an instance that declared nothing, and says so in the log. Falling
+ * back is safe; falling back invisibly would leave a household sharing one budget with
+ * nothing anywhere to explain why.
+ */
+
+/**
+ * The address `hops` trusted proxies away from this process, or undefined when the
+ * chain does not carry one. Pure, so the reading itself is testable without a server.
+ */
+export function trustedForwardedIp(
+  header: string | string[] | undefined,
+  hops: number,
+): string | undefined {
+  if (hops < 1) return undefined;
+  const chain = forwardedChain(header);
+  return chain.length < hops ? undefined : chain[chain.length - hops];
+}
+
+/** The `X-Forwarded-For` addresses in the order the proxies appended them. */
+function forwardedChain(header: string | string[] | undefined): string[] {
+  // Node joins repeated header lines into one comma-separated value; an array is
+  // joined the same way here so that either shape reads in proxy order.
+  const raw = Array.isArray(header) ? header.join(',') : (header ?? '');
+  return raw
+    .split(',')
+    .map((address) => address.trim())
+    .filter(Boolean);
+}
+
+/**
+ * How often the fallback above is allowed to say so. Once immediately, then at most
+ * once a minute with a count of what it covers: a misconfiguration that lasts stays
+ * visible in `docker compose logs app` without becoming the log.
+ */
+export const FORWARDED_WARNING_INTERVAL_MS = 60_000;
+
 /** The global tier, wired in AppModule and reused as-is by the tests. */
 export const THROTTLER_OPTIONS: ThrottlerModuleOptions = [
   { ttl: GLOBAL_TTL_MS, limit: GLOBAL_LIMIT },
@@ -94,10 +167,69 @@ export function ThrottleAccountRequests(): MethodDecorator & ClassDecorator {
 /**
  * The stock guard answers a blocked request with "ThrottlerException: Too Many
  * Requests", which tells the reader nothing they can act on. This one says what
- * happened and how long the wait is, in the language of the request.
+ * happened and how long the wait is, in the language of the request. It also decides
+ * which address the count is charged to, per the section above.
  */
 @Injectable()
 export class AppThrottlerGuard extends ThrottlerGuard {
+  /**
+   * Optional, and injected on the property rather than through a constructor this class
+   * would otherwise only be redeclaring. Optional because a guard wired into a testing
+   * module without a ConfigModule has to keep working, and because the value a missing
+   * config stands in for is the honest one: no proxy declared, count the connection.
+   */
+  @Optional()
+  @Inject(ConfigService)
+  private readonly appConfig?: ConfigService<AppConfig, true>;
+
+  private readonly logger = new Logger(AppThrottlerGuard.name);
+  /** When the fallback last wrote a line, and how many requests it has covered since. */
+  private lastForwardedWarningAt = 0;
+  private unforwardedSinceWarning = 0;
+
+  /**
+   * The address this request's budget is spent from. Reads
+   * `Record<string, unknown>` because that is the shape the base guard hands over.
+   */
+  protected override async getTracker(req: Record<string, unknown>): Promise<string> {
+    const hops = this.appConfig?.get('TRUSTED_PROXY_HOPS', { infer: true }) ?? 0;
+    // Nothing declared: the connecting address, counted exactly as the stock guard
+    // counts it. Delegating rather than re-reading `req.ip` is what makes that a
+    // statement about this line rather than a copy that could drift from it.
+    if (hops < 1) return super.getTracker(req);
+
+    const header = (req.headers as IncomingHttpHeaders | undefined)?.['x-forwarded-for'];
+    const forwarded = trustedForwardedIp(header, hops);
+    if (forwarded) return forwarded;
+
+    const connecting = await super.getTracker(req);
+    this.warnUntrustedChain(hops, header, connecting);
+    return connecting;
+  }
+
+  /** Says, at most once a minute, that the declaration and the request disagree. */
+  private warnUntrustedChain(
+    hops: number,
+    header: string | string[] | undefined,
+    connecting: string,
+  ): void {
+    this.unforwardedSinceWarning += 1;
+    const now = Date.now();
+    if (now - this.lastForwardedWarningAt < FORWARDED_WARNING_INTERVAL_MS) return;
+    const covered = this.unforwardedSinceWarning;
+    this.lastForwardedWarningAt = now;
+    this.unforwardedSinceWarning = 0;
+    const seen = forwardedChain(header).length;
+    this.logger.warn(
+      `TRUSTED_PROXY_HOPS is ${hops}, but the request carried ${seen} X-Forwarded-For ` +
+        `${seen === 1 ? 'address' : 'addresses'}: rate limits charged to the connecting ` +
+        `address ${connecting} instead, which every reader behind one proxy shares. This ` +
+        `line covers ${covered} ${covered === 1 ? 'request' : 'requests'} and repeats at ` +
+        `most once a minute. Check that every proxy in front adds the header, and that ` +
+        `the count matches how many of them there are.`,
+    );
+  }
+
   protected override async getErrorMessage(
     context: ExecutionContext,
     detail: ThrottlerLimitDetail,

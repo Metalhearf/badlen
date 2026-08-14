@@ -1,9 +1,11 @@
-import { Controller, Get, Post } from '@nestjs/common';
+import { Controller, Get, Logger, Post } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ThrottlerModule } from '@nestjs/throttler';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MockInstance } from 'vitest';
 import { localeContext } from './request-locale';
 import {
   ACCOUNT_LIMIT,
@@ -17,7 +19,9 @@ import {
   THROTTLER_OPTIONS,
   ThrottleAccountRequests,
   ThrottleCredentials,
+  trustedForwardedIp,
 } from './throttling';
+import { validateEnv } from '../config/configuration';
 import { AuthController } from '../auth/auth.controller';
 import { AppModule } from '../app.module';
 import { PublicApiController } from '../api-keys/public-api.controller';
@@ -57,6 +61,14 @@ class ProbeController {
   // never exhausted, so the route that exhausts `read` cannot borrow from it.
   @Get('read-elsewhere')
   readElsewhere() {
+    return { ok: true };
+  }
+
+  // Exhausted by the test that shows what an instance with no proxy declared does with
+  // an X-Forwarded-For: nothing.
+  @ThrottleCredentials()
+  @Post('household')
+  household() {
     return { ok: true };
   }
 }
@@ -300,5 +312,243 @@ describe('the /v1 bearer surface is metered, and only by the global tier', () =>
       // traffic rather than as failed attempts.
       expect(Reflect.getMetadata(CREDENTIAL_ROUTE, handler)).toBeUndefined();
     }
+  });
+});
+
+/**
+ * Which address a budget is charged to, behind a reverse proxy.
+ *
+ * The reading itself, with no server in the way. What every case is really about is the
+ * one in the middle: a client that writes this header itself before the proxy sees it
+ * must not end up choosing its own budget, because a budget it chooses is no budget.
+ */
+describe('the address the count is charged to', () => {
+  it('reads the hop the nearest trusted proxy appended, and not the first one', () => {
+    // What one nginx produces from a client that sent nothing: its own observation.
+    expect(trustedForwardedIp('203.0.113.7', 1)).toBe('203.0.113.7');
+    // And from a client that sent an address of its own: the client's value is pushed
+    // left, the proxy's observation stays last, so this is the forgery-proof end.
+    expect(trustedForwardedIp('9.9.9.9, 203.0.113.7', 1)).toBe('203.0.113.7');
+    expect(trustedForwardedIp('9.9.9.9, 8.8.8.8, 203.0.113.7', 1)).toBe('203.0.113.7');
+  });
+
+  it('counts hops from that end, so two proxies read one address further left', () => {
+    // Client, then the outer proxy appended the client, then the inner one appended the
+    // outer. Two declared hops is the client; reading one hop would count the outer proxy.
+    expect(trustedForwardedIp('203.0.113.7, 10.1.0.2', 2)).toBe('203.0.113.7');
+    expect(trustedForwardedIp('9.9.9.9, 203.0.113.7, 10.1.0.2', 2)).toBe('203.0.113.7');
+    expect(trustedForwardedIp('203.0.113.7, 10.1.0.2, 10.1.0.3', 3)).toBe('203.0.113.7');
+  });
+
+  it('has no answer when the chain is shorter than the declaration', () => {
+    expect(trustedForwardedIp(undefined, 1)).toBeUndefined();
+    expect(trustedForwardedIp('', 1)).toBeUndefined();
+    expect(trustedForwardedIp('  ,  ', 1)).toBeUndefined();
+    // One proxy's worth of header where two were declared: nothing here was written by
+    // the second one, so there is nothing to trust and the guard falls back.
+    expect(trustedForwardedIp('203.0.113.7', 2)).toBeUndefined();
+  });
+
+  it('reads nothing at all when no proxy is declared', () => {
+    for (const header of ['203.0.113.7', '9.9.9.9, 203.0.113.7', undefined]) {
+      expect(trustedForwardedIp(header, 0)).toBeUndefined();
+    }
+  });
+
+  it('takes repeated header lines in the order the proxies appended them', () => {
+    // Node joins repeated lines itself; an array is the same chain, same order.
+    expect(trustedForwardedIp(['9.9.9.9', '203.0.113.7'], 1)).toBe('203.0.113.7');
+    expect(trustedForwardedIp(['9.9.9.9', '203.0.113.7'], 2)).toBe('9.9.9.9');
+    expect(trustedForwardedIp(' 203.0.113.7 ,  10.1.0.2 ', 2)).toBe('203.0.113.7');
+  });
+
+  it('does trust a client-written header when nothing is in front, which the setting swears there is', () => {
+    // The cost of the declaration, stated rather than hidden: a positive
+    // TRUSTED_PROXY_HOPS says a proxy is in front AND that this process cannot be
+    // reached around it. Reached directly, a request writes this value itself.
+    // docs/self-hosting.md carries that condition next to the variable, which is why
+    // BIND_ADDRESS=127.0.0.1 belongs with it.
+    expect(trustedForwardedIp('9.9.9.9', 1)).toBe('9.9.9.9');
+  });
+});
+
+/**
+ * The same three questions against a running server, since the reading above only
+ * matters if it is what the guard actually keys its counters on.
+ *
+ * Two applications: the one at the top of this file declares no proxy, and this one
+ * declares a single hop through a real `validateEnv`, so the variable name and its
+ * coercion are exercised end to end rather than mocked. The controller is its own class
+ * because @nestjs/throttler keys a counter on the class and handler as well as the
+ * address, and this file's other routes must not lend it any budget.
+ */
+@Controller('proxied')
+class ProxiedProbeController {
+  @ThrottleCredentials()
+  @Post('reader')
+  reader() {
+    return { ok: true };
+  }
+
+  @ThrottleCredentials()
+  @Post('forged')
+  forged() {
+    return { ok: true };
+  }
+
+  @ThrottleCredentials()
+  @Post('bare')
+  bare() {
+    return { ok: true };
+  }
+}
+
+describe('behind a declared reverse proxy', () => {
+  let proxied: NestExpressApplication;
+  let proxiedBase: string;
+  let warn: MockInstance<typeof Logger.prototype.warn>;
+
+  /** One reader as their nginx describes them: it appends what it saw, at the end. */
+  const behindProxy = (chain: string) => ({
+    method: 'POST',
+    headers: { 'X-Forwarded-For': chain },
+  });
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        ConfigModule.forRoot({
+          isGlobal: true,
+          ignoreEnvFile: true,
+          load: [
+            () =>
+              validateEnv({
+                DATABASE_URL: 'postgresql://badlen:secret@db:5432/badlen?schema=public',
+                JWT_ACCESS_SECRET: 'x'.repeat(32),
+                SECRET_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+                // The declaration under test, spelled the way an operator spells it.
+                TRUSTED_PROXY_HOPS: '1',
+              }),
+          ],
+        }),
+        ThrottlerModule.forRoot(THROTTLER_OPTIONS),
+      ],
+      controllers: [ProxiedProbeController],
+      providers: [{ provide: APP_GUARD, useClass: AppThrottlerGuard }],
+    }).compile();
+    proxied = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
+    proxied.use(localeContext());
+    proxied.setGlobalPrefix('api');
+    await proxied.listen(0);
+    proxiedBase = `http://127.0.0.1:${proxied.getHttpServer().address().port}`;
+  });
+
+  afterAll(async () => {
+    await proxied.close();
+  });
+
+  beforeEach(() => {
+    warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    warn.mockRestore();
+  });
+
+  /** Fires `count` requests at the second application and returns the statuses. */
+  async function fireProxied(path: string, count: number, init: RequestInit): Promise<number[]> {
+    const statuses: number[] = [];
+    for (let i = 0; i < count; i++) {
+      const res = await fetch(`${proxiedBase}${path}`, init);
+      statuses.push(res.status);
+    }
+    return statuses;
+  }
+
+  it('gives each reader behind it a budget of their own', async () => {
+    const first = await fireProxied(
+      '/api/proxied/reader',
+      CREDENTIAL_LIMIT,
+      behindProxy('203.0.113.1'),
+    );
+    expect(first).toEqual(Array(CREDENTIAL_LIMIT).fill(201));
+
+    // That reader has spent theirs.
+    const blocked = await fetch(`${proxiedBase}/api/proxied/reader`, behindProxy('203.0.113.1'));
+    expect(blocked.status).toBe(429);
+
+    // The person on the sofa, same proxy, same second, same route: untouched. This is
+    // the whole point of the setting, and it fails without it (see the household test).
+    const neighbour = await fetch(`${proxiedBase}/api/proxied/reader`, behindProxy('203.0.113.2'));
+    expect(neighbour.status).toBe(201);
+    // Nothing to warn about: the chain carried what the declaration promised.
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('gives a client that forges the header no new budget, however it rotates it', async () => {
+    // Every request carries a different invented first hop, exactly what an attacker
+    // sends to the proxy to shake off a counter. The proxy still appends the address it
+    // saw, which is the same address every time, and that is the one being counted.
+    const forging = (n: number) => behindProxy(`9.9.9.${n}, 203.0.113.7`);
+
+    const allowed: number[] = [];
+    for (let i = 1; i <= CREDENTIAL_LIMIT; i++) {
+      const res = await fetch(`${proxiedBase}/api/proxied/forged`, forging(i));
+      allowed.push(res.status);
+    }
+    expect(allowed).toEqual(Array(CREDENTIAL_LIMIT).fill(201));
+
+    // The eleventh, under an eleventh invented address: refused all the same.
+    const blocked = await fetch(`${proxiedBase}/api/proxied/forged`, forging(99));
+    expect(blocked.status).toBe(429);
+    // And an empty first hop, or a chain of nothing but forgeries, cannot buy one either.
+    const padded = await fetch(
+      `${proxiedBase}/api/proxied/forged`,
+      behindProxy('a, b, c, 203.0.113.7'),
+    );
+    expect(padded.status).toBe(429);
+  });
+
+  it('falls back to the connecting address when the header is absent, and says so', async () => {
+    // A declaration that does not match the stack in front: nothing added the header.
+    // The safe reading is the connecting address, which is what an undeclared instance
+    // counts, so these requests all share one budget.
+    const statuses = await fireProxied('/api/proxied/bare', CREDENTIAL_LIMIT, { method: 'POST' });
+    expect(statuses).toEqual(Array(CREDENTIAL_LIMIT).fill(201));
+    const blocked = await fetch(`${proxiedBase}/api/proxied/bare`, { method: 'POST' });
+    expect(blocked.status).toBe(429);
+
+    // Silence here is the part that would leave a household with no way to find out.
+    // Once a minute, not once per request: ten requests, one line.
+    expect(warn).toHaveBeenCalledTimes(1);
+    const line = warn.mock.calls[0]?.[0] as string;
+    expect(line).toContain('TRUSTED_PROXY_HOPS is 1');
+    expect(line).toContain('0 X-Forwarded-For addresses');
+    expect(line).toMatch(/charged to the connecting address/);
+    // What the one line stands for, and why the next nine wrote nothing: a lasting
+    // misconfiguration then reads as lasting instead of as a single odd request.
+    expect(line).toContain('covers 1 request');
+    expect(line).toContain('repeats at most once a minute');
+  });
+});
+
+/**
+ * The counterfactual for the setting: the same two readers, the same proxy, on an
+ * application that declares nothing. They share one budget, which is the behaviour
+ * shipped today and the behaviour an instance keeps until its operator says otherwise.
+ */
+describe('with no proxy declared', () => {
+  it('ignores X-Forwarded-For, so two readers behind one proxy share a budget', async () => {
+    const statuses = await fire('/api/probe/household', CREDENTIAL_LIMIT, {
+      method: 'POST',
+      headers: { 'X-Forwarded-For': '203.0.113.1' },
+    });
+    expect(statuses).toEqual(Array(CREDENTIAL_LIMIT).fill(201));
+
+    const neighbour = await fetch(`${base}/api/probe/household`, {
+      method: 'POST',
+      headers: { 'X-Forwarded-For': '203.0.113.2' },
+    });
+    expect(neighbour.status).toBe(429);
   });
 });
