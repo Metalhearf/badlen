@@ -92,7 +92,7 @@ export function AccountActions({
           >
             {account.archived ? t('accounts.manage.unarchive') : t('accounts.manage.archive')}
           </Button>
-          <Button variant="ghost" onClick={() => setConfirming(true)} className="text-negative">
+          <Button variant="danger" onClick={() => setConfirming(true)}>
             {t('accounts.manage.delete')}
           </Button>
         </div>

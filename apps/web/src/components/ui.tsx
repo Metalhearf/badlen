@@ -35,7 +35,7 @@ export function Button({
   className,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'outline' | 'ghost';
+  variant?: 'primary' | 'outline' | 'ghost' | 'danger';
   size?: 'md' | 'sm';
 }) {
   return (
@@ -49,6 +49,11 @@ export function Button({
         variant === 'primary' && 'bg-brand text-paper hover:brightness-110 active:brightness-95',
         variant === 'outline' && 'border border-line-strong text-ink hover:bg-surface-2',
         variant === 'ghost' && 'text-ink-soft hover:bg-surface-2 hover:text-ink',
+        // What opens a gesture that cannot be undone: the ink of a refusal, and no fill,
+        // so it never competes with the button the reader is meant to press. A variant
+        // rather than `ghost` plus a colour class, which is two utilities for one
+        // property racing on stylesheet order.
+        variant === 'danger' && 'text-negative hover:bg-negative/10',
         className,
       )}
       {...props}
