@@ -47,6 +47,7 @@
   "error.title": "Une erreur est survenue",
   "error.message": "La page n'a pas pu se charger. Réessayez.",
   "error.reload": "Recharger",
+  "language.switchFailed": "Le changement de langue n'a pas abouti. Vérifiez votre connexion, puis réessayez.",
   "nav.fees": "Frais",
   "nav.tools": "Simulateurs",
   "nav.section.analysis": "Analyse",

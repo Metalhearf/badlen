@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TIME_WINDOWS, type TimeWindow } from '@badlen/shared';
 import { useTheme, type ThemeMode } from '../../theme/ThemeProvider';
@@ -8,7 +8,7 @@ import { formatDate, type DateFormat } from '../../lib/prefs';
 import { formatEur, formatPct } from '../../lib/format';
 import { Card, Chip, Select } from '../../components/ui';
 import { signalAchievement } from '../../lib/achievements';
-import i18n from '../../i18n';
+import i18n, { switchLanguage } from '../../i18n';
 
 // A day past the 12th so the day/month order is unambiguous in the option previews.
 const DATE_SAMPLE = new Date(Date.UTC(2026, 0, 31));
@@ -39,6 +39,10 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
   const [win, setWin] = usePreference('window', '1y');
   const [dateFmt, setDateFmt] = usePreference('dateFormat', 'locale');
   const [lang, setLang] = usePreference('lang', 'fr');
+  // A language is a fetch now, so it can fail. The preference is written only once
+  // the strings are in: a stored `en` the app cannot display would put the reader
+  // back on a language they did not pick at every reload.
+  const [langFailed, setLangFailed] = useState(false);
   const themeModes: { key: ThemeMode; label: string }[] = [
     { key: 'light', label: t('preferences.theme.light') },
     { key: 'dark', label: t('preferences.theme.dark') },
@@ -122,8 +126,11 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
             <Select
               value={lang}
               onChange={(v) => {
-                setLang(v);
-                void i18n.changeLanguage(v);
+                setLangFailed(false);
+                void switchLanguage(v).then((ok) => {
+                  if (ok) setLang(v);
+                  else setLangFailed(true);
+                });
               }}
               align="right"
               options={[
@@ -133,6 +140,14 @@ export function PreferencesCard({ windowLabels }: { windowLabels: Record<TimeWin
             />
           </div>
         </Pref>
+        {/* The language could not be fetched, so nothing changed. Said out loud, in the
+            language still on screen, because a selector that quietly does nothing is
+            the one failure this split must not introduce. */}
+        {langFailed && (
+          <p role="alert" className="-mt-3 text-sm text-negative">
+            {t('common:language.switchFailed')}
+          </p>
+        )}
         <Pref label={t('preferences.dateFormat.label')} help={t('preferences.dateFormat.help')}>
           <Select
             value={dateFmt}

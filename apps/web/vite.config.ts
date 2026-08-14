@@ -65,6 +65,12 @@ export default defineConfig({
             // and the react chunk imported those 450 kB of charts statically and
             // the browser preloaded them before the sign-in screen could paint.
             // Charts are lazy per route; keep `recharts` last so it stays lazy.
+            // No group for the locales, and that is deliberate. Each language is a
+            // dynamic import of `i18n/locales/<lng>/index.ts`, which pulls its own
+            // namespace files in statically, so it is already one chunk named after
+            // its directory. Naming a group for it split the entry module away from
+            // the JSON it imports, and the browser then fetched a 100-byte module
+            // only to learn which chunk to fetch next: one round trip became two.
             {
               name: 'shared-vendor',
               test: /node_modules[\\/](clsx|use-sync-external-store)[\\/]/,

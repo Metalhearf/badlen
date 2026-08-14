@@ -92,11 +92,12 @@ describe('AchievementToasts', () => {
   // would show its raw identifier here, which is the shape a signal added without its
   // wording takes on screen.
   it.each(SIGNAL_KEYS)('announces %s by its own name, in both languages', async (key) => {
-    for (const [lang, label] of [
-      ['fr', i18n.getFixedT('fr', 'progress')(`items.${key}.label`)],
-      ['en', i18n.getFixedT('en', 'progress')(`items.${key}.label`)],
-    ] as const) {
+    for (const lang of ['fr', 'en'] as const) {
       await act(() => i18n.changeLanguage(lang));
+      // Read the expected wording only once that language is in. A language is a
+      // fetch now, so asking for both up front read the one that had not arrived
+      // and compared a raw key against a raw key.
+      const label = i18n.getFixedT(lang, 'progress')(`items.${key}.label`);
       payload = withUnseen([key]);
       await act(async () => void mount());
       expect(label).not.toContain('items.');

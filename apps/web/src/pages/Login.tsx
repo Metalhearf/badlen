@@ -5,7 +5,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { ApiError, api } from '../lib/api';
 import { Button, CodeField, TextField, Spinner } from '../components/ui';
 import { PREF_LANG_KEY } from '../lib/prefs';
-import i18n from '../i18n';
+import i18n, { switchLanguage } from '../i18n';
 
 export function Login() {
   const { t } = useTranslation('auth');
@@ -25,6 +25,8 @@ export function Login() {
   const [canRegister, setCanRegister] = useState(true);
   // Whether a read-only demo account is seeded; shows a one-click "try the demo" button.
   const [demoAvailable, setDemoAvailable] = useState(false);
+  // The other language is a chunk to fetch, so the switch above the form can fail.
+  const [langError, setLangError] = useState(false);
   useEffect(() => {
     api
       .get<{ registrationEnabled: boolean; demoAvailable: boolean }>('/auth/config')
@@ -50,8 +52,14 @@ export function Login() {
 
   const curLang = i18n.language?.startsWith('en') ? 'en' : 'fr';
   function changeLang(l: 'fr' | 'en') {
-    localStorage.setItem(PREF_LANG_KEY, l);
-    void i18n.changeLanguage(l);
+    setLangError(false);
+    // The strings for `l` are fetched before anything is written down: the stored
+    // preference has to name a language the app was actually able to show, or the
+    // next reload starts by failing again.
+    void switchLanguage(l).then((ok) => {
+      if (ok) localStorage.setItem(PREF_LANG_KEY, l);
+      else setLangError(true);
+    });
   }
 
   function resetToStart() {
@@ -136,20 +144,29 @@ export function Login() {
       {/* Form panel */}
       <div className="relative grid place-items-center px-6 py-12">
         {/* Language switch, reachable before signing in. */}
-        <div className="absolute right-4 top-4 flex items-center gap-1 rounded-full border border-line p-0.5 text-xs">
-          {(['fr', 'en'] as const).map((l) => (
-            <button
-              key={l}
-              type="button"
-              onClick={() => changeLang(l)}
-              aria-pressed={curLang === l}
-              className={`rounded-full px-2.5 py-1 font-medium uppercase transition-colors ${
-                curLang === l ? 'bg-brand text-paper' : 'text-ink-soft hover:text-ink'
-              }`}
-            >
-              {l}
-            </button>
-          ))}
+        <div className="absolute right-4 top-4 flex flex-col items-end gap-1">
+          <div className="flex items-center gap-1 rounded-full border border-line p-0.5 text-xs">
+            {(['fr', 'en'] as const).map((l) => (
+              <button
+                key={l}
+                type="button"
+                onClick={() => changeLang(l)}
+                aria-pressed={curLang === l}
+                className={`rounded-full px-2.5 py-1 font-medium uppercase transition-colors ${
+                  curLang === l ? 'bg-brand text-paper' : 'text-ink-soft hover:text-ink'
+                }`}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+          {/* The other language would not come down. The screen stays in the one it is
+              in, and says why, rather than leaving two buttons that do nothing. */}
+          {langError && (
+            <p role="alert" className="max-w-48 text-right text-xs text-negative">
+              {t('common:language.switchFailed')}
+            </p>
+          )}
         </div>
         <div className="w-full max-w-sm animate-rise">
           {/* Wordmark for mobile, where the brand panel is hidden. */}
