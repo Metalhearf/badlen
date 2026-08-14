@@ -8,9 +8,16 @@ import { api, ApiError } from '../../lib/api';
 import { useAuth } from '../../auth/AuthProvider';
 import { downloadBlob } from '../../lib/download';
 import { backupFileName } from '../../lib/backup';
-import { resetAchievements } from '../../lib/achievements';
-import { resetCourseProgress } from '../../lib/courseProgress';
+import { resetAchievements, useAchievements } from '../../lib/achievements';
+import {
+  readCount,
+  resetCourseProgress,
+  useCourseSync,
+  useProgress,
+} from '../../lib/courseProgress';
+import { COURSE_OUTLINE, COURSE_SECTIONS } from '../../lib/courseOutline';
 import { Button, Card, TextField } from '../../components/ui';
+import { TierRing, tierMedal } from '../../components/progress/TierRing';
 import { SecondFactorFields, useSecondFactor } from './SecondFactor';
 
 export function ProfileCard() {
@@ -734,6 +741,81 @@ export function DataCard() {
 }
 
 /**
+ * Signed up, and nothing more: this one is ticked for every account that exists, so
+ * counting it would let a reader who has done nothing yet see a ring at 4% and a
+ * first achievement they never worked for.
+ */
+const GIVEN_ON_SIGN_UP = 'account_created';
+
+/**
+ * Where the reader stands, right above the two buttons that would erase it. Nobody
+ * decides to start over without knowing how far they had got.
+ *
+ * It shows what those two buttons touch and nothing else: the tier reached, the
+ * share of achievements, and the place in the course. The sentence above promises
+ * that accounts, transactions and settings are untouched, and a recap that spoke of
+ * them would make that promise read as a warning about figures that are not at risk.
+ *
+ * The ring is the one the sidebar chip and the progression page already draw, at the
+ * size that page uses. This is deliberately the third place a reader meets the same
+ * object rather than a third way of drawing the same idea, and the two lines beside
+ * it are that page's summary card, minus the next step, plus the course.
+ *
+ * The course counts come from `courseOutline.ts` rather than from the course text:
+ * this card is not in the Learn area and must not pull a quarter of a megabyte of
+ * prose into the settings chunk to divide by 48.
+ */
+function ProgressRecap() {
+  const { t } = useTranslation('settings');
+  const { t: tp } = useTranslation('progress');
+  const { data } = useAchievements();
+  const { read } = useProgress();
+  // The place in the course lives in this browser and mirrors to the API. A reader
+  // who lands here without opening Learn first would otherwise be shown their local
+  // copy alone, which on a second device is an empty course they did read.
+  useCourseSync();
+
+  if (!data) return null;
+
+  const sectionsRead = COURSE_OUTLINE.reduce((n, c) => n + readCount(read, c.slug, c.total), 0);
+  const earned = data.tiers
+    .flatMap((x) => x.achievements)
+    .filter((a) => a.done && a.key !== GIVEN_ON_SIGN_UP).length;
+
+  // Nothing started is a sentence, not a ring at nothing: an empty arc under a
+  // destructive button reads as a page that failed to load.
+  if (!earned && !sectionsRead) {
+    return <p className="mt-4 text-sm text-ink-faint">{t('progressReset.recapEmpty')}</p>;
+  }
+
+  return (
+    <div className="mt-4 flex items-center gap-4 rounded-[var(--radius-sm)] bg-surface-2/70 px-3 py-2.5">
+      <TierRing pct={data.pct} size={48} stroke={4}>
+        <span className="font-mono text-[0.72rem] text-ink max-md:text-xs">
+          {tp('percent', { pct: data.pct })}
+        </span>
+      </TierRing>
+      <div className="min-w-0 flex-1">
+        <p className="font-mono text-[0.7rem] tracking-wide text-ink-faint uppercase max-md:text-xs">
+          {data.reachedTier > 0
+            ? tp('currentTier', {
+                medal: tierMedal(data.reachedTier),
+                name: tp(`tiers.${data.reachedTier}.name`),
+              })
+            : tp('noTierYet')}
+        </p>
+        <p className="mt-0.5 text-sm text-ink">
+          {tp('overall', { done: data.done, total: data.total })}
+        </p>
+        <p className="text-sm text-ink-soft">
+          {t('progressReset.recapCourse', { count: sectionsRead, total: COURSE_SECTIONS })}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/**
  * Starting the guided path over. Two separate things, because they are separate
  * losses: the achievements (only the reported facts are really forgotten, the rest
  * is recomputed from the data, so no step becomes impossible) and the place in the
@@ -776,6 +858,7 @@ export function ProgressResetCard() {
     <Card className="animate-rise">
       <h2 className="font-display text-lg tracking-tight">{t('progressReset.title')}</h2>
       <p className="mt-1 text-sm text-ink-soft">{t('progressReset.description')}</p>
+      <ProgressRecap />
       {isDemo ? (
         <p className="mt-4 text-sm text-ink-faint">{t('danger.demoBlocked')}</p>
       ) : (
