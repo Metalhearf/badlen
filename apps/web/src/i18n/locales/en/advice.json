@@ -25,7 +25,6 @@
   },
   "empty": "Not enough data yet to make recommendations. Add accounts and transactions to get started.",
   "loading": "Analyzing your portfolio…",
-  "error": "Could not load the recommendations.",
   "disclaimer": "This advice is generated automatically for guidance only and is not personalized investment advice.",
   "pyramid": {
     "title": "Wealth pyramid",

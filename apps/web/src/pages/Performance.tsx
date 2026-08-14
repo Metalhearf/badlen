@@ -21,6 +21,7 @@ import { Link } from 'react-router';
 import { api } from '../lib/api';
 import { IN_FRONT } from '../lib/chart';
 import { Button, Card, Chip, EmptyState, Loading, StatTile } from '../components/ui';
+import { LoadError } from '../components/LoadError';
 import { InfoDot } from '../components/HoverCard';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
@@ -116,7 +117,13 @@ export function Performance() {
   const { t, i18n } = useTranslation('analytics');
   // The invested-portfolio caveat note is localized server side.
   const lang = i18n.language?.startsWith('en') ? 'en' : 'fr';
-  const { data: perf } = useQuery({
+  const {
+    data: perf,
+    error,
+    isError,
+    isFetching,
+    refetch,
+  } = useQuery({
     queryKey: ['analytics', 'performance', lang],
     queryFn: () => api.get<PerformanceData>(`/analytics/performance?lang=${lang}`),
   });
@@ -130,7 +137,9 @@ export function Performance() {
         <p className="mt-1 text-sm text-ink-soft">{t('performance.subtitle')}</p>
       </div>
 
-      {!perf ? (
+      {isError && !perf ? (
+        <LoadError error={error} onRetry={() => void refetch()} retrying={isFetching} />
+      ) : !perf ? (
         <Loading label={t('loading')} />
       ) : hasNothingToShow(perf) ? (
         <EmptyState

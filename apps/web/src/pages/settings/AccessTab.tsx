@@ -7,6 +7,7 @@ import { api, ApiError } from '../../lib/api';
 import { formatDate } from '../../lib/prefs';
 import { copyText } from '../../lib/clipboard';
 import { Button, Card, DateField, TextField } from '../../components/ui';
+import { LoadError } from '../../components/LoadError';
 import { IconEdit, IconEye } from '../../components/icons';
 
 interface CredentialInfo {
@@ -140,7 +141,13 @@ function KeyReach({ scopes, className }: { scopes: string[]; className?: string 
 function ApiKeysCard() {
   const { t } = useTranslation('settings');
   const qc = useQueryClient();
-  const { data: keys } = useQuery({
+  const {
+    data: keys,
+    error: keysError,
+    isError: keysFailed,
+    isFetching: keysFetching,
+    refetch: refetchKeys,
+  } = useQuery({
     queryKey: ['api-keys'],
     queryFn: () => api.get<ApiKeyInfo[]>('/api-keys'),
   });
@@ -364,6 +371,15 @@ function ApiKeysCard() {
               </li>
             ))}
           </ul>
+        ) : keysFailed ? (
+          /* "Aucune clé pour l'instant" over a list that could not be read is how a
+            reader concludes their keys were revoked and mints new ones. */
+          <LoadError
+            inline
+            error={keysError}
+            onRetry={() => void refetchKeys()}
+            retrying={keysFetching}
+          />
         ) : (
           <p className="text-sm text-ink-faint">{t('apiKeys.empty')}</p>
         )}

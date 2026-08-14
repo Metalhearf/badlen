@@ -15,6 +15,7 @@ import {
 import { api } from '../lib/api';
 import { Link } from 'react-router';
 import { Button, Card, EmptyState, Loading, StatTile } from '../components/ui';
+import { LoadError } from '../components/LoadError';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/prefs';
@@ -77,13 +78,17 @@ export function Evolution() {
   // to carry the language, as /analytics/performance already does. Without it the
   // legend of an English page read "Comptes courants".
   const lang = i18n.language?.startsWith('en') ? 'en' : 'fr';
-  const { data, isLoading } = useQuery({
+  const { data, error, isError, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['analytics', 'evolution', lang],
     queryFn: () => api.get<AnalyticsResponse>(`/analytics?lang=${lang}`),
   });
 
   const formatTick = useMonthTick();
 
+  // Everything on this page comes from that one request, so a failure left the
+  // route drawing a bare "Chargement…" and nothing else: no heading, no way back.
+  if (isError && !data)
+    return <LoadError error={error} onRetry={() => void refetch()} retrying={isFetching} />;
   if (isLoading || !data) return <Loading label={t('loading')} />;
 
   const hasData = data.series.length > 0;

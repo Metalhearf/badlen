@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
 import { Button, Card, EmptyState, Skeleton, CardSkeleton } from '../components/ui';
+import { LoadError } from '../components/LoadError';
 import { IconCheck, IconInfo, IconAlert } from '../components/icons';
 
 type RecoSeverity = 'good' | 'info' | 'warning';
@@ -38,7 +39,7 @@ function scoreBand(score: number): { key: 'strong' | 'good' | 'watch'; color: st
 
 export function Advice() {
   const { t } = useTranslation('advice');
-  const { data, isLoading, isError } = useQuery({
+  const { data, error, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ['recommendations'],
     queryFn: () => api.get<RecommendationsResponse>('/recommendations'),
   });
@@ -63,10 +64,11 @@ export function Advice() {
           <CardSkeleton lines={3} />
         </>
       )}
-      {isError && (
-        <p role="alert" className="text-sm text-negative">
-          {t('error')}
-        </p>
+      {/* This page was the one that already said something when its request failed,
+          and it said it as a red line with no way to ask again. It joins the shared
+          treatment so the whole app answers a failure the same way. */}
+      {isError && !data && (
+        <LoadError error={error} onRetry={() => void refetch()} retrying={isFetching} />
       )}
 
       {/* Nothing to measure: no score at all rather than a made-up one. The card

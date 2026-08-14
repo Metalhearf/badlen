@@ -7,6 +7,7 @@ import { formatDate } from '../../lib/prefs';
 import { copyText } from '../../lib/clipboard';
 import { downloadBlob } from '../../lib/download';
 import { Button, Card, CodeField } from '../../components/ui';
+import { LoadError } from '../../components/LoadError';
 import { IconTrash } from '../../components/icons';
 
 interface TotpStatus {
@@ -75,7 +76,13 @@ export function SecurityTab() {
   const { t } = useTranslation('settings');
   const qc = useQueryClient();
   const [showAll, setShowAll] = useState(false);
-  const { data: sessions } = useQuery({
+  const {
+    data: sessions,
+    error: sessionsError,
+    isError: sessionsFailed,
+    isFetching: sessionsFetching,
+    refetch: refetchSessions,
+  } = useQuery({
     queryKey: ['sessions'],
     queryFn: () => api.get<Session[]>('/auth/sessions'),
   });
@@ -177,6 +184,16 @@ export function SecurityTab() {
               </button>
             )}
           </>
+        ) : sessionsFailed ? (
+          /* "Aucune autre session active" is a claim about who is signed in to this
+            account, and printing it because a request failed is how a reader stops
+            looking for the session they came here to revoke. */
+          <LoadError
+            inline
+            error={sessionsError}
+            onRetry={() => void refetchSessions()}
+            retrying={sessionsFetching}
+          />
         ) : (
           <p className="px-5 py-5 text-sm text-ink-faint">{t('sessions.empty')}</p>
         )}
@@ -188,7 +205,13 @@ export function SecurityTab() {
 function TwoFactorCard() {
   const { t } = useTranslation('settings');
   const qc = useQueryClient();
-  const { data: status } = useQuery({
+  const {
+    data: status,
+    error: statusError,
+    isError: statusFailed,
+    isFetching: statusFetching,
+    refetch: refetchStatus,
+  } = useQuery({
     queryKey: ['totp-status'],
     queryFn: () => api.get<TotpStatus>('/auth/2fa/status'),
   });
@@ -278,6 +301,24 @@ function TwoFactorCard() {
   }
 
   const enabled = status?.enabled ?? false;
+
+  // An unread status is not a known one. Falling back to `false` printed
+  // "désactivée" next to an "Activer" button on an account whose second factor was
+  // on, which is the one thing a security card must never be wrong about: a reader
+  // believing themselves unprotected changes their password for nothing, and one
+  // reading it the other way leaves an account they think is protected.
+  if (statusFailed && !status)
+    return (
+      <Card className="animate-rise">
+        <h2 className="font-display text-lg tracking-tight">{t('twoFactor.title')}</h2>
+        <LoadError
+          inline
+          error={statusError}
+          onRetry={() => void refetchStatus()}
+          retrying={statusFetching}
+        />
+      </Card>
+    );
 
   return (
     <Card className="animate-rise">

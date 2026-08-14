@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../lib/api';
 import { Button, Card, Select, TextField, type SelectOption } from '../../components/ui';
+import { LoadError, type LoadFailure } from '../../components/LoadError';
 import { categoryOptions, groupCategories } from '../../lib/categoryTree';
 import { IconCaretUp, IconEdit, IconPlus, IconSearch, IconTrash } from '../../components/icons';
 
@@ -52,14 +53,28 @@ export function CategoriesTab() {
   const { t } = useTranslation('settings');
   const qc = useQueryClient();
 
-  const { data: categories, isLoading: catLoading } = useQuery({
+  const cats = useQuery({
     queryKey: ['categories'],
     queryFn: () => api.get<Category[]>('/categories'),
   });
-  const { data: rules, isLoading: rulesLoading } = useQuery({
+  const rulesQuery = useQuery({
     queryKey: ['categories', 'rules'],
     queryFn: () => api.get<Rule[]>('/categories/rules'),
   });
+  const { data: categories, isLoading: catLoading } = cats;
+  const { data: rules, isLoading: rulesLoading } = rulesQuery;
+
+  /**
+   * What each card shows instead of its empty state when its request failed. Both
+   * empty states here are sentences about a reader who has set nothing up yet
+   * ("Aucune règle", "Aucune catégorie pour le moment"), and printing them over a
+   * hundred and six categories the API simply could not answer for is how a reader
+   * comes to believe their settings were wiped.
+   */
+  const failureOf = (q: typeof cats | typeof rulesQuery): LoadFailure | null =>
+    q.isError && !q.data
+      ? { error: q.error, onRetry: () => void q.refetch(), retrying: q.isFetching }
+      : null;
 
   /**
    * The one banner these cards answer with, for their six mutations alike. It carries
@@ -117,13 +132,19 @@ export function CategoriesTab() {
       <RulesCard
         rules={rules ?? []}
         loading={rulesLoading}
+        failure={failureOf(rulesQuery)}
         catOptions={catOptions}
         onToast={notify}
         onRecategorize={() => autoCategorize.mutate()}
         recategorizing={autoCategorize.isPending}
       />
 
-      <OrganisationCard grouped={grouped} loading={catLoading} onToast={notify} />
+      <OrganisationCard
+        grouped={grouped}
+        loading={catLoading}
+        failure={failureOf(cats)}
+        onToast={notify}
+      />
     </>
   );
 }
@@ -131,10 +152,12 @@ export function CategoriesTab() {
 function OrganisationCard({
   grouped,
   loading,
+  failure,
   onToast,
 }: {
   grouped: ReturnType<typeof groupCategories<Category>>;
   loading: boolean;
+  failure: LoadFailure | null;
   onToast: (msg: string, failed?: boolean) => void;
 }) {
   const { t } = useTranslation('settings');
@@ -258,7 +281,9 @@ function OrganisationCard({
         </div>
       )}
 
-      {loading ? (
+      {failure ? (
+        <LoadError inline {...failure} />
+      ) : loading ? (
         <p className="py-6 text-sm text-ink-faint">{t('categories.loading')}</p>
       ) : grouped.length === 0 ? (
         <p className="py-6 text-sm text-ink-faint">{t('categories.organisation.empty')}</p>
@@ -406,6 +431,7 @@ function OrganisationCard({
 function RulesCard({
   rules,
   loading,
+  failure,
   catOptions,
   onToast,
   onRecategorize,
@@ -413,6 +439,7 @@ function RulesCard({
 }: {
   rules: Rule[];
   loading: boolean;
+  failure: LoadFailure | null;
   catOptions: SelectOption<string>[];
   onToast: (msg: string, failed?: boolean) => void;
   onRecategorize: () => void;
@@ -479,7 +506,9 @@ function RulesCard({
         </Button>
       </div>
 
-      {loading ? (
+      {failure ? (
+        <LoadError inline {...failure} />
+      ) : loading ? (
         <p className="py-6 text-sm text-ink-faint">{t('categories.loading')}</p>
       ) : rules.length === 0 ? (
         <p className="py-4 text-sm text-ink-faint">{t('categories.rules.empty')}</p>

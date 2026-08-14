@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
 import { useAuth } from '../auth/AuthProvider';
+import { LoadError } from '../components/LoadError';
 import { Button, Card, StatTile, Skeleton, CardSkeleton } from '../components/ui';
 import { formatEur } from '../lib/format';
 import type { PropertyRow, RealEstateResponse } from '../lib/realEstate';
@@ -19,7 +20,7 @@ export function RealEstate() {
   // 'new' opens the sheet in create mode; a PropertyRow opens it in edit mode.
   const [editing, setEditing] = useState<PropertyRow | 'new' | null>(null);
   const [params, setParams] = useSearchParams();
-  const { data } = useQuery({
+  const { data, error, isError, isFetching, refetch } = useQuery({
     queryKey: ['real-estate'],
     queryFn: () => api.get<RealEstateResponse>('/real-estate'),
   });
@@ -62,7 +63,14 @@ export function RealEstate() {
         )}
       </header>
 
-      {!data && (
+      {/* A skeleton is a promise that something is coming. When the request has
+          failed it is a promise that will not be kept, and this page shimmered for
+          as long as the reader watched it. */}
+      {isError && !data && (
+        <LoadError error={error} onRetry={() => void refetch()} retrying={isFetching} />
+      )}
+
+      {!data && !isError && (
         <>
           <div className="grid grid-cols-3 gap-4 max-md:grid-cols-1">
             <CardSkeleton />

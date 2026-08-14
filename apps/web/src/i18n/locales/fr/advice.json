@@ -25,7 +25,6 @@
   },
   "empty": "Pas encore assez de données pour formuler des recommandations. Ajoutez des comptes et des opérations pour commencer.",
   "loading": "Analyse de votre patrimoine…",
-  "error": "Impossible de charger les recommandations.",
   "disclaimer": "Ces conseils sont générés automatiquement à titre indicatif et ne constituent pas un conseil en investissement personnalisé.",
   "pyramid": {
     "title": "Pyramide patrimoniale",

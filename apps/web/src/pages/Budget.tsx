@@ -17,6 +17,7 @@ import { Link } from 'react-router';
 import { api } from '../lib/api';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { Button, Card, Chip, DateField, EmptyState, Select } from '../components/ui';
+import { LoadError } from '../components/LoadError';
 import { chartNumber, formatEur, signClass } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { PALETTE } from '../lib/assetClasses';
@@ -132,7 +133,7 @@ export function Budget() {
   // For a custom window, hold the query until both bounds are provided.
   const customReady = !custom || (Boolean(start) && Boolean(end));
 
-  const { data, isLoading } = useQuery({
+  const { data, error, isError, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['budget', window, accountId, monthAligned, start, end],
     queryFn: () => {
       const params = new URLSearchParams({ window });
@@ -218,7 +219,9 @@ export function Budget() {
         </div>
       )}
 
-      {isLoading || !data ? (
+      {isError && !data ? (
+        <LoadError error={error} onRetry={() => void refetch()} retrying={isFetching} />
+      ) : isLoading || !data ? (
         <p className="text-sm text-ink-faint">{t('budget.loading')}</p>
       ) : blank ? (
         /* "Aucun compte courant." was the whole of this page for a new reader: a

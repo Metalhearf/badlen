@@ -7,6 +7,7 @@ import { api } from '../lib/api';
 import { TOOLTIP_STYLE } from '../lib/chart';
 import { categoryLabel } from '../lib/assetClasses';
 import { Button, Card, EmptyState, StatTile, Loading } from '../components/ui';
+import { LoadError } from '../components/LoadError';
 import { InfoDot } from '../components/HoverCard';
 import { chartNumber, formatEur, formatNumber } from '../lib/format';
 import { Money } from '../lib/privacy';
@@ -38,8 +39,16 @@ const num2 = (n: number) => formatNumber(n, { decimals: 2 });
 
 export function Fees() {
   const { t } = useTranslation('fees');
-  const { data } = useQuery({ queryKey: ['fees'], queryFn: () => api.get<FeesData>('/fees') });
+  const { data, error, isError, isFetching, refetch } = useQuery({
+    queryKey: ['fees'],
+    queryFn: () => api.get<FeesData>('/fees'),
+  });
 
+  // The error is asked about before the absence of data, because with the API down
+  // both are true and only one of them is worth saying: this page sat on "Chargement
+  // des frais…" for as long as the reader was willing to watch it.
+  if (isError && !data)
+    return <LoadError error={error} onRetry={() => void refetch()} retrying={isFetching} />;
   if (!data) return <Loading label={t('loading')} />;
 
   /* Nothing declared and nothing to declare it on: no fee, no operation, no fund line

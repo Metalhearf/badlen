@@ -12,6 +12,7 @@ import {
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
 import { Button, Card, EmptyState } from '../components/ui';
+import { LoadError } from '../components/LoadError';
 import { IconEdit, IconNote, IconPlus, IconTrash } from '../components/icons';
 import { TransactionDialog, type TxRow } from '../components/TransactionDialog';
 import { ConfirmDeleteDialog } from '../components/ConfirmDeleteDialog';
@@ -257,7 +258,18 @@ export function Transactions() {
         />
       )}
 
-      {reversed ? (
+      {list.isError && txs.length === 0 ? (
+        /* A request that failed and an account with nothing in it look identical from
+          here, and this page used to print the second for the first: "Aucune opération
+          pour l'instant. Importez un relevé pour commencer." over four hundred of them,
+          because the API was down. Telling a reader their data is gone is the one thing
+          a failure must never do. */
+        <LoadError
+          error={list.error}
+          onRetry={() => void list.refetch()}
+          retrying={list.isFetching}
+        />
+      ) : reversed ? (
         /* Not a list at all: the question has no answer rather than no result, and the two
           are not the same thing to tell a reader. Before the branches below, because the
           request was never sent and the rows still in hand are the previous answer. */

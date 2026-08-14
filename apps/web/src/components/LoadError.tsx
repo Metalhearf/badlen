@@ -47,6 +47,17 @@ function cause(error: unknown, online: boolean): 'offline' | 'server' {
   return error instanceof ApiError ? 'server' : 'offline';
 }
 
+/**
+ * A failed load, packed so a page can hand it to the card that has to show it.
+ * Null when there is nothing to say, which is what makes `{failure && …}` the whole
+ * of a child's error handling.
+ */
+export interface LoadFailure {
+  error: unknown;
+  onRetry: () => void;
+  retrying: boolean;
+}
+
 export function LoadError({
   error,
   onRetry,
