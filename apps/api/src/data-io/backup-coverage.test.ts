@@ -127,6 +127,8 @@ const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> = {
       archivedAt: '',
       openedAt: '',
       costBasis: '',
+      contributionsEur: '',
+      contributionsStatedAt: '',
       loanOriginalPrincipal: '',
       loanRatePct: '',
       loanTermMonths: '',

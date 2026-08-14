@@ -487,8 +487,6 @@ export class AccountsService {
     return { result: { ok: true }, from: historyStartOf(holding) };
   }
 
-  /** The dated balance history of one account, newest first: what a reader picks a
-   * line from to correct it. */
   /**
    * The one starting point this application can offer a reader who is asked what they
    * have paid into a capped envelope: what their buy orders on it add up to.
@@ -531,6 +529,8 @@ export class AccountsService {
     };
   }
 
+  /** The dated balance history of one account, newest first: what a reader picks a
+   * line from to correct it. */
   async listBalances(userId: string, accountId: string) {
     await this.ownedAccount(userId, accountId);
     return this.prisma.manualBalance.findMany({

@@ -104,6 +104,16 @@ export interface DataExport {
     archivedAt: string | null;
     openedAt: string | null;
     costBasis: string | null;
+    /**
+     * What the reader stated they have paid into a capped envelope, and the day they
+     * stated it. Stated by a person and derivable from nothing: the ceiling of a PEA is
+     * on the versements, and no order and no operation in this file is one, so a restore
+     * that dropped these two would put the account back with the screen saying it does
+     * not know. Absent from a file written before the keys existed, and absent means
+     * "leave the column alone".
+     */
+    contributionsEur: string | null;
+    contributionsStatedAt: string | null;
     loanOriginalPrincipal: string | null;
     loanRatePct: string | null;
     loanTermMonths: number | null;
@@ -435,7 +445,7 @@ function readVersion(file: ImportableExport): number {
  */
 const DECIMAL_PATHS: ReadonlyArray<readonly [readonly string[], readonly string[]]> = [
   [['goals'], ['targetAmount', 'monthlyExpenses', 'contributionAmount']],
-  [['accounts'], ['costBasis', 'loanOriginalPrincipal', 'loanRatePct']],
+  [['accounts'], ['costBasis', 'contributionsEur', 'loanOriginalPrincipal', 'loanRatePct']],
   [
     ['accounts', 'holdings'],
     ['quantity', 'costBasis', 'feesTotal'],
@@ -677,6 +687,10 @@ export class DataIoService {
         archivedAt: a.archivedAt ? a.archivedAt.toISOString() : null,
         openedAt: a.openedAt ? a.openedAt.toISOString().slice(0, 10) : null,
         costBasis: a.costBasis ? a.costBasis.toString() : null,
+        contributionsEur: a.contributionsEur ? a.contributionsEur.toString() : null,
+        contributionsStatedAt: a.contributionsStatedAt
+          ? a.contributionsStatedAt.toISOString()
+          : null,
         loanOriginalPrincipal: a.loanOriginalPrincipal ? a.loanOriginalPrincipal.toString() : null,
         loanRatePct: a.loanRatePct ? a.loanRatePct.toString() : null,
         loanTermMonths: a.loanTermMonths,
@@ -1256,6 +1270,8 @@ export class DataIoService {
         archivedAt: dateColumn(acc.archivedAt),
         openedAt: dateColumn(acc.openedAt),
         costBasis: acc.costBasis,
+        contributionsEur: acc.contributionsEur,
+        contributionsStatedAt: dateColumn(acc.contributionsStatedAt),
         loanOriginalPrincipal: acc.loanOriginalPrincipal,
         loanRatePct: acc.loanRatePct,
         loanTermMonths: acc.loanTermMonths,
