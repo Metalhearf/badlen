@@ -198,7 +198,7 @@ describe("ImportService : le parcours d'ingestion", () => {
    * Le troisieme cas, qui est celui du releve corrige : le compte tient deja une des deux
    * lignes, le lot en apporte deux. Celle qui manque entre, l'autre est reconnue.
    */
-  it("complete un releve dont une seule des deux lignes jumelles etait deja la", async () => {
+  it('complete un releve dont une seule des deux lignes jumelles etait deja la', async () => {
     const { svc, rows } = makeService();
     const nuagebox = tx('2026-07-30', '-12.36', 'CARTE 26/07/26 NUAGEBOX.COM CB*0000');
     await svc.importCanonical('u1', 'acc-1', [nuagebox]);
