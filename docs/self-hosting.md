@@ -145,7 +145,31 @@ the image, starts the database, then prints `failed to bind host port 0.0.0.0:80
 already in use` and stops there. The application container was created but never started, so
 `docker compose logs app` prints nothing at all and `docker compose ps` shows the database alone.
 Set `WEB_PORT` in `.env` to a free port, move `PUBLIC_URL` to the same one, and run the command
-again; `docker compose down` first if you would rather not leave the half-started stack behind.
+again.
+
+That last failure leaves a stack half up, and nothing says so. Compose starts the database first and
+the application after it, and it does not take the first back down when the second will not start:
+the command exits 1 having named only the container it stopped on, and `badlen-db` goes on running.
+So an installation that looks like it failed outright is usually a database running on its own, and
+one line shows it:
+
+```bash
+docker compose ps      # what survived the failure: the database, without the app
+```
+
+The application container survives too, and in a state worth knowing about. It was created and never
+started, and what failed was Docker attaching it to the network, so it is attached to none. Compose
+starts a container it has already created rather than building it again, so freeing the port by hand
+and repeating the same `up` starts that one: it comes up with no route to the database and loops on
+`P1001: Can't reach database server at db:5432` while the database is running beside it. Changing
+`WEB_PORT` and `PUBLIC_URL` avoids that, because an edit to `.env` is what makes compose replace the
+container. Freeing the port instead means clearing the half-started stack first:
+
+```bash
+docker compose down    # containers and network gone; the volume and its data are not touched
+```
+
+Only `down -v` deletes what the database holds.
 
 Once it does build, five lines account for most first starts:
 
