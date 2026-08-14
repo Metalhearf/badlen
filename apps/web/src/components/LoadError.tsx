@@ -85,7 +85,12 @@ export function LoadError({
         inline && className,
       )}
     >
-      <p className={clsx('text-ink', inline ? 'text-sm font-medium' : 'font-display text-lg')}>
+      <p
+        className={clsx(
+          'text-ink',
+          inline ? 'text-sm font-medium' : 'font-display text-lg tracking-tight',
+        )}
+      >
         {t('loadError.title')}
       </p>
       <p className="max-w-md text-sm text-ink-soft">{t(`loadError.${kind}`)}</p>
