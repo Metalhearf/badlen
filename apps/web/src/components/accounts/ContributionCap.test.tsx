@@ -114,7 +114,7 @@ function text(container: HTMLElement) {
  * below, which is what the label query would have been proving.
  */
 function amountField() {
-  return document.querySelector('#v2-contributions-amount') as HTMLInputElement;
+  return document.querySelector('#account-contributions-amount') as HTMLInputElement;
 }
 
 describe('le plafond de versements du PEA', () => {
@@ -215,7 +215,7 @@ describe('le plafond de versements du PEA', () => {
     fireEvent.click(screen.getByText('Renseigner mes versements'));
     await settle();
 
-    const label = document.querySelector('label[for="v2-contributions-amount"]');
+    const label = document.querySelector('label[for="account-contributions-amount"]');
     expect(label?.textContent).toContain('Total versé');
   });
 

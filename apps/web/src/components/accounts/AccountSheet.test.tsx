@@ -91,13 +91,17 @@ describe('La fiche du compte', () => {
     expect(text(container)).not.toContain('3000 6000');
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: i18n.t('wealth:v2.sheet.ibanShow') }));
+      fireEvent.click(
+        screen.getByRole('button', { name: i18n.t('wealth:accounts.sheet.ibanShow') }),
+      );
     });
     // Whole, and in the groups of four a paper RIB prints, which is how it is checked.
     expect(text(container)).toContain('FR76 3000 6000 0112 3456 7890 189');
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: i18n.t('wealth:v2.sheet.ibanHide') }));
+      fireEvent.click(
+        screen.getByRole('button', { name: i18n.t('wealth:accounts.sheet.ibanHide') }),
+      );
     });
     expect(text(container)).not.toContain('3000 6000');
   });
@@ -105,7 +109,7 @@ describe('La fiche du compte', () => {
   it('refuse un IBAN dont la cle ne tombe pas juste, sans rien envoyer', async () => {
     renderSheet();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: i18n.t('wealth:v2.sheet.edit') }));
+      fireEvent.click(screen.getByRole('button', { name: i18n.t('wealth:accounts.sheet.edit') }));
     });
     // One digit off the IBAN above: right country, right length, wrong checksum.
     fireEvent.change(screen.getByLabelText('IBAN'), {
@@ -115,7 +119,7 @@ describe('La fiche du compte', () => {
       fireEvent.click(screen.getByRole('button', { name: i18n.t('wealth:save') }));
     });
 
-    expect(screen.getByRole('alert').textContent).toBe(i18n.t('wealth:v2.sheet.ibanInvalid'));
+    expect(screen.getByRole('alert').textContent).toBe(i18n.t('wealth:accounts.sheet.ibanInvalid'));
     expect(patch).not.toHaveBeenCalled();
   });
 
@@ -123,12 +127,12 @@ describe('La fiche du compte', () => {
     patch.mockResolvedValue({});
     renderSheet();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: i18n.t('wealth:v2.sheet.edit') }));
+      fireEvent.click(screen.getByRole('button', { name: i18n.t('wealth:accounts.sheet.edit') }));
     });
     // The currency and the type are facts here, not fields: nothing converts money in
     // this build, and changing the type would make this a different account.
-    expect(screen.queryByLabelText(i18n.t('wealth:v2.sheet.currency'))).toBeNull();
-    expect(screen.queryByLabelText(i18n.t('wealth:v2.sheet.type'))).toBeNull();
+    expect(screen.queryByLabelText(i18n.t('wealth:accounts.sheet.currency'))).toBeNull();
+    expect(screen.queryByLabelText(i18n.t('wealth:accounts.sheet.type'))).toBeNull();
 
     fireEvent.change(screen.getByLabelText('IBAN'), { target: { value: IBAN } });
     fireEvent.change(screen.getByLabelText('BIC'), { target: { value: 'bnpafrppxxx' } });
@@ -149,7 +153,7 @@ describe('La fiche du compte', () => {
     patch.mockResolvedValue({});
     renderSheet({ iban: IBAN, bic: 'BNPAFRPPXXX' });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: i18n.t('wealth:v2.sheet.edit') }));
+      fireEvent.click(screen.getByRole('button', { name: i18n.t('wealth:accounts.sheet.edit') }));
     });
     fireEvent.change(screen.getByLabelText('IBAN'), { target: { value: '' } });
     await act(async () => {
@@ -164,9 +168,11 @@ describe('La fiche du compte', () => {
 
   it('n offre pas de modifier un compte archive', () => {
     renderSheet({ archived: true, iban: IBAN });
-    expect(screen.queryByRole('button', { name: i18n.t('wealth:v2.sheet.edit') })).toBeNull();
+    expect(screen.queryByRole('button', { name: i18n.t('wealth:accounts.sheet.edit') })).toBeNull();
     // Read all the same, mask and reveal included: archiving closes an account, it does
     // not hide what it was.
-    expect(screen.getByRole('button', { name: i18n.t('wealth:v2.sheet.ibanShow') })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: i18n.t('wealth:accounts.sheet.ibanShow') }),
+    ).toBeTruthy();
   });
 });

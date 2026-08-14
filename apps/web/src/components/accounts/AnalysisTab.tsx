@@ -86,7 +86,9 @@ export function AnalysisTab({ scope }: { scope: AnalysisScope }) {
       <Card className="measure-card">
         <p className="measure text-sm text-ink-soft">
           {t(
-            data.heldLines === 0 ? `v2.analysis.noLines.${level}` : `v2.analysis.noFunds.${level}`,
+            data.heldLines === 0
+              ? `accounts.analysis.noLines.${level}`
+              : `accounts.analysis.noFunds.${level}`,
           )}
         </p>
       </Card>
@@ -135,7 +137,9 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
 
   return (
     <Card className="animate-rise">
-      <h2 className="mb-4 font-display text-lg tracking-tight">{t('v2.analysis.fees.title')}</h2>
+      <h2 className="mb-4 font-display text-lg tracking-tight">
+        {t('accounts.analysis.fees.title')}
+      </h2>
 
       {/* No rate is a sentence and never a figure. Written as one, in the display face
           the percentage would have had, it reads for a moment as the answer rather
@@ -156,13 +160,17 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
                 optimised ? 'bg-positive/10 text-positive' : 'bg-surface-2 text-ink-soft',
               )}
             >
-              {t(optimised ? 'v2.analysis.fees.optimised' : 'v2.analysis.fees.notOptimised')}
+              {t(
+                optimised
+                  ? 'accounts.analysis.fees.optimised'
+                  : 'accounts.analysis.fees.notOptimised',
+              )}
             </span>
             <span className="inline-flex items-center gap-1 text-sm text-ink-faint">
-              {t(`v2.analysis.fees.perYear.${level}`)}
+              {t(`accounts.analysis.fees.perYear.${level}`)}
               <InfoDot
-                title={t('v2.analysis.fees.threshold.title')}
-                text={t('v2.analysis.fees.threshold.text', {
+                title={t('accounts.analysis.fees.threshold.title')}
+                text={t('accounts.analysis.fees.threshold.text', {
                   threshold: formatPercent(OPTIMISED_MAX_TER, 2),
                 })}
               />
@@ -170,7 +178,7 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
           </div>
           <p className="mt-1.5 measure text-xs text-ink-soft">
             <MoneyText>
-              {t(`v2.analysis.fees.restsOn.${level}`, {
+              {t(`accounts.analysis.fees.restsOn.${level}`, {
                 share: formatPercent(ratedShare, ratedShare < 99.95 ? 1 : 0),
                 amount: formatEur(data.ratedValue, { decimals: 0 }),
               })}
@@ -179,7 +187,7 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
         </>
       ) : (
         <p className="measure text-sm text-ink-soft">
-          {t(`v2.analysis.fees.noneEntered.${level}`)}
+          {t(`accounts.analysis.fees.noneEntered.${level}`)}
         </p>
       )}
 
@@ -189,14 +197,19 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
             <Money>{formatEur(data.projected.amount)}</Money>
           </p>
           <span className="text-sm text-ink-faint">
-            {t('v2.analysis.fees.projected', { years: data.projected.years })}
+            {t('accounts.analysis.fees.projected', { years: data.projected.years })}
           </span>
         </div>
         <p className="mt-1 measure text-xs text-ink-faint">
-          {t(stated ? 'v2.analysis.fees.projectedNote' : 'v2.analysis.fees.projectedNoteDefault', {
-            ter: formatPercent(data.projected.ter, 2),
-            years: data.projected.years,
-          })}
+          {t(
+            stated
+              ? 'accounts.analysis.fees.projectedNote'
+              : 'accounts.analysis.fees.projectedNoteDefault',
+            {
+              ter: formatPercent(data.projected.ter, 2),
+              years: data.projected.years,
+            },
+          )}
         </p>
 
         {/* The same 11 px ticks and small axis the performance curve beside it uses:
@@ -206,7 +219,7 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={data.costCurve} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
               <defs>
-                <linearGradient id="v2-fees" x1="0" y1="0" x2="0" y2="1">
+                <linearGradient id="account-fees" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="var(--negative)" stopOpacity={0.22} />
                   <stop offset="100%" stopColor="var(--negative)" stopOpacity={0} />
                 </linearGradient>
@@ -217,7 +230,7 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
                 axisLine={false}
                 tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
                 minTickGap={24}
-                tickFormatter={(v: number) => t('v2.analysis.fees.yearTick', { count: v })}
+                tickFormatter={(v: number) => t('accounts.analysis.fees.yearTick', { count: v })}
               />
               <YAxis
                 width={48}
@@ -230,11 +243,11 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
                 cursor={{ stroke: 'var(--line-strong)' }}
                 contentStyle={TOOLTIP_STYLE}
                 labelFormatter={(label) =>
-                  t('v2.analysis.fees.yearLabel', { count: Number(label) })
+                  t('accounts.analysis.fees.yearLabel', { count: Number(label) })
                 }
                 formatter={(v) => [
                   pf.amount(formatEur(chartNumber(v))),
-                  t('v2.analysis.fees.tooltipLabel'),
+                  t('accounts.analysis.fees.tooltipLabel'),
                 ]}
               />
               <Area
@@ -242,7 +255,7 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
                 dataKey="cost"
                 stroke="var(--negative)"
                 strokeWidth={2}
-                fill="url(#v2-fees)"
+                fill="url(#account-fees)"
                 isAnimationActive={false}
               />
             </AreaChart>
@@ -270,9 +283,11 @@ function SectorSection({ data, level }: { data: ScopeAnalysis; level: 'category'
     return (
       <Card className="animate-rise measure-card">
         <h2 className="mb-2 font-display text-lg tracking-tight">
-          {t('v2.analysis.sectors.title')}
+          {t('accounts.analysis.sectors.title')}
         </h2>
-        <p className="measure text-sm text-ink-soft">{t(`v2.analysis.sectors.none.${level}`)}</p>
+        <p className="measure text-sm text-ink-soft">
+          {t(`accounts.analysis.sectors.none.${level}`)}
+        </p>
       </Card>
     );
   }
@@ -301,7 +316,9 @@ function SectorSection({ data, level }: { data: ScopeAnalysis; level: 'category'
 
   return (
     <Card className="animate-rise">
-      <h2 className="mb-4 font-display text-lg tracking-tight">{t('v2.analysis.sectors.title')}</h2>
+      <h2 className="mb-4 font-display text-lg tracking-tight">
+        {t('accounts.analysis.sectors.title')}
+      </h2>
       <ul className="flex flex-col gap-3">
         {bars.map((bar) => (
           <li key={bar.key}>
@@ -324,8 +341,8 @@ function SectorSection({ data, level }: { data: ScopeAnalysis; level: 'category'
         <MoneyText>
           {t(
             complete
-              ? `v2.analysis.sectors.coversAll.${level}`
-              : `v2.analysis.sectors.coversPart.${level}`,
+              ? `accounts.analysis.sectors.coversAll.${level}`
+              : `accounts.analysis.sectors.coversPart.${level}`,
             {
               share: formatPercent(data.sectorCoverage, 1),
               amount: formatEur(data.sectorCoverageValue, { decimals: 0 }),
@@ -365,8 +382,10 @@ function GeographySection() {
     // never come out past the card above it: a card sticking ten pixels out from the one
     // it sits under reads as a mistake, not as a measure.
     <Card className="animate-rise measure-card">
-      <h2 className="mb-2 font-display text-lg tracking-tight">{t('v2.analysis.geo.title')}</h2>
-      <p className="measure text-sm text-ink-soft">{t('v2.analysis.geo.noSource')}</p>
+      <h2 className="mb-2 font-display text-lg tracking-tight">
+        {t('accounts.analysis.geo.title')}
+      </h2>
+      <p className="measure text-sm text-ink-soft">{t('accounts.analysis.geo.noSource')}</p>
     </Card>
   );
 }

@@ -78,7 +78,7 @@ export function AccountContents({ account }: { account: AccountRow }) {
         holdsLines(account.type) &&
         account.balanceAsOf !== null && (
           <Card>
-            <p className="measure text-sm text-ink-soft">{t('v2.linesAndBalance')}</p>
+            <p className="measure text-sm text-ink-soft">{t('accounts.linesAndBalance')}</p>
             <BalanceHistory accountId={account.id} onChanged={invalidate} />
           </Card>
         )
@@ -139,8 +139,8 @@ function HeldLines({ account }: { account: AccountRow }) {
         ASSET_CLASS_COLOR[account.assetClass],
         (kind) => t(`positions.kind.${kind}`, { defaultValue: kind }),
         {
-          heldQuantity: (qty) => t('v2.quantityHeld', { qty: formatQty(qty) }),
-          correctLine: (name) => t('v2.correctLineOf', { name }),
+          heldQuantity: (qty) => t('accounts.quantityHeld', { qty: formatQty(qty) }),
+          correctLine: (name) => t('accounts.correctLineOf', { name }),
         },
       ),
     [data, account.id, account.assetClass, t],
@@ -168,10 +168,10 @@ function HeldLines({ account }: { account: AccountRow }) {
     <>
       <AssetsTable
         rows={rows}
-        label={t('v2.tab.assets')}
-        storageKey="badlen:v2:assets:account"
+        label={t('accounts.tab.assets')}
+        storageKey="badlen:accounts:assets:account"
         withInstitution={false}
-        emptyLabel={t('v2.noLines')}
+        emptyLabel={t('accounts.noLines')}
         valueNote={(row) => <LineValueNote line={row.id} lines={data.positions} />}
         // The name of the line is the way in to correcting it, and it opens the form here
         // rather than leading to /positions: same gesture as the list this table replaces,
@@ -302,12 +302,12 @@ function StatedBalance({ account, onChanged }: { account: AccountRow; onChanged:
       <StateABalance
         account={account}
         onChanged={onChanged}
-        idPrefix="v2-balance"
-        title={t('v2.balanceTitle')}
-        hint={t('v2.balanceHint')}
-        addLabel={t('v2.balanceAdd')}
+        idPrefix="account-balance"
+        title={t('accounts.balanceTitle')}
+        hint={t('accounts.balanceHint')}
+        addLabel={t('accounts.balanceAdd')}
         amountLabel={t('balances.amount')}
-        savedLabel={t('v2.balanceSaved')}
+        savedLabel={t('accounts.balanceSaved')}
       />
 
       {/* The dated balances, each one repairable, from the component the edit dialog
@@ -315,7 +315,7 @@ function StatedBalance({ account, onChanged }: { account: AccountRow; onChanged:
           sentence below is what an empty account says instead. */}
       <BalanceHistory accountId={account.id} onChanged={onChanged} />
       {account.balanceAsOf === null && (
-        <p className="mt-4 border-t border-line pt-4 text-sm text-ink-soft">{t('v2.noBalance')}</p>
+        <p className="mt-4 border-t border-line pt-4 text-sm text-ink-soft">{t('accounts.noBalance')}</p>
       )}
     </Card>
   );
@@ -348,12 +348,12 @@ function CashPocket({ account, onChanged }: { account: AccountRow; onChanged: ()
       <StateABalance
         account={account}
         onChanged={onChanged}
-        idPrefix="v2-cash"
-        title={t('v2.cash.title')}
-        hint={empty ? t('v2.cash.none') : t('v2.cash.hint')}
-        addLabel={t('v2.cash.add')}
-        amountLabel={t('v2.cash.amount')}
-        savedLabel={t('v2.cash.saved')}
+        idPrefix="account-cash"
+        title={t('accounts.cash.title')}
+        hint={empty ? t('accounts.cash.none') : t('accounts.cash.hint')}
+        addLabel={t('accounts.cash.add')}
+        amountLabel={t('accounts.cash.amount')}
+        savedLabel={t('accounts.cash.saved')}
       >
         {!empty && (
           <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
@@ -368,7 +368,7 @@ function CashPocket({ account, onChanged }: { account: AccountRow; onChanged: ()
       <BalanceHistory
         accountId={account.id}
         onChanged={onChanged}
-        heading={{ title: t('v2.cash.historyTitle'), hint: t('v2.cash.historyHint') }}
+        heading={{ title: t('accounts.cash.historyTitle'), hint: t('accounts.cash.historyHint') }}
       />
     </Card>
   );

@@ -215,9 +215,9 @@ const IDENTICAL_ON_PURPOSE = new Set(
     // The account sheet's own three. The placeholder names two banks, like the four
     // above it; IBAN and BIC are the ISO acronyms, spelled the same in both languages
     // and in every other one that uses them.
-    'wealth:v2.sheet.institutionPlaceholder',
-    'wealth:v2.sheet.iban',
-    'wealth:v2.sheet.bic',
+    'wealth:accounts.sheet.institutionPlaceholder',
+    'wealth:accounts.sheet.iban',
+    'wealth:accounts.sheet.bic',
     'wealth:positions.colKind',
     'wealth:positions.colGainAbs',
     'wealth:positions.colGainPct',
@@ -226,7 +226,7 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'wealth:balances.date',
     // The label on the net of a month of movements. Same word in both languages, like
     // the column header of the rules table above.
-    'wealth:v2.movements.net',
+    'wealth:accounts.movements.net',
     'wealth:positions.lotDate',
     'wealth:positions.lotType',
     'wealth:positions.lotEdit.actions',
@@ -239,29 +239,26 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'wealth:add.tiles.crypto.title',
     'wealth:add.addObject.cat.art',
     'wealth:add.addObject.cat.collection',
-    // The version marker beside the heading of the rebuilt accounts screen. It is
-    // not a word, it is "V2", and translating it would be inventing one.
-    'wealth:v2.badge',
     // Three of the five category tabs. Each is the same word in both languages, and
     // the two that are not (Actifs/Assets, Analyse/Analysis) sit right beside them
     // in the same block, which is what says these three were looked at.
-    'wealth:v2.tab.performance',
-    'wealth:v2.tab.transactions',
-    'wealth:v2.tab.distribution',
+    'wealth:accounts.tab.performance',
+    'wealth:accounts.tab.transactions',
+    'wealth:accounts.tab.distribution',
     // The heading of the card inside that tab, which is the tab's own name repeated
     // where a card needs one. The eleven sentences under it are translated.
-    'wealth:v2.perf.title',
+    'wealth:accounts.perf.title',
     // The caption inside the distribution ring. "Total" is the same word in both
     // languages, and the caption it alternates with on a category of debts, Dû
     // against Owed, is not: the pair was looked at together.
-    'wealth:v2.dist.total',
+    'wealth:accounts.dist.total',
     // Three of the labels on the table of assets. Each is the same word in both
     // languages, and they sit in a block of sixteen where the ones that are not
     // (Répartition/Share, Plus-value/Gain, Rechercher/Search) were translated in the
     // same pass, which is what says these three were looked at rather than skipped.
-    'wealth:v2.assets.colType',
-    'wealth:v2.assets.total',
-    'wealth:v2.assets.filterInstitution',
+    'wealth:accounts.assets.colType',
+    'wealth:accounts.assets.total',
+    'wealth:accounts.assets.filterInstitution',
   ].sort(),
 );
 

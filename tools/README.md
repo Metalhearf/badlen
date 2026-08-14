@@ -52,7 +52,7 @@ BASE=http://localhost:5173 WIDTHS=390,768 pnpm responsive
 | `BADLEN_USER`, `BADLEN_PASSWORD` | `demo`, `demo`           | Only used on an instance with no demo button.                                              |
 
 The default route list is the paths in `apps/web/src/App.tsx`, plus the addresses under
-`/comptes-v2` it discovers by following links, since those carry account ids that belong
+`/comptes` it discovers by following links, since those carry account ids that belong
 to the seeded database. The discovered ones are printed before the sweep starts.
 
 ### Reading the report

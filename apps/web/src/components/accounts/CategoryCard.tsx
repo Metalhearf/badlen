@@ -77,9 +77,9 @@ export function CategoryCard({
       </p>
 
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs text-ink-faint">
-        <span>{t('v2.accountCount', { count: group.accounts.length })}</span>
+        <span>{t('accounts.accountCount', { count: group.accounts.length })}</span>
         {ratio !== null && (
-          <span className="tnum">{t('v2.shareOfAssets', { pct: sharePercent(ratio) })}</span>
+          <span className="tnum">{t('accounts.shareOfAssets', { pct: sharePercent(ratio) })}</span>
         )}
       </div>
 

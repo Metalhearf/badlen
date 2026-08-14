@@ -188,13 +188,13 @@ export function CategoryDistribution({ group }: { group: AccountCategoryGroup })
 
   return (
     <DistributionCard
-      title={t('v2.dist.accountsTitle')}
+      title={t('accounts.dist.accountsTitle')}
       base={CATEGORY_COLOR[group.key] ?? 'var(--c-other)'}
       items={items}
       owed={owed}
-      empty={t('v2.categoryEmpty')}
-      nothing={t('v2.dist.nothingAccounts')}
-      note={owed ? t('v2.dist.owedNote') : null}
+      empty={t('accounts.categoryEmpty')}
+      nothing={t('accounts.dist.nothingAccounts')}
+      note={owed ? t('accounts.dist.owedNote') : null}
     />
   );
 }
@@ -246,18 +246,18 @@ export function AccountDistribution({ account }: { account: AccountRow }) {
 
   return (
     <DistributionCard
-      title={t('v2.dist.linesTitle')}
+      title={t('accounts.dist.linesTitle')}
       base={ASSET_CLASS_COLOR[account.assetClass]}
       items={items}
       owed={false}
-      empty={t('v2.noLines')}
-      nothing={t('v2.dist.nothingLines')}
+      empty={t('accounts.noLines')}
+      nothing={t('accounts.dist.nothingLines')}
       // What the shares leave out, named as the account itself names it: cash on an
       // envelope that holds a pocket, a stated balance anywhere else.
       note={
         account.balanceAsOf === null
           ? null
-          : t(hasCashPocket(account.type) ? 'v2.dist.linesOnlyCash' : 'v2.dist.linesOnly')
+          : t(hasCashPocket(account.type) ? 'accounts.dist.linesOnlyCash' : 'accounts.dist.linesOnly')
       }
     />
   );
@@ -308,8 +308,8 @@ function DistributionCard({
     () =>
       buildDistribution(items, {
         owed,
-        redReason: t('v2.dist.inTheRed'),
-        zeroReason: t('v2.dist.worthNothing'),
+        redReason: t('accounts.dist.inTheRed'),
+        zeroReason: t('accounts.dist.worthNothing'),
       }),
     [items, owed, t],
   );
@@ -339,7 +339,7 @@ function DistributionCard({
           <div className="relative h-52 w-52 shrink-0 self-center @[34rem]:self-auto">
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
               <span className="text-xs font-medium uppercase tracking-wider text-ink-faint">
-                {owed ? t('v2.dist.owed') : t('v2.dist.total')}
+                {owed ? t('accounts.dist.owed') : t('accounts.dist.total')}
               </span>
               <span className="tnum font-display text-base leading-none tracking-tight">
                 <Money>{formatEur(dist.total, { compact: true })}</Money>
@@ -382,7 +382,7 @@ function DistributionCard({
           <ul className="min-w-0 flex-1 self-stretch @[34rem]:max-w-xl">
             {dist.slices.map((slice) => {
               const label = slice.folded
-                ? t('v2.dist.others', { count: slice.folded.count })
+                ? t('accounts.dist.others', { count: slice.folded.count })
                 : slice.label;
               return (
                 <li
@@ -440,7 +440,7 @@ function AsideList({ rows }: { rows: Aside[] }) {
   return (
     <div className="mt-6 border-t border-line pt-4">
       <h3 className="text-xs font-medium uppercase tracking-wider text-ink-faint">
-        {t('v2.dist.asideTitle')}
+        {t('accounts.dist.asideTitle')}
       </h3>
       <ul className="mt-2">
         {rows.map((row) => (

@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
@@ -22,7 +22,7 @@ globalThis.ResizeObserver ??= ResizeObserverStub as never;
 Element.prototype.getBoundingClientRect = () =>
   ({ width: 640, height: 288, top: 0, left: 0, right: 640, bottom: 288, x: 0, y: 0 }) as DOMRect;
 
-const { AccountsV2 } = await import('./AccountsV2');
+const { Accounts, RedirectToAccounts } = await import('./Accounts');
 const i18n = (await import('../i18n')).default;
 
 function account(over: Record<string, unknown>) {
@@ -225,11 +225,11 @@ function renderAt(path: string) {
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route path="/comptes-v2" element={<AccountsV2 />} />
-          <Route path="/comptes-v2/:category" element={<AccountsV2 />} />
-          <Route path="/comptes-v2/:category/:tab" element={<AccountsV2 />} />
-          <Route path="/comptes-v2/:category/compte/:accountId" element={<AccountsV2 />} />
-          <Route path="/comptes-v2/:category/compte/:accountId/:tab" element={<AccountsV2 />} />
+          <Route path="/comptes" element={<Accounts />} />
+          <Route path="/comptes/:category" element={<Accounts />} />
+          <Route path="/comptes/:category/:tab" element={<Accounts />} />
+          <Route path="/comptes/:category/compte/:accountId" element={<Accounts />} />
+          <Route path="/comptes/:category/compte/:accountId/:tab" element={<Accounts />} />
           {/* Where the correction of a line leads. Not rendered: what is asserted is the
               address the account view sends the reader to. */}
           <Route path="/positions" element={<p>positions</p>} />
@@ -420,13 +420,13 @@ function answer(path: string) {
   return DASHBOARD;
 }
 
-describe('La page Comptes V2', () => {
+describe('La page Comptes', () => {
   beforeAll(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
 
   it('montre le graphe patrimoine et ses periodes au-dessus des categories', async () => {
-    renderAt('/comptes-v2');
+    renderAt('/comptes');
     await settle();
 
     // The shared card, and not a second drawing of the same figures: the gross/net
@@ -438,7 +438,7 @@ describe('La page Comptes V2', () => {
   });
 
   it('range les categories d actifs sous Actifs, et la dette en dehors', async () => {
-    renderAt('/comptes-v2');
+    renderAt('/comptes');
     await settle();
 
     const assets = screen.getByRole('heading', { name: 'Actifs', level: 2 });
@@ -454,7 +454,7 @@ describe('La page Comptes V2', () => {
   });
 
   it('dit sur la carte, avant tout clic, ce que la categorie pese et combien elle en tient', async () => {
-    renderAt('/comptes-v2');
+    renderAt('/comptes');
     await settle();
 
     const card = screen.getByRole('link', { name: /Actions & Fonds/ });
@@ -466,7 +466,7 @@ describe('La page Comptes V2', () => {
   });
 
   it('ouvre la categorie au clic et liste ses comptes avec leur montant', async () => {
-    renderAt('/comptes-v2');
+    renderAt('/comptes');
     await settle();
 
     await click(screen.getByRole('link', { name: /Actions & Fonds/ }));
@@ -482,7 +482,7 @@ describe('La page Comptes V2', () => {
   });
 
   it('nomme son premier onglet pour ce qu il liste, qui sont des comptes', async () => {
-    renderAt('/comptes-v2/investissement/comptes');
+    renderAt('/comptes/investissement/comptes');
     await settle();
 
     // "Comptes" et non "Actifs": a ce niveau l onglet liste les comptes de la categorie,
@@ -507,7 +507,7 @@ describe('La page Comptes V2', () => {
    * l onglet reviendrait sans que ce fichier bouge.
    */
   it('retire l onglet Analyse a une categorie qui ne tient aucun titre', async () => {
-    renderAt('/comptes-v2/livret/comptes');
+    renderAt('/comptes/livret/comptes');
     await settle();
 
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
@@ -519,7 +519,7 @@ describe('La page Comptes V2', () => {
   });
 
   it('renvoie au premier onglet l adresse de l Analyse d une telle categorie', async () => {
-    renderAt('/comptes-v2/livret/analyse');
+    renderAt('/comptes/livret/analyse');
     await settle();
 
     expect(screen.getByRole('tab', { name: 'Comptes' }).getAttribute('aria-selected')).toBe('true');
@@ -533,7 +533,7 @@ describe('La page Comptes V2', () => {
   it.each(['comptes', 'performance', 'analyse', 'transactions', 'distribution'])(
     'repond sur l onglet %s de la categorie, sans rien promettre',
     async (slug) => {
-      renderAt(`/comptes-v2/investissement/${slug}`);
+      renderAt(`/comptes/investissement/${slug}`);
       await settle();
 
       const panel = screen.getByRole('tabpanel');
@@ -544,7 +544,7 @@ describe('La page Comptes V2', () => {
   );
 
   it('ramene a la liste des categories sans passer par le bouton du navigateur', async () => {
-    renderAt('/comptes-v2/investissement/comptes');
+    renderAt('/comptes/investissement/comptes');
     await settle();
 
     await click(screen.getByRole('link', { name: 'Retour aux catégories' }));
@@ -554,7 +554,7 @@ describe('La page Comptes V2', () => {
   });
 
   it('renvoie a la liste plutot que de rendre une categorie qui n existe pas', async () => {
-    renderAt('/comptes-v2/nimportequoi/actifs');
+    renderAt('/comptes/nimportequoi/actifs');
     await settle();
 
     expect(screen.getByRole('heading', { name: 'Actifs', level: 2 })).toBeTruthy();
@@ -562,8 +562,8 @@ describe('La page Comptes V2', () => {
 });
 
 /** The two accounts the last two blocks of this file open, as addresses. */
-const PEA = '/comptes-v2/investissement/compte/acc-1';
-const LIVRET = '/comptes-v2/livret/compte/acc-3';
+const PEA = '/comptes/investissement/compte/acc-1';
+const LIVRET = '/comptes/livret/compte/acc-3';
 
 /**
  * The level below: one account, on its own five tabs.
@@ -573,13 +573,13 @@ const LIVRET = '/comptes-v2/livret/compte/acc-3';
  * nothing of its neighbours, that the way out leads up the path the reader came down,
  * and that a tab this account could never answer is neither drawn nor reachable.
  */
-describe('Un compte de Comptes V2', () => {
+describe('Un compte de la page Comptes', () => {
   beforeAll(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
 
   it('ouvre le compte au clic sur sa ligne, a une adresse a lui', async () => {
-    renderAt('/comptes-v2/investissement/comptes');
+    renderAt('/comptes/investissement/comptes');
     await settle();
 
     await click(screen.getByRole('link', { name: /PEA Boursobank/ }));
@@ -728,7 +728,7 @@ describe('Un compte de Comptes V2', () => {
 
   it('renvoie a la categorie un compte qui n est pas dans celle qu on demande', async () => {
     // acc-3 is the livret: asked for under Actions & Fonds it must not be drawn there.
-    renderAt('/comptes-v2/investissement/compte/acc-3/actifs');
+    renderAt('/comptes/investissement/compte/acc-3/actifs');
     await settle();
 
     expect(screen.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeTruthy();
@@ -747,13 +747,13 @@ describe('Un compte de Comptes V2', () => {
  * there would read as a return on a passbook whose rise is a transfer, which is the one
  * defect this tab was built to avoid.
  */
-describe('L onglet Performance de Comptes V2', () => {
+describe('L onglet Performance de la page Comptes', () => {
   beforeAll(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
 
   it('mesure une categorie dont les flux sont dates, ratio compris', async () => {
-    renderAt('/comptes-v2/investissement/performance');
+    renderAt('/comptes/investissement/performance');
     await settle();
 
     const panel = screen.getByRole('tabpanel');
@@ -767,7 +767,7 @@ describe('L onglet Performance de Comptes V2', () => {
   });
 
   it('retient le ratio sur une categorie de soldes saisis, et dit pourquoi', async () => {
-    renderAt('/comptes-v2/livret/performance');
+    renderAt('/comptes/livret/performance');
     await settle();
 
     const panel = screen.getByRole('tabpanel');
@@ -826,13 +826,13 @@ describe('L onglet Performance de Comptes V2', () => {
   });
 });
 
-describe('L onglet Analyse de Comptes V2', () => {
+describe('L onglet Analyse de la page Comptes', () => {
   beforeAll(() => {
     get.mockImplementation((path: string) => Promise.resolve(answer(path)));
   });
 
   it('dit sur quoi porte le taux, et le juge en mots autant qu en couleur', async () => {
-    renderAt('/comptes-v2/investissement/analyse');
+    renderAt('/comptes/investissement/analyse');
     await settle();
 
     const panel = screen.getByRole('tabpanel');
@@ -845,7 +845,7 @@ describe('L onglet Analyse de Comptes V2', () => {
   });
 
   it('projette le cout de ces frais, au taux et sur la duree qu il annonce', async () => {
-    renderAt('/comptes-v2/investissement/analyse');
+    renderAt('/comptes/investissement/analyse');
     await settle();
 
     const panel = screen.getByRole('tabpanel');
@@ -856,7 +856,7 @@ describe('L onglet Analyse de Comptes V2', () => {
   });
 
   it('nomme les trois premiers secteurs et replie le reste sous Autres', async () => {
-    renderAt('/comptes-v2/investissement/analyse');
+    renderAt('/comptes/investissement/analyse');
     await settle();
 
     const shares = [...screen.getByRole('tabpanel').querySelectorAll('li')].map(
@@ -873,7 +873,7 @@ describe('L onglet Analyse de Comptes V2', () => {
   });
 
   it('dit quelle part de la valeur investie ces secteurs couvrent', async () => {
-    renderAt('/comptes-v2/investissement/analyse');
+    renderAt('/comptes/investissement/analyse');
     await settle();
 
     // The shares add up to 100 % of three quarters of the category, and the reader is
@@ -884,7 +884,7 @@ describe('L onglet Analyse de Comptes V2', () => {
   });
 
   it('n avance aucune exposition geographique, et dit qu elle attend une source', async () => {
-    renderAt('/comptes-v2/investissement/analyse');
+    renderAt('/comptes/investissement/analyse');
     await settle();
 
     const panel = screen.getByRole('tabpanel');
@@ -902,7 +902,7 @@ describe('L onglet Analyse de Comptes V2', () => {
    * d onglet Analyse du tout parce que la question ne s y posera jamais.
    */
   it('dit en une phrase qu un compte a titres sans ligne n a rien a analyser', async () => {
-    renderAt('/comptes-v2/investissement/compte/acc-2/analyse');
+    renderAt('/comptes/investissement/compte/acc-2/analyse');
     await settle();
 
     const panel = screen.getByRole('tabpanel');
@@ -974,7 +974,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('porte les quatre colonnes de la reference, et le total en tete', async () => {
-    renderAt('/comptes-v2/investissement/comptes');
+    renderAt('/comptes/investissement/comptes');
     await settle();
 
     const headers = screen.getAllByRole('columnheader').map((th) => th.textContent);
@@ -988,7 +988,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('pondere le pourcentage d un total au lieu d en faire une moyenne', async () => {
-    renderAt('/comptes-v2/investissement/comptes');
+    renderAt('/comptes/investissement/comptes');
     await settle();
 
     // +2 000 on 6 000 and -500 on 2 500: 1 500 over 8 500 is 17,65 %. The average of the
@@ -1000,7 +1000,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('donne la variation en euros du livret et lui refuse le pourcentage', async () => {
-    renderAt('/comptes-v2/livret/comptes');
+    renderAt('/comptes/livret/comptes');
     await settle();
 
     // The euros are the move of a value and are true; the ratio would be a return, and
@@ -1011,7 +1011,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('ne dessine pas une colonne que rien dans ce perimetre ne remplit', async () => {
-    renderAt('/comptes-v2/livret/comptes');
+    renderAt('/comptes/livret/comptes');
     await settle();
 
     // No cost is on file for a passbook, so there is no gain: a column of dashes across
@@ -1030,7 +1030,7 @@ describe('Le premier onglet, en tableau', () => {
    * de categories meritantes soit tenue a jour quelque part.
    */
   it('n offre pas de grouper par type une categorie qui n en porte qu un', async () => {
-    renderAt('/comptes-v2/livret/comptes');
+    renderAt('/comptes/livret/comptes');
     await settle();
 
     expect(screen.queryByRole('switch', { name: 'Grouper par type' })).toBeNull();
@@ -1041,7 +1041,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('offre de grouper par type des que deux types sont affiches', async () => {
-    renderAt('/comptes-v2/investissement/comptes');
+    renderAt('/comptes/investissement/comptes');
     await settle();
 
     // Un PEA et une assurance vie: la question "par type" a deux reponses, donc elle
@@ -1050,7 +1050,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('groupe par type a la bascule, chaque entete portant ses propres totaux', async () => {
-    renderAt('/comptes-v2/investissement/comptes');
+    renderAt('/comptes/investissement/comptes');
     await settle();
 
     await click(screen.getByRole('switch', { name: 'Grouper par type' }));
@@ -1065,7 +1065,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('plie un groupe sans lui faire perdre ses figures', async () => {
-    renderAt('/comptes-v2/investissement/comptes');
+    renderAt('/comptes/investissement/comptes');
     await settle();
     await click(screen.getByRole('switch', { name: 'Grouper par type' }));
 
@@ -1080,7 +1080,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('cherche sur ce que la ligne dit, accents et casse compris', async () => {
-    renderAt('/comptes-v2/investissement/comptes');
+    renderAt('/comptes/investissement/comptes');
     await settle();
 
     await act(async () => {
@@ -1097,7 +1097,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('offre en filtre les types reellement presents, et narrows sur celui choisi', async () => {
-    renderAt('/comptes-v2/investissement/comptes');
+    renderAt('/comptes/investissement/comptes');
     await settle();
 
     await click(screen.getByRole('button', { name: 'Filtrer par Type' }));
@@ -1111,11 +1111,11 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('mene le nom du compte a son propre onglet Actifs', async () => {
-    renderAt('/comptes-v2/investissement/comptes');
+    renderAt('/comptes/investissement/comptes');
     await settle();
 
     expect(screen.getByRole('link', { name: /PEA Boursobank/ }).getAttribute('href')).toBe(
-      '/comptes-v2/investissement/compte/acc-1/actifs',
+      '/comptes/investissement/compte/acc-1/actifs',
     );
   });
 
@@ -1134,7 +1134,7 @@ describe('Le premier onglet, en tableau', () => {
         x: 0,
         y: 0,
       }) as DOMRect;
-    renderAt('/comptes-v2/investissement/comptes');
+    renderAt('/comptes/investissement/comptes');
     await settle();
 
     expect(screen.queryByRole('table')).toBeNull();
@@ -1159,6 +1159,56 @@ describe('Le premier onglet, en tableau', () => {
     // No YTD at this level: a line has no curve of its own to measure a year against.
     expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).not.toContain(
       'Var. YTD',
+    );
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The address this screen was built at before it took /comptes.
+ *
+ * Nothing renders here: what is asserted is where the reader lands, which is the
+ * whole point of the redirect. A category, a tab, an account and an account's tab
+ * each sat under the old address, so each of them is walked rather than the root
+ * alone -- a redirect that dropped the tail would send every one of those bookmarks
+ * to the top of the list and look, from the outside, like it worked.
+ */
+describe('L ancienne adresse /comptes-v2', () => {
+  let landed = '';
+
+  function Landed() {
+    const { pathname, search, hash } = useLocation();
+    landed = `${pathname}${search}${hash}`;
+    return null;
+  }
+
+  function follow(from: string) {
+    landed = '';
+    render(
+      <MemoryRouter initialEntries={[from]}>
+        <Routes>
+          <Route path="/comptes-v2/*" element={<RedirectToAccounts />} />
+          <Route path="/comptes/*" element={<Landed />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    return landed;
+  }
+
+  it('mene a la nouvelle, avec toute la profondeur du lien', () => {
+    expect(follow('/comptes-v2')).toBe('/comptes');
+    expect(follow('/comptes-v2/investissement')).toBe('/comptes/investissement');
+    expect(follow('/comptes-v2/investissement/analyse')).toBe('/comptes/investissement/analyse');
+    expect(follow('/comptes-v2/livret/compte/acc-3')).toBe('/comptes/livret/compte/acc-3');
+    expect(follow('/comptes-v2/livret/compte/acc-3/performance')).toBe(
+      '/comptes/livret/compte/acc-3/performance',
+    );
+  });
+
+  it('emporte la requete et le fragment', () => {
+    expect(follow('/comptes-v2/investissement/actifs?tri=valeur#total')).toBe(
+      '/comptes/investissement/actifs?tri=valeur#total',
     );
   });
 });

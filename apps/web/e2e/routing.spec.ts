@@ -66,6 +66,11 @@ test.describe('routing', () => {
       // into three siblings and the hub they pointed at is gone.
       ['/patrimoine', '/comptes'],
       ['/patrimoine/positions', '/positions'],
+      // The address the accounts screen was built at before it took /comptes. The
+      // deep one is the point: a bookmark on a tab of one account has to come out on
+      // that same tab, not on the top of the list.
+      ['/comptes-v2', '/comptes'],
+      ['/comptes-v2/investissement/comptes', '/comptes/investissement/comptes'],
       ['/outils', '/outils/simulateur-patrimoine'],
       ['/patrimoine/ajouter', '/ajouter'],
       ['/apprendre/cours', '/apprendre'],

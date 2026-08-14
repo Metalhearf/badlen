@@ -201,9 +201,9 @@ function renderTab(accounts: AccountRow[]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/comptes-v2/courant/transactions']}>
+      <MemoryRouter initialEntries={['/comptes/courant/transactions']}>
         <Routes>
-          <Route path="/comptes-v2/:category/:tab" element={<MovementsTab accounts={accounts} />} />
+          <Route path="/comptes/:category/:tab" element={<MovementsTab accounts={accounts} />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,

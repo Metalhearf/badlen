@@ -9,7 +9,7 @@ import { Button, Select, TextField } from './ui';
  * What a dated lot is when somebody is typing it, and what happens to it when they save.
  *
  * Two screens correct the same lot: the thread of lots under a line on /positions, and the
- * Transactions tab of a compte on /comptes-v2, where a reader meets that order inside the
+ * Transactions tab of a compte on /comptes, where a reader meets that order inside the
  * month it happened in. They are two ways in and they must not be two ideas of what a lot
  * is: the same five fields, the same normalisation, the same shapes refused, and the same
  * list of screens whose figures the write has just invalidated. Written twice, the second
@@ -94,7 +94,7 @@ export function lotBody(draft: LotDraft): { body: LotBody } | { problem: LotProb
  * `movements` is the one on this list that only matters to the second caller, and it is the
  * one that must not be forgotten there: a reader correcting an order in the month it
  * happened in is looking at the very row the write just changed. The last two are its
- * neighbours: on /comptes-v2 the Performance and Analysis tabs of the compte are one click
+ * neighbours: on /comptes the Performance and Analysis tabs of the compte are one click
  * from the row being corrected, and they answer from routes of their own.
  */
 export function invalidateLots(qc: QueryClient, holdingId: string): void {
@@ -269,7 +269,7 @@ export function LotDialog({
         {/* Said here as well as under the thread of lots: this dialog opens on a screen
             that has no lot table on it, so a reader correcting a quantity here cannot see
             what else the change decides. */}
-        <p className="mt-3 text-xs text-ink-faint">{t('v2.movements.lotDialogHint')}</p>
+        <p className="mt-3 text-xs text-ink-faint">{t('accounts.movements.lotDialogHint')}</p>
 
         {error && (
           <p role="alert" className="mt-3 text-sm text-negative">
@@ -281,7 +281,7 @@ export function LotDialog({
           {confirming ? (
             <>
               <span className="mr-auto text-sm text-ink-soft">
-                {t('v2.movements.deleteLotConfirm')}
+                {t('accounts.movements.deleteLotConfirm')}
               </span>
               <Button variant="ghost" onClick={() => setConfirming(false)} disabled={pending}>
                 {t('cancel')}

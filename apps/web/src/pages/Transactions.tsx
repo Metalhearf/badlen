@@ -169,7 +169,7 @@ export function Transactions() {
    * deleting all change an amount, so all three go through here.
    *
    * `movements` is the same rows read a second way: the month-by-month list of a compte and
-   * of a category on /comptes-v2 holds this very operation, so a correction made here has
+   * of a category on /comptes holds this very operation, so a correction made here has
    * to expire it or that screen keeps showing the figure this one just changed.
    */
   const invalidate = () => {

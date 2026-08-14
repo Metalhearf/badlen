@@ -71,7 +71,7 @@ export function FilterChip({
           // Named "Filtrer par Type" and not "Type": the column header of the table
           // below is also a button called Type, and two controls of the same name doing
           // different things is one control a reader working by ear cannot pick.
-          aria-label={t('v2.assets.filterBy', { label })}
+          aria-label={t('accounts.assets.filterBy', { label })}
           aria-expanded={open}
           aria-controls={open ? id : undefined}
           onClick={() => setOpen((it) => !it)}
@@ -81,13 +81,13 @@ export function FilterChip({
           )}
         >
           {!active && <IconPlus width={13} height={13} className="shrink-0" />}
-          {active ? t('v2.assets.filterOn', { label, count: selected.length }) : label}
+          {active ? t('accounts.assets.filterOn', { label, count: selected.length }) : label}
         </button>
         {active && (
           <button
             type="button"
             onClick={() => onChange([])}
-            aria-label={t('v2.assets.filterClear', { label })}
+            aria-label={t('accounts.assets.filterClear', { label })}
             className="mr-1 grid h-6 w-6 place-items-center rounded-full text-brand hover:bg-brand/15"
           >
             <IconClose width={12} height={12} />
@@ -137,7 +137,7 @@ export function AssetSearch({ value, onChange }: { value: string; onChange: (v: 
   return (
     <div className="relative w-full min-w-0 sm:w-auto sm:max-w-56 sm:flex-1">
       <label htmlFor={id} className="sr-only">
-        {t('v2.assets.search')}
+        {t('accounts.assets.search')}
       </label>
       <IconSearch
         width={14}
@@ -150,7 +150,7 @@ export function AssetSearch({ value, onChange }: { value: string; onChange: (v: 
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={t('v2.assets.search')}
+        placeholder={t('accounts.assets.search')}
         className="w-full rounded-full border border-line-strong bg-surface py-2 pr-3 pl-8 text-sm text-ink placeholder:text-ink-faint focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-brand pointer-coarse:min-h-11"
       />
     </div>

@@ -14,7 +14,6 @@ import {
   IconCalculator,
   IconBook,
   IconTelescope,
-  IconWallet,
 } from './icons';
 
 interface NavEntry {
@@ -60,11 +59,6 @@ export const SECTIONS: NavSection[] = [
     collapsible: true,
     items: [
       { to: '/comptes', labelKey: 'nav.accounts', icon: IconLayers },
-      // The accounts screen rebuilt around categories, beside the one it is meant to
-      // replace rather than over it. Both entries stay until one of them wins, and
-      // the label carries the version because two entries reading "Comptes" would
-      // leave the reader guessing which is which.
-      { to: '/comptes-v2', labelKey: 'nav.accountsV2', icon: IconWallet },
       { to: '/positions', labelKey: 'nav.positions', icon: IconCoins },
       { to: '/immobilier', labelKey: 'nav.realEstate', icon: IconHome },
     ],

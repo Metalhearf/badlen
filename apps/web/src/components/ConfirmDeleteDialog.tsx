@@ -6,7 +6,7 @@ import { Button } from './ui';
  * Confirmation before a deletion that cannot be undone.
  *
  * Its own component because two screens now delete the same operation: the operations
- * list, and the movements of a compte on /comptes-v2. A second dialog written beside this
+ * list, and the movements of a compte on /comptes. A second dialog written beside this
  * one would be a second answer to "is this really gone", and the two would say different
  * things the first time one of them was reworded.
  *

@@ -64,13 +64,13 @@ export function ContributionCap({
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-medium">{t('v2.cap.title')}</h2>
+          <h2 className="text-sm font-medium">{t('accounts.cap.title')}</h2>
           {paid === null ? (
-            <p className="mt-1 measure text-sm text-ink-soft">{t('v2.cap.unknown')}</p>
+            <p className="mt-1 measure text-sm text-ink-soft">{t('accounts.cap.unknown')}</p>
           ) : (
             <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
               <span className="tnum text-xl font-semibold">
-                <Money>{t('v2.cap.paid', { amount: formatEur(paid) })}</Money>
+                <Money>{t('accounts.cap.paid', { amount: formatEur(paid) })}</Money>
               </span>
               {/* The age of the reader's own statement, in the words every stated figure
                   in this app is aged in. It is the age of what they said, not of a
@@ -82,7 +82,7 @@ export function ContributionCap({
         </div>
         {!account.archived && (
           <Button variant="outline" aria-expanded={open} onClick={() => setOpen((it) => !it)}>
-            {t(paid === null ? 'v2.cap.state' : 'v2.cap.update')}
+            {t(paid === null ? 'accounts.cap.state' : 'accounts.cap.update')}
           </Button>
         )}
       </div>
@@ -90,7 +90,7 @@ export function ContributionCap({
       {paid !== null && <CapMeter paid={paid} cap={cap} capLabel={capLabel} over={over} />}
 
       <p className="mt-3 measure text-xs text-ink-faint">
-        {t('v2.cap.why', { cap: capLabel })} {t('v2.cap.peaPme')}
+        {t('accounts.cap.why', { cap: capLabel })} {t('accounts.cap.peaPme')}
       </p>
 
       {open && (
@@ -145,12 +145,12 @@ function CapMeter({
         <span className="text-ink">
           <MoneyText>
             {over
-              ? t('v2.cap.over', { amount: formatEur(subtractAmounts(paid, cap)) })
-              : t('v2.cap.left', { amount: formatEur(subtractAmounts(cap, paid)) })}
+              ? t('accounts.cap.over', { amount: formatEur(subtractAmounts(paid, cap)) })
+              : t('accounts.cap.left', { amount: formatEur(subtractAmounts(cap, paid)) })}
           </MoneyText>
         </span>
         <span className="text-ink-faint">
-          <MoneyText>{t('v2.cap.ceiling', { amount: capLabel })}</MoneyText>
+          <MoneyText>{t('accounts.cap.ceiling', { amount: capLabel })}</MoneyText>
         </span>
       </p>
     </>
@@ -187,7 +187,7 @@ function StateContributions({
   const mut = useMutation({
     mutationFn: (contributions: string) => api.patch(`/accounts/${account.id}`, { contributions }),
     onSuccess: (_data, contributions) => {
-      setSaved(contributions === '' ? t('v2.cap.cleared') : t('v2.cap.saved'));
+      setSaved(contributions === '' ? t('accounts.cap.cleared') : t('accounts.cap.saved'));
       setAmount('');
       onChanged();
     },
@@ -204,7 +204,7 @@ function StateContributions({
     // brings along. No digit is touched, and `decimalInput` does the rest.
     const value = decimalInput(amount.replace(/[\s\u00a0\u202f]/g, ''));
     if (value === undefined || !/^\d+(\.\d{1,2})?$/.test(value)) {
-      return setError(t('v2.cap.badAmount'));
+      return setError(t('accounts.cap.badAmount'));
     }
     mut.mutate(value);
   };
@@ -221,8 +221,8 @@ function StateContributions({
       }}
     >
       <TextField
-        id="v2-contributions-amount"
-        label={t('v2.cap.amount')}
+        id="account-contributions-amount"
+        label={t('accounts.cap.amount')}
         inputMode="decimal"
         value={amount}
         onChange={(e) => setAmount(e.target.value)}
@@ -256,7 +256,7 @@ function StateContributions({
               mut.mutate('');
             }}
           >
-            {t('v2.cap.clear')}
+            {t('accounts.cap.clear')}
           </Button>
         )}
         <Button type="button" variant="ghost" onClick={onDone}>
@@ -297,14 +297,14 @@ function FromOrders({ account, onUse }: { account: AccountRow; onUse: (value: st
   if (isLoading) return <Loading label={t('loading')} />;
   if (!data) return null;
   if (data.orders === 0) {
-    return <p className="measure text-xs text-ink-faint">{t('v2.cap.estimateNone')}</p>;
+    return <p className="measure text-xs text-ink-faint">{t('accounts.cap.estimateNone')}</p>;
   }
 
   return (
     <div className="flex flex-col items-start gap-2 rounded-lg bg-surface-2 p-3">
       <p className="measure text-sm">
         <MoneyText>
-          {t('v2.cap.estimate', {
+          {t('accounts.cap.estimate', {
             count: data.orders,
             amount: formatEur(data.amountEur),
             from: formatDate(data.from!),
@@ -313,13 +313,13 @@ function FromOrders({ account, onUse }: { account: AccountRow; onUse: (value: st
         </MoneyText>
       </p>
       <p className="measure text-xs text-ink-faint">
-        {t('v2.cap.estimateWhy')}
+        {t('accounts.cap.estimateWhy')}
         {data.otherCurrencyOrders > 0 && (
-          <> {t('v2.cap.estimateOtherCurrency', { count: data.otherCurrencyOrders })}</>
+          <> {t('accounts.cap.estimateOtherCurrency', { count: data.otherCurrencyOrders })}</>
         )}
       </p>
       <Button variant="outline" type="button" onClick={() => onUse(data.amountEur)}>
-        <MoneyText>{t('v2.cap.estimateUse', { amount: formatEur(data.amountEur) })}</MoneyText>
+        <MoneyText>{t('accounts.cap.estimateUse', { amount: formatEur(data.amountEur) })}</MoneyText>
       </Button>
     </div>
   );

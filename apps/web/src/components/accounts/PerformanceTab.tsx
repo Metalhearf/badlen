@@ -63,8 +63,8 @@ export function PerformanceTab({ scope }: { scope: PerformanceScope }) {
   return (
     <Card className={clsx('animate-rise', nothingToDraw && 'measure-card')}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-lg tracking-tight">{t('v2.perf.title')}</h2>
-        <WindowChips window={window} onChange={setWindow} label={t('v2.perf.windowLabel')} />
+        <h2 className="font-display text-lg tracking-tight">{t('accounts.perf.title')}</h2>
+        <WindowChips window={window} onChange={setWindow} label={t('accounts.perf.windowLabel')} />
       </div>
 
       {isLoading || !data ? (
@@ -74,7 +74,7 @@ export function PerformanceTab({ scope }: { scope: PerformanceScope }) {
         // nothing to draw. Which of the two sentences depends on where the history of
         // this scope would come from, because that is what the reader can act on.
         <p className="measure text-sm text-ink-soft">
-          {t(data.flowsKnown ? 'v2.perf.tooShort' : `v2.perf.tooShortStated.${level}`)}
+          {t(data.flowsKnown ? 'accounts.perf.tooShort' : `accounts.perf.tooShortStated.${level}`)}
         </p>
       ) : (
         <PerformanceBody data={data} level={level} window={window} />
@@ -139,15 +139,15 @@ function PerformanceBody({
           {t(
             flowsKnown
               ? window === 'all'
-                ? 'v2.perf.gainSinceStart'
-                : 'v2.perf.gainOverPeriod'
+                ? 'accounts.perf.gainSinceStart'
+                : 'accounts.perf.gainOverPeriod'
               : window === 'all'
-                ? 'v2.perf.moveSinceStart'
-                : 'v2.perf.moveOverPeriod',
+                ? 'accounts.perf.moveSinceStart'
+                : 'accounts.perf.moveOverPeriod',
           )}
           <InfoDot
-            title={t(flowsKnown ? 'v2.perf.method.title' : 'v2.perf.noReturn.title')}
-            text={t(flowsKnown ? 'v2.perf.method.text' : `v2.perf.noReturn.${level}`)}
+            title={t(flowsKnown ? 'accounts.perf.method.title' : 'accounts.perf.noReturn.title')}
+            text={t(flowsKnown ? 'accounts.perf.method.text' : `accounts.perf.noReturn.${level}`)}
           />
         </span>
       </div>
@@ -156,7 +156,7 @@ function PerformanceBody({
       {flowsKnown && contributions !== 0 && (
         <p className="mt-1.5 text-xs text-ink-soft">
           <MoneyText>
-            {t(contributions > 0 ? 'v2.perf.exDeposits' : 'v2.perf.exWithdrawals', {
+            {t(contributions > 0 ? 'accounts.perf.exDeposits' : 'accounts.perf.exWithdrawals', {
               amount: formatEur(Math.abs(contributions), { decimals: 0 }),
             })}
           </MoneyText>
@@ -170,7 +170,7 @@ function PerformanceBody({
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
             <defs>
-              <linearGradient id="v2-perf" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id="account-perf" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.22} />
                 <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
               </linearGradient>
@@ -197,14 +197,17 @@ function PerformanceBody({
               cursor={{ stroke: 'var(--line-strong)' }}
               contentStyle={TOOLTIP_STYLE}
               labelFormatter={(label) => formatDate(String(label))}
-              formatter={(v) => [pf.amount(formatEur(chartNumber(v))), t('v2.perf.tooltipLabel')]}
+              formatter={(v) => [
+                pf.amount(formatEur(chartNumber(v))),
+                t('accounts.perf.tooltipLabel'),
+              ]}
             />
             <Area
               type="monotone"
               dataKey="value"
               stroke="var(--brand)"
               strokeWidth={2}
-              fill="url(#v2-perf)"
+              fill="url(#account-perf)"
               // The band hangs under the curve, whatever sign the curve has. Recharts
               // fills from zero by default, and zero is off the top of the plot on a
               // category of debts: the wash then filled everything *above* the line and
@@ -237,7 +240,9 @@ function PerformanceBody({
       {/* Under the chart and not in a tooltip: a reader who cannot be shown a return has
           to be told so where the missing figure would have been, and told once. */}
       {!flowsKnown && (
-        <p className="mt-3 measure text-xs text-ink-faint">{t(`v2.perf.noReturn.${level}`)}</p>
+        <p className="mt-3 measure text-xs text-ink-faint">
+          {t(`accounts.perf.noReturn.${level}`)}
+        </p>
       )}
       <SeriesGapNote gap={data.seriesGap} />
       <SeriesAssumptionNote assumption={data.seriesAssumption} />

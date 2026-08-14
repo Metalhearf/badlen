@@ -39,14 +39,14 @@ export function AccountSheet({ account }: { account: AccountRow }) {
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-medium">{t('v2.sheet.title')}</h2>
-          <p className="mt-1 measure text-xs text-ink-faint">{t('v2.sheet.hint')}</p>
+          <h2 className="text-sm font-medium">{t('accounts.sheet.title')}</h2>
+          <p className="mt-1 measure text-xs text-ink-faint">{t('accounts.sheet.hint')}</p>
         </div>
         {/* An archived account is a closed one: read, never written, exactly as the
             balance form and the lines table below decide. */}
         {!account.archived && !editing && (
           <Button variant="outline" onClick={() => setEditing(true)}>
-            {t('v2.sheet.edit')}
+            {t('accounts.sheet.edit')}
           </Button>
         )}
       </div>
@@ -66,11 +66,11 @@ function SheetFacts({ account }: { account: AccountRow }) {
 
   return (
     <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2.5 text-sm">
-      <Fact label={t('v2.sheet.institution')} value={account.institution} />
-      <Fact label={t('v2.sheet.currency')} value={account.currency} />
-      <Fact label={t('v2.sheet.type')} value={accountTypeLabel(account.type)} />
-      <Fact label={t('v2.sheet.iban')} value={account.iban && <Iban iban={account.iban} />} />
-      <Fact label={t('v2.sheet.bic')} value={account.bic} />
+      <Fact label={t('accounts.sheet.institution')} value={account.institution} />
+      <Fact label={t('accounts.sheet.currency')} value={account.currency} />
+      <Fact label={t('accounts.sheet.type')} value={accountTypeLabel(account.type)} />
+      <Fact label={t('accounts.sheet.iban')} value={account.iban && <Iban iban={account.iban} />} />
+      <Fact label={t('accounts.sheet.bic')} value={account.bic} />
     </dl>
   );
 }
@@ -117,7 +117,7 @@ function Iban({ iban }: { iban: string }) {
         aria-expanded={shown}
         className="shrink-0 text-xs font-medium text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
-        {t(shown ? 'v2.sheet.ibanHide' : 'v2.sheet.ibanShow')}
+        {t(shown ? 'accounts.sheet.ibanHide' : 'accounts.sheet.ibanShow')}
       </button>
     </span>
   );
@@ -158,8 +158,8 @@ function SheetForm({ account, onDone }: { account: AccountRow; onDone: () => voi
     setError(null);
     // Trimmed and checked in the order the fields are read, so the message names the
     // first thing wrong rather than the last.
-    if (iban.trim() && !isValidIban(iban)) return setError(t('v2.sheet.ibanInvalid'));
-    if (bic.trim() && !isValidBic(bic)) return setError(t('v2.sheet.bicInvalid'));
+    if (iban.trim() && !isValidIban(iban)) return setError(t('accounts.sheet.ibanInvalid'));
+    if (bic.trim() && !isValidBic(bic)) return setError(t('accounts.sheet.bicInvalid'));
     mut.mutate();
   };
 
@@ -176,15 +176,15 @@ function SheetForm({ account, onDone }: { account: AccountRow; onDone: () => voi
       }}
     >
       <TextField
-        id="v2-sheet-institution"
-        label={t('v2.sheet.institution')}
+        id="account-sheet-institution"
+        label={t('accounts.sheet.institution')}
         value={institution}
         onChange={(e) => setInstitution(e.target.value)}
-        placeholder={t('v2.sheet.institutionPlaceholder')}
+        placeholder={t('accounts.sheet.institutionPlaceholder')}
       />
       <TextField
-        id="v2-sheet-iban"
-        label={t('v2.sheet.iban')}
+        id="account-sheet-iban"
+        label={t('accounts.sheet.iban')}
         value={iban}
         // Grouped as it is typed, the way the paper it is copied off is printed. The
         // column stores one normal form whatever arrives, so this is a reading aid and
@@ -195,15 +195,15 @@ function SheetForm({ account, onDone }: { account: AccountRow; onDone: () => voi
         spellCheck={false}
       />
       <TextField
-        id="v2-sheet-bic"
-        label={t('v2.sheet.bic')}
+        id="account-sheet-bic"
+        label={t('accounts.sheet.bic')}
         value={bic}
         onChange={(e) => setBic(e.target.value.toUpperCase())}
         placeholder="BNPAFRPPXXX"
         autoComplete="off"
         spellCheck={false}
       />
-      <p className="measure text-xs text-ink-faint">{t('v2.sheet.optional')}</p>
+      <p className="measure text-xs text-ink-faint">{t('accounts.sheet.optional')}</p>
       {error && (
         <p role="alert" className="text-sm text-negative">
           {error}

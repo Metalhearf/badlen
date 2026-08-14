@@ -12,7 +12,7 @@ import { AssetsTable } from './AssetsTable';
 import { accountsAsAssets } from './assets';
 import { useAccountVariations } from './performance';
 import {
-  ACCOUNTS_V2_PATH,
+  ACCOUNTS_PATH,
   categoryTabPath,
   categoryTabs,
   type AccountCategoryGroup,
@@ -39,14 +39,14 @@ export function CategoryDetail({
 
   return (
     <TabbedDetail
-      back={{ to: ACCOUNTS_V2_PATH, label: t('v2.back') }}
+      back={{ to: ACCOUNTS_PATH, label: t('accounts.back') }}
       title={group.label}
-      subtitle={t('v2.accountCount', { count: group.accounts.length })}
+      subtitle={t('accounts.accountCount', { count: group.accounts.length })}
       amount={group.total}
       tabs={categoryTabs(group.accounts).map((it) => ({
         key: it.key,
         slug: it.slug,
-        label: t(`v2.tab.${it.labelKey}`),
+        label: t(`accounts.tab.${it.labelKey}`),
         to: categoryTabPath(group.key, it.slug),
       }))}
       tab={tab}
@@ -123,9 +123,9 @@ function AccountList({ group }: { group: AccountCategoryGroup }) {
   return (
     <AssetsTable
       rows={rows}
-      label={t('v2.tab.accounts')}
-      storageKey="badlen:v2:assets:category"
-      emptyLabel={t('v2.categoryEmpty')}
+      label={t('accounts.tab.accounts')}
+      storageKey="badlen:accounts:assets:category"
+      emptyLabel={t('accounts.categoryEmpty')}
       valueNote={(row) => <AccountValueNote account={row.id} accounts={group.accounts} />}
     />
   );

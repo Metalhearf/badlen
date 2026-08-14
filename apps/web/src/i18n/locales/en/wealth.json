@@ -75,7 +75,241 @@
   },
   "accounts": {
     "title": "Accounts",
-    "subtitle": "Everything you hold in an account, with its most recent balance."
+    "subtitle": "Your wealth by category: what each one weighs, and the accounts it holds.",
+    "assetsTitle": "Assets",
+    "liabilitiesTitle": "Liabilities",
+    "liabilitiesNote": "A debt is not an asset: it is listed apart and counts towards none of the shares above. It is exactly what separates the gross figure from the net one on the chart.",
+    "accountCount_one": "{{count}} account",
+    "accountCount_other": "{{count}} accounts",
+    "shareOfAssets": "{{pct}} of assets",
+    "back": "Back to the categories",
+    "backToCategory": "Back to {{category}}",
+    "empty": "No account yet.",
+    "categoryEmpty": "No account in this category.",
+    "tab": {
+      "accounts": "Accounts",
+      "assets": "Assets",
+      "details": "Details",
+      "performance": "Performance",
+      "analysis": "Analysis",
+      "transactions": "Transactions",
+      "distribution": "Distribution"
+    },
+    "perf": {
+      "title": "Performance",
+      "windowLabel": "Period measured",
+      "tooltipLabel": "Value",
+      "gainOverPeriod": "gained over the period",
+      "gainSinceStart": "gained since the start",
+      "moveOverPeriod": "change in value over the period",
+      "moveSinceStart": "change in value since the start",
+      "exDeposits": "Excluding your deposits of {{amount}} over the period.",
+      "exWithdrawals": "Excluding your withdrawals of {{amount}} over the period.",
+      "method": {
+        "title": "Modified Dietz",
+        "text": "The value moved, your deposits and withdrawals are taken back out of that move, and what is left is measured against the capital that was really at work: each deposit counts for the share of the period it was there for. Paying in 1,000 EUR is therefore not a gain of 1,000 EUR. This is the same calculation as the variation pill on the chart at the top of this page, and as the Performance page."
+      },
+      "noReturn": {
+        "title": "No performance shown",
+        "category": "No percentage is shown here: this category holds accounts whose value is a balance you type, and nothing there dates the money you pay in. A passbook going from 7,500 EUR to 8,000 EUR may have earned nothing at all: the difference can be a transfer. The amount above is therefore the change in value, not a gain.",
+        "account": "No percentage is shown here: this account's value is a balance you type, and nothing dates the money you pay into it. A balance going from 7,500 EUR to 8,000 EUR may have earned nothing at all: the difference can be a transfer. The amount above is therefore the change in value, not a gain."
+      },
+      "tooShort": "Not enough history yet to measure anything over this period: comparing needs two points. Pick a wider period.",
+      "tooShortStated": {
+        "category": "No history over this period: the accounts in this category are worth the balance you typed, on the day you typed it. Their curve builds up as you record new ones.",
+        "account": "No history over this period: this account is worth the balance you typed, on the day you typed it. Its curve builds up as you record new ones."
+      }
+    },
+    "analysis": {
+      "noLines": {
+        "category": "No account in this category holds any line: there are no ongoing charges and no sectors to read here.",
+        "account": "This account holds no lines: there are no ongoing charges and no sectors to read here."
+      },
+      "noFunds": {
+        "category": "No line in this category is a fund, an ETF or a share: none carries an ongoing charge, none belongs to a sector. Nothing is shown here rather than a row of zeros.",
+        "account": "No line in this account is a fund, an ETF or a share: none carries an ongoing charge, none belongs to a sector. Nothing is shown here rather than a row of zeros."
+      },
+      "fees": {
+        "title": "Ongoing charges",
+        "optimised": "Optimised",
+        "notOptimised": "Worth a look",
+        "perYear": {
+          "category": "a year on the funds and shares of this category",
+          "account": "a year on the funds and shares of this account"
+        },
+        "threshold": {
+          "title": "Where this threshold comes from",
+          "text": "This page calls average ongoing charges of {{threshold}} a year or less “optimised”. The threshold is this application's own: neither a standard nor advice. It places an order of magnitude, a broad index ETF often costing less than 0.30 % a year and an actively managed fund often more than 1.50 %. The average is weighted by each line's value rather than by their number: a large cheap line weighs more in it than a small expensive one."
+        },
+        "restsOn": {
+          "category": "Weighted by the value of the lines, over the {{amount}} of this category ({{share}} of its invested value) whose line states an ongoing charge.",
+          "account": "Weighted by the value of the lines, over the {{amount}} of this account ({{share}} of its invested value) whose line states an ongoing charge."
+        },
+        "noneEntered": {
+          "category": "No line in this category states an ongoing charge, so there is nothing to judge here. You can enter them line by line from the Fees page.",
+          "account": "No line in this account states an ongoing charge, so there is nothing to judge here. You can enter them line by line from the Fees page."
+        },
+        "projected": "in charges over {{years}} years",
+        "projectedNote": "Today's invested value, held flat and charged at {{ter}} a year for {{years}} years. It is an order of magnitude and not a sum you will pay: neither your future contributions nor the rise or fall of your lines are in it.",
+        "projectedNoteDefault": "No ongoing charge entered: the projection runs at the default rate of {{ter}} a year, applied to today's invested value held flat for {{years}} years. Enter your real charges for this figure to be about you.",
+        "yearTick_one": "{{count}} yr",
+        "yearTick_other": "{{count}} yrs",
+        "yearLabel_one": "After {{count}} year",
+        "yearLabel_other": "After {{count}} years",
+        "tooltipLabel": "Charges so far"
+      },
+      "sectors": {
+        "title": "Sector exposure",
+        "none": {
+          "category": "No source gives a sector breakdown for the lines of this category: that is the case for shares held directly and for funds the source does not cover.",
+          "account": "No source gives a sector breakdown for the lines of this account: that is the case for shares held directly and for funds the source does not cover."
+        },
+        "coversAll": {
+          "category": "These shares cover the whole invested value of this category, that is {{amount}}.",
+          "account": "These shares cover the whole invested value of this account, that is {{amount}}."
+        },
+        "coversPart": {
+          "category": "These shares cover {{share}} of the invested value of this category, that is {{amount}}. The rest is made of lines no source gives a breakdown for: shares held directly, or funds the source does not cover.",
+          "account": "These shares cover {{share}} of the invested value of this account, that is {{amount}}. The rest is made of lines no source gives a breakdown for: shares held directly, or funds the source does not cover."
+        }
+      },
+      "geo": {
+        "title": "Geographic exposure",
+        "noSource": "No source in this product gives a country breakdown. The one behind the sector exposure exposes a fund's sectors and its largest lines, never its geographic split. Nothing is shown here rather than an approximation drawn from a fund's name or its domicile: a MSCI World is domiciled in Ireland and puts about 70 % of its money in the United States, so the approximation would be at its most wrong exactly where it matters most. This tab is waiting for a source."
+      }
+    },
+    "dist": {
+      "accountsTitle": "Each account's share",
+      "linesTitle": "Each line's share",
+      "total": "Total",
+      "owed": "Owed",
+      "owedNote": "A pie slice cannot be negative, so the shares above are shares of what you owe, each loan against the total owed, and not shares of your assets.",
+      "nothingAccounts": "Nothing to split: no account in this category weighs anything today.",
+      "nothingLines": "Nothing to split: no line in this account weighs anything today.",
+      "others_one": "{{count}} other",
+      "others_other": "{{count}} others",
+      "asideTitle": "Outside the pie",
+      "inTheRed": "Negative balance: a share cannot be negative, so this amount stays outside the ring.",
+      "worthNothing": "Worth zero: there is no share to draw from it.",
+      "linesOnly": "The shares above are the lines'. This account's figure also includes a balance stated by hand, which is in none of them.",
+      "linesOnlyCash": "The shares above are those of the lines. This account's amount also includes its cash, which is in none of them."
+    },
+    "quantityHeld": "{{qty}} held",
+    "correctLine": "Correct",
+    "correctLineOf": "Correct the {{name}} line",
+    "noLines": "This account holds no line yet.",
+    "linesAndBalance": "This account also carries a balance stated by hand, which adds to its lines in the figure above.",
+    "balanceTitle": "This account's balance",
+    "balanceHint": "No source refreshes this figure: it is worth what you stated, on the day you stated it.",
+    "cash": {
+      "title": "Cash",
+      "hint": "The money sitting in this envelope and invested in no line: what you paid in without placing it, or what a sale brought back. It adds to the value of the lines to make this account's amount.",
+      "none": "This envelope has a cash account, and it is empty: everything this account is worth is in its lines. State a balance on the day money is waiting there.",
+      "add": "State a cash balance",
+      "amount": "Cash balance",
+      "saved": "Cash balance saved.",
+      "share": "of which {{amount}} in cash",
+      "historyTitle": "Cash history",
+      "historyHint": "Every cash balance stated, with its date. The pencil corrects the amount or the date, the bin removes the row."
+    },
+    "cap": {
+      "title": "Payment ceiling",
+      "unknown": "Badlen does not know how much you have paid into this account.",
+      "why": "The {{cap}} ceiling is on your payments, not on what the account is worth: capital gains and reinvested dividends consume none of it, and a plan worth more has overrun nothing. Badlen records no payment, only buy orders, which are not the same thing: this total is the one you state, it is not computed.",
+      "peaPme": "A PEA-PME has a ceiling of its own, 225 000 €, and Badlen does not yet tell it apart from a PEA.",
+      "paid": "{{amount}} paid in",
+      "left": "You have {{amount}} left",
+      "over": "Your payments are {{amount}} above the ceiling.",
+      "ceiling": "Ceiling {{amount}}",
+      "state": "State my payments",
+      "update": "Update",
+      "amount": "Total paid in since it was opened",
+      "badAmount": "Enter an amount in euros, positive, with at most two decimals.",
+      "saved": "Total paid in saved.",
+      "clear": "Clear",
+      "cleared": "Total paid in cleared: Badlen does not know again.",
+      "estimate_one": "Your recorded buy order, from {{from}}, adds up to {{amount}}.",
+      "estimate_other": "Your {{count}} recorded buy orders, from {{from}} to {{to}}, add up to {{amount}}.",
+      "estimateWhy": "This is not your total paid in: an order paid for with the proceeds of a sale made inside this account consumes none of the ceiling, and a payment you have not invested yet appears in no order. If you take this estimate with the button below, adjust the amount before saving.",
+      "estimateOtherCurrency_one": "{{count}} order quoted in another currency is left out, nothing here converts.",
+      "estimateOtherCurrency_other": "{{count}} orders quoted in another currency are left out, nothing here converts.",
+      "estimateUse": "Start from {{amount}}",
+      "estimateNone": "No buy order recorded on this account: Badlen has nothing to offer you as a starting point."
+    },
+    "balanceAdd": "State a balance",
+    "balanceSaved": "Balance saved.",
+    "noBalance": "No dated balance on this account: its figure stays at zero until you state one.",
+    "sheet": {
+      "title": "Account details",
+      "hint": "What this account is, rather than what it is worth. Its lines are added and corrected on Transactions.",
+      "edit": "Edit",
+      "institution": "Bank",
+      "institutionPlaceholder": "BoursoBank, Revolut…",
+      "currency": "Currency",
+      "type": "Account type",
+      "iban": "IBAN",
+      "bic": "BIC",
+      "ibanShow": "Show",
+      "ibanHide": "Hide",
+      "ibanInvalid": "That IBAN is not valid: check its check digits, the two that follow the country.",
+      "bicInvalid": "A BIC is 8 or 11 characters: bank, country, place, and optionally branch.",
+      "optional": "Everything here is optional. Empty a field to clear it. The currency and the type are not editable: nothing in this application converts a currency, and changing the type would make this a different account."
+    },
+    "movements": {
+      "empty": "No movement in this perimeter: no cash operation, no dated order, and no step between two entered balances.",
+      "net": "Net",
+      "invested": "Invested",
+      "earned": "Interest",
+      "balance": {
+        "unqualified": "Balance change",
+        "earningsUp": "Interest",
+        "earningsDown": "Fees",
+        "transferUp": "Deposit",
+        "transferDown": "Withdrawal",
+        "since": "since {{date}}",
+        "note": "A balance step is not an operation: it is what the balance changed by between two days you entered. The application cannot know on its own whether a savings account that went from 7,500 to 8,000 earned 500 or received a transfer, so it says \"change\" until you say otherwise. Say it in one click, and click the taken word again to go back: the month then counts interest apart, and nothing else moves.",
+        "say": "The step of {{date}} on {{account}} was: {{kind}}",
+        "failed": "The qualification was not saved."
+      },
+      "buy": "Buy",
+      "sell": "Sell",
+      "since": "since this purchase",
+      "edit": "Edit",
+      "editOf": "Edit the operation {{label}}",
+      "delete": "Delete",
+      "deleteOf": "Delete the operation {{label}}",
+      "correctLot": "Correct",
+      "correctLotOf": "Correct the order of {{date}} on {{name}}",
+      "orphanLot": "On no line",
+      "unnamedLot": "Unknown security",
+      "partial": "{{shown}} movements shown out of {{total}}: the oldest month above may be incomplete.",
+      "more": "Show more months",
+      "perfNote": "On a purchase, the percentage compares its unit price to the last known price of the security: what the units bought that day are worth now. A sale carries none, and a cash movement has none.",
+      "colLabel": "Label",
+      "colPerf": "Since",
+      "lotDialogHint": "This order is one of the dated lots of its line: they are what decides what the line holds, what it cost and what it has paid in fees. Correcting it recomputes those three figures and the curves that read them.",
+      "deleteLotConfirm": "Delete this order for good?"
+    },
+    "assetCount_one": "{{count}} asset",
+    "assetCount_other": "{{count}} assets",
+    "assets": {
+      "colName": "Name",
+      "colType": "Type",
+      "colShare": "Share",
+      "colValue": "Value",
+      "colGain": "Gain",
+      "colYtd": "YTD change",
+      "total": "Total",
+      "groupByType": "Group by type",
+      "foldGroup": "Fold or unfold {{label}}",
+      "filterInstitution": "Institution",
+      "filterBy": "Filter by {{label}}",
+      "filterOn": "{{label}}: {{count}}",
+      "filterClear": "Clear the {{label}} filter",
+      "search": "Search",
+      "noMatch": "No asset matches your search.",
+      "unvalued": "Not valued"
+    }
   },
   "manager": {
     "title": "Your accounts",
@@ -519,244 +753,5 @@
   "expenses.over_one": "{{window}} · {{count}} operation",
   "expenses.over_other": "{{window}} · {{count}} operations",
   "expenses.fewOperations_one": "{{count}} operation over this period: that share describes one purchase, not your habits.",
-  "expenses.fewOperations_other": "{{count}} operations over this period: those shares describe a handful of purchases, not your habits.",
-  "v2": {
-    "title": "Accounts",
-    "badge": "V2",
-    "subtitle": "Your wealth by category: what each one weighs, and the accounts it holds.",
-    "assetsTitle": "Assets",
-    "liabilitiesTitle": "Liabilities",
-    "liabilitiesNote": "A debt is not an asset: it is listed apart and counts towards none of the shares above. It is exactly what separates the gross figure from the net one on the chart.",
-    "accountCount_one": "{{count}} account",
-    "accountCount_other": "{{count}} accounts",
-    "shareOfAssets": "{{pct}} of assets",
-    "back": "Back to the categories",
-    "backToCategory": "Back to {{category}}",
-    "empty": "No account yet.",
-    "categoryEmpty": "No account in this category.",
-    "tab": {
-      "accounts": "Accounts",
-      "assets": "Assets",
-      "details": "Details",
-      "performance": "Performance",
-      "analysis": "Analysis",
-      "transactions": "Transactions",
-      "distribution": "Distribution"
-    },
-    "perf": {
-      "title": "Performance",
-      "windowLabel": "Period measured",
-      "tooltipLabel": "Value",
-      "gainOverPeriod": "gained over the period",
-      "gainSinceStart": "gained since the start",
-      "moveOverPeriod": "change in value over the period",
-      "moveSinceStart": "change in value since the start",
-      "exDeposits": "Excluding your deposits of {{amount}} over the period.",
-      "exWithdrawals": "Excluding your withdrawals of {{amount}} over the period.",
-      "method": {
-        "title": "Modified Dietz",
-        "text": "The value moved, your deposits and withdrawals are taken back out of that move, and what is left is measured against the capital that was really at work: each deposit counts for the share of the period it was there for. Paying in 1,000 EUR is therefore not a gain of 1,000 EUR. This is the same calculation as the variation pill on the chart at the top of this page, and as the Performance page."
-      },
-      "noReturn": {
-        "title": "No performance shown",
-        "category": "No percentage is shown here: this category holds accounts whose value is a balance you type, and nothing there dates the money you pay in. A passbook going from 7,500 EUR to 8,000 EUR may have earned nothing at all: the difference can be a transfer. The amount above is therefore the change in value, not a gain.",
-        "account": "No percentage is shown here: this account's value is a balance you type, and nothing dates the money you pay into it. A balance going from 7,500 EUR to 8,000 EUR may have earned nothing at all: the difference can be a transfer. The amount above is therefore the change in value, not a gain."
-      },
-      "tooShort": "Not enough history yet to measure anything over this period: comparing needs two points. Pick a wider period.",
-      "tooShortStated": {
-        "category": "No history over this period: the accounts in this category are worth the balance you typed, on the day you typed it. Their curve builds up as you record new ones.",
-        "account": "No history over this period: this account is worth the balance you typed, on the day you typed it. Its curve builds up as you record new ones."
-      }
-    },
-    "analysis": {
-      "noLines": {
-        "category": "No account in this category holds any line: there are no ongoing charges and no sectors to read here.",
-        "account": "This account holds no lines: there are no ongoing charges and no sectors to read here."
-      },
-      "noFunds": {
-        "category": "No line in this category is a fund, an ETF or a share: none carries an ongoing charge, none belongs to a sector. Nothing is shown here rather than a row of zeros.",
-        "account": "No line in this account is a fund, an ETF or a share: none carries an ongoing charge, none belongs to a sector. Nothing is shown here rather than a row of zeros."
-      },
-      "fees": {
-        "title": "Ongoing charges",
-        "optimised": "Optimised",
-        "notOptimised": "Worth a look",
-        "perYear": {
-          "category": "a year on the funds and shares of this category",
-          "account": "a year on the funds and shares of this account"
-        },
-        "threshold": {
-          "title": "Where this threshold comes from",
-          "text": "This page calls average ongoing charges of {{threshold}} a year or less “optimised”. The threshold is this application's own: neither a standard nor advice. It places an order of magnitude, a broad index ETF often costing less than 0.30 % a year and an actively managed fund often more than 1.50 %. The average is weighted by each line's value rather than by their number: a large cheap line weighs more in it than a small expensive one."
-        },
-        "restsOn": {
-          "category": "Weighted by the value of the lines, over the {{amount}} of this category ({{share}} of its invested value) whose line states an ongoing charge.",
-          "account": "Weighted by the value of the lines, over the {{amount}} of this account ({{share}} of its invested value) whose line states an ongoing charge."
-        },
-        "noneEntered": {
-          "category": "No line in this category states an ongoing charge, so there is nothing to judge here. You can enter them line by line from the Fees page.",
-          "account": "No line in this account states an ongoing charge, so there is nothing to judge here. You can enter them line by line from the Fees page."
-        },
-        "projected": "in charges over {{years}} years",
-        "projectedNote": "Today's invested value, held flat and charged at {{ter}} a year for {{years}} years. It is an order of magnitude and not a sum you will pay: neither your future contributions nor the rise or fall of your lines are in it.",
-        "projectedNoteDefault": "No ongoing charge entered: the projection runs at the default rate of {{ter}} a year, applied to today's invested value held flat for {{years}} years. Enter your real charges for this figure to be about you.",
-        "yearTick_one": "{{count}} yr",
-        "yearTick_other": "{{count}} yrs",
-        "yearLabel_one": "After {{count}} year",
-        "yearLabel_other": "After {{count}} years",
-        "tooltipLabel": "Charges so far"
-      },
-      "sectors": {
-        "title": "Sector exposure",
-        "none": {
-          "category": "No source gives a sector breakdown for the lines of this category: that is the case for shares held directly and for funds the source does not cover.",
-          "account": "No source gives a sector breakdown for the lines of this account: that is the case for shares held directly and for funds the source does not cover."
-        },
-        "coversAll": {
-          "category": "These shares cover the whole invested value of this category, that is {{amount}}.",
-          "account": "These shares cover the whole invested value of this account, that is {{amount}}."
-        },
-        "coversPart": {
-          "category": "These shares cover {{share}} of the invested value of this category, that is {{amount}}. The rest is made of lines no source gives a breakdown for: shares held directly, or funds the source does not cover.",
-          "account": "These shares cover {{share}} of the invested value of this account, that is {{amount}}. The rest is made of lines no source gives a breakdown for: shares held directly, or funds the source does not cover."
-        }
-      },
-      "geo": {
-        "title": "Geographic exposure",
-        "noSource": "No source in this product gives a country breakdown. The one behind the sector exposure exposes a fund's sectors and its largest lines, never its geographic split. Nothing is shown here rather than an approximation drawn from a fund's name or its domicile: a MSCI World is domiciled in Ireland and puts about 70 % of its money in the United States, so the approximation would be at its most wrong exactly where it matters most. This tab is waiting for a source."
-      }
-    },
-    "dist": {
-      "accountsTitle": "Each account's share",
-      "linesTitle": "Each line's share",
-      "total": "Total",
-      "owed": "Owed",
-      "owedNote": "A pie slice cannot be negative, so the shares above are shares of what you owe, each loan against the total owed, and not shares of your assets.",
-      "nothingAccounts": "Nothing to split: no account in this category weighs anything today.",
-      "nothingLines": "Nothing to split: no line in this account weighs anything today.",
-      "others_one": "{{count}} other",
-      "others_other": "{{count}} others",
-      "asideTitle": "Outside the pie",
-      "inTheRed": "Negative balance: a share cannot be negative, so this amount stays outside the ring.",
-      "worthNothing": "Worth zero: there is no share to draw from it.",
-      "linesOnly": "The shares above are the lines'. This account's figure also includes a balance stated by hand, which is in none of them.",
-      "linesOnlyCash": "The shares above are those of the lines. This account's amount also includes its cash, which is in none of them."
-    },
-    "quantityHeld": "{{qty}} held",
-    "correctLine": "Correct",
-    "correctLineOf": "Correct the {{name}} line",
-    "noLines": "This account holds no line yet.",
-    "linesAndBalance": "This account also carries a balance stated by hand, which adds to its lines in the figure above.",
-    "balanceTitle": "This account's balance",
-    "balanceHint": "No source refreshes this figure: it is worth what you stated, on the day you stated it.",
-    "cash": {
-      "title": "Cash",
-      "hint": "The money sitting in this envelope and invested in no line: what you paid in without placing it, or what a sale brought back. It adds to the value of the lines to make this account's amount.",
-      "none": "This envelope has a cash account, and it is empty: everything this account is worth is in its lines. State a balance on the day money is waiting there.",
-      "add": "State a cash balance",
-      "amount": "Cash balance",
-      "saved": "Cash balance saved.",
-      "share": "of which {{amount}} in cash",
-      "historyTitle": "Cash history",
-      "historyHint": "Every cash balance stated, with its date. The pencil corrects the amount or the date, the bin removes the row."
-    },
-    "cap": {
-      "title": "Payment ceiling",
-      "unknown": "Badlen does not know how much you have paid into this account.",
-      "why": "The {{cap}} ceiling is on your payments, not on what the account is worth: capital gains and reinvested dividends consume none of it, and a plan worth more has overrun nothing. Badlen records no payment, only buy orders, which are not the same thing: this total is the one you state, it is not computed.",
-      "peaPme": "A PEA-PME has a ceiling of its own, 225 000 €, and Badlen does not yet tell it apart from a PEA.",
-      "paid": "{{amount}} paid in",
-      "left": "You have {{amount}} left",
-      "over": "Your payments are {{amount}} above the ceiling.",
-      "ceiling": "Ceiling {{amount}}",
-      "state": "State my payments",
-      "update": "Update",
-      "amount": "Total paid in since it was opened",
-      "badAmount": "Enter an amount in euros, positive, with at most two decimals.",
-      "saved": "Total paid in saved.",
-      "clear": "Clear",
-      "cleared": "Total paid in cleared: Badlen does not know again.",
-      "estimate_one": "Your recorded buy order, from {{from}}, adds up to {{amount}}.",
-      "estimate_other": "Your {{count}} recorded buy orders, from {{from}} to {{to}}, add up to {{amount}}.",
-      "estimateWhy": "This is not your total paid in: an order paid for with the proceeds of a sale made inside this account consumes none of the ceiling, and a payment you have not invested yet appears in no order. If you take this estimate with the button below, adjust the amount before saving.",
-      "estimateOtherCurrency_one": "{{count}} order quoted in another currency is left out, nothing here converts.",
-      "estimateOtherCurrency_other": "{{count}} orders quoted in another currency are left out, nothing here converts.",
-      "estimateUse": "Start from {{amount}}",
-      "estimateNone": "No buy order recorded on this account: Badlen has nothing to offer you as a starting point."
-    },
-    "balanceAdd": "State a balance",
-    "balanceSaved": "Balance saved.",
-    "noBalance": "No dated balance on this account: its figure stays at zero until you state one.",
-    "sheet": {
-      "title": "Account details",
-      "hint": "What this account is, rather than what it is worth. Its lines are added and corrected on Transactions.",
-      "edit": "Edit",
-      "institution": "Bank",
-      "institutionPlaceholder": "BoursoBank, Revolut…",
-      "currency": "Currency",
-      "type": "Account type",
-      "iban": "IBAN",
-      "bic": "BIC",
-      "ibanShow": "Show",
-      "ibanHide": "Hide",
-      "ibanInvalid": "That IBAN is not valid: check its check digits, the two that follow the country.",
-      "bicInvalid": "A BIC is 8 or 11 characters: bank, country, place, and optionally branch.",
-      "optional": "Everything here is optional. Empty a field to clear it. The currency and the type are not editable: nothing in this application converts a currency, and changing the type would make this a different account."
-    },
-    "movements": {
-      "empty": "No movement in this perimeter: no cash operation, no dated order, and no step between two entered balances.",
-      "net": "Net",
-      "invested": "Invested",
-      "earned": "Interest",
-      "balance": {
-        "unqualified": "Balance change",
-        "earningsUp": "Interest",
-        "earningsDown": "Fees",
-        "transferUp": "Deposit",
-        "transferDown": "Withdrawal",
-        "since": "since {{date}}",
-        "note": "A balance step is not an operation: it is what the balance changed by between two days you entered. The application cannot know on its own whether a savings account that went from 7,500 to 8,000 earned 500 or received a transfer, so it says \"change\" until you say otherwise. Say it in one click, and click the taken word again to go back: the month then counts interest apart, and nothing else moves.",
-        "say": "The step of {{date}} on {{account}} was: {{kind}}",
-        "failed": "The qualification was not saved."
-      },
-      "buy": "Buy",
-      "sell": "Sell",
-      "since": "since this purchase",
-      "edit": "Edit",
-      "editOf": "Edit the operation {{label}}",
-      "delete": "Delete",
-      "deleteOf": "Delete the operation {{label}}",
-      "correctLot": "Correct",
-      "correctLotOf": "Correct the order of {{date}} on {{name}}",
-      "orphanLot": "On no line",
-      "unnamedLot": "Unknown security",
-      "partial": "{{shown}} movements shown out of {{total}}: the oldest month above may be incomplete.",
-      "more": "Show more months",
-      "perfNote": "On a purchase, the percentage compares its unit price to the last known price of the security: what the units bought that day are worth now. A sale carries none, and a cash movement has none.",
-      "colLabel": "Label",
-      "colPerf": "Since",
-      "lotDialogHint": "This order is one of the dated lots of its line: they are what decides what the line holds, what it cost and what it has paid in fees. Correcting it recomputes those three figures and the curves that read them.",
-      "deleteLotConfirm": "Delete this order for good?"
-    },
-    "assetCount_one": "{{count}} asset",
-    "assetCount_other": "{{count}} assets",
-    "assets": {
-      "colName": "Name",
-      "colType": "Type",
-      "colShare": "Share",
-      "colValue": "Value",
-      "colGain": "Gain",
-      "colYtd": "YTD change",
-      "total": "Total",
-      "groupByType": "Group by type",
-      "foldGroup": "Fold or unfold {{label}}",
-      "filterInstitution": "Institution",
-      "filterBy": "Filter by {{label}}",
-      "filterOn": "{{label}}: {{count}}",
-      "filterClear": "Clear the {{label}} filter",
-      "search": "Search",
-      "noMatch": "No asset matches your search.",
-      "unvalued": "Not valued"
-    }
-  }
+  "expenses.fewOperations_other": "{{count}} operations over this period: those shares describe a handful of purchases, not your habits."
 }

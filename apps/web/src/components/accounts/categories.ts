@@ -17,7 +17,7 @@ export interface DetailTab {
   key: CategoryTabKey;
   /** The segment in the address. French on purpose: these are user-visible URL. */
   slug: string;
-  /** What the bar reads, under `v2.tab.`. */
+  /** What the bar reads, under `accounts.tab.`. */
   labelKey: string;
 }
 
@@ -96,17 +96,17 @@ export function accountTabs(account: AccountRow): DetailTab[] {
 }
 
 /** Where this screen lives. The segment is French: it is user-visible URL. */
-export const ACCOUNTS_V2_PATH = '/comptes-v2';
+export const ACCOUNTS_PATH = '/comptes';
 
 /** One tab of one category, as an address. The routes in `App.tsx` mirror this shape. */
 export function categoryTabPath(categoryKey: string, tabSlug: string): string {
-  return `${ACCOUNTS_V2_PATH}/${categoryKey}/${tabSlug}`;
+  return `${ACCOUNTS_PATH}/${categoryKey}/${tabSlug}`;
 }
 
 /**
  * The segment that tells one account's view apart from a tab of its category.
  *
- * It has to be there: without it `/comptes-v2/investissement/<id>` would be an
+ * It has to be there: without it `/comptes/investissement/<id>` would be an
  * account id sitting exactly where a tab slug sits, and the screen would have to
  * guess which of the two it was handed. French, like the rest of these paths.
  */
@@ -114,7 +114,7 @@ const ACCOUNT_SEGMENT = 'compte';
 
 /** One tab of one account, as an address, under the category it is filed in. */
 export function accountTabPath(categoryKey: string, accountId: string, tabSlug: string): string {
-  return `${ACCOUNTS_V2_PATH}/${categoryKey}/${ACCOUNT_SEGMENT}/${accountId}/${tabSlug}`;
+  return `${ACCOUNTS_PATH}/${categoryKey}/${ACCOUNT_SEGMENT}/${accountId}/${tabSlug}`;
 }
 
 /** The accounts of one category, and what the category is worth. */

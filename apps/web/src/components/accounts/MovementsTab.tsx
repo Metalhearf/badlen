@@ -183,7 +183,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
     onMutate: () => setQualifyError(null),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['movements'] }),
     onError: (e) =>
-      setQualifyError(e instanceof ApiError ? e.message : t('v2.movements.balance.failed')),
+      setQualifyError(e instanceof ApiError ? e.message : t('accounts.movements.balance.failed')),
   });
   const remove = useMutation({
     mutationFn: (id: string) => api.del(`/transactions/${id}`),
@@ -214,7 +214,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
   if (months.length === 0) {
     return (
       <Card className="measure-card">
-        <p className="measure text-sm text-ink-soft">{t('v2.movements.empty')}</p>
+        <p className="measure text-sm text-ink-soft">{t('accounts.movements.empty')}</p>
       </Card>
     );
   }
@@ -237,14 +237,14 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
           it is not the performance of the account, and it is not what the sale of those
           units earned. Drawn only where there is an order to explain. */}
       {columns.lot && (
-        <p className="measure text-xs text-ink-faint">{t('v2.movements.perfNote')}</p>
+        <p className="measure text-xs text-ink-faint">{t('accounts.movements.perfNote')}</p>
       )}
 
       {/* What a step is, and why it is not called anything yet. Drawn only where there is
           a step to explain, like the note above it: this is the one row on the page whose
           name is a question put to the reader rather than a fact read from the data. */}
       {columns.balance && (
-        <p className="measure text-xs text-ink-faint">{t('v2.movements.balance.note')}</p>
+        <p className="measure text-xs text-ink-faint">{t('accounts.movements.balance.note')}</p>
       )}
 
       {qualifyError && (
@@ -285,7 +285,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
                 <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
                   <th className="py-2.5 pl-5 text-left font-medium">{t('positions.lotDate')}</th>
                   <th className="py-2.5 pl-3 text-left font-medium">
-                    {t('v2.movements.colLabel')}
+                    {t('accounts.movements.colLabel')}
                   </th>
                   {columns.account && (
                     <th className="py-2.5 pl-3 text-left font-medium">
@@ -305,7 +305,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
                   <th className="py-2.5 pl-3 text-right font-medium">{t('positions.movAmount')}</th>
                   {columns.perf && (
                     <th className="py-2.5 pl-3 text-right font-medium">
-                      {t('v2.movements.colPerf')}
+                      {t('accounts.movements.colPerf')}
                     </th>
                   )}
                   <th className="py-2.5 pr-5 pl-3 text-right font-medium">
@@ -349,10 +349,10 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-ink-soft">
-              {t('v2.movements.partial', { shown, total: data.total })}
+              {t('accounts.movements.partial', { shown, total: data.total })}
             </p>
             <Button variant="outline" onClick={() => setLimit((it) => it + MOVEMENTS_STEP)}>
-              {t('v2.movements.more')}
+              {t('accounts.movements.more')}
             </Button>
           </div>
         </Card>
@@ -372,7 +372,7 @@ export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
         <LotDialog
           holdingId={editingLot.holdingId}
           lotId={editingLot.id}
-          name={editingLot.label ?? t('v2.movements.unnamedLot')}
+          name={editingLot.label ?? t('accounts.movements.unnamedLot')}
           draft={lotDraft(editingLot)}
           onClose={() => setEditingLot(null)}
         />
@@ -507,7 +507,7 @@ function MonthBand({ month }: { month: MovementMonth }) {
       <p className="flex flex-wrap items-baseline gap-x-3 text-xs text-ink-faint">
         {month.cashNet !== null && (
           <span>
-            {t('v2.movements.net')}{' '}
+            {t('accounts.movements.net')}{' '}
             <span className={`tnum ${signClass(Number(month.cashNet))}`}>
               <Money>{formatEur(month.cashNet)}</Money>
             </span>
@@ -515,7 +515,7 @@ function MonthBand({ month }: { month: MovementMonth }) {
         )}
         {month.invested !== null && (
           <span>
-            {t('v2.movements.invested')}{' '}
+            {t('accounts.movements.invested')}{' '}
             <span className="tnum text-ink">
               <Money>{formatEur(month.invested)}</Money>
             </span>
@@ -528,7 +528,7 @@ function MonthBand({ month }: { month: MovementMonth }) {
             credit the accounts with a transfer. */}
         {month.earned !== null && (
           <span>
-            {t('v2.movements.earned')}{' '}
+            {t('accounts.movements.earned')}{' '}
             <span className={`tnum ${signClass(Number(month.earned))}`}>
               <Money>{formatEur(month.earned)}</Money>
             </span>
@@ -549,7 +549,7 @@ function SideBadge({ side }: { side: 'buy' | 'sell' }) {
         side === 'sell' ? 'bg-negative/10 text-negative' : 'bg-brand-soft text-brand',
       )}
     >
-      {t(side === 'sell' ? 'v2.movements.sell' : 'v2.movements.buy')}
+      {t(side === 'sell' ? 'accounts.movements.sell' : 'accounts.movements.buy')}
     </span>
   );
 }
@@ -566,11 +566,11 @@ function SideBadge({ side }: { side: 'buy' | 'sell' }) {
  * step reads "balance change" until a reader says what it was, never interest by default.
  */
 function stepKindKey(kind: BalanceChangeKind | null, amount: string): string {
-  if (kind === null) return 'v2.movements.balance.unqualified';
+  if (kind === null) return 'accounts.movements.balance.unqualified';
   const up = !amount.startsWith('-');
   if (kind === 'earnings')
-    return up ? 'v2.movements.balance.earningsUp' : 'v2.movements.balance.earningsDown';
-  return up ? 'v2.movements.balance.transferUp' : 'v2.movements.balance.transferDown';
+    return up ? 'accounts.movements.balance.earningsUp' : 'accounts.movements.balance.earningsDown';
+  return up ? 'accounts.movements.balance.transferUp' : 'accounts.movements.balance.transferDown';
 }
 
 /** The label of a movement, with what qualifies it: its side, its category, its note. */
@@ -594,7 +594,7 @@ function MovementName({ row }: { row: Movement }) {
             <Money>{formatEur(row.to)}</Money>
           </span>
           {' · '}
-          {t('v2.movements.balance.since', { date: formatDate(row.fromDate) })}
+          {t('accounts.movements.balance.since', { date: formatDate(row.fromDate) })}
         </span>
       </>
     );
@@ -602,7 +602,7 @@ function MovementName({ row }: { row: Movement }) {
   return (
     <>
       <span className="font-medium break-words">
-        {row.label ?? t('v2.movements.unnamedLot')}
+        {row.label ?? t('accounts.movements.unnamedLot')}
         {row.kind === 'lot' && <SideBadge side={row.side} />}
       </span>
       {/* Under the label rather than in a column of its own: it exists on a cash flow and
@@ -664,7 +664,7 @@ function MovementRow({
           {row.kind === 'lot' && row.perfSince !== null && (
             // The percentage bare, and what it compares said once above the list rather than
             // on every row. `title` keeps the sentence within reach of a pointer.
-            <span className={signClass(row.perfSince)} title={t('v2.movements.since')}>
+            <span className={signClass(row.perfSince)} title={t('accounts.movements.since')}>
               {formatPct(row.perfSince)}
             </span>
           )}
@@ -736,7 +736,7 @@ function MovementRecord({
                 <>
                   {' · '}
                   <RecordFact
-                    label={t('v2.movements.colPerf')}
+                    label={t('accounts.movements.colPerf')}
                     className={`tnum ${signClass(row.perfSince)}`}
                   >
                     {formatPct(row.perfSince)}
@@ -778,16 +778,18 @@ function RowButtons({ row, actions }: { row: Movement; actions: RowActions }) {
 
   if (row.kind === 'lot') {
     if (row.holdingId === null) {
-      return <span className="px-2 text-xs text-ink-faint">{t('v2.movements.orphanLot')}</span>;
+      return (
+        <span className="px-2 text-xs text-ink-faint">{t('accounts.movements.orphanLot')}</span>
+      );
     }
     return (
       <RowIconButton
         // Dated, because a line carries several orders and this control names one.
-        label={t('v2.movements.correctLotOf', {
-          name: row.label ?? t('v2.movements.unnamedLot'),
+        label={t('accounts.movements.correctLotOf', {
+          name: row.label ?? t('accounts.movements.unnamedLot'),
           date: formatDate(row.date),
         })}
-        title={t('v2.movements.correctLot')}
+        title={t('accounts.movements.correctLot')}
         onClick={() => actions.onEditLot(row)}
       >
         <IconEdit width={16} height={16} />
@@ -800,15 +802,15 @@ function RowButtons({ row, actions }: { row: Movement; actions: RowActions }) {
     // icons for one movement reads as one control when they sit together.
     <span className="flex items-center gap-0.5">
       <RowIconButton
-        label={t('v2.movements.editOf', { label: row.label })}
-        title={t('v2.movements.edit')}
+        label={t('accounts.movements.editOf', { label: row.label })}
+        title={t('accounts.movements.edit')}
         onClick={() => actions.onEdit(row)}
       >
         <IconEdit width={16} height={16} />
       </RowIconButton>
       <RowIconButton
-        label={t('v2.movements.deleteOf', { label: row.label })}
-        title={t('v2.movements.delete')}
+        label={t('accounts.movements.deleteOf', { label: row.label })}
+        title={t('accounts.movements.delete')}
         danger
         onClick={() => actions.onDelete(row)}
       >
@@ -851,7 +853,7 @@ function QualifyButtons({ row, actions }: { row: BalanceMovement; actions: RowAc
     // two. Two pressable buttons say that; two radios would have to pretend one was on.
     <span
       role="group"
-      aria-label={t('v2.movements.balance.unqualified')}
+      aria-label={t('accounts.movements.balance.unqualified')}
       className="inline-flex gap-1"
     >
       {(['earnings', 'transfer'] as const).map((kind) => {
@@ -862,7 +864,7 @@ function QualifyButtons({ row, actions }: { row: BalanceMovement; actions: RowAc
             key={kind}
             type="button"
             aria-pressed={on}
-            aria-label={t('v2.movements.balance.say', {
+            aria-label={t('accounts.movements.balance.say', {
               date: formatDate(row.date),
               account: row.accountName,
               kind: word,

@@ -26,8 +26,10 @@ const Transactions = lazy(() =>
 const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
 const Budget = lazy(() => import('./pages/Budget').then((m) => ({ default: m.Budget })));
 const Accounts = lazy(() => import('./pages/Accounts').then((m) => ({ default: m.Accounts })));
-const AccountsV2 = lazy(() =>
-  import('./pages/AccountsV2').then((m) => ({ default: m.AccountsV2 })),
+// The accounts screen's former address, in the same chunk as the screen it sends the
+// reader to, so following the redirect loads nothing it was not about to load anyway.
+const AccountsRedirect = lazy(() =>
+  import('./pages/Accounts').then((m) => ({ default: m.RedirectToAccounts })),
 );
 const Positions = lazy(() => import('./pages/Positions').then((m) => ({ default: m.Positions })));
 const Add = lazy(() => import('./pages/Add').then((m) => ({ default: m.Add })));
@@ -114,22 +116,23 @@ export function App() {
                       are the ones this app minted before the /patrimoine hub
                       absorbed them, and the two redirects below simply point the
                       other way now that the hub is gone. */}
+                    {/* The accounts, by category. The category and the tab are
+                      segments and not state: a tab has to survive a reload and be
+                      sendable. */}
                     <Route path="comptes" element={<Accounts />} />
-                    {/* The same accounts, rebuilt around their categories, at an
-                      address of its own so that /comptes keeps working while this
-                      one is filled in. The category and the tab are segments and
-                      not state: a tab has to survive a reload and be sendable. */}
-                    <Route path="comptes-v2" element={<AccountsV2 />} />
-                    <Route path="comptes-v2/:category" element={<AccountsV2 />} />
-                    <Route path="comptes-v2/:category/:tab" element={<AccountsV2 />} />
+                    <Route path="comptes/:category" element={<Accounts />} />
+                    <Route path="comptes/:category/:tab" element={<Accounts />} />
                     {/* One account of that category, on its own tabs. The `compte`
                       segment is what tells the fourth segment apart from a tab slug,
                       and it is French for the same reason the rest of the path is. */}
-                    <Route path="comptes-v2/:category/compte/:accountId" element={<AccountsV2 />} />
-                    <Route
-                      path="comptes-v2/:category/compte/:accountId/:tab"
-                      element={<AccountsV2 />}
-                    />
+                    <Route path="comptes/:category/compte/:accountId" element={<Accounts />} />
+                    <Route path="comptes/:category/compte/:accountId/:tab" element={<Accounts />} />
+                    {/* This screen was built beside the older accounts page, at
+                      /comptes-v2, and took its address once it was the better of the
+                      two. Every one of those five shapes is in somebody's bookmarks
+                      and in the links they sent, so the whole subtree lands on the
+                      same view under /comptes rather than on a 404. */}
+                    <Route path="comptes-v2/*" element={<AccountsRedirect />} />
                     <Route path="positions" element={<Positions />} />
                     <Route path="ajouter" element={<Add />} />
                     <Route path="ajouter/:kind" element={<Add />} />

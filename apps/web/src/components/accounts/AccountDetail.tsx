@@ -61,7 +61,7 @@ export function AccountDetail({
     <TabbedDetail
       back={{
         to: categoryTabPath(group.key, categoryTabs(group.accounts)[0]!.slug),
-        label: t('v2.backToCategory', { category: group.label }),
+        label: t('accounts.backToCategory', { category: group.label }),
       }}
       title={account.name}
       subtitle={details}
@@ -89,7 +89,7 @@ export function AccountDetail({
             <div className={cash === null ? undefined : 'text-ink-soft'}>
               {cash !== null && (
                 <>
-                  <MoneyText>{t('v2.cash.share', { amount: formatEur(cash) })}</MoneyText>{' '}
+                  <MoneyText>{t('accounts.cash.share', { amount: formatEur(cash) })}</MoneyText>{' '}
                 </>
               )}
               <ValueAgeMark date={account.balanceAsOf} />
@@ -100,7 +100,7 @@ export function AccountDetail({
       tabs={accountTabs(account).map((it) => ({
         key: it.key,
         slug: it.slug,
-        label: t(`v2.tab.${it.labelKey}`),
+        label: t(`accounts.tab.${it.labelKey}`),
         to: accountTabPath(group.key, account.id, it.slug),
       }))}
       tab={tab}

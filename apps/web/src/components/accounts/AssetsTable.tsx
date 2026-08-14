@@ -165,11 +165,11 @@ export function AssetsTable({
   const { ref: cardRef, narrow } = useNarrowerThan(minWidth * 16);
 
   const sortOptions = [
-    { value: 'value' as const, label: t('v2.assets.colValue') },
-    { value: 'name' as const, label: t('v2.assets.colName') },
-    { value: 'type' as const, label: t('v2.assets.colType') },
-    ...(columns.gain ? [{ value: 'gain' as const, label: t('v2.assets.colGain') }] : []),
-    ...(columns.ytd ? [{ value: 'ytd' as const, label: t('v2.assets.colYtd') }] : []),
+    { value: 'value' as const, label: t('accounts.assets.colValue') },
+    { value: 'name' as const, label: t('accounts.assets.colName') },
+    { value: 'type' as const, label: t('accounts.assets.colType') },
+    ...(columns.gain ? [{ value: 'gain' as const, label: t('accounts.assets.colGain') }] : []),
+    ...(columns.ytd ? [{ value: 'ytd' as const, label: t('accounts.assets.colYtd') }] : []),
   ];
 
   const foldToggle = (key: string) => () =>
@@ -182,13 +182,13 @@ export function AssetsTable({
           search box, which is the only one a reader types into. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <FilterChip
-          label={t('v2.assets.colType')}
+          label={t('accounts.assets.colType')}
           choices={typeChoices}
           selected={filter.types}
           onChange={(types) => setFilter((it) => ({ ...it, types }))}
         />
         <FilterChip
-          label={t('v2.assets.filterInstitution')}
+          label={t('accounts.assets.filterInstitution')}
           choices={institutionChoices}
           selected={filter.institutions}
           onChange={(institutions) => setFilter((it) => ({ ...it, institutions }))}
@@ -204,7 +204,7 @@ export function AssetsTable({
         {canGroup && (
           <span className="flex w-full items-center justify-end gap-2 sm:ml-auto sm:w-auto">
             <span id={headingId} className="text-xs text-ink-soft">
-              {t('v2.assets.groupByType')}
+              {t('accounts.assets.groupByType')}
             </span>
             <Switch checked={grouped} onChange={setGroupPref} labelledBy={headingId} />
           </span>
@@ -214,7 +214,7 @@ export function AssetsTable({
       <Card className="animate-rise overflow-hidden !p-0" ref={cardRef}>
         {shown.length === 0 ? (
           <p className="px-5 py-6 text-sm text-ink-soft">
-            {rows.length === 0 ? emptyLabel : t('v2.assets.noMatch')}
+            {rows.length === 0 ? emptyLabel : t('accounts.assets.noMatch')}
           </p>
         ) : narrow ? (
           <>
@@ -277,7 +277,7 @@ export function AssetsTable({
                       scrolls, which is the exact defect this shape exists to prevent.
                       The automatic algorithm sizes each column on its own figures. */}
                   <ColumnHead
-                    label={t('v2.assets.colName')}
+                    label={t('accounts.assets.colName')}
                     col="name"
                     sort={sort}
                     onSort={setSort}
@@ -285,16 +285,18 @@ export function AssetsTable({
                   />
                   {columns.type && (
                     <ColumnHead
-                      label={t('v2.assets.colType')}
+                      label={t('accounts.assets.colType')}
                       col="type"
                       sort={sort}
                       onSort={setSort}
                       className="pl-3 text-left"
                     />
                   )}
-                  <th className="py-2.5 pl-3 text-left font-medium">{t('v2.assets.colShare')}</th>
+                  <th className="py-2.5 pl-3 text-left font-medium">
+                    {t('accounts.assets.colShare')}
+                  </th>
                   <ColumnHead
-                    label={t('v2.assets.colValue')}
+                    label={t('accounts.assets.colValue')}
                     col="value"
                     sort={sort}
                     onSort={setSort}
@@ -302,7 +304,7 @@ export function AssetsTable({
                   />
                   {columns.gain && (
                     <ColumnHead
-                      label={t('v2.assets.colGain')}
+                      label={t('accounts.assets.colGain')}
                       col="gain"
                       sort={sort}
                       onSort={setSort}
@@ -311,7 +313,7 @@ export function AssetsTable({
                   )}
                   {columns.ytd && (
                     <ColumnHead
-                      label={t('v2.assets.colYtd')}
+                      label={t('accounts.assets.colYtd')}
                       col="ytd"
                       sort={sort}
                       onSort={setSort}
@@ -453,7 +455,7 @@ function TotalRow({ totals, columns }: { totals: AssetTotals; columns: Columns }
   return (
     <tr className="border-b border-line bg-surface-2">
       <th scope="row" className="py-3 pl-5 text-left font-medium">
-        {t('v2.assets.total')}
+        {t('accounts.assets.total')}
         <CountBadge count={totals.count} />
       </th>
       {columns.type && <td />}
@@ -486,15 +488,15 @@ function TotalRecord({ totals }: { totals: AssetTotals }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line bg-surface-2 px-5 py-3">
       <p className="text-sm font-medium">
-        {t('v2.assets.total')}
+        {t('accounts.assets.total')}
         <CountBadge count={totals.count} />
       </p>
       <p className="flex flex-wrap items-baseline justify-end gap-x-3 gap-y-1">
         <span className="tnum text-sm font-medium">
           <Money>{formatEur(totals.value)}</Money>
         </span>
-        <MoveFact label={t('v2.assets.colGain')} abs={totals.gainAbs} pct={totals.gainPct} />
-        <MoveFact label={t('v2.assets.colYtd')} abs={totals.ytdAbs} pct={totals.ytdPct} />
+        <MoveFact label={t('accounts.assets.colGain')} abs={totals.gainAbs} pct={totals.gainPct} />
+        <MoveFact label={t('accounts.assets.colYtd')} abs={totals.ytdAbs} pct={totals.ytdPct} />
       </p>
     </div>
   );
@@ -505,7 +507,7 @@ function CountBadge({ count }: { count: number }) {
   const { t } = useTranslation('wealth');
   return (
     <span className="ml-2 rounded-full bg-surface px-2 py-0.5 align-middle text-[11px] max-md:text-xs font-normal tnum text-ink-faint">
-      {t('v2.assetCount', { count })}
+      {t('accounts.assetCount', { count })}
     </span>
   );
 }
@@ -543,7 +545,7 @@ function GroupRow({
           type="button"
           onClick={onToggle}
           aria-expanded={open}
-          aria-label={t('v2.assets.foldGroup', { label })}
+          aria-label={t('accounts.assets.foldGroup', { label })}
           className="flex w-full items-center gap-2 py-3 pl-5 hover:bg-surface-2"
         >
           <IconCaretUp
@@ -607,7 +609,7 @@ function GroupRecord({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        aria-label={t('v2.assets.foldGroup', { label })}
+        aria-label={t('accounts.assets.foldGroup', { label })}
         className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 px-5 py-3 text-left hover:bg-surface-2"
       >
         <IconCaretUp
@@ -623,8 +625,12 @@ function GroupRecord({
         </span>
         {(totals.gainAbs !== null || totals.ytdAbs !== null) && (
           <span className="flex w-full flex-wrap items-baseline justify-end gap-x-3 gap-y-0.5 text-xs text-ink-faint">
-            <MoveFact label={t('v2.assets.colGain')} abs={totals.gainAbs} pct={totals.gainPct} />
-            <MoveFact label={t('v2.assets.colYtd')} abs={totals.ytdAbs} pct={totals.ytdPct} />
+            <MoveFact
+              label={t('accounts.assets.colGain')}
+              abs={totals.gainAbs}
+              pct={totals.gainPct}
+            />
+            <MoveFact label={t('accounts.assets.colYtd')} abs={totals.ytdAbs} pct={totals.ytdPct} />
           </span>
         )}
       </button>
@@ -677,7 +683,7 @@ function AssetTableRow({
         )}
       >
         {row.value === null ? (
-          <span className="text-ink-faint">{t('v2.assets.unvalued')}</span>
+          <span className="text-ink-faint">{t('accounts.assets.unvalued')}</span>
         ) : (
           <Money>{formatEur(row.value)}</Money>
         )}
@@ -726,14 +732,14 @@ function AssetRecord({
       title={<AssetName row={row} onOpen={onOpen} />}
       amount={
         <RecordFact
-          label={t('v2.assets.colValue')}
+          label={t('accounts.assets.colValue')}
           className={clsx(
             'tnum text-sm font-medium',
             row.value !== null && compareAmounts(row.value, '0') < 0 && 'text-negative',
           )}
         >
           {row.value === null ? (
-            <span className="text-ink-faint">{t('v2.assets.unvalued')}</span>
+            <span className="text-ink-faint">{t('accounts.assets.unvalued')}</span>
           ) : (
             <Money>{formatEur(row.value)}</Money>
           )}
@@ -745,15 +751,18 @@ function AssetRecord({
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <TypeChip label={row.typeLabel} />
             {ratio !== null && ratio > 0 && (
-              <RecordFact label={t('v2.assets.colShare')} className="flex items-center gap-1.5">
+              <RecordFact
+                label={t('accounts.assets.colShare')}
+                className="flex items-center gap-1.5"
+              >
                 <CategoryRing pct={ratio * 100} color={row.color} size={14} bare />
                 <span className="tnum">{sharePercent(ratio)}</span>
               </RecordFact>
             )}
           </span>
           <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
-            <MoveFact label={t('v2.assets.colGain')} abs={row.gainAbs} pct={row.gainPct} />
-            <MoveFact label={t('v2.assets.colYtd')} abs={row.ytdAbs} pct={row.ytdPct} />
+            <MoveFact label={t('accounts.assets.colGain')} abs={row.gainAbs} pct={row.gainPct} />
+            <MoveFact label={t('accounts.assets.colYtd')} abs={row.ytdAbs} pct={row.ytdPct} />
           </span>
         </>
       }

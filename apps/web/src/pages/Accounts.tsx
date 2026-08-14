@@ -1,18 +1,161 @@
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Navigate, useLocation, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { AccountsManager } from '../components/AccountsManager';
+import type { TimeWindow } from '@badlen/shared';
+import { api } from '../lib/api';
+import type { AccountRow } from '../lib/accounts';
+import { Card, Loading } from '../components/ui';
+import { readDefaultWindow } from '../lib/prefs';
+import { NetWorthOverviewCard, useDashboardData } from '../components/NetWorthOverviewCard';
+import { CategoryCard } from '../components/accounts/CategoryCard';
+import { CategoryDetail } from '../components/accounts/CategoryDetail';
+import { AccountDetail } from '../components/accounts/AccountDetail';
+import {
+  ACCOUNTS_PATH,
+  accountTabPath,
+  accountTabs,
+  categoryTabPath,
+  categoryTabs,
+  splitAccountsByCategory,
+} from '../components/accounts/categories';
 
-// The accounts screen, at /comptes. It used to be the first tab of a /patrimoine
-// hub whose only content was that tab bar; the sidebar carries the choice now, so
-// the page keeps the heading and drops the bar.
+/**
+ * The accounts screen, built around categories, at /comptes.
+ *
+ * It was built beside the table that used to hold this address and took it once it
+ * was the better of the two; App.tsx keeps its own former address, /comptes-v2,
+ * pointing here so no bookmark on it breaks.
+ *
+ * Five views behind one component, told apart by the URL:
+ *   /comptes                                    the wealth curve, then the categories
+ *   /comptes/:category                          the same as below, on its first tab
+ *   /comptes/:category/:tab                     one category, on one of its own tabs
+ *   /comptes/:category/compte/:accountId        the same as below, on its first tab
+ *   /comptes/:category/compte/:accountId/:tab   one account, on one of its own tabs
+ *
+ * Which tabs those are is derived from what the category or the account holds, so a
+ * slug that was minted before this reader's accounts looked the way they do now is a
+ * slug this screen does not recognise: it redirects to the first tab rather than
+ * drawing a panel with nothing in it.
+ *
+ * The category, the account and the tab are in the address rather than in state, so a
+ * reader can be sent a tab of one account, reload on it, and walk back out of it with
+ * the browser as well as with the links the screen itself carries. `compte` is what
+ * keeps the fourth segment from being an account id and a tab slug at once.
+ */
 export function Accounts() {
   const { t } = useTranslation('wealth');
+  const { category, accountId, tab } = useParams();
+  const [window, setWindow] = useState<TimeWindow>(readDefaultWindow);
+
+  // The list of accounts, not the dashboard's own abridged copy: this screen needs
+  // what a row carries about the freshness of its value, which that copy leaves out.
+  const { data: accounts, isLoading: accountsLoading } = useQuery({
+    queryKey: ['accounts'],
+    queryFn: () => api.get<AccountRow[]>('/accounts'),
+  });
+  const { data: dashboard, isLoading: dashboardLoading } = useDashboardData(window);
+
+  const split = useMemo(() => splitAccountsByCategory(accounts ?? []), [accounts]);
+
+  if (accountsLoading || !accounts) return <Loading label={t('loading')} />;
+
+  if (category) {
+    const group = [...split.assets, ...split.liabilities].find((g) => g.key === category);
+    // A category nobody has an account in has no card, so this address can only be
+    // reached by hand. Back to the list rather than a page explaining a typo.
+    if (!group) return <Navigate to={ACCOUNTS_PATH} replace />;
+
+    const tabs = categoryTabs(group.accounts);
+
+    if (accountId) {
+      // The account is looked for inside its category rather than in the whole list, so
+      // an id borrowed from another category lands on the category it was asked under
+      // instead of drawing a compte under a heading it does not belong to.
+      const account = group.accounts.find((a) => a.id === accountId);
+      if (!account) return <Navigate to={categoryTabPath(group.key, tabs[0]!.slug)} replace />;
+      const own = accountTabs(account);
+      const onTab = own.find((it) => it.slug === tab);
+      // A tab this account can never answer is not drawn, so its address is not one
+      // either: it lands on the first tab, like a slug nobody ever minted.
+      if (!onTab)
+        return <Navigate to={accountTabPath(group.key, account.id, own[0]!.slug)} replace />;
+      return <AccountDetail group={group} account={account} tab={onTab.key} />;
+    }
+
+    const known = tabs.find((it) => it.slug === tab);
+    if (!known) return <Navigate to={categoryTabPath(group.key, tabs[0]!.slug)} replace />;
+    return <CategoryDetail group={group} tab={known.key} />;
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="font-display text-3xl tracking-tight">{t('accounts.title')}</h1>
         <p className="mt-1 text-sm text-ink-soft">{t('accounts.subtitle')}</p>
       </div>
-      <AccountsManager />
+
+      {/* The same block the dashboard leads with, from the same component and the same
+          answer: two curves of one wealth, drawn twice, would part company the day one
+          of them was corrected. */}
+      {dashboardLoading || !dashboard ? (
+        <Card className="h-96 animate-rise">
+          <Loading label={t('loading')} />
+        </Card>
+      ) : (
+        <NetWorthOverviewCard
+          data={dashboard}
+          window={window}
+          onWindowChange={setWindow}
+          chartHeightClass="h-64 sm:h-72"
+        />
+      )}
+
+      <section className="flex flex-col gap-3">
+        <h2 className="font-display text-xl tracking-tight">{t('accounts.assetsTitle')}</h2>
+        {split.assets.length === 0 ? (
+          <p className="text-sm text-ink-soft">{t('accounts.empty')}</p>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {split.assets.map((group) => (
+              <CategoryCard key={group.key} group={group} assetTotal={split.assetTotal} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Under a heading of their own, and never under "Actifs": a debt is not
+          something owned, and adding one into a total of assets would understate every
+          share drawn above it. The curve at the top of the page is where the two meet,
+          which is exactly what its gross/net switch is for. */}
+      {split.liabilities.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="font-display text-xl tracking-tight">{t('accounts.liabilitiesTitle')}</h2>
+          <p className="measure text-sm text-ink-soft">{t('accounts.liabilitiesNote')}</p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {split.liabilities.map((group) => (
+              <CategoryCard key={group.key} group={group} assetTotal={split.assetTotal} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
+}
+
+/**
+ * This screen's former address, /comptes-v2, kept pointing at the one it has now.
+ *
+ * The same `<Navigate replace>` the other retired addresses in App.tsx use, with one
+ * difference: this one has a tail to carry. Five shapes sat under /comptes-v2 -- a
+ * category, one of its tabs, an account, one of the account's tabs -- and each of them
+ * is in somebody's bookmarks and in the links they were sent, so the whole subtree has
+ * to come out on the matching view here rather than on the top of the list. The query
+ * and the fragment come along for the same reason.
+ */
+export function RedirectToAccounts() {
+  const rest = useParams()['*'];
+  const { search, hash } = useLocation();
+  return <Navigate to={`${ACCOUNTS_PATH}${rest ? `/${rest}` : ''}${search}${hash}`} replace />;
 }
