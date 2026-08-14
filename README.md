@@ -179,9 +179,13 @@ are encrypted with, and there is no second copy. Replacing it does not re-encryp
 what it protected unreadable, so 2FA stops accepting your codes and the provider keys are gone. Back
 it up alongside the database, and treat it as something you generate once.
 
+`docker compose up -d --build` takes a few minutes the first time, which is the image being built,
+and seconds every time after. It also hands back a few seconds before the address answers: the
+application applies its own migrations before it serves, so there is no separate schema step, and a
+browser opened the instant the command returns finds nothing there yet.
+
 Then open **`http://localhost:8080`** and create your account: the first one created becomes the
-administrator. The application applies its own migrations before it serves, so there is no separate
-schema step.
+administrator.
 
 [docs/self-hosting.md](docs/self-hosting.md) is the rest of it: what the other variables do, running
 behind a reverse proxy, reading the log when the stack does not come up, and moving the database to a
