@@ -470,11 +470,12 @@ model Transaction {
   // value; `toRow` drops it, so it never reaches the browser.
   source     String?
   // Set once, at birth, and never recomputed. On an imported row it is the content
-  // fingerprint (see dedupKey); on a hand-entered one it is a unique value that hashes
-  // nothing (see manualDedupKey). Either way, editing the row leaves it alone, so past
-  // the first edit this column no longer describes the row: it only identifies it,
-  // whatever its name suggests. The rule and its price are stated at
-  // TransactionsService.update.
+  // fingerprint plus, when the same batch carried the line more than once, a `dupN:`
+  // prefix naming which occurrence this is (see batchDedupKeys); on a hand-entered one
+  // it is a unique value that hashes nothing (see manualDedupKey). Either way, editing
+  // the row leaves it alone, so past the first edit this column no longer describes the
+  // row: it only identifies it, whatever its name suggests. The rule and its price are
+  // stated at TransactionsService.update.
   dedupHash  String
   createdAt  DateTime  @default(now())
 

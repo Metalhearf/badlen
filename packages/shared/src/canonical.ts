@@ -62,3 +62,55 @@ export function dedupKey(tx: Pick<CanonicalTransaction, 'date' | 'amount' | 'lab
   const normAmount = new Decimal(tx.amount).toString();
   return `${tx.date}|${normAmount}|${normLabel}`;
 }
+
+/**
+ * The fingerprints of a whole batch, in order, with a real repeat kept apart from the
+ * duplicate it looks exactly like.
+ *
+ * `dedupKey` names a line by date, amount and label, and the unique index
+ * `(accountId, dedupHash)` turns that into a refusal. A bank statement carrying the same
+ * operation twice on the same day is not a mistake, though: two card payments to the same
+ * merchant for the same amount is an ordinary thing to happen, and a July BoursoBank
+ * statement did exactly that (`CARTE 26/07/26 NUAGEBOX.COM CB*0000`, 12.36 EUR, twice on
+ * the 30th, the printed balance proving both were real). The import kept one of them, and
+ * the ledger read 12.36 EUR above the bank from then on.
+ *
+ * So the identity of a line is its fingerprint plus its rank among the identical lines of
+ * the same batch. Nothing is added to the label: this is somebody's ledger, and a `#2`
+ * written into the text of an operation to work around a database constraint is a lie the
+ * reader would have to live with forever. The rank lives in the fingerprint, which is an
+ * internal name, and it is prefixed rather than appended so that no label can ever be
+ * mistaken for one: a bare key always starts with a `YYYY-MM-DD` date, whose fifth
+ * character is a `-`, and never a `dupN:`.
+ *
+ * Three properties this shape has, and they are the reasons it was chosen over letting a
+ * caller supply its own `dedupHash`:
+ *
+ * - The first occurrence keeps the bare key. Every row already written and every
+ *   gravestone already laid still answers to the name it was given, so a statement
+ *   imported before this existed is still recognised afterwards.
+ * - It is stable across re-imports, by construction and not by discipline. The rank
+ *   depends on the batch alone and never on what is already stored, so the same statement
+ *   always yields the same set of fingerprints; and since the lines being ranked are
+ *   indistinguishable, that set does not even depend on the order they arrive in.
+ *   Re-importing the July statement produces the same two names and writes nothing.
+ * - The protection against a double import is untouched: it is the same set of names on
+ *   both passes, so `ON CONFLICT DO NOTHING` still catches every one of them.
+ *
+ * What it deliberately does not do: rank across batches. Sending the two lines as two
+ * separate one-line batches still writes one row, because each batch sees a single
+ * occurrence and names it with the bare key. That is the same trade the double-import
+ * protection has always made, seen from the other side, and the fix for it is to send the
+ * statement as the statement: one batch.
+ */
+export function batchDedupKeys(
+  txs: Pick<CanonicalTransaction, 'date' | 'amount' | 'label'>[],
+): string[] {
+  const occurrences = new Map<string, number>();
+  return txs.map((tx) => {
+    const base = dedupKey(tx);
+    const rank = (occurrences.get(base) ?? 0) + 1;
+    occurrences.set(base, rank);
+    return rank === 1 ? base : `dup${rank}:${base}`;
+  });
+}

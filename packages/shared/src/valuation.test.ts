@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { archivedShare, computeNetWorth, computeAllocation, splitAllocation } from './valuation.js';
-import { dedupKey } from './canonical.js';
+import { batchDedupKeys, dedupKey } from './canonical.js';
 
 describe('computeNetWorth', () => {
   it('sums assets and subtracts liabilities', () => {
@@ -295,5 +295,70 @@ describe('dedupKey', () => {
     expect(dedupKey({ date: '2026-07-01', amount: '-12.5', label: 'Café du coin' })).toBe(
       dedupKey({ date: '2026-07-01', amount: '-12.50', label: 'Café du coin' }),
     );
+  });
+});
+
+/**
+ * The July BoursoBank statement, which is where this function comes from: two card
+ * payments to NUAGEBOX.COM for 12.36 EUR on the 30th, identical down to the label. The
+ * printed balance proves both were real (49638.00 - 1524.42 + 3998.25 = 52111.83, which
+ * only adds up counting the two), and an identity made of date, amount and label could
+ * not name them apart, so the import kept one and the account read 12.36 EUR above the
+ * bank.
+ */
+describe('batchDedupKeys', () => {
+  const nuagebox = { date: '2026-07-30', amount: '-12.36', label: 'CARTE 26/07/26 NUAGEBOX.COM' };
+  const bare = '2026-07-30|-12.36|carte 26/07/26 nuagebox.com';
+
+  it('names an identical repeat apart, leaving the first line its bare key', () => {
+    expect(batchDedupKeys([nuagebox, nuagebox])).toEqual([bare, `dup2:${bare}`]);
+    // The first one is what `dedupKey` alone would have said, so every row and every
+    // gravestone written before the rank existed still answers to its own name.
+    expect(batchDedupKeys([nuagebox])).toEqual([dedupKey(nuagebox)]);
+  });
+
+  it('counts each fingerprint on its own, and keeps counting past two', () => {
+    const cafe = { date: '2026-07-30', amount: '-3.20', label: 'Café' };
+    expect(batchDedupKeys([nuagebox, cafe, nuagebox, cafe, nuagebox])).toEqual([
+      bare,
+      dedupKey(cafe),
+      `dup2:${bare}`,
+      `dup2:${dedupKey(cafe)}`,
+      `dup3:${bare}`,
+    ]);
+  });
+
+  /**
+   * The property that makes a re-import safe, and the reason the rank is computed here
+   * rather than supplied by whoever read the statement: it depends on the batch and on
+   * nothing else. Two lines that are indistinguishable cannot be reordered in any way
+   * that matters, so the same statement always yields the same set of names, and the
+   * unique index catches every one of them on the second pass.
+   */
+  it('yields the same set of names whatever order the batch arrives in', () => {
+    const releve = [
+      { date: '2026-07-02', amount: '3998.25', label: 'VIR SALAIRE' },
+      nuagebox,
+      { date: '2026-07-15', amount: '-1524.42', label: 'PRLV LOYER' },
+      nuagebox,
+    ];
+    const shuffled = [releve[3]!, releve[2]!, releve[1]!, releve[0]!];
+    expect(batchDedupKeys(shuffled).sort()).toEqual(batchDedupKeys(releve).sort());
+  });
+
+  /**
+   * A label can hold anything a bank prints, including something that looks like a rank.
+   * The prefix cannot be confused with one: a bare key always opens on a `YYYY-MM-DD`
+   * date, so no label ever produces a key that starts with `dupN:`.
+   */
+  it('cannot be imitated by a label that spells a rank out', () => {
+    const impostor = { date: '2026-07-30', amount: '-12.36', label: 'dup2:CARTE NUAGEBOX' };
+    const [first, second] = batchDedupKeys([impostor, nuagebox, nuagebox]);
+    expect(first!.startsWith('2026-07-30|')).toBe(true);
+    expect(new Set([first, second, `dup2:${bare}`]).size).toBe(3);
+  });
+
+  it('has nothing to rank in an empty batch', () => {
+    expect(batchDedupKeys([])).toEqual([]);
   });
 });

@@ -62,6 +62,11 @@ export interface RuleSuggestionResult {
  * Never read the result as a fingerprint: it says nothing about the row it names, and two
  * rows describing the same movement never share it. The `manual:` prefix is there so a
  * reader looking at the column can tell the two kinds of value apart on sight.
+ *
+ * The import answers the same question differently, and can: it sees a whole statement at
+ * once, so it ranks identical lines within the batch (`batchDedupKeys`) and keeps a real
+ * fingerprint. A single operation arrives alone, with no batch to be the second of, so
+ * there is nothing here to rank against.
  */
 function manualDedupKey(): string {
   return `manual:${randomUUID()}`;

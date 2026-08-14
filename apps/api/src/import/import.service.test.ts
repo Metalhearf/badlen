@@ -128,15 +128,85 @@ describe("ImportService : le parcours d'ingestion", () => {
     expect(second).toEqual({ received: 2, imported: 1, skipped: 1, duplicates: 1, deleted: 0 });
   });
 
-  it("ignore un doublon interne au lot, pas seulement face a l'existant", async () => {
+  /**
+   * Le releve BoursoBank de juillet 2026, et ce qu'il a coute.
+   *
+   * Il porte deux fois `CARTE 26/07/26 NUAGEBOX.COM CB*0000`, 12,36 EUR, le 30 : deux
+   * prelevements reels, identiques, le meme jour. Le solde imprime le prouve, il ne
+   * tombe juste qu'en comptant les deux : 49 638,00 - 1 524,42 + 3 998,25 = 52 111,83.
+   *
+   * L'import n'en gardait qu'une, parce que l'identite d'une ligne etait `date|montant|
+   * libelle` et que rien ne distinguait les deux. Le compte affichait 12,36 EUR de plus
+   * que la banque, et le seul contournement offert etait d'ecrire quelque chose dans le
+   * libelle, c'est-a-dire de mentir dans le grand livre de quelqu'un pour arranger une
+   * contrainte technique. Le rang d'occurrence dans le lot les nomme separement sans
+   * toucher au texte : voir `batchDedupKeys` dans @badlen/shared.
+   */
+  it('garde les deux prelevements identiques du meme jour, tous les deux', async () => {
     const { svc, rows } = makeService();
-    const res = await svc.importCanonical('u1', 'acc-1', [
-      tx('2026-07-01', '-42.50', 'Boulangerie'),
-      tx('2026-07-01', '-42.50', 'Boulangerie'),
+    const nuagebox = tx('2026-07-30', '-12.36', 'CARTE 26/07/26 NUAGEBOX.COM CB*0000');
+    const releve = [
+      tx('2026-07-02', '3998.25', 'VIR SEPA SALAIRE'),
+      tx('2026-07-15', '-1499.70', 'PRLV LOYER'),
+      nuagebox,
+      nuagebox,
+    ];
+
+    const res = await svc.importCanonical('u1', 'acc-1', releve);
+
+    expect(res).toEqual({ received: 4, imported: 4, skipped: 0, duplicates: 0, deleted: 0 });
+    expect(rows.filter((r) => r.label.includes('NUAGEBOX'))).toHaveLength(2);
+    // Le releve imprime un total de debits, un total de credits et un nouveau solde, et
+    // les trois ne s'accordent qu'en comptant les deux prelevements : 1499,70 + 12,36 +
+    // 12,36 = 1524,42, et 49 638,00 - 1 524,42 + 3 998,25 = 52 111,83. Avec une seule
+    // ligne gardee le compte lit 12,36 EUR de plus que la banque, ce qui est exactement
+    // ce que le proprietaire a constate.
+    const debits = rows.filter((r) => Number(r.amount) < 0);
+    expect(debits.reduce((t, r) => t + Number(r.amount), 0).toFixed(2)).toBe('-1524.42');
+    const solde = rows.reduce((total, r) => total + Number(r.amount), 49638);
+    expect(solde.toFixed(2)).toBe('52111.83');
+    // Deux empreintes, une par ligne : la premiere garde la cle nue, la seconde porte
+    // son rang. Rien de tout cela n'est ecrit dans le libelle, qui reste celui du releve.
+    expect(rows.map((r) => r.dedupHash).filter((h) => h.includes('nuagebox'))).toEqual([
+      '2026-07-30|-12.36|carte 26/07/26 nuagebox.com cb*0000',
+      'dup2:2026-07-30|-12.36|carte 26/07/26 nuagebox.com cb*0000',
     ]);
-    expect(res.duplicates).toBe(1);
-    expect(res.imported).toBe(1);
-    expect(rows).toHaveLength(1);
+    expect(rows.every((r) => !/#\d/.test(r.label))).toBe(true);
+  });
+
+  /**
+   * L'autre moitie, et sans elle la premiere serait un remede pire que le mal : le rang
+   * ne depend que du lot, donc le meme releve reimporte porte les memes empreintes et
+   * n'ajoute rien. La protection contre le double import continue de tenir, jumelles
+   * comprises.
+   */
+  it('ne rajoute rien quand le meme releve, jumelles comprises, est reimporte', async () => {
+    const { svc, rows } = makeService();
+    const nuagebox = tx('2026-07-30', '-12.36', 'CARTE 26/07/26 NUAGEBOX.COM CB*0000');
+    const releve = [tx('2026-07-02', '3998.25', 'VIR SEPA SALAIRE'), nuagebox, nuagebox];
+    await svc.importCanonical('u1', 'acc-1', releve);
+
+    // Et l'ordre des lignes n'y change rien : deux lignes indistinguables ne peuvent pas
+    // etre reordonnees d'une facon qui compte, donc le lot rend le meme jeu de noms.
+    const again = await svc.importCanonical('u1', 'acc-1', [nuagebox, releve[0]!, nuagebox]);
+
+    expect(again).toEqual({ received: 3, imported: 0, skipped: 3, duplicates: 3, deleted: 0 });
+    expect(rows).toHaveLength(3);
+  });
+
+  /**
+   * Le troisieme cas, qui est celui du releve corrige : le compte tient deja une des deux
+   * lignes, le lot en apporte deux. Celle qui manque entre, l'autre est reconnue.
+   */
+  it("complete un releve dont une seule des deux lignes jumelles etait deja la", async () => {
+    const { svc, rows } = makeService();
+    const nuagebox = tx('2026-07-30', '-12.36', 'CARTE 26/07/26 NUAGEBOX.COM CB*0000');
+    await svc.importCanonical('u1', 'acc-1', [nuagebox]);
+
+    const res = await svc.importCanonical('u1', 'acc-1', [nuagebox, nuagebox]);
+
+    expect(res).toMatchObject({ received: 2, imported: 1, skipped: 1, duplicates: 1 });
+    expect(rows).toHaveLength(2);
   });
 
   it('refuse un compte qui n appartient pas a l utilisateur', async () => {
@@ -244,6 +314,33 @@ describe('ImportService.reconcile : la revue avant ecriture', () => {
     ]);
     // -217.135 out -> -217.14, which the float sum reported as -217.13.
     expect(res.totals.outflow).toBe('-217.14');
+  });
+
+  /**
+   * L'essai a blanc annonce ce que l'import ecrira, sur le lot ou les deux se separaient.
+   *
+   * `commit` acceptait une empreinte fournie par l'appelant et la preferait a la sienne,
+   * la ou l'essai a blanc recalculait toujours la sienne : un appelant qui revisait son
+   * lot avant d'ecrire ne lisait donc pas forcement ce qui serait ecrit. Les deux passent
+   * maintenant par `batchDedupKeys` sur le meme lot, et l'appelant n'a plus voix au
+   * chapitre. Le lot le plus court qui le montre est celui des jumelles : deux lignes,
+   * deux ecritures, annoncees comme telles.
+   */
+  it('annonce deux ecritures sur deux lignes jumelles, et en ecrit deux', async () => {
+    const { svc, rows } = makeService();
+    const nuagebox = tx('2026-07-30', '-12.36', 'CARTE 26/07/26 NUAGEBOX.COM CB*0000');
+
+    const dryRun = await svc.reconcile('u1', 'acc-1', [nuagebox, nuagebox]);
+    expect(dryRun).toMatchObject({ total: 2, new: 2, duplicates: 0, deleted: 0 });
+    expect(dryRun.totals.outflow).toBe('-24.72');
+    expect(rows).toHaveLength(0);
+
+    const real = await svc.importCanonical('u1', 'acc-1', [nuagebox, nuagebox]);
+    expect(real.imported).toBe(dryRun.new);
+    expect(real.duplicates).toBe(dryRun.duplicates);
+    expect(rows).toHaveLength(2);
+    // Et les empreintes annoncees sont celles qui ont ete ecrites, pas une prediction.
+    expect(dryRun.items.map((i) => i.dedupHash)).toEqual(rows.map((r) => r.dedupHash));
   });
 
   it('rend des totaux vides sur un lot vide, sans borner une plage', async () => {

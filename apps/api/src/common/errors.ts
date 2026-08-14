@@ -282,7 +282,6 @@ const FR = {
   'import.categoryNotText': 'La catégorie se transmet en texte.',
   'import.feeNotText': 'Les frais se transmettent en texte.',
   'import.taxNotText': 'La taxe se transmet en texte.',
-  'import.dedupHashNotText': "L'empreinte de l'opération se transmet en texte.",
   'import.isDuplicateNotBoolean': 'Le marqueur de doublon se transmet en booléen.',
 
   // Succès (POST /achievements/signal, /achievements/seen)
@@ -566,7 +565,6 @@ const EN: Record<keyof typeof FR, string> = {
   'import.categoryNotText': 'The category travels as text.',
   'import.feeNotText': 'The fee travels as text.',
   'import.taxNotText': 'The tax travels as text.',
-  'import.dedupHashNotText': 'The fingerprint of the operation travels as text.',
   'import.isDuplicateNotBoolean': 'The duplicate marker travels as a boolean.',
 
   'achievement.keyNotText': 'The achievement key travels as text.',

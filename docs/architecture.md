@@ -193,11 +193,19 @@ Nothing in the API reads a file. Import takes canonical transactions the caller 
 extracted, and the only surface that offers it is the scoped `/api/v1` below: `POST
 /v1/import/reconcile` is a dry run that writes nothing and reports what a batch would do, `POST
 /v1/import` writes it. Both validate the payload against the canonical schema (zod) from
-`packages/shared` and flag duplicates within the batch and against the database; `reconcile` also
-names relabeled near-duplicates and the questions a caller should put to the reader first. On
-commit, rows are inserted with `createMany` and `skipDuplicates` against the unique
-`(accountId, dedupHash)` constraint, so sending the same batch twice is safe, and a line the reader
-deleted after an earlier import is held back by its gravestone rather than written again.
+`packages/shared` and flag the lines the account already holds; `reconcile` also names relabeled
+near-duplicates and the questions a caller should put to the reader first. On commit, rows are
+inserted with `createMany` and `skipDuplicates` against the unique `(accountId, dedupHash)`
+constraint, so sending the same batch twice is safe, and a line the reader deleted after an earlier
+import is held back by its gravestone rather than written again.
+
+A line is named by `batchDedupKeys` (`packages/shared/src/canonical.ts`): its date, amount and
+label, plus its rank among the identical lines of the same batch. The rank is what lets a statement
+carrying the same operation twice on the same day keep both lines, which is an ordinary thing for a
+statement to do and used to cost the account the difference; it lives in the fingerprint and never
+in the label, because the label is the reader's ledger. The dry run and the commit call that one
+function on the same batch, so a caller that reviews a batch before writing it reads back exactly
+what will be written. Callers do not get to supply a fingerprint of their own.
 
 The deterministic CSV parser and the AI extraction path that used the reader's own Claude API key
 are gone: they went on 31 July 2026 (`b5b85ce`) with the four routes that exposed them, none of

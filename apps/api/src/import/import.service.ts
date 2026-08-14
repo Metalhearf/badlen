@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import {
+  batchDedupKeys,
   canonicalTransactionSchema,
-  dedupKey,
   transactionSearchText,
   type CanonicalTransaction,
 } from '@badlen/shared';
@@ -45,10 +45,22 @@ function split(items: PreviewItem[]): { fresh: number; duplicates: number; delet
 export class ImportService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Write a batch. The fingerprints are computed here, from the batch, by
+   * `batchDedupKeys`, and the caller has no say in them: it used to be allowed to hand
+   * one over, which is the only way the dry run below could announce something other
+   * than what this writes. The dry run calls the same function on the same batch, so the
+   * two now name every line identically, and a caller that reviewed a batch reads back
+   * exactly what it reviewed.
+   */
   async commit(userId: string, accountId: string, items: StagedItemDto[]) {
     await this.ownedAccount(userId, accountId);
 
-    const data = items.map((t) => ({
+    // Two identical lines of the same statement are two distinct operations, and their
+    // rank within the batch is what tells them apart; see `batchDedupKeys` for why the
+    // rank lives in the fingerprint and never in the label.
+    const hashes = batchDedupKeys(items);
+    const data = items.map((t, i) => ({
       accountId,
       date: new Date(t.date),
       amount: t.amount,
@@ -61,7 +73,7 @@ export class ImportService {
       // Decimal columns accept a decimal string as-is; null when the source carried no fee/tax.
       fee: t.fee ?? null,
       tax: t.tax ?? null,
-      dedupHash: t.dedupHash ?? dedupKey({ date: t.date, amount: t.amount, label: t.label }),
+      dedupHash: hashes[i]!,
     }));
 
     // Gravestones. A line the reader deleted after a first import must not come back
@@ -76,8 +88,10 @@ export class ImportService {
     const kept = data.filter((d) => !buried.has(d.dedupHash));
 
     const before = await this.prisma.transaction.count({ where: { accountId } });
-    // ON CONFLICT DO NOTHING on the (accountId, dedupHash) unique index handles both
-    // already-imported rows and duplicates within this batch.
+    // ON CONFLICT DO NOTHING on the (accountId, dedupHash) unique index: what it catches
+    // is a line this account already holds, which is the whole of the double-import
+    // protection. Two identical lines of this batch carry different fingerprints and
+    // both land.
     await this.prisma.transaction.createMany({ data: kept, skipDuplicates: true });
     const after = await this.prisma.transaction.count({ where: { accountId } });
 
@@ -96,7 +110,7 @@ export class ImportService {
       throw new BadRequestException(msg('import.badFormat'));
     }
     const items = await this.buildItems(accountId, parsed.data);
-    const res = await this.commit(userId, accountId, items as StagedItemDto[]);
+    const res = await this.commit(userId, accountId, items);
     // The same two counts `reconcile` announces, from the same function, so a caller that
     // reviewed a batch before writing it reads the same numbers afterwards.
     const { duplicates, deleted } = split(items);
@@ -228,14 +242,21 @@ export class ImportService {
   }
 
   /**
-   * Attach dedup hashes, flag duplicates (intra-batch and against the DB) and flag the
-   * lines the reader deleted after an earlier import, which the commit refuses to write.
+   * Attach dedup hashes, flag duplicates against the store and flag the lines the reader
+   * deleted after an earlier import, which the commit refuses to write.
+   *
+   * The hashes come from `batchDedupKeys`, the same call the commit makes on the same
+   * batch, which is what keeps the dry run's report and the write in step. It also means
+   * no two lines of one batch can share a fingerprint: identical lines are ranked apart,
+   * so there is no such thing as an intra-batch duplicate any more. A statement carrying
+   * the same operation twice carries it twice on purpose, and the account has to show it
+   * twice or it no longer matches the bank.
    */
   private async buildItems(
     accountId: string,
     transactions: CanonicalTransaction[],
   ): Promise<PreviewItem[]> {
-    const hashes = transactions.map((t) => dedupKey(t));
+    const hashes = batchDedupKeys(transactions);
     const [existing, buried] = await Promise.all([
       this.prisma.transaction.findMany({
         where: { accountId, dedupHash: { in: hashes } },
@@ -245,11 +266,8 @@ export class ImportService {
     ]);
     const existingSet = new Set(existing.map((e) => e.dedupHash));
 
-    const seen = new Set<string>();
-    return transactions.map((t) => {
-      const dedupHash = dedupKey(t);
-      const isDuplicate = existingSet.has(dedupHash) || seen.has(dedupHash);
-      seen.add(dedupHash);
+    return transactions.map((t, i) => {
+      const dedupHash = hashes[i]!;
       return {
         date: t.date,
         amount: t.amount,
@@ -259,7 +277,7 @@ export class ImportService {
         fee: t.fee,
         tax: t.tax,
         dedupHash,
-        isDuplicate,
+        isDuplicate: existingSet.has(dedupHash),
         isDeleted: buried.has(dedupHash),
       };
     });
