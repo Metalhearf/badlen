@@ -245,10 +245,13 @@ docker run -d --name badlen-restore-app --network badlen-restore-test -p 8099:30
 
 # 3. Open http://localhost:8099, sign up with anything, import your file.
 
-# 4. Take it all down. Nothing here outlives the drill.
+# 4. Take it all down. Nothing here outlives the drill, the image included:
+#    it is a 700 MB copy of your instance, and it is the one piece that stays
+#    behind unnoticed because nothing lists it next to the containers.
 docker rm -f badlen-restore-app badlen-restore-db
 docker volume rm badlen-restore-test-pgdata
 docker network rm badlen-restore-test
+docker rmi badlen-restore-test
 ```
 
 Both secrets on that `docker run` are generated rather than typed, and the access one especially:
