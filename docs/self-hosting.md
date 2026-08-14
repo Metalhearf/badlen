@@ -237,6 +237,16 @@ migrations before it serves. Take a backup before it, whichever of the two [back
 describes you keep: an update brings the migrations it needs, a migration rewrites your tables, and
 there is no undoing one.
 
+One update empties a field you may have been reading. Until this release, the address shown against
+each session under Settings then Security was taken from the `X-Forwarded-For` a request carried,
+which is a header and so is written by whoever sends it: anybody signing in chose the address that
+screen displayed for them, and could choose yours. Sessions opened from now on carry the address the
+connection came from, or the one your declared proxy wrote, and can be believed. The ones already open
+cannot, and nothing left anywhere says which of them was observed and which was claimed, so the update
+blanks that field on them rather than leave it standing as though it meant something. Those sessions
+stay signed in, still listed by device and date; only the address goes, and only on the rows that
+predate the update.
+
 That second command is not the seconds a restart takes. The pull changed the sources, so the image is
 built from them again, which on a small home machine is minutes rather than seconds, most of it the
 interface being compiled, and Docker prints the build as it goes. The instance keeps answering
