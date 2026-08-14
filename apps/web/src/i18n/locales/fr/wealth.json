@@ -649,7 +649,7 @@
     "cap": {
       "title": "Plafond de versements",
       "unknown": "Badlen ne sait pas combien vous avez versé sur ce compte.",
-      "why": "Le plafond de {{cap}} porte sur vos versements, pas sur la valeur du compte : les plus-values et les dividendes réinvestis ne le consomment pas, et un plan qui vaut davantage n'a rien dépassé. Badlen n'enregistre aucun versement, seulement des ordres d'achat, qui ne sont pas la même chose : le montant ci-dessus est celui que vous déclarez.",
+      "why": "Le plafond de {{cap}} porte sur vos versements, pas sur la valeur du compte : les plus-values et les dividendes réinvestis ne le consomment pas, et un plan qui vaut davantage n'a rien dépassé. Badlen n'enregistre aucun versement, seulement des ordres d'achat, qui ne sont pas la même chose : ce total est celui que vous déclarez, il n'est pas calculé.",
       "peaPme": "Un PEA-PME a son propre plafond de 225 000 €, et Badlen ne le distingue pas encore d'un PEA.",
       "paid": "{{amount}} versés",
       "left": "Il vous reste {{amount}}",

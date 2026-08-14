@@ -244,6 +244,22 @@ describe('le plafond de versements du PEA', () => {
     expect(patch).toHaveBeenCalledWith('/accounts/acc-1', { contributions: '42000.50' });
   });
 
+  it('accepte le montant groupé comme le lecteur le lit', async () => {
+    // Found by typing into the real screen: the estimate right above the field reads
+    // "43 104,00 €", so a reader states their own total the same way. Six figures get
+    // grouped, and refusing the grouping refuses the way the amount is written.
+    renderTab({});
+    await settle();
+    fireEvent.click(screen.getByText('Renseigner mes versements'));
+    await settle();
+
+    fireEvent.change(amountField(), { target: { value: '41 200,00' } });
+    fireEvent.click(screen.getByText('Enregistrer'));
+    await settle();
+
+    expect(patch).toHaveBeenCalledWith('/accounts/acc-1', { contributions: '41200.00' });
+  });
+
   it('efface le montant pour revenir à ne pas savoir', async () => {
     renderTab({ contributionsEur: '42000.00', contributionsStatedAt: '2026-08-14' });
     await settle();

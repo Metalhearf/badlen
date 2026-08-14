@@ -649,7 +649,7 @@
     "cap": {
       "title": "Payment ceiling",
       "unknown": "Badlen does not know how much you have paid into this account.",
-      "why": "The {{cap}} ceiling is on your payments, not on what the account is worth: capital gains and reinvested dividends consume none of it, and a plan worth more has overrun nothing. Badlen records no payment, only buy orders, which are not the same thing: the amount above is the one you state.",
+      "why": "The {{cap}} ceiling is on your payments, not on what the account is worth: capital gains and reinvested dividends consume none of it, and a plan worth more has overrun nothing. Badlen records no payment, only buy orders, which are not the same thing: this total is the one you state, it is not computed.",
       "peaPme": "A PEA-PME has a ceiling of its own, 225 000 €, and Badlen does not yet tell it apart from a PEA.",
       "paid": "{{amount}} paid in",
       "left": "You have {{amount}} left",
