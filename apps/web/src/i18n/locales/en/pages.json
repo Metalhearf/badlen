@@ -16,7 +16,6 @@
   "transactions.blank.help": "The money coming in and going out sits here, with its category, its fees and its taxes. It feeds the budget, the expenses donut and your real cost of ownership. Record the first one by hand.",
   "transactions.blank.helpNoAccount": "The money coming in and going out sits here, with its category, its fees and its taxes. An operation sits on an account, so start by creating the one it moves: a current account, for instance.",
   "transactions.blank.ctaAccount": "Add an account",
-  "transactions.blank.footnote": "Bank statement import (CSV, PDF) goes through the MCP integration, not through this page.",
   "transactions.filters.search": "Search an operation",
   "transactions.filters.searchPlaceholder": "Bank label or note: plumber, invoice 2026-114...",
   "transactions.filters.searchClear": "Clear the search",

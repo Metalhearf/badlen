@@ -469,7 +469,10 @@ export function Transactions() {
               </Link>
             )
           }
-          footnote={t('transactions.blank.footnote')}
+          /* The hub's own sentence, read from where it already lives rather than
+             said a second time: it names the one route a statement takes, and a
+             second copy of that claim is a second place for it to go stale. */
+          footnote={t('add.importNote', { ns: 'wealth' })}
         />
       )}
 

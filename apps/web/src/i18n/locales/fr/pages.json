@@ -16,7 +16,6 @@
   "transactions.blank.help": "Vos entrées et vos sorties d'argent se rangent ici, avec leur catégorie, leurs frais et leurs impôts. Elles alimentent le budget, la donut des dépenses et le calcul de vos frais réels. Saisissez la première à la main.",
   "transactions.blank.helpNoAccount": "Vos entrées et vos sorties d'argent se rangent ici, avec leur catégorie, leurs frais et leurs impôts. Une opération se pose sur un compte : créez d'abord celui qu'elle mouvemente, un compte courant par exemple.",
   "transactions.blank.ctaAccount": "Ajouter un compte",
-  "transactions.blank.footnote": "L'import de relevés bancaires (CSV, PDF) passe par l'intégration MCP et non par cette page.",
   "transactions.filters.search": "Rechercher une opération",
   "transactions.filters.searchPlaceholder": "Libellé de la banque ou note : plombier, facture 2026-114...",
   "transactions.filters.searchClear": "Effacer la recherche",
