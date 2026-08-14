@@ -107,6 +107,11 @@ export function ProfileTab() {
   return (
     <Card>
       <h2 className="font-display text-lg tracking-tight">{t('situation.title')}</h2>
+      {/* What these fields are for, before where they are kept. On a new account this
+          card is eight empty boxes asking for a salary and a birth date, and the only
+          line above them answered a question nobody had yet: which device they sync to.
+          The reason to fill them is the one a reader needs first. */}
+      <p className="mt-1 text-sm text-ink-soft">{t('situation.purpose')}</p>
       <p className="mt-1 text-xs text-ink-faint">{t('situation.serverHint')}</p>
       <div className="mt-4 grid grid-cols-2 gap-4 max-md:grid-cols-1">
         <TextField
