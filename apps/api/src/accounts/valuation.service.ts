@@ -5,6 +5,7 @@ import {
   assetKindClass,
   computeAllocation,
   computeNetWorth,
+  hasCashPocket,
   isLiabilityAccount,
   type AllocationSlice,
   type AssetClass,
@@ -72,6 +73,18 @@ interface AccountValuation {
    * because a flat has no refresh cadence to be late against.
    */
   balanceAsOf: string | null;
+  /**
+   * The cash this envelope holds beside its lines, on the types that hold one
+   * (`hasCashPocket`): money paid in and not yet invested, or the proceeds of a sale.
+   *
+   * Never a second figure to add: it is the stated balance already inside `valueEur`,
+   * repeated here under its own name so the screen can say what part of the account is
+   * cash without subtracting one number from another. `"0.00"` on an envelope whose
+   * owner keeps no cash in it, and null on every account that has no pocket at all --
+   * where a stated balance is the whole account rather than one part of it, and calling
+   * it cash would be a lie about a passbook.
+   */
+  cashEur: string | null;
   /** Lines with no known price at all: they weigh zero in `valueEur`, which
    * therefore understates the account by an unknown amount. */
   unpricedHoldings: number;
@@ -343,6 +356,13 @@ export class ValuationService {
         // one: the older rows of the same account are its history and answer for no
         // part of the figure.
         balanceAsOf: isoDay(balance?.date ?? null),
+        // The same balance the loop above already weighed, named. Read from the row
+        // rather than from a running total so it can never drift from what was added,
+        // and zero rather than null on an envelope that has stated none: the pocket is
+        // a place this type of account has, whether or not anything is in it.
+        cashEur: hasCashPocket(account.type)
+          ? new Decimal(balance?.balance.toString() ?? 0).toFixed(2)
+          : null,
         unpricedHoldings,
         pricedHoldings: account.holdings.length - unpricedHoldings - worthlessHoldings,
         worthlessHoldings,

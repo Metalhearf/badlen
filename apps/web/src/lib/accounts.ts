@@ -39,6 +39,13 @@ export interface AccountRow {
    * null when the account carries none. The figure is exactly that old, and no
    * source will ever refresh it. */
   balanceAsOf: string | null;
+  /**
+   * The cash this envelope holds beside its lines, already counted inside `valueEur`
+   * and repeated here under its own name (`hasCashPocket` says which types have one).
+   * `"0.00"` on an envelope with nothing in it, null on an account with no pocket at
+   * all, where a stated balance is the whole account rather than one part of it.
+   */
+  cashEur?: string | null;
   /** Lines with no known price: they weigh zero in `valueEur`, which therefore
    * understates the account by an unknown amount. */
   unpricedHoldings: number;

@@ -1,12 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { hasCashPocket } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
 import { holdsLines, LINE_FORM, type AccountRow } from '../../lib/accounts';
 import { decimalInput } from '../../lib/decimal';
 import { formatEur } from '../../lib/format';
 import { formatDate } from '../../lib/prefs';
+import { Money } from '../../lib/privacy';
 import { ASSET_CLASS_COLOR } from '../../lib/assetClasses';
 import { formatQty, type PositionRow, type PositionsData } from '../../lib/positions';
 import { Button, Card, DateField, Loading, TextField } from '../ui';
@@ -14,6 +16,7 @@ import { BalanceHistory } from '../BalanceHistory';
 import { HoldingDialog } from '../HoldingRepairForm';
 import { PriceAgeMark } from '../PriceFreshness';
 import { PriceRefreshButton } from '../PriceRefreshButton';
+import { ValueAgeMark } from '../ValueAge';
 import { IconPlus } from '../icons';
 import { AccountSheet } from './AccountSheet';
 import { AssetsTable } from './AssetsTable';
@@ -61,15 +64,22 @@ export function AccountContents({ account }: { account: AccountRow }) {
         </>
       )}
 
-      {/* An account valued from its lines that also carries a stated balance: the
-          valuation route adds the two, so the balance is part of what this account is
-          worth and hiding it would leave the figure above unexplained by everything on
-          screen. Silent on the accounts that carry none, which is nearly all of them. */}
-      {holdsLines(account.type) && account.balanceAsOf !== null && (
-        <Card>
-          <p className="measure text-sm text-ink-soft">{t('v2.linesAndBalance')}</p>
-          <BalanceHistory accountId={account.id} onChanged={invalidate} />
-        </Card>
+      {/* The cash of an envelope that holds one, drawn whether or not anything is in
+          it: that is the whole point of the pocket being expected rather than invented.
+          An account that holds lines without holding a pocket -- an assurance-vie -- and
+          that carries a stated balance anyway keeps the sentence it always had: the
+          valuation adds the two, so hiding the balance would leave the figure above
+          unexplained by everything on screen. */}
+      {hasCashPocket(account.type) ? (
+        <CashPocket account={account} onChanged={invalidate} />
+      ) : (
+        holdsLines(account.type) &&
+        account.balanceAsOf !== null && (
+          <Card>
+            <p className="measure text-sm text-ink-soft">{t('v2.linesAndBalance')}</p>
+            <BalanceHistory accountId={account.id} onChanged={invalidate} />
+          </Card>
+        )
       )}
     </div>
   );
@@ -270,6 +280,118 @@ function AddLine({ account }: { account: AccountRow }) {
  */
 function StatedBalance({ account, onChanged }: { account: AccountRow; onChanged: () => void }) {
   const { t } = useTranslation('wealth');
+
+  return (
+    <Card>
+      <StateABalance
+        account={account}
+        onChanged={onChanged}
+        idPrefix="v2-balance"
+        title={t('v2.balanceTitle')}
+        hint={t('v2.balanceHint')}
+        addLabel={t('v2.balanceAdd')}
+        amountLabel={t('balances.amount')}
+        savedLabel={t('v2.balanceSaved')}
+      />
+
+      {/* The dated balances, each one repairable, from the component the edit dialog
+          already uses. It draws nothing when the account carries none, which is why the
+          sentence below is what an empty account says instead. */}
+      <BalanceHistory accountId={account.id} onChanged={onChanged} />
+      {account.balanceAsOf === null && (
+        <p className="mt-4 border-t border-line pt-4 text-sm text-ink-soft">{t('v2.noBalance')}</p>
+      )}
+    </Card>
+  );
+}
+
+/**
+ * The cash an envelope holds beside its securities: what was paid in and not yet
+ * invested, and what a sale brought back and has not left again.
+ *
+ * It is drawn on every account whose type has a pocket (`hasCashPocket`), including the
+ * ones holding none, because the reader having to invent the idea is the problem this
+ * card exists to end: a PEA has a compte espèces whether or not there is a euro on it,
+ * and before this the only way to say so was to type a figure into a card headed "Solde
+ * de ce compte" -- a sentence that is true of a livret and false here, where the stated
+ * figure is neither the account nor its value.
+ *
+ * Empty, it is one sentence and one button, and no figure: a pocket at zero is the
+ * ordinary state of most envelopes and it must not read as something missing. With cash
+ * in it, it shows the amount, how old the reader's statement of it is, and the dated
+ * history the pencil and the bin repair, exactly as a stated balance is repaired
+ * anywhere else -- because it IS one. Nothing about what an account is worth changes
+ * here: the valuation has always added this balance to the lines.
+ */
+function CashPocket({ account, onChanged }: { account: AccountRow; onChanged: () => void }) {
+  const { t } = useTranslation('wealth');
+  const empty = account.balanceAsOf === null;
+
+  return (
+    <Card>
+      <StateABalance
+        account={account}
+        onChanged={onChanged}
+        idPrefix="v2-cash"
+        title={t('v2.cash.title')}
+        hint={empty ? t('v2.cash.none') : t('v2.cash.hint')}
+        addLabel={t('v2.cash.add')}
+        amountLabel={t('v2.cash.amount')}
+        savedLabel={t('v2.cash.saved')}
+      >
+        {!empty && (
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
+            <span className="tnum text-xl font-semibold">
+              <Money>{formatEur(account.cashEur ?? '0')}</Money>
+            </span>
+            <ValueAgeMark date={account.balanceAsOf!} />
+          </p>
+        )}
+      </StateABalance>
+
+      <BalanceHistory
+        accountId={account.id}
+        onChanged={onChanged}
+        heading={{ title: t('v2.cash.historyTitle'), hint: t('v2.cash.historyHint') }}
+      />
+    </Card>
+  );
+}
+
+/**
+ * The one way to state a dated balance on an account, wherever that balance is read.
+ *
+ * Two cards ask for it -- the one where the figure is the account and the one where it
+ * is the cash beside its lines -- and they ask through the same route, with the same two
+ * checks on what was typed and the same two refusals. What each of them chooses is the
+ * wording: a livret is asked for its balance and a PEA for its espèces, and only the
+ * words differ, so only the words are props.
+ *
+ * `idPrefix` is what keeps the two labels pointing at their own fields: one account
+ * draws one of these, but a `for` attribute is a promise about the whole document.
+ */
+function StateABalance({
+  account,
+  onChanged,
+  idPrefix,
+  title,
+  hint,
+  addLabel,
+  amountLabel,
+  savedLabel,
+  children,
+}: {
+  account: AccountRow;
+  onChanged: () => void;
+  idPrefix: string;
+  title: string;
+  hint: string;
+  addLabel: string;
+  amountLabel: string;
+  savedLabel: string;
+  children?: ReactNode;
+}) {
+  const { t } = useTranslation('wealth');
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -302,11 +424,12 @@ function StatedBalance({ account, onChanged }: { account: AccountRow; onChanged:
   };
 
   return (
-    <Card>
+    <>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-medium">{t('v2.balanceTitle')}</h2>
-          <p className="mt-1 measure text-xs text-ink-faint">{t('v2.balanceHint')}</p>
+          <h2 className="text-sm font-medium">{title}</h2>
+          {children}
+          <p className="mt-1 measure text-xs text-ink-faint">{hint}</p>
         </div>
         {!account.archived && (
           <Button
@@ -318,7 +441,7 @@ function StatedBalance({ account, onChanged }: { account: AccountRow; onChanged:
               setSaved(false);
             }}
           >
-            {t('v2.balanceAdd')}
+            {addLabel}
           </Button>
         )}
       </div>
@@ -332,14 +455,14 @@ function StatedBalance({ account, onChanged }: { account: AccountRow; onChanged:
           }}
         >
           <DateField
-            id="v2-balance-date"
+            id={`${idPrefix}-date`}
             label={t('balances.date')}
             value={date}
             onChange={setDate}
           />
           <TextField
-            id="v2-balance-amount"
-            label={t('balances.amount')}
+            id={`${idPrefix}-amount`}
+            label={amountLabel}
             inputMode="decimal"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
@@ -351,7 +474,7 @@ function StatedBalance({ account, onChanged }: { account: AccountRow; onChanged:
           )}
           {saved && (
             <p role="status" className="text-sm text-positive">
-              {t('v2.balanceSaved')}
+              {savedLabel}
             </p>
           )}
           <div className="flex gap-2">
@@ -364,14 +487,6 @@ function StatedBalance({ account, onChanged }: { account: AccountRow; onChanged:
           </div>
         </form>
       )}
-
-      {/* The dated balances, each one repairable, from the component the edit dialog
-          already uses. It draws nothing when the account carries none, which is why the
-          sentence below is what an empty account says instead. */}
-      <BalanceHistory accountId={account.id} onChanged={onChanged} />
-      {account.balanceAsOf === null && (
-        <p className="mt-4 border-t border-line pt-4 text-sm text-ink-soft">{t('v2.noBalance')}</p>
-      )}
-    </Card>
+    </>
   );
 }

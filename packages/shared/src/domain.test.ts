@@ -9,7 +9,9 @@ import {
   assetClassLabel,
   assetClassPhrase,
   categoryLabel,
+  hasCashPocket,
   isLiabilityAccount,
+  ACCOUNT_TYPES,
 } from './domain.js';
 import { LOCALES } from './locale.js';
 
@@ -26,6 +28,41 @@ describe('object (collectible) account type', () => {
   it('collectible is a known asset class with a label', () => {
     expect(ASSET_CLASSES).toContain('collectible');
     expect(assetClassLabel('collectible')).toBeTruthy();
+  });
+});
+
+describe('the cash pocket of an envelope', () => {
+  it('is expected on the two securities envelopes and on a wallet', () => {
+    expect(hasCashPocket('pea')).toBe(true);
+    expect(hasCashPocket('cto')).toBe(true);
+    expect(hasCashPocket('crypto_wallet')).toBe(true);
+  });
+
+  it('is not expected on an assurance-vie, whose euro fund is a support and not cash', () => {
+    expect(hasCashPocket('av')).toBe(false);
+  });
+
+  it('is not expected wherever the stated balance is already the whole account', () => {
+    // The distinction the pocket exists for: on these types a stated balance IS the
+    // account, and naming it "cash beside the lines" would be a lie about every one of
+    // them. `other` is out for the reason it is out of every derived list here.
+    for (const type of ['checking', 'savings', 'crowdlending', 'real_estate', 'object', 'other']) {
+      expect(hasCashPocket(type), type).toBe(false);
+    }
+  });
+
+  it('is never expected on a debt', () => {
+    for (const type of ACCOUNT_TYPES.filter(isLiabilityAccount)) {
+      expect(hasCashPocket(type), type).toBe(false);
+    }
+  });
+
+  it('answers for every declared type, and for nothing outside the list', () => {
+    // The list is named type by type rather than derived, so this is what keeps a type
+    // added to ACCOUNT_TYPES from silently acquiring or missing a pocket: every declared
+    // value is answered here, and the three that are in are exactly these three.
+    expect(ACCOUNT_TYPES.filter(hasCashPocket)).toEqual(['cto', 'pea', 'crypto_wallet']);
+    expect(hasCashPocket('not_a_type')).toBe(false);
   });
 });
 

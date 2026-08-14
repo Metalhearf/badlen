@@ -149,8 +149,10 @@
     "institutionPlaceholder": "Boursorama",
     "balanceLoan": "Outstanding balance (€)",
     "balanceRealEstate": "Value (€)",
+    "balanceCash": "Cash balance (€)",
     "balanceDefault": "Balance (€)",
     "loanNote": "A loan is a liability: this amount is subtracted from your net worth.",
+    "cashNote": "An envelope of this type carries a cash account beside its securities: money paid in and not yet invested. Leave it empty if you have none; it can be stated from the account at any time.",
     "submit": "Add",
     "submitting": "Adding…"
   },
@@ -623,7 +625,8 @@
       "asideTitle": "Outside the pie",
       "inTheRed": "Negative balance: a share cannot be negative, so this amount stays outside the ring.",
       "worthNothing": "Worth zero: there is no share to draw from it.",
-      "linesOnly": "The shares above are the lines'. This account's figure also includes a balance stated by hand, which is in none of them."
+      "linesOnly": "The shares above are the lines'. This account's figure also includes a balance stated by hand, which is in none of them.",
+      "linesOnlyCash": "The shares above are those of the lines. This account's amount also includes its cash, which is in none of them."
     },
     "quantityHeld": "{{qty}} held",
     "correctLine": "Correct",
@@ -632,6 +635,17 @@
     "linesAndBalance": "This account also carries a balance stated by hand, which adds to its lines in the figure above.",
     "balanceTitle": "This account's balance",
     "balanceHint": "No source refreshes this figure: it is worth what you stated, on the day you stated it.",
+    "cash": {
+      "title": "Cash",
+      "hint": "The money sitting in this envelope and invested in no line: what you paid in without placing it, or what a sale brought back. It adds to the value of the lines to make this account's amount.",
+      "none": "This envelope has a cash account, and it is empty: everything this account is worth is in its lines. State a balance on the day money is waiting there.",
+      "add": "State a cash balance",
+      "amount": "Cash balance",
+      "saved": "Cash balance saved.",
+      "share": "of which {{amount}} in cash",
+      "historyTitle": "Cash history",
+      "historyHint": "Every cash balance stated, with its date. The pencil corrects the amount or the date, the bin removes the row."
+    },
     "balanceAdd": "State a balance",
     "balanceSaved": "Balance saved.",
     "noBalance": "No dated balance on this account: its figure stays at zero until you state one.",

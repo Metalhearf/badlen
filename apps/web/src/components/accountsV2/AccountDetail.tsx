@@ -1,7 +1,10 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { compareAmounts, hasCashPocket } from '@badlen/shared';
 import { accountTypeLabel } from '../../lib/assetClasses';
 import type { AccountRow } from '../../lib/accounts';
+import { formatEur } from '../../lib/format';
+import { MoneyText } from '../../lib/privacy';
 import { PriceFreshnessMark } from '../PriceFreshness';
 import { ValueAgeMark } from '../ValueAge';
 import { AccountContents } from './AccountContents';
@@ -46,6 +49,13 @@ export function AccountDetail({
 }) {
   const { t } = useTranslation('wealth');
   const details = [accountTypeLabel(account.type), account.institution].filter(Boolean).join(' · ');
+  // The cash part of the figure, and only when there is one to name: an account with no
+  // pocket sends null, and a pocket nobody has put anything in sends a zero that is a
+  // fact about the envelope rather than a caveat about the amount.
+  const cash =
+    hasCashPocket(account.type) && account.cashEur && compareAmounts(account.cashEur, 0) !== 0
+      ? account.cashEur
+      : null;
 
   return (
     <TabbedDetail
@@ -73,6 +83,16 @@ export function AccountDetail({
           {account.balanceAsOf && (
             <div>
               <ValueAgeMark date={account.balanceAsOf} />
+            </div>
+          )}
+          {/* What of this figure is cash rather than securities, on the envelopes that
+              hold cash: the amount above is the two added together, and a reader who has
+              just been told the account is worth 24 000 EUR is owed the sentence that
+              says 214 of them are waiting rather than invested. Silent when the pocket
+              is empty, which is the ordinary state of most envelopes. */}
+          {cash !== null && (
+            <div className="text-ink-soft">
+              <MoneyText>{t('v2.cash.share', { amount: formatEur(cash) })}</MoneyText>
             </div>
           )}
         </>

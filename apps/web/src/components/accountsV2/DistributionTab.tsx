@@ -3,7 +3,12 @@ import { useQuery } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
-import { isLiabilityCategory, splitAllocation, subtractAmounts } from '@badlen/shared';
+import {
+  hasCashPocket,
+  isLiabilityCategory,
+  splitAllocation,
+  subtractAmounts,
+} from '@badlen/shared';
 import { api } from '../../lib/api';
 import type { AccountRow } from '../../lib/accounts';
 import type { PositionRow, PositionsData } from '../../lib/positions';
@@ -238,7 +243,13 @@ export function AccountDistribution({ account }: { account: AccountRow }) {
       owed={false}
       empty={t('v2.noLines')}
       nothing={t('v2.dist.nothingLines')}
-      note={account.balanceAsOf === null ? null : t('v2.dist.linesOnly')}
+      // What the shares leave out, named as the account itself names it: cash on an
+      // envelope that holds a pocket, a stated balance anywhere else.
+      note={
+        account.balanceAsOf === null
+          ? null
+          : t(hasCashPocket(account.type) ? 'v2.dist.linesOnlyCash' : 'v2.dist.linesOnly')
+      }
     />
   );
 }

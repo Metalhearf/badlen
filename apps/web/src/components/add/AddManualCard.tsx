@@ -1,10 +1,29 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { hasCashPocket } from '@badlen/shared';
 import { api, ApiError } from '../../lib/api';
 import { decimalInput } from '../../lib/decimal';
 import { accountTypeLabel } from '../../lib/assetClasses';
 import { Button, Card, Select, TextField } from '../ui';
+
+/**
+ * What the one amount this form asks for is called, per type, when "Solde" is the wrong
+ * word for it.
+ *
+ * A loan is asked for what is left to repay and a property for what it is worth, and an
+ * envelope is asked for its cash: the field writes a `ManualBalance` in all four cases,
+ * but on a PEA or a compte-titres that row is the money waiting inside the envelope and
+ * not what the envelope is worth, so calling it "Solde" here is what taught the reader
+ * to state their espèces in a box that says something else. Types absent from the map
+ * keep the default.
+ */
+const BALANCE_LABEL: Record<string, string> = {
+  loan: 'balanceLoan',
+  real_estate: 'balanceRealEstate',
+  cto: 'balanceCash',
+  pea: 'balanceCash',
+};
 
 const MANUAL_TYPES = [
   'checking',
@@ -99,17 +118,12 @@ export function AddManualCard({ onDone, presetType }: { onDone: () => void; pres
             name="balance"
             type="number"
             step="0.01"
-            label={
-              type === 'loan'
-                ? t('addManual.balanceLoan')
-                : type === 'real_estate'
-                  ? t('addManual.balanceRealEstate')
-                  : t('addManual.balanceDefault')
-            }
+            label={t(`addManual.${BALANCE_LABEL[type] ?? 'balanceDefault'}`)}
             placeholder="0.00"
           />
         </div>
         {type === 'loan' && <p className="text-xs text-ink-faint">{t('addManual.loanNote')}</p>}
+        {hasCashPocket(type) && <p className="text-xs text-ink-faint">{t('addManual.cashNote')}</p>}
         {error && (
           <p role="alert" className="text-sm text-negative">
             {error}

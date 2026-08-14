@@ -31,9 +31,17 @@ interface BalanceRow {
 export function BalanceHistory({
   accountId,
   onChanged,
+  heading,
 }: {
   accountId: string;
   onChanged: () => void;
+  /**
+   * What this run of balances is called, when the caller knows something the rows do
+   * not. On an envelope these same rows are the cash of the account rather than the
+   * account, and a list headed "Historique des soldes" under a card headed "Espèces"
+   * would make the reader wonder which of the two words is the wrong one.
+   */
+  heading?: { title: string; hint: string };
 }) {
   const { t } = useTranslation('wealth');
   const qc = useQueryClient();
@@ -94,8 +102,8 @@ export function BalanceHistory({
 
   return (
     <section className="mt-5 border-t border-line pt-4">
-      <h3 className="text-sm font-medium">{t('balances.title')}</h3>
-      <p className="mt-1 text-xs text-ink-faint">{t('balances.hint')}</p>
+      <h3 className="text-sm font-medium">{heading?.title ?? t('balances.title')}</h3>
+      <p className="mt-1 text-xs text-ink-faint">{heading?.hint ?? t('balances.hint')}</p>
       {error && (
         <p role="alert" className="mt-2 text-sm text-negative">
           {error}

@@ -496,6 +496,54 @@ export function isGoalEligibleAccount(type: string): boolean {
 }
 
 /**
+ * Whether this type of account holds cash beside its lines: money paid in and not yet
+ * invested, or the proceeds of a sale not yet reinvested.
+ *
+ * This answers a question one column was silently carrying two answers to. A stated
+ * balance on a passbook or a current account IS the account, and nothing else on it is
+ * worth anything; a stated balance on a PEA sits BESIDE the securities and is one part
+ * of what the account is worth. Both were the same `ManualBalance` row, both were drawn
+ * under the same heading, and only the second one is a pocket. This function is that
+ * distinction, and nothing here changes what a balance weighs: the valuation has always
+ * added it.
+ *
+ * The three that are in, and why each is in:
+ *
+ * - `pea`: a PEA is not one account but two, a compte-titres and a compte espèces, and
+ *   the law makes the second one the door: every euro paid into a PEA lands there before
+ *   it buys anything, and every sale comes back to it.
+ * - `cto`: the same pair at the same broker, without the plan wrapped around it.
+ * - `crypto_wallet`: the euros waiting on an exchange, between a transfer and a buy or
+ *   between a sale and a withdrawal. They cannot be a line: a line here is a coin priced
+ *   by a source, and euros are neither. A wallet the reader holds their own keys to
+ *   simply leaves the pocket empty, which costs nothing (see below).
+ *
+ * And the one that looks like it belongs and does not:
+ *
+ * - `av` is out. An assurance-vie has no compte espèces: money paid in is allocated to
+ *   supports the same day, and the support that looks like cash is the fonds en euros,
+ *   which is a guaranteed, interest-bearing support. Calling it a pocket would file a
+ *   yielding support under a heading that says nothing refreshes it, and would hide it
+ *   from the allocation, where it is not cash. It stays what it is: a line, or a stated
+ *   balance on an account that also holds lines.
+ *
+ * Everything else is out because its stated balance is already the whole account:
+ * `checking`, `savings`, `crowdlending`, `real_estate`, `object` and `loan` carry one
+ * figure and no lines, so there is nothing for a pocket to sit beside. `other` is out
+ * for the reason every derived list here leaves it out: nobody can say what it is.
+ *
+ * Named type by type, like `isCushionEligibleAccount` above, so a type added to
+ * ACCOUNT_TYPES has no pocket until somebody argues it one.
+ *
+ * "Has" is not "must have". A pocket at zero is the ordinary state of a PEA whose owner
+ * keeps no cash in it, and the screens draw nothing for it beyond the one place it can
+ * be stated from.
+ */
+export function hasCashPocket(type: string): boolean {
+  return type === 'pea' || type === 'cto' || type === 'crypto_wallet';
+}
+
+/**
  * The account types whose opening date the application actually reads.
  *
  * `openedAt` is a column on every account, and the criterion that asks the reader to

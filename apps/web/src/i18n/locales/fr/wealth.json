@@ -149,8 +149,10 @@
     "institutionPlaceholder": "Boursorama",
     "balanceLoan": "Capital restant dû (€)",
     "balanceRealEstate": "Valeur (€)",
+    "balanceCash": "Solde espèces (€)",
     "balanceDefault": "Solde (€)",
     "loanNote": "Un prêt est un passif : ce montant est soustrait de votre patrimoine net.",
+    "cashNote": "Une enveloppe de ce type porte un compte espèces à côté de ses titres : l'argent versé et pas encore investi. Laissez vide si vous n'en avez pas, cela se saisit à tout moment depuis le compte.",
     "submit": "Ajouter",
     "submitting": "Ajout…"
   },
@@ -623,7 +625,8 @@
       "asideTitle": "Hors du camembert",
       "inTheRed": "Solde négatif : une part ne peut pas être négative, donc ce montant reste hors du cercle.",
       "worthNothing": "Vaut zéro : il n'y a pas de part à en tirer.",
-      "linesOnly": "Les parts ci-dessus sont celles des lignes. Le montant de ce compte comprend aussi un solde saisi à la main, qui n'entre dans aucune d'elles."
+      "linesOnly": "Les parts ci-dessus sont celles des lignes. Le montant de ce compte comprend aussi un solde saisi à la main, qui n'entre dans aucune d'elles.",
+      "linesOnlyCash": "Les parts ci-dessus sont celles des lignes. Le montant de ce compte comprend aussi ses espèces, qui n'entrent dans aucune d'elles."
     },
     "quantityHeld": "{{qty}} détenus",
     "correctLine": "Corriger",
@@ -632,6 +635,17 @@
     "linesAndBalance": "Ce compte porte aussi un solde saisi à la main, qui s'ajoute à ses lignes dans le montant ci-dessus.",
     "balanceTitle": "Solde de ce compte",
     "balanceHint": "Aucune source ne rafraîchit ce montant : il vaut ce que vous avez saisi, à la date où vous l'avez saisi.",
+    "cash": {
+      "title": "Espèces",
+      "hint": "L'argent disponible dans cette enveloppe et investi dans aucune ligne : ce que vous y avez versé sans l'avoir placé, ou le produit d'une vente. Il s'ajoute à la valeur des lignes pour faire le montant de ce compte.",
+      "none": "Cette enveloppe a un compte espèces, et il est vide : tout ce que ce compte vaut est dans ses lignes. Saisissez un solde le jour où de l'argent y attend.",
+      "add": "Saisir un solde espèces",
+      "amount": "Solde espèces",
+      "saved": "Solde espèces enregistré.",
+      "share": "dont {{amount}} en espèces",
+      "historyTitle": "Historique des espèces",
+      "historyHint": "Chaque solde espèces saisi, avec sa date. Le crayon corrige le montant ou la date, la corbeille retire la ligne."
+    },
     "balanceAdd": "Saisir un solde",
     "balanceSaved": "Solde enregistré.",
     "noBalance": "Aucun solde daté sur ce compte : son montant reste à zéro jusqu'à ce que vous en saisissiez un.",
