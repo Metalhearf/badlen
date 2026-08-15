@@ -58,8 +58,8 @@ entity through cascading relations.
   display prefix are stored, alongside `scopes`, `expiresAt`, `lastUsedAt` and `revokedAt`.
 - **Account**: a financial account with a `type` (checking, savings, cto, pea, av, crypto_wallet,
   crowdlending, real_estate, loan, object, other), a `syncMode` (manual or connector), a
-  `connectorMeta` carrying the chain and address of a wallet in the clear (and a
-  `connectorId` nothing writes), `openedAt` (drives PEA 5-year
+  `connectorMeta` carrying the chain and address of a wallet in the clear, `openedAt`
+  (drives PEA 5-year
   and AV 8-year tax maturity), `archivedAt` (closed accounts stay in history) and an optional
   account-level `costBasis`.
 - **Asset**: a security or coin (`kind` of etf, fund, stock or crypto) with optional `isin`,

@@ -137,10 +137,6 @@ const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> = {
     leftOut: {
       id: SURROGATE,
       userId: IDENTITY,
-      connectorId:
-        'A surrogate id pointing at a Credential, and no code reads it: an account ' +
-        'carries its own chain and address in connectorMeta. The secrets themselves ' +
-        'travel in a sealed export, named by provider rather than by id.',
       createdAt: CLOCK,
       updatedAt: CLOCK,
     },

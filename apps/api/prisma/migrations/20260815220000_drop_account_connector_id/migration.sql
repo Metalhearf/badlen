@@ -1,0 +1,29 @@
+-- One column no code path has ever written, dropped.
+--
+-- `Account.connectorId` arrived with the initial schema on 20 July 2026, a nullable
+-- surrogate id meant to point at a `Credential` row holding whatever secret a connector
+-- would need for that account. No connector was ever built that way. The one sync this
+-- application has reads `Account.connectorMeta`, which carries a wallet's chain and
+-- address in the clear because an address is public by construction, and the provider
+-- keys the sync does need (moralis, coingecko, openfigi) live in `Credential` named by
+-- provider, one per user, not by account.
+--
+-- So every row's value is NULL by construction and this drops nothing a reader owns.
+-- The claim is checkable rather than asserted: `connectorId` appeared in six places in
+-- the tree tonight, and not one of them was a write or a read. Three were prose (this
+-- schema, `docs/architecture.md`, the docblock of `secret-crypto.service.ts`, each
+-- saying in its own words that nothing writes it), one was the initial migration, and
+-- two were tests pinning the emptiness: `secret-crypto.service.test.ts` asserting the
+-- column stays null after a real wallet creation, and the `leftOut` entry of
+-- `backup-coverage.test.ts` explaining why a backup does not carry it.
+--
+-- The column is therefore absent from both shapes of export, which is what makes this
+-- migration safe in the other direction too: no backup file made before tonight holds a
+-- value for it, so no restore loses one.
+--
+-- Rejected: keeping it as an anchor for a future bank connector. A column that is
+-- declared, migrated and never written is read by everyone who opens the schema and
+-- serves nobody; the day a connector needs an id, its shape follows the connector rather
+-- than a guess made a month before. This is the same call, on the same day, as the three
+-- import staging tables dropped in 20260815210000_drop_import_staging.
+ALTER TABLE "Account" DROP COLUMN "connectorId";

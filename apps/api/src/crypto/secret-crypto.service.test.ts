@@ -145,7 +145,6 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
     expect(encrypt).not.toHaveBeenCalled();
     expect(decrypt).not.toHaveBeenCalled();
     expect(db.rows('credential')).toEqual([]);
-    expect(account.connectorId ?? null).toBeNull();
   });
 
   it('is reached by four services and no fifth', () => {

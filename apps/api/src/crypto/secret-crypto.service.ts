@@ -21,10 +21,11 @@ export interface EncryptedSecret {
  *
  * A crypto wallet's chain and address are not on the list. They are written in the
  * clear on `Account.connectorMeta` by `AccountsService.create`, because an address is
- * public by construction, the sync reads it on every run, and `Account.connectorId`,
- * the column that would point at a `Credential` holding one, is written by nothing in
- * the application. Neither is a Claude key: the `claude` provider left with the statement
- * extraction, as credentials.service.ts says above the list it left.
+ * public by construction, and the sync reads it on every run. There is no per-account
+ * credential behind it either: the `Account.connectorId` column that would have pointed
+ * at one was dropped on 15 August 2026 for never having been written. Neither is a
+ * Claude key on the list: the `claude` provider left with the statement extraction, as
+ * credentials.service.ts says above the list it left.
  *
  * The 32-byte master key comes from SECRET_ENCRYPTION_KEY (base64) in the environment.
  */
