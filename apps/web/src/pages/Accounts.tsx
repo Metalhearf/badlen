@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, useLocation, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
 import type { AccountRow } from '../lib/accounts';
-import { Button, Card, EmptyState, Loading } from '../components/ui';
+import { Button, Card, EmptyState, Loading, TabsRail } from '../components/ui';
 import { readDefaultWindow } from '../lib/prefs';
 import { IconPlus } from '../components/icons';
 import { NetWorthOverviewCard, useDashboardData } from '../components/NetWorthOverviewCard';
@@ -13,9 +13,11 @@ import { CategoryCard } from '../components/accounts/CategoryCard';
 import { CategoryDetail } from '../components/accounts/CategoryDetail';
 import { AccountDetail } from '../components/accounts/AccountDetail';
 import {
+  ACCOUNTS_HOME_KEY,
   ACCOUNTS_PATH,
   accountTabPath,
   accountTabs,
+  accountsRail,
   categoryTabPath,
   categoryTabs,
   splitAccountsByCategory,
@@ -44,6 +46,13 @@ import {
  * reader can be sent a tab of one account, reload on it, and walk back out of it with
  * the browser as well as with the links the screen itself carries. `compte` is what
  * keeps the fourth segment from being an account id and a tab slug at once.
+ *
+ * All five are framed by the same rail, which is why it is drawn here and not in any of
+ * them: it is what makes the last four one screen rather than four. Leaving the bottom
+ * of a crypto account for the livrets used to be a climb back to the list and a descent
+ * from it; the rail is the shortcut, and it costs no address -- every entry is a link to
+ * one of the addresses above, so what it reaches stays shareable, reloadable, and behind
+ * the browser's own back button.
  */
 export function Accounts() {
   const { t } = useTranslation('wealth');
@@ -83,6 +92,36 @@ export function Accounts() {
     );
   }
 
+  /**
+   * The rail, and the view of the moment beside it. `selected` is the entry the panel
+   * belongs to, which is read off the address like everything else on this screen: a
+   * reader who reloads on a tab of an account lands with that account's category lit,
+   * and one who presses the browser's back button watches the lit entry follow.
+   *
+   * The panel is `min-w-0` because the views it holds carry tables of figures, and a
+   * flex child that will not shrink pushes the whole page sideways. The rail is sticky
+   * from `xl` up, where it is a column: a crypto account with forty lines is several
+   * screens tall, and a shortcut that scrolls off the top is a shortcut the reader has
+   * to scroll back up to use, which is the climb this exists to remove.
+   */
+  const frame = (selected: string, panel: ReactNode) => (
+    <div className="flex flex-col gap-4 xl:flex-row xl:gap-6">
+      <TabsRail
+        layout="wrap"
+        label={t('accounts.railLabel')}
+        items={accountsRail(split, t('accounts.railHome'))}
+        /* A line between the rail and what it opens, on whichever side the rail is:
+           beside the panel from `xl` up, and under the strip below it, where the page
+           it sits on already carries a bar of tabs of its own and the two would
+           otherwise read as one list of ten. */
+        className="max-xl:border-b max-xl:border-line max-xl:pb-3 xl:sticky xl:top-6 xl:self-start xl:border-r xl:border-line xl:pr-2"
+      />
+      <div role="tabpanel" aria-labelledby={`tab-${selected}`} className="min-w-0 flex-1">
+        {panel}
+      </div>
+    </div>
+  );
+
   if (category) {
     const group = [...split.assets, ...split.liabilities].find((g) => g.key === category);
     // A category nobody has an account in has no card, so this address can only be
@@ -103,15 +142,16 @@ export function Accounts() {
       // either: it lands on the first tab, like a slug nobody ever minted.
       if (!onTab)
         return <Navigate to={accountTabPath(group.key, account.id, own[0]!.slug)} replace />;
-      return <AccountDetail group={group} account={account} tab={onTab.key} />;
+      return frame(group.key, <AccountDetail group={group} account={account} tab={onTab.key} />);
     }
 
     const known = tabs.find((it) => it.slug === tab);
     if (!known) return <Navigate to={categoryTabPath(group.key, tabs[0]!.slug)} replace />;
-    return <CategoryDetail group={group} tab={known.key} />;
+    return frame(group.key, <CategoryDetail group={group} tab={known.key} />);
   }
 
-  return (
+  return frame(
+    ACCOUNTS_HOME_KEY,
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="font-display text-3xl tracking-tight">{t('accounts.title')}</h1>
@@ -162,7 +202,7 @@ export function Accounts() {
           </div>
         </section>
       )}
-    </div>
+    </div>,
   );
 }
 

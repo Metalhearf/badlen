@@ -62,6 +62,8 @@
     "accountCount_one": "{{count}} compte",
     "accountCount_other": "{{count}} comptes",
     "shareOfAssets": "{{pct}} des actifs",
+    "railLabel": "Vos catégories de comptes",
+    "railHome": "Vue d'ensemble",
     "back": "Retour aux catégories",
     "backToCategory": "Retour à {{category}}",
     "empty": "Aucun compte pour l'instant.",

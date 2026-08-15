@@ -194,6 +194,42 @@ export function TabsBar<T extends string>({
   );
 }
 
+/** Which shape the rail takes, and above all where it stops being a column. */
+type RailLayout = 'grid' | 'wrap';
+
+/**
+ * The two shapes, each written out whole rather than assembled from knobs.
+ *
+ * 208px is what the longest entry any of these rails holds asks for. At 176px,
+ * measured at 1280px, the simulators rail drew "Intérêts composés" on two lines
+ * (56px tall against its seven neighbours' 36px) because an entry's icon and the gap
+ * beside it take 27px off the room a settings entry has for its name. One width for
+ * every rail rather than a prop: a second value would be a class from the caller
+ * landing in the same cascade layer as this one, where which of the two wins is
+ * Tailwind's ordering and not the caller's intent. That is also why these are two
+ * complete strings and not one string plus overrides.
+ *
+ * `grid` is the original and the default: a two-column grid on a phone, a column of
+ * full-width entries from `sm` up. It suits a rail whose panel is a form (settings)
+ * or a calculator (the simulators hub), where 208px off the content costs nothing at
+ * 640px.
+ *
+ * `wrap` is for a rail whose panel holds a table of figures, which is the accounts
+ * screen. Two facts decide it, both measured in a browser rather than reasoned from
+ * breakpoints. The app's own sidebar is 248px from `lg` up and a 72px rail from `md`
+ * to `lg`, so a second column costs the content 232px on top of that: at 1024px the
+ * accounts panel is 728px wide and would drop to 496px, which is where the assets
+ * table starts losing its columns, and at 800px it drops from 680px to 448px. And a
+ * two-column grid of eight categories is four rows, some 190px of navigation pushed
+ * above the content on every one of those widths. So below `xl` this rail is a row of
+ * chips that wraps: every entry visible, nothing scrolled sideways, and two rows
+ * rather than four because a chip is as wide as its own name.
+ */
+const RAIL_LAYOUTS: Record<RailLayout, string> = {
+  grid: 'grid shrink-0 grid-cols-2 gap-1 sm:flex sm:w-52 sm:flex-col sm:gap-0.5',
+  wrap: 'flex flex-wrap gap-1 xl:w-52 xl:shrink-0 xl:flex-col xl:flex-nowrap xl:gap-0.5',
+};
+
 /**
  * A column of tabs beside the content, rather than a strip above it.
  *
@@ -209,18 +245,14 @@ export function TabsBar<T extends string>({
  * What the column buys is that the overflow question stops existing. A column
  * lengthens, it never overflows, so no scrollbar can appear beside entries that fit.
  *
- * Under `sm` it becomes a two-column grid above the content. A column of six
- * full-width entries would push the first setting some 250px down a 390px screen,
- * which is the one thing a reader on a phone cannot afford; the grid halves that
- * while keeping both properties that matter, every entry visible and no horizontal
- * scrolling, with targets still around 180px wide.
- *
- * That grid is what the simulators hub takes too, and it is why this rail draws two
- * lists and not one. `/outils` had a rail of its own that scrolled sideways under
- * `md`, and eight calculators do not sit side by side on a phone: measured at 390 px,
- * the row ran 904 px past its own edge with six of the eight entirely outside it and
- * nothing on screen to say they were there. Nothing about that answer was specific to
- * settings, so the hub uses this component rather than a fifth way of drawing a
+ * Where the column stops and what it becomes there is `RAIL_LAYOUTS` above, one whole
+ * class list per shape. Both shapes keep the two properties that matter and that the
+ * rail exists for: every entry visible, and no horizontal scrolling. `/outils` had a
+ * rail of its own that scrolled sideways under `md`, and eight calculators do not sit
+ * side by side on a phone: measured at 390 px, the row ran 904 px past its own edge
+ * with six of the eight entirely outside it and nothing on screen to say they were
+ * there. Nothing about that answer was specific to settings, so the simulators hub and
+ * the accounts screen use this component rather than a fifth way of drawing a
  * navigation with no room.
  *
  * Arrow-key navigation is implemented here, and it is new: the ARIA tab pattern
@@ -236,9 +268,20 @@ export function TabsBar<T extends string>({
  */
 export function TabsRail<T extends string>({
   items,
+  label,
+  layout = 'grid',
   className,
 }: {
   items: TabItem<T>[];
+  /**
+   * What a screen reader calls this list. Worth setting when the page carries a
+   * second tablist inside the rail's own panel, which is the accounts screen: a
+   * category is an outer tab and its five detail tabs are inner ones, and two
+   * unnamed lists of tabs on one page are two lists a reader cannot tell apart.
+   */
+  label?: string;
+  /** Which of the two documented shapes below; see `RAIL_LAYOUTS`. */
+  layout?: RailLayout;
   className?: string;
 }) {
   const links = useRef<(HTMLAnchorElement | null)[]>([]);
@@ -269,20 +312,10 @@ export function TabsRail<T extends string>({
   return (
     <div
       role="tablist"
+      aria-label={label}
       aria-orientation="vertical"
       onKeyDown={onKeyDown}
-      className={clsx(
-        // 208px is what the longest entry any of these rails holds asks for. At 176px,
-        // measured at 1280px, the simulators rail drew "Intérêts composés" on two lines
-        // (56px tall against its seven neighbours' 36px) because an entry's icon and
-        // the gap beside it take 27px off the room a settings entry has for its name.
-        // One width for both rails rather than a prop:
-        // a second value would be a class from the caller landing in the same cascade
-        // layer as this one, where which of the two wins is Tailwind's ordering and not
-        // the caller's intent.
-        'grid shrink-0 grid-cols-2 gap-1 sm:flex sm:w-52 sm:flex-col sm:gap-0.5',
-        className,
-      )}
+      className={clsx(RAIL_LAYOUTS[layout], className)}
     >
       {items.map((it, i) => (
         <TabLink

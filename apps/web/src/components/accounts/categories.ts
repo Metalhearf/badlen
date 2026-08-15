@@ -149,6 +149,56 @@ export interface CategorySplit {
 }
 
 /**
+ * The key the rail's first entry answers to, and the one thing it must not collide
+ * with: every other entry is keyed on a category, so this is a word `ACCOUNT_CATEGORY`
+ * does not map anything to. It is also what `aria-labelledby` names on the home view.
+ */
+export const ACCOUNTS_HOME_KEY = 'apercu';
+
+/** One entry of the rail: a place in this section, as a link. */
+export interface AccountRailEntry {
+  key: string;
+  label: string;
+  to: string;
+  /** True of the home entry alone: every other address hangs off it. */
+  end?: boolean;
+}
+
+/**
+ * The rail beside this section: its home, then one entry per category the reader has.
+ *
+ * Deduced from the reader's own accounts and never listed here, which settles what an
+ * empty category becomes: it is absent. It has no card on the home page and no accounts
+ * under it, and `/comptes/<key>` for it is redirected straight back to the list, so a
+ * greyed entry would be a link to an address that bounces -- unreachable at the keyboard,
+ * and announced to a screen reader as a tab that cannot be opened. This file already
+ * states the rule for the tabs one level down ("A tab drawn over nothing is worse than
+ * one that is not there"), and a rail entry is the same promise a level up. A reader who
+ * buys their first bitcoin gains the Crypto entry on the same render.
+ *
+ * Debt categories come after the asset ones and in the same order the home page draws
+ * them, rather than being left out. The rail's whole job is that wherever the reader is
+ * under /comptes, one entry is lit: drop the debts and a reader inside their mortgage
+ * gets a rail with nothing selected, which reads as a broken control rather than as a
+ * category the rail declines to list.
+ *
+ * The address is the category, not its first tab: `/comptes/crypto` is what stays
+ * matched while the reader moves between that category's five tabs and into an account
+ * of it, and the screen redirects it to the first tab with `replace`, so no history
+ * entry is spent on the hop.
+ */
+export function accountsRail(split: CategorySplit, homeLabel: string): AccountRailEntry[] {
+  return [
+    { key: ACCOUNTS_HOME_KEY, label: homeLabel, to: ACCOUNTS_PATH, end: true },
+    ...[...split.assets, ...split.liabilities].map((group) => ({
+      key: group.key,
+      label: group.label,
+      to: `${ACCOUNTS_PATH}/${group.key}`,
+    })),
+  ];
+}
+
+/**
  * Accounts grouped the way the product already groups them, then told apart by
  * whether the category holds things owned or debts.
  *

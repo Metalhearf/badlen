@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { installLocalStorage } from '../test/localStorage';
 
@@ -258,6 +258,28 @@ async function click(el: Element) {
   await settle();
 }
 
+/**
+ * The section rail this screen is framed in, by the name it announces itself under.
+ *
+ * It carries tabs and a panel of its own, which is why the two helpers under it exist:
+ * a test about the view's tab bar must not be answerable by the rail's list of
+ * categories, and the assertions below say which of the two levels they mean.
+ */
+function rail() {
+  return screen.getByRole('tablist', { name: /catégories/i });
+}
+
+/** The view's own bar: the tablist that is not the rail. */
+function detailTabs() {
+  const bar = screen.getAllByRole('tablist').find((el) => el !== rail());
+  return within(bar!).getAllByRole('tab');
+}
+
+/** The view's own panel, which the rail's wraps: the inner of the two. */
+function detailPanel() {
+  return screen.getAllByRole('tabpanel').at(-1)!;
+}
+
 beforeAll(async () => {
   await i18n.changeLanguage('fr');
 });
@@ -472,7 +494,7 @@ describe('La page Comptes', () => {
     await click(screen.getByRole('link', { name: /Actions & Fonds/ }));
 
     expect(screen.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeTruthy();
-    const panel = screen.getByRole('tabpanel');
+    const panel = detailPanel();
     expect(panel.textContent).toContain('PEA Boursobank');
     expect(panel.textContent).toContain('8\u202f000,00');
     expect(panel.textContent).toContain('Linxea AV');
@@ -487,7 +509,7 @@ describe('La page Comptes', () => {
 
     // "Comptes" et non "Actifs": a ce niveau l onglet liste les comptes de la categorie,
     // et c est un compte que le lecteur ouvre en cliquant une de ses lignes.
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+    expect(detailTabs().map((tab) => tab.textContent)).toEqual([
       'Comptes',
       'Performance',
       'Analyse',
@@ -510,7 +532,7 @@ describe('La page Comptes', () => {
     renderAt('/comptes/livret/comptes');
     await settle();
 
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+    expect(detailTabs().map((tab) => tab.textContent)).toEqual([
       'Comptes',
       'Performance',
       'Transactions',
@@ -536,7 +558,7 @@ describe('La page Comptes', () => {
       renderAt(`/comptes/investissement/${slug}`);
       await settle();
 
-      const panel = screen.getByRole('tabpanel');
+      const panel = detailPanel();
       expect(panel.textContent).not.toContain("n'est pas encore construit");
       // Something was drawn or something was said; an empty panel is the failure here.
       expect((panel.textContent ?? '').length).toBeGreaterThan(20);
@@ -593,7 +615,7 @@ describe('Un compte de la page Comptes', () => {
     renderAt(`${PEA}/actifs`);
     await settle();
 
-    const panel = screen.getByRole('tabpanel');
+    const panel = detailPanel();
     expect(panel.textContent).toContain('iShares Core MSCI World');
     expect(panel.textContent).toContain('42,5');
     expect(panel.textContent).toContain('7 996,00');
@@ -607,7 +629,7 @@ describe('Un compte de la page Comptes', () => {
 
     // Le meme onglet qu au-dessus, et un autre nom: une categorie liste des comptes, un
     // compte liste ce qu il contient. Un seul mot pour les deux listes en cachait une.
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+    expect(detailTabs().map((tab) => tab.textContent)).toEqual([
       'Actifs',
       'Performance',
       'Analyse',
@@ -623,7 +645,7 @@ describe('Un compte de la page Comptes', () => {
       renderAt(`${PEA}/${slug}`);
       await settle();
 
-      const panel = screen.getByRole('tabpanel');
+      const panel = detailPanel();
       expect(panel.textContent).not.toContain("n'est pas encore construit");
       expect((panel.textContent ?? '').length).toBeGreaterThan(20);
     },
@@ -633,7 +655,7 @@ describe('Un compte de la page Comptes', () => {
     renderAt(`${PEA}/transactions`);
     await settle();
 
-    const panel = screen.getByRole('tabpanel');
+    const panel = detailPanel();
     // The month as a heading, and the order under it: the shape the tab was asked for.
     expect(panel.querySelector('h2')!.textContent).toBe('Août 2026');
     expect(panel.textContent).toContain('iShares Core MSCI World');
@@ -679,7 +701,7 @@ describe('Un compte de la page Comptes', () => {
     // un solde saisi a la main, et ce que l onglet peut porter ce sont ses propres
     // informations. Distribution diviserait ce solde par lui-meme et Analyse lirait des
     // secteurs de titres absents: ni l une ni l autre n aura jamais de reponse ici.
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+    expect(detailTabs().map((tab) => tab.textContent)).toEqual([
       'Détails',
       'Performance',
       'Transactions',
@@ -698,7 +720,7 @@ describe('Un compte de la page Comptes', () => {
     renderAt(`${LIVRET}/details`);
     await settle();
 
-    const panel = screen.getByRole('tabpanel');
+    const panel = detailPanel();
     expect(panel.textContent).toContain('Solde de ce compte');
     // The dated balance the account carries, correctable where it is listed.
     expect(panel.textContent).toContain('5 000,00');
@@ -777,7 +799,7 @@ describe('L onglet Performance de la page Comptes', () => {
     renderAt('/comptes/investissement/performance');
     await settle();
 
-    const panel = screen.getByRole('tabpanel');
+    const panel = detailPanel();
     expect(panel.textContent).toContain('+500,00');
     expect(panel.textContent).toContain('6,85');
     expect(panel.textContent).toContain('de gain sur la période');
@@ -791,7 +813,7 @@ describe('L onglet Performance de la page Comptes', () => {
     renderAt('/comptes/livret/performance');
     await settle();
 
-    const panel = screen.getByRole('tabpanel');
+    const panel = detailPanel();
     // The euro move of the value is a fact and stays; it is named as a variation.
     expect(panel.textContent).toContain('+500,00');
     expect(panel.textContent).toContain('de variation de la valeur sur la période');
@@ -807,7 +829,7 @@ describe('L onglet Performance de la page Comptes', () => {
     renderAt(`${PEA}/performance`);
     await settle();
 
-    const panel = screen.getByRole('tabpanel');
+    const panel = detailPanel();
     expect(panel.textContent).toContain('+500,00');
     expect(panel.textContent).toContain('6,85');
     expect(panel.textContent).toContain('Hors vos versements de 500');
@@ -818,7 +840,7 @@ describe('L onglet Performance de la page Comptes', () => {
     renderAt(`${LIVRET}/performance`);
     await settle();
 
-    const panel = screen.getByRole('tabpanel');
+    const panel = detailPanel();
     expect(panel.textContent).toContain('de variation de la valeur sur la période');
     expect(panel.textContent).toContain("Aucun pourcentage n'est affiché ici");
     expect(panel.textContent).not.toContain('10,00');
@@ -856,7 +878,7 @@ describe('L onglet Analyse de la page Comptes', () => {
     renderAt('/comptes/investissement/analyse');
     await settle();
 
-    const panel = screen.getByRole('tabpanel');
+    const panel = detailPanel();
     expect(panel.textContent).toContain('0,25 %');
     // The judgement is a word before it is a colour, and the sentence beside it names
     // what the percentage is an average of rather than leaving the reader to assume.
@@ -869,7 +891,7 @@ describe('L onglet Analyse de la page Comptes', () => {
     renderAt('/comptes/investissement/analyse');
     await settle();
 
-    const panel = screen.getByRole('tabpanel');
+    const panel = detailPanel();
     expect(panel.textContent).toContain('de frais sur 20 ans');
     // 10 000 € charged 0.25 % for twenty years, which is the last point of the curve.
     expect(panel.textContent).toContain('500,00');
@@ -880,9 +902,7 @@ describe('L onglet Analyse de la page Comptes', () => {
     renderAt('/comptes/investissement/analyse');
     await settle();
 
-    const shares = [...screen.getByRole('tabpanel').querySelectorAll('li')].map(
-      (li) => li.textContent,
-    );
+    const shares = [...detailPanel().querySelectorAll('li')].map((li) => li.textContent);
     // Largest first as the server sorted them, then one explicit line for the rest, so
     // the four still add up to the whole of what was analysed: 31 + 16 + 11 + 42.
     expect(shares).toEqual([
@@ -899,7 +919,7 @@ describe('L onglet Analyse de la page Comptes', () => {
 
     // The shares add up to 100 % of three quarters of the category, and the reader is
     // told which three quarters rather than left to read 31 % as 31 % of everything.
-    expect(screen.getByRole('tabpanel').textContent).toContain(
+    expect(detailPanel().textContent).toContain(
       'Ces parts portent sur 75,0 % de la valeur investie de cette catégorie',
     );
   });
@@ -908,7 +928,7 @@ describe('L onglet Analyse de la page Comptes', () => {
     renderAt('/comptes/investissement/analyse');
     await settle();
 
-    const panel = screen.getByRole('tabpanel');
+    const panel = detailPanel();
     expect(panel.textContent).toContain('Exposition géographique');
     expect(panel.textContent).toContain('Aucune source de ce produit ne donne la répartition');
     expect(panel.textContent).toContain('attend une source');
@@ -926,7 +946,7 @@ describe('L onglet Analyse de la page Comptes', () => {
     renderAt('/comptes/investissement/compte/acc-2/analyse');
     await settle();
 
-    const panel = screen.getByRole('tabpanel');
+    const panel = detailPanel();
     expect(panel.textContent).toContain('ne détient aucune ligne');
     // Not three cards of zeros: no chart, no bar, no threshold to judge against.
     expect(panel.querySelector('svg')).toBeNull();
@@ -938,9 +958,7 @@ describe('L onglet Analyse de la page Comptes', () => {
     await settle();
 
     expect(get.mock.calls.map((c) => c[0])).toContain('/analysis/account/acc-1');
-    expect(screen.getByRole('tabpanel').textContent).toContain(
-      'par an sur les fonds et actions de ce compte',
-    );
+    expect(detailPanel().textContent).toContain('par an sur les fonds et actions de ce compte');
   });
 });
 
@@ -1270,5 +1288,84 @@ describe('La liste des comptes d une categorie', () => {
     await settle();
 
     expect(screen.queryByText(/Valeur saisie le/)).toBeNull();
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Le rail qui encadre les cinq vues de /comptes.
+ *
+ * Ce qu il ajoute est un raccourci et rien d autre: aucune adresse nouvelle, et depuis
+ * le fond d une fiche de compte, un clic pour arriver a une autre categorie. Les cas
+ * ci-dessous tiennent les trois proprietes qui rendent ce raccourci utilisable: la
+ * liste se deduit des comptes du lecteur, l entree allumee suit l adresse et non un
+ * clic, et le clic mene bien la ou l entree l annonce.
+ */
+describe('Le rail de la page Comptes', () => {
+  beforeAll(() => {
+    get.mockImplementation((path: string) => Promise.resolve(answer(path)));
+  });
+
+  /** Les entrees du rail, dans l ordre ou il les dessine. */
+  function railTabs() {
+    return within(rail()).getAllByRole('tab');
+  }
+
+  it('liste l accueil puis une entree par categorie du lecteur, les dettes en dernier', async () => {
+    renderAt('/comptes');
+    await settle();
+
+    // Les actifs par poids (10 000 puis 5 000), la dette apres, et rien d autre: ce
+    // lecteur n a ni crypto ni immobilier, et une categorie vide n a pas d entree.
+    expect(railTabs().map((tab) => tab.textContent)).toEqual([
+      "Vue d'ensemble",
+      'Actions & Fonds',
+      'Livrets',
+      'Prêts / passifs',
+    ]);
+  });
+
+  it('allume l entree que porte l adresse, jusqu au fond d une fiche de compte', async () => {
+    renderAt('/comptes/investissement/compte/acc-1/performance');
+    await settle();
+
+    const selected = railTabs().filter((tab) => tab.getAttribute('aria-selected') === 'true');
+    expect(selected.map((tab) => tab.textContent)).toEqual(['Actions & Fonds']);
+    // Et le panneau se nomme par elle, pour qui l ecoute plutot que de la voir.
+    const panel = screen.getAllByRole('tabpanel')[0]!;
+    expect(document.getElementById(panel.getAttribute('aria-labelledby')!)?.textContent).toBe(
+      'Actions & Fonds',
+    );
+  });
+
+  it('mene en un clic du fond d une fiche de compte a une autre categorie', async () => {
+    renderAt('/comptes/investissement/compte/acc-1/distribution');
+    await settle();
+
+    await click(within(rail()).getByRole('tab', { name: 'Livrets' }));
+
+    // Le premier onglet de la categorie visee, atteint sans repasser par l accueil.
+    expect(screen.getByRole('heading', { name: 'Livrets', level: 1 })).toBeTruthy();
+    expect(detailPanel().textContent).toContain('Livret A');
+  });
+
+  /**
+   * L accueil garde son role: le rail s ajoute a la page, il ne la remplace pas. Son
+   * entree est la seule dont l adresse est exactement /comptes, donc la seule qui ne
+   * doit pas s allumer des qu une categorie est ouverte.
+   */
+  it('n allume l accueil que sur l accueil, et l accueil garde ses cartes', async () => {
+    renderAt('/comptes');
+    await settle();
+
+    expect(railTabs()[0]!.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('link', { name: /Actions & Fonds/ })).toBeTruthy();
+
+    cleanup();
+    renderAt('/comptes/livret/comptes');
+    await settle();
+
+    expect(railTabs()[0]!.getAttribute('aria-selected')).toBe('false');
   });
 });
