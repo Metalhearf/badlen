@@ -193,6 +193,100 @@ with a message and a non-zero exit rather than measuring what it finds there. **
 this tool prints is evidence that it signed in.** A run that could not stops without
 printing one.
 
+## `contrast.mjs`: every page on all twenty-four palettes
+
+Visits every page of a running Badlen and, on each one, measures the contrast of every
+piece of text, every field border and every unlabelled icon against the colour actually
+painted behind it, once per palette, which is twelve skins in two appearances.
+
+A contrast is arithmetic: it is computed, not discussed, and a value under the floor is a
+fact about the product rather than an opinion about it. The floors are WCAG AA: **4.5:1**
+for ordinary text, **3:1** for large text (>= 24 px, or >= 18.66 px at weight 700+) and
+for the non-text things that carry meaning.
+
+Nothing here pairs tokens two at a time. The value that matters is the one a reader's eye
+receives, and a `color-mix`, a translucent overlay or an ancestor's `opacity` each produce
+a colour no token holds: for every target it composites the painted stack down to the
+first opaque layer and measures the rendered ink against that.
+
+### Running it
+
+Against a stack you have already started, in the Playwright image that matches the pinned
+version:
+
+```sh
+docker run --rm --network host \
+  -v "$PWD:$PWD" -w "$PWD" \
+  -e BASE=http://localhost:5173 \
+  -e OUT_DIR=/tmp/contrast \
+  -e CHROMIUM_PATH=/ms-playwright/chromium-1234/chrome-linux64/chrome \
+  mcr.microsoft.com/playwright:v1.62.0-noble \
+  node tools/contrast.mjs
+```
+
+On a machine with the Chromium system libraries installed, the same run without Docker is
+`BASE=http://localhost:5173 pnpm contrast`. One route on all twenty-four palettes takes
+about half a minute; the whole app takes minutes.
+
+| Variable                         | Default                  | What it is                                                                                 |
+| -------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------ |
+| `BASE`                           | `http://localhost:5173`  | The instance to measure. Any address; there is none in the file.                           |
+| `ROUTES`                         | the routes of `App.tsx`  | Comma-separated paths without the leading slash. Setting it also turns link discovery off. |
+| `SKINS`                          | the twelve of `skins.ts` | Comma-separated skin ids, both appearances each.                                           |
+| `STATES`                         | `rest`                   | `rest`, `hover`, `focus`, comma-separated. An unknown one is refused, not ignored.         |
+| `WIDTH`, `HEIGHT`                | `1280`, `900`            | The viewport. Under 52rem the tables become cards.                                         |
+| `OUT_DIR`                        | `tools/contrast-out`     | Where `contrast.json` goes. Git ignores the default.                                       |
+| `CHROMIUM_PATH`                  | Playwright's own browser | A browser binary, when you need a specific one.                                            |
+| `CONTENT_TIMEOUT`                | `20000`                  | How long a page gets to show real content before it is filed as unmeasured.                |
+| `BADLEN_USER`, `BADLEN_PASSWORD` | `demo`, `demo`           | Only used on an instance with no demo button.                                              |
+
+### Reading the report
+
+**`PAGES NEVER MEASURED`** comes first, for the reason it does in the responsive sweep: it
+is the only section that says what the run does _not_ know, and every other section is
+silent about those pages.
+
+**`UNDER THE FLOOR`** is the findings, worst ratio first, grouped by what draws them. One
+component under the floor on nineteen palettes is one defect and not nineteen, so each
+line carries the worst ratio it reaches, the palette it reaches it on, the composited
+colours it was measured between, and how many palettes and routes it appears on.
+
+**`AT RISK OVER A BACKGROUND IMAGE`** is text that clears the floor against its surface and
+would not against a colour its own background image paints there. The app's paper texture
+is a `radial-gradient` of half-pixel dots over the whole document, so this section is
+mostly that: whether a dot that covers a fraction of a percent of a letter's box matters
+is a look at the screen, not a number, which is why it is reported apart instead of being
+counted either way. A hero gradient covering a card is the case worth reading here.
+
+### The four things it had to learn
+
+- **Colour is animated.** Thirty-six components carry a `transition-colors`, so swapping a
+  palette starts hundreds of 160 ms fades at once and `getComputedStyle` returns whatever
+  frame it lands on. The first run reported `#1b1b17` ink on a `#1a1a16` surface at 1.01:1
+  on nine dark palettes: the light palette's ink, caught halfway to the dark one. It now
+  injects `transition: none` rather than waiting, which is a guess at the longest fade on
+  the page.
+- **`opacity: 0` is not a contrast defect.** The rail's collapse handle is invisible until
+  the rail is hovered; composited, it read as a white icon on white on all twenty-four
+  palettes. Its hover state is real and is what `STATES=hover` is for; at rest there is
+  nothing on screen to measure.
+- **A background image is not a reason to give up.** A first version filed everything over
+  one as unmeasurable, which on one page was 168 components, because of the paper texture
+  above. Giving up there is giving up on everything.
+- **A colour is painted, not parsed.** Tailwind v4 writes every colour-with-opacity as a
+  `color-mix(in oklab, …)` and Chrome hands it back in that space:
+  `oklab(0.945947 -0.000286 0.0124 / 0.4)`. Read as three numbers that is black, so a 40 %
+  card tint over white became a `#999999` backdrop and twenty-six of the fifty-five
+  findings of the first full run were that one mistake. Colours are now painted onto a 1x1
+  canvas over white and over black, which gives the alpha from the distance between the two
+  readings and the colour from the black one, and works in every space a browser accepts.
+
+It measures twenty-four palettes on one page load: `ThemeProvider` writes `data-theme` and
+`data-skin` on `<html>` and every token is an attribute selector, so a palette change is
+two attributes and a recomputed cascade. The attributes are read back after each measure:
+if React had put its own values back, every palette after the first would be a copy of the
+default reported under another name.
+
 ## `capture-password-screens.mjs` — the three password screens, photographed
 
 Signs in and walks to each of the three screens where a password is chosen — sign-up, the

@@ -47,8 +47,10 @@ apps/web/test-results/
 apps/web/playwright-report/
 apps/web/.playwright/
 
-# responsive sweep: the screenshots it takes of the pages it found something on
+# responsive sweep: the screenshots it takes of the pages it found something on,
+# and the contrast sweep's row-by-row JSON
 tools/responsive-out/
+tools/contrast-out/
 
 # Agent notes: kept local, deliberately not published.
 the project notes

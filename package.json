@@ -21,6 +21,7 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "responsive": "node tools/responsive.mjs",
+    "contrast": "node tools/contrast.mjs",
     "measure:transactions": "node tools/measure-transactions.mjs",
     "password-screens": "node tools/capture-password-screens.mjs",
     "password-legacy-check": "node tools/check-legacy-passwords.mjs",
