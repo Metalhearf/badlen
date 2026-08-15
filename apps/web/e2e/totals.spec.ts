@@ -99,14 +99,26 @@ async function readHeadlines(page: Page): Promise<{ net: number; gross: number }
   return { net, gross };
 }
 
-/** Walk the add hub the way a user does and fill the manual-account form. */
+/**
+ * Walk the add hub the way a user does and fill the manual-account form.
+ *
+ * The way in is on the accounts screen and no longer in the sidebar, so the walk
+ * goes through Comptes first. Which label it finds there depends on what the
+ * database already holds: the header action on an account that owns something, the
+ * empty state's own button on one that owns nothing. Both open the same hub, and a
+ * spec that must run on either has to accept either.
+ */
 async function addManualAccount(
   page: Page,
   tile: string,
   name: string,
   balance: string,
 ): Promise<void> {
-  await page.getByRole('link', { name: commonFr['nav.add'], exact: true }).click();
+  await page.getByRole('link', { name: commonFr['nav.accounts'], exact: true }).click();
+  await page
+    .getByRole('link', { name: wealthFr.accounts.complete, exact: true })
+    .or(page.getByRole('link', { name: wealthFr.accounts.blank.action, exact: true }))
+    .click();
   await page.getByRole('link', { name: wealthFr.add.tiles[tile].title }).click();
   await page.locator('#m-name').fill(name);
   await page.locator('#m-bal').fill(balance);

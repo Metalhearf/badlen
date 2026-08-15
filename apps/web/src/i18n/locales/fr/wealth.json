@@ -56,6 +56,7 @@
   "accounts": {
     "title": "Comptes",
     "subtitle": "Votre patrimoine par catégorie : ce que chacune pèse, et les comptes qu'elle contient.",
+    "complete": "Compléter votre patrimoine",
     "assetsTitle": "Actifs",
     "liabilitiesTitle": "Passifs",
     "liabilitiesNote": "Une dette n'est pas un actif : elle est listée à part et n'entre dans aucune part ci-dessus. L'écart entre le brut et le net du graphe, c'est elle.",
@@ -398,7 +399,7 @@
     "summaryTotal": "Plus-value totale",
     "tableTitle": "Vos lignes",
     "tableSubtitle": "Valorisées au dernier cours connu.",
-    "empty": "Aucune position. Ajoutez une ligne ETF ou un portefeuille crypto depuis « Ajouter un actif ».",
+    "empty": "Aucune position. Ajoutez une ligne ETF ou un portefeuille crypto depuis « Compléter votre patrimoine », en tête de la page Comptes.",
     "colName": "Ligne",
     "colKind": "Type",
     "colQuantity": "Qté",

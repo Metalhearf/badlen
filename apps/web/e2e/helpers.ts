@@ -61,6 +61,8 @@ export const wealthFr = JSON.parse(
   addManual: { submit: string };
   add: { tiles: Record<string, { title: string }> };
   accounts: {
+    complete: string;
+    blank: { action: string };
     manage: {
       archive: string;
       unarchive: string;

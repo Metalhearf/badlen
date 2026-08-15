@@ -56,6 +56,7 @@
   "accounts": {
     "title": "Accounts",
     "subtitle": "Your wealth by category: what each one weighs, and the accounts it holds.",
+    "complete": "Complete your wealth",
     "assetsTitle": "Assets",
     "liabilitiesTitle": "Liabilities",
     "liabilitiesNote": "A debt is not an asset: it is listed apart and counts towards none of the shares above. It is exactly what separates the gross figure from the net one on the chart.",
@@ -398,7 +399,7 @@
     "summaryTotal": "Total gain",
     "tableTitle": "Your holdings",
     "tableSubtitle": "Valued at the latest known price.",
-    "empty": "No position. Add an ETF line or a crypto wallet from “Add an asset”.",
+    "empty": "No position. Add an ETF line or a crypto wallet from “Complete your wealth”, at the top of the Accounts page.",
     "colName": "Holding",
     "colKind": "Type",
     "colQuantity": "Qty",

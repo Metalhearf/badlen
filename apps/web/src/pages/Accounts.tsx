@@ -153,9 +153,28 @@ export function Accounts() {
   return frame(
     ACCOUNTS_HOME_KEY,
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="font-display text-3xl tracking-tight">{t('accounts.title')}</h1>
-        <p className="mt-1 text-sm text-ink-soft">{t('accounts.subtitle')}</p>
+      {/* The way to add something used to be a filled button in the sidebar, above the
+          navigation. A sidebar is for going places and this is not a place, so it now
+          sits on the one screen the reader opens to look at what they own: the gap it
+          names is visible from right here, under the same heading.
+
+          The header pattern is the app's own (`Transactions`): title and subtitle on
+          the left, the one primary action on the right, `flex-wrap` so the phone
+          stacks them rather than squeezing the label. The `Link` carries no styling of
+          its own and the `Button` carries all of it, including the 44px floor under a
+          coarse pointer; `items-start` is what keeps the button level with the title
+          rather than centred against the two lines under it. */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl tracking-tight">{t('accounts.title')}</h1>
+          <p className="mt-1 text-sm text-ink-soft">{t('accounts.subtitle')}</p>
+        </div>
+        <Link to="/ajouter">
+          <Button>
+            <IconPlus width={16} height={16} />
+            {t('accounts.complete')}
+          </Button>
+        </Link>
       </div>
 
       {/* The same block the dashboard leads with, from the same component and the same

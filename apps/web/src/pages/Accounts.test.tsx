@@ -581,6 +581,60 @@ describe('La page Comptes', () => {
 
     expect(screen.getByRole('heading', { name: 'Actifs', level: 2 })).toBeTruthy();
   });
+
+  /**
+   * The add action left the sidebar for this page, so this is the only screen that
+   * still carries it as its own primary control. What is held here is the pair a
+   * label alone would not: that it is on the accounts home, and that it opens the
+   * hub rather than one of its forms.
+   */
+  it('porte l action d ajout en tete de page, vers le hub', async () => {
+    renderAt('/comptes');
+    await settle();
+
+    const cta = screen.getByRole('link', { name: 'Compléter votre patrimoine' });
+    expect(cta.getAttribute('href')).toBe('/ajouter');
+    // Beside the title rather than lost in the page: the same header block.
+    const heading = screen.getByRole('heading', { name: 'Comptes', level: 1 });
+    expect(heading.parentElement!.parentElement!.contains(cta)).toBe(true);
+  });
+
+  it('garde une seule facon d ajouter sur cet ecran', async () => {
+    renderAt('/comptes');
+    await settle();
+
+    const toHub = screen
+      .getAllByRole('link')
+      .filter((a) => a.getAttribute('href')?.startsWith('/ajouter'));
+    expect(toHub).toHaveLength(1);
+  });
+});
+
+/**
+ * The screen a brand-new account opens on, which is the one moment the way to add
+ * something matters most: nothing else on the page competes with it, so the action
+ * has to be there outright rather than behind the header of a page that never draws.
+ *
+ * The header CTA above lives in the branch this state returns before, so the two are
+ * genuinely different controls and neither one covers for the other.
+ */
+describe('La page Comptes sur un compte tout neuf', () => {
+  beforeAll(() => {
+    get.mockImplementation((path: string) =>
+      Promise.resolve(path.startsWith('/accounts') ? [] : answer(path)),
+    );
+  });
+
+  it('n affiche que ce qui manque, et le bouton qui le comble', async () => {
+    renderAt('/comptes');
+    await settle();
+
+    expect(screen.getByText("Aucun compte pour l'instant")).toBeTruthy();
+    const cta = screen.getByRole('link', { name: /Ajouter un compte ou une ligne/ });
+    expect(cta.getAttribute('href')).toBe('/ajouter');
+    // The one control on the page, so there is nothing to look past.
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+  });
 });
 
 /** The two accounts the last two blocks of this file open, as addresses. */

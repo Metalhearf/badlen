@@ -159,4 +159,22 @@ describe('quelle barre laterale le lecteur obtient', () => {
     expect(localStorage.getItem(CACHE_KEY)).toBe('expanded');
     expect(patch).toHaveBeenCalledWith('/auth/me/preferences', { sidebarCollapsed: false });
   });
+
+  /**
+   * The shell is for going places, and adding something is not one. The action moved
+   * to the accounts home, which is where the reader looks at what they own and can
+   * see what is missing; `Accounts.test.tsx` holds the arrival.
+   *
+   * Asserted on both states of the sidebar, because the folded one drew it too: it
+   * was the one filled square in the rail, and a rail entry is exactly the kind of
+   * thing that survives a removal from the branch beside it.
+   */
+  it.each([
+    ['le rail', true],
+    ['la barre large', false],
+  ])('ne garde plus d action d ajout dans %s', async (_name, narrow) => {
+    const container = await mount(narrow);
+    const aside = container.querySelector('aside.group')!;
+    expect(aside.querySelectorAll('a[href^="/ajouter"]')).toHaveLength(0);
+  });
 });
