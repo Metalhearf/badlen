@@ -588,6 +588,13 @@ jobs:
           curl -fsS "$APP_URL/patrimoine/positions" | grep -q 'id="root"'
           # The API's own 404 still belongs to the API, not to the app shell.
           test "$(curl -s -o /dev/null -w '%{http_code}' "$APP_URL/api/pas-une-route")" = 404
+          # And which version it says it is. This is the whole chain the version file
+          # exists for, exercised where it actually runs: the build context has no `.git`,
+          # so an image that lost the runtime stage's `COPY VERSION` answers `null` here
+          # and every installation goes back to being unidentifiable. Nothing else would
+          # notice: the About screen compiles its copy in at build time and would keep
+          # showing the right number over an API that had stopped knowing its own.
+          test "$(curl -fsS "$APP_URL/api/version")" = "{\"version\":\"$(tr -d '[:space:]' < VERSION)\"}"
 
       # Node comes in only now: the image either boots or it does not, and finding
       # that out should not wait behind an install.
