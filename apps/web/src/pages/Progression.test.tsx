@@ -131,6 +131,38 @@ describe('Progression', () => {
     expect(screen.queryByText('Récompense')).toBeNull();
   });
 
+  // A tier reads in the order it happens: the tier, what it asks for, then what it
+  // changes. The check is on the markup, not on the paint, because that is the order
+  // a screen reader gets: no visual-order CSS may put the consequence back on top.
+  it('states the consequence after the criteria, in the markup', () => {
+    mount();
+    const header = screen.getByRole('button', { name: /Découverte/ });
+    const card = header.parentElement!;
+    const parts = [...card.children].map((el) => {
+      if (el === header) return 'tier';
+      if (el.tagName === 'UL') return 'criteria';
+      return el.textContent?.startsWith('Ce que ça change') ? 'capability' : el.tagName;
+    });
+    expect(parts).toEqual(['tier', 'criteria', 'capability']);
+    // Sequence in the markup is only the reading order if nothing reorders the paint.
+    expect(card.className).not.toMatch(/\bflex-col-reverse\b/);
+    for (const el of card.children) expect(el.className).not.toMatch(/\border-\d|\brow-start-/);
+  });
+
+  // A tier with no criteria in it: the card is a header and a consequence, with no
+  // empty list holding the two apart.
+  it('leaves no empty list in a tier that has no criteria', () => {
+    const data = achievementsFixture();
+    payload = {
+      ...data,
+      tiers: data.tiers.map((t) => (t.tier === 1 ? { ...t, achievements: [], total: 0 } : t)),
+    };
+    const { container } = mount();
+    // Tier 1 is the one being worked on, so the page opens it by itself.
+    expect(container.querySelectorAll('ul:empty')).toHaveLength(0);
+    expect(screen.getByText('Ce que ça change')).toBeTruthy();
+  });
+
   // Tiers 1 to 3 open something real; tier 4 does not. Saying so plainly is the
   // point of the row, and inventing a benefit would put the empty promise back.
   it('states that tier 4 opens nothing new', () => {

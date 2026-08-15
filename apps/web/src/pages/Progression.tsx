@@ -123,12 +123,30 @@ function Tier({ tier, open, onToggle }: { tier: TierState; open: boolean; onTogg
 
       {open ? (
         <>
-          {/* What the tier's criteria make possible in the app, in plain terms. This
-              row used to promise a badge and a sidebar title; the title never showed
-              up and the badge was an emoji on the page already being read. Tier 4
-              says outright that nothing new opens, because nothing does: inventing a
-              benefit there would put the empty promise straight back. */}
-          <div className="rounded-[var(--radius-sm)] bg-surface-2/70 px-3 py-2">
+          {/* No list at all rather than an empty one: a tier with nothing in it would
+              otherwise leave a gap between the header and the consequence with nothing
+              in it to explain the distance. */}
+          {tier.achievements.length > 0 ? (
+            <ul className="grid gap-3 md:grid-cols-2">
+              {tier.achievements.map((a) => (
+                <Achievement key={a.key} item={a} />
+              ))}
+            </ul>
+          ) : null}
+
+          {/* What the tier's criteria make possible in the app, in plain terms. It
+              closes the card rather than opening it, so a tier reads in the order it
+              happens: the tier, what it asks for, then what it changes. This row used
+              to promise a badge and a sidebar title; the title never showed up and the
+              badge was an emoji on the page already being read. Tier 4 says outright
+              that nothing new opens, because nothing does: inventing a benefit there
+              would put the empty promise straight back.
+
+              The extra top margin is not decoration. The card spaces its parts 16px
+              apart, which read as a break above a grid of criteria set 12px apart, and
+              as one more criterion below it. 24px puts the consequence back outside
+              the list it concludes, on one column as on two. */}
+          <div className="mt-2 rounded-[var(--radius-sm)] bg-surface-2/70 px-3 py-2">
             <div className="flex items-baseline justify-between gap-3">
               <span className="font-mono text-[0.7rem] max-md:text-xs tracking-wide text-ink-faint uppercase">
                 {t('capability')}
@@ -142,12 +160,6 @@ function Tier({ tier, open, onToggle }: { tier: TierState; open: boolean; onTogg
             </div>
             <p className="mt-1 text-sm text-ink-soft">{t(`tiers.${tier.tier}.capability`)}</p>
           </div>
-
-          <ul className="grid gap-3 md:grid-cols-2">
-            {tier.achievements.map((a) => (
-              <Achievement key={a.key} item={a} />
-            ))}
-          </ul>
         </>
       ) : null}
     </Card>
