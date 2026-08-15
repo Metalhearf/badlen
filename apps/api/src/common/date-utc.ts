@@ -37,6 +37,11 @@ export function monthKey(d: Date): string {
   return d.toISOString().slice(0, 7);
 }
 
+/** Goes forward `n` months keeping the UTC time. */
+export function addMonths(d: Date, n: number): Date {
+  return subMonths(d, -n);
+}
+
 /** Goes back `n` months keeping the UTC time. */
 export function subMonths(d: Date, n: number): Date {
   return new Date(

@@ -94,6 +94,34 @@ export interface SankeyLink {
   value: number;
 }
 
+/**
+ * One side of the flow read per month instead of over the whole period.
+ *
+ * `delta` is `perMonth` minus the same side over the last month of the period, so
+ * a positive delta means the smoothed rate sits above the month that just ended
+ * and the reader is looking at a month that ran lighter than the period as a
+ * whole. That subtraction happens here, in Decimal, rather than on the two strings
+ * the reading surface receives.
+ */
+export interface BudgetAverageRow {
+  perMonth: string;
+  delta: string;
+}
+
+/**
+ * The monthly reading of a period longer than a month: `null` on a shorter one,
+ * where dividing a month by a month says nothing, and `null` again on a period
+ * with no movement at all, where the answer would be zero per month.
+ *
+ * `months` is the divisor, as a decimal string, and it is meant to be shown: it
+ * is the only way the reader can check the division.
+ */
+export interface BudgetAveraging {
+  months: string;
+  income: BudgetAverageRow | null;
+  expenses: BudgetAverageRow | null;
+}
+
 export interface BudgetResponse {
   period: { start: string; end: string };
   accounts: AccountRef[];
@@ -102,6 +130,7 @@ export interface BudgetResponse {
   expenses: string;
   available: string;
   savingsRate: number;
+  averaging: BudgetAveraging | null;
   expensesByCategory: ExpenseCategoryRow[];
   incomeBySource: IncomeSourceRow[];
   recurring: RecurringRow[];

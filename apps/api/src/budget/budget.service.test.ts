@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
   BudgetService,
+  averagingWindow,
   cleanRecurringLabel,
   computePeriod,
+  monthsBetween,
   normalizeIncomeSource,
   normalizeRecurringKey,
 } from './budget.service';
@@ -60,6 +62,70 @@ describe('computePeriod', () => {
     expect(p.start.getUTCHours()).toBe(0);
     expect(p.end.getUTCHours()).toBe(23);
     expect(p.end.getUTCMinutes()).toBe(59);
+  });
+});
+
+/**
+ * The divisor behind the per-month reading. It is the one number on that block a
+ * reader cannot check against anything else on the page, so it is stated on screen
+ * and pinned here.
+ */
+describe('monthsBetween', () => {
+  it('counts whole calendar months exactly', () => {
+    const m = monthsBetween(new Date('2026-04-01T00:00:00.000Z'), new Date('2026-07-01T00:00:00Z'));
+    expect(m.toFixed(2)).toBe('3.00');
+  });
+
+  it('counts a period that starts mid-month as months plus a fraction of one', () => {
+    // 12 January to 30 April inclusive: three whole months to 12 April, then 19 of
+    // the 30 days that separate 12 April from 12 May.
+    const m = monthsBetween(new Date('2026-01-12T00:00:00.000Z'), new Date('2026-05-01T00:00:00Z'));
+    expect(m.toFixed(4)).toBe('3.6333');
+  });
+
+  it('does not walk a period starting on the 31st into the following month', () => {
+    // 31 January plus one month lands on 3 March, but plus two months is 31 March:
+    // each step is measured from the start, never chained onto the step before.
+    const m = monthsBetween(new Date('2026-01-31T00:00:00.000Z'), new Date('2026-03-31T00:00:00Z'));
+    expect(m.toFixed(2)).toBe('2.00');
+  });
+
+  it('is nothing at all when the period ends before it starts', () => {
+    const m = monthsBetween(new Date('2026-05-01T00:00:00.000Z'), new Date('2026-04-01T00:00:00Z'));
+    expect(m.toFixed(2)).toBe('0.00');
+  });
+});
+
+describe('averagingWindow', () => {
+  it('says nothing on the one-month window', () => {
+    expect(averagingWindow(computePeriod('1m', NOW), NOW)).toBeNull();
+  });
+
+  it('says nothing on a single calendar month asked for by hand', () => {
+    const p = computePeriod('custom', NOW, { start: '2026-05-01', end: '2026-05-31' });
+    expect(averagingWindow(p, NOW)).toBeNull();
+  });
+
+  it('stops the divisor at today when the period runs to the end of the current month', () => {
+    // The month-alignment switch ends the period on 31 July, but only 21 days of it
+    // have happened. Dividing by four months would read every average low by the
+    // ten days still to come; the month in progress counts for the days it has run.
+    const p = computePeriod('3m', NOW, { monthAligned: true });
+    const w = averagingWindow(p, NOW);
+    expect(w?.months.toFixed(4)).toBe('3.6774'); // 3 whole months + 21/31 of July
+    expect(ymd(w!.end)).toBe('2026-07-21');
+  });
+
+  it('measures a period that ended in the past from its own end', () => {
+    const p = computePeriod('custom', NOW, { start: '2026-01-01', end: '2026-04-30' });
+    const w = averagingWindow(p, NOW);
+    expect(w?.months.toFixed(2)).toBe('4.00');
+    expect(ymd(w!.end)).toBe('2026-04-30');
+  });
+
+  it('compares against the last month of the period', () => {
+    const w = averagingWindow(computePeriod('3m', NOW), NOW);
+    expect(ymd(w!.lastMonthStart)).toBe('2026-06-21');
   });
 });
 
@@ -186,5 +252,105 @@ describe('the buckets the budget invents', () => {
     expect(en.expenses).toBe(fr.expenses);
     expect(en.available).toBe(fr.available);
     expect(en.sankey.links).toEqual(fr.sankey.links);
+  });
+});
+
+/**
+ * A total over three months does not say whether the reader is living above or
+ * below their means, because it is compared to nothing. The same total read per
+ * month is comparable to the month they have just lived, and the whole value of the
+ * block is in that comparison, so the arithmetic behind it is pinned here: what it
+ * divides by, what it refuses to divide, and that it never touches a float.
+ */
+describe('the per-month reading of a long period', () => {
+  const build = async (
+    query: Record<string, string>,
+    rows: { date: string; amount: string; label?: string }[],
+  ) => {
+    const db = new FakePrisma();
+    db.seed('user', [{ id: 'u1' }]);
+    db.seed('account', [
+      { id: 'a1', userId: 'u1', type: 'checking', name: 'Compte', institution: null },
+    ]);
+    db.seed(
+      'transaction',
+      rows.map((r, i) => ({
+        id: `t${i}`,
+        accountId: 'a1',
+        date: new Date(r.date),
+        amount: r.amount,
+        label: r.label ?? 'CB DIVERS',
+        categoryId: null,
+      })),
+    );
+    return new BudgetService(db.client() as never).build('u1', query as never, NOW, 'fr');
+  };
+
+  it('says nothing on the one-month window, where a month over a month is the total', async () => {
+    const r = await build({ window: '1m' }, [{ date: '2026-07-02', amount: '-40' }]);
+    expect(r.expenses).toBe('40.00');
+    expect(r.averaging).toBeNull();
+  });
+
+  it('divides by the real length of a period that starts mid-month', async () => {
+    // 12 January to 30 April is 3.6333 months, not three and not four. 3633.33 over
+    // it is 1000.00 a month; over three months it would read 1211.11, and over four
+    // 908.33, and both of those are the same defect in opposite directions.
+    const r = await build({ window: 'custom', start: '2026-01-12', end: '2026-04-30' }, [
+      { date: '2026-01-20', amount: '-3633.33' },
+    ]);
+    expect(r.averaging?.months).toBe('3.63');
+    expect(r.averaging?.expenses?.perMonth).toBe('1000.00');
+  });
+
+  it('counts the month in progress for the days it has run, not the whole month', async () => {
+    // The month-alignment switch ends the period on 31 July while only 21 days of it
+    // exist. The divisor is 3.6774 months, so 3677.42 reads as 1000.00 a month; the
+    // four whole calendar months the switch names would read it as 919.36.
+    const r = await build({ window: '3m', monthAligned: 'true' }, [
+      { date: '2026-04-10', amount: '-3677.42' },
+    ]);
+    expect(r.period.end).toBe('2026-07-31');
+    expect(r.averaging?.months).toBe('3.68');
+    expect(r.averaging?.expenses?.perMonth).toBe('1000.00');
+  });
+
+  it('stays silent on a period nothing happened in', async () => {
+    const r = await build({ window: '1y' }, []);
+    expect(r.income).toBe('0.00');
+    expect(r.averaging).toBeNull();
+  });
+
+  it('stays silent on the side that never moved, and speaks on the other', async () => {
+    const r = await build({ window: '3m' }, [{ date: '2026-05-10', amount: '-300' }]);
+    expect(r.averaging?.income).toBeNull();
+    expect(r.averaging?.expenses).not.toBeNull();
+  });
+
+  it('divides in Decimal, so the cent lands where the arithmetic puts it', async () => {
+    // 82.10 over four months is 20.525, which rounds to 20.53. A float cannot hold
+    // 82.10: it holds 82.09999999999999, whose quarter is 20.52499999999999 and
+    // rounds the other way. The two answers differ by a cent, and that cent is the
+    // whole reason amounts never leave Decimal on this path.
+    const r = await build({ window: 'custom', start: '2026-01-01', end: '2026-04-30' }, [
+      { date: '2026-01-05', amount: '82.10' },
+    ]);
+    expect(r.averaging?.months).toBe('4.00');
+    expect(r.averaging?.income?.perMonth).toBe('20.53');
+    expect((82.1 / 4).toFixed(2)).toBe('20.52');
+  });
+
+  it('measures the gap against the last month of the period, signed both ways', async () => {
+    // 900 in the last month of the period and 300 a month earlier: 1200 over 3.0323
+    // months is 395.74 a month, which is 504.26 below the 900 that last month carried.
+    // The reader is looking at a month that ran heavy, and the sign says so without
+    // any arithmetic on their part.
+    const r = await build({ window: '3m' }, [
+      { date: '2026-05-10', amount: '-300' },
+      { date: '2026-06-25', amount: '-900' },
+    ]);
+    expect(r.averaging?.months).toBe('3.03');
+    expect(r.averaging?.expenses?.perMonth).toBe('395.74');
+    expect(r.averaging?.expenses?.delta).toBe('-504.26');
   });
 });

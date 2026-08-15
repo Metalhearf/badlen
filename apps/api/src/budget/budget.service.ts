@@ -3,6 +3,7 @@ import { Decimal } from 'decimal.js';
 import { PrismaService } from '../prisma/prisma.service';
 import { NON_EXPENSE_CATEGORIES } from '../categories/categories.service';
 import {
+  addMonths,
   endOfUtcDay,
   firstOfMonthUtc,
   lastOfMonthUtc,
@@ -12,6 +13,8 @@ import {
   ymd,
 } from '../common/date-utc';
 import type {
+  BudgetAverageRow,
+  BudgetAveraging,
   BudgetPeriod,
   BudgetQueryDto,
   BudgetResponse,
@@ -193,6 +196,81 @@ export function computePeriod(
   return { start, end };
 }
 
+const DAY_MS = 86_400_000;
+
+/**
+ * How long a period is, expressed in months: the whole months first, then the days
+ * left over as a fraction of the month they fall in.
+ *
+ * `endExclusive` is the instant the period stops covering, so a period running to
+ * the end of 15 August is passed 16 August at midnight. Measured from 1 August that
+ * is 15 of the 31 days between 1 August and 1 September, and measured from 1 May it
+ * is three whole months plus that same fraction: 3.4839.
+ *
+ * Each whole step is counted from `start` rather than from the step before it, so a
+ * period starting on the 31st does not walk itself forward: 31 January plus one
+ * month is 3 March for the Date constructor, but plus two months is 31 March rather
+ * than the 3 April that chaining would give.
+ */
+export function monthsBetween(start: Date, endExclusive: Date): Decimal {
+  if (endExclusive.getTime() <= start.getTime()) return new Decimal(0);
+  let whole = 0;
+  while (addMonths(start, whole + 1).getTime() <= endExclusive.getTime()) whole += 1;
+  const stepStart = addMonths(start, whole);
+  const stepEnd = addMonths(start, whole + 1);
+  // Day counts, not money: plain arithmetic on whole UTC days is exact here, and
+  // only the division that turns them into a fraction of a month is a Decimal.
+  const stepDays = (stepEnd.getTime() - stepStart.getTime()) / DAY_MS;
+  const restDays = (endExclusive.getTime() - stepStart.getTime()) / DAY_MS;
+  return new Decimal(whole).plus(new Decimal(restDays).div(stepDays));
+}
+
+/** What the monthly reading divides by, and the last month it compares against. */
+export interface AveragingWindow {
+  months: Decimal;
+  lastMonthStart: Date;
+  end: Date;
+}
+
+/**
+ * The window the per-month figures are computed over, or `null` when there is
+ * nothing worth dividing.
+ *
+ * Two rules decide it, and the page states both rather than leaving them to be
+ * guessed:
+ *
+ * The period stops at today even when it was asked to run to the end of the current
+ * month, which is what the month-alignment switch does. The days that have not
+ * happened yet hold no transaction, so counting them would divide a real total by a
+ * denominator half of which is in the future, and every average on a month-aligned
+ * period would read low by the remaining tail of the month. Stopping at today makes
+ * the month in progress count for exactly the days it has run.
+ *
+ * And the reading only exists once the period covers more than one month from its
+ * start: a month divided by a month is the number already on screen. That silences
+ * the one-month chip, whose period is a month and a day because both bounds are
+ * inclusive, as well as a whole calendar month asked for by hand.
+ */
+export function averagingWindow(period: BudgetPeriod, now: Date): AveragingWindow | null {
+  const today = endOfUtcDay(now);
+  const end = period.end.getTime() < today.getTime() ? period.end : today;
+  if (addMonths(period.start, 1).getTime() >= startOfUtcDay(end).getTime()) return null;
+  const months = monthsBetween(period.start, new Date(end.getTime() + 1));
+  if (months.lte(0)) return null;
+  return { months, lastMonthStart: startOfUtcDay(addMonths(end, -1)), end };
+}
+
+/**
+ * One side of the flow per month, or `null` when that side never moved: a total of
+ * zero divided by three months is zero a month, which is an answer to a question
+ * nobody asked. Silence is the honest output.
+ */
+function averageRow(total: Decimal, months: Decimal, lastMonth: Decimal): BudgetAverageRow | null {
+  if (total.isZero()) return null;
+  const perMonth = total.div(months);
+  return { perMonth: perMonth.toFixed(2), delta: perMonth.minus(lastMonth).toFixed(2) };
+}
+
 @Injectable()
 export class BudgetService {
   constructor(private readonly prisma: PrismaService) {}
@@ -245,6 +323,15 @@ export class BudgetService {
             select: { id: true, date: true, amount: true, label: true, categoryId: true },
           });
 
+    // The last month of the period, kept alongside the totals so the page can say
+    // whether the smoothed rate sits above or below it. It is a slice of the same
+    // rows, taken after the same exclusions, so no second query is needed.
+    const avg = averagingWindow(period, now);
+    const inLastMonth = (d: Date) =>
+      avg != null && d.getTime() >= avg.lastMonthStart.getTime() && d.getTime() <= avg.end.getTime();
+    let lastMonthIncome = new Decimal(0);
+    let lastMonthExpenses = new Decimal(0);
+
     let income = new Decimal(0);
     let expenses = new Decimal(0);
     const byCategory = new Map<string, Decimal>();
@@ -262,6 +349,7 @@ export class BudgetService {
 
       if (amount.gt(0)) {
         income = income.plus(amount);
+        if (inLastMonth(tx.date)) lastMonthIncome = lastMonthIncome.plus(amount);
         const src = normalizeIncomeSource(tx.label);
         bySource.set(src, (bySource.get(src) ?? new Decimal(0)).plus(amount));
         continue;
@@ -269,6 +357,7 @@ export class BudgetService {
       if (amount.lt(0)) {
         const out = amount.abs();
         expenses = expenses.plus(out);
+        if (inLastMonth(tx.date)) lastMonthExpenses = lastMonthExpenses.plus(out);
 
         // Expense grouping at top-level category name.
         byCategory.set(name, (byCategory.get(name) ?? new Decimal(0)).plus(out));
@@ -291,6 +380,17 @@ export class BudgetService {
 
     const available = income.minus(expenses);
     const savingsRate = income.gt(0) ? Math.round(available.div(income).mul(100).toNumber()) : 0;
+
+    // A period nothing happened in gets no monthly reading at all: zero a month on
+    // both sides is a row of noughts, not a finding.
+    const averaging: BudgetAveraging | null =
+      avg == null || (income.isZero() && expenses.isZero())
+        ? null
+        : {
+            months: avg.months.toFixed(2),
+            income: averageRow(income, avg.months, lastMonthIncome),
+            expenses: averageRow(expenses, avg.months, lastMonthExpenses),
+          };
 
     const expensesByCategory: ExpenseCategoryRow[] = [...byCategory.entries()]
       .filter(([, v]) => v.gt(0))
@@ -326,6 +426,7 @@ export class BudgetService {
       expenses: expenses.toFixed(2),
       available: available.toFixed(2),
       savingsRate,
+      averaging,
       expensesByCategory,
       incomeBySource,
       recurring,
