@@ -827,7 +827,11 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
                 </span>
               }
             >
-              <div className="mt-1.5 space-y-1 text-xs">
+              {/* The rhythm the record's own meta line already sets, `mt-1` over a
+                  `0.5` gap, rather than a wider one of this card's own: four lines of
+                  the same size read as one block when the steps between them are equal,
+                  and the wider step made the record 111px where 107 says the same. */}
+              <div className="mt-1 space-y-0.5 text-xs">
                 <AnnualRecordLine
                   label={t('evolution.annual.col.gain')}
                   info={t('evolution.annual.col.gainInfo')}
@@ -891,30 +895,28 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
                   </td>
                   <td
                     className={clsx(
-                      'py-3 text-right tnum leading-tight',
+                      'py-3 text-right tnum',
                       a.gainEur === null ? 'text-ink-soft' : signClass(a.gainEur),
                     )}
                   >
                     {/* A dash, not a zero: without the dated lots the year's rise
                       cannot be split between the market and what was paid in. */}
-                    <div>{a.gainEur === null ? '—' : <Money>{formatEur(a.gainEur)}</Money>}</div>
+                    {a.gainEur === null ? '—' : <Money>{formatEur(a.gainEur)}</Money>}
                     {/* No opacity: the sign colours are tuned to 4.5:1 exactly in
                       every skin, so an 80% fade drops them under it. These two
                       cells were 42 of the contrast nodes on this page. */}
-                    <div className="text-xs">{perfPctSigned(a.perfPct)}</div>
+                    <AnnualShare pct={a.perfPct} />
                   </td>
                   <td
                     className={clsx(
-                      'py-3 pr-5 text-right tnum leading-tight',
+                      'py-3 pr-5 text-right tnum',
                       a.apports === null ? 'text-ink-soft' : signClass(a.apports),
                     )}
                   >
-                    <div>{a.apports === null ? '—' : <Money>{formatEur(a.apports)}</Money>}</div>
-                    <div className="text-xs">
-                      {perfPctSigned(
-                        a.apports !== null && a.start > 0 ? (a.apports / a.start) * 100 : null,
-                      )}
-                    </div>
+                    {a.apports === null ? '—' : <Money>{formatEur(a.apports)}</Money>}
+                    <AnnualShare
+                      pct={a.apports !== null && a.start > 0 ? (a.apports / a.start) * 100 : null}
+                    />
                   </td>
                 </tr>
               ))}
@@ -928,6 +930,28 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
       </div>
     </Card>
   );
+}
+
+/**
+ * The share of the opening value one of the two signed amounts is, beside that amount
+ * rather than under it.
+ *
+ * Under it is what this table used to do, and it cost the card a third of its height:
+ * a row was 58.5px at 1280 against the 44.5px of the movements table on /positions,
+ * which carries the same `py-3` cells and the same `text-sm`. The padding was never the
+ * difference; the second line was. Sixteen years at 58.5px is a screen and a half, and a
+ * yearly summary is read by running an eye down one column.
+ *
+ * The card's own phone form already writes the pair on one line (`AnnualRecordLine`), so
+ * this is the table catching up with it rather than a new idea.
+ *
+ * `min-w-16` and not a plain gap: the percentages take a fixed slot at the right of the
+ * cell, so the euro amounts still end on a common edge and stay a column to scan. It is a
+ * floor and not a width, so an outsized share (a year opening near zero) pushes the
+ * amount left instead of being clipped.
+ */
+function AnnualShare({ pct }: { pct: number | null }) {
+  return <span className="ml-2 inline-block min-w-16 text-right text-xs">{perfPctSigned(pct)}</span>;
 }
 
 /**
