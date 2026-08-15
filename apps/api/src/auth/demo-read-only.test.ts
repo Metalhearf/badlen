@@ -74,9 +74,9 @@ describe('the demonstration account, on its own auth routes', () => {
   });
 
   it('refuses everything else it refused before', async () => {
-    await expect(
-      guard().canActivate(context('POST', '/accounts', DEMO)),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(guard().canActivate(context('POST', '/accounts', DEMO))).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
   });
 
   it('explains itself, in both languages', async () => {

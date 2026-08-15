@@ -411,12 +411,9 @@ jobs:
           --health-retries 10
     env:
       # Throwaway values for a database that lives as long as the job and holds
-      # nothing. They are here rather than in secrets because the app refuses to
-      # start without them and there is nothing to protect: none of them opens
-      # anything outside this run.
+      # nothing. The two secrets the app refuses to start without are not here: see
+      # the "Two secrets this run needs" step below.
       DATABASE_URL: postgresql://badlen:badlen@localhost:5432/badlen?schema=public
-      JWT_ACCESS_SECRET: not-a-real-secret
-      SECRET_ENCRYPTION_KEY: not-a-real-secret
       COOKIE_SECURE: 'false'
       # The dev pair the suite expects: playwright.config.ts reads WEB_PORT, and
       # vite.config.ts proxies /api to API_TARGET, so the browser sees one origin.
@@ -433,6 +430,40 @@ jobs:
       E2E_USER: e2e
       E2E_PASSWORD: e2e-password-not-a-secret
     steps:
+      # The two values the app refuses to start without, and the reason they are no
+      # longer written in this file.
+      #
+      # They are throwaway: the database lives as long as the job, no instance reuses
+      # them, and neither opens anything outside this run. That was the argument for
+      # spelling them here, and it stops being one the day the repository is public:
+      # nothing called a secret sits in the open in a public repository, whatever it
+      # happens to be worth. So they come from the repository secrets now.
+      #
+      # The fallback is not a convenience. A pull request from a fork gets no repository
+      # secrets at all: `secrets.*` is the empty string there, and an empty
+      # JWT_ACCESS_SECRET is a boot failure, so an outside contributor's run would go red
+      # for a reason that has nothing to do with their change. An absent secret is
+      # therefore generated here, once, for this job, with the very commands
+      # configuration.ts names in its own refusals. Which also means the secrets are
+      # optional: declaring neither leaves this job green.
+      #
+      # $GITHUB_ENV rather than step outputs, so every step below reads them as ordinary
+      # environment variables, the way the app does. Values that came from `secrets.*`
+      # stay masked in the log.
+      - name: The two secrets this run needs
+        run: |
+          set -euo pipefail
+          jwt="${FROM_SECRETS_JWT:-$(openssl rand -hex 32)}"
+          key="${FROM_SECRETS_KEY:-$(openssl rand -base64 32)}"
+          # One line each, by construction: hex, and base64 of 32 bytes. Stripped all
+          # the same, because a stray newline in a repository secret would write the
+          # rest of it into $GITHUB_ENV as further variables.
+          printf 'JWT_ACCESS_SECRET=%s\n' "$(printf %s "$jwt" | tr -d '\r\n')" >> "$GITHUB_ENV"
+          printf 'SECRET_ENCRYPTION_KEY=%s\n' "$(printf %s "$key" | tr -d '\r\n')" >> "$GITHUB_ENV"
+        env:
+          FROM_SECRETS_JWT: ${{ secrets.JWT_ACCESS_SECRET }}
+          FROM_SECRETS_KEY: ${{ secrets.SECRET_ENCRYPTION_KEY }}
+
       - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v6
@@ -541,10 +572,24 @@ jobs:
     env:
       # Throwaway, exactly as in the job above.
       DATABASE_URL: postgresql://badlen:badlen@localhost:5432/badlen?schema=public
-      JWT_ACCESS_SECRET: not-a-real-secret
-      SECRET_ENCRYPTION_KEY: not-a-real-secret
       APP_URL: http://localhost:3001
     steps:
+      # The repository secrets, or a value made for this job when there are none,
+      # exactly as in the job above and for the reasons written there.
+      - name: The two secrets this run needs
+        run: |
+          set -euo pipefail
+          jwt="${FROM_SECRETS_JWT:-$(openssl rand -hex 32)}"
+          key="${FROM_SECRETS_KEY:-$(openssl rand -base64 32)}"
+          # One line each, by construction: hex, and base64 of 32 bytes. Stripped all
+          # the same, because a stray newline in a repository secret would write the
+          # rest of it into $GITHUB_ENV as further variables.
+          printf 'JWT_ACCESS_SECRET=%s\n' "$(printf %s "$jwt" | tr -d '\r\n')" >> "$GITHUB_ENV"
+          printf 'SECRET_ENCRYPTION_KEY=%s\n' "$(printf %s "$key" | tr -d '\r\n')" >> "$GITHUB_ENV"
+        env:
+          FROM_SECRETS_JWT: ${{ secrets.JWT_ACCESS_SECRET }}
+          FROM_SECRETS_KEY: ${{ secrets.SECRET_ENCRYPTION_KEY }}
+
       - uses: actions/checkout@v7
 
       - name: Build the image

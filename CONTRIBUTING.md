@@ -92,6 +92,11 @@ to start and the command to use, and `.github/workflows/ci.yml` shows the arrang
 server, a fresh database per phase, and the roundtrip file invoked twice because its two phases
 cannot share one.
 
+Nothing you have to arrange to open a pull request from a fork: the two jobs that boot the app read
+`JWT_ACCESS_SECRET` and `SECRET_ENCRYPTION_KEY` from the repository secrets, and generate a
+throwaway value for this run when there are none, which is what a fork always sees. Both secrets are
+optional and the run is green without them.
+
 End-to-end tests (Playwright) are not part of the gate, because they need a running instance with
 data. They drive a local dev server against the seeded demonstration account:
 

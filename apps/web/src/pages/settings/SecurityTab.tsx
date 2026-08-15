@@ -92,13 +92,25 @@ export function SecurityTab() {
     queryKey: ['sessions'],
     queryFn: () => api.get<Session[]>('/auth/sessions'),
   });
+  // A refusal both buttons can meet, and one a reader has to be told about: the
+  // demonstration account may not revoke anything, and a button that answers nothing
+  // at all reads as a session that went away.
+  const [revokeError, setRevokeError] = useState<string | null>(null);
+  const revokeFailed = (e: unknown) =>
+    setRevokeError(e instanceof ApiError ? e.message : t('common.failure'));
+  const revoked = () => {
+    setRevokeError(null);
+    void qc.invalidateQueries({ queryKey: ['sessions'] });
+  };
   const revoke = useMutation({
     mutationFn: (id: string) => api.del(`/auth/sessions/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['sessions'] }),
+    onSuccess: revoked,
+    onError: revokeFailed,
   });
   const revokeOthers = useMutation({
     mutationFn: () => api.post('/auth/sessions/revoke-others'),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['sessions'] }),
+    onSuccess: revoked,
+    onError: revokeFailed,
   });
   const all = sessions ?? [];
   const others = all.filter((s) => !s.current).length;
@@ -126,6 +138,11 @@ export function SecurityTab() {
             </button>
           )}
         </div>
+        {revokeError && (
+          <p role="alert" className="border-b border-line px-5 py-3 text-sm text-negative">
+            {revokeError}
+          </p>
+        )}
         {all.length ? (
           <>
             <ul>
