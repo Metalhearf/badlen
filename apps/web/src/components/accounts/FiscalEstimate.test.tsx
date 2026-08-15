@@ -63,8 +63,10 @@ describe("l'impot latent d'un compte", () => {
 
     expect(said(container)).toContain('1 860,00');
     expect(said(container)).toContain('Le seuil des 5 ans est passé');
-    // Plus rien à attendre de la durée : l'économie est nulle et la phrase l'explique.
-    expect(said(container)).toContain('0,00');
+    // Plus rien à attendre de la durée : le chiffre à maturité est celui d'aujourd'hui
+    // et l'économie un zéro, donc les deux tuiles s'en vont plutôt que de le répéter.
+    expect(said(container)).not.toContain('À maturité');
+    expect(said(container)).not.toContain('Économie en attendant');
   });
 
   it("garde son propre taux social a l'assurance-vie, et son seuil de huit ans", () => {

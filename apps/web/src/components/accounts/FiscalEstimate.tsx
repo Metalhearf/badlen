@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { clsx } from 'clsx';
 import { formatEur } from '../../lib/format';
 import { formatDate } from '../../lib/prefs';
 import type { PositionRow } from '../../lib/positions';
@@ -81,10 +82,12 @@ function estimate(lines: PositionRow[], type: string, openedAt: string | null, n
  * neither. It sits under the lines the gain comes from instead, on the one screen that
  * knows which envelope those lines are in.
  *
- * Three figures on an envelope that has a threshold: today, at maturity, and the gap,
- * which is the whole argument for patience. One figure on an envelope that has none,
+ * Three figures only where there is still something to wait for: today, at maturity, and
+ * the gap between them, which is the whole argument for patience. One figure everywhere
+ * else -- an envelope with no threshold, an envelope that has already passed its own --
  * because there the second is the first repeated and the third a zero dressed up as a
- * lever.
+ * lever. The sentence under the tiles is what says which of the two the reader is looking
+ * at, so the missing tiles read as an answer rather than as something not loaded.
  */
 export function FiscalEstimate({
   lines,
@@ -102,6 +105,9 @@ export function FiscalEstimate({
   const found = estimate(lines, type, openedAt, now);
   if (!found) return null;
   const { taxNow, taxMatured, years, matured } = found;
+  // Whether waiting is still worth anything here, which is the only state where the
+  // second and third figures say something the first has not already said.
+  const stillToWaitFor = years !== null && !matured;
 
   // Where this envelope stands, in one sentence, because the three figures above mean
   // different things in each of the four states and none of them says which it is in.
@@ -128,7 +134,14 @@ export function FiscalEstimate({
       {/* Three across only when this card really is wide, which is not the same question
           as whether the viewport is: it sits in a column the sidebar has already taken
           248px out of. 26rem is the width at which the tiles clear 115px. */}
-      <div className="grid grid-cols-1 gap-3 @[26rem]:grid-cols-3">
+      <div
+        className={clsx(
+          'grid grid-cols-1 gap-3',
+          // A lone tile keeps the width of a figure rather than stretching across the
+          // card: three columns with two of them empty is a hole, not a layout.
+          stillToWaitFor ? '@[26rem]:grid-cols-3' : '@[26rem]:max-w-xs',
+        )}
+      >
         {/* The rates the whole card runs on hang off the first figure rather than closing
             the card in grey type: they are what turns a gain into this amount, and they
             apply in full to this figure, the other two being the same arithmetic with the
@@ -140,7 +153,7 @@ export function FiscalEstimate({
           valueClass="text-negative"
           info={t('accounts.fiscal.rates')}
         />
-        {years !== null && (
+        {stillToWaitFor && (
           <>
             <StatTile
               label={t('accounts.fiscal.atMaturity', { years })}
