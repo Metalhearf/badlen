@@ -170,6 +170,12 @@
   --c-other: #a1a1aa;
   --c-liability: #e15346;
   --c-collectible: #22d3ee;
+  /* A hard 1px ring rather than a blur, which is the answer high-contrast dark already
+     gives for the same reason: on a #09090b paper a black shadow composites to nothing
+     however opaque it is, and the card was left with the light skin's shadow, which is
+     five per cent black on near black. The ring is this skin's own --line-strong, one
+     step above the border the card already carries: Minimal gets an edge, not depth. */
+  --shadow-card: 0 0 0 1px #3f3f46;
 }
 
 /* Tokyo Night, light (Day) + dark. */
