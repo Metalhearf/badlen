@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
@@ -19,7 +19,7 @@ import { AXIS, eurAxis, GRID, TOOLTIP_STYLE } from '../lib/chart';
 import { Button, Card, Chip, DateField, EmptyState, Select } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import { SankeyTooltip } from '../components/SankeyTooltip';
-import { chartNumber, formatEur, signClass } from '../lib/format';
+import { chartNumber, formatEur, formatNumber, signClass } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { PALETTE } from '../lib/assetClasses';
 import { dateLocale } from '../lib/prefs';
@@ -65,6 +65,16 @@ function trendSpan(w: Window): { months: number; reason: 'follows' | 'floor' | '
 
 type NodeKind = 'income' | 'budget' | 'expense' | 'available';
 
+/**
+ * The second reading of one side of the flow: the same money per month, and the gap
+ * between that and the last month of the period. Both are decimal strings the API
+ * divided and subtracted; nothing here does arithmetic on an amount.
+ */
+interface AverageRow {
+  perMonth: string;
+  delta: string;
+}
+
 interface BudgetData {
   period: { start: string; end: string };
   accounts: { id: string; name: string; institution: string | null }[];
@@ -73,6 +83,8 @@ interface BudgetData {
   expenses: string;
   available: string;
   savingsRate: number;
+  /** Absent below a month, where a month divided by a month is the total above it. */
+  averaging: { months: string; income: AverageRow | null; expenses: AverageRow | null } | null;
   expensesByCategory: { category: string; amount: string }[];
   incomeBySource: { label: string; amount: string }[];
   recurring: { label: string; avgAmount: string; count: number; kind: 'expense' }[];
@@ -252,12 +264,14 @@ export function Budget() {
                 money
                 value={formatEur(income)}
                 className="text-positive"
+                sub={<AverageNote row={data.averaging?.income ?? null} />}
               />
               <Figure
                 label={t('budget.stat.expenses')}
                 money
                 value={formatEur(-expenses)}
                 className="text-negative"
+                sub={<AverageNote row={data.averaging?.expenses ?? null} />}
               />
               <Figure
                 label={t('budget.stat.available')}
@@ -271,6 +285,17 @@ export function Budget() {
                 className={signClass(savingsRate)}
               />
             </div>
+            {/* The two rules behind the per-month figures above, written out rather
+                than left to be guessed: what they were divided by, and what an
+                unfinished month counts for. Both change the answer enough that a
+                reader who disagrees with them needs to be able to see them. */}
+            {data.averaging && (
+              <p className="mt-4 text-xs leading-relaxed text-ink-faint">
+                {t('budget.average.rule', {
+                  months: formatNumber(Number(data.averaging.months), { decimals: 1 }),
+                })}
+              </p>
+            )}
           </Card>
 
           {/* Summary sentence */}
@@ -432,11 +457,14 @@ function Figure({
   value,
   className,
   money = false,
+  sub,
 }: {
   label: string;
   value: string;
   className?: string;
   money?: boolean;
+  /** A second reading of the same figure, drawn under it. */
+  sub?: ReactNode;
 }) {
   return (
     <div>
@@ -444,7 +472,46 @@ function Figure({
       <p className={`tnum mt-1 font-display text-2xl tracking-tight ${className ?? ''}`}>
         {money ? <Money>{value}</Money> : value}
       </p>
+      {sub}
     </div>
+  );
+}
+
+/**
+ * The same flow read per month, under the total for the period.
+ *
+ * A total over three months does not say whether the reader is living above or below
+ * their means, because it is compared to nothing. The per-month figure is comparable
+ * to the month they have just lived, so the gap to that month is drawn with it: an
+ * arrow for the direction, the amount for the size, and no arithmetic left to do.
+ *
+ * The arrow is not coloured. Above the last month is good news on the inflow side and
+ * bad news on the outflow side, and a green or a red here would assert one of those on
+ * a figure that is only ever both.
+ */
+function AverageNote({ row }: { row: AverageRow | null }) {
+  const { t } = useTranslation('pages');
+  if (!row) return null;
+  // The sign is read off the string: the magnitude is an amount, and an amount does
+  // not pass through Number() on its way to a formatter.
+  const below = row.delta.startsWith('-');
+  const gap = below ? row.delta.slice(1) : row.delta;
+  return (
+    <>
+      <p className="tnum mt-1.5 text-xs text-ink-soft">
+        <MoneyText>{t('budget.average.perMonth', { amount: formatEur(row.perMonth) })}</MoneyText>
+      </p>
+      {gap !== '0.00' && (
+        <p className="mt-0.5 text-xs text-ink-faint">
+          <span aria-hidden="true">{below ? '▼ ' : '▲ '}</span>
+          <MoneyText>
+            {t(below ? 'budget.average.below' : 'budget.average.above', {
+              amount: formatEur(gap),
+            })}
+          </MoneyText>
+        </p>
+      )}
+    </>
   );
 }
 

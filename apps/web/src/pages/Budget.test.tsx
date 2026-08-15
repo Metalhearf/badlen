@@ -28,6 +28,17 @@ const BUDGET = {
   sankey: { nodes: [], links: [] },
 };
 
+/** The same payload once the API has divided the period into months. */
+const AVERAGED = {
+  ...BUDGET,
+  period: { start: '2026-04-21', end: '2026-07-21' },
+  averaging: {
+    months: '3.03',
+    income: { perMonth: '989.34', delta: '-210.66' },
+    expenses: { perMonth: '659.56', delta: '159.56' },
+  },
+};
+
 /** One monthly point per requested month, so the span is visible in the payload too. */
 function seriesOf(months: number) {
   return Array.from({ length: months }, (_, i) => ({
@@ -43,6 +54,13 @@ function route(path: string) {
   const m = /\/budget\/series\?months=(\d+)/.exec(path);
   if (m) return Promise.resolve(seriesOf(Number(m[1])));
   return Promise.resolve(BUDGET);
+}
+
+/** The same, but with the budget answer the API gives for a period over a month. */
+function routeAveraged(path: string) {
+  const m = /\/budget\/series\?months=(\d+)/.exec(path);
+  if (m) return Promise.resolve(seriesOf(Number(m[1])));
+  return Promise.resolve(AVERAGED);
 }
 
 function renderPage() {
@@ -108,5 +126,38 @@ describe('Budget : le bloc Tendances suit le selecteur de periode', () => {
     fireEvent.click(chip('Perso'));
     expect(await screen.findByText(/Les 24 derniers mois\. Une période sur mesure/)).toBeTruthy();
     expect(requestedSpans()).toContain(24);
+  });
+});
+
+describe('Budget : la lecture mensuelle a cote du total', () => {
+  it('affiche la moyenne, son ecart au dernier mois et la regle de calcul', async () => {
+    get.mockImplementation(routeAveraged);
+    renderPage();
+    await screen.findByText('Entrées');
+
+    // The total stays where it was; the per-month figure sits under it.
+    expect(screen.getAllByText('3 000,00 €').length).toBeGreaterThan(0);
+    expect(screen.getByText('989,34 € par mois')).toBeTruthy();
+    expect(screen.getByText('659,56 € par mois')).toBeTruthy();
+
+    // The gap to the last month, direction first, so nothing is left to work out.
+    expect(screen.getByText('210,66 € en dessous du dernier mois')).toBeTruthy();
+    expect(screen.getByText('159,56 € au-dessus du dernier mois')).toBeTruthy();
+
+    // The divisor and the rule for an unfinished month, both on screen.
+    expect(screen.getByText(/la durée réelle de la période, soit 3,0 mois/)).toBeTruthy();
+    expect(screen.getByText(/que pour les jours écoulés/)).toBeTruthy();
+  });
+
+  it('ne montre rien du tout quand la periode ne depasse pas le mois', async () => {
+    get.mockImplementation(route);
+    renderPage();
+    await screen.findByText('Entrées');
+
+    // The API sends no averaging block for a period of a month, and the page adds
+    // nothing of its own: the stat row is the four figures it has always been.
+    expect(screen.getAllByText('3 000,00 €').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/par mois/)).toBeNull();
+    expect(screen.queryByText(/dernier mois/)).toBeNull();
   });
 });

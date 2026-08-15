@@ -328,7 +328,9 @@ export class BudgetService {
     // rows, taken after the same exclusions, so no second query is needed.
     const avg = averagingWindow(period, now);
     const inLastMonth = (d: Date) =>
-      avg != null && d.getTime() >= avg.lastMonthStart.getTime() && d.getTime() <= avg.end.getTime();
+      avg != null &&
+      d.getTime() >= avg.lastMonthStart.getTime() &&
+      d.getTime() <= avg.end.getTime();
     let lastMonthIncome = new Decimal(0);
     let lastMonthExpenses = new Decimal(0);
 
