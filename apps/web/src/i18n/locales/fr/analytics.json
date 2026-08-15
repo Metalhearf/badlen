@@ -113,6 +113,17 @@
       "passed": "Vous avez déjà dépassé ce jalon. Fixez-en un plus haut pour qu'il vous serve de cap.",
       "progress": "Vous êtes à {{pct}} % de votre jalon."
     },
+    "byAge": {
+      "title": "Le patrimoine des ménages par âge",
+      "warning": "Attention, ces montants ne se lisent pas comme les paliers ci-dessus : ce sont des patrimoines bruts, résidence principale comprise et dettes non déduites, quand l'échelle ci-dessus et votre patrimoine sont nets. Les deux ne se comparent pas terme à terme, et un ménage de ces lignes peut devoir une bonne part de la somme affichée.",
+      "under30": "Avant 30 ans",
+      "from30": "30 à 39 ans",
+      "from40": "40 à 49 ans",
+      "from50": "50 à 59 ans",
+      "from60": "60 à 69 ans",
+      "from70": "70 ans et plus",
+      "source": "Patrimoine brut médian selon l'âge de la personne de référence du ménage, Insee, même enquête, situation début 2024."
+    },
     "curveTitle": "Projection du patrimoine",
     "curveNote": "Projection à taux constant, sans nouveaux apports. Les pointillés marquent vos jalons.",
     "scenarioMid": "Central",

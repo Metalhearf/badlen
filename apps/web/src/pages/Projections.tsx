@@ -562,12 +562,68 @@ export function Projections() {
             progress={ownProgress}
           />
 
+          <WealthByAge />
+
           <p className="mt-4 text-xs text-ink-faint">{t('projections.note')}</p>
           <p className="mt-2 text-xs text-ink-faint">{t('projections.scale.source')}</p>
           <p className="mt-2 text-xs text-ink-faint">{t('projections.scale.caveat')}</p>
         </Card>
       )}
     </div>
+  );
+}
+
+/**
+ * Median household wealth by the age of the household's reference person, from the same
+ * Insee survey the ladder above is read off: "Histoire de vie et Patrimoine" 2023-2024,
+ * situation at the start of 2024, France excluding Mayotte, households in ordinary
+ * housing. Source: https://www.insee.fr/fr/statistiques/8672665 (figure 3a).
+ *
+ * These figures are GROSS, and that is the whole difficulty with showing them. Insee
+ * publishes the by-age breakdown of gross wealth only; the ladder above, and the net worth
+ * this application computes, are net of debts. A household at 40 with 215 200 euros gross
+ * may owe a hundred thousand of it on the home that makes up most of the figure. Put side
+ * by side with a reader's net worth and left unexplained, these would read as a score the
+ * reader is losing, which is exactly the wrong reading and would be a false milestone.
+ *
+ * So they are not milestones and they are not compared to anything. They sit in their own
+ * block, under a sentence that says in as many words that they are gross where the rest of
+ * the page is net, and that the two do not compare term for term. A reference the reader
+ * can place themselves against, said honestly, beats both a wrong rung and a silence.
+ */
+const WEALTH_BY_AGE: { key: string; gross: number }[] = [
+  { key: 'under30', gross: 26100 },
+  { key: 'from30', gross: 146200 },
+  { key: 'from40', gross: 215200 },
+  { key: 'from50', gross: 254100 },
+  { key: 'from60', gross: 245000 },
+  { key: 'from70', gross: 247600 },
+];
+
+/** The by-age reference, kept together with the warning that gives it its meaning. */
+function WealthByAge() {
+  const { t } = useTranslation('analytics');
+  return (
+    <section className="mt-6 border-t border-line pt-4">
+      <h3 className="font-display text-sm tracking-tight">{t('projections.byAge.title')}</h3>
+      <p className="mt-1 text-xs text-ink-soft">{t('projections.byAge.warning')}</p>
+      {/* Capped, and not spread over whatever the card has. Each row sets its label and
+          its amount at opposite ends, so in a third of a 1 010 px card they sat 250 px
+          apart and no eye pairs those: the amount aligns in its column, but only if the
+          column is close to the width of what it holds. A phone is one column and already
+          narrower than this, so it is untouched. */}
+      <dl className="mt-3 grid max-w-3xl grid-cols-3 gap-x-6 gap-y-1.5 text-xs max-lg:grid-cols-2 max-md:grid-cols-1">
+        {WEALTH_BY_AGE.map((band) => (
+          <div key={band.key} className="flex items-baseline justify-between gap-3">
+            <dt className="text-ink-soft">{t(`projections.byAge.${band.key}`)}</dt>
+            <dd className="whitespace-nowrap tnum text-ink">
+              {formatEur(band.gross, { decimals: 0 })}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 text-xs text-ink-faint">{t('projections.byAge.source')}</p>
+    </section>
   );
 }
 

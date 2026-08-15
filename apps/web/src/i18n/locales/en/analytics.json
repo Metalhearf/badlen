@@ -113,6 +113,17 @@
       "passed": "You are already past this milestone. Set a higher one to keep it a target.",
       "progress": "You are {{pct}} % of the way to your milestone."
     },
+    "byAge": {
+      "title": "Household wealth by age",
+      "warning": "Careful: these do not read like the milestones above. They are gross wealth, main home included and debts not deducted, where the scale above and your own net worth are net. The two do not compare term for term, and a household on these lines may owe a good part of the figure shown.",
+      "under30": "Under 30",
+      "from30": "30 to 39",
+      "from40": "40 to 49",
+      "from50": "50 to 59",
+      "from60": "60 to 69",
+      "from70": "70 and over",
+      "source": "Median gross wealth by the age of the household's reference person, Insee, same survey, situation at the start of 2024."
+    },
     "curveTitle": "Wealth projection",
     "curveNote": "Projection at a constant rate, without new contributions. The dashed lines mark your milestones.",
     "scenarioMid": "Central",

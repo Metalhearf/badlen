@@ -148,7 +148,35 @@ describe('Projections : les jalons disent ce qu ils valent', () => {
     await settle();
 
     expect(screen.getByText(/Insee, enquête Histoire de vie et Patrimoine/)).toBeTruthy();
-    expect(screen.getByText(/résidence principale/)).toBeTruthy();
+    expect(screen.getAllByText(/résidence principale/).length).toBeGreaterThan(0);
+  });
+
+  it('donne le repere par age, de 20 a 80 ans', async () => {
+    answer(payload(LADDER));
+    renderPage();
+    await settle();
+
+    expect(screen.getByText('Avant 30 ans')).toBeTruthy();
+    expect(screen.getByText('70 ans et plus')).toBeTruthy();
+    // Read off Insee's figure 3a, not rounded into a figure nobody can look up.
+    expect(screen.getByText(/^26\s?100\s?€$/)).toBeTruthy();
+    expect(screen.getByText(/^254\s?100\s?€$/)).toBeTruthy();
+  });
+
+  it('dit noir sur blanc que ce repere est brut quand le reste de la page est net', async () => {
+    // The trap this sentence exists to close: Insee publishes the by-age breakdown of
+    // GROSS wealth only, and the page's own figures are net. Side by side and unexplained
+    // they would read as a score the reader is losing.
+    answer(payload(LADDER));
+    renderPage();
+    await settle();
+
+    const warning = screen.getByText(/ne se lisent pas comme les paliers/);
+    expect(warning.textContent).toContain('patrimoines bruts');
+    expect(warning.textContent).toContain('résidence principale comprise');
+    expect(warning.textContent).toContain('dettes non déduites');
+    expect(warning.textContent).toContain('sont nets');
+    expect(warning.textContent).toContain('ne se comparent pas terme à terme');
   });
 });
 
