@@ -24,6 +24,16 @@ database (`RefreshToken`, with a `userAgent` for the sessions list). Refresh tok
 and can be revoked individually or in bulk (revoke other sessions). Access token lifetime and
 refresh lifetime are configurable (`ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL_DAYS`).
 
+The password policy is one object, `packages/shared/src/password.ts`, read by the API's DTOs and by
+the three screens that draw a password field. Fifteen characters at the shortest and two hundred at
+the longest, no composition rule, no expiry, no security questions, every Unicode character accepted
+and nothing trimmed; that file cites the NIST, ANSSI, CNIL and OWASP publications each figure comes
+from and says what was rejected. The minimum applies only where a password is chosen, so accounts
+created under an older rule keep signing in; the maximum applies everywhere one is read, including
+the routes that only take it as proof, because without it the JSON body limit is the real bound and
+Argon2 is handed whatever arrives. The one thing the policy still lacks is a check against known
+breached passwords, which NIST makes a requirement.
+
 Two-factor authentication is optional TOTP (otplib). The encrypted TOTP secret and one-time recovery
 code hashes are stored on the `User`; login becomes a two-step flow when 2FA is enabled.
 

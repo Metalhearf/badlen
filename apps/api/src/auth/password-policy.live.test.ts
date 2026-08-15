@@ -1,0 +1,318 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { Test } from '@nestjs/testing';
+import { ValidationPipe } from '@nestjs/common';
+import { APP_GUARD, Reflector } from '@nestjs/core';
+import { JwtModule } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import cookieParser from 'cookie-parser';
+import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import * as argon2 from 'argon2';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PASSWORD_MIN_LENGTH } from '@badlen/shared';
+import { PrismaClient } from '../generated/prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { SecretCryptoService } from '../crypto/secret-crypto.service';
+import { SettingsService } from '../settings/settings.service';
+import { AuthController } from './auth.controller';
+import { AuthService } from './auth.service';
+import { JwtAuthGuard } from './jwt-auth.guard';
+import { ReadOnlyGuard } from './read-only.guard';
+import { localeContext } from '../common/request-locale';
+
+/**
+ * The half of the password policy that is easy to get catastrophically wrong: a minimum
+ * that locks out the accounts that predate it.
+ *
+ * Raising the floor from ten characters to fifteen is only safe because the floor lives
+ * on the routes where a password is chosen and nowhere near the one that checks it. That
+ * sentence is cheap to write and cheap to break — a `@MinLength` copied onto `LoginDto`
+ * by somebody tidying up would read as an improvement and would shut the owner out of
+ * their own instance on the next deploy, with a refusal about length in front of a
+ * password that is perfectly correct.
+ *
+ * So it is proved over HTTP against a real PostgreSQL rather than by validating a DTO:
+ * the real controller, the real global validation pipe, the real Argon2 verification.
+ * Both readers who cannot be locked out are played:
+ *
+ *   - the demonstration account, whose password is four characters and whose hash the
+ *     seeding writes straight into the row (the password is read out of
+ *     `demo-seed.service.ts` here, so changing it there moves this test with it);
+ *   - an account created under the older ten-character rule, which is every account on
+ *     every instance that has been running for a while, the owner's included.
+ *
+ * And the other direction, on the same accounts and in the same file, because a rule
+ * that refuses nothing is the other way to get this wrong: neither of them may *choose*
+ * a password under the new minimum.
+ *
+ * Ignored until `LIVE_DB_URL` is set, since it writes. From the repository root, with a
+ * port and a container name of your own so the running instance is never touched:
+ *
+ *   docker run -d --name badlen-db-pw -e POSTGRES_USER=pw -e POSTGRES_PASSWORD=pw \
+ *     -e POSTGRES_DB=pw -p 55437:5432 postgres:18-alpine
+ *   export LIVE_DB_URL='postgresql://pw:pw@127.0.0.1:55437/pw?schema=public'
+ *   cd apps/api
+ *   DATABASE_URL=$LIVE_DB_URL pnpm exec prisma migrate deploy
+ *   LIVE_DB_URL=$LIVE_DB_URL pnpm exec vitest run src/auth/password-policy.live.test.ts
+ *
+ *   docker rm -fv badlen-db-pw
+ */
+
+const LIVE_DB_URL = process.env.LIVE_DB_URL;
+
+/**
+ * The demonstration account's password, read off the seeding rather than retyped.
+ *
+ * `createUser` writes `argon2.hash('demo', …)` into the row directly, and that is the
+ * whole reason the account survives any policy: it never passes through a DTO. Reading
+ * the literal keeps this file honest if the maintainer ever changes it.
+ */
+function demoPasswordFromSeeding(): string {
+  const source = readFileSync(join(__dirname, '../demo/demo-seed.service.ts'), 'utf8');
+  const match = /passwordHash:\s*await argon2\.hash\('([^']*)'/.exec(source);
+  if (!match) throw new Error('demo-seed.service.ts no longer hashes a literal password');
+  return match[1]!;
+}
+
+const DEMO_PASSWORD = demoPasswordFromSeeding();
+
+/** What an account made under the older rule holds: ten characters, and still valid. */
+const LEGACY_PASSWORD = 'dix-carac0';
+
+/** A password the new policy accepts, for the other end of every assertion. */
+const CONFORMING_PASSWORD = 'une phrase de passe bien assez longue';
+
+let prisma: PrismaClient;
+const usernames: string[] = [];
+let seq = 0;
+
+function nextUsername(): string {
+  const name = `pwpolicy${seq++}`;
+  usernames.push(name);
+  return name;
+}
+
+/** The config keys the controller and the service read, and nothing else. */
+function fakeConfig() {
+  const values: Record<string, unknown> = {
+    SECRET_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
+    REFRESH_TOKEN_TTL_DAYS: 30,
+    REGISTRATION_ENABLED: true,
+    DEMO_SEED_ENABLED: true,
+    COOKIE_SECURE: false,
+    WEB_ORIGIN: 'http://127.0.0.1:5173',
+  };
+  return {
+    get: (key: string) => values[key],
+    getOrThrow: (key: string) => {
+      const v = values[key];
+      if (v === undefined) throw new Error(`missing config ${key}`);
+      return v;
+    },
+  } as unknown as ConfigService;
+}
+
+let base = '';
+let app: NestExpressApplication;
+
+/** The application as `main.ts` assembles it, for everything a /api/auth/* request meets. */
+async function startApp(): Promise<void> {
+  const moduleRef = await Test.createTestingModule({
+    imports: [
+      JwtModule.register({ secret: 'live-password-policy-secret', signOptions: { expiresIn: '15m' } }),
+    ],
+    controllers: [AuthController],
+    providers: [
+      AuthService,
+      SettingsService,
+      Reflector,
+      { provide: ConfigService, useValue: fakeConfig() },
+      { provide: SecretCryptoService, useFactory: () => new SecretCryptoService(fakeConfig()) },
+      { provide: PrismaService, useValue: prisma as unknown as PrismaService },
+      { provide: APP_GUARD, useClass: JwtAuthGuard },
+      { provide: APP_GUARD, useClass: ReadOnlyGuard },
+    ],
+  }).compile();
+
+  app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
+  app.use(cookieParser());
+  app.use(localeContext());
+  app.setGlobalPrefix('api');
+  app.useGlobalPipes(
+    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+  );
+  await app.listen(0);
+  base = `http://127.0.0.1:${(app.getHttpServer().address() as { port: number }).port}`;
+}
+
+async function post(
+  path: string,
+  body: unknown,
+  cookie?: string,
+): Promise<{ status: number; body: Record<string, unknown> }> {
+  const res = await fetch(`${base}/api${path}`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'accept-language': 'fr',
+      ...(cookie ? { cookie } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+  return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+}
+
+/** The session cookies a sign-in hands back, in the form a browser sends them. */
+function sessionCookie(setCookie: string[]): string {
+  return setCookie
+    .map((c) => c.split(';')[0])
+    .filter((c) => c.startsWith('access_token=') || c.startsWith('refresh_token='))
+    .join('; ');
+}
+
+/**
+ * A row written the way the demo seeding and any older instance wrote theirs: the hash
+ * straight into the column, with no DTO between the password and the database.
+ */
+async function accountHolding(
+  password: string,
+  extra: { isDemo?: boolean } = {},
+): Promise<string> {
+  const username = nextUsername();
+  await prisma.user.create({
+    data: {
+      email: `${username}@example.test`,
+      username,
+      passwordHash: await argon2.hash(password, { type: argon2.argon2id }),
+      isDemo: extra.isDemo ?? false,
+    },
+  });
+  return username;
+}
+
+/** Signs in and returns the cookies, failing loudly rather than returning an empty string. */
+async function signIn(username: string, password: string): Promise<string> {
+  const res = await fetch(`${base}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'accept-language': 'fr' },
+    body: JSON.stringify({ identifier: username, password }),
+  });
+  expect(`${username}: ${res.status} ${await res.clone().text()}`).toContain(`${username}: 201`);
+  return sessionCookie(res.headers.getSetCookie());
+}
+
+describe.skipIf(!LIVE_DB_URL)('a password policy that locks nobody out', () => {
+  beforeAll(async () => {
+    prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: LIVE_DB_URL! }) });
+    await prisma.$connect();
+    await startApp();
+  }, 60_000);
+
+  afterAll(async () => {
+    await app?.close();
+    for (const username of usernames) {
+      await prisma.user.deleteMany({ where: { username } }).catch(() => undefined);
+    }
+    await prisma?.$disconnect();
+  });
+
+  it('signs the demonstration account in on its four-character password', async () => {
+    expect(DEMO_PASSWORD.length).toBeLessThan(PASSWORD_MIN_LENGTH);
+    const username = await accountHolding(DEMO_PASSWORD, { isDemo: true });
+    expect(await signIn(username, DEMO_PASSWORD)).toContain('access_token=');
+  }, 30_000);
+
+  it('signs in an account made under the older ten-character rule', async () => {
+    expect(LEGACY_PASSWORD.length).toBeLessThan(PASSWORD_MIN_LENGTH);
+    const username = await accountHolding(LEGACY_PASSWORD);
+    expect(await signIn(username, LEGACY_PASSWORD)).toContain('access_token=');
+  }, 30_000);
+
+  /**
+   * The refusal a short password still earns on sign-in is the wrong-credentials one,
+   * and never a word about length: a length refusal here would mean the floor had
+   * reached the verification route.
+   */
+  it('refuses a wrong short password as wrong, not as too short', async () => {
+    const username = await accountHolding(LEGACY_PASSWORD);
+    const res = await post('/auth/login', { identifier: username, password: 'court' });
+    expect(res.status).toBe(401);
+    expect(JSON.stringify(res.body)).not.toMatch(/caractères|characters/);
+  }, 30_000);
+
+  it('refuses to create an account under the minimum, and accepts one at it', async () => {
+    const short = await post('/auth/register', {
+      email: `${nextUsername()}@example.test`,
+      username: nextUsername(),
+      password: LEGACY_PASSWORD,
+    });
+    expect(short.status).toBe(400);
+    expect(JSON.stringify(short.body)).toContain(String(PASSWORD_MIN_LENGTH));
+
+    const username = nextUsername();
+    const ok = await post('/auth/register', {
+      email: `${username}@example.test`,
+      username,
+      password: CONFORMING_PASSWORD,
+    });
+    expect(`${ok.status} ${JSON.stringify(ok.body)}`).toContain('201');
+  }, 30_000);
+
+  /**
+   * The older account can sign in and cannot stay on its old password if it changes it:
+   * the floor applies to the choice and not to the proof, which is the whole distinction
+   * this file exists to hold. The current password goes up as it is, ten characters and
+   * under the minimum, and is not what gets refused.
+   */
+  it('lets an older account change its password, upward only', async () => {
+    const username = await accountHolding(LEGACY_PASSWORD);
+    const cookie = await signIn(username, LEGACY_PASSWORD);
+
+    const sideways = await post(
+      '/auth/password',
+      { currentPassword: LEGACY_PASSWORD, newPassword: 'dix-carac1' },
+      cookie,
+    );
+    expect(sideways.status).toBe(400);
+    expect(JSON.stringify(sideways.body)).toContain(String(PASSWORD_MIN_LENGTH));
+
+    const upward = await post(
+      '/auth/password',
+      { currentPassword: LEGACY_PASSWORD, newPassword: CONFORMING_PASSWORD },
+      cookie,
+    );
+    expect(`${upward.status} ${JSON.stringify(upward.body)}`).toContain('201');
+    expect(await signIn(username, CONFORMING_PASSWORD)).toContain('access_token=');
+  }, 60_000);
+
+  /**
+   * The reset form is the third place a password is chosen, and the one a locked-out
+   * reader reaches for. Its refusal has to be about the password and arrive before the
+   * token is even looked at, or a reader would fix the wrong thing.
+   */
+  it('refuses a password under the minimum on the reset form', async () => {
+    const res = await post('/auth/reset-password', {
+      token: 'whatever-this-is-never-read',
+      password: LEGACY_PASSWORD,
+    });
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(res.body)).toContain(String(PASSWORD_MIN_LENGTH));
+  }, 30_000);
+
+  /**
+   * The one-click demonstration route takes no password at all, so nothing the policy
+   * says can reach it. Asserted anyway: it is the button the demo account is actually
+   * entered through, and "the seeding still works" means this returning a session.
+   */
+  it('opens the one-click demonstration session, which carries no password', async () => {
+    await accountHolding(DEMO_PASSWORD, { isDemo: true });
+    const res = await fetch(`${base}/api/auth/demo`, {
+      method: 'POST',
+      headers: { 'accept-language': 'fr' },
+    });
+    expect(`${res.status} ${await res.clone().text()}`).toContain('201');
+    expect(sessionCookie(res.headers.getSetCookie())).toContain('access_token=');
+  }, 30_000);
+});
