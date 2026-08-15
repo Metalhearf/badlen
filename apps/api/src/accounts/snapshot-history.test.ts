@@ -194,6 +194,8 @@ describe('the analytics pages say which of their month ends were understated', (
       trade: { findMany: vi.fn().mockResolvedValue([]) },
       transaction: { findMany: vi.fn().mockResolvedValue([]) },
       holding: { findMany: vi.fn().mockResolvedValue([]) },
+      // The milestone ladder reads the reader's own rung off the preferences blob.
+      user: { findUnique: vi.fn().mockResolvedValue({ preferences: null }) },
     } as never);
 
   it('reports the sampled month ends taken while a price was missing', async () => {
@@ -290,6 +292,8 @@ describe('each drawn point says whether its own figure was complete', () => {
       trade: { findMany: vi.fn().mockResolvedValue([]) },
       transaction: { findMany: vi.fn().mockResolvedValue([]) },
       holding: { findMany: vi.fn().mockResolvedValue([]) },
+      // The milestone ladder reads the reader's own rung off the preferences blob.
+      user: { findUnique: vi.fn().mockResolvedValue({ preferences: null }) },
     } as never);
     const res = await svc.build('u1');
     expect(res.series.map((s) => [s.date, s.incomplete])).toEqual([
@@ -426,6 +430,8 @@ describe('the analytics pages say which of their month ends were never held', ()
       trade: { findMany: vi.fn().mockResolvedValue([]) },
       transaction: { findMany: vi.fn().mockResolvedValue([]) },
       holding: { findMany: vi.fn().mockResolvedValue([]) },
+      // The milestone ladder reads the reader's own rung off the preferences blob.
+      user: { findUnique: vi.fn().mockResolvedValue({ preferences: null }) },
     } as never);
 
   it('reports the sampled month ends rebuilt at today s quantity', async () => {

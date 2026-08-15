@@ -72,7 +72,10 @@ function useMilestoneCaption(): (m: Milestone) => string {
   const { t } = useTranslation('analytics');
   return (m) => {
     if (m.custom) return t('projections.scale.own');
-    if (m.share === null) return t('projections.scale.round');
+    // A missing share reads like a null one, and not like a percentage of nothing: an
+    // older server answering this build would otherwise hand `formatNumber` an undefined,
+    // and one caption would take the whole card down with it.
+    if (m.share === null || m.share === undefined) return t('projections.scale.round');
     if (m.share === 50) return t('projections.scale.half');
     return t('projections.scale.share', { share: formatNumber(m.share) });
   };
@@ -124,15 +127,17 @@ export function Projections() {
   /**
    * The least the horizontal strip below needs, in pixels, for the milestones it holds.
    *
-   * Its floor is arithmetic and not a guess: a dot is `w-4`, the rule between two of them
-   * is `w-24` at its narrowest, and the row carries `px-10`. That is 112 px a milestone,
-   * and the widest of the three texts each one now hangs off its dot -- the caption saying
-   * what the rung stands for, "la moitié des ménages" -- measures about 105 px, so 128 px
-   * is what keeps two neighbouring captions from touching. Ten milestones therefore ask
-   * for 1 264 px at minimum, which most windows of this app never give a card: on the
-   * demonstration account the strip hid 900 px at 390px and was still hiding some at 1440.
-   * The strip is kept where it fits and stands up where it does not, so a reader with
-   * three milestones sees the same row they always saw.
+   * Its floor is arithmetic and not a guess: a dot is `w-4`, and the rule between two of
+   * them has to be wide enough that two neighbouring texts do not touch. The widest of the
+   * three each milestone now hangs off its dot is the caption saying what the rung stands
+   * for -- "devant la moitié des ménages" -- which measures about 128 px at `text-[10px]`,
+   * so the rule is `w-28` and the dots sit 128 px apart. The two gutters are `px-16` for
+   * the same measurement halved: the outermost caption overhangs its own dot by 64 px, and
+   * at `px-10` the first one was drawn with its first two letters outside the scroller.
+   * Ten milestones therefore ask for 1 296 px, which most windows of this app never give a
+   * card: on the demonstration account the strip hid 900 px at 390px and was still hiding
+   * some at 1440. The strip is kept where it fits and stands up where it does not, so a
+   * reader with three milestones sees the same row they always saw.
    *
    * This is a floor and not the drawn width: the rules `grow`, so past this the strip
    * spreads into whatever the card gives it rather than stopping short of the right edge.
@@ -140,7 +145,7 @@ export function Projections() {
    * Measured on the box the strip lives in and not on the card around it: that card
    * carries `p-5`, so its content has 40px less than it does.
    */
-  const stripWidth = milestones.length * 128 - 16;
+  const stripWidth = milestones.length * 128 + 16;
   const { ref: milestonesRef, narrow } = useNarrowerThan(stripWidth);
   const caption = useMilestoneCaption();
 
@@ -485,18 +490,17 @@ export function Projections() {
               >
                 {/* `pt-14` and not `py-9`: the caption hangs a second line above the
                     threshold, and 36px of padding drew it outside the card. */}
-                <div className="flex min-w-max items-center px-10 pt-14 pb-9">
+                <div className="flex min-w-max items-center px-16 pt-14 pb-9">
                   {/* The rules `grow` and the dots do not, so the extra room a wide card has
                   over `stripWidth` is shared out between the milestones instead of piling
-                  up past the last one. Without it the row was laid out at its 1 216 px
-                  floor and left flush: at a 1 600 px window the card gave its content
-                  1 262 px, the last dot sat 94 px short of the inner edge and the first
-                  sat 48 px from its own, which is the lopsided rail this fixes. Sharing
-                  the slack only ever pushes the labels apart, so nothing that reads today
-                  starts colliding on a wider screen. The 48 px that stay either side are
-                  the dot's radius plus the `px-10` gutter the outermost labels hang into:
-                  measured on the demonstration account, the widest of them overhangs its
-                  dot by 37 px, so the gutter is what keeps them inside the card. */}
+                  up past the last one. Without it the row was laid out at its floor and
+                  left flush: at a 1 600 px window the card gave its content 1 262 px, the
+                  last dot sat 94 px short of the inner edge and the first sat 48 px from
+                  its own, which is the lopsided rail this fixes. Sharing the slack only
+                  ever pushes the labels apart, so nothing that reads today starts
+                  colliding on a wider screen. What stays either side is the dot's radius
+                  plus the `px-16` gutter the outermost labels hang into, which is sized
+                  in the note on `stripWidth`. */}
                   {milestones.map((m, i) => {
                     const isNext = i === nextIdx;
                     const reached = Boolean(m.reached);
@@ -509,7 +513,7 @@ export function Projections() {
                       <Fragment key={m.threshold}>
                         {i > 0 && (
                           <div
-                            className={`h-0.5 w-24 shrink-0 grow ${reached ? 'bg-positive/50' : 'bg-line'}`}
+                            className={`h-0.5 w-28 shrink-0 grow ${reached ? 'bg-positive/50' : 'bg-line'}`}
                           />
                         )}
                         <div className="relative flex h-4 w-4 shrink-0 items-center justify-center">

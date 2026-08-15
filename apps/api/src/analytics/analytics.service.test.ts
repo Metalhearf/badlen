@@ -214,9 +214,7 @@ describe('AnalyticsService.build', () => {
 
     // The share is what makes a rung mean something, so every rung read off the deciles
     // carries one, in the order the deciles come in.
-    expect(res.milestones.map((m) => m.share)).toEqual([
-      10, 20, 30, 40, 50, 60, 70, 80, 90, null,
-    ]);
+    expect(res.milestones.map((m) => m.share)).toEqual([10, 20, 30, 40, 50, 60, 70, 80, 90, null]);
     // The median rung is the median of the distribution and not a rounded neighbour.
     expect(res.milestones.find((m) => m.share === 50)!.threshold).toBe(148100);
     // And nothing above the million, which is where the old ladder spent three rungs on
@@ -268,10 +266,7 @@ describe('AnalyticsService.build', () => {
   });
 
   it('dates nothing, and divides by nothing, on a net worth at zero or in the red', async () => {
-    const flat = [
-      mk('2025-01-31', 0, {}),
-      mk('2025-02-28', -4000, { courant: -4000 }, 4000),
-    ];
+    const flat = [mk('2025-01-31', 0, {}), mk('2025-02-28', -4000, { courant: -4000 }, 4000)];
     const res = await makeService(flat, { customMilestone: '10000' }).build('user-1');
 
     expect(res.milestones).toHaveLength(11);

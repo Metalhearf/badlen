@@ -582,6 +582,9 @@ describe('La frise des jalons quand la rangee ne tient pas', () => {
     threshold,
     reached,
     projected,
+    // The ladder's rungs carry what they stand for; these stand in for the deciles.
+    share: 50,
+    custom: false,
   });
   const answer = (count: number) => ({
     rate: 7,
