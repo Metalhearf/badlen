@@ -64,7 +64,6 @@
       "accountGone": "Le compte qui le finançait n'existe plus : liez-en un autre pour savoir combien de mois vous couvrez vraiment.",
       "expenses": "Dépenses mensuelles : {{amount}}",
       "targetAmount": "Cible : {{amount}}",
-      "held": "Détenu : {{amount}}",
       "state": {
         "over": "Surfinancé",
         "met": "Financé",
@@ -167,8 +166,6 @@
   "picker": {
     "value": "{{name}} ({{institution}}) - {{amount}}",
     "valueNoInstitution": "{{name}} - {{amount}}",
-    "selected_one": "{{count}} compte lié",
-    "selected_other": "{{count}} comptes liés",
     "none": "Aucun compte lié",
     "takenSuffix": "{{account}} (déjà lié à « {{name}} »)"
   },

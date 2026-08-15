@@ -64,7 +64,6 @@
       "accountGone": "The account that funded it no longer exists: link another one to know how many months you really cover.",
       "expenses": "Monthly expenses: {{amount}}",
       "targetAmount": "Target: {{amount}}",
-      "held": "Held: {{amount}}",
       "state": {
         "over": "Over-funded",
         "met": "Funded",
@@ -167,8 +166,6 @@
   "picker": {
     "value": "{{name}} ({{institution}}) - {{amount}}",
     "valueNoInstitution": "{{name}} - {{amount}}",
-    "selected_one": "{{count}} account linked",
-    "selected_other": "{{count}} accounts linked",
     "none": "No account linked",
     "takenSuffix": "{{account}} (already linked to \"{{name}}\")"
   },

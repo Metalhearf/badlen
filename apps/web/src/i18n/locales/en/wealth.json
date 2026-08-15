@@ -417,7 +417,6 @@
     "lotType": "Type",
     "lotQuantity": "Qty",
     "lotUnitPrice": "Unit price",
-    "lotPerfSince": "Perf. since",
     "lotSell": "Sell",
     "lotBuy": "Buy",
     "diversTitle": "Diversification",
@@ -563,7 +562,6 @@
       }
     },
     "backToHub": "← All categories",
-    "backToAccounts": "← My accounts",
     "importNote": "Importing bank statements (CSV, PDF) goes through the MCP integration, not through the web.",
     "tiles": {
       "checking": {
@@ -651,7 +649,6 @@
       "purchaseDate": "Purchase date (optional)",
       "note": "Note (optional)",
       "notePlaceholder": "Condition, reference, year",
-      "accountName": "Account name (optional)",
       "submit": "Add",
       "hint": "Estimated value entered by hand, update it whenever you like."
     }

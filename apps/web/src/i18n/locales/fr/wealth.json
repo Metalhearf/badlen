@@ -417,7 +417,6 @@
     "lotType": "Type",
     "lotQuantity": "Qté",
     "lotUnitPrice": "Prix unit.",
-    "lotPerfSince": "Perf. depuis",
     "lotSell": "Vente",
     "lotBuy": "Achat",
     "diversTitle": "Diversification",
@@ -563,7 +562,6 @@
       }
     },
     "backToHub": "← Toutes les catégories",
-    "backToAccounts": "← Mes comptes",
     "importNote": "L'import de relevés bancaires (CSV, PDF) passe par l'intégration MCP, et non par le web.",
     "tiles": {
       "checking": {
@@ -651,7 +649,6 @@
       "purchaseDate": "Date d'achat (optionnel)",
       "note": "Note (optionnel)",
       "notePlaceholder": "État, référence, année",
-      "accountName": "Nom du compte (optionnel)",
       "submit": "Ajouter",
       "hint": "Valeur estimée saisie à la main, à mettre à jour quand vous le souhaitez."
     }

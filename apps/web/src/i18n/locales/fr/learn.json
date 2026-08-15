@@ -33,7 +33,6 @@
       "label": "Le vocabulaire",
       "count_one": "{{count}} terme",
       "count_other": "{{count}} termes",
-      "toggle": "Le vocabulaire de « {{title}} »",
       "note": "Le vocabulaire du cours, expliqué en une ligne, rangé sous l'idée dont il relève. Les termes suivis d'un pointillé dans les chapitres ouvrent leur définition au survol."
     },
     "list": [

@@ -2,7 +2,6 @@
   "title": "Investor profile",
   "subtitle": "Your risk profile and emergency fund, based on your real situation.",
   "summary": {
-    "edit": "Edit",
     "hintPre": "Fill in ",
     "hintLink": "your profile",
     "hintPost": " for accurate figures."
@@ -64,7 +63,6 @@
   "debt": {
     "title": "Debt-to-income ratio",
     "ratio": "{{ratio}} % of your income",
-    "detail": "Loan payments {{loan}} out of {{income}} income.",
     "ref": "Lenders' guideline (HCSF): 35 %.",
     "ok": "Below the threshold",
     "high": "Above the threshold",

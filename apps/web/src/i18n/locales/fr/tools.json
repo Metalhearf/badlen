@@ -47,11 +47,6 @@
       "title": "Objectif d'épargne",
       "desc": "Trouvez l'épargne mensuelle nécessaire pour atteindre un objectif de capital."
     },
-    "capacity": {
-      "label": "Capacité d'emprunt",
-      "title": "Calculateur de capacité d'emprunt",
-      "desc": "Estimez la mensualité maximale et le montant empruntable à partir de vos revenus, avec la règle des 35 % d'endettement."
-    },
     "monteCarlo": {
       "label": "Monte-Carlo",
       "title": "Et si les marchés ne font pas la moyenne ?",
@@ -235,8 +230,7 @@
     "modeCapacity": "Capacité d'emprunt"
   },
   "hub": {
-    "title": "Simulateurs",
-    "subtitle": "Des calculateurs indépendants pour tester des scénarios. Choisissez-en un."
+    "title": "Simulateurs"
   },
   "monteCarlo": {
     "intro": "La règle des 4 % repose sur un rendement moyen. Or la moyenne n'arrive presque jamais, et l'ordre des bonnes et des mauvaises années compte autant que leur moyenne: deux portefeuilles au même rendement moyen finissent l'un à sec et l'autre riche, selon que la mauvaise décennie tombe au début ou à la fin. Cette page rejoue votre patrimoine sur {{scenarios}} marchés tirés au sort et montre où ils atterrissent.",
@@ -254,8 +248,7 @@
       "outer": "Huit cas sur dix",
       "inner": "Un cas sur deux",
       "median": "La médiane",
-      "edges": "Au-delà de la zone claire, un cas sur dix finit plus haut et un cas sur dix finit plus bas.",
-      "capitalAxis": "Capital restant"
+      "edges": "Au-delà de la zone claire, un cas sur dix finit plus haut et un cas sur dix finit plus bas."
     },
     "success": {
       "label": "Scénarios qui tiennent",
@@ -273,7 +266,6 @@
       "sizeless": "Il ne dépend pas non plus de la taille de votre capital: le même taux appliqué à dix millions échoue exactement aussi souvent qu'appliqué à dix mille."
     },
     "controls": {
-      "title": "Vos hypothèses",
       "rate": "Taux de retrait",
       "ratePerYear": "{{amount}} par an",
       "horizon": "Horizon",

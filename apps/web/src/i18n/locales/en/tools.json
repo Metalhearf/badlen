@@ -47,11 +47,6 @@
       "title": "Savings goal",
       "desc": "Find the monthly savings needed to reach a capital goal."
     },
-    "capacity": {
-      "label": "Borrowing capacity",
-      "title": "Borrowing capacity calculator",
-      "desc": "Estimate the maximum monthly payment and the amount you can borrow from your income, using the 35 % debt-to-income rule."
-    },
     "monteCarlo": {
       "label": "Monte Carlo",
       "title": "What if the markets do not average out?",
@@ -235,8 +230,7 @@
     "modeCapacity": "Borrowing capacity"
   },
   "hub": {
-    "title": "Simulators",
-    "subtitle": "Standalone calculators to test scenarios. Pick one."
+    "title": "Simulators"
   },
   "monteCarlo": {
     "intro": "The 4 % rule rests on an average return. The average almost never happens, and the order in which the good and the bad years arrive matters as much as their mean: two portfolios with the same average return end one broke and one rich, depending on whether the bad decade falls early or late. This page replays your wealth across {{scenarios}} randomly drawn markets and shows where they land.",
@@ -254,8 +248,7 @@
       "outer": "Eight cases in ten",
       "inner": "One case in two",
       "median": "The median",
-      "edges": "Past the lighter area, one case in ten ends higher and one case in ten ends lower.",
-      "capitalAxis": "Capital left"
+      "edges": "Past the lighter area, one case in ten ends higher and one case in ten ends lower."
     },
     "success": {
       "label": "Scenarios that hold",
@@ -273,7 +266,6 @@
       "sizeless": "Nor does it depend on how big your capital is: the same rate applied to ten million fails exactly as often as it does applied to ten thousand."
     },
     "controls": {
-      "title": "Your assumptions",
       "rate": "Withdrawal rate",
       "ratePerYear": "{{amount}} a year",
       "horizon": "Horizon",
