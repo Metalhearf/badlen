@@ -667,26 +667,24 @@ const enEntries = (n: string): string => `${n} entr${Number(n) > 1 ? 'ies' : 'y'
 /** Messages that need a value from the failure itself. */
 const PARAMETERIZED = {
   /**
-   * Why a password was refused, naming the piece of it that gives it away.
+   * Why a password was refused, naming the piece of it that gives it away, and the way out.
    *
    * The maintainer's requirement when the strength check was approved: the refusal says what
    * is wrong with *this* password rather than a score. A score tells a reader to add an
-   * exclamation mark; "le mot « badlen » y est reconnaissable" tells them what to stop
-   * doing. One sentence per shape zxcvbn can name, chosen in auth/password-strength.ts
-   * from the longest pattern in the estimate.
+   * exclamation mark; "« badlen » vient de vos informations" tells them what to stop
+   * doing. The entries below are one sentence per shape zxcvbn can name, chosen in
+   * auth/password-strength.ts from the longest pattern in the estimate, and this first one
+   * wraps whichever was chosen.
+   *
+   * The whole sentence is assembled here rather than at the throw site because
+   * `user-facing-text.test.ts` refuses a string literal as the first argument of an
+   * exception, and a template joining two translated halves is still a sentence built
+   * outside this file. The advice never varies, so it is written into both languages once
+   * instead of being a second key somebody could forget to pass.
    *
    * The fragment is quoted, in guillemets in French, because it is the reader's own text
    * appearing inside a sentence and the boundary has to be visible: a password may end in
    * a full stop.
-   */
-  /**
-   * The finished refusal: the reason, then the way out.
-   *
-   * Assembled here and not at the throw site, because `user-facing-text.test.ts` refuses a
-   * string literal as the first argument of an exception — a template joining two
-   * translated halves is still a sentence built outside this file, and the rule is worth
-   * more than the convenience. The advice never varies, so it is written into both
-   * languages once rather than kept as a second key somebody could forget to pass.
    */
   'auth.passwordRefused': {
     fr: (reason: string) =>
