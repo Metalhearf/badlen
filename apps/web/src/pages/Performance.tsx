@@ -951,7 +951,9 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
  * amount left instead of being clipped.
  */
 function AnnualShare({ pct }: { pct: number | null }) {
-  return <span className="ml-2 inline-block min-w-16 text-right text-xs">{perfPctSigned(pct)}</span>;
+  return (
+    <span className="ml-2 inline-block min-w-16 text-right text-xs">{perfPctSigned(pct)}</span>
+  );
 }
 
 /**
