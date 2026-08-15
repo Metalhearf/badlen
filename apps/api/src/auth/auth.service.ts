@@ -11,6 +11,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import * as argon2 from 'argon2';
+import { assertPasswordStrength } from './password-strength';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService, type EncryptedSecret } from '../crypto/secret-crypto.service';
 import type { AppConfig } from '../config/configuration';
@@ -127,6 +128,11 @@ export class AuthService {
     if (existing) throw new ConflictException(msg('auth.identityTaken'));
 
     // The very first real (non-demo) account owns the instance: it becomes admin.
+    // Scored against the identity being created, and refused before the row exists: the
+    // length rules the DTO applied cannot see that "badlen2026badlen" is the product name
+    // and the year. See auth/password-strength.ts.
+    assertPasswordStrength(dto.password, { email: dto.email, username: dto.username });
+
     const realUsers = await this.prisma.user.count({ where: { isDemo: false } });
     const role = realUsers === 0 ? 'admin' : 'user';
     const passwordHash = await argon2.hash(dto.password, { type: argon2.argon2id });
@@ -599,6 +605,10 @@ export class AuthService {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     const ok = await argon2.verify(user.passwordHash, currentPassword).catch(() => false);
     if (!ok) throw new UnauthorizedException(msg('auth.wrongCurrentPassword'));
+    // After the current password is proved, never before: the refusal names parts of the
+    // account's own identity, and whoever has not proved they are the account has no
+    // business being told which of their guesses resembles it.
+    assertPasswordStrength(newPassword, user);
     const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
     await this.prisma.user.update({ where: { id: userId }, data: { passwordHash } });
     // Revoke every other session so a compromised password can't linger.
@@ -640,6 +650,9 @@ export class AuthService {
       where: { resetTokenHash: hashToken(token), resetTokenExpiresAt: { gt: new Date() } },
     });
     if (!user) throw new BadRequestException(msg('auth.resetLinkInvalid'));
+    // Same order as above, and for the same reason: the token is what proves the asker is
+    // the account, so it is checked before anything is said about the account's identity.
+    assertPasswordStrength(newPassword, user);
     const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
     await this.prisma.user.update({
       where: { id: user.id },

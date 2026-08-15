@@ -28,6 +28,14 @@ const FR = {
   'auth.demoReadOnly':
     'La démonstration est en lecture seule : vous pouvez tout consulter, mais rien ne peut être modifié sur ce compte partagé.',
   'auth.demoCannotBeDeleted': 'Le compte de démonstration ne peut pas être supprimé',
+  /**
+   * The two halves of a refusal for weakness: what is wrong, and what to do instead.
+   *
+   * The advice is separate because it is the same sentence whatever the pattern was, and
+   * the fallback because a refusal has to say something even when the estimate found no
+   * pattern worth naming. See auth/password-strength.ts.
+   */
+  'auth.passwordGuessable': 'Ce mot de passe se devine trop vite.',
   'auth.lastAdminSelfDelete':
     "Vous êtes le dernier administrateur : promouvez un autre utilisateur depuis l'onglet Administration avant de supprimer votre compte.",
   'auth.totpAlreadyEnabled': '2FA déjà active',
@@ -387,6 +395,7 @@ const EN: Record<keyof typeof FR, string> = {
   'auth.demoReadOnly':
     'The demonstration is read-only: you can browse everything, but nothing can be changed on this shared account.',
   'auth.demoCannotBeDeleted': 'The demonstration account cannot be deleted',
+  'auth.passwordGuessable': 'This password is guessed too quickly.',
   'auth.lastAdminSelfDelete':
     'You are the last administrator: promote another user from the Administration tab before deleting your account.',
   'auth.totpAlreadyEnabled': 'Two-factor authentication is already on',
@@ -657,6 +666,69 @@ const enEntries = (n: string): string => `${n} entr${Number(n) > 1 ? 'ies' : 'y'
 
 /** Messages that need a value from the failure itself. */
 const PARAMETERIZED = {
+  /**
+   * Why a password was refused, naming the piece of it that gives it away.
+   *
+   * The maintainer's requirement when the strength check was approved: the refusal says what
+   * is wrong with *this* password rather than a score. A score tells a reader to add an
+   * exclamation mark; "le mot « badlen » y est reconnaissable" tells them what to stop
+   * doing. One sentence per shape zxcvbn can name, chosen in auth/password-strength.ts
+   * from the longest pattern in the estimate.
+   *
+   * The fragment is quoted, in guillemets in French, because it is the reader's own text
+   * appearing inside a sentence and the boundary has to be visible: a password may end in
+   * a full stop.
+   */
+  /**
+   * The finished refusal: the reason, then the way out.
+   *
+   * Assembled here and not at the throw site, because `user-facing-text.test.ts` refuses a
+   * string literal as the first argument of an exception — a template joining two
+   * translated halves is still a sentence built outside this file, and the rule is worth
+   * more than the convenience. The advice never varies, so it is written into both
+   * languages once rather than kept as a second key somebody could forget to pass.
+   */
+  'auth.passwordRefused': {
+    fr: (reason: string) =>
+      `${reason} Prenez plutôt quatre mots sans rapport entre eux et sans rapport avec vous.`,
+    en: (reason: string) =>
+      `${reason} Take four words instead, unrelated to each other and unrelated to you.`,
+  },
+  'auth.passwordFromYourDetails': {
+    fr: (fragment: string) =>
+      `« ${fragment} » vient de vos informations : c'est ce qu'on essaie en premier.`,
+    en: (fragment: string) =>
+      `"${fragment}" comes from your own details, which is what gets tried first.`,
+  },
+  'auth.passwordIsLeaked': {
+    fr: (fragment: string) =>
+      `« ${fragment} » figure dans les listes de mots de passe déjà éventés.`,
+    en: (fragment: string) => `"${fragment}" is in the lists of already-leaked passwords.`,
+  },
+  'auth.passwordHasName': {
+    fr: (fragment: string) => `« ${fragment} » est un prénom ou un nom courant.`,
+    en: (fragment: string) => `"${fragment}" is a common first or last name.`,
+  },
+  'auth.passwordHasCommonWord': {
+    fr: (fragment: string) => `« ${fragment} » est un mot courant, présent dans les dictionnaires.`,
+    en: (fragment: string) => `"${fragment}" is a common word, and it is in the dictionaries.`,
+  },
+  'auth.passwordIsKeyboardWalk': {
+    fr: (fragment: string) => `« ${fragment} » suit les touches voisines du clavier.`,
+    en: (fragment: string) => `"${fragment}" walks across neighbouring keys on the keyboard.`,
+  },
+  'auth.passwordRepeats': {
+    fr: (fragment: string) => `Votre mot de passe répète « ${fragment} ».`,
+    en: (fragment: string) => `Your password repeats "${fragment}".`,
+  },
+  'auth.passwordIsSequence': {
+    fr: (fragment: string) => `« ${fragment} » est une suite (1234, abcd).`,
+    en: (fragment: string) => `"${fragment}" is a run (1234, abcd).`,
+  },
+  'auth.passwordHasDate': {
+    fr: (fragment: string) => `« ${fragment} » se lit comme une date ou une année.`,
+    en: (fragment: string) => `"${fragment}" reads as a date or a year.`,
+  },
   'apiKey.unknownScope': {
     fr: (scope: string) => `Droit inconnu: ${scope}`,
     en: (scope: string) => `Unknown scope: ${scope}`,

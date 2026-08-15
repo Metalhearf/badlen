@@ -68,5 +68,5 @@
   "update.body": "Rechargez la page quand vous aurez terminé ce que vous faites.",
   "update.later": "Plus tard",
   "update.reload": "Recharger",
-  "password.rule": "{{min}} caractères au minimum, {{max}} au maximum. Tous les caractères sont acceptés, espaces et accents compris : une phrase de passe de quatre mots suffit."
+  "password.rule": "{{min}} caractères au minimum, {{max}} au maximum, et tous les caractères sont acceptés. Quatre mots sans rapport entre eux font l'affaire : votre nom, votre identifiant, « badlen » et l'année sont refusés."
 }

@@ -23,6 +23,11 @@ import { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '@badlen/shared';
  * silently trimmed, which is why the field carries no `maxLength` attribute: that one
  * truncates the paste on the way in and says nothing.
  *
+ * And it names what the strength check refuses, because that check is the one rule of the
+ * policy a reader cannot guess from a length: somebody who has been told "fifteen
+ * characters" and types their own name twice has obeyed the only rule they were given.
+ * The sentence lists the four things `password-strength.ts` scores against by name.
+ *
  * The figures are the shared constants, interpolated, so this sentence cannot be the
  * copy that drifts. It carries an `id` so the field can point at it with
  * `aria-describedby` and a screen reader reads the rule as part of the field rather

@@ -302,6 +302,69 @@ describe.skipIf(!LIVE_DB_URL)('a password policy that locks nobody out', () => {
   }, 30_000);
 
   /**
+   * The strength check, over HTTP, on all three routes where a password is chosen, and on
+   * none of the routes where one is only proved.
+   *
+   * A unit test scores a string; this proves the check is actually wired into each
+   * handler, in the right order, and that its sentence reaches the reader through the
+   * real validation pipe and error filter. Each password here is long enough to clear the
+   * length rule, so a refusal can only come from the estimate.
+   */
+  it('refuses a guessable password on every route where one is chosen', async () => {
+    const username = nextUsername();
+    const guessable = `${username}${new Date().getFullYear()}${username}`;
+
+    const signUp = await post('/auth/register', {
+      email: `${username}@example.test`,
+      username,
+      password: guessable,
+    });
+    expect(`sign-up: ${signUp.status}`).toBe('sign-up: 400');
+    expect(JSON.stringify(signUp.body)).toContain(username);
+
+    const reset = await post('/auth/reset-password', {
+      token: 'never-read-because-the-password-goes-first',
+      password: 'motdepassemotdepasse',
+    });
+    expect(`reset: ${reset.status}`).toBe('reset: 400');
+
+    const owner = await accountHolding(LEGACY_PASSWORD);
+    const cookie = await signIn(owner, LEGACY_PASSWORD);
+    const change = await post(
+      '/auth/password',
+      { currentPassword: LEGACY_PASSWORD, newPassword: 'azertyuiopqsdfgh' },
+      cookie,
+    );
+    expect(`change: ${change.status}`).toBe('change: 400');
+    expect(JSON.stringify(change.body)).toContain('azertyuiop');
+  }, 60_000);
+
+  /**
+   * The order the refusals come in, which is a confidentiality property and not a detail:
+   * the strength sentence quotes pieces of the account's own identity, so it must never be
+   * reachable by somebody who has not proved they are the account. On the change card the
+   * current password comes first; on the reset form the token does.
+   */
+  it('proves who is asking before saying anything about their identity', async () => {
+    const owner = await accountHolding(LEGACY_PASSWORD);
+    const cookie = await signIn(owner, LEGACY_PASSWORD);
+    const wrongCurrent = await post(
+      '/auth/password',
+      { currentPassword: 'not-the-current-one', newPassword: `${owner}${owner}${owner}` },
+      cookie,
+    );
+    expect(`${wrongCurrent.status}`).toBe('401');
+    expect(JSON.stringify(wrongCurrent.body)).not.toContain(owner);
+
+    const badToken = await post('/auth/reset-password', {
+      token: 'not-a-token',
+      password: 'motdepassemotdepasse',
+    });
+    expect(`${badToken.status}`).toBe('400');
+    expect(JSON.stringify(badToken.body)).not.toContain('motdepasse');
+  }, 60_000);
+
+  /**
    * The one-click demonstration route takes no password at all, so nothing the policy
    * says can reach it. Asserted anyway: it is the button the demo account is actually
    * entered through, and "the seeding still works" means this returning a session.
