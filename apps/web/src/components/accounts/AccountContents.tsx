@@ -23,6 +23,7 @@ import { AccountActions } from './AccountActions';
 import { AccountSheet } from './AccountSheet';
 import { AssetsTable } from './AssetsTable';
 import { ContributionCap } from './ContributionCap';
+import { FiscalEstimate } from './FiscalEstimate';
 import { linesAsAssets } from './assets';
 
 /**
@@ -138,10 +139,17 @@ function HeldLines({ account }: { account: AccountRow }) {
   // the figures the reader has just corrected.
   const [correcting, setCorrecting] = useState<string | null>(null);
 
+  // The lines of this account alone, kept rather than derived twice: the table draws
+  // them and the tax estimate under it reads the very same gains.
+  const lines = useMemo(
+    () => (data?.positions ?? []).filter((p) => p.accountId === account.id),
+    [data, account.id],
+  );
+
   const rows = useMemo(
     () =>
       linesAsAssets(
-        (data?.positions ?? []).filter((p) => p.accountId === account.id),
+        lines,
         ASSET_CLASS_COLOR[account.assetClass],
         (kind) => t(`positions.kind.${kind}`, { defaultValue: kind }),
         {
@@ -149,7 +157,7 @@ function HeldLines({ account }: { account: AccountRow }) {
           correctLine: (name) => t('accounts.correctLineOf', { name }),
         },
       ),
-    [data, account.id, account.assetClass, t],
+    [lines, account.assetClass, t],
   );
 
   if (isError && !data) {
@@ -186,6 +194,13 @@ function HeldLines({ account }: { account: AccountRow }) {
         onOpenRow={account.archived ? undefined : (row) => setCorrecting(row.id)}
         footer={<AddLine account={account} />}
       />
+
+      {/* What selling these lines would cost in tax today, and what waiting out this
+          envelope's threshold would save. Under the lines rather than beside the fees,
+          and on this screen rather than on a list of every line the reader holds: the
+          rate is decided entirely by the envelope, so the account is the one place that
+          can state it without averaging four tax regimes into one wrong figure. */}
+      <FiscalEstimate lines={lines} type={account.type} openedAt={account.openedAt} />
 
       {onCorrection && (
         <HoldingDialog

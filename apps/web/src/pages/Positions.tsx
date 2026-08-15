@@ -33,7 +33,6 @@ import {
 import { Money, usePrivacyFormat } from '../lib/privacy';
 import { dateLocale, readDateFormat, formatDate } from '../lib/prefs';
 import { IconArrowUp, IconArrowDown, IconClose } from '../components/icons';
-import { HoldingRepairForm } from '../components/HoldingRepairForm';
 import { LotsEditor, type PositionLot } from '../components/LotsEditor';
 import { PriceAgeMark, PriceFreshnessNote } from '../components/PriceFreshness';
 import { PriceRefreshButton } from '../components/PriceRefreshButton';
@@ -371,26 +370,14 @@ export function PositionsView({ openLine }: { openLine?: string | null }) {
         )}
       </Card>
 
-      {/* The two commentaries, under the table the reader came for and beside each
-          other rather than stacked: they are remarks about the figures above, not
-          the way in to them, and two full-width cards cost a screen height each.
-          Either can be absent (no line at all, no positive gain to tax), so the
-          row only splits in two when there really are two. */}
+      {/* The one commentary left under the table the reader came for. The tax estimate
+          that used to sit beside it now lives on the account it is about: what a latent
+          gain would be taxed at is decided by the envelope holding the line, and a single
+          figure over a PEA, a compte-titres and an assurance vie averaged three regimes
+          into one that was true of none. */}
       {(() => {
         const top = [...data.positions].sort((a, b) => b.weight - a.weight)[0] ?? null;
-        const fiscal = fiscalEstimate(data.positions);
-        if (!top && !fiscal) return null;
-        return (
-          <div
-            className={clsx(
-              'grid gap-5 max-md:grid-cols-1',
-              top && fiscal ? 'grid-cols-2' : 'grid-cols-1',
-            )}
-          >
-            {top && <DiversificationCard top={top} />}
-            {fiscal && <FiscalCard estimate={fiscal} />}
-          </div>
-        );
+        return top && <DiversificationCard top={top} />;
       })()}
 
       <MovementsCard movements={data.movements} />
@@ -425,6 +412,12 @@ export function PositionsView({ openLine }: { openLine?: string | null }) {
                   <IconClose width={18} height={18} />
                 </button>
               </div>
+              {/* The panel reads the line and no longer writes it. Correcting a line,
+                  declaring it worth nothing, stating the day it entered the portfolio and
+                  deleting it are all one gesture in the account's own sheet, and offering
+                  them a second time here was a second door onto the same room. What is
+                  left is the thread of lots, which is still the only place in the product
+                  where a dated order can be created. */}
               <PositionDetailPanel
                 id={sel.id}
                 name={sel.name}
@@ -432,31 +425,6 @@ export function PositionsView({ openLine }: { openLine?: string | null }) {
                 quantity={sel.quantity}
                 quantityFromLots={sel.quantityFromLots}
               />
-              {/* The rule and the heading are drawn here rather than by the form: the
-                  form is the fields alone now, because a dialog opened over a compte
-                  frames it in the shape of a dialog. Here it closes a panel that has
-                  already shown the curve and the thread of lots, so it is a section of
-                  that panel and reads as one. */}
-              <section className="mt-6 border-t border-line pt-5">
-                <h3 className="font-display text-base tracking-tight">
-                  {t('positions.repair.title')}
-                </h3>
-                <div className="mt-1">
-                  <HoldingRepairForm
-                    accountId={sel.accountId}
-                    holdingId={sel.id}
-                    // The declared state is on the row rather than inside `editable`: the
-                    // table reads it too, and sending it twice in the payload would be a
-                    // second copy to keep in step for nothing.
-                    editable={{ ...sel.editable, worthlessAt: sel.worthlessAt }}
-                    fromLots={sel.quantityFromLots}
-                    heldQuantity={formatQty(sel.quantity)}
-                    heldCostBasis={sel.costBasis === null ? '—' : formatEur(sel.costBasis)}
-                    heldFees={sel.feesTotal === null ? '—' : formatEur(sel.feesTotal)}
-                    onDone={() => setExpanded(null)}
-                  />
-                </div>
-              </section>
             </div>
           </div>
         );
@@ -613,88 +581,6 @@ function DiversificationCard({ top }: { top: PositionRow }) {
           word rather than push the card past its track. */}
       <p className="break-words text-xs text-ink-faint">{top.name}</p>
       <p className="mt-4 text-sm text-ink-soft">{t('positions.diversNote')}</p>
-    </Card>
-  );
-}
-
-/**
- * Rough tax on positive unrealized gains, and the incentive to hold to the
- * PEA (5y) / AV (8y) maturity where only social charges remain.
- *
- * Null when no line shows a positive gain: there is no tax to estimate, and the
- * caller needs to know that before it lays the row out, since a lone card in a
- * two-column grid would sit at half width with a hole beside it.
- */
-function fiscalEstimate(positions: PositionRow[]): { taxNow: number; taxMatured: number } | null {
-  // Since 2026 social charges split by asset: 18.6 % on securities, crypto and
-  // the PEA, 17.2 % kept on life insurance. Income tax on gains stays at 12.8 %.
-  const IR = 0.128;
-  const SOCIAL = 0.186;
-  const SOCIAL_AV = 0.172;
-  const now = Date.now();
-  // Is the wrapper past its tax maturity (PEA 5 years, AV 8 years from opening)?
-  const isMatured = (p: PositionRow): boolean => {
-    if (p.accountType !== 'pea' && p.accountType !== 'av') return false;
-    if (!p.accountOpenedAt) return false;
-    const d = new Date(p.accountOpenedAt);
-    d.setFullYear(d.getFullYear() + (p.accountType === 'pea' ? 5 : 8));
-    return now >= d.getTime();
-  };
-  let taxNow = 0;
-  let taxMatured = 0;
-  let any = false;
-  for (const p of positions) {
-    if (p.gainAbs == null || p.gainAbs <= 0) continue;
-    any = true;
-    const isWrapper = p.accountType === 'pea' || p.accountType === 'av';
-    // A matured wrapper drops the income-tax share and keeps its own social rate.
-    const social = p.accountType === 'av' ? SOCIAL_AV : SOCIAL;
-    // Today's rate reflects the actual maturity status; "matured" is the target.
-    taxNow += p.gainAbs * (isWrapper && isMatured(p) ? social : social + IR);
-    taxMatured += p.gainAbs * (isWrapper ? social : social + IR);
-  }
-  return any ? { taxNow, taxMatured } : null;
-}
-
-function FiscalCard({ estimate }: { estimate: { taxNow: number; taxMatured: number } }) {
-  const { t } = useTranslation('wealth');
-  const { taxNow, taxMatured } = estimate;
-  return (
-    <Card className="@container animate-rise">
-      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3">
-        <h2 className="font-display text-lg tracking-tight">{t('positions.fiscalTitle')}</h2>
-        <span className="text-xs uppercase tracking-wider text-ink-faint">
-          {t('positions.fiscalSubtitle')}
-        </span>
-      </div>
-      {/* Three across only when this card really is wide, which is not the same
-          question as whether the viewport is. The card sits in a two-column row,
-          so at 768px it is 226px wide and `md:` still asked for three tiles: they
-          came out 53px each and the third one's info dot sat past the right edge
-          of the page. 26rem is the width at which the tiles clear 115px. */}
-      <div className="grid grid-cols-1 gap-3 @[26rem]:grid-cols-3">
-        {/* The rates the whole card runs on hang off the first figure rather than
-            closing the card in grey type: they are what turns a gain into this amount,
-            and four lines of tax law under three tiles was the largest thing on the
-            block while being the least read. The mark sits on "if sold today" because
-            that is the figure the rates are applied to in full; the other two are that
-            same arithmetic with the income-tax share removed. */}
-        <StatTile
-          label={t('positions.fiscalToday')}
-          money
-          value={formatEur(taxNow)}
-          valueClass="text-negative"
-          info={t('positions.fiscalNote')}
-        />
-        <StatTile label={t('positions.fiscalMatured')} money value={formatEur(taxMatured)} />
-        <StatTile
-          label={t('positions.fiscalSaving')}
-          money
-          value={formatEur(taxNow - taxMatured)}
-          valueClass="text-positive"
-          info={t('positions.fiscalSavingInfo')}
-        />
-      </div>
     </Card>
   );
 }
