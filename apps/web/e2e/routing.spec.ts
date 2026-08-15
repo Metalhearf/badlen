@@ -153,7 +153,15 @@ test.describe('routing', () => {
 
     await page.goto('/apprendre/glossaire?terme=taux-de-retrait');
     await expect(page).toHaveURL('/apprendre/concepts?terme=taux-de-retrait');
-    await expect(page.getByText('Taux de retrait', { exact: true })).toBeVisible();
+    // The definition the query names, anchored on the id the term's slug gives it,
+    // which is the same slug `?terme=` carries. Asking the page for that wording alone
+    // named three elements: the entry itself and the two cross-reference chips that
+    // point at it from other cards, since a chip wears the term it leads to. Those
+    // chips are the point of the vocabulary being folded into the cards, so the
+    // assertion is what narrows.
+    const entry = page.locator('#taux-de-retrait');
+    await expect(entry).toBeVisible();
+    await expect(entry.locator('dt')).toHaveText('Taux de retrait');
   });
 
   test('an unauthenticated deep link is sent to the sign-in page', async ({ page }) => {
