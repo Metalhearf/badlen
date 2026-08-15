@@ -19,6 +19,7 @@
     "title": "Ma situation",
     "purpose": "Votre âge, vos revenus et vos charges fixes personnalisent le profil de risque, la taille du matelas de sécurité conseillé et les recommandations de la page Conseils. Rien n'en sort de votre instance, et chaque champ est facultatif.",
     "serverHint": "Enregistré sur votre compte (synchronisé entre vos appareils).",
+    "saveFailed": "Enregistrement impossible.",
     "birthDate": "Date de naissance",
     "age": "{{age}} ans",
     "pro": "Situation professionnelle",

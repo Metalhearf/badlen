@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { api } from '../../lib/api';
+import { api, ApiError } from '../../lib/api';
 import { useAuth } from '../../auth/AuthProvider';
 import { Card, TextField, DateField, Select, CardSkeleton } from '../../components/ui';
 import { LoadError } from '../../components/LoadError';
@@ -83,9 +83,22 @@ export function ProfileTab() {
     setLastName(user?.lastName ?? '');
   }, [user?.firstName, user?.lastName]);
 
+  /**
+   * Every field of this card saves on blur, with nothing to click and nothing to
+   * confirm, so a refusal that says nothing leaves a reader believing a value was
+   * kept. Which is what the demonstration account meets on all of them.
+   */
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const saveFailed = (e: unknown) =>
+    setSaveError(e instanceof ApiError ? e.message : t('situation.saveFailed'));
+
   const save = useMutation({
     mutationFn: (f: Form) => api.put<ProfileData>('/profile', toSituation(f)),
-    onSuccess: (fresh) => qc.setQueryData(['profile'], fresh),
+    onSuccess: (fresh) => {
+      setSaveError(null);
+      qc.setQueryData(['profile'], fresh);
+    },
+    onError: saveFailed,
   });
   const commit = (next: Form) => save.mutate(next);
   const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }));
@@ -93,7 +106,11 @@ export function ProfileTab() {
   // Names live on the user (not the questionnaire); saved via /auth/me on blur.
   const saveName = useMutation({
     mutationFn: (patch: { firstName: string; lastName: string }) => api.patch('/auth/me', patch),
-    onSuccess: () => void refresh(),
+    onSuccess: () => {
+      setSaveError(null);
+      void refresh();
+    },
+    onError: saveFailed,
   });
   const commitName = () => {
     if (firstName !== (user?.firstName ?? '') || lastName !== (user?.lastName ?? '')) {
@@ -121,6 +138,11 @@ export function ProfileTab() {
           The reason to fill them is the one a reader needs first. */}
       <p className="mt-1 text-sm text-ink-soft">{t('situation.purpose')}</p>
       <p className="mt-1 text-xs text-ink-faint">{t('situation.serverHint')}</p>
+      {saveError && (
+        <p role="alert" className="mt-2 text-sm text-negative">
+          {saveError}
+        </p>
+      )}
       <div className="mt-4 grid grid-cols-2 gap-4 max-md:grid-cols-1">
         <TextField
           id="p-first"

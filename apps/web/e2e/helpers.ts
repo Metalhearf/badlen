@@ -70,6 +70,11 @@ export const wealthFr = JSON.parse(
   };
 };
 
+/** The settings labels, read from the locale for the same reason. */
+export const settingsFr = JSON.parse(
+  readFileSync(new URL('../src/i18n/locales/fr/settings.json', import.meta.url), 'utf8'),
+) as Record<string, string>;
+
 /** The sidebar's own labels, read from the locale for the same reason. */
 export const commonFr = JSON.parse(
   readFileSync(new URL('../src/i18n/locales/fr/common.json', import.meta.url), 'utf8'),
