@@ -886,16 +886,25 @@ export function Switch({
  * where the floor applies and the card is narrow enough to need it. A chip that is
  * given no room to reach 44px shrinks as it always did, which is
  * the honest failure mode: it stays a chip instead of wrapping onto a second line.
+ *
+ * `icon` is for the chip whose whole label is a glyph. The horizontal padding a word
+ * needs makes a 16px glyph sit in a squat 40x24 lozenge, so such a chip takes the
+ * same padding on all four sides and comes out 28px square: the size the allocation
+ * card's view pair is drawn at, which is the app's other icon-only pair. It is a
+ * padding switch and nothing else, so the pill keeps its radius, its type step, its
+ * colours and the same 44px floor under a thumb. Pass the glyph at 16px.
  */
 export function Chip({
   active,
+  icon = false,
   className,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { active?: boolean }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { active?: boolean; icon?: boolean }) {
   return (
     <button
       className={clsx(
-        'inline-flex items-center justify-center rounded-full px-3 py-1 text-xs font-medium tabular-nums transition-colors',
+        'inline-flex items-center justify-center rounded-full text-xs font-medium tabular-nums transition-colors',
+        icon ? 'p-1.5' : 'px-3 py-1',
         'pointer-coarse:min-h-11 pointer-coarse:min-w-11',
         active ? 'bg-ink text-paper' : 'text-ink-soft hover:bg-surface-2',
         className,

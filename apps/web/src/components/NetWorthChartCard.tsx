@@ -259,9 +259,13 @@ export function NetWorthChartCard({
  *
  * A pair of pressed buttons rather than a switch, because neither reading is the
  * "on" state of the other: both are the same figure, drawn to answer a different
- * question. Each is 44px square at every width, chips or not: this one is meant for
- * a thumb on the same phone where the seven window chips have to share a row, and it
- * is two buttons, not seven.
+ * question.
+ *
+ * 28px square under a pointer and 44px under a thumb, which is the allocation card's
+ * view pair exactly, and puts this group at the 34px the window chips beside it have
+ * always been. It asked for 44px at every width before, chips or not, which made it
+ * the tallest thing in the header by 20px and set the height of the whole row: the
+ * one control in it drawn for a thumb, on a row a mouse was reading.
  */
 function ViewToggle({
   view,
@@ -277,21 +281,21 @@ function ViewToggle({
   ];
   return (
     <div
-      className="flex gap-1 rounded-full border border-line bg-surface p-1"
+      className="flex gap-1 rounded-full border border-line bg-surface p-0.5"
       role="group"
       aria-label={t('netWorth.view.label')}
     >
       {options.map(({ value, label, Icon }) => (
         <Chip
           key={value}
+          icon
           active={view === value}
           onClick={() => onChange(value)}
           aria-pressed={view === value}
           aria-label={label}
           title={label}
-          className="min-h-11 min-w-11"
         >
-          <Icon aria-hidden />
+          <Icon aria-hidden width={16} height={16} />
         </Chip>
       ))}
     </div>

@@ -129,12 +129,20 @@ describe('NetWorthChartCard: la bascule courbe / composition', () => {
     expect(screen.queryByText('Immobilier')).toBeNull();
   });
 
-  it('propose les deux boutons a 44 px, la taille que demande un pouce', () => {
+  /**
+   * 44px for a thumb, and 28px square for a pointer, which is what the allocation
+   * card's view pair is drawn at. Asked for unconditionally, the floor made this the
+   * tallest control in a header a mouse reads, so the variant is the assertion: a bare
+   * `min-h-11` still contains the string this used to look for.
+   */
+  it('demande ses 44 px au pointeur, et reste carre a 28 px sans lui', () => {
     render(card(['courant', 'investissement', 'immobilier']));
     for (const name of ['Courbe du total', 'Composition par catégorie']) {
       const className = screen.getByRole('button', { name }).className;
-      expect(className).toContain('min-h-11');
-      expect(className).toContain('min-w-11');
+      expect(className).toContain('pointer-coarse:min-h-11');
+      expect(className).toContain('pointer-coarse:min-w-11');
+      expect(className).not.toMatch(/(?<![\w:-])min-[hw]-11/);
+      expect(className).toContain('p-1.5');
     }
   });
 });
