@@ -964,9 +964,7 @@ export function Chip({
         // `hover` moves the ink and never the ground: `--ink-soft` on a `--surface-2`
         // fill is 3.65 in catppuccin light, so a hover fill would spend the pointer's
         // own feedback on a label a reader can no longer read.
-        active
-          ? 'text-ink shadow-[inset_0_0_0_1px_var(--ink)]'
-          : 'text-ink-soft hover:text-ink',
+        active ? 'text-ink shadow-[inset_0_0_0_1px_var(--ink)]' : 'text-ink-soft hover:text-ink',
         className,
       )}
       {...props}
