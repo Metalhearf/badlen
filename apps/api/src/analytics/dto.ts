@@ -14,10 +14,54 @@ export const INVESTED_CATEGORIES: WealthCategory[] = WEALTH_CATEGORIES.filter(
   (key) => !CASH_CATEGORIES.includes(key),
 );
 
-// Net worth thresholds we track (reached in the past, projected otherwise).
-export const MILESTONE_THRESHOLDS = [
-  1000, 10000, 50000, 100000, 250000, 500000, 750000, 1000000, 1500000, 2000000, 3000000,
-] as const;
+/**
+ * One rung of the default ladder: the net worth it stands at, and what share of French
+ * households sit below it. `share` is null for a rung read off nothing but itself.
+ */
+export interface MilestoneStep {
+  readonly threshold: number;
+  readonly share: number | null;
+}
+
+/**
+ * The default net-worth milestones, taken from the distribution of French household
+ * wealth rather than invented as round numbers.
+ *
+ * The nine figures with a share are the deciles of *net* wealth (debts deducted) of
+ * households living in ordinary housing, from Insee's "Histoire de vie et Patrimoine"
+ * survey run over 2023-2024 and published for the situation at the start of 2024, whose
+ * scope is France excluding Mayotte. D5, the median, is 148 100 euros. The share is the
+ * proportion of households below the figure, and it is what makes a rung say something:
+ * crossing 148 100 euros is passing half the country, where crossing 150 000 euros is
+ * passing a round number.
+ * Source: https://www.insee.fr/fr/statistiques/2388851
+ *
+ * The million closes the ladder with no share. It is not a decile of anything; it is the
+ * figure a reader carries in their head whether or not they will ever hold it, and the
+ * ninth decile above already says what the top of the distribution looks like.
+ *
+ * What the ladder no longer holds is 1.5, 2 and 3 million. Under the old list a reader
+ * worth 8 200 euros was shown eight dates between 2063 and 2110 and one within reach:
+ * every rung past the ninth decile was answering someone who did not need answering, and
+ * the low end, where nearly everyone starts, had three rungs for its whole range.
+ *
+ * Two things this ladder is not, and the screen says both rather than leaving a reader to
+ * find out. The figures are per *household*, one or several people, against a net worth
+ * this application keeps per reader. And a French household's net wealth is mostly its
+ * main home, so a reader who rents is not behind, they are composed differently.
+ */
+export const MILESTONE_STEPS: readonly MilestoneStep[] = [
+  { threshold: 4600, share: 10 },
+  { threshold: 13200, share: 20 },
+  { threshold: 34100, share: 30 },
+  { threshold: 77900, share: 40 },
+  { threshold: 148100, share: 50 },
+  { threshold: 224200, share: 60 },
+  { threshold: 317400, share: 70 },
+  { threshold: 457900, share: 80 },
+  { threshold: 750400, share: 90 },
+  { threshold: 1000000, share: null },
+];
 
 /** Query params for GET /analytics. rate is the annual growth rate in %. */
 export class AnalyticsQueryDto {
@@ -70,6 +114,12 @@ export interface Milestone {
   threshold: number;
   reached: string | null; // YYYY-MM
   projected: string | null; // YYYY-MM
+  // Share of French households below this figure, or null on a rung that stands for
+  // nothing but itself: the million, and the one the reader set.
+  share: number | null;
+  // The rung the reader set for themselves, which the ladder marks as theirs. A figure
+  // that lands exactly on a default rung takes it over rather than doubling it.
+  custom: boolean;
 }
 
 export interface AnalyticsResponse {

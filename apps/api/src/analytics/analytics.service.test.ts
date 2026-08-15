@@ -4,13 +4,15 @@ import { ACCOUNT_CATEGORY, ACCOUNT_TYPES, LOCALES, accountTypeLabel } from '@bad
 import { AnalyticsService } from './analytics.service';
 
 /**
- * Faux PrismaService: we only implement netWorthSnapshot.findMany, the sole
- * read the service touches. net is a Decimal like Prisma returns, breakdown is
- * the JSON object with a byCat map of category -> value string.
+ * Faux PrismaService: netWorthSnapshot.findMany for the history, and user.findUnique for
+ * the preferences blob the milestone ladder reads its custom rung out of. net is a Decimal
+ * like Prisma returns, breakdown is the JSON object with a byCat map of category -> value
+ * string.
  */
-function makeService(snapshots: unknown[]) {
+function makeService(snapshots: unknown[], preferences: unknown = null) {
   const prisma = {
     netWorthSnapshot: { findMany: vi.fn().mockResolvedValue(snapshots) },
+    user: { findUnique: vi.fn().mockResolvedValue({ preferences }) },
   };
   return new AnalyticsService(prisma as never);
 }
@@ -195,22 +197,94 @@ describe('AnalyticsService.build', () => {
     const at = (threshold: number) => res.milestones.find((m) => m.threshold === threshold)!;
 
     // Reached thresholds carry a real YYYY-MM and no projection.
-    expect(at(10000).reached).toBe('2025-02');
-    expect(at(10000).projected).toBeNull();
-    expect(at(50000).reached).toBe('2025-04');
-    expect(at(50000).projected).toBeNull();
+    expect(at(13200).reached).toBe('2025-03');
+    expect(at(13200).projected).toBeNull();
+    expect(at(34100).reached).toBe('2025-04');
+    expect(at(34100).projected).toBeNull();
 
     // Unreached threshold: no reached date, a projected month past the latest data.
-    const future = at(100000);
+    const future = at(148100);
     expect(future.reached).toBeNull();
     expect(future.projected).toMatch(/^\d{4}-\d{2}$/);
     expect(future.projected! > '2025-07').toBe(true);
   });
 
+  it('reads its default rungs off the distribution, and stops at the million', async () => {
+    const res = await makeService(fixtures()).build('user-1');
+
+    // The share is what makes a rung mean something, so every rung read off the deciles
+    // carries one, in the order the deciles come in.
+    expect(res.milestones.map((m) => m.share)).toEqual([
+      10, 20, 30, 40, 50, 60, 70, 80, 90, null,
+    ]);
+    // The median rung is the median of the distribution and not a rounded neighbour.
+    expect(res.milestones.find((m) => m.share === 50)!.threshold).toBe(148100);
+    // And nothing above the million, which is where the old ladder spent three rungs on
+    // an answer almost nobody needs.
+    expect(Math.max(...res.milestones.map((m) => m.threshold))).toBe(1000000);
+    expect(res.milestones.some((m) => m.custom)).toBe(false);
+  });
+
+  it('slides the reader s own rung into the ladder, in order', async () => {
+    const res = await makeService(fixtures(), { customMilestone: '90000' }).build('user-1');
+
+    const own = res.milestones.filter((m) => m.custom);
+    expect(own).toHaveLength(1);
+    expect(own[0]!.threshold).toBe(90000);
+    // It stands for itself, so it claims no share of the distribution.
+    expect(own[0]!.share).toBeNull();
+    // In order, between the fourth decile and the median, and dated like any other rung.
+    const order = res.milestones.map((m) => m.threshold);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(order.indexOf(90000)).toBe(order.indexOf(77900) + 1);
+    expect(own[0]!.projected).toMatch(/^\d{4}-\d{2}$/);
+  });
+
+  it('takes over a default rung rather than drawing two dots on one figure', async () => {
+    const res = await makeService(fixtures(), { customMilestone: '148100' }).build('user-1');
+
+    expect(res.milestones.filter((m) => m.threshold === 148100)).toHaveLength(1);
+    const median = res.milestones.find((m) => m.threshold === 148100)!;
+    expect(median.custom).toBe(true);
+    // Agreeing with the median does not cost the rung its meaning.
+    expect(median.share).toBe(50);
+  });
+
+  it('marks the reader s own rung reached when they are already past it', async () => {
+    const res = await makeService(fixtures(), { customMilestone: '20000' }).build('user-1');
+
+    const own = res.milestones.find((m) => m.custom)!;
+    expect(own.threshold).toBe(20000);
+    expect(own.reached).toBe('2025-03');
+    expect(own.projected).toBeNull();
+  });
+
+  it('ignores a stored rung that is empty, zero or not a figure', async () => {
+    for (const stored of ['', '0', 'plus tard', null, undefined]) {
+      const res = await makeService(fixtures(), { customMilestone: stored }).build('user-1');
+      expect(res.milestones.some((m) => m.custom)).toBe(false);
+      expect(res.milestones).toHaveLength(10);
+    }
+  });
+
+  it('dates nothing, and divides by nothing, on a net worth at zero or in the red', async () => {
+    const flat = [
+      mk('2025-01-31', 0, {}),
+      mk('2025-02-28', -4000, { courant: -4000 }, 4000),
+    ];
+    const res = await makeService(flat, { customMilestone: '10000' }).build('user-1');
+
+    expect(res.milestones).toHaveLength(11);
+    for (const m of res.milestones) {
+      expect(m.reached).toBeNull();
+      expect(m.projected).toBeNull();
+    }
+  });
+
   it('does not project when the rate is zero', async () => {
     const svc = makeService(fixtures());
     const res = await svc.build('user-1', 0);
-    const future = res.milestones.find((m) => m.threshold === 100000)!;
+    const future = res.milestones.find((m) => m.threshold === 148100)!;
     expect(future.reached).toBeNull();
     expect(future.projected).toBeNull();
   });

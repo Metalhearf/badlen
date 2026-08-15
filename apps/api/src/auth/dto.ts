@@ -13,6 +13,7 @@ import {
 } from 'class-validator';
 import { TIME_WINDOWS, PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '@badlen/shared';
 import { says, saysAbout, saysLimit } from '../common/dto-message';
+import { ClearableDecimalString, POSITIVE_AMOUNT } from '../common/decimal-input';
 
 /**
  * The password policy as a decorator, applied wherever one is chosen: sign-up, the
@@ -256,4 +257,14 @@ export class UpdatePreferencesDto {
   @IsOptional()
   @IsBoolean(says('preferences.amountsHiddenNotBoolean'))
   amountsHidden?: boolean;
+
+  /**
+   * The net-worth milestone the reader set for themselves, on /projections. A decimal
+   * string like every other amount this API takes, so the figure reaches the column with
+   * the digits it was typed with; the empty string clears it and the ladder goes back to
+   * its defaults.
+   */
+  @IsOptional()
+  @ClearableDecimalString(POSITIVE_AMOUNT)
+  customMilestone?: string;
 }

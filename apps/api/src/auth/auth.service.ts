@@ -40,6 +40,9 @@ export interface UserPreferences {
   hiddenTiles?: string[];
   sidebarCollapsed?: boolean;
   amountsHidden?: boolean;
+  // A milestone of their own on /projections, as a decimal string; the empty string is a
+  // reader taking it back. `AnalyticsService` is what reads it.
+  customMilestone?: string;
 }
 
 export interface PublicUser {

@@ -28,7 +28,7 @@ const DTO_DIR = join(import.meta.dirname, '..');
 
 /** A property name that sounds like an amount, a quantity or a rate. */
 const SOUNDS_LIKE_MONEY =
-  /(amount|balance|price|cost|fee|tax|quantity|principal|salary|expense|rate|pct|^ter$)/i;
+  /(amount|balance|price|cost|fee|tax|quantity|principal|salary|expense|rate|pct|milestone|^contributions$|^ter$)/i;
 
 /**
  * The shapes a decimal field can be held to. One per column shape: `LOT_DECIMAL` is the
@@ -146,8 +146,18 @@ const ONCE_TOLERATED_A_JSON_NUMBER = [
   'accounts/dto.ts:PatchAccountDto.loanRatePct',
 ];
 
+/**
+ * Both decorators count. `ClearableDecimalString` is the same pattern with the empty
+ * string allowed through, for a column the reader is allowed to blank again; reading only
+ * the first name would have left every clearable amount looking unguarded, and the two
+ * that exist were only passing because their names said nothing about money.
+ */
 const takesADecimalString = (decorators: string): boolean =>
-  DECIMAL_SHAPES.some((shape) => decorators.includes(`@DecimalString(${shape})`));
+  DECIMAL_SHAPES.some(
+    (shape) =>
+      decorators.includes(`@DecimalString(${shape})`) ||
+      decorators.includes(`@ClearableDecimalString(${shape})`),
+  );
 
 describe('La garde : aucun montant n entre en nombre', () => {
   it('trouve bien les champs qu elle pretend surveiller', () => {

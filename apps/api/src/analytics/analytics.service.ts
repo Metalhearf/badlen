@@ -1,4 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
+import { Decimal } from 'decimal.js';
 import { ACCOUNT_CATEGORY, categoryLabel } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { EtfPriceService } from '../integrations/etf-price.service';
@@ -22,8 +23,9 @@ import type { Locale } from '../common/locale';
 import {
   CASH_CATEGORIES,
   INVESTED_CATEGORIES,
-  MILESTONE_THRESHOLDS,
+  MILESTONE_STEPS,
   type AnalyticsResponse,
+  type MilestoneStep,
   type AnnualPerfRow,
   type Benchmark,
   type BenchmarkPoint,
@@ -94,6 +96,12 @@ export class AnalyticsService {
       select: { date: true, net: true, liabilities: true, breakdown: true },
     })) as SnapshotRow[];
 
+    // The rung this reader set for themselves, if any. Read here rather than taken as a
+    // query parameter so the ladder has one author: the browser would otherwise be free
+    // to ask for a figure the account never agreed to, and a second screen reading the
+    // same ladder would have to remember to send it.
+    const customMilestone = await this.readCustomMilestone(userId);
+
     // Downsample daily snapshots to the last one of each calendar month.
     const monthly = lastPerMonth(snapshots);
 
@@ -144,7 +152,7 @@ export class AnalyticsService {
     }
 
     const drawdown = computeDrawdown(series);
-    const milestones = computeMilestones(snapshots, effectiveRate);
+    const milestones = computeMilestones(snapshots, effectiveRate, customMilestone);
 
     return {
       rate: effectiveRate,
@@ -159,6 +167,36 @@ export class AnalyticsService {
       // no dated lot at the quantity held today.
       seriesAssumption: assumptionOfMonths(monthly),
     };
+  }
+
+  /**
+   * The rung this reader set for themselves, as it was stored: a decimal string on the
+   * preferences column, held to the shape of a positive amount by `UpdatePreferencesDto`
+   * on the way in. Read as a Decimal and never through a double, because it is money and
+   * because the ladder sorts it against the defaults.
+   *
+   * An absent key, an empty string and a figure at or below zero are one answer: no rung
+   * of their own. A reader who clears the field sends the empty string, and the ladder
+   * goes back to its defaults rather than growing a rung at zero that is always behind
+   * them. Anything the column carries that this build cannot read as a figure is treated
+   * the same way, so a preferences blob written elsewhere cannot stop the page drawing.
+   */
+  private async readCustomMilestone(userId: string): Promise<Decimal | null> {
+    const row = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { preferences: true },
+    });
+    const prefs: unknown = row?.preferences;
+    if (!prefs || typeof prefs !== 'object' || Array.isArray(prefs)) return null;
+    const raw = (prefs as Record<string, unknown>).customMilestone;
+    if (typeof raw !== 'string' || raw.trim() === '') return null;
+    let amount: Decimal;
+    try {
+      amount = new Decimal(raw);
+    } catch {
+      return null;
+    }
+    return amount.isFinite() && amount.gt(0) ? amount : null;
   }
 
   // Portfolio performance metrics: money-weighted (TRI/IRR) and time-weighted
@@ -639,26 +677,69 @@ function computeDrawdown(series: SeriesPoint[]): Drawdown {
   return { current, max, series: points };
 }
 
-function computeMilestones(snapshots: SnapshotRow[], rate: number): Milestone[] {
-  const latestNet =
-    snapshots.length > 0 ? Number(snapshots[snapshots.length - 1]!.net.toString()) : 0;
-  const latestDate = snapshots.length > 0 ? snapshots[snapshots.length - 1]!.date : new Date();
+/** One rung of the ladder before it is dated: the figure itself, and what it stands for. */
+interface Rung {
+  amount: Decimal;
+  share: number | null;
+  custom: boolean;
+}
 
-  return MILESTONE_THRESHOLDS.map((threshold) => {
+/**
+ * The default rungs with the reader's own slid in where it belongs.
+ *
+ * A figure landing exactly on a default takes that default over rather than adding a
+ * second dot at the same place: two dots on one figure read as a rendering fault, not as
+ * agreement between the reader and the distribution.
+ */
+function ladder(custom: Decimal | null): Rung[] {
+  const rungs: Rung[] = MILESTONE_STEPS.map((step: MilestoneStep) => ({
+    amount: new Decimal(step.threshold),
+    share: step.share,
+    custom: false,
+  }));
+  if (!custom) return rungs;
+  const onDefault = rungs.find((rung) => rung.amount.eq(custom));
+  if (onDefault) {
+    onDefault.custom = true;
+    return rungs;
+  }
+  rungs.push({ amount: custom, share: null, custom: true });
+  rungs.sort((a, b) => a.amount.comparedTo(b.amount));
+  return rungs;
+}
+
+function computeMilestones(
+  snapshots: SnapshotRow[],
+  rate: number,
+  custom: Decimal | null,
+): Milestone[] {
+  // Read once rather than once per rung: the comparison below runs over the whole history
+  // for every rung, and a daily history is thousands of points.
+  const history = snapshots.map((s) => ({ date: s.date, net: new Decimal(s.net.toString()) }));
+  const last = history[history.length - 1];
+  const latestNet = last?.net ?? new Decimal(0);
+  const latestDate = last?.date ?? new Date();
+
+  return ladder(custom).map((rung) => {
+    // The wire carries every amount of this response as a number, so the rung converts
+    // here and only here; the comparisons above and below it stay in Decimal.
+    const shape = { threshold: rung.amount.toNumber(), share: rung.share, custom: rung.custom };
     // reached = month of the first snapshot at or above the threshold.
-    const first = snapshots.find((s) => Number(s.net.toString()) >= threshold);
+    const first = history.find((s) => s.net.gte(rung.amount));
     if (first) {
-      return { threshold, reached: ym(first.date), projected: null };
+      return { ...shape, reached: ym(first.date), projected: null };
     }
-    // Project forward from the latest net at a continuous annual growth rate.
+    // Project forward from the latest net at a continuous annual growth rate. A net worth
+    // at zero or in the red has no ratio to grow, so it gets no date rather than a
+    // division by zero or a logarithm of a negative.
     let projected: string | null = null;
-    if (latestNet > 0 && rate > 0) {
-      const tYears = Math.log(threshold / latestNet) / Math.log(1 + rate / 100);
+    if (latestNet.gt(0) && rate > 0) {
+      const tYears = Math.log(rung.amount.div(latestNet).toNumber()) / Math.log(1 + rate / 100);
       if (Number.isFinite(tYears) && tYears >= 0) {
         projected = ym(addMonthsUtc(latestDate, Math.round(tYears * 12)));
       }
     }
-    return { threshold, reached: null, projected };
+    return { ...shape, reached: null, projected };
   });
 }
 
