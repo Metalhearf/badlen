@@ -1,3 +1,4 @@
+import { applyDecorators } from '@nestjs/common';
 import {
   IsEmail,
   IsOptional,
@@ -10,8 +11,47 @@ import {
   IsArray,
   ArrayMaxSize,
 } from 'class-validator';
-import { TIME_WINDOWS } from '@badlen/shared';
+import { TIME_WINDOWS, PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '@badlen/shared';
 import { says, saysAbout, saysLimit } from '../common/dto-message';
+
+/**
+ * The password policy as a decorator, applied wherever one is chosen: sign-up, the
+ * change card, the reset form. Written once because the rule the reader is told before
+ * they type has to be the rule all three enforce; `packages/shared/src/password.ts`
+ * holds the two figures and the reasoning behind them.
+ *
+ * Composed rather than a bare pair of decorators so that adding a rule — a blocklist of
+ * breached passwords is the one this policy is still missing — lands in one place and
+ * on all three screens at once.
+ */
+function IsChosenPassword(): PropertyDecorator {
+  return applyDecorators(
+    IsString(says('auth.passwordNotText')),
+    MinLength(PASSWORD_MIN_LENGTH, saysLimit('auth.passwordTooShort')),
+    MaxLength(PASSWORD_MAX_LENGTH, saysLimit('auth.passwordTooLong')),
+  );
+}
+
+/**
+ * The same ceiling, and deliberately no floor, wherever a password arrives as proof of
+ * who is asking rather than as a choice: sign-in, deleting the account, and turning 2FA
+ * off when the stored secret no longer decrypts.
+ *
+ * No floor, because these routes read a password that already exists. Accounts made
+ * under the older ten-character rule are still perfectly good, and the demo account's
+ * is four characters; a minimum here would lock them all out of an application whose
+ * stored hash still verifies. The ceiling is the opposite case and belongs on every one
+ * of them: without it the body parser's 25 MB is the real bound, and argon2 spends
+ * ~700 ms on such a body against ~300 ms on a legitimate one — twice the cost of a
+ * sign-in attempt, charged to an unauthenticated caller. Refused here, argon2 never
+ * runs.
+ */
+function IsPasswordProof(): PropertyDecorator {
+  return applyDecorators(
+    IsString(says('auth.passwordNotText')),
+    MaxLength(PASSWORD_MAX_LENGTH, saysLimit('auth.passwordTooLong')),
+  );
+}
 
 /**
  * How many digits an authenticator code carries, and the pattern built from it.
@@ -34,9 +74,7 @@ export class RegisterDto {
   @Matches(/^[a-zA-Z0-9_.-]+$/, says('auth.usernameFormat'))
   username!: string;
 
-  @IsString(says('auth.passwordNotText'))
-  @MinLength(10, saysLimit('auth.passwordTooShort'))
-  @MaxLength(200, saysLimit('auth.passwordTooLong'))
+  @IsChosenPassword()
   password!: string;
 }
 
@@ -44,7 +82,7 @@ export class LoginDto {
   @IsString(says('auth.identifierNotText'))
   identifier!: string; // email or username
 
-  @IsString(says('auth.passwordNotText'))
+  @IsPasswordProof()
   password!: string;
 
   // Optional TOTP code, required only when the account has 2FA enabled.
@@ -91,8 +129,7 @@ export class DisableTotpDto {
 
   // Only ever looked at when the stored secret cannot be decrypted.
   @IsOptional()
-  @IsString(says('auth.passwordNotText'))
-  @MaxLength(200, saysLimit('auth.passwordTooLong'))
+  @IsPasswordProof()
   password?: string;
 }
 
@@ -144,17 +181,16 @@ export class SecondFactorDto {
 }
 
 export class DeleteAccountDto extends SecondFactorDto {
-  @IsString(says('auth.passwordNotText'))
+  @IsPasswordProof()
   password!: string;
 }
 
 export class ChangePasswordDto {
   @IsString(says('auth.currentPasswordNotText'))
+  @MaxLength(PASSWORD_MAX_LENGTH, saysLimit('auth.passwordTooLong'))
   currentPassword!: string;
 
-  @IsString(says('auth.passwordNotText'))
-  @MinLength(10, saysLimit('auth.passwordTooShort'))
-  @MaxLength(200, saysLimit('auth.passwordTooLong'))
+  @IsChosenPassword()
   newPassword!: string;
 }
 
@@ -169,9 +205,7 @@ export class ResetPasswordDto {
   @MaxLength(200, saysLimit('auth.resetTokenTooLong'))
   token!: string;
 
-  @IsString(says('auth.passwordNotText'))
-  @MinLength(10, saysLimit('auth.passwordTooShort'))
-  @MaxLength(200, saysLimit('auth.passwordTooLong'))
+  @IsChosenPassword()
   password!: string;
 }
 

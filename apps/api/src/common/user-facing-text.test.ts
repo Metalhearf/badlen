@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { PASSWORD_MIN_LENGTH } from '@badlen/shared';
 import { msg, msgWith } from './errors';
 import { READABLE_VERSIONS } from '../data-io/data-io.service';
 
@@ -78,11 +79,12 @@ describe('user-facing sentences', () => {
     expect(msg('auth.usernameFormat', 'fr')).not.toBe(msg('auth.usernameFormat', 'en'));
     // The figure is the decorator's, so the sentence is asserted through the same door
     // `saysLimit` uses rather than as a frozen string.
-    expect(msgWith('auth.passwordTooShort', '10', 'en')).toBe(
-      'The password is 10 characters at the shortest.',
+    const min = String(PASSWORD_MIN_LENGTH);
+    expect(msgWith('auth.passwordTooShort', min, 'en')).toBe(
+      `The password is ${min} characters at the shortest.`,
     );
-    expect(msgWith('auth.passwordTooShort', '10', 'fr')).toBe(
-      'Le mot de passe fait 10 caractères au minimum.',
+    expect(msgWith('auth.passwordTooShort', min, 'fr')).toBe(
+      `Le mot de passe fait ${min} caractères au minimum.`,
     );
   });
 

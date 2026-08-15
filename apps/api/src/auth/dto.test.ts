@@ -1,6 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
+import { PASSWORD_MIN_LENGTH } from '@badlen/shared';
 import { RegisterDto, ResetPasswordDto, TotpCodeDto } from './dto';
 import { runWithLocale } from '../common/request-locale';
 
@@ -31,7 +32,7 @@ describe('the sign-up form', () => {
       expect.arrayContaining([
         'Adresse email invalide',
         "L'identifiant n'accepte que lettres, chiffres, point, tiret bas et tiret",
-        'Le mot de passe fait 10 caractères au minimum.',
+        `Le mot de passe fait ${PASSWORD_MIN_LENGTH} caractères au minimum.`,
       ]),
     );
   });
@@ -41,7 +42,7 @@ describe('the sign-up form', () => {
       expect.arrayContaining([
         'Invalid email address',
         'The username takes letters, digits, dot, underscore and dash only',
-        'The password is 10 characters at the shortest.',
+        `The password is ${PASSWORD_MIN_LENGTH} characters at the shortest.`,
       ]),
     );
   });
@@ -61,8 +62,12 @@ describe('the sign-up form', () => {
 
   it('answers the same way on the password screens', async () => {
     const dto = plainToInstance(ResetPasswordDto, { token: 't', password: 'short' });
-    expect(await refusals(dto, 'en')).toContain('The password is 10 characters at the shortest.');
-    expect(await refusals(dto, 'fr')).toContain('Le mot de passe fait 10 caractères au minimum.');
+    expect(await refusals(dto, 'en')).toContain(
+      `The password is ${PASSWORD_MIN_LENGTH} characters at the shortest.`,
+    );
+    expect(await refusals(dto, 'fr')).toContain(
+      `Le mot de passe fait ${PASSWORD_MIN_LENGTH} caractères au minimum.`,
+    );
   });
 
   it('answers the same way on the two-factor code', async () => {

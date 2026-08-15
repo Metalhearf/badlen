@@ -44,8 +44,13 @@ const SILENT = new Set([
  * `@DecimalString(SHAPE)` carries its message by construction (decimal-input.ts), which
  * is the whole reason the five amount shapes are one decorator rather than a `@Matches`
  * with an option beside it that somebody could forget.
+ *
+ * The two password decorators are the same bargain for the same reason. Composed in
+ * auth/dto.ts out of `@MinLength`/`@MaxLength` and their `saysLimit` sentences, they are
+ * what makes one password policy rather than seven copies of a pair of bounds, and the
+ * rule below applies to the decorators inside them.
  */
-const CARRIES_ITS_OWN = new Set(['DecimalString']);
+const CARRIES_ITS_OWN = new Set(['DecimalString', 'IsChosenPassword', 'IsPasswordProof']);
 
 interface Decorator {
   where: string;
