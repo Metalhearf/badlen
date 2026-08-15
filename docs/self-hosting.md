@@ -274,6 +274,12 @@ source archive with no git history at all. That is the number to quote in a bug 
 releases it carries a `-dev` suffix, meaning a build made from `main` rather than from a tag;
 `docker compose logs app` still names every migration applied on the way up.
 
+That suffix is also the limit of the offer above. The number moves when a release is cut, so two
+rebuilds from `main` between two releases carry the same version and an open tab has nothing to
+compare: it will not offer the reload, and a page load will still be answered out of the browser's
+cache for that first visit. Following the tags is what makes an update announce itself; following
+`main` means reloading the tab yourself after an update, as before.
+
 Every update leaves the image it replaced on the machine, untagged, since only the tag moved to the
 new one, and as big as it is: close to 800 MB apiece. `docker image prune` takes the untagged ones
 away and nothing else; no image any container is using is untagged.
