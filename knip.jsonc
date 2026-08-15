@@ -24,6 +24,19 @@
   // and vitest for the three test suites. The entries below are the two
   // dependencies its analysis cannot see, and the configuration constants that
   // are exported deliberately.
+  //
+  // On dependencies specifically, the silence has been checked by hand rather
+  // than trusted: every line of the five package.json files was matched against
+  // every import specifier in the workspaces' sources. Twenty-seven lines are
+  // imported by nothing, and each is reached another way. Before deleting one,
+  // check it is not (a) a binary a script calls, which is how `nest`, `vite`,
+  // `prisma`, `playwright`, `eslint`, `prettier`, `knip` and the two tsc aliases
+  // are used; (b) named by a config file, like `@nestjs/schematics` in
+  // nest-cli.json or `jsdom` as vitest's environment; (c) a peer another package
+  // loads at runtime, the trap being `rxjs`, which nothing in apps/api imports
+  // and which @nestjs/common and @nestjs/core both require at every boot; or (d)
+  // a types-only package, the eight @types/*, read by the compiler and cited by
+  // no line. Nothing in the four workspaces failed all four.
   "$schema": "https://unpkg.com/knip@6/schema.json",
   // Twelve constants are exported without anyone importing them, and that is the
   // intent rather than an oversight: each one states the set its own module
