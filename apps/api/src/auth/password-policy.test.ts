@@ -46,10 +46,8 @@ const CHOICES = {
 };
 
 const PROOFS = {
-  'sign-in': (password: string) =>
-    plainToInstance(LoginDto, { identifier: 'reader', password }),
-  'deleting the account': (password: string) =>
-    plainToInstance(DeleteAccountDto, { password }),
+  'sign-in': (password: string) => plainToInstance(LoginDto, { identifier: 'reader', password }),
+  'deleting the account': (password: string) => plainToInstance(DeleteAccountDto, { password }),
   'turning 2FA off': (password: string) => plainToInstance(DisableTotpDto, { password }),
 };
 

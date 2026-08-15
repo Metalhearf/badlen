@@ -121,7 +121,10 @@ let app: NestExpressApplication;
 async function startApp(): Promise<void> {
   const moduleRef = await Test.createTestingModule({
     imports: [
-      JwtModule.register({ secret: 'live-password-policy-secret', signOptions: { expiresIn: '15m' } }),
+      JwtModule.register({
+        secret: 'live-password-policy-secret',
+        signOptions: { expiresIn: '15m' },
+      }),
     ],
     controllers: [AuthController],
     providers: [
@@ -176,10 +179,7 @@ function sessionCookie(setCookie: string[]): string {
  * A row written the way the demo seeding and any older instance wrote theirs: the hash
  * straight into the column, with no DTO between the password and the database.
  */
-async function accountHolding(
-  password: string,
-  extra: { isDemo?: boolean } = {},
-): Promise<string> {
+async function accountHolding(password: string, extra: { isDemo?: boolean } = {}): Promise<string> {
   const username = nextUsername();
   await prisma.user.create({
     data: {

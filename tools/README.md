@@ -192,3 +192,43 @@ That last one is why signing in here is a chain of assertions ending in a call t
 with a message and a non-zero exit rather than measuring what it finds there. **A report
 this tool prints is evidence that it signed in.** A run that could not stops without
 printing one.
+
+## `capture-password-screens.mjs` — the three password screens, photographed
+
+Signs in and walks to each of the three screens where a password is chosen — sign-up, the
+reset form, and the change card under Settings then Security — in both themes and at 1280
+and 390 px. Every shot is preceded by an assertion that the field it came for is on the
+page, so a run that found nothing fails instead of writing a blank PNG.
+
+It exists because the password policy is half a sentence to the reader, and a sentence is
+read rather than described.
+
+```sh
+docker run --rm --network host -v "$PWD:$PWD" -w "$PWD" \
+  -e WEB_URL=http://localhost:5273 -e E2E_USER=… -e E2E_PASSWORD=… \
+  -e CHROMIUM_PATH=/ms-playwright/chromium-1234/chrome-linux64/chrome \
+  mcr.microsoft.com/playwright:v1.62.0-noble \
+  node tools/capture-password-screens.mjs screens
+```
+
+Without `E2E_USER` and `E2E_PASSWORD` it photographs the two screens that need no session
+and says it skipped the third. `pnpm password-screens` is the same run outside Docker.
+
+## `check-legacy-passwords.mjs` — nobody is locked out by the minimum
+
+Signs in, in a real browser, as the four-character demonstration account (typed, and
+through the one-click button) and as an account holding a password shorter than the
+current minimum, and fails if the sign-in field ever carries a `minlength` attribute.
+
+`password-policy.live.test.ts` proves the same thing over HTTP. This walks it in a browser
+because the minimum also exists as an attribute on a field, and an attribute copied onto
+the sign-in box would refuse the owner before a request is ever made — which no
+server-side test can see.
+
+```sh
+docker run --rm --network host -v "$PWD:$PWD" -w "$PWD" \
+  -e WEB_URL=http://localhost:5273 -e LEGACY_USER=… -e LEGACY_PASSWORD=… \
+  -e CHROMIUM_PATH=/ms-playwright/chromium-1234/chrome-linux64/chrome \
+  mcr.microsoft.com/playwright:v1.62.0-noble \
+  node tools/check-legacy-passwords.mjs screens
+```

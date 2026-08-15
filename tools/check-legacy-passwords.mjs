@@ -15,8 +15,15 @@
  *     -e CHROMIUM_PATH=/ms-playwright/chromium-1234/chrome-linux64/chrome \
  *     mcr.microsoft.com/playwright:v1.62.0-noble node tools/check-legacy-passwords.mjs [out-dir]
  */
-import { chromium } from '../node_modules/.pnpm/playwright@1.62.0/node_modules/playwright/index.mjs';
+import { createRequire } from 'node:module';
 import { mkdir } from 'node:fs/promises';
+
+// Playwright belongs to the web workspace, resolved from there the way
+// tools/responsive.mjs resolves it: this file then needs no dependency of its own and
+// still resolves when the repo is mounted read-only inside the Playwright image.
+const { chromium } = createRequire(new URL('../apps/web/package.json', import.meta.url))(
+  '@playwright/test',
+);
 
 const WEB = process.env.WEB_URL ?? 'http://localhost:5273';
 const OUT = process.argv[2] ?? '';

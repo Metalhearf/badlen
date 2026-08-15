@@ -22,6 +22,8 @@
     "test": "pnpm -r test",
     "responsive": "node tools/responsive.mjs",
     "measure:transactions": "node tools/measure-transactions.mjs",
+    "password-screens": "node tools/capture-password-screens.mjs",
+    "password-legacy-check": "node tools/check-legacy-passwords.mjs",
     "knip": "knip",
     "format": "prettier --write \"**/*.{ts,tsx,js,json,md,yaml,yml}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md,yaml,yml}\""

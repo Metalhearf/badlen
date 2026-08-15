@@ -167,9 +167,7 @@ describe('the password rule', () => {
   it('gates the change button on code points, the way the server counts', async () => {
     currentUser = ADA;
     inQueries(<PasswordCard />);
-    const button = (await screen.findByText(i18n.t('settings:password.submit'))).closest(
-      'button',
-    )!;
+    const button = (await screen.findByText(i18n.t('settings:password.submit'))).closest('button')!;
     typeInto(screen.getByLabelText(i18n.t('settings:password.current')), 'ancien');
 
     const halfway = '🔒'.repeat(Math.ceil(PASSWORD_MIN_LENGTH / 2));
