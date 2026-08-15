@@ -896,8 +896,30 @@ export function Switch({
 }
 
 /**
- * The small pill that switches a view: the window chips over the wealth curve,
- * net/invested on Performance, grouped/flat on the accounts table.
+ * The small button that switches a view: the window chips over the wealth curve,
+ * net/invested on Performance, grouped/flat on the accounts table, the two readings
+ * of the allocation ring.
+ *
+ * The chosen one is named by a 1px `--ink` box, not by a fill, and that is a contrast
+ * result rather than a taste. The label of the chosen chip is text, so it owes 4.5:1
+ * against whatever it sits on, and across the twenty-four palettes only two grounds
+ * clear that with `--ink` on them: `--surface` at 4.86 (solarized dark) and `--paper`
+ * at 4.59 (solarized light). A `--surface-2` fill, which is what a chosen chip wants
+ * to be, reaches 3.94 in solarized dark and fails. So no fill at all, and the
+ * distinction moves onto the box, where `--ink` on `--surface` is the same 4.86 and
+ * far over the 3:1 a part of a control owes. `chipContrast.test.ts` measures all of it.
+ *
+ * The box also settles the second question, which is what a reader who cannot separate
+ * two hues has to go on: a box is a shape, and it is there or it is not. Nothing here
+ * reads as a colour.
+ *
+ * It is an inset shadow and not a border, which is not a preference. `index.css` ends
+ * with an unlayered `* { border-color: var(--line) }`, and unlayered rules beat every
+ * `@layer` including the one Tailwind puts its utilities in, so `border-ink` renders
+ * `--line` and the chosen chip was invisible. Measured in a real browser, where the
+ * chosen chip and its neighbour came back with the same computed border colour. A
+ * shadow is not that rule's business, and it takes no room either, so the resting chip
+ * needs nothing to keep the row from shifting when the answer moves.
  *
  * 24px tall as drawn, which is a pointer's target and not a thumb's. The floor takes
  * the height to 44px under a coarse pointer and leaves it alone under a fine one, so
@@ -936,10 +958,15 @@ export function Chip({
   return (
     <button
       className={clsx(
-        'inline-flex items-center justify-center rounded-full text-xs font-medium tabular-nums transition-colors',
+        'inline-flex items-center justify-center rounded text-xs font-medium tabular-nums transition-[color,box-shadow]',
         icon ? 'p-1.5' : 'px-3 py-1',
         'pointer-coarse:min-h-11 pointer-coarse:min-w-11',
-        active ? 'bg-ink text-paper' : 'text-ink-soft hover:bg-surface-2',
+        // `hover` moves the ink and never the ground: `--ink-soft` on a `--surface-2`
+        // fill is 3.65 in catppuccin light, so a hover fill would spend the pointer's
+        // own feedback on a label a reader can no longer read.
+        active
+          ? 'text-ink shadow-[inset_0_0_0_1px_var(--ink)]'
+          : 'text-ink-soft hover:text-ink',
         className,
       )}
       {...props}

@@ -15,7 +15,7 @@ export function PropertyFinance() {
   );
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex gap-1 self-start rounded-full border border-line bg-surface p-1">
+      <div className="flex gap-1 self-start rounded-[var(--radius-sm)] border border-line bg-surface p-0.5">
         <Chip active={mode === 'payment'} onClick={() => setMode('payment')}>
           {t('property.modePayment')}
         </Chip>

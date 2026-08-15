@@ -138,19 +138,22 @@ export function AllocationCard({
               label: t(GROUP_LABEL_KEY[g]),
             }))}
           />
-          {/* The same pair of icon chips the wealth curve's own view toggle is made of:
-              round, the chosen one filled in `--ink`, inside a capsule that says the two
-              are one question. 28px each, which is what `Chip`'s `icon` draws and the
-              density this narrow column was built at; the 44px floor is the chip's own,
-              asked of a coarse pointer only.
+          {/* 28px square each, and the two of them 4px apart: the smallest pair of
+              targets on Synthèse. Same 44px floor as the rest of the shell, for a
+              coarse pointer only, so the pair keeps its compact look beside the
+              grouping select wherever a pointer is the tool.
 
-              The capsule earns its border rather than repeating the chips: judged in the
-              browser both ways, and without it the unchosen glyph has no container at all,
-              so it reads as decoration beside the bordered `Select` and the two stop
-              reading as one question with one answer. Down to the last pixel of the
-              curve's own capsule, `p-0.5` included, because two drawings of one control is
-              what this change came to close. */}
-          <div className="flex gap-1 rounded-full border border-line bg-surface p-0.5">
+              The frame is this card's own and the chips inside it are the app's, which
+              is the whole point: this pair and the wealth curve's two controls sit on
+              one screen asking the same kind of question, and they were three drawings
+              of it. The hand-written pair that used to be here named its choice with a
+              `--surface-2` fill, and `--ink` on that fill is 3.94:1 in solarized dark,
+              under the 4.5 a label owes; `Chip` says what replaced it and why. */}
+          <div
+            className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5"
+            role="group"
+            aria-label={t('allocation.viewLabel')}
+          >
             <Chip
               icon
               active={view === 'pie'}

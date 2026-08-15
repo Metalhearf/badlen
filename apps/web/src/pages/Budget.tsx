@@ -207,7 +207,7 @@ export function Budget() {
           narrow down a set that does not exist yet. */}
       {!blank && (
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex gap-1 rounded-full border border-line bg-surface p-1">
+          <div className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5">
             {(['1m', '3m', '6m', '1y', 'custom'] as Window[]).map((w) => (
               <Chip key={w} active={w === window} onClick={() => setWindow(w)}>
                 {w === 'custom' ? t('budget.window.custom') : WINDOW_LABEL[w]}

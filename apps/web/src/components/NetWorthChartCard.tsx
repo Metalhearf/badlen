@@ -281,7 +281,7 @@ function ViewToggle({
   ];
   return (
     <div
-      className="flex gap-1 rounded-full border border-line bg-surface p-0.5"
+      className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5"
       role="group"
       aria-label={t('netWorth.view.label')}
     >

@@ -528,6 +528,7 @@
     "groupByAsset": "By asset",
     "groupByType": "By asset type",
     "groupByClass": "By asset class",
+    "viewLabel": "Allocation reading",
     "viewPie": "Pie",
     "viewTreemap": "Blocks",
     "assets": "Assets",

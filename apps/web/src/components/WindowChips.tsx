@@ -31,22 +31,28 @@ export function WindowChips({
   const { t } = useTranslation('wealth');
   const labels = windowLabelsShort();
   return (
-    /* Seven windows is the longest chip row in the app, and the only one that cannot
+    /* The frame the allocation card's own view pair is drawn in, down to the numbers:
+       `--radius-sm` outside, 2px of inset, `rounded` chips inside. The two controls sit
+       two hundred pixels apart on the dashboard and are the same question asked twice, so
+       they are one drawing; `ui.tsx` holds why the chosen chip is a box and not a fill.
+
+       Seven windows is the longest chip row in the app, and the only one that cannot
        simply take a 44px minimum on each: seven of them are 308px, and 308px is the whole
-       card at 390px, before this pill's own border, padding and six gaps. So where the
+       card at 390px, before this group's own border, inset and six gaps. So where the
        floor applies and the room is short, the row is given the card's full width and the
-       padding is paid back to the chips, which then share it evenly and land on 44 square.
-       The pill keeps its border and its shape; what goes is the 4px of inset that was
-       never doing anything a thumb could use.
+       inset is paid back to the chips, which then share it evenly and land on 44 square.
+       The group keeps its border and its shape; what goes is the 2px that was never doing
+       anything a thumb could use.
 
        Two conditions, and they are two different questions. The chips take their floor
        from the pointer alone (`Chip` carries it), because a thumb is a thumb at any width.
-       Redistributing the pill's own width is about room, so it also asks for one: a tablet
-       in landscape has 44px chips and a thousand pixels of card, and stretching the pill
-       across all of it would answer a crowding that is not there. Under a fine pointer it
-       is the pill it always was: `w-auto`, `p-1`, `gap-1`, chips sized by their labels. */
+       Redistributing the group's own width is about room, so it also asks for one: a
+       tablet in landscape has 44px chips and a thousand pixels of card, and stretching the
+       row across all of it would answer a crowding that is not there. Under a fine pointer
+       it is the group it always was: `w-auto`, `p-0.5`, `gap-1`, chips sized by their
+       labels. */
     <div
-      className="flex gap-1 rounded-full border border-line bg-surface p-1 max-lg:pointer-coarse:w-full max-lg:pointer-coarse:gap-0 max-lg:pointer-coarse:p-0"
+      className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5 max-lg:pointer-coarse:w-full max-lg:pointer-coarse:gap-0 max-lg:pointer-coarse:p-0"
       role="group"
       aria-label={label ?? t('netWorth.windowLabel')}
     >

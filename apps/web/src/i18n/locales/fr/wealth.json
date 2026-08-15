@@ -528,6 +528,7 @@
     "groupByAsset": "Par actif",
     "groupByType": "Par type d'actif",
     "groupByClass": "Par classe d'actifs",
+    "viewLabel": "Lecture de la répartition",
     "viewPie": "Camembert",
     "viewTreemap": "Blocs",
     "assets": "Actifs",

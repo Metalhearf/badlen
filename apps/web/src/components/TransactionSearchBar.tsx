@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, DateField, Select } from './ui';
+import { Card, Chip, DateField, Select } from './ui';
 import { IconClose, IconSearch } from './icons';
 import { groupCategories, type CategoryNode } from '../lib/categoryTree';
 import {
@@ -281,22 +281,18 @@ export function TransactionSearchBar({
             <div
               role="group"
               aria-label={t('transactions.filters.direction')}
-              className="inline-flex gap-1 rounded-[var(--radius-sm)] border border-line-strong p-1.5"
+              className="inline-flex gap-1 rounded-[var(--radius-sm)] border border-line-strong bg-surface p-0.5"
             >
               {(['in', 'out'] as const).map((way) => (
-                <button
+                <Chip
                   key={way}
                   type="button"
+                  active={filters.direction === way}
                   aria-pressed={filters.direction === way}
                   onClick={() => set({ direction: filters.direction === way ? '' : way })}
-                  className={`inline-flex items-center justify-center rounded-[var(--radius-sm)] px-3 py-1.5 text-xs font-medium transition-colors pointer-coarse:min-h-11 ${
-                    filters.direction === way
-                      ? 'bg-ink text-paper'
-                      : 'text-ink-soft hover:bg-surface-2 hover:text-ink'
-                  }`}
                 >
                   {t(`transactions.filters.${way}`)}
-                </button>
+                </Chip>
               ))}
             </div>
           </Field>
