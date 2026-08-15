@@ -254,16 +254,25 @@ throughout, from the container still running the previous image. The interruptio
 end: for a few seconds the address answers nothing, which is the new container starting and applying
 the new migrations before it serves.
 
-A browser that already had the instance open is one visit behind it. Badlen registers a service
-worker, so the first page load after an update comes from that browser's own cache and is still the
-previous build, now talking to an updated API. What that tends to give is the application's own
-"Something went wrong" screen and its Reload button. That reload lands on the new build and is all it
-takes: the session survives it, and so do the figures.
+A browser that already had the instance open is one visit behind it, and now says so. Badlen
+registers a service worker, so a page load after an update comes from that browser's own cache and is
+still the previous build, talking to an updated API. The open tab asks the instance which version it
+is serving, roughly every half hour and whenever the tab comes back to the foreground; when the
+answer is not the version the page itself was built from, one line appears at the bottom of the
+screen offering to reload.
 
-What tells you the update landed is not Settings > About. The image is built without the git history,
-which the build context leaves out on purpose, so the version that page prints is `dev` on every
-self-hosted build. The clone is the record instead: `git log -1` says what you pulled, and
-`docker compose logs app` names every migration it applied on the way up.
+It is an offer and never more than that. It takes no focus, it sits under the dialogs so it cannot
+land over a form being filled in, and its Later button sends it away for good for that version, in
+this tab and in the next one. The reload
+it offers is the one worth taking: it refreshes the service worker first, so the page that comes back
+is the new build rather than the cached one, and the session and the figures survive it. Ignoring it
+entirely costs nothing beyond staying on the old interface until the next reload.
+
+Settings > About says which version is running, on every installation. It reads the `VERSION` file
+committed in the repository, which the image carries, so it works on a build made from a downloaded
+source archive with no git history at all. That is the number to quote in a bug report. Between two
+releases it carries a `-dev` suffix, meaning a build made from `main` rather than from a tag;
+`docker compose logs app` still names every migration applied on the way up.
 
 Every update leaves the image it replaced on the machine, untagged, since only the tag moved to the
 new one, and as big as it is: close to 800 MB apiece. `docker image prune` takes the untagged ones

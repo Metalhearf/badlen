@@ -29,6 +29,32 @@ jobs:
           node-version: 24
           cache: pnpm
 
+      # What keeps the committed VERSION file from lying, on the one day it can.
+      #
+      # The version an installation reports is that file and nothing else, because the
+      # build context has no `.git` to ask and a source archive has no history at all.
+      # A file is only as good as the hand that bumps it, and a stale version number is
+      # worse than the `dev` it replaced: it is wrong and it is credible. So the tag is
+      # the enforcement point. Cutting a release means pushing `v0.2.0`, this step reads
+      # `VERSION` back, and a tag that does not match fails before anything is published.
+      #
+      # Nothing to do on an ordinary push: `main` carries a `-dev` version between two
+      # releases, which is the honest answer for a build made from it.
+      #
+      # The format itself is asserted by apps/api/src/version/version.test.ts, which runs
+      # in the Test step below on every commit rather than only on a tag.
+      - name: The tag and the version file agree
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -euo pipefail
+          tagged="${GITHUB_REF_NAME#v}"
+          committed="$(tr -d '[:space:]' < VERSION)"
+          if [ "$tagged" != "$committed" ]; then
+            echo "::error::tag $GITHUB_REF_NAME was pushed while VERSION says $committed; bump VERSION in the release commit (CONTRIBUTING.md, Cutting a release)"
+            exit 1
+          fi
+          echo "release $committed"
+
       - name: Install
         run: pnpm install --frozen-lockfile
 

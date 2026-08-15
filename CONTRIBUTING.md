@@ -149,6 +149,43 @@ second against about 800 uncompressed. That is far above what a self-hosted inst
 especially with `/assets/` marked immutable so a returning visitor refetches nothing, but it is the
 reason to reach for build-time Brotli if this ever becomes the bottleneck.
 
+## Cutting a release
+
+The version an installation reports is the single line in `VERSION`, at the root of the repository.
+It is committed rather than stamped at build time, because `.dockerignore` keeps `.git` out of the
+build context and somebody unpacking a source archive has no history to ask either: `git rev-parse`
+answered nothing in both cases, which is why every self-hosted instance used to call itself `dev`.
+Both halves of the app read that one file. `apps/web/vite.config.ts` compiles it into the app shell,
+which is what Settings > About shows; `apps/api/src/version` serves it at `GET /version`, which is
+what a browser left open across an update compares itself against.
+
+So cutting a release is three gestures, in this order:
+
+```bash
+# 1. the number, with no -dev suffix: this commit is the release
+printf '0.2.0\n' > VERSION
+git commit -am 'Release 0.2.0'
+git tag v0.2.0
+
+# 2. back to a pre-release number on main, so nothing built afterwards
+#    claims to be the release
+printf '0.3.0-dev\n' > VERSION
+git commit -am 'Back to a pre-release version on main'
+```
+
+The second one is what keeps the file from lying between two releases: `main` says `0.3.0-dev`, an
+instance built from it says so too, and nobody reads it as 0.2.0.
+
+Forgetting the first one is caught rather than trusted. Pushing a `v*` tag runs the whole of CI, end
+to end tests and production image included, and `check` has a step that refuses a tag whose name
+does not match `VERSION`. The tag is therefore the enforcement point, and the file cannot quietly
+drift from it. What no machine can catch is a release cut without a tag, which is why the tag is the
+gesture the paragraph above puts in the middle.
+
+The format is asserted too, by `apps/api/src/version/version.test.ts`: one line, semantic versioning,
+optionally with a pre-release suffix. That test runs on every commit, so a `VERSION` file emptied or
+filled with a sentence fails the gate rather than the About screen.
+
 ## Database migrations
 
 Prisma owns the schema (`apps/api/prisma/schema.prisma`). To create and apply a migration during
