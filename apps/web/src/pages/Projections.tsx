@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Area, ComposedChart, Line, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts';
@@ -10,6 +10,7 @@ import { LoadError } from '../components/LoadError';
 import { chartNumber, formatEur, formatNumber } from '../lib/format';
 import { usePrivacyFormat } from '../lib/privacy';
 import { dateLocale } from '../lib/prefs';
+import { usePreference } from '../lib/preferences';
 import { useNarrowerThan } from '../lib/useNarrowerThan';
 import { ChartFrame } from '../components/ChartFrame';
 
@@ -32,6 +33,10 @@ interface Milestone {
   threshold: number;
   reached: string | null; // YYYY-MM
   projected: string | null; // YYYY-MM
+  // Share of French households below this figure, per the Insee deciles the server's
+  // ladder is read off. Null on a rung that stands for nothing but itself.
+  share: number | null;
+  custom: boolean;
 }
 interface AnalyticsResponse {
   rate: number;
@@ -39,13 +44,38 @@ interface AnalyticsResponse {
   series: { date: string; total: number }[];
 }
 
-// "50 k€", "1 M€", "1,5 M€".
+/**
+ * "4 600 €", "148 100 €", "1 M€", "1,5 M€".
+ *
+ * Exact below the million, because the rungs stopped being round numbers: read through
+ * the old `Math.round(v / 1000) k€` the fourth decile at 77 900 € printed "78 k€", which
+ * is not the figure the reader is compared against and not a figure they can look up.
+ * Above it the short form is the honest one: a rung there is round by construction.
+ */
 function formatThreshold(v: number): string {
   if (v >= 1_000_000) {
     const m = v / 1_000_000;
     return `${formatNumber(m, { maxDecimals: 1 })} M€`;
   }
-  return `${Math.round(v / 1000)} k€`;
+  return formatEur(v, { decimals: Number.isInteger(v) ? 0 : 2 });
+}
+
+/**
+ * What a rung stands for, in three words: the share of households it puts the reader
+ * ahead of, or the fact that they set it themselves.
+ *
+ * This is the whole point of the ladder. "Vous avez atteint 25 000 €" is a round number
+ * congratulating itself; "devant 30 % des ménages" is a place in a real distribution, and
+ * it is what makes the low rungs worth drawing for the reader who has 8 000 €.
+ */
+function useMilestoneCaption(): (m: Milestone) => string {
+  const { t } = useTranslation('analytics');
+  return (m) => {
+    if (m.custom) return t('projections.scale.own');
+    if (m.share === null) return t('projections.scale.round');
+    if (m.share === 50) return t('projections.scale.half');
+    return t('projections.scale.share', { share: formatNumber(m.share) });
+  };
 }
 
 // "2021-04" -> "avr. 2021" (or "Apr 2021" in English).
@@ -63,8 +93,14 @@ export function Projections() {
   const [rate, setRate] = useState(5);
   const [seeded, setSeeded] = useState(false);
 
+  // The reader's own rung, as it is stored: a decimal string, empty when they have none.
+  // The server is what puts it on the ladder, so it belongs in the query key rather than
+  // in an invalidation somewhere: the answer really does depend on it, and saying so here
+  // means a save redraws without anyone having to remember to ask.
+  const [ownMilestone, setOwnMilestone] = usePreference('customMilestone', '');
+
   const { data, isError, isLoading, isFetching, refetch } = useQuery({
-    queryKey: ['analytics', 'projections', rate],
+    queryKey: ['analytics', 'projections', rate, ownMilestone],
     queryFn: () => api.get<AnalyticsResponse>(`/analytics?rate=${rate}`),
     placeholderData: keepPreviousData,
   });
@@ -89,8 +125,11 @@ export function Projections() {
    * The least the horizontal strip below needs, in pixels, for the milestones it holds.
    *
    * Its floor is arithmetic and not a guess: a dot is `w-4`, the rule between two of them
-   * is `w-24` at its narrowest, and the row carries `px-10`. Eleven milestones therefore
-   * ask for 1 216 px at minimum, which most windows of this app never give a card: on the
+   * is `w-24` at its narrowest, and the row carries `px-10`. That is 112 px a milestone,
+   * and the widest of the three texts each one now hangs off its dot -- the caption saying
+   * what the rung stands for, "la moitié des ménages" -- measures about 105 px, so 128 px
+   * is what keeps two neighbouring captions from touching. Ten milestones therefore ask
+   * for 1 264 px at minimum, which most windows of this app never give a card: on the
    * demonstration account the strip hid 900 px at 390px and was still hiding some at 1440.
    * The strip is kept where it fits and stands up where it does not, so a reader with
    * three milestones sees the same row they always saw.
@@ -101,8 +140,9 @@ export function Projections() {
    * Measured on the box the strip lives in and not on the card around it: that card
    * carries `p-5`, so its content has 40px less than it does.
    */
-  const stripWidth = milestones.length * 112 - 16;
+  const stripWidth = milestones.length * 128 - 16;
   const { ref: milestonesRef, narrow } = useNarrowerThan(stripWidth);
+  const caption = useMilestoneCaption();
 
   // Forward projection of net worth: compound the latest value at the chosen
   // annual rate (mid), plus a prudent (rate-2) and optimistic (rate+2) band.
@@ -128,6 +168,19 @@ export function Projections() {
   }, [latestNet, rate, milestones]);
   const endVal = projection.length ? projection[projection.length - 1]!.value : 0;
   const refLines = milestones.filter((m) => m.threshold > latestNet && m.threshold <= endVal);
+
+  // Where the reader stands in the distribution: the highest rung they have crossed that
+  // speaks for a share of it. A rung they set themselves says nothing about the country,
+  // so it is skipped here even when it is the last one behind them.
+  const standing = [...milestones]
+    .reverse()
+    .flatMap((m) => (m.reached !== null && m.share !== null ? [m.share] : []))[0];
+  const own = milestones.find((m) => m.custom);
+  // Progress towards their own rung, capped: a rung already behind them is said in words
+  // below rather than drawn as a bar past its own end.
+  const ownPassed = own !== undefined && own.threshold <= latestNet;
+  const ownProgress =
+    own !== undefined && own.threshold > 0 ? Math.min(latestNet / own.threshold, 1) : 0;
 
   // Financial independence (4% safe withdrawal rule). Years to FI compound the
   // net worth at the chosen rate plus the last 12 months of savings.
@@ -339,6 +392,17 @@ export function Projections() {
             </label>
           </div>
 
+          {/* Where they stand, said once and in words, above a ladder that otherwise only
+              shows figures. Only when a rung with a share is behind them: told they are
+              ahead of nobody, a reader starting out learns nothing they wanted to know. */}
+          {standing !== undefined && (
+            <p className="mb-4 text-sm text-ink-soft">
+              {standing === 50
+                ? t('projections.scale.standingHalf')
+                : t('projections.scale.standing', { share: formatNumber(standing) })}
+            </p>
+          )}
+
           <div ref={milestonesRef}>
             {isLoading && !data ? (
               <p className="py-8 text-sm text-ink-faint">{t('projections.loading')}</p>
@@ -377,10 +441,17 @@ export function Projections() {
                         />
                       </div>
                       <div className="flex flex-1 flex-wrap items-baseline justify-between gap-x-3 py-2.5">
-                        <span
-                          className={`whitespace-nowrap font-display tracking-tight tnum ${isNext ? 'text-base text-brand' : reached ? 'text-ink' : 'text-ink-soft'}`}
-                        >
-                          {formatThreshold(m.threshold)}
+                        <span className="min-w-0">
+                          <span
+                            className={`whitespace-nowrap font-display tracking-tight tnum ${isNext ? 'text-base text-brand' : reached ? 'text-ink' : 'text-ink-soft'}`}
+                          >
+                            {formatThreshold(m.threshold)}
+                          </span>
+                          <span
+                            className={`block text-xs ${m.custom ? 'text-brand' : 'text-ink-faint'}`}
+                          >
+                            {caption(m)}
+                          </span>
                         </span>
                         <span className="whitespace-nowrap text-xs">
                           {reached ? (
@@ -412,7 +483,9 @@ export function Projections() {
                 // which is why this is the only one that needs it.
                 tabIndex={0}
               >
-                <div className="flex min-w-max items-center px-10 py-9">
+                {/* `pt-14` and not `py-9`: the caption hangs a second line above the
+                    threshold, and 36px of padding drew it outside the card. */}
+                <div className="flex min-w-max items-center px-10 pt-14 pb-9">
                   {/* The rules `grow` and the dots do not, so the extra room a wide card has
                   over `stripWidth` is shared out between the milestones instead of piling
                   up past the last one. Without it the row was laid out at its 1 216 px
@@ -444,6 +517,11 @@ export function Projections() {
                             className={`${isNext ? 'h-5 w-5' : 'h-3.5 w-3.5'} rounded-full border-2 ${dot}`}
                           />
                           <span
+                            className={`absolute -top-13 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] ${m.custom ? 'text-brand' : 'text-ink-faint'}`}
+                          >
+                            {caption(m)}
+                          </span>
+                          <span
                             className={`absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap font-display tracking-tight tnum ${isNext ? 'text-base text-brand' : reached ? 'text-ink' : 'text-ink-soft'}`}
                           >
                             {formatThreshold(m.threshold)}
@@ -473,9 +551,131 @@ export function Projections() {
             )}
           </div>
 
-          <p className="mt-3 text-xs text-ink-faint">{t('projections.note')}</p>
+          <OwnMilestone
+            stored={ownMilestone}
+            onChange={setOwnMilestone}
+            passed={ownPassed}
+            progress={ownProgress}
+          />
+
+          <p className="mt-4 text-xs text-ink-faint">{t('projections.note')}</p>
+          <p className="mt-2 text-xs text-ink-faint">{t('projections.scale.source')}</p>
+          <p className="mt-2 text-xs text-ink-faint">{t('projections.scale.caveat')}</p>
         </Card>
       )}
     </div>
+  );
+}
+
+// A milestone above this is not a goal, it is a typo: a thousand billion euros. The cap
+// also keeps the figure out of exponential notation, which `String(1e21)` reaches and no
+// decimal column accepts.
+const OWN_MILESTONE_MAX = 1_000_000_000_000;
+
+/**
+ * The rung the reader sets for themselves.
+ *
+ * One figure and not a list of them, deliberately. A list is a second editor -- ordering,
+ * removal, a rung typed twice -- for a need the default ladder already covers: ten rungs
+ * from 4 600 euros to the million is a scale, and what it cannot know is the one figure
+ * this particular reader is aiming at. If a composed list turns out to be wanted, it is
+ * additive: the column already holds a string, and this field is where it would grow.
+ *
+ * It travels as a decimal string like every other amount this API takes, and it is stored
+ * with the account rather than in this browser, so the goal a reader sets on their phone
+ * is the goal their laptop shows them.
+ */
+function OwnMilestone({
+  stored,
+  onChange,
+  passed,
+  progress,
+}: {
+  stored: string;
+  onChange: (next: string) => void;
+  passed: boolean;
+  progress: number;
+}) {
+  const { t } = useTranslation('analytics');
+  const [draft, setDraft] = useState(stored);
+  const [refused, setRefused] = useState(false);
+
+  // The stored value is the truth. A save from another device lands here on the next load,
+  // and a draft left behind must not quietly outrank it.
+  useEffect(() => setDraft(stored), [stored]);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const typed = draft.trim();
+    if (typed === '') {
+      setRefused(false);
+      onChange('');
+      return;
+    }
+    const value = Number(typed);
+    if (!Number.isFinite(value) || value <= 0 || value > OWN_MILESTONE_MAX) {
+      setRefused(true);
+      return;
+    }
+    setRefused(false);
+    onChange(Number.isInteger(value) ? String(value) : value.toFixed(2));
+  };
+
+  return (
+    <form onSubmit={submit} className="mt-6 border-t border-line pt-4">
+      <h3 className="font-display text-sm tracking-tight">{t('projections.own.title')}</h3>
+      <p className="mt-1 text-xs text-ink-soft">{t('projections.own.help')}</p>
+      <div className="mt-3 flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1 text-xs text-ink-soft" htmlFor="own-milestone">
+          {t('projections.own.label')}
+          <input
+            id="own-milestone"
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step={1000}
+            value={draft}
+            placeholder={t('projections.own.placeholder')}
+            onChange={(e) => setDraft(e.target.value)}
+            className="no-spinner w-40 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-2.5 py-1.5 text-right text-sm tnum text-ink pointer-coarse:min-h-11 focus:border-brand focus:outline-none"
+          />
+        </label>
+        <Button type="submit" variant="outline">
+          {t('projections.own.save')}
+        </Button>
+        {stored !== '' && (
+          <Button type="button" variant="ghost" onClick={() => onChange('')}>
+            {t('projections.own.clear')}
+          </Button>
+        )}
+      </div>
+
+      {refused && (
+        <p role="alert" className="mt-2 text-xs text-negative">
+          {t('projections.own.invalid')}
+        </p>
+      )}
+
+      {/* A goal already behind them is said in words. Drawing it as a bar would either
+          stop at a full rail, which reads as "just arrived", or run past its own end. */}
+      {stored !== '' && !refused && passed && (
+        <p role="status" className="mt-3 text-xs text-ink-soft">
+          {t('projections.own.passed')}
+        </p>
+      )}
+      {stored !== '' && !refused && !passed && (
+        <div className="mt-3">
+          <p className="text-xs text-ink-soft">
+            {t('projections.own.progress', { pct: formatNumber(progress * 100) })}
+          </p>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2">
+            <div
+              className="h-full rounded-full bg-brand"
+              style={{ width: `${Math.max(progress * 100, 1)}%` }}
+            />
+          </div>
+        </div>
+      )}
+    </form>
   );
 }

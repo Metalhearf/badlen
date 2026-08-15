@@ -30,6 +30,13 @@ export interface Preferences {
   hiddenTiles?: string[];
   sidebarCollapsed?: boolean;
   amountsHidden?: boolean;
+  /**
+   * A net-worth milestone the reader set for themselves on /projections, as a decimal
+   * string, the shape every amount travels in. The empty string is a reader taking it
+   * back. The server is what puts it on the ladder; this is only how the form knows what
+   * it is editing.
+   */
+  customMilestone?: string;
 }
 
 /**
@@ -50,6 +57,7 @@ const CACHE_KEY: Record<keyof Preferences, string> = {
   hiddenTiles: 'badlen:insights:hidden',
   sidebarCollapsed: 'badlen-sidebar',
   amountsHidden: 'badlen:pref:hideAmounts',
+  customMilestone: 'badlen:pref:customMilestone',
 };
 
 /**

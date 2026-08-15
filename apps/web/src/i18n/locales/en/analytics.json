@@ -92,6 +92,27 @@
     "loading": "Loading…",
     "empty": "No projection yet. Milestones appear once history has been built.",
     "note": "Milestones not yet reached are projected assuming constant annual growth, with no new contributions.",
+    "scale": {
+      "share": "ahead of {{share}} % of households",
+      "half": "ahead of half of all households",
+      "round": "the big round number",
+      "own": "your milestone",
+      "standing": "Your net worth puts you ahead of {{share}} % of French households.",
+      "standingHalf": "Your net worth puts you ahead of half of all French households.",
+      "source": "Reference points: deciles of household net wealth, Insee, Histoire de vie et Patrimoine survey, situation at the start of 2024, France excluding Mayotte, households in ordinary housing.",
+      "caveat": "A household is one or several people, and its net wealth is mostly its main home. If you rent, or if your home is not tracked here, you are not behind: you are simply made up differently."
+    },
+    "own": {
+      "title": "Your milestone",
+      "help": "A goal you set for yourself, added to the scale. It follows your account, not this browser.",
+      "label": "Amount in euros",
+      "placeholder": "25000",
+      "save": "Save",
+      "clear": "Remove",
+      "invalid": "A milestone is an amount in euros, above zero and under a thousand billion.",
+      "passed": "You are already past this milestone. Set a higher one to keep it a target.",
+      "progress": "You are {{pct}} % of the way to your milestone."
+    },
     "curveTitle": "Wealth projection",
     "curveNote": "Projection at a constant rate, without new contributions. The dashed lines mark your milestones.",
     "scenarioMid": "Central",
@@ -114,7 +135,7 @@
     },
     "nothing": {
       "title": "Nothing to project yet",
-      "help": "This page takes your net worth today, grows it at the annual rate you pick, and dates the milestones you cross along the way: 10k, 100k, a million. It also estimates the capital that would cover your expenses, and how many years away it is. It needs a starting point: a net worth of zero stays zero at any rate.",
+      "help": "This page takes your net worth today, grows it at the annual rate you pick, and dates the milestones you cross along the way: 4,600 EUR, the median French household's net wealth, a million. It also estimates the capital that would cover your expenses, and how many years away it is. It needs a starting point: a net worth of zero stays zero at any rate.",
       "cta": "Add an account",
       "footnote": "The capital to reach and the number of years additionally come from your expenses, read off the transactions on your current accounts."
     }

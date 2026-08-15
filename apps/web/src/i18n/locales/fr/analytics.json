@@ -92,6 +92,27 @@
     "loading": "Chargement…",
     "empty": "Pas encore de projection. Les jalons apparaissent une fois l'historique constitué.",
     "note": "Les jalons non atteints sont projetés en supposant une croissance annuelle constante, sans nouvel apport.",
+    "scale": {
+      "share": "devant {{share}} % des ménages",
+      "half": "devant la moitié des ménages",
+      "round": "le grand cap",
+      "own": "votre jalon",
+      "standing": "Votre patrimoine net vous place devant {{share}} % des ménages français.",
+      "standingHalf": "Votre patrimoine net vous place devant la moitié des ménages français.",
+      "source": "Repères : déciles de patrimoine net des ménages, Insee, enquête Histoire de vie et Patrimoine, situation début 2024, France hors Mayotte, ménages en logement ordinaire.",
+      "caveat": "Un patrimoine de ménage compte une ou plusieurs personnes, et il est surtout composé de la résidence principale. Si vous êtes locataire, ou si votre logement n'est pas suivi ici, vous n'êtes pas en retard : vous n'êtes simplement pas composé pareil."
+    },
+    "own": {
+      "title": "Votre jalon",
+      "help": "Un objectif que vous vous fixez, ajouté à l'échelle. Il suit votre compte, pas ce navigateur.",
+      "label": "Montant en euros",
+      "placeholder": "25000",
+      "save": "Enregistrer",
+      "clear": "Retirer",
+      "invalid": "Un jalon se saisit en euros, au-dessus de zéro et sous les mille milliards.",
+      "passed": "Vous avez déjà dépassé ce jalon. Fixez-en un plus haut pour qu'il vous serve de cap.",
+      "progress": "Vous êtes à {{pct}} % de votre jalon."
+    },
     "curveTitle": "Projection du patrimoine",
     "curveNote": "Projection à taux constant, sans nouveaux apports. Les pointillés marquent vos jalons.",
     "scenarioMid": "Central",
@@ -114,7 +135,7 @@
     },
     "nothing": {
       "title": "Rien à projeter pour l'instant",
-      "help": "Cette page part de votre patrimoine d'aujourd'hui, le fait croître au rythme annuel que vous choisissez, et date au passage les jalons que vous croisez : 10 k€, 100 k€, le million. Elle estime aussi le capital qui couvrirait vos dépenses, et dans combien d'années vous l'atteindriez. Il lui faut un point de départ : un patrimoine nul reste nul quel que soit le rythme.",
+      "help": "Cette page part de votre patrimoine d'aujourd'hui, le fait croître au rythme annuel que vous choisissez, et date au passage les jalons que vous croisez : 4 600 €, le patrimoine médian d'un ménage français, le million. Elle estime aussi le capital qui couvrirait vos dépenses, et dans combien d'années vous l'atteindriez. Il lui faut un point de départ : un patrimoine nul reste nul quel que soit le rythme.",
       "cta": "Ajouter un compte",
       "footnote": "Le capital à atteindre et le nombre d'années se calculent en plus à partir de vos dépenses, lues sur les opérations de vos comptes courants."
     }
