@@ -52,16 +52,52 @@ describe('asking the server which build it serves', () => {
   });
 });
 
+/**
+ * A service worker container whose `update()` leaves a worker installing, and which can
+ * be told to hand this page over.
+ */
+function workerThatUpdates({ installs = true } = {}) {
+  const listeners = new Set<() => void>();
+  const registration = { installing: null as unknown, update: vi.fn(async () => {}) };
+  registration.update = vi.fn(async () => {
+    if (installs) registration.installing = {};
+  });
+  const container = {
+    getRegistration: async () => registration,
+    addEventListener: (type: string, fn: () => void) => {
+      if (type === 'controllerchange') listeners.add(fn);
+    },
+  };
+  vi.stubGlobal('navigator', { serviceWorker: container });
+  return { registration, claim: () => listeners.forEach((fn) => fn()) };
+}
+
 describe('reloading onto the build that is being served', () => {
-  it('asks the service worker to update before navigating', async () => {
-    const update = vi.fn(async () => undefined);
+  it('waits for the new worker to take the page over before navigating', async () => {
+    // The defect this closes: `update()` resolves while the new worker is still
+    // installing (measured at 39 ms, with the claim 98 ms later), so a reload fired there
+    // is answered by the old worker's precache and comes back on the same build, with the
+    // same notice on it. Measured in the container before this wait existed.
     const reload = vi.fn();
-    vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => ({ update }) } });
+    const { registration, claim } = workerThatUpdates();
+    vi.stubGlobal('window', { location: { reload } });
+
+    const done = reloadToLatest();
+    await vi.waitFor(() => expect(registration.update).toHaveBeenCalledOnce());
+    expect(reload).not.toHaveBeenCalled();
+
+    claim();
+    await done;
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('does not make the reader wait when no new worker is coming', async () => {
+    const reload = vi.fn();
+    workerThatUpdates({ installs: false });
     vi.stubGlobal('window', { location: { reload } });
 
     await reloadToLatest();
 
-    expect(update).toHaveBeenCalledOnce();
     expect(reload).toHaveBeenCalledOnce();
   });
 

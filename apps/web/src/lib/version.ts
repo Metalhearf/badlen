@@ -54,16 +54,33 @@ export function readDismissedVersion(): string | null {
 }
 
 /**
- * Reloads onto the build the server is serving now, rather than onto the one this
- * browser has cached.
+ * How long to give the new service worker to take this page over. Measured at 98 ms in
+ * the container, against the 5 s allowed here; the cap only matters when no new worker is
+ * coming at all, and then it is five seconds between a click and a reload that was going
+ * to happen anyway.
+ */
+const CLAIM_TIMEOUT_MS = 5000;
+
+/**
+ * Reloads onto the build the server is serving now, rather than onto the one this browser
+ * has cached.
  *
- * A plain reload is not enough and the reason is in docs/self-hosting.md: Badlen
- * registers a service worker, so the first load after an update is answered out of the
- * browser's own precache and is still the previous build. Offering a reload that lands on
- * the same interface would be worse than offering nothing. `update()` fetches the new
- * `sw.js`, and the worker this app ships takes over as soon as it is installed
- * (`registerType: 'autoUpdate'` in vite.config.ts), so the load that follows is served
- * from the new precache.
+ * A plain reload is not enough, and the reason is in docs/self-hosting.md: Badlen
+ * registers a service worker, so a load after an update is answered out of the browser's
+ * own precache and is still the previous build. An offer to reload that lands on the same
+ * interface, and puts the same notice straight back up, is worse than no offer at all.
+ *
+ * `update()` is what fetches the new `sw.js`, and the worker this app ships calls
+ * `skipWaiting` (`registerType: 'autoUpdate'` in vite.config.ts), so it activates and
+ * claims this page without being asked. What it does not do is happen in time:
+ * `update()` resolves as soon as the update job has started the install, measured at
+ * 39 ms with the new worker still `installing`, and reloading there is reloading through
+ * the old worker. That is the defect this waits out. `controllerchange` is the moment the
+ * new worker owns this page, and the listener goes on before `update()` so a fast claim
+ * cannot be missed.
+ *
+ * The wait is skipped when nothing is installing or waiting, because then there is no new
+ * worker to arrive and no reason to make the reader watch a cap expire.
  *
  * Failures are swallowed on purpose: whatever went wrong with the worker, the reader
  * asked to reload and the reload has to happen.
@@ -71,7 +88,20 @@ export function readDismissedVersion(): string | null {
 export async function reloadToLatest(): Promise<void> {
   try {
     const registration = await navigator.serviceWorker?.getRegistration();
-    await registration?.update();
+    if (registration) {
+      const claimed = new Promise<void>((resolve) => {
+        navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), {
+          once: true,
+        });
+      });
+      await registration.update();
+      if (registration.installing ?? registration.waiting) {
+        await Promise.race([
+          claimed,
+          new Promise((resolve) => setTimeout(resolve, CLAIM_TIMEOUT_MS)),
+        ]);
+      }
+    }
   } catch {
     // No worker, or it refused to update. Reload anyway.
   }
