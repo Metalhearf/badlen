@@ -50,6 +50,9 @@ const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> = {
         'the file: an exported secret would be either unreadable or a key in plain sight.',
       totpEnabled: 'Follows the secret above.',
       recoveryCodes: 'Follows the secret above.',
+      totpLastStep:
+        'A replay watermark for the second factor, meaningless without the secret it guards, ' +
+        'which is itself left out; a fresh account starts it over anyway.',
       resetTokenHash: 'A single-use token that expires in an hour.',
       resetTokenExpiresAt: 'Follows the token above.',
       createdAt: CLOCK,

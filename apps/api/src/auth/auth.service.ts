@@ -15,7 +15,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SecretCryptoService, type EncryptedSecret } from '../crypto/secret-crypto.service';
 import type { AppConfig } from '../config/configuration';
 import type { RegisterDto, LoginDto } from './dto';
-import { buildOtpauthUrl, generateTotpSecret, otpauthQrDataUrl, verifyTotpCode } from './totp';
+import { buildOtpauthUrl, checkTotpCode, generateTotpSecret, otpauthQrDataUrl } from './totp';
 import { msg } from '../common/errors';
 
 export interface TokenPair {
@@ -148,7 +148,7 @@ export class AuthService {
     // Second factor. When 2FA is on we never issue tokens on the password alone.
     // A missing and an invalid code return the same body so neither is distinguishable.
     if (user.totpEnabled) {
-      const totpOk = dto.code ? this.checkUserTotp(user.totpSecret, dto.code) : false;
+      const totpOk = dto.code ? await this.checkUserTotp(user, dto.code) : false;
       // A recovery code is a one-time fallback when the authenticator is unavailable.
       const recoveryOk =
         !totpOk && dto.recoveryCode
@@ -272,7 +272,7 @@ export class AuthService {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (user.totpEnabled) throw new BadRequestException(msg('auth.totpAlreadyEnabled'));
     if (!user.totpSecret) throw new BadRequestException(msg('auth.totpNoPendingSetup'));
-    if (!this.checkUserTotp(user.totpSecret, code)) {
+    if (!(await this.checkUserTotp(user, code))) {
       throw new BadRequestException(msg('auth.invalidCode'));
     }
     const recoveryCodes = generateRecoveryCodes();
@@ -331,7 +331,7 @@ export class AuthService {
       }
       const ok = await argon2.verify(user.passwordHash, proof.password).catch(() => false);
       if (!ok) throw new UnauthorizedException(msg('auth.wrongPassword'));
-    } else if (!proof.code || !this.checkUserTotp(user.totpSecret, proof.code)) {
+    } else if (!proof.code || !(await this.checkUserTotp(user, proof.code))) {
       throw new BadRequestException(msg('auth.invalidCode'));
     }
 
@@ -417,13 +417,18 @@ export class AuthService {
    * different things.
    */
   async requireSecondFactor(
-    user: { id: string; totpEnabled: boolean; totpSecret: string | null },
+    user: {
+      id: string;
+      totpEnabled: boolean;
+      totpSecret: string | null;
+      totpLastStep: number | null;
+    },
     proof: SecondFactorProof,
   ): Promise<void> {
     if (!user.totpEnabled) return;
 
     if (proof.code) {
-      if (this.checkUserTotp(user.totpSecret, proof.code)) return;
+      if (await this.checkUserTotp(user, proof.code)) return;
       throw new UnauthorizedException(msg('auth.invalidCode'));
     }
 
@@ -438,11 +443,25 @@ export class AuthService {
     throw new UnauthorizedException(msg('auth.codeRequired'));
   }
 
-  /** Decrypt the stored secret (JSON EncryptedSecret) and verify a code against it. */
-  private checkUserTotp(storedSecret: string | null, code: string): boolean {
-    const secret = this.readTotpSecret(storedSecret);
+  /**
+   * Decrypt the stored secret, verify a code against it, and refuse a code already spent.
+   *
+   * A bare verification accepts a TOTP code for as long as it is on screen, so a code read
+   * over a shoulder or captured by a proxy can be replayed within its window. `totpLastStep`
+   * is the watermark that closes that: a code whose step is at or below it is refused, and
+   * every accepted code advances it. Returns false for a wrong code and for a replayed one
+   * alike, and persists the new watermark on success.
+   */
+  private async checkUserTotp(
+    user: { id: string; totpSecret: string | null; totpLastStep: number | null },
+    code: string,
+  ): Promise<boolean> {
+    const secret = this.readTotpSecret(user.totpSecret);
     if (secret === null) return false;
-    return verifyTotpCode(secret, code);
+    const { valid, timeStep } = checkTotpCode(secret, code, user.totpLastStep);
+    if (!valid) return false;
+    await this.prisma.user.update({ where: { id: user.id }, data: { totpLastStep: timeStep } });
+    return true;
   }
 
   /**

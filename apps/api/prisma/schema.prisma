@@ -52,6 +52,10 @@ model User {
   // 2FA recovery codes: SHA-256 hashes of one-time backup codes. Consumed (removed)
   // on use. Empty until the user generates a set.
   recoveryCodes String[] @default([])
+  // Replay watermark for the second factor: the TOTP time step of the last code accepted.
+  // A code at or below this step is refused, so an authenticator code is one-time in fact
+  // and not only by contract. Null until the first code is verified.
+  totpLastStep Int?
   // Password reset: SHA-256 hash of a single-use token and its expiry. Set when a
   // reset is requested, cleared once used. Null the rest of the time.
   resetTokenHash      String?

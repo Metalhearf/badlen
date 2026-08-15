@@ -34,18 +34,46 @@ export function buildOtpauthUrl(username: string, secret: string): string {
   return generateURI({ issuer: ISSUER, label: username, secret });
 }
 
-/** Verify a 6-digit code against a secret. Never throws. */
-export function verifyTotpCode(secret: string, code: string): boolean {
+/** The outcome of a check: whether the code was accepted, and the time step it belongs to. */
+export interface TotpCheck {
+  valid: boolean;
+  /** The step the matched code was generated for; the watermark to store against replay. */
+  timeStep: number;
+}
+
+/**
+ * Verify a 6-digit code and, optionally, refuse any code already spent. Never throws.
+ *
+ * A TOTP code is one-time by contract, yet a bare verification keeps accepting it for the
+ * whole window it is shown in, so a code seen over a shoulder or captured by a proxy can be
+ * replayed. `afterStep` closes that: otplib rejects any code whose step is at or below it
+ * (`timeStep <= afterTimeStep`), and the `timeStep` it returns is the step the accepted
+ * code belongs to, which the caller stores so the next check refuses that code and every
+ * older one. Pass `null`/`undefined` when no watermark exists yet (a freshly enabled
+ * account has spent nothing).
+ */
+export function checkTotpCode(secret: string, code: string, afterStep?: number | null): TotpCheck {
   try {
-    return verifySync({
+    // otplib returns `timeStep` on an accepted result at runtime (it is what
+    // `afterTimeStep` compares against), but the exported `VerifyResult` type omits it, so
+    // the field is read through a narrow shape rather than off the union.
+    const res = verifySync({
       secret,
       token: code,
       epochTolerance: DRIFT_TOLERANCE_SECONDS,
       guardrails: LEGACY_SECRET_GUARDRAILS,
-    }).valid;
+      ...(afterStep != null ? { afterTimeStep: afterStep } : {}),
+    }) as { valid: boolean; timeStep?: number };
+    if (!res.valid) return { valid: false, timeStep: 0 };
+    return { valid: true, timeStep: res.timeStep ?? 0 };
   } catch {
-    return false;
+    return { valid: false, timeStep: 0 };
   }
+}
+
+/** Verify a 6-digit code against a secret, without replay protection. Never throws. */
+export function verifyTotpCode(secret: string, code: string): boolean {
+  return checkTotpCode(secret, code).valid;
 }
 
 /** Render an otpauth URI as a PNG data URL so the web can show a QR without extra deps. */
