@@ -232,3 +232,23 @@ docker run --rm --network host -v "$PWD:$PWD" -w "$PWD" \
   mcr.microsoft.com/playwright:v1.62.0-noble \
   node tools/check-legacy-passwords.mjs screens
 ```
+
+## `capture-password-refusal.mjs` — what a refused password looks like
+
+Types a weak password into the sign-up form and photographs the refusal, in both themes
+and at 1280 and 390 px, with a different weak password per shot so the four images are
+four different sentences. It fails rather than shooting if no banner with real text
+appears, which is the failure mode a status-code check cannot see.
+
+The strength check names the piece of the password that gives it away
+(`apps/api/src/auth/password-strength.ts`), and that sentence is the deliverable: a
+screenshot is what tells "the refusal reached the form, in the reader's language, under
+the field" from "the API returned 400".
+
+```sh
+docker run --rm --network host -v "$PWD:$PWD" -w "$PWD" \
+  -e WEB_URL=http://localhost:5273 \
+  -e CHROMIUM_PATH=/ms-playwright/chromium-1234/chrome-linux64/chrome \
+  mcr.microsoft.com/playwright:v1.62.0-noble \
+  node tools/capture-password-refusal.mjs screens
+```
