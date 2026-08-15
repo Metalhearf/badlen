@@ -4,6 +4,7 @@ import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recha
 import { formatEur } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
+import { AXIS, BAR_CURSOR, EUR_TICK } from '../../lib/chart';
 
 interface YearBar {
   year: number;
@@ -132,9 +133,7 @@ export function MortgageLoan() {
               >
                 <XAxis
                   dataKey="year"
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+                  {...AXIS}
                   tickFormatter={(y: number) =>
                     y === 1
                       ? t('common.today')
@@ -144,14 +143,8 @@ export function MortgageLoan() {
                   }
                   ticks={[1, years]}
                 />
-                <YAxis
-                  width={44}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                  tickFormatter={(v: number) => formatEur(v, { compact: true })}
-                />
-                <Tooltip content={<LoanTooltip />} cursor={{ fill: 'var(--surface-2)' }} />
+                <YAxis width={44} {...AXIS} tickFormatter={EUR_TICK} />
+                <Tooltip content={<LoanTooltip />} cursor={BAR_CURSOR} />
                 <Bar dataKey="capital" stackId="1" fill={TOOL_COLORS.capital} />
                 <Bar dataKey="interest" stackId="1" fill={TOOL_COLORS.interestLoan} />
                 <Bar

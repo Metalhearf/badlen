@@ -7,7 +7,7 @@ import { OutageDot, OutageLegendItem, hasOutagePoint, outageDash, outageSplit } 
 import { IconCaretUp, IconChartArea, IconLineChart } from './icons';
 import { PrivacyToggleButton } from './PrivacyToggle';
 import { NetWorthStack, type StackPoint } from './NetWorthStack';
-import { TOOLTIP_STYLE } from '../lib/chart';
+import { AXIS, eurAxis, LINE_CURSOR, TOOLTIP_STYLE } from '../lib/chart';
 import { chartNumber, formatEur, formatPercent, signClass } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { dateLocale, readDateFormat, formatDate } from '../lib/prefs';
@@ -207,23 +207,10 @@ export function NetWorthChartCard({
                     <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <XAxis
-                  dataKey="date"
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                  minTickGap={40}
-                  tickFormatter={formatTick}
-                />
-                <YAxis
-                  width={48}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                  tickFormatter={(v: number) => pf.axis(formatEur(v, { compact: true }))}
-                />
+                <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
+                <YAxis {...eurAxis(pf)} />
                 <Tooltip
-                  cursor={{ stroke: 'var(--line-strong)' }}
+                  cursor={LINE_CURSOR}
                   contentStyle={TOOLTIP_STYLE}
                   labelFormatter={(label) => formatDate(String(label))}
                   formatter={(v) => [

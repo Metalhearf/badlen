@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Link } from 'react-router';
 import { api } from '../lib/api';
-import { TOOLTIP_STYLE } from '../lib/chart';
+import { AXIS, BAR_CURSOR, TOOLTIP_STYLE } from '../lib/chart';
 import { categoryLabel } from '../lib/assetClasses';
 import { Button, Card, EmptyState, StatTile, Loading } from '../components/ui';
 import { LoadError } from '../components/LoadError';
@@ -149,22 +149,12 @@ export function Fees() {
                 <div className="h-56">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={data.byYear} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-                      <XAxis
-                        dataKey="year"
-                        tick={{ fontSize: 11, fill: 'var(--ink-faint)' }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        tick={{ fontSize: 11, fill: 'var(--ink-faint)' }}
-                        axisLine={false}
-                        tickLine={false}
-                        width={44}
-                      />
+                      <XAxis dataKey="year" {...AXIS} />
+                      <YAxis {...AXIS} width={44} />
                       <Tooltip
                         contentStyle={TOOLTIP_STYLE}
                         formatter={(v) => formatEur(chartNumber(v))}
-                        cursor={{ fill: 'var(--surface-2)' }}
+                        cursor={BAR_CURSOR}
                       />
                       <Bar dataKey="fees" radius={[4, 4, 0, 0]}>
                         {data.byYear.map((d) => (

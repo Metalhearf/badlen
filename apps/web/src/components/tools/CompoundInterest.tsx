@@ -4,6 +4,7 @@ import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'rec
 import { formatEur, formatNumber } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
+import { AXIS, EUR_TICK } from '../../lib/chart';
 
 interface Point {
   year: number;
@@ -105,9 +106,7 @@ export function CompoundInterest() {
               <AreaChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
                 <XAxis
                   dataKey="year"
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+                  {...AXIS}
                   tickFormatter={(y: number) =>
                     y === 0
                       ? t('common.today')
@@ -117,13 +116,7 @@ export function CompoundInterest() {
                   }
                   ticks={[0, Math.round(years / 2), years]}
                 />
-                <YAxis
-                  width={44}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                  tickFormatter={(v: number) => formatEur(v, { compact: true })}
-                />
+                <YAxis width={44} {...AXIS} tickFormatter={EUR_TICK} />
                 <Tooltip content={<CiTooltip />} />
                 <Area
                   type="monotone"

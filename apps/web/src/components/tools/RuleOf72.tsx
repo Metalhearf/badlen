@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { TOOLTIP_STYLE } from '../../lib/chart';
+import { AXIS, BAR_CURSOR, TOOLTIP_STYLE } from '../../lib/chart';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, ToolShell } from './toolkit';
 import { chartNumber, formatNumber } from '../../lib/format';
@@ -70,22 +70,14 @@ export function RuleOf72() {
           <div className="h-80">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 4 }}>
-                <XAxis
-                  dataKey="rate"
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                  interval={0}
-                />
+                <XAxis dataKey="rate" {...AXIS} interval={0} />
                 <YAxis
                   width={44}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+                  {...AXIS}
                   tickFormatter={(v: number) => t('common.yearsLabel', { years: v })}
                 />
                 <Tooltip
-                  cursor={{ fill: 'var(--surface-2)' }}
+                  cursor={BAR_CURSOR}
                   contentStyle={TOOLTIP_STYLE}
                   formatter={(v) => [
                     t('common.yearsLabel', { years: oneDp(chartNumber(v)) }),

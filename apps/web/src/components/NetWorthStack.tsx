@@ -7,6 +7,7 @@ import { TooltipShell } from './analytics/chartKit';
 import { formatEur, formatPercent } from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/prefs';
+import { AXIS, eurAxis, LINE_CURSOR } from '../lib/chart';
 
 /**
  * The wealth curve taken apart: one band per asset category, stacked to the gross
@@ -111,25 +112,9 @@ export function NetWorthStack({
                 </linearGradient>
               ))}
             </defs>
-            <XAxis
-              dataKey="date"
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-              minTickGap={40}
-              tickFormatter={formatTick}
-            />
-            <YAxis
-              width={48}
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-              tickFormatter={(v: number) => pf.axis(formatEur(v, { compact: true }))}
-            />
-            <Tooltip
-              cursor={{ stroke: 'var(--line-strong)' }}
-              content={<StackTooltip order={order} net={net} />}
-            />
+            <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
+            <YAxis {...eurAxis(pf)} />
+            <Tooltip cursor={LINE_CURSOR} content={<StackTooltip order={order} net={net} />} />
             {order.map((key) => (
               <Area
                 key={key}

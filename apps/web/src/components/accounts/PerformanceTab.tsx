@@ -15,7 +15,7 @@ import {
 } from '../OutageMark';
 import { SeriesGapNote } from '../PriceFreshness';
 import { SeriesAssumptionNote } from '../SeriesAssumptionNote';
-import { TOOLTIP_STYLE } from '../../lib/chart';
+import { AXIS, eurAxis, LINE_CURSOR, TOOLTIP_STYLE } from '../../lib/chart';
 import { chartNumber, formatEur, formatPercent, signClass } from '../../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../../lib/privacy';
 import { dateLocale, formatDate, readDateFormat, readDefaultWindow } from '../../lib/prefs';
@@ -175,26 +175,15 @@ function PerformanceBody({
                 <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <XAxis
-              dataKey="date"
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-              minTickGap={40}
-              tickFormatter={formatTick}
-            />
+            <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
             <YAxis
-              width={48}
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+              {...eurAxis(pf)}
               // A category of debts is drawn where it belongs, below zero, so the domain
               // is the data's own and never anchored at zero.
               domain={['auto', 'auto']}
-              tickFormatter={(v: number) => pf.axis(formatEur(v, { compact: true }))}
             />
             <Tooltip
-              cursor={{ stroke: 'var(--line-strong)' }}
+              cursor={LINE_CURSOR}
               contentStyle={TOOLTIP_STYLE}
               labelFormatter={(label) => formatDate(String(label))}
               formatter={(v) => [

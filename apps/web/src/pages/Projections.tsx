@@ -13,7 +13,7 @@ import {
 } from 'recharts';
 import { Link } from 'react-router';
 import { api } from '../lib/api';
-import { TOOLTIP_STYLE } from '../lib/chart';
+import { AXIS, eurAxis, TOOLTIP_STYLE } from '../lib/chart';
 import { Button, Card, EmptyState, StatTile } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import { chartNumber, formatEur, formatNumber } from '../lib/format';
@@ -258,20 +258,8 @@ export function Projections() {
                     <stop offset="100%" stopColor="var(--brand)" stopOpacity={0.03} />
                   </linearGradient>
                 </defs>
-                <XAxis
-                  dataKey="year"
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                  minTickGap={32}
-                />
-                <YAxis
-                  width={52}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                  tickFormatter={(v: number) => pf.axis(formatEur(v, { compact: true }))}
-                />
+                <XAxis dataKey="year" {...AXIS} minTickGap={32} />
+                <YAxis {...eurAxis(pf, 52)} />
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
                   formatter={(v, name) => [pf.amount(formatEur(chartNumber(v))), name]}

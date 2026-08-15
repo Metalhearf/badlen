@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Area, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { TOOLTIP_STYLE } from '../../lib/chart';
+import { AXIS, EUR_TICK, TOOLTIP_STYLE } from '../../lib/chart';
 import { chartNumber, formatEur, formatNumber } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
@@ -106,22 +106,13 @@ export function Inflation() {
                 </defs>
                 <XAxis
                   dataKey="year"
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+                  {...AXIS}
                   tickFormatter={(y: number) =>
                     y === 0 ? t('common.today') : t('common.yearsLabel', { years: y })
                   }
                   ticks={[0, Math.round(years / 2), years]}
                 />
-                <YAxis
-                  width={48}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                  tickFormatter={(v: number) => formatEur(v, { compact: true })}
-                  domain={[0, capital]}
-                />
+                <YAxis width={48} {...AXIS} tickFormatter={EUR_TICK} domain={[0, capital]} />
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
                   labelFormatter={(l) => {

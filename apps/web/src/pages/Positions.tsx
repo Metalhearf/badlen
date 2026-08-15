@@ -19,7 +19,7 @@ import {
 } from 'recharts';
 import { PALETTE } from '../lib/assetClasses';
 import { api } from '../lib/api';
-import { IN_FRONT, TOOLTIP_STYLE } from '../lib/chart';
+import { AXIS, eurAxis, IN_FRONT, LINE_CURSOR, TOOLTIP_STYLE } from '../lib/chart';
 import { Button, Card, EmptyState, Loading, StatTile } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import {
@@ -974,23 +974,10 @@ function PositionDetailPanel({
                       <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <XAxis
-                    dataKey="date"
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                    minTickGap={32}
-                    tickFormatter={formatTick}
-                  />
-                  <YAxis
-                    width={48}
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                    tickFormatter={(v: number) => pf.axis(formatEur(v, { compact: true }))}
-                  />
+                  <XAxis dataKey="date" {...AXIS} minTickGap={32} tickFormatter={formatTick} />
+                  <YAxis {...eurAxis(pf)} />
                   <Tooltip
-                    cursor={{ stroke: 'var(--line-strong)' }}
+                    cursor={LINE_CURSOR}
                     contentStyle={TOOLTIP_STYLE}
                     labelFormatter={(label) => formatDate(String(label))}
                     formatter={(v) => [

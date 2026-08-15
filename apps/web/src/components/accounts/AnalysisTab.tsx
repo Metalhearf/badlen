@@ -3,7 +3,7 @@ import { clsx } from 'clsx';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card, Loading } from '../ui';
 import { InfoDot } from '../HoverCard';
-import { TOOLTIP_STYLE } from '../../lib/chart';
+import { AXIS, eurAxis, LINE_CURSOR, TOOLTIP_STYLE } from '../../lib/chart';
 import { chartNumber, formatEur, formatPercent } from '../../lib/format';
 import { PALETTE } from '../../lib/assetClasses';
 import { Money, MoneyText, usePrivacyFormat } from '../../lib/privacy';
@@ -226,21 +226,13 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
               </defs>
               <XAxis
                 dataKey="year"
-                tickLine={false}
-                axisLine={false}
-                tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+                {...AXIS}
                 minTickGap={24}
                 tickFormatter={(v: number) => t('accounts.analysis.fees.yearTick', { count: v })}
               />
-              <YAxis
-                width={48}
-                tickLine={false}
-                axisLine={false}
-                tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                tickFormatter={(v: number) => pf.axis(formatEur(v, { compact: true }))}
-              />
+              <YAxis {...eurAxis(pf)} />
               <Tooltip
-                cursor={{ stroke: 'var(--line-strong)' }}
+                cursor={LINE_CURSOR}
                 contentStyle={TOOLTIP_STYLE}
                 labelFormatter={(label) =>
                   t('accounts.analysis.fees.yearLabel', { count: Number(label) })

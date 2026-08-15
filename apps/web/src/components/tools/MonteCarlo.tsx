@@ -16,7 +16,7 @@ import {
 } from 'recharts';
 import { api } from '../../lib/api';
 import { LoadError } from '../LoadError';
-import { TOOLTIP_STYLE } from '../../lib/chart';
+import { AXIS, eurAxis, TOOLTIP_STYLE } from '../../lib/chart';
 import { chartNumber, formatEur, formatNumber, formatPercent } from '../../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../../lib/privacy';
 import {
@@ -107,7 +107,6 @@ const verdictOf = (rate: number) => {
  */
 const EURO = { decimals: 0 } as const;
 
-const AXIS = { fill: 'var(--ink-faint)', fontSize: 11 } as const;
 const MARGIN = { top: 4, right: 4, bottom: 0, left: 0 } as const;
 
 /**
@@ -447,21 +446,8 @@ const FanChart = memo(function FanChart({ band }: { band: BandPoint[] }) {
     <div className="h-52">
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={band} margin={MARGIN}>
-          <XAxis
-            dataKey="year"
-            tickLine={false}
-            axisLine={false}
-            tick={AXIS}
-            tickFormatter={axis.format}
-            ticks={axis.ticks}
-          />
-          <YAxis
-            width={52}
-            tickLine={false}
-            axisLine={false}
-            tick={AXIS}
-            tickFormatter={(v: number) => pf.axis(compact(v))}
-          />
+          <XAxis dataKey="year" {...AXIS} tickFormatter={axis.format} ticks={axis.ticks} />
+          <YAxis width={52} {...AXIS} tickFormatter={(v: number) => pf.axis(compact(v))} />
           <Tooltip
             contentStyle={TOOLTIP_STYLE}
             labelFormatter={axis.label}
@@ -520,21 +506,8 @@ const RuinChart = memo(function RuinChart({ band }: { band: BandPoint[] }) {
               <stop offset="100%" stopColor="var(--negative)" stopOpacity={0.04} />
             </linearGradient>
           </defs>
-          <XAxis
-            dataKey="year"
-            tickLine={false}
-            axisLine={false}
-            tick={AXIS}
-            tickFormatter={axis.format}
-            ticks={axis.ticks}
-          />
-          <YAxis
-            width={52}
-            tickLine={false}
-            axisLine={false}
-            tick={AXIS}
-            tickFormatter={(v: number) => formatPercent(v * 100, 0)}
-          />
+          <XAxis dataKey="year" {...AXIS} tickFormatter={axis.format} ticks={axis.ticks} />
+          <YAxis width={52} {...AXIS} tickFormatter={(v: number) => formatPercent(v * 100, 0)} />
           <Tooltip
             contentStyle={TOOLTIP_STYLE}
             labelFormatter={axis.label}
@@ -564,21 +537,8 @@ const OrderingChart = memo(function OrderingChart({ points }: { points: Ordering
     <div className="h-44">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={points} margin={MARGIN}>
-          <XAxis
-            dataKey="year"
-            tickLine={false}
-            axisLine={false}
-            tick={AXIS}
-            tickFormatter={axis.format}
-            ticks={axis.ticks}
-          />
-          <YAxis
-            width={52}
-            tickLine={false}
-            axisLine={false}
-            tick={AXIS}
-            tickFormatter={(v: number) => pf.axis(formatEur(v, { compact: true }))}
-          />
+          <XAxis dataKey="year" {...AXIS} tickFormatter={axis.format} ticks={axis.ticks} />
+          <YAxis {...eurAxis(pf, 52)} />
           <Tooltip
             contentStyle={TOOLTIP_STYLE}
             labelFormatter={axis.label}

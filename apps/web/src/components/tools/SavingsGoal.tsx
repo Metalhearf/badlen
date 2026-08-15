@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { TOOLTIP_STYLE } from '../../lib/chart';
+import { AXIS, EUR_TICK, TOOLTIP_STYLE } from '../../lib/chart';
 import { chartNumber, formatEur } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
@@ -131,21 +131,13 @@ export function SavingsGoal() {
                 </defs>
                 <XAxis
                   dataKey="year"
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+                  {...AXIS}
                   tickFormatter={(y: number) =>
                     y === 0 ? t('common.today') : t('common.yearsLabel', { years: y })
                   }
                   ticks={[0, Math.round(years / 2), years]}
                 />
-                <YAxis
-                  width={48}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                  tickFormatter={(v: number) => formatEur(v, { compact: true })}
-                />
+                <YAxis width={48} {...AXIS} tickFormatter={EUR_TICK} />
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
                   labelFormatter={(l) => {

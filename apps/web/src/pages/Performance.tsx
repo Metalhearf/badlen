@@ -19,7 +19,7 @@ import {
 } from 'recharts';
 import { Link } from 'react-router';
 import { api } from '../lib/api';
-import { IN_FRONT } from '../lib/chart';
+import { AXIS, BAR_CURSOR, eurAxis, GRID, IN_FRONT } from '../lib/chart';
 import { Button, Card, Chip, EmptyState, Loading, StatTile } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import { InfoDot } from '../components/HoverCard';
@@ -85,13 +85,7 @@ const ANNUAL_MIN_WIDTH = 42 * 16;
  * covers both formats, and 44 is what keeps four ticks in the short one and three in the
  * long one with neither touching its neighbour.
  */
-const MONTH_AXIS = {
-  dataKey: 'date',
-  tickLine: false,
-  axisLine: false,
-  tick: { fill: 'var(--ink-faint)', fontSize: 11 },
-  minTickGap: 44,
-} as const;
+const MONTH_AXIS = { dataKey: 'date', ...AXIS, minTickGap: 44 } as const;
 
 /**
  * Whether this page has literally nothing to draw.
@@ -358,15 +352,9 @@ function BenchmarkCard({
       <div className="h-64">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={benchmark.series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-            <CartesianGrid vertical={false} stroke="var(--line)" />
+            <CartesianGrid {...GRID} />
             <XAxis {...MONTH_AXIS} tickFormatter={formatTick} />
-            <YAxis
-              width={44}
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-              tickFormatter={(v: number) => String(Math.round(v))}
-            />
+            <YAxis width={44} {...AXIS} tickFormatter={(v: number) => String(Math.round(v))} />
             <Tooltip content={<BenchmarkTooltip indexLabel={benchmark.label} />} />
             <Line
               type="monotone"
@@ -470,14 +458,12 @@ function DrawdownCard({
                 <stop offset="100%" stopColor="var(--negative)" stopOpacity={0.32} />
               </linearGradient>
             </defs>
-            <CartesianGrid vertical={false} stroke="var(--line)" />
+            <CartesianGrid {...GRID} />
             <XAxis {...MONTH_AXIS} tickFormatter={formatTick} />
             <YAxis
               width={44}
               domain={['dataMin', 0]}
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+              {...AXIS}
               // Non-breaking, like the two figures in the header above: recharts hands the
               // axis width to the label as a wrap width, and 44 px is narrow enough that a
               // plain space broke "-28 %" over two lines.
@@ -569,21 +555,10 @@ function ContributionsVsGainsCard({ annual }: { annual: PerformanceAnnual[] }) {
       <div className="h-72">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-            <CartesianGrid vertical={false} stroke="var(--line)" />
-            <XAxis
-              dataKey="year"
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-            />
-            <YAxis
-              width={48}
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-              tickFormatter={(v: number) => pf.axis(formatEur(v, { compact: true }))}
-            />
-            <Tooltip content={<ContribGainTooltip />} cursor={{ fill: 'var(--surface-2)' }} />
+            <CartesianGrid {...GRID} />
+            <XAxis dataKey="year" {...AXIS} />
+            <YAxis {...eurAxis(pf)} />
+            <Tooltip content={<ContribGainTooltip />} cursor={BAR_CURSOR} />
             <Bar dataKey="apports" stackId="cg" fill="var(--c-other)" isAnimationActive={false} />
             <Bar dataKey="gainEur" stackId="cg" radius={[2, 2, 0, 0]} isAnimationActive={false}>
               {rows.map((r) => (

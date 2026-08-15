@@ -13,7 +13,7 @@ import {
   YAxis,
 } from 'recharts';
 import { StatTile } from '../../components/ui';
-import { TOOLTIP_STYLE } from '../../lib/chart';
+import { AXIS_TICK, GRID, TOOLTIP_STYLE } from '../../lib/chart';
 import { chartNumber, formatEur, formatNumber } from '../../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../../lib/privacy';
 import { formatDate } from '../../lib/prefs';
@@ -116,18 +116,9 @@ export function LoanBlock({ loan }: { loan: LoanAmortization }) {
           </p>
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={yearly} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
-              <CartesianGrid vertical={false} stroke="var(--line)" />
-              <XAxis
-                dataKey="date"
-                tickFormatter={year}
-                tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                interval={1}
-              />
-              <YAxis
-                tickFormatter={(v: number) => pf.axis(eur0(v))}
-                tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                width={48}
-              />
+              <CartesianGrid {...GRID} />
+              <XAxis dataKey="date" tickFormatter={year} tick={AXIS_TICK} interval={1} />
+              <YAxis tickFormatter={(v: number) => pf.axis(eur0(v))} tick={AXIS_TICK} width={48} />
               <Tooltip
                 contentStyle={TOOLTIP_STYLE}
                 labelFormatter={(l) => year(String(l))}
@@ -171,18 +162,9 @@ export function LoanBlock({ loan }: { loan: LoanAmortization }) {
                   <stop offset="100%" stopColor="var(--c-real-estate)" stopOpacity={0.03} />
                 </linearGradient>
               </defs>
-              <CartesianGrid vertical={false} stroke="var(--line)" />
-              <XAxis
-                dataKey="date"
-                tickFormatter={year}
-                tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                interval={2}
-              />
-              <YAxis
-                tickFormatter={(v: number) => pf.axis(eur0(v))}
-                tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-                width={48}
-              />
+              <CartesianGrid {...GRID} />
+              <XAxis dataKey="date" tickFormatter={year} tick={AXIS_TICK} interval={2} />
+              <YAxis tickFormatter={(v: number) => pf.axis(eur0(v))} tick={AXIS_TICK} width={48} />
               <Tooltip
                 contentStyle={TOOLTIP_STYLE}
                 labelFormatter={(l) => formatDate(String(l))}

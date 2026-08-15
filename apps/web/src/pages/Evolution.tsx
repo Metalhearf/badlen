@@ -36,6 +36,7 @@ import {
   oneDecimal,
   useMonthTick,
 } from '../components/analytics/chartKit';
+import { AXIS, eurAxis, GRID } from '../lib/chart';
 
 // Field names mirror the /analytics DTO (titres = invested, liquidites = cash,
 // dettes = debts), so the front speaks the same words as the API.
@@ -208,22 +209,9 @@ function PortfolioCard({
                 <stop offset="100%" stopColor="var(--c-cash)" stopOpacity={0.04} />
               </linearGradient>
             </defs>
-            <CartesianGrid vertical={false} stroke="var(--line)" />
-            <XAxis
-              dataKey="date"
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-              minTickGap={40}
-              tickFormatter={formatTick}
-            />
-            <YAxis
-              width={48}
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-              tickFormatter={(v: number) => pf.axis(formatEur(v, { compact: true }))}
-            />
+            <CartesianGrid {...GRID} />
+            <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
+            <YAxis {...eurAxis(pf)} />
             <Tooltip content={<PortfolioTooltip />} />
             <Area
               type="monotone"
@@ -365,23 +353,14 @@ function DriftCard({
       <div className="h-72">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-            <CartesianGrid vertical={false} stroke="var(--line)" />
-            <XAxis
-              dataKey="date"
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
-              minTickGap={40}
-              tickFormatter={formatTick}
-            />
+            <CartesianGrid {...GRID} />
+            <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
             <YAxis
               width={40}
               domain={[0, 100]}
               allowDataOverflow
               ticks={[0, 25, 50, 75, 100]}
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: 'var(--ink-faint)', fontSize: 11 }}
+              {...AXIS}
               tickFormatter={(v: number) => `${v} %`}
             />
             <Tooltip content={<DriftTooltip categories={categories} />} />

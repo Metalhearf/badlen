@@ -15,7 +15,7 @@ import {
 } from 'recharts';
 import { Link } from 'react-router';
 import { api } from '../lib/api';
-import { TOOLTIP_STYLE } from '../lib/chart';
+import { AXIS, eurAxis, GRID, TOOLTIP_STYLE } from '../lib/chart';
 import { Button, Card, Chip, DateField, EmptyState, Select } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import { chartNumber, formatEur, signClass } from '../lib/format';
@@ -328,11 +328,6 @@ function TrendsCard({
         )
       : m;
   };
-  const axis = {
-    tickLine: false,
-    axisLine: false,
-    tick: { fill: 'var(--ink-faint)', fontSize: 11 },
-  };
   return (
     <Card className="animate-rise">
       <h2 className="font-display text-lg tracking-tight">{t('budget.trends.title')}</h2>
@@ -349,13 +344,9 @@ function TrendsCard({
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-                <CartesianGrid vertical={false} stroke="var(--line)" />
-                <XAxis dataKey="month" {...axis} minTickGap={28} tickFormatter={tick} />
-                <YAxis
-                  width={44}
-                  {...axis}
-                  tickFormatter={(v: number) => pf.axis(formatEur(v, { compact: true }))}
-                />
+                <CartesianGrid {...GRID} />
+                <XAxis dataKey="month" {...AXIS} minTickGap={28} tickFormatter={tick} />
+                <YAxis {...eurAxis(pf, 44)} />
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
                   labelFormatter={(l) => tick(String(l))}
@@ -413,9 +404,9 @@ function TrendsCard({
                     <stop offset="100%" stopColor="var(--brand)" stopOpacity={0.03} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid vertical={false} stroke="var(--line)" />
-                <XAxis dataKey="month" {...axis} minTickGap={28} tickFormatter={tick} />
-                <YAxis width={40} {...axis} tickFormatter={(v: number) => `${v} %`} />
+                <CartesianGrid {...GRID} />
+                <XAxis dataKey="month" {...AXIS} minTickGap={28} tickFormatter={tick} />
+                <YAxis width={40} {...AXIS} tickFormatter={(v: number) => `${v} %`} />
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
                   labelFormatter={(l) => tick(String(l))}
