@@ -23,7 +23,10 @@ const FR = {
   'auth.registrationClosed': 'Les inscriptions sont désactivées',
   'auth.noDemoAccount': 'Aucun compte de démonstration',
   'auth.demoDisabled': 'La démonstration est désactivée',
-  'auth.demoReadOnly': 'Compte de démonstration en lecture seule',
+  // Read by a visitor who just tried to change something on the shared demonstration
+  // account, so it says what is refused and why rather than naming a guard.
+  'auth.demoReadOnly':
+    'La démonstration est en lecture seule : vous pouvez tout consulter, mais rien ne peut être modifié sur ce compte partagé.',
   'auth.demoCannotBeDeleted': 'Le compte de démonstration ne peut pas être supprimé',
   'auth.lastAdminSelfDelete':
     "Vous êtes le dernier administrateur : promouvez un autre utilisateur depuis l'onglet Administration avant de supprimer votre compte.",
@@ -381,7 +384,8 @@ const EN: Record<keyof typeof FR, string> = {
   'auth.registrationClosed': 'Registration is closed',
   'auth.noDemoAccount': 'No demonstration account',
   'auth.demoDisabled': 'The demonstration is disabled',
-  'auth.demoReadOnly': 'The demonstration account is read-only',
+  'auth.demoReadOnly':
+    'The demonstration is read-only: you can browse everything, but nothing can be changed on this shared account.',
   'auth.demoCannotBeDeleted': 'The demonstration account cannot be deleted',
   'auth.lastAdminSelfDelete':
     'You are the last administrator: promote another user from the Administration tab before deleting your account.',
