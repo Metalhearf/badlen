@@ -4,19 +4,30 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath } from 'node:url';
-import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
-function gitCommit(): string {
-  try {
-    return execSync('git rev-parse --short HEAD').toString().trim();
-  } catch {
-    return 'dev';
-  }
+/**
+ * The version this build is of, read off the committed `VERSION` file at the root of the
+ * repository, which is the one marker the whole product uses. The API serves the same
+ * file's contents (apps/api/src/version/version.ts), so a page that has been open across
+ * an update can tell that it has by comparing the two.
+ *
+ * This used to be `git rev-parse --short HEAD`, which is fine on a checkout and useless
+ * everywhere the product is actually installed: `.dockerignore` keeps `.git` out of the
+ * build context, so the call failed and every image ever built called itself `dev`. A
+ * committed file works from a source archive too, where there is no history to ask.
+ *
+ * Read rather than guarded: a build with no `VERSION` beside it is a build whose About
+ * screen would lie, and failing here is cheaper than shipping it.
+ */
+function appVersion(): string {
+  const file = fileURLToPath(new URL('../../VERSION', import.meta.url));
+  return readFileSync(file, 'utf8').trim();
 }
 
 export default defineConfig({
   define: {
-    __APP_COMMIT__: JSON.stringify(gitCommit()),
+    __APP_VERSION__: JSON.stringify(appVersion()),
   },
   plugins: [
     react(),

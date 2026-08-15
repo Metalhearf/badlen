@@ -51,6 +51,10 @@ RUN pnpm --filter @badlen/api exec prisma generate \
 
 FROM deps AS webbuild
 COPY apps/web apps/web
+# Compiled into the app shell by vite.config.ts, so the page in a reader's browser knows
+# which build it is. Copied here rather than into `deps`, where it would cost the install
+# layer every time a release is cut.
+COPY VERSION ./
 RUN pnpm --filter @badlen/web build
 
 FROM node:24-alpine AS runtime
@@ -58,6 +62,13 @@ RUN apk add --no-cache openssl
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=apibuild /app /app
+# The version this image runs, committed at the root of the repository. It has to be
+# copied in because `pnpm deploy` only carries the API's own closure, and it has to be a
+# file in the first place because `.git` is not in the build context: `git rev-parse`
+# reached nothing here, which is why every image ever built called itself `dev`. The API
+# reads it from beside its `dist` (see src/version/version.ts) and serves it; the
+# `webbuild` stage above compiled the same file's contents into the app shell.
+COPY VERSION /app/VERSION
 # The compiled SPA, served by the API from /app/public. `resolveWebRoot` looks for it
 # one directory up from the compiled entry point (/app/dist/main.js), so the layout
 # here is what switches static serving on; nothing else needs configuring.

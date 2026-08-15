@@ -68,5 +68,9 @@
   "loadError.retrying": "Nouvelle tentative…",
   "outage.title": "Le serveur ne répond plus.",
   "outage.since": "Les chiffres affichés sont ceux de {{at}}.",
-  "outage.retry": "Réessayer"
+  "outage.retry": "Réessayer",
+  "update.title": "Une nouvelle version est disponible.",
+  "update.body": "Rechargez la page quand vous aurez terminé ce que vous faites.",
+  "update.later": "Plus tard",
+  "update.reload": "Recharger"
 }

@@ -68,5 +68,9 @@
   "loadError.retrying": "Trying again…",
   "outage.title": "The server has stopped answering.",
   "outage.since": "The figures shown are those of {{at}}.",
-  "outage.retry": "Try again"
+  "outage.retry": "Try again",
+  "update.title": "A new version is available.",
+  "update.body": "Reload the page once you have finished what you are doing.",
+  "update.later": "Later",
+  "update.reload": "Reload"
 }

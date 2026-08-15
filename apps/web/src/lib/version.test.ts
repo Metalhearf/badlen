@@ -1,0 +1,85 @@
+// @vitest-environment node
+// Nothing here renders; the two globals it touches are stubbed outright.
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fetchServedVersion, reloadToLatest } from './version';
+
+/**
+ * The two halves the notice rests on: what counts as an answer about the served build,
+ * and what a reload has to do before it can land on that build.
+ *
+ * Neither is obvious from the call site. An instance that cannot read its own version
+ * file answers `{ version: null }`, which is a broken deployment and not a new one, and
+ * has to read as "no answer" here. And a plain reload after an update is served out of
+ * the service worker's own precache, so it shows the build the reader already had: the
+ * worker is asked to update first, which is the difference between offering a reload and
+ * offering a reload that works.
+ */
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+/** A fetch answering one body, and the request it was given. */
+function answering(body: unknown, { ok = true } = {}) {
+  const fetched = vi.fn(async () => ({ ok, json: async () => body }));
+  vi.stubGlobal('fetch', fetched);
+  return fetched;
+}
+
+describe('asking the server which build it serves', () => {
+  it('reads the version out of the answer, and never out of a cache', async () => {
+    const fetched = answering({ version: '1.4.0' });
+    expect(await fetchServedVersion()).toBe('1.4.0');
+    expect(fetched).toHaveBeenCalledWith('/api/version', { cache: 'no-store' });
+  });
+
+  it('treats anything but a version as no answer', async () => {
+    answering({ version: null });
+    expect(await fetchServedVersion()).toBeNull();
+    answering({ version: '' });
+    expect(await fetchServedVersion()).toBeNull();
+    answering({});
+    expect(await fetchServedVersion()).toBeNull();
+    answering({ version: '1.4.0' }, { ok: false });
+    expect(await fetchServedVersion()).toBeNull();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('offline');
+      }),
+    );
+    expect(await fetchServedVersion()).toBeNull();
+  });
+});
+
+describe('reloading onto the build that is being served', () => {
+  it('asks the service worker to update before navigating', async () => {
+    const update = vi.fn(async () => undefined);
+    const reload = vi.fn();
+    vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => ({ update }) } });
+    vi.stubGlobal('window', { location: { reload } });
+
+    await reloadToLatest();
+
+    expect(update).toHaveBeenCalledOnce();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('reloads anyway when there is no worker, or when it refuses', async () => {
+    const reload = vi.fn();
+    vi.stubGlobal('navigator', {});
+    vi.stubGlobal('window', { location: { reload } });
+    await reloadToLatest();
+    expect(reload).toHaveBeenCalledOnce();
+
+    vi.stubGlobal('navigator', {
+      serviceWorker: {
+        getRegistration: async () => {
+          throw new Error('denied');
+        },
+      },
+    });
+    await reloadToLatest();
+    expect(reload).toHaveBeenCalledTimes(2);
+  });
+});

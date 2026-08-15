@@ -10,6 +10,7 @@ import { getPreferences, setPreference, subscribeToPreferences } from '../lib/pr
 import { Skeleton, CardSkeleton } from './ui';
 import { RouteErrorBoundary } from './ErrorBoundary';
 import { ServerOutageBanner } from './ServerOutageBanner';
+import { UpdateNotice } from './UpdateNotice';
 import {
   IconInfo,
   IconPlus,
@@ -628,6 +629,10 @@ export function AppLayout() {
 
       {/* Unlock announcements, above everything and out of the layout flow. */}
       <AchievementToasts />
+      {/* The one line saying the server is serving a newer build than this page. Out of
+          the layout flow for the same reason, and below the dialogs rather than above
+          them: it must never land over a form somebody is filling in. */}
+      <UpdateNotice />
     </div>
   );
 }

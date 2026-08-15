@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Card } from '../../components/ui';
 import { IconGitFork } from '../../components/icons';
+import { APP_VERSION } from '../../lib/version';
 
 export function AboutCard() {
   const { t } = useTranslation(['settings', 'common']);
@@ -22,7 +23,12 @@ export function AboutCard() {
           {t('about.applicationValue', { tagline: t('app.tagline', { ns: 'common' }) })}
         </dd>
         <dt className="text-ink-faint">{t('about.version')}</dt>
-        <dd className="tnum font-medium">{__APP_COMMIT__}</dd>
+        {/* The committed VERSION file, compiled in at build time, and the same figure the
+            API serves at GET /version. It used to be the short git commit, which no
+            installation could produce: the image is built without a history to ask, so
+            every self-hosted instance printed `dev` here and nobody opening a ticket
+            could say what they were running. See apps/web/src/lib/version.ts. */}
+        <dd className="tnum font-medium">{APP_VERSION}</dd>
         <dt className="text-ink-faint">{t('about.license')}</dt>
         <dd className="font-medium">AGPL-3.0</dd>
         <dt className="text-ink-faint">{t('about.source')}</dt>

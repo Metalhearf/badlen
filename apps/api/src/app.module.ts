@@ -11,6 +11,7 @@ import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
 import { ReadOnlyGuard } from './auth/read-only.guard';
 import { HealthController } from './health/health.controller';
+import { VersionController } from './version/version.controller';
 import { AccountsModule } from './accounts/accounts.module';
 import { ImportModule } from './import/import.module';
 import { CredentialsModule } from './credentials/credentials.module';
@@ -75,7 +76,7 @@ import { AchievementsModule } from './achievements/achievements.module';
     CourseModule,
     AchievementsModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, VersionController],
   providers: [
     // Rate limit runs first, then auth. Both compose as global guards.
     { provide: APP_GUARD, useClass: AppThrottlerGuard },
