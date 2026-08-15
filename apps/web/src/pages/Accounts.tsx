@@ -165,9 +165,19 @@ export function Accounts() {
           coarse pointer; `items-start` is what keeps the button level with the title
           rather than centred against the two lines under it. */}
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        {/* `basis-80` is what decides which line the button lands on, and it is a
+            measured number rather than a taste. The subtitle is 84 characters and asks
+            for 540px of them; the rail beside this panel leaves 752px at 1280, and
+            540 + 12 + 232 is 784, so the pair wrapped by 32px on the very width most
+            readers are at. Given a 320px base the block asks for less than it can have,
+            stays level with the button, and `grow` hands it back every pixel the button
+            does not use. Below 564px of panel -- the phone -- the base no longer fits
+            beside the button and `flex-wrap` stacks them, which is the same answer as
+            before. `measure` still bounds the sentence on a screen wide enough to run
+            it past a readable line. */}
+        <div className="min-w-0 grow basis-80">
           <h1 className="font-display text-3xl tracking-tight">{t('accounts.title')}</h1>
-          <p className="mt-1 text-sm text-ink-soft">{t('accounts.subtitle')}</p>
+          <p className="measure mt-1 text-sm text-ink-soft">{t('accounts.subtitle')}</p>
         </div>
         <Link to="/ajouter">
           <Button>
