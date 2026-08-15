@@ -680,8 +680,11 @@ try {
       () => [],
     );
     routes = [...STATIC_ROUTES, ...discovered];
-    console.log(`${discovered.length} address(es) discovered under /comptes-v2:`);
+    console.log(`${discovered.length} address(es) discovered under /comptes:`);
     for (const route of discovered) console.log(`  /${route}`);
+    if (!discovered.length) {
+      console.log('  NONE: no category, no tab and no account is in this run.');
+    }
   }
   console.log(
     `${routes.length} route(s) x ${PALETTES.length} palette(s) x ${STATES.length} state(s)\n`,

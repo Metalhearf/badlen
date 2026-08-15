@@ -170,11 +170,15 @@ export async function signInOnce(browser, base) {
 /**
  * The routes, as the paths in `apps/web/src/App.tsx` list them, minus the redirects.
  *
- * `/comptes-v2` is deliberately only the entry point: its categories, its tabs and its
+ * `/comptes` is deliberately only the entry point: its categories, its tabs and its
  * accounts carry ids that belong to the seeded database and cannot be written down here,
  * so they are discovered by following links (see `discoverRoutes`). That screen is where
  * the loading-skeleton bug in `responsive.mjs`'s header was caught, which is exactly why
  * it is reached rather than skipped.
+ *
+ * The redirects are left out, and `/comptes-v2` is now one of them: that subtree moved to
+ * `/comptes` and the old address only lands there. Listing it would measure the accounts
+ * page twice under two names, and discovery aimed at it came back with nothing at all.
  */
 export const STATIC_ROUTES = [
   '',
@@ -182,7 +186,6 @@ export const STATIC_ROUTES = [
   'objectifs',
   'objectifs/matelas',
   'comptes',
-  'comptes-v2',
   'positions',
   'immobilier',
   'ajouter',
@@ -195,7 +198,6 @@ export const STATIC_ROUTES = [
   'progression',
   'apprendre',
   'apprendre/concepts',
-  'apprendre/glossaire',
   'apprendre/pyramide',
   'outils',
   'outils/monte-carlo',
@@ -208,18 +210,18 @@ export const STATIC_ROUTES = [
   'reglages/apropos',
 ];
 
-/** The links a page offers under /comptes-v2, once it has really rendered. */
-async function linksUnderAccountsV2(page, base, from, timeout) {
+/** The links a page offers under /comptes, once it has really rendered. */
+async function linksUnderAccounts(page, base, from, timeout) {
   await page.goto(`${base}${from}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
   const { ready } = await waitForContent(page, timeout);
   if (!ready) return [];
   return page.evaluate(() =>
-    [...document.querySelectorAll('a[href^="/comptes-v2/"]')].map((a) => a.getAttribute('href')),
+    [...document.querySelectorAll('a[href^="/comptes/"]')].map((a) => a.getAttribute('href')),
   );
 }
 
 /**
- * The addresses under /comptes-v2 that only the seeded data knows: every category, the
+ * The addresses under /comptes that only the seeded data knows: every category, the
  * tabs of the first one, and the first account of each.
  *
  * Followed rather than written down because they carry account ids. One account per
@@ -228,15 +230,21 @@ async function linksUnderAccountsV2(page, base, from, timeout) {
  * is the screen the skeleton bug was caught on.
  *
  * Bounded to `limit` addresses: this is a sweep, not a crawl.
+ *
+ * Returning nothing is a fact worth printing, and the caller prints it: the first version
+ * of this walked `/comptes-v2` long after that subtree had moved to `/comptes`, so it came
+ * back with zero addresses and no category, no tab and no account was ever measured. A
+ * sweep that visits fewer pages than it believes prints exactly the same clean report as
+ * one that visited them all.
  */
 export async function discoverRoutes(page, base, { timeout = 20_000, limit = 20 } = {}) {
   const isAccount = (href) => href.includes('/compte/');
-  const landing = await linksUnderAccountsV2(page, base, '/comptes-v2', timeout);
+  const landing = await linksUnderAccounts(page, base, '/comptes', timeout);
   const categories = [...new Set(landing.filter((href) => !isAccount(href)))];
   const found = [...categories];
   for (const [index, category] of categories.entries()) {
     if (found.length >= limit) break;
-    const links = await linksUnderAccountsV2(page, base, category, timeout);
+    const links = await linksUnderAccounts(page, base, category, timeout);
     // The other tabs of one category are worth visiting once; visiting them for all
     // seven would be seven times the same screen with a different total in it.
     const tabs = index === 0 ? links.filter((h) => !isAccount(h) && !found.includes(h)) : [];

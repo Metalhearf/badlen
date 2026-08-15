@@ -193,6 +193,13 @@ with a message and a non-zero exit rather than measuring what it finds there. **
 this tool prints is evidence that it signed in.** A run that could not stops without
 printing one.
 
+A sixth defect came from the same family and was found while sharing this code with the
+contrast sweep: link discovery still walked `/comptes-v2`, months after that subtree had
+moved to `/comptes` and the old address had become a redirect. It came back with zero
+addresses, so no category, no tab and no account was in any run, and the report looked
+exactly like one that had visited them all. It now walks `/comptes` and prints a loud
+`NONE` when it finds nothing, since the count is the only place that silence shows.
+
 ## `contrast.mjs`: every page on all twenty-four palettes
 
 Visits every page of a running Badlen and, on each one, measures the contrast of every

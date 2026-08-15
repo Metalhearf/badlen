@@ -55,6 +55,7 @@
   --ink-faint: #727067;
   --line: #e4e0d7;
   --line-strong: #d3cec1;
+  --line-field: color-mix(in srgb, var(--ink) 55%, var(--surface));
 
   --brand: #1f6f53;
   --brand-soft: #e7efe9;
@@ -94,6 +95,7 @@
   --ink-faint: #86847a;
   --line: #2c2b25;
   --line-strong: #3a382f;
+  --line-field: color-mix(in srgb, var(--ink) 40%, var(--surface));
 
   --brand: #57b394;
   --brand-soft: #1b2b25;
@@ -131,6 +133,7 @@
   --ink-faint: #74747c;
   --line: #e4e4e7;
   --line-strong: #d4d4d8;
+  --line-field: color-mix(in srgb, var(--ink) 50%, var(--surface));
   --brand: #18181b;
   --brand-soft: #f4f4f5;
   --positive: #00883a;
@@ -156,6 +159,7 @@
   --ink-faint: #7d7d86;
   --line: #27272a;
   --line-strong: #3f3f46;
+  --line-field: color-mix(in srgb, var(--ink) 40%, var(--surface));
   --brand: #fafafa;
   --brand-soft: #1c1c20;
   --positive: #4ade80;
@@ -188,6 +192,7 @@
   --ink-faint: #5a6182;
   --line: #cdd0dd;
   --line-strong: #bcc0d0;
+  --line-field: color-mix(in srgb, var(--ink) 65%, var(--surface));
   --brand: #0e64ce;
   --brand-soft: #dde7fa;
   --positive: #557236;
@@ -213,6 +218,7 @@
   --ink-faint: #7e88b5;
   --line: #292e42;
   --line-strong: #3b4261;
+  --line-field: color-mix(in srgb, var(--ink) 50%, var(--surface));
   --brand: #7aa2f7;
   --brand-soft: #24283b;
   --positive: #9ece6a;
@@ -240,6 +246,7 @@
   --ink-faint: #646876;
   --line: #ccd0da;
   --line-strong: #bcc0cc;
+  --line-field: color-mix(in srgb, var(--ink) 80%, var(--surface));
   --brand: #135cea;
   --brand-soft: #e2e8ff;
   --positive: #1d7a00;
@@ -265,6 +272,7 @@
   --ink-faint: #898ea5;
   --line: #313244;
   --line-strong: #45475a;
+  --line-field: color-mix(in srgb, var(--ink) 50%, var(--surface));
   --brand: #89b4fa;
   --brand-soft: #24304a;
   --positive: #a6e3a1;
@@ -292,6 +300,7 @@
   --ink-faint: #6d6a89;
   --line: #e2dfec;
   --line-strong: #d0cce0;
+  --line-field: color-mix(in srgb, var(--ink) 60%, var(--surface));
   --brand: #7b3fb5;
   --brand-soft: #ede4f9;
   --positive: #1c7c34;
@@ -317,6 +326,7 @@
   --ink-faint: #8899ce;
   --line: #3c3f52;
   --line-strong: #565a75;
+  --line-field: color-mix(in srgb, var(--ink) 50%, var(--surface));
   --brand: #bd93f9;
   --brand-soft: #343746;
   --positive: #50fa7b;
@@ -344,6 +354,7 @@
   --ink-faint: #616d86;
   --line: #dbe0e9;
   --line-strong: #c8cfdb;
+  --line-field: color-mix(in srgb, var(--ink) 65%, var(--surface));
   --brand: #5578a3;
   --brand-soft: #ffffff;
   --positive: #5e7d4f;
@@ -369,6 +380,7 @@
   --ink-faint: #99a7c1;
   --line: #3b4252;
   --line-strong: #4c566a;
+  --line-field: color-mix(in srgb, var(--ink) 50%, var(--surface));
   --brand: #88c0d0;
   --brand-soft: #3b4252;
   --positive: #a3be8c;
@@ -401,6 +413,7 @@
   --ink-faint: #716c7e;
   --line: #dfdad9;
   --line-strong: #cecacd;
+  --line-field: color-mix(in srgb, var(--ink) 65%, var(--surface));
   --brand: #7e6896;
   --brand-soft: #fbf7fe;
   --positive: #286983;
@@ -426,6 +439,7 @@
   --ink-faint: #918dab;
   --line: #393552;
   --line-strong: #44415a;
+  --line-field: color-mix(in srgb, var(--ink) 50%, var(--surface));
   --brand: #c4a7e7;
   --brand-soft: #302b48;
   --positive: #4b9bbd;
@@ -454,6 +468,7 @@
   --ink-faint: #77695a;
   --line: #ebdbb2;
   --line-strong: #d5c4a1;
+  --line-field: color-mix(in srgb, var(--ink) 65%, var(--surface));
   --brand: #767107;
   --brand-soft: #faf4c6;
   --positive: #767107;
@@ -479,6 +494,7 @@
   --ink-faint: #a49586;
   --line: #3c3836;
   --line-strong: #504945;
+  --line-field: color-mix(in srgb, var(--ink) 50%, var(--surface));
   --brand: #b8bb26;
   --brand-soft: #34331a;
   --positive: #b8bb26;
@@ -509,6 +525,7 @@
   --ink-faint: #5e6b6b;
   --line: #ded7bf;
   --line-strong: #cec7ad;
+  --line-field: color-mix(in srgb, var(--ink) 85%, var(--surface));
   --brand: #0075ba;
   --brand-soft: #eff7ff;
   --positive: #667601;
@@ -534,6 +551,7 @@
   --ink-faint: #859ca4;
   --line: #0b3d49;
   --line-strong: #15505d;
+  --line-field: color-mix(in srgb, var(--ink) 85%, var(--surface));
   --brand: #41a1ea;
   --brand-soft: #052f3c;
   --positive: #8ea219;
@@ -556,6 +574,7 @@
   --ink-faint: #6a7380;
   --line: #d1d9e0;
   --line-strong: #afb8c1;
+  --line-field: color-mix(in srgb, var(--ink) 55%, var(--surface));
   --brand: #0969da;
   --brand-soft: #ddf4ff;
   --positive: #1a7f37;
@@ -581,6 +600,7 @@
   --ink-faint: #7d8590;
   --line: #30363d;
   --line-strong: #3d444d;
+  --line-field: color-mix(in srgb, var(--ink) 45%, var(--surface));
   --brand: #4493f8;
   --brand-soft: #121d2f;
   --positive: #3fb950;
@@ -610,6 +630,7 @@
   --ink-faint: #717274;
   --line: #e7e9eb;
   --line-strong: #d6d9dc;
+  --line-field: color-mix(in srgb, var(--ink) 75%, var(--surface));
   --brand: #bb5900;
   --brand-soft: #fefbf9;
   --positive: #5d7e00;
@@ -635,6 +656,7 @@
   --ink-faint: #74808e;
   --line: #1b1f29;
   --line-strong: #2a2f3a;
+  --line-field: color-mix(in srgb, var(--ink) 50%, var(--surface));
   --brand: #ffb454;
   --brand-soft: #241c10;
   --positive: #aad94c;
@@ -668,6 +690,7 @@
   --ink-faint: #545454;
   --line: #4a4a4a;
   --line-strong: #000000;
+  --line-field: color-mix(in srgb, var(--ink) 55%, var(--surface));
   --brand: #0b3fa8;
   --brand-soft: #dce6ff;
   --positive: #005c1f;
@@ -693,6 +716,7 @@
   --ink-faint: #b4b4b4;
   --line: #8a8a8a;
   --line-strong: #ffffff;
+  --line-field: color-mix(in srgb, var(--ink) 40%, var(--surface));
   --brand: #7cb0ff;
   --brand-soft: #0d1b33;
   --positive: #4ce06e;
@@ -737,6 +761,35 @@
 
 * {
   border-color: var(--line);
+}
+
+/*
+ * The one border that is not a separator, and has a floor because of it.
+ *
+ * A field here paints `bg-surface` inside a card that paints `bg-surface`, so its border
+ * is the entire visual statement that there is somewhere to type. WCAG 1.4.11 asks 3:1 of
+ * exactly that, and `--line` gave it 1.10:1 on twenty-two of the twenty-four palettes:
+ * measured on a running instance by `tools/contrast.mjs`, on every field of the app, which
+ * is what `--line-field` exists for. Every other border in the app stays `--line`: a rule
+ * separating two rows carries no information and has no floor.
+ *
+ * It sits here, unlayered and right under the `*` above, because that rule is the reason
+ * `border-line-strong` never landed on a single field (an unlayered declaration beats every
+ * layered one whatever its specificity, so Tailwind's border-colour utilities are all
+ * dead). One element selector is enough to win, and `.field-border` carries the same value
+ * to the two controls that draw a field box without being one: the custom `Select` trigger,
+ * whose neighbour in a form is a native field.
+ *
+ * The value is each palette's own ink diluted into its own surface, at the smallest
+ * percentage that clears 3:1 against that palette's `--surface`, `--surface-2` and
+ * `--paper`. Forty per cent on badlen dark, eighty-five on solarized: the floor is one
+ * number, the dilution that reaches it is not.
+ */
+input,
+select,
+textarea,
+.field-border {
+  border-color: var(--line-field);
 }
 
 html,

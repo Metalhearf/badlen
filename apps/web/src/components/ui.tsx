@@ -737,9 +737,15 @@ export function Select<T extends string>({
           buttonClassName ??
             clsx(
               'pointer-coarse:min-h-11',
+              // `field-border` where `border-line-strong` used to be. This trigger draws
+              // a field box and stands beside native fields in the same form, and
+              // index.css gives that class the one border colour with a contrast floor
+              // (WCAG 1.4.11: the box is the whole statement that there is something to
+              // pick here). The utility it replaces painted `--line` and never
+              // `--line-strong`, for the reason the Switch's own comment gives.
               fullWidth
-                ? 'flex w-full items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink'
-                : 'inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-sm text-ink-soft hover:text-ink',
+                ? 'field-border flex w-full items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3.5 py-2.5 text-sm text-ink'
+                : 'field-border inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3 py-2 text-sm text-ink-soft hover:text-ink',
             ),
         )}
       >
