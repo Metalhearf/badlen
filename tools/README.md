@@ -4,6 +4,70 @@ Things you run against a live instance when you want to know something. None of 
 part of `pnpm test`: each needs a server that is up and takes minutes, which is the
 opposite of what a test suite is for.
 
+## `measure-transactions.mjs` — what the operations list costs
+
+Walks the Transactions page up its own pagination ladder and reports, at each rung: the
+elements the document holds and how many are `<option>`, the JS heap, the listeners, the
+layout and recalc spent since load, how long "load the next ones" takes to put rows on
+screen, the frame times of a scroll through the list's window, and what a whole-list
+re-render costs.
+
+It answers one question: at how many rows does this page stop being affordable, and
+which of its costs grows. It states facts and never a verdict.
+
+### Running it
+
+The reader who owns 5 000 operations is the one worth measuring, and the seed holds 414,
+so the recipe is a database of your own, inflated, with the production build served by
+the API in one origin. Not `nest start --watch`, which serves stale code, and not the
+Vite dev server, whose module graph is not what a reader downloads.
+
+```sh
+# A postgres of your own. Never badlen-db-dev, never 5432/5173/3001.
+docker run -d --name badlen-db-<yours> -e POSTGRES_USER=sg -e POSTGRES_PASSWORD=sg \
+  -e POSTGRES_DB=sg -p <your-port>:5432 postgres:16-alpine
+# Point apps/api/.env at it, then migrate, and boot once with DEMO_SEED_ENABLED=true.
+# Then thirteen copies of the demo account's operations, dated backwards:
+#   INSERT INTO "Transaction" (<every column>)
+#   SELECT t.id || '-c' || g, ..., t.date - (g * interval '30 days'), ...,
+#          t."dedupHash" || '-c' || g, ...
+#   FROM "Transaction" t, generate_series(1, 12) g WHERE t.id NOT LIKE '%-c%';
+# `dedupHash` is unique per account, hence the suffix on it too.
+pnpm --filter @badlen/web build && pnpm --filter @badlen/api build
+# WEB_DIST=../web/dist, then `node dist/main.js` from apps/api.
+
+docker run --rm --network host \
+  -v /path/to/badlen:/badlen:ro \
+  -e CHROMIUM_PATH=/ms-playwright/chromium-1234/chrome-linux64/chrome \
+  -e BASE=http://localhost:<your-api-port> -e STEPS=1,3,5,13,26 \
+  mcr.microsoft.com/playwright:v1.62.0-noble \
+  node /badlen/tools/measure-transactions.mjs
+```
+
+| Variable                         | Default                  | What it is                                      |
+| -------------------------------- | ------------------------ | ----------------------------------------------- |
+| `BASE`                           | `http://localhost:5173`  | The instance to measure.                        |
+| `STEPS`                          | `1,3,5,13,26`            | The rungs, in pages of 200 rows already loaded. |
+| `WIDTH`, `HEIGHT`                | `1280`, `900`            | The viewport. Under 52rem the page draws cards. |
+| `CHROMIUM_PATH`                  | Playwright's own browser | A browser binary, when you need a specific one. |
+| `BADLEN_USER`, `BADLEN_PASSWORD` | `demo`, `demo`           | The account to sign in as.                      |
+
+### Reading the report
+
+Compare two builds, never one against a number written down last month. This machine has
+two cores and is rarely idle, so absolute durations move by a third between two runs at
+different loads: measure both sides back to back in the same window, and take a timeout
+under load as contention rather than as a regression. Running the same build twice is
+the cheapest way to see the dispersion, and the scroll figures need it most (the same
+build gave p50 32,8 ms then 40,1 ms at 5 200 rows on 2026-08-15).
+
+The `/select` column is the option count of one category picker, and it is the page's
+own history: the whole taxonomy used to be mounted once per row, which was 81,6 % of the
+document. It reads 2 on a page whose reader has reached for no box.
+
+A row count that stops climbing before your last rung means the database ran out, and
+the run says so instead of reporting the same rung twice.
+
 ## `responsive.mjs` — the responsive sweep
 
 Visits every page of a running Badlen at several widths and reports measurements: what
