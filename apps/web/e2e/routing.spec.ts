@@ -74,6 +74,11 @@ test.describe('routing', () => {
       ['/outils', '/outils/simulateur-patrimoine'],
       ['/patrimoine/ajouter', '/ajouter'],
       ['/apprendre/cours', '/apprendre'],
+      // The categories page was three unrelated blocks: its donut is on the
+      // dashboard now and its tree and rules are a settings tab. The sidebar entry
+      // went with it, so this address is all that is left of it, and it is in
+      // bookmarks.
+      ['/categories', '/reglages/categories'],
     ] as const) {
       await page.goto(from);
       await expect(page).toHaveURL(to);

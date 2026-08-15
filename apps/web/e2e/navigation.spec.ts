@@ -12,7 +12,9 @@ test.beforeEach(async ({ page }) => {
 // these words (e.g. "Simulateur de patrimoine", "Budget mensuel"). Comptes,
 // Positions and Immobilier are the three sidebar entries of PATRIMOINE, at three
 // sibling addresses. Progression has no entry: the progress block covers it, see
-// below.
+// below. Catégories has none either: the page was taken apart, its donut went to
+// the dashboard and its tree to a settings tab, so what is left of /categories is
+// a redirect, asserted with the other ones in routing.spec.ts.
 const NAV: { label: string; path: RegExp }[] = [
   { label: 'Comptes', path: /\/comptes$/ },
   { label: 'Positions', path: /\/positions$/ },
@@ -20,12 +22,18 @@ const NAV: { label: string; path: RegExp }[] = [
   { label: 'Frais', path: /\/frais$/ },
   { label: 'Conseils', path: /\/conseils$/ },
   { label: 'Transactions', path: /\/transactions$/ },
-  { label: 'Catégories', path: /\/categories$/ },
   { label: 'Budget', path: /\/budget$/ },
   { label: 'Évolution', path: /\/evolution$/ },
   { label: 'Performance', path: /\/performance$/ },
   { label: 'Projections', path: /\/projections$/ },
 ];
+
+// The sidebar is the list above and nothing else: an entry taken off has to
+// disappear from it rather than only stop being clicked. Without this, the entry
+// removed by the refactor would leave no trace in either direction.
+test('the dismantled Catégories entry is gone from the sidebar', async ({ page }) => {
+  await expect(page.getByRole('link', { name: 'Catégories', exact: true })).toHaveCount(0);
+});
 
 for (const { label, path } of NAV) {
   test(`navigates to ${label}`, async ({ page }) => {
