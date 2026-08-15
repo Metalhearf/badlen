@@ -17,6 +17,8 @@ import {
 } from '../../lib/courseProgress';
 import { COURSE_OUTLINE, COURSE_SECTIONS } from '../../lib/courseOutline';
 import { Button, Card, TextField } from '../../components/ui';
+import { PasswordRule } from '../../components/PasswordRule';
+import { PASSWORD_MIN_LENGTH, passwordLength } from '@badlen/shared';
 import { TierRing, tierMedal } from '../../components/progress/TierRing';
 import { SecondFactorFields, useSecondFactor } from './SecondFactor';
 
@@ -106,7 +108,14 @@ export function PasswordCard() {
   });
 
   const mismatch = confirm.length > 0 && next !== confirm;
-  const canSubmit = current.length > 0 && next.length >= 10 && next === confirm && !mut.isPending;
+  // `passwordLength` and not `.length`: the server counts code points, and a pre-check
+  // counting UTF-16 units lights the button up for a password of emoji four short of the
+  // minimum, then lets the refusal arrive from somewhere else entirely.
+  const canSubmit =
+    current.length > 0 &&
+    passwordLength(next) >= PASSWORD_MIN_LENGTH &&
+    next === confirm &&
+    !mut.isPending;
 
   return (
     <Card className="animate-rise">
@@ -126,6 +135,8 @@ export function PasswordCard() {
           type="password"
           value={next}
           onChange={(e) => setNext(e.target.value)}
+          minLength={PASSWORD_MIN_LENGTH}
+          aria-describedby="pw-rule"
           autoComplete="new-password"
         />
         <TextField
@@ -134,9 +145,14 @@ export function PasswordCard() {
           type="password"
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
+          minLength={PASSWORD_MIN_LENGTH}
           autoComplete="new-password"
         />
       </div>
+      {/* Under the row rather than under the middle field: at one column the three
+          boxes stack, and a rule sitting between "new" and "confirm" would read as
+          belonging to whichever one the eye landed on. */}
+      <PasswordRule id="pw-rule" />
       <div className="mt-4 flex items-center gap-3">
         <Button onClick={() => mut.mutate()} disabled={!canSubmit}>
           {mut.isPending ? '…' : t('password.submit')}

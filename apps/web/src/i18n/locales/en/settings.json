@@ -27,7 +27,7 @@
   "profile.saved": "Saved.",
   "password.title": "Password",
   "password.current": "Current password",
-  "password.new": "New (10 chars min)",
+  "password.new": "New password",
   "password.confirm": "Confirm",
   "password.submit": "Change password",
   "password.changed": "Password changed.",

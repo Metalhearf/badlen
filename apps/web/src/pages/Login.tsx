@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthProvider';
 import { ApiError, api } from '../lib/api';
 import { Button, CodeField, TextField, Spinner } from '../components/ui';
+import { PasswordRule } from '../components/PasswordRule';
+import { PASSWORD_MIN_LENGTH } from '@badlen/shared';
 import { PREF_LANG_KEY } from '../lib/prefs';
 import i18n, { switchLanguage } from '../i18n';
 
@@ -261,17 +263,21 @@ export function Login() {
               />
             )}
             {!pending && (
-              <TextField
-                id="password"
-                name="password"
-                type="password"
-                label={t('field.password')}
-                required
-                // Enforce the length policy only on sign-up. Login must accept any
-                // existing password (shorter legacy passwords, the demo account, ...).
-                minLength={mode === 'register' ? 10 : undefined}
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              />
+              <div>
+                <TextField
+                  id="password"
+                  name="password"
+                  type="password"
+                  label={t('field.password')}
+                  required
+                  // Enforce the length policy only on sign-up. Login must accept any
+                  // existing password (shorter legacy passwords, the demo account, ...).
+                  minLength={mode === 'register' ? PASSWORD_MIN_LENGTH : undefined}
+                  aria-describedby={mode === 'register' ? 'password-rule' : undefined}
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                />
+                {mode === 'register' && <PasswordRule id="password-rule" />}
+              </div>
             )}
 
             {!pending && mode === 'login' && (

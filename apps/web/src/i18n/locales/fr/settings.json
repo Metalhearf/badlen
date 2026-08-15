@@ -27,7 +27,7 @@
   "profile.saved": "Enregistré.",
   "password.title": "Mot de passe",
   "password.current": "Mot de passe actuel",
-  "password.new": "Nouveau (10 car. min)",
+  "password.new": "Nouveau mot de passe",
   "password.confirm": "Confirmer",
   "password.submit": "Changer le mot de passe",
   "password.changed": "Mot de passe changé.",

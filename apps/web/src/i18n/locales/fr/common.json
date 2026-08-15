@@ -67,5 +67,6 @@
   "update.title": "Une nouvelle version est disponible.",
   "update.body": "Rechargez la page quand vous aurez terminé ce que vous faites.",
   "update.later": "Plus tard",
-  "update.reload": "Recharger"
+  "update.reload": "Recharger",
+  "password.rule": "{{min}} caractères au minimum, {{max}} au maximum. Tous les caractères sont acceptés, espaces et accents compris : une phrase de passe de quatre mots suffit."
 }

@@ -3,6 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ApiError, api } from '../lib/api';
 import { Button, TextField, Spinner } from '../components/ui';
+import { PasswordRule } from '../components/PasswordRule';
+import { PASSWORD_MIN_LENGTH } from '@badlen/shared';
 
 /** Shared centered shell for the secondary auth screens (no brand split panel). */
 // The shell both password routes share, so its `main` landmark covers the two of
@@ -137,23 +139,27 @@ export function ResetPassword() {
         <>
           <p className="mb-8 mt-1 text-sm text-ink-soft">{t('reset.subtitle')}</p>
           <form onSubmit={onSubmit} className="flex flex-col gap-4">
-            <TextField
-              id="password"
-              name="password"
-              type="password"
-              label={t('reset.password')}
-              required
-              autoFocus
-              minLength={10}
-              autoComplete="new-password"
-            />
+            <div>
+              <TextField
+                id="password"
+                name="password"
+                type="password"
+                label={t('reset.password')}
+                required
+                autoFocus
+                minLength={PASSWORD_MIN_LENGTH}
+                aria-describedby="password-rule"
+                autoComplete="new-password"
+              />
+              <PasswordRule id="password-rule" />
+            </div>
             <TextField
               id="confirm"
               name="confirm"
               type="password"
               label={t('reset.confirm')}
               required
-              minLength={10}
+              minLength={PASSWORD_MIN_LENGTH}
               autoComplete="new-password"
             />
             {error && (
