@@ -934,3 +934,26 @@ describe("quand la liste n'arrive pas", () => {
     expect(screen.queryByText(/Aucune opération pour l'instant/)).toBeNull();
   });
 });
+
+/**
+ * The first-run page, which is the one state where the reader has nothing to act on
+ * but the button.
+ *
+ * It used to offer that button twice: once in the header, where it lives in every
+ * other state, and once again inside the empty card, 213px below and identical to it.
+ * Two primary buttons doing the same thing, with nothing between them but the sentence
+ * explaining the page, is a reader asking which of the two is the real one.
+ */
+describe("la page d'une première visite", () => {
+  it("n'offre qu'un seul bouton de saisie", async () => {
+    answer(0);
+    renderAt('/operations');
+
+    expect(await screen.findByText(/Aucune opération pour l'instant/)).toBeTruthy();
+    // Settled, not mid-flight: the search bar comes off once the list has answered and
+    // the header button only exists once the accounts have, so counting before both
+    // would count a page still assembling itself.
+    await waitFor(() => expect(screen.queryByRole('searchbox')).toBeNull());
+    expect(screen.getAllByRole('button', { name: 'Nouvelle opération' })).toHaveLength(1);
+  });
+});

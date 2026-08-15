@@ -461,17 +461,19 @@ export function Transactions() {
           longer exists: "import a statement to get started", while statement import left
           the web for the MCP integration. An operation is attached to an account, so the
           reader with no account cannot record one yet and is sent where accounts are
-          made; the reader who has one is sent to the button at the top of this page. */
+          made; the reader who has one is sent to the button at the top of this page.
+
+          Sent to it, not handed a second copy of it: this card carried its own
+          "Nouvelle opération" button, identical to the header one and 213px below it,
+          so an empty page offered the same gesture twice with nothing between them. No
+          other page does that (every other empty state leads somewhere else), and it is
+          the header button that stays, since it is the one a reader finds again once
+          the page has rows. */
         <EmptyState
           title={t('transactions.blank.title')}
           help={canRecord ? t('transactions.blank.help') : t('transactions.blank.helpNoAccount')}
           action={
-            canRecord ? (
-              <Button onClick={() => setDialog(NEW)}>
-                <IconPlus width={16} height={16} />
-                {t('transactions.new')}
-              </Button>
-            ) : (
+            canRecord ? undefined : (
               <Link to="/ajouter">
                 <Button>{t('transactions.blank.ctaAccount')}</Button>
               </Link>
