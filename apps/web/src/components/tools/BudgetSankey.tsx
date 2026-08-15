@@ -4,6 +4,7 @@ import { ResponsiveContainer, Sankey, Tooltip } from 'recharts';
 import { formatEur } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { Card, Chip } from '../ui';
+import { SankeyTooltip } from '../SankeyTooltip';
 import { IconDownload, IconPlus, IconTrash } from '../icons';
 import { PALETTE } from '../../lib/assetClasses';
 
@@ -433,31 +434,6 @@ function SankeyLink({
       strokeWidth={Math.max(1, linkWidth)}
       strokeOpacity={0.28}
     />
-  );
-}
-
-function SankeyTooltip({
-  active,
-  payload,
-}: {
-  active?: boolean;
-  payload?: Array<{
-    payload: {
-      name?: string;
-      value?: number;
-      source?: { name: string };
-      target?: { name: string };
-    };
-  }>;
-}) {
-  if (!active || !payload?.length) return null;
-  const p = payload[0]!.payload;
-  const label = p.source && p.target ? `${p.source.name} → ${p.target.name}` : p.name;
-  return (
-    <div className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-xs shadow-[var(--shadow-card)]">
-      <span className="text-ink-soft">{label} · </span>
-      <span className="tnum font-medium text-ink">{formatEur(p.value ?? 0)}</span>
-    </div>
   );
 }
 

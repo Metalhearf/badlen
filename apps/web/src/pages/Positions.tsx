@@ -19,7 +19,7 @@ import {
 } from 'recharts';
 import { PALETTE } from '../lib/assetClasses';
 import { api } from '../lib/api';
-import { AXIS, eurAxis, IN_FRONT, LINE_CURSOR, TOOLTIP_STYLE } from '../lib/chart';
+import { AXIS, eurAxis, eurTooltip, IN_FRONT, LINE_CURSOR, TOOLTIP_STYLE } from '../lib/chart';
 import { Button, Card, EmptyState, Loading, StatTile } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import {
@@ -980,10 +980,7 @@ function PositionDetailPanel({
                     cursor={LINE_CURSOR}
                     contentStyle={TOOLTIP_STYLE}
                     labelFormatter={(label) => formatDate(String(label))}
-                    formatter={(v) => [
-                      pf.amount(formatEur(chartNumber(v))),
-                      t('positions.tooltipValue'),
-                    ]}
+                    formatter={eurTooltip(pf, t('positions.tooltipValue'))}
                   />
                   <Area
                     type="monotone"

@@ -3,8 +3,8 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatEur, formatNumber } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
-import { NumberField, Pill, SplitSlider, ToolShell, TOOL_COLORS } from './toolkit';
-import { AXIS, EUR_TICK } from '../../lib/chart';
+import { NumberField, Pill, SplitSlider, ToolShell, TooltipRow, TOOL_COLORS } from './toolkit';
+import { AXIS, EUR_TICK, TOOLTIP_CARD } from '../../lib/chart';
 
 interface Point {
   year: number;
@@ -318,7 +318,7 @@ function SimTooltip({
   const p = payload[0]!.payload;
   const total = p.initial + p.contributions + p.interest;
   return (
-    <div className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-xs shadow-[var(--shadow-card)]">
+    <div className={TOOLTIP_CARD}>
       <p className="font-medium text-ink">
         {label === 0 ? t('common.today') : t('common.inYears', { count: label ?? 0 })} :{' '}
         {formatEur(total)}
@@ -331,11 +331,7 @@ function SimTooltip({
           [t('sim.pill.initial'), p.initial, TOOL_COLORS.initial],
         ] as Array<[string, number, string]>
       ).map(([l, v, c]) => (
-        <p key={l} className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full" style={{ background: c }} />
-          <span className="text-ink-soft">{l}</span>
-          <span className="tnum ml-auto text-ink">{formatEur(v)}</span>
-        </p>
+        <TooltipRow key={l} color={c} label={l} value={formatEur(v)} />
       ))}
     </div>
   );

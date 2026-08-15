@@ -15,8 +15,8 @@ import {
 } from '../OutageMark';
 import { SeriesGapNote } from '../PriceFreshness';
 import { SeriesAssumptionNote } from '../SeriesAssumptionNote';
-import { AXIS, eurAxis, LINE_CURSOR, TOOLTIP_STYLE } from '../../lib/chart';
-import { chartNumber, formatEur, formatPercent, signClass } from '../../lib/format';
+import { AXIS, eurAxis, eurTooltip, LINE_CURSOR, TOOLTIP_STYLE } from '../../lib/chart';
+import { formatEur, formatPercent, signClass } from '../../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../../lib/privacy';
 import { dateLocale, formatDate, readDateFormat, readDefaultWindow } from '../../lib/prefs';
 import { useScopePerformance, type PerformanceScope } from './performance';
@@ -186,10 +186,7 @@ function PerformanceBody({
               cursor={LINE_CURSOR}
               contentStyle={TOOLTIP_STYLE}
               labelFormatter={(label) => formatDate(String(label))}
-              formatter={(v) => [
-                pf.amount(formatEur(chartNumber(v))),
-                t('accounts.perf.tooltipLabel'),
-              ]}
+              formatter={eurTooltip(pf, t('accounts.perf.tooltipLabel'))}
             />
             <Area
               type="monotone"

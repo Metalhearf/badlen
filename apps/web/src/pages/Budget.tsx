@@ -18,6 +18,7 @@ import { api } from '../lib/api';
 import { AXIS, eurAxis, GRID, TOOLTIP_STYLE } from '../lib/chart';
 import { Button, Card, Chip, DateField, EmptyState, Select } from '../components/ui';
 import { LoadError } from '../components/LoadError';
+import { SankeyTooltip } from '../components/SankeyTooltip';
 import { chartNumber, formatEur, signClass } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { PALETTE } from '../lib/assetClasses';
@@ -469,7 +470,7 @@ function SankeyCard({ sankey }: { sankey: BudgetData['sankey'] }) {
               node={<SankeyNode />}
               link={<SankeyLink />}
             >
-              <Tooltip content={<SankeyTooltip />} />
+              <Tooltip content={<SankeyTooltip money />} />
             </Sankey>
           </ResponsiveContainer>
         ) : (
@@ -626,32 +627,5 @@ function SankeyLink({
       strokeWidth={Math.max(1, linkWidth)}
       strokeOpacity={0.28}
     />
-  );
-}
-
-function SankeyTooltip({
-  active,
-  payload,
-}: {
-  active?: boolean;
-  payload?: Array<{
-    payload: {
-      name?: string;
-      value?: number;
-      source?: { name: string };
-      target?: { name: string };
-    };
-  }>;
-}) {
-  if (!active || !payload?.length) return null;
-  const p = payload[0]!.payload;
-  const label = p.source && p.target ? `${p.source.name} → ${p.target.name}` : p.name;
-  return (
-    <div className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-xs shadow-[var(--shadow-card)]">
-      <span className="text-ink-soft">{label} · </span>
-      <span className="tnum font-medium text-ink">
-        <Money>{formatEur(p.value ?? 0)}</Money>
-      </span>
-    </div>
   );
 }

@@ -118,6 +118,34 @@ export function Pill({ color, label, value }: { color: string; label: string; va
   );
 }
 
+/**
+ * One line of a calculator's tooltip: coloured dot, label, amount pushed right.
+ *
+ * The three calculators that break a total down into its parts (compound interest,
+ * mortgage, wealth simulation) drew this same line, so a decimal or a gap changed in
+ * one of them was a hover that no longer matched the two others.
+ *
+ * It is close to Pill above without being it: a pill is a standalone badge with its
+ * own background, this is a row inside a card that fills its width.
+ */
+export function TooltipRow({
+  color,
+  label,
+  value,
+}: {
+  color: string;
+  label: string;
+  value: string;
+}) {
+  return (
+    <p className="flex items-center gap-1.5">
+      <span className="h-2 w-2 rounded-full" style={{ background: color }} />
+      <span className="text-ink-soft">{label}</span>
+      <span className="tnum ml-auto text-ink">{value}</span>
+    </p>
+  );
+}
+
 /** Two-column layout shared by the projection calculators: inputs left, result right. */
 export function ToolShell({ inputs, result }: { inputs: ReactNode; result: ReactNode }) {
   return (

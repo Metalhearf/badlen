@@ -3,8 +3,8 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatEur } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
-import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
-import { AXIS, BAR_CURSOR, EUR_TICK } from '../../lib/chart';
+import { NumberField, Pill, ToolShell, TooltipRow, TOOL_COLORS } from './toolkit';
+import { AXIS, BAR_CURSOR, EUR_TICK, TOOLTIP_CARD } from '../../lib/chart';
 
 interface YearBar {
   year: number;
@@ -186,14 +186,10 @@ function LoanTooltip({
     [t('mortgage.pill.insurance'), p.insurance, TOOL_COLORS.insurance],
   ];
   return (
-    <div className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-xs shadow-[var(--shadow-card)]">
+    <div className={TOOLTIP_CARD}>
       <p className="mb-1 font-medium text-ink">{t('mortgage.tooltipTitle', { year: p.year })}</p>
       {rows.map(([label, value, color]) => (
-        <p key={label} className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full" style={{ background: color }} />
-          <span className="text-ink-soft">{label}</span>
-          <span className="tnum ml-auto text-ink">{formatEur(value)}</span>
-        </p>
+        <TooltipRow key={label} color={color} label={label} value={formatEur(value)} />
       ))}
     </div>
   );

@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { formatEur } from './format';
+import { chartNumber, formatEur } from './format';
 
 /** Shared Recharts <Tooltip> contentStyle: themed surface, subtle border, mono-friendly size. */
 export const TOOLTIP_STYLE: CSSProperties = {
@@ -9,6 +9,17 @@ export const TOOLTIP_STYLE: CSSProperties = {
   fontSize: 12,
   color: 'var(--ink)',
 };
+
+/**
+ * The same card as TOOLTIP_STYLE, spelled for a tooltip we draw ourselves.
+ *
+ * A `<Tooltip>` left to recharts is styled through `contentStyle`, an object; a
+ * `<Tooltip content={<Own />}>` is styled through a class, and both must show the
+ * same card or the app has two tooltips. `text-xs` is the 12 px above, and the
+ * shadow is the only thing the recharts side cannot carry.
+ */
+export const TOOLTIP_CARD =
+  'rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-xs shadow-[var(--shadow-card)]';
 
 /** Every axis label in the app: faint ink at 11 px. */
 export const AXIS_TICK = { fill: 'var(--ink-faint)', fontSize: 11 };
@@ -44,6 +55,20 @@ export const eurAxis = (pf: { axis: (formatted: string) => string }, width = 48)
   width,
   tickFormatter: (v: number) => pf.axis(EUR_TICK(v)),
 });
+
+/**
+ * The body of the tooltip of a chart that draws one euro series: the hovered amount,
+ * blanked by the privacy switch like the figures above the chart, then the name of
+ * the series.
+ *
+ * The name arrives already translated rather than as a key, because that is the only
+ * part these charts do not share: the amount is formatted the same way on net worth,
+ * on an account's performance, on its fees and on a position's history, and the four
+ * of them said it in four copies of the same three lines.
+ */
+export const eurTooltip =
+  (pf: { amount: (formatted: string) => string }, label: string) =>
+  (v: unknown): [string, string] => [pf.amount(formatEur(chartNumber(v))), label];
 
 /** Tooltip cursor over a line or an area: a vertical rule at the hovered date. */
 export const LINE_CURSOR = { stroke: 'var(--line-strong)' };

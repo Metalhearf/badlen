@@ -7,8 +7,8 @@ import { OutageDot, OutageLegendItem, hasOutagePoint, outageDash, outageSplit } 
 import { IconCaretUp, IconChartArea, IconLineChart } from './icons';
 import { PrivacyToggleButton } from './PrivacyToggle';
 import { NetWorthStack, type StackPoint } from './NetWorthStack';
-import { AXIS, eurAxis, LINE_CURSOR, TOOLTIP_STYLE } from '../lib/chart';
-import { chartNumber, formatEur, formatPercent, signClass } from '../lib/format';
+import { AXIS, eurAxis, eurTooltip, LINE_CURSOR, TOOLTIP_STYLE } from '../lib/chart';
+import { formatEur, formatPercent, signClass } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { dateLocale, readDateFormat, formatDate } from '../lib/prefs';
 import { usePersistentState } from '../lib/usePersistentState';
@@ -213,10 +213,7 @@ export function NetWorthChartCard({
                   cursor={LINE_CURSOR}
                   contentStyle={TOOLTIP_STYLE}
                   labelFormatter={(label) => formatDate(String(label))}
-                  formatter={(v) => [
-                    pf.amount(formatEur(chartNumber(v))),
-                    t('netWorth.tooltipLabel'),
-                  ]}
+                  formatter={eurTooltip(pf, t('netWorth.tooltipLabel'))}
                 />
                 <Area
                   type="monotone"

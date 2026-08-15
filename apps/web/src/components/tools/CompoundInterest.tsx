@@ -3,8 +3,8 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatEur, formatNumber } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
-import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
-import { AXIS, EUR_TICK } from '../../lib/chart';
+import { NumberField, Pill, ToolShell, TooltipRow, TOOL_COLORS } from './toolkit';
+import { AXIS, EUR_TICK, TOOLTIP_CARD } from '../../lib/chart';
 
 interface Point {
   year: number;
@@ -167,22 +167,22 @@ function CiTooltip({ active, payload }: { active?: boolean; payload?: Array<{ pa
   if (!active || !payload?.length) return null;
   const p = payload[0]!.payload;
   return (
-    <div className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-xs shadow-[var(--shadow-card)]">
+    <div className={TOOLTIP_CARD}>
       <p className="font-medium text-ink">
         {p.year === 0 ? t('common.today') : t('common.inYears', { count: p.year })} :{' '}
         {formatEur(p.value)}
       </p>
       <div className="my-1.5 h-px bg-line" />
-      <p className="flex items-center gap-1.5">
-        <span className="h-2 w-2 rounded-full" style={{ background: TOOL_COLORS.interest }} />
-        <span className="text-ink-soft">{t('common.interest')}</span>
-        <span className="tnum ml-auto text-ink">{formatEur(p.interest)}</span>
-      </p>
-      <p className="flex items-center gap-1.5">
-        <span className="h-2 w-2 rounded-full" style={{ background: TOOL_COLORS.contributions }} />
-        <span className="text-ink-soft">{t('common.contributions')}</span>
-        <span className="tnum ml-auto text-ink">{formatEur(p.contributions)}</span>
-      </p>
+      <TooltipRow
+        color={TOOL_COLORS.interest}
+        label={t('common.interest')}
+        value={formatEur(p.interest)}
+      />
+      <TooltipRow
+        color={TOOL_COLORS.contributions}
+        label={t('common.contributions')}
+        value={formatEur(p.contributions)}
+      />
     </div>
   );
 }

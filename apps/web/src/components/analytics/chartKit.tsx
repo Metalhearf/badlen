@@ -1,4 +1,5 @@
 import { dateLocale, readDateFormat, formatDate } from '../../lib/prefs';
+import { TOOLTIP_CARD } from '../../lib/chart';
 import { formatNumber } from '../../lib/format';
 import { Money } from '../../lib/privacy';
 
@@ -39,7 +40,7 @@ export function LegendItem({ color, label }: { color: string; label: string }) {
 
 export function TooltipShell({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-xs shadow-[var(--shadow-card)]">
+    <div className={TOOLTIP_CARD}>
       <p className="mb-1 font-medium text-ink">{title}</p>
       <div className="space-y-0.5">{children}</div>
     </div>

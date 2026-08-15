@@ -1,3 +1,4 @@
+import { TOOLTIP_CARD } from '../lib/chart';
 import { formatEur, formatPercent } from '../lib/format';
 import { Money } from '../lib/privacy';
 
@@ -27,7 +28,7 @@ export function DonutTooltip({
   if (!active || !payload?.length) return null;
   const share = payload[0]!.payload;
   return (
-    <div className="rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3 py-2 text-xs shadow-[var(--shadow-card)]">
+    <div className={TOOLTIP_CARD}>
       <p className="font-medium text-ink">{share.label}</p>
       <p className="tnum text-ink-soft">
         <Money>{formatEur(share.value)}</Money> · {formatPercent(share.pct)}

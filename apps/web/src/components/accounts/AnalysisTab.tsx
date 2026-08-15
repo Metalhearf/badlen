@@ -3,8 +3,8 @@ import { clsx } from 'clsx';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card, Loading } from '../ui';
 import { InfoDot } from '../HoverCard';
-import { AXIS, eurAxis, LINE_CURSOR, TOOLTIP_STYLE } from '../../lib/chart';
-import { chartNumber, formatEur, formatPercent } from '../../lib/format';
+import { AXIS, eurAxis, eurTooltip, LINE_CURSOR, TOOLTIP_STYLE } from '../../lib/chart';
+import { formatEur, formatPercent } from '../../lib/format';
 import { PALETTE } from '../../lib/assetClasses';
 import { Money, MoneyText, usePrivacyFormat } from '../../lib/privacy';
 import { useScopeAnalysis, type AnalysisScope, type ScopeAnalysis } from './analysis';
@@ -237,10 +237,7 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
                 labelFormatter={(label) =>
                   t('accounts.analysis.fees.yearLabel', { count: Number(label) })
                 }
-                formatter={(v) => [
-                  pf.amount(formatEur(chartNumber(v))),
-                  t('accounts.analysis.fees.tooltipLabel'),
-                ]}
+                formatter={eurTooltip(pf, t('accounts.analysis.fees.tooltipLabel'))}
               />
               <Area
                 type="monotone"
