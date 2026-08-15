@@ -247,8 +247,9 @@ describe('Transaction.source, what the application writes into it', () => {
     // The restore names none: it carries back whatever the file said, unvalidated, which
     // is why the column can hold a string no writer in this repository produces.
     expect(byFile.get('data-io/data-io.service.ts')).toEqual([]);
-    // And no writer anywhere hands the column a parser or mapping-profile id. That
-    // MappingProfile has no writer at all is held in data-io.service.ts's own suite.
+    // And no writer anywhere hands the column a parser or mapping-profile id: the
+    // mapping profiles it would have named were dropped on 15 August 2026, for never
+    // having been written.
     expect([...byFile.values()].flat().sort()).toEqual(['demo', 'import', 'manual']);
   });
 });

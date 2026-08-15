@@ -29,11 +29,6 @@ const SURROGATE = 'A surrogate id: an export names rows by their natural key, ne
 const CLOCK = 'Row bookkeeping, written by the database on the way in.';
 const ISSUED_ONCE =
   'A key is issued once and shown once; a restored hash names a secret nobody holds.';
-const STAGING =
-  'A column of the two import staging tables, which no code path has ever written: there ' +
-  'has never been a row here to carry, and the reason is not a lifecycle. The two-step ' +
-  'import these tables are shaped for was never offered by any route; the import that ' +
-  'exists writes its operations straight away and its dry run keeps nothing.';
 const IDENTITY =
   'Belongs to the account that receives the restore, not to the data being restored: ' +
   'a restore merges into a signed-in reader and must never rewrite who they are.';
@@ -301,50 +296,6 @@ const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> = {
     leftOut: {
       id: SURROGATE,
       userId: IDENTITY,
-      createdAt: CLOCK,
-      updatedAt: CLOCK,
-    },
-  },
-  ImportBatch: {
-    carried: {},
-    leftOut: {
-      id: SURROGATE,
-      userId: IDENTITY,
-      source: STAGING,
-      status: STAGING,
-      createdAt: CLOCK,
-    },
-  },
-  StagedTransaction: {
-    carried: {},
-    leftOut: {
-      id: SURROGATE,
-      batchId: STAGING,
-      targetAccountId: STAGING,
-      date: STAGING,
-      amount: STAGING,
-      currency: STAGING,
-      label: STAGING,
-      type: STAGING,
-      category: STAGING,
-      dedupHash: STAGING,
-      isDuplicate: STAGING,
-      include: STAGING,
-    },
-  },
-  MappingProfile: {
-    carried: {},
-    leftOut: {
-      id: SURROGATE,
-      userId: IDENTITY,
-      name:
-        'Column mapping of a bank CSV. Not carried today, which costs the reader one ' +
-        're-mapping per bank after a restore, and the restore names it. The cost is ' +
-        'theoretical for now: no code path writes this table, the import that exists ' +
-        'validates its transactions directly. Carrying it is left for the day an ' +
-        'import screen fills it.',
-      institution: 'Follows the profile above.',
-      mapping: 'Follows the profile above.',
       createdAt: CLOCK,
       updatedAt: CLOCK,
     },

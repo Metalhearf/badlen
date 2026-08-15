@@ -91,20 +91,16 @@ entity through cascading relations.
   actually receive come from `COINGECKO_DEMO_KEY` and `OPENFIGI_API_KEY` in the environment. A
   wallet address is not a credential and is not stored here: it sits in the clear on
   `Account.connectorMeta`.
-- **ImportBatch** and **StagedTransaction**: two tables no code path has ever written. They came
-  with the initial schema and are shaped for a two-step import, where a batch is staged, reviewed
-  row by row (`isDuplicate`, `include`) and then committed or discarded. No route has ever offered
-  that: the import that exists writes in one step, `POST /v1/import` taking canonical transactions
-  and storing them straight away, with `POST /v1/import/reconcile` as a dry run that reports what
-  would happen and keeps nothing. So the `staged`, `committed` and `discarded` statuses name a
-  lifecycle nothing runs, and an export leaves these columns out for want of a row rather than on
-  purpose.
-- **MappingProfile**: column mappings per institution for a CSV import. No code path writes this
-  table and the API has no CSV route: the import that exists takes canonical transactions and
-  validates them directly. The table outlived the four import routes deleted for having no caller,
-  and none of those wrote it either, so a reader has never had a mapping to save or to lose.
 - **AppSetting**: a tiny key/value table for instance-wide settings an admin can change at runtime
   (currently whether registration is open), which is why the setting overrides its env default.
+
+There is no staging area behind the import, and that is worth stating because the schema used to
+suggest otherwise. `ImportBatch`, `StagedTransaction` and `MappingProfile` came with the initial
+schema, shaped for a two-step import (stage a file, review it row by row, commit or discard) and for
+the column mappings of a bank CSV. No route ever offered either, no code path ever wrote a row, and
+all three were dropped on 15 August 2026. The import that exists writes in one step,
+`POST /v1/import` taking canonical transactions and storing them straight away, with
+`POST /v1/import/reconcile` as a dry run that reports what would happen and keeps nothing.
 
 ## Valuation, snapshots and backfill
 

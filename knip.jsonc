@@ -7,11 +7,16 @@
   // CI, but a gate would refuse every export added before its first caller unless
   // that export is tagged, and the call was made not to spend that friction.
   //
-  // Which is what makes the configuration below worth its lines. With the 39
+  // Which is what makes the configuration below worth its lines. With the 16
   // benign findings silenced at their declaration, `pnpm knip` prints nothing, so
-  // the next real one is visible on sight instead of being the fortieth line of a
+  // the next real one is visible on sight instead of being the seventeenth line of a
   // list nobody reads. Keeping the report quiet is the whole point when nothing
   // enforces it.
+  //
+  // The count is checkable rather than asserted, and it is the whole report: run knip
+  // against an empty configuration and it prints those 16 and nothing else.
+  //
+  //   printf '{}' > /tmp/knip-bare.json && pnpm exec knip -c /tmp/knip-bare.json
   //
   // Everything else is default on purpose. Knip already finds every entry point
   // of this repo through its plugins: nest for the API, vite and playwright for
@@ -20,13 +25,17 @@
   // dependencies its analysis cannot see, and the configuration constants that
   // are exported deliberately.
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  // Fifteen constants are exported without anyone importing them, and that is the
+  // Twelve constants are exported without anyone importing them, and that is the
   // intent rather than an oversight: each one states the set its own module
   // accepts, next to the validator or the type that reads it — `BUDGET_WINDOWS`
   // sits two lines above the `@IsIn` that consumes it. The line drawn here is
   // that a *type* nobody imports is noise (those lost their `export`, along with
   // two functions that are the implementation of an exported neighbour), while a
   // configuration constant is the module's stated contract and keeps it.
+  //
+  // Each of the twelve is read by its own file, which is the half a tag cannot say:
+  // an export nothing imports and nothing beside it uses is dead rather than stated,
+  // and `grep` for the name in its own module is what tells the two apart.
   //
   // Listing them by name rather than switching the rule off wholesale: a new
   // unused export still gets reported, and a constant that disappears makes this

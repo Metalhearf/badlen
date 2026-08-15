@@ -65,8 +65,6 @@ model User {
   credentials    Credential[]
   refreshTokens  RefreshToken[]
   snapshots      NetWorthSnapshot[]
-  importBatches  ImportBatch[]
-  mappingProfiles MappingProfile[]
   apiKeys        ApiKey[]
   trades         Trade[]
   categoryRules  CategoryRule[]
@@ -477,8 +475,8 @@ model Transaction {
   // createMany entirely. A restore adds a fourth shape, since it puts back whatever
   // label the file names, verbatim and unvalidated, so any string can arrive that way.
   // No parser id and no mapping profile id ever has: the bank-CSV parser that left with
-  // the four uncalled import routes never set this column, and MappingProfile has no
-  // writer anywhere in the repository.
+  // the four uncalled import routes never set this column, and the mapping profiles it
+  // would have named were dropped on 15 August 2026 for never having been written.
   // Provenance, so an edit never rewrites it: PatchTransactionDto does not declare the
   // column, so a body naming it comes back 400, and the two updateMany of the automatic
   // categorization set categoryId alone. The export is the only reader that keeps the
@@ -580,69 +578,16 @@ model Credential {
   @@index([userId])
 }
 
-// Declared, migrated, and never written. Both models arrived with the initial schema on
-// 20 July 2026 and no commit since has created a row: `prisma.importBatch` and
-// `prisma.stagedTransaction` appear in no file of apps or packages, tests included, so
-// the two-step import they are shaped for (stage a file, look at what it would do row by
-// row, then commit the batch or throw it away) has never been offered by any route. The
-// four import routes that might have filled them were deleted on 31 July 2026 for having
-// no caller, and they did not write these tables either.
-// What exists instead is one step: POST /v1/import takes canonical transactions and
-// writes them into Transaction straight away, and POST /v1/import/reconcile is its dry
-// run, which answers what would happen and stores nothing. Nothing is kept between the
-// two calls, which is precisely what a staging area would be for.
-// They are still here because dropping a table is a migration rather than a comment fix.
-// import/import.service.test.ts holds them dead, and data-io/backup-coverage.test.ts
-// records every column below as left out of an export.
-model ImportBatch {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  source    String
-  // The default no row has ever taken. 'staged', 'committed' and 'discarded' name the
-  // three states of the lifecycle above; no code path sets this column, or reads it.
-  status    String   @default("staged")
-  createdAt DateTime @default(now())
-
-  staged StagedTransaction[]
-
-  @@index([userId])
-}
-
-// The rows of a batch above, and equally never written. `isDuplicate` and `include` are
-// shaped for a review screen that would tick lines off before a commit; the web app has
-// no such screen, and the reconcile route reports its duplicates in its answer rather
-// than parking them here.
-model StagedTransaction {
-  id              String  @id @default(cuid())
-  batchId         String
-  batch           ImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
-  targetAccountId String?
-  date            DateTime
-  amount          Decimal @db.Decimal(38, 2)
-  currency        String  @default("EUR")
-  label           String
-  type            String?
-  category        String?
-  dedupHash       String
-  isDuplicate     Boolean @default(false)
-  include         Boolean @default(true)
-
-  @@index([batchId])
-}
-
-model MappingProfile {
-  id          String   @id @default(cuid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name        String
-  institution String?
-  mapping     Json
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  @@index([userId])
-}
+// `ImportBatch`, `StagedTransaction` and `MappingProfile` stood here until 15 August
+// 2026 and were dropped that night. They arrived with the initial schema on 20 July
+// 2026 and no commit ever wrote a row into any of them: they were shaped for a two-step
+// import (stage a file, review it row by row, commit or discard the batch) and for the
+// column mapping of a bank CSV, and no route ever offered either. The import that
+// exists is one step, POST /v1/import writing canonical transactions straight into
+// Transaction, with POST /v1/import/reconcile as its dry run, which keeps nothing
+// between the two calls. The day a staging area is wanted, it is a migration to write
+// against the screen that needs it rather than three tables kept empty in the hope of
+// guessing its shape.
 
 // Key/value application settings (admin-tunable at runtime), e.g. whether public
 // registration is open. Falls back to env defaults when a key is absent.

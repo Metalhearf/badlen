@@ -324,24 +324,12 @@ function world() {
       updatedAt: new Date('2026-01-01'),
     },
   ]);
-  // The six tables no per-row route reads, and which the financial erasure names. One
+  // The three tables no per-row route reads, and which the financial erasure names. One
   // each, for both readers, so a `where` that forgot the reader empties the wrong rows
   // and the assertion sees it.
   db.seed('netWorthSnapshot', [
     { id: 'snap-alice', userId: ALICE, date: new Date('2026-01-31'), net: '12000' },
     { id: 'snap-bob', userId: BOB, date: new Date('2026-01-31'), net: '900' },
-  ]);
-  db.seed('importBatch', [
-    { id: 'batch-alice', userId: ALICE, source: 'import', status: 'staged' },
-    { id: 'batch-bob', userId: BOB, source: 'import', status: 'staged' },
-  ]);
-  db.seed('stagedTransaction', [
-    { id: 'staged-alice', batchId: 'batch-alice', amount: '-10', label: 'En attente' },
-    { id: 'staged-bob', batchId: 'batch-bob', amount: '-20', label: 'En attente' },
-  ]);
-  db.seed('mappingProfile', [
-    { id: 'map-alice', userId: ALICE, name: 'BNP', mapping: {} },
-    { id: 'map-bob', userId: BOB, name: 'SG', mapping: {} },
   ]);
   db.seed('courseProgress', [
     { id: 'course-alice', userId: ALICE, read: { bases: [0, 1] }, quiz: {} },
@@ -999,7 +987,7 @@ describe('Cloisonnement: /auth/sessions', () => {
  * mocked Prisma would hide.
  *
  * What it cannot say: the cascades. `Holding`, `ManualBalance`, `Transaction`,
- * `DeletedTransaction`, `Trade`, `PriceHistory` and `StagedTransaction` go because the
+ * `DeletedTransaction`, `Trade` and `PriceHistory` go because the
  * schema says `onDelete: Cascade`, and a referential action does not exist in a double,
  * so here their rows are still standing afterwards. That whole half is proved against a
  * real PostgreSQL in tenant-isolation.live.test.ts, which is the same division of labour
@@ -1084,14 +1072,6 @@ describe('Cloisonnement: DELETE /data/financial', () => {
       .rows('netWorthSnapshot')
       .filter((r) => r.userId === BOB)
       .map((r) => r.id),
-    batches: db
-      .rows('importBatch')
-      .filter((r) => r.userId === BOB)
-      .map((r) => r.id),
-    mappings: db
-      .rows('mappingProfile')
-      .filter((r) => r.userId === BOB)
-      .map((r) => r.id),
     credentials: db
       .rows('credential')
       .filter((r) => r.userId === BOB)
@@ -1135,8 +1115,6 @@ describe('Cloisonnement: DELETE /data/financial', () => {
     expect(db.rows('category').filter((r) => r.userId === ALICE)).toEqual([]);
     expect(db.rows('categoryRule').filter((r) => r.userId === ALICE)).toEqual([]);
     expect(db.rows('netWorthSnapshot').filter((r) => r.userId === ALICE)).toEqual([]);
-    expect(db.rows('importBatch').filter((r) => r.userId === ALICE)).toEqual([]);
-    expect(db.rows('mappingProfile').filter((r) => r.userId === ALICE)).toEqual([]);
     expect(db.rows('credential').filter((r) => r.userId === ALICE)).toEqual([]);
     // And Bob's credential is still there, which is the assertion that catches a
     // `deleteMany` written without its `where`.
@@ -1215,9 +1193,6 @@ describe('Cloisonnement: DELETE /data/financial', () => {
       snapshots: 1,
       prices: 1,
       credentials: 1,
-      importBatches: 1,
-      stagedTransactions: 1,
-      mappingProfiles: 1,
       investorProfile: 1,
     });
   });

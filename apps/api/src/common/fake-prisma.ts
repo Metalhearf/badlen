@@ -54,9 +54,6 @@ const RELATIONS: Record<string, Record<string, { model: string; from: string }>>
     account: { model: 'account', from: 'accountId' },
   },
   netWorthSnapshot: { user: { model: 'user', from: 'userId' } },
-  importBatch: { user: { model: 'user', from: 'userId' } },
-  stagedTransaction: { batch: { model: 'importBatch', from: 'batchId' } },
-  mappingProfile: { user: { model: 'user', from: 'userId' } },
   courseProgress: { user: { model: 'user', from: 'userId' } },
   userAchievement: { user: { model: 'user', from: 'userId' } },
   goal: { user: { model: 'user', from: 'userId' } },
@@ -93,12 +90,9 @@ const MODELS = [
   'apiKey',
   'refreshToken',
   'credential',
-  // The tables the financial erasure names, which nothing else in this codebase reads
-  // per row: what it has to be asked is whether each `where` carries the reader.
+  // A table the financial erasure names, which nothing else in this codebase reads per
+  // row: what it has to be asked is whether each `where` carries the reader.
   'netWorthSnapshot',
-  'importBatch',
-  'stagedTransaction',
-  'mappingProfile',
   'courseProgress',
   'userAchievement',
   'goal',

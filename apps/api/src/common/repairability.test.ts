@@ -35,10 +35,6 @@ const SYSTEM_WRITES =
   'Written by the application, never typed: there is nothing a reader could have got ' +
   'wrong in it, and correcting it by hand would only make it disagree with what it ' +
   'summarises.';
-const UNUSED_STAGING =
-  'A staging area for a batch import that no code path writes to today: the import that ' +
-  'exists (POST /v1/import) commits its operations straight away. Nothing a reader can ' +
-  'create, so nothing to repair, and the import is out of scope by explicit instruction.';
 const RESTORED_ONLY =
   'A dated buy/sell lot. No route creates one: they arrive with a restored backup, and ' +
   'the demo account is seeded with them. Reading them is what draws the lot history of a ' +
@@ -171,21 +167,6 @@ const INVENTORY: Record<string, Surface> = {
     create: 'PUT /credentials/:provider',
     edit: 'PUT /credentials/:provider',
     remove: 'DELETE /credentials/:provider',
-  },
-  ImportBatch: {
-    create: { none: UNUSED_STAGING },
-    edit: { none: UNUSED_STAGING },
-    remove: { none: UNUSED_STAGING },
-  },
-  StagedTransaction: {
-    create: { none: UNUSED_STAGING },
-    edit: { none: UNUSED_STAGING },
-    remove: { none: UNUSED_STAGING },
-  },
-  MappingProfile: {
-    create: { none: UNUSED_STAGING },
-    edit: { none: UNUSED_STAGING },
-    remove: { none: UNUSED_STAGING },
   },
   AppSetting: {
     create: 'PUT /admin/settings',

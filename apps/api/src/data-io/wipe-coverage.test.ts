@@ -49,11 +49,6 @@ const WIPED: Record<string, string> = {
   NetWorthSnapshot:
     'Deleted by userId. The daily net-worth curve summarises accounts that are going, so ' +
     'leaving the points would leave a graph of a portfolio that no longer exists.',
-  ImportBatch: 'Deleted by userId. Its staged rows follow by cascade.',
-  StagedTransaction: 'Cascades from its batch, which goes by userId.',
-  MappingProfile:
-    'Deleted by userId. No screen has ever filled this table, so it is empty in practice; ' +
-    'it is swept anyway, because "in practice" is not a rule a restore has to respect.',
   Credential:
     'Deleted by userId, and this is the line that matters most: encrypted provider keys and ' +
     'wallet secrets. An erasure that leaves an exchange key behind is not an erasure.',

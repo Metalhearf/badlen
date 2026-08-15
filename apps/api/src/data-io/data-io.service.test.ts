@@ -1164,15 +1164,9 @@ describe('DataIoService.import, an amount written as a JSON number', () => {
       NetWorthSnapshot: ['gross', 'liabilities', 'net'],
       PriceHistory: ['price'],
     };
-    // Never written by a restore: no key of DataExport carries a staged row, and the
-    // four import routes that once wrote them were deleted for having no caller.
-    const NOT_IN_AN_EXPORT = ['StagedTransaction'];
-
-    const unguarded = [...decimals]
-      .filter(([table]) => !NOT_IN_AN_EXPORT.includes(table))
-      .flatMap(([table, fields]) =>
-        fields.filter((f) => !watched[table]?.includes(f)).map((f) => `${table}.${f}`),
-      );
+    const unguarded = [...decimals].flatMap(([table, fields]) =>
+      fields.filter((f) => !watched[table]?.includes(f)).map((f) => `${table}.${f}`),
+    );
     expect(unguarded).toEqual([]);
 
     // And the source really carries the paths this claims to have checked.
@@ -1214,7 +1208,7 @@ describe('DataIoService.import, what it restores', () => {
     });
     // The only remarks are the two every plain restore carries: what no export ever
     // holds, and what this one does not hold because it arrived unsealed.
-    expect(report.skipped.map((s) => s.what)).toEqual(['apiKeys, mappingProfiles', 'credentials']);
+    expect(report.skipped.map((s) => s.what)).toEqual(['apiKeys', 'credentials']);
     expect(report.encryption).toBe('none');
   });
 
@@ -1382,10 +1376,7 @@ describe('DataIoService.import, what it restores', () => {
       'EUR',
       'GBp',
     ]);
-    expect(fullReport.skipped.map((s) => s.what)).toEqual([
-      'apiKeys, mappingProfiles',
-      'credentials',
-    ]);
+    expect(fullReport.skipped.map((s) => s.what)).toEqual(['apiKeys', 'credentials']);
 
     const personal = fakeDb();
     const report = await restore(personal.service, await exportedFile('personal'));
@@ -1715,21 +1706,22 @@ describe('DataIoService, the columns a round trip used to lose', () => {
     const file = await exportedFile('full');
     const report = await restore(service, file);
 
-    const line = report.skipped.find((s) => s.what === 'apiKeys, mappingProfiles')!;
+    const line = report.skipped.find((s) => s.what === 'apiKeys')!;
     expect(line.count).toBe(0);
     // The key is the half a reader really loses, and the gesture is a new key rather
     // than a re-entry: the column keeps a hash, so no token comes back from anywhere.
     expect(line.reason).toMatch(/new key has to be created/i);
-    // The mapping profile is named for the inventory, and the sentence has to say in
-    // as many words that there is none to lose. It used to tell the reader to enter
-    // their mappings again, for a table nothing in the app writes.
-    expect(line.reason).toMatch(/nothing in the app creates one/i);
+    // The mapping profiles were named here beside the keys until the table went on 15
+    // August 2026. The sentence must not come back: a remark about a table that no
+    // longer exists sends a reader looking for something they never had.
+    expect(line.reason).not.toMatch(/mapping/i);
     expect(line.reason).not.toMatch(/entered again/i);
 
     const { service: other } = fakeDb();
     const fr = await runWithLocale('fr', () => other.import(MINE, file as never));
-    const frLine = fr.skipped.find((s) => s.what === 'apiKeys, mappingProfiles')!;
-    expect(frLine.reason).toMatch(/rien dans l'application n'en crée/i);
+    const frLine = fr.skipped.find((s) => s.what === 'apiKeys')!;
+    expect(frLine.reason).toMatch(/nouvelle clé/i);
+    expect(frLine.reason).not.toMatch(/correspondance/i);
     expect(frLine.reason).not.toMatch(/ressaisir/i);
   });
 
@@ -2041,30 +2033,21 @@ function stripComments(text: string): string {
 }
 
 /**
- * The two tables the restore names on every restore, against what a reader can really own.
+ * The table the restore names on every restore, against what a reader can really own.
  *
  * The line used to promise that the API keys and the import mapping profiles "have to be
- * entered again after a restore", which reads as two losses of the same weight. Only one of
- * them exists. A key is created from the browser and lives in ApiKey; a mapping profile has
- * never been written by anything, not by the four import routes deleted for having no caller
- * and not by the import that remains, which takes canonical transactions and has no CSV to
- * map. A reader told to enter their mappings again is sent looking for a screen that has
- * never existed, which is worse than saying nothing.
+ * entered again after a restore", which read as two losses of the same weight. Only one of
+ * them ever existed: a key is created from the browser and lives in ApiKey, while a mapping
+ * profile was never written by anything, so a reader told to enter their mappings again was
+ * sent looking for a screen that has never existed. The message dropped that half first,
+ * and the table itself went on 15 August 2026.
  *
- * The two halves are pinned together on purpose: the day an import screen fills the table,
- * the first case reddens and the message becomes true again, so it has to be rewritten with
- * the knowledge that it now describes a real loss.
- *
- * The verbs are split since the erasure arrived. `DELETE /data/financial` counts the
- * mapping profiles and deletes them, which is a use of the table and yet changes nothing
- * about the claim: an erasure removes rows, it cannot put one there and it cannot show one
- * to a reader. So the creating verbs still have to name nobody, and the erasure is named
- * as the one place allowed to sweep a table it can never fill.
+ * What is left is the half that is real, pinned to the file that fills it: the day some
+ * other file starts creating keys, this reddens and the message has to be read again with
+ * the knowledge that a second screen now depends on it.
  */
-describe('the two tables an export never carries', () => {
+describe('the table an export never carries', () => {
   const writeVerbs = 'create|createMany|update|updateMany|upsert|delete|deleteMany';
-  /** The same list without the two that only ever take a row away. */
-  const fillingVerbs = 'create|createMany|update|updateMany|upsert';
   const sources = apiSources().map((s) => ({ path: s.path, code: stripComments(s.text) }));
   const touching = (model: string, verbs: string) =>
     sources
@@ -2072,17 +2055,11 @@ describe('the two tables an export never carries', () => {
       .map((s) => s.path)
       .sort();
 
-  it('has one a reader fills and one nothing has ever written', () => {
+  it('is filled from one screen and one file', () => {
     // POST /api-keys, listed and revoked from the same screen: a real row, a real loss.
     // The creation is named on its own, since the revocation alone would keep the file
     // in the list while nothing filled the table any more.
     expect(touching('apiKey', 'create')).toEqual(['api-keys/api-keys.service.ts']);
     expect(touching('apiKey', writeVerbs)).toEqual(['api-keys/api-keys.service.ts']);
-    // MappingProfile: nothing fills it, and nothing reads one out to show it. The only
-    // file that names the table at all is the erasure, which counts the rows it is about
-    // to remove, so a reader still has no way to see or make a mapping.
-    expect(touching('mappingProfile', fillingVerbs)).toEqual([]);
-    expect(touching('mappingProfile', 'findMany|findFirst|findUnique')).toEqual([]);
-    expect(touching('mappingProfile', `${writeVerbs}|count`)).toEqual(['data-io/wipe.service.ts']);
   });
 });

@@ -992,22 +992,6 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
         authTag: `t${n}`,
       },
     });
-    const batch = await prisma.importBatch.create({
-      data: { userId: user.id, source: 'import', status: 'staged' },
-    });
-    await prisma.stagedTransaction.create({
-      data: {
-        batchId: batch.id,
-        date: new Date('2026-02-01'),
-        amount: '-10',
-        label: `en attente ${nom}`,
-        dedupHash: `staged:${nom}:${n}`,
-      },
-    });
-    await prisma.mappingProfile.create({
-      data: { userId: user.id, name: `mapping ${nom}`, mapping: { date: 0, amount: 1 } },
-    });
-
     // And what has to survive, which is not financial data.
     await prisma.courseProgress.create({
       data: { userId: user.id, read: { 'les-bases': [0, 1, 2] }, quiz: {} },
@@ -1056,9 +1040,6 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
       prices,
       snapshots,
       credentials,
-      batches,
-      staged,
-      mappings,
       goals,
       course,
       achievements,
@@ -1078,9 +1059,6 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
       prisma.priceHistory.findMany({ where: { asset: { userId } }, orderBy: { date: 'asc' } }),
       prisma.netWorthSnapshot.findMany({ where: { userId }, orderBy: { date: 'asc' } }),
       prisma.credential.findMany({ where: { userId }, orderBy: { provider: 'asc' } }),
-      prisma.importBatch.findMany({ where: { userId }, orderBy: { id: 'asc' } }),
-      prisma.stagedTransaction.findMany({ where: { batch: { userId } }, orderBy: { id: 'asc' } }),
-      prisma.mappingProfile.findMany({ where: { userId }, orderBy: { name: 'asc' } }),
       prisma.goal.findMany({ where: { userId }, orderBy: { name: 'asc' } }),
       prisma.courseProgress.findUnique({ where: { userId } }),
       prisma.userAchievement.findMany({ where: { userId }, orderBy: { key: 'asc' } }),
@@ -1102,9 +1080,6 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
         prices,
         snapshots,
         credentials,
-        batches,
-        staged,
-        mappings,
         goals,
       },
       // And the half that has to be untouched, the identity included column by column.
@@ -1160,7 +1135,7 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
     const apresAlice = await etat(alice.id);
     const apresBob = await etat(bob.id);
 
-    // 1. Every financial table of the one who asked is empty. The seven that go by
+    // 1. Every financial table of the one who asked is empty. The six that go by
     //    cascade are in here, and they are what the double could not say.
     expect(compteurs(apresAlice.financier)).toEqual({
       accounts: 0,
@@ -1175,9 +1150,6 @@ describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', ()
       prices: 0,
       snapshots: 0,
       credentials: 0,
-      batches: 0,
-      staged: 0,
-      mappings: 0,
       goals: 0,
     });
     // The answer says the same thing the database does, which is what the reader is shown.

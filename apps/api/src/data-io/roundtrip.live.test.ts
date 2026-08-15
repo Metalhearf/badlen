@@ -72,16 +72,17 @@ const secretCrypto = new SecretCryptoService({
 const backupCrypto = new BackupCryptoService();
 
 /**
- * The two tables no export carries, in any shape. Named here so the diff below can
- * expect them.
+ * The one table no export carries, in any shape. Named here so the diff below can
+ * expect it.
  *
- * Credentials used to be the third. They are not any more: they travel inside a sealed
- * file, so their absence is a property of the plain file rather than of the format, and
- * each shape below states its own expectation.
+ * Credentials used to be one of three. They are not any more: they travel inside a
+ * sealed file, so their absence is a property of the plain file rather than of the
+ * format, and each shape below states its own expectation. The mapping profiles were the
+ * third, and they went with the table on 15 August 2026.
  */
-const NEVER_CARRIED = ['mappingProfiles', 'apiKeys'] as const;
+const NEVER_CARRIED = ['apiKeys'] as const;
 
-/** Tables the plain file leaves behind, on top of the two above. */
+/** Tables the plain file leaves behind, on top of the one above. */
 const PLAIN_LEAVES_BEHIND = [...NEVER_CARRIED, 'credentials'] as const;
 
 type Row = Record<string, unknown>;
@@ -263,14 +264,6 @@ async function ownedBy(prisma: PrismaClient, userId: string): Promise<Row> {
         meta: c.meta,
       })),
       (c) => c.provider,
-    ),
-    mappingProfiles: by(
-      (await prisma.mappingProfile.findMany({ where: { userId } })).map((m) => ({
-        name: m.name,
-        institution: m.institution,
-        mapping: m.mapping,
-      })),
-      (m) => m.name,
     ),
     apiKeys: by(
       (await prisma.apiKey.findMany({ where: { userId } })).map((k) => ({
@@ -572,14 +565,6 @@ async function garnish(prisma: PrismaClient, secrets: SecretCryptoService): Prom
       meta: { chain: 'btc' },
     },
   });
-  await prisma.mappingProfile.create({
-    data: {
-      userId,
-      name: 'CM CSV',
-      institution: 'Credit Mutuel',
-      mapping: { date: 0, label: 1, amount: 2 },
-    },
-  });
   await prisma.apiKey.create({
     data: { userId, name: 'Grafana', keyHash: 'hash', prefix: 'sk_abc', scopes: ['accounts:read'] },
   });
@@ -650,12 +635,9 @@ describe.skipIf(!LIVE_DB_URL)('the backup, against a real database', () => {
           expect(before[table], table).not.toEqual([]);
           expect(after[table], table).toEqual([]);
         }
-        // Two sentences, not one: the two tables no file carries, and the secrets this
+        // Two sentences, not one: the table no file carries, and the secrets this
         // file left out for being in the clear.
-        expect(report.skipped.map((s) => s.what).sort()).toEqual([
-          'apiKeys, mappingProfiles',
-          'credentials',
-        ]);
+        expect(report.skipped.map((s) => s.what).sort()).toEqual(['apiKeys', 'credentials']);
 
         // The stronger statement: exporting the restored account gives the same file.
         const again = await service.export(userId, 'full');
@@ -705,8 +687,8 @@ describe.skipIf(!LIVE_DB_URL)('the backup, against a real database', () => {
         for (const table of NEVER_CARRIED) {
           expect(after[table], table).toEqual([]);
         }
-        // The two tables are still skipped, and the credentials are not: they arrived.
-        expect(report.skipped.map((s) => s.what)).toEqual(['apiKeys, mappingProfiles']);
+        // The one table is still skipped, and the credentials are not: they arrived.
+        expect(report.skipped.map((s) => s.what)).toEqual(['apiKeys']);
         expect(report.restored.credentials).toBe(1);
 
         // The address itself, not merely a row bearing its provider: read back out of the

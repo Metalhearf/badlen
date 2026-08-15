@@ -133,9 +133,7 @@ const FR = {
     "catégorisation, ni l'avancement dans le cours. Rien n'a été écarté, il n'y avait rien.",
   'restore.neverCarried':
     "Un export ne porte jamais les clés d'API: une restauration n'en rend aucune, et il " +
-    'faut créer une nouvelle clé pour le client qui utilisait la précédente. Les profils ' +
-    "de correspondance d'import ne sont pas portés non plus, mais rien dans l'application " +
-    "n'en crée: il n'y en a aucun à perdre.",
+    'faut créer une nouvelle clé pour le client qui utilisait la précédente.',
   'restore.plainFileNoSecrets':
     "Fichier non chiffré: il ne porte donc aucune clé d'API de fournisseur. Un export chiffré " +
     'par phrase de passe les porte, et lui seul. Vos adresses de portefeuille, elles, ne sont ' +
@@ -467,9 +465,7 @@ const EN: Record<keyof typeof FR, string> = {
     'course progress. Nothing was dropped, there was nothing there.',
   'restore.neverCarried':
     'An export never carries the API keys: a restore puts none of them back, and a new ' +
-    'key has to be created for whatever client used the old one. The import mapping ' +
-    'profiles are not carried either, but nothing in the app creates one, so there is ' +
-    'none to lose.',
+    'key has to be created for whatever client used the old one.',
   'restore.plainFileNoSecrets':
     'An unencrypted file, so it carries no provider API key. A passphrase-encrypted export ' +
     'carries them, and nothing else does. Your wallet addresses are not stored secrets: they ' +

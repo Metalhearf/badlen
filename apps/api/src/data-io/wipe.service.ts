@@ -28,9 +28,6 @@ export interface WipeReport {
     snapshots: number;
     prices: number;
     credentials: number;
-    importBatches: number;
-    stagedTransactions: number;
-    mappingProfiles: number;
     /** Goals, the safety cushion counted among them. */
     goals: number;
     /** 1 when the questionnaire held something, 0 when it was already empty. */
@@ -51,8 +48,7 @@ export interface WipeReport {
  * convenience:
  *
  * Gone. Every account and everything hanging off one, every security and its price
- * history, the categories and their rules, the daily net-worth points, the import
- * staging tables and the mapping profiles. `Credential` too, and that one is the whole
+ * history, the categories and their rules, the daily net-worth points. `Credential` too, and that one is the whole
  * point: those rows are the encrypted provider API keys, the most sensitive lines in
  * this database, and an erasure that leaves an API key behind is not an erasure. A
  * wallet address is not one of them and needs no separate mention: it rides in the clear
@@ -136,9 +132,6 @@ export class WipeService {
       snapshots,
       prices,
       credentials,
-      importBatches,
-      stagedTransactions,
-      mappingProfiles,
       goals,
     ] = await Promise.all([
       this.prisma.account.count({ where: { userId } }),
@@ -153,9 +146,6 @@ export class WipeService {
       this.prisma.netWorthSnapshot.count({ where: { userId } }),
       this.prisma.priceHistory.count({ where: { asset: { userId } } }),
       this.prisma.credential.count({ where: { userId } }),
-      this.prisma.importBatch.count({ where: { userId } }),
-      this.prisma.stagedTransaction.count({ where: { batch: { userId } } }),
-      this.prisma.mappingProfile.count({ where: { userId } }),
       this.prisma.goal.count({ where: { userId } }),
     ]);
 
@@ -169,7 +159,7 @@ export class WipeService {
      * by cascade, which is what then lets the securities go: `Holding.asset` is
      * `onDelete: Restrict`, so a security still held refuses to be deleted, and this
      * list would fail on its second line if it were its first. The price history then
-     * follows its asset, and the staged rows follow their batch.
+     * follows its asset.
      *
      * The generous timeout is for the one reader this feature exists for: years of
      * daily quotes across a real portfolio is the largest cascade in this database, and
@@ -183,8 +173,6 @@ export class WipeService {
         this.prisma.categoryRule.deleteMany({ where: { userId } }),
         this.prisma.category.deleteMany({ where: { userId } }),
         this.prisma.netWorthSnapshot.deleteMany({ where: { userId } }),
-        this.prisma.importBatch.deleteMany({ where: { userId } }),
-        this.prisma.mappingProfile.deleteMany({ where: { userId } }),
         this.prisma.credential.deleteMany({ where: { userId } }),
         // A goal is a target in euros and the accounts that fund it: it names what the
         // reader earns, spends and holds, and the accounts it points at are going.
@@ -221,9 +209,6 @@ export class WipeService {
         snapshots,
         prices,
         credentials,
-        importBatches,
-        stagedTransactions,
-        mappingProfiles,
         goals,
         investorProfile: user.investorProfile == null ? 0 : 1,
       },
