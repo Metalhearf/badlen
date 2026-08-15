@@ -69,6 +69,24 @@ const OTHER_PASSWORD = 'not-the-password-at-all';
 const guardrails = createGuardrails({ MIN_SECRET_BYTES: 10 });
 const codeFor = (secret: string) => generateSync({ secret, guardrails });
 
+// The step a TOTP code covers, and the code belonging to the step after this one.
+//
+// A code is spent once: `User.totpLastStep` is raised to the step of every code the
+// application accepts, and a code at or below that watermark is refused as a replay.
+// Turning 2FA on spends the current step, so a disable call a few hundred milliseconds
+// later is inside that same step and cannot reuse the code that armed the account. It
+// needs one from further along, which is what an authenticator would be showing by the
+// time a reader typed it anyway.
+//
+// Asked for by timestamp rather than waited out: the route verifies with one step of
+// drift tolerance either side, so the next step's code is accepted the moment it is
+// sent, and the suite spends no wall-clock second on it. It is above the watermark on
+// both sides of a step boundary, since a step that turns over between the two calls
+// moves the watermark and this code by one together.
+const STEP_SECONDS = 30;
+const nextCodeFor = (secret: string) =>
+  generateSync({ secret, guardrails, epoch: Math.floor(Date.now() / 1000) + STEP_SECONDS });
+
 let prisma: PrismaClient;
 const usernames: string[] = [];
 let seq = 0;
@@ -281,10 +299,11 @@ describe.skipIf(!LIVE_DB_URL)('turning 2FA off, over HTTP, against a real databa
       expect(wrong.body.message).toBe('Code invalide');
       expect((await rowOf(username)).totpEnabled).toBe(true);
 
+      // An unspent code, since arming the account above spent the current step's.
       const right = await post(
         readable.base,
         '/auth/2fa/disable',
-        { code: codeFor(secret) },
+        { code: nextCodeFor(secret) },
         cookie,
       );
       expect(right.status).toBe(201);
@@ -316,10 +335,11 @@ describe.skipIf(!LIVE_DB_URL)('turning 2FA off, over HTTP, against a real databa
       expect((await rowOf(username)).totpEnabled).toBe(true);
 
       // The code is still the one thing that works, so nothing above merely broke it.
+      // Unspent, for the same reason as the test above.
       const right = await post(
         readable.base,
         '/auth/2fa/disable',
-        { code: codeFor(secret) },
+        { code: nextCodeFor(secret) },
         cookie,
       );
       expect(right.status).toBe(201);
