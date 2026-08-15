@@ -8,7 +8,7 @@ import {
   type AccountType,
   type AssetClass,
 } from '@badlen/shared';
-import { Card, Select } from './ui';
+import { Card, Chip, Select } from './ui';
 import { DonutTooltip } from './DonutTooltip';
 import { IconPie, IconGrid } from './icons';
 import { formatEur, formatPercent } from '../lib/format';
@@ -138,25 +138,37 @@ export function AllocationCard({
               label: t(GROUP_LABEL_KEY[g]),
             }))}
           />
-          {/* 28px square each, and the two of them 4px apart: the smallest pair of
-              targets on Synthèse. Same 44px floor as the rest of the shell, for a
-              coarse pointer only, so the pair keeps its compact look beside the
-              grouping select wherever a pointer is the tool. */}
-          <div className="flex gap-1 rounded-[var(--radius-sm)] border border-line p-0.5">
-            <button
+          {/* The same pair of icon chips the wealth curve's own view toggle is made of:
+              round, the chosen one filled in `--ink`, inside a capsule that says the two
+              are one question. 28px each, which is what `Chip`'s `icon` draws and the
+              density this narrow column was built at; the 44px floor is the chip's own,
+              asked of a coarse pointer only.
+
+              The capsule earns its border rather than repeating the chips: judged in the
+              browser both ways, and without it the unchosen glyph has no container at all,
+              so it reads as decoration beside the bordered `Select` and the two stop
+              reading as one question with one answer. Down to the last pixel of the
+              curve's own capsule, `p-0.5` included, because two drawings of one control is
+              what this change came to close. */}
+          <div className="flex gap-1 rounded-full border border-line bg-surface p-0.5">
+            <Chip
+              icon
+              active={view === 'pie'}
+              aria-pressed={view === 'pie'}
               onClick={() => setView('pie')}
               aria-label={t('allocation.viewPie')}
-              className={`inline-flex items-center justify-center rounded p-1.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 ${view === 'pie' ? 'bg-surface-2 text-ink' : 'text-ink-faint'}`}
             >
               <IconPie width={16} height={16} />
-            </button>
-            <button
+            </Chip>
+            <Chip
+              icon
+              active={view === 'treemap'}
+              aria-pressed={view === 'treemap'}
               onClick={() => setView('treemap')}
               aria-label={t('allocation.viewTreemap')}
-              className={`inline-flex items-center justify-center rounded p-1.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 ${view === 'treemap' ? 'bg-surface-2 text-ink' : 'text-ink-faint'}`}
             >
               <IconGrid width={16} height={16} />
-            </button>
+            </Chip>
           </div>
         </div>
       </div>
