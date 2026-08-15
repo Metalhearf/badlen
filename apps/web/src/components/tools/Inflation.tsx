@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Area, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, ComposedChart, Line, Tooltip, XAxis, YAxis } from 'recharts';
 import { AXIS, EUR_TICK, TOOLTIP_STYLE } from '../../lib/chart';
 import { chartNumber, formatEur, formatNumber } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
+import { ChartFrame } from '../ChartFrame';
 
 export function Inflation() {
   const { t } = useTranslation('tools');
@@ -90,61 +91,59 @@ export function Inflation() {
               value={formatEur(lost, { compact: true })}
             />
           </div>
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              {/* ComposedChart because this mixes an area with a line. It began as a
-                  workaround for recharts 2, which dropped a Line placed inside an
-                  AreaChart and so never drew the dashed nominal-value reference the
-                  pill above announces. recharts 3 fixed that, so this is now simply
-                  the right component rather than a workaround. */}
-              <ComposedChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
-                <defs>
-                  <linearGradient id="inflation-fill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.22} />
-                    <stop offset="100%" stopColor="var(--brand)" stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
-                <XAxis
-                  dataKey="year"
-                  {...AXIS}
-                  tickFormatter={(y: number) =>
-                    y === 0 ? t('common.today') : t('common.yearsLabel', { years: y })
-                  }
-                  ticks={[0, Math.round(years / 2), years]}
-                />
-                <YAxis width={48} {...AXIS} tickFormatter={EUR_TICK} domain={[0, capital]} />
-                <Tooltip
-                  contentStyle={TOOLTIP_STYLE}
-                  labelFormatter={(l) => {
-                    const y = chartNumber(l);
-                    return y === 0 ? t('common.today') : t('common.inYears', { count: y });
-                  }}
-                  formatter={(v, name) => [
-                    formatEur(chartNumber(v)),
-                    name === 'pouvoir' ? t('inflation.pill.power') : t('inflation.pill.nominal'),
-                  ]}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="nominal"
-                  stroke="var(--ink-faint)"
-                  strokeWidth={1.5}
-                  strokeDasharray="4 4"
-                  dot={false}
-                  isAnimationActive={false}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="pouvoir"
-                  stroke="var(--brand)"
-                  strokeWidth={2}
-                  fill="url(#inflation-fill)"
-                  dot={false}
-                  isAnimationActive={false}
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </div>
+          <ChartFrame className="h-72">
+            {/* ComposedChart because this mixes an area with a line. It began as a
+                workaround for recharts 2, which dropped a Line placed inside an
+                AreaChart and so never drew the dashed nominal-value reference the
+                pill above announces. recharts 3 fixed that, so this is now simply
+                the right component rather than a workaround. */}
+            <ComposedChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
+              <defs>
+                <linearGradient id="inflation-fill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.22} />
+                  <stop offset="100%" stopColor="var(--brand)" stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
+              <XAxis
+                dataKey="year"
+                {...AXIS}
+                tickFormatter={(y: number) =>
+                  y === 0 ? t('common.today') : t('common.yearsLabel', { years: y })
+                }
+                ticks={[0, Math.round(years / 2), years]}
+              />
+              <YAxis width={48} {...AXIS} tickFormatter={EUR_TICK} domain={[0, capital]} />
+              <Tooltip
+                contentStyle={TOOLTIP_STYLE}
+                labelFormatter={(l) => {
+                  const y = chartNumber(l);
+                  return y === 0 ? t('common.today') : t('common.inYears', { count: y });
+                }}
+                formatter={(v, name) => [
+                  formatEur(chartNumber(v)),
+                  name === 'pouvoir' ? t('inflation.pill.power') : t('inflation.pill.nominal'),
+                ]}
+              />
+              <Line
+                type="monotone"
+                dataKey="nominal"
+                stroke="var(--ink-faint)"
+                strokeWidth={1.5}
+                strokeDasharray="4 4"
+                dot={false}
+                isAnimationActive={false}
+              />
+              <Area
+                type="monotone"
+                dataKey="pouvoir"
+                stroke="var(--brand)"
+                strokeWidth={2}
+                fill="url(#inflation-fill)"
+                dot={false}
+                isAnimationActive={false}
+              />
+            </ComposedChart>
+          </ChartFrame>
         </>
       }
     />

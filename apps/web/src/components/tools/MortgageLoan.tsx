@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatEur } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TooltipRow, TOOL_COLORS } from './toolkit';
 import { AXIS, BAR_CURSOR, EUR_TICK, TOOLTIP_CARD } from '../../lib/chart';
+import { ChartFrame } from '../ChartFrame';
 
 interface YearBar {
   year: number;
@@ -124,38 +125,32 @@ export function MortgageLoan() {
             <Pill color={TOOL_COLORS.interestLoan} label={t('mortgage.pill.interest')} value="" />
             <Pill color={TOOL_COLORS.insurance} label={t('mortgage.pill.insurance')} value="" />
           </div>
-          <div className="h-52">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={r.bars}
-                margin={{ top: 4, right: 4, bottom: 0, left: 4 }}
-                barCategoryGap={2}
-              >
-                <XAxis
-                  dataKey="year"
-                  {...AXIS}
-                  tickFormatter={(y: number) =>
-                    y === 1
-                      ? t('common.today')
-                      : y === years
-                        ? t('common.yearsLabel', { years })
-                        : ''
-                  }
-                  ticks={[1, years]}
-                />
-                <YAxis width={44} {...AXIS} tickFormatter={EUR_TICK} />
-                <Tooltip content={<LoanTooltip />} cursor={BAR_CURSOR} />
-                <Bar dataKey="capital" stackId="1" fill={TOOL_COLORS.capital} />
-                <Bar dataKey="interest" stackId="1" fill={TOOL_COLORS.interestLoan} />
-                <Bar
-                  dataKey="insurance"
-                  stackId="1"
-                  fill={TOOL_COLORS.insurance}
-                  radius={[2, 2, 0, 0]}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <ChartFrame className="h-52">
+            <BarChart
+              data={r.bars}
+              margin={{ top: 4, right: 4, bottom: 0, left: 4 }}
+              barCategoryGap={2}
+            >
+              <XAxis
+                dataKey="year"
+                {...AXIS}
+                tickFormatter={(y: number) =>
+                  y === 1 ? t('common.today') : y === years ? t('common.yearsLabel', { years }) : ''
+                }
+                ticks={[1, years]}
+              />
+              <YAxis width={44} {...AXIS} tickFormatter={EUR_TICK} />
+              <Tooltip content={<LoanTooltip />} cursor={BAR_CURSOR} />
+              <Bar dataKey="capital" stackId="1" fill={TOOL_COLORS.capital} />
+              <Bar dataKey="interest" stackId="1" fill={TOOL_COLORS.interestLoan} />
+              <Bar
+                dataKey="insurance"
+                stackId="1"
+                fill={TOOL_COLORS.insurance}
+                radius={[2, 2, 0, 0]}
+              />
+            </BarChart>
+          </ChartFrame>
           <p className="mt-5 text-center text-sm leading-relaxed text-ink-soft">
             <Trans
               t={t}

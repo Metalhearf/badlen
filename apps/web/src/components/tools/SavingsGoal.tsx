@@ -1,18 +1,11 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Area,
-  AreaChart,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { Area, AreaChart, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts';
 import { AXIS, EUR_TICK, TOOLTIP_STYLE } from '../../lib/chart';
 import { chartNumber, formatEur } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
+import { ChartFrame } from '../ChartFrame';
 
 export function SavingsGoal() {
   const { t } = useTranslation('tools');
@@ -120,45 +113,43 @@ export function SavingsGoal() {
               value={formatEur(target, { compact: true })}
             />
           </div>
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
-                <defs>
-                  <linearGradient id="goal-fill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.22} />
-                    <stop offset="100%" stopColor="var(--brand)" stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
-                <XAxis
-                  dataKey="year"
-                  {...AXIS}
-                  tickFormatter={(y: number) =>
-                    y === 0 ? t('common.today') : t('common.yearsLabel', { years: y })
-                  }
-                  ticks={[0, Math.round(years / 2), years]}
-                />
-                <YAxis width={48} {...AXIS} tickFormatter={EUR_TICK} />
-                <Tooltip
-                  contentStyle={TOOLTIP_STYLE}
-                  labelFormatter={(l) => {
-                    const y = chartNumber(l);
-                    return y === 0 ? t('common.today') : t('common.inYears', { count: y });
-                  }}
-                  formatter={(v) => [formatEur(chartNumber(v)), t('savings.tooltipCapital')]}
-                />
-                <ReferenceLine y={target} stroke="var(--ink-faint)" strokeDasharray="4 4" />
-                <Area
-                  type="monotone"
-                  dataKey="capital"
-                  stroke="var(--brand)"
-                  strokeWidth={2}
-                  fill="url(#goal-fill)"
-                  dot={false}
-                  isAnimationActive={false}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+          <ChartFrame className="h-72">
+            <AreaChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
+              <defs>
+                <linearGradient id="goal-fill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.22} />
+                  <stop offset="100%" stopColor="var(--brand)" stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
+              <XAxis
+                dataKey="year"
+                {...AXIS}
+                tickFormatter={(y: number) =>
+                  y === 0 ? t('common.today') : t('common.yearsLabel', { years: y })
+                }
+                ticks={[0, Math.round(years / 2), years]}
+              />
+              <YAxis width={48} {...AXIS} tickFormatter={EUR_TICK} />
+              <Tooltip
+                contentStyle={TOOLTIP_STYLE}
+                labelFormatter={(l) => {
+                  const y = chartNumber(l);
+                  return y === 0 ? t('common.today') : t('common.inYears', { count: y });
+                }}
+                formatter={(v) => [formatEur(chartNumber(v)), t('savings.tooltipCapital')]}
+              />
+              <ReferenceLine y={target} stroke="var(--ink-faint)" strokeDasharray="4 4" />
+              <Area
+                type="monotone"
+                dataKey="capital"
+                stroke="var(--brand)"
+                strokeWidth={2}
+                fill="url(#goal-fill)"
+                dot={false}
+                isAnimationActive={false}
+              />
+            </AreaChart>
+          </ChartFrame>
         </>
       }
     />

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, Cell, Tooltip, XAxis, YAxis } from 'recharts';
 import { Link } from 'react-router';
 import { api } from '../lib/api';
 import { AXIS, BAR_CURSOR, TOOLTIP_STYLE } from '../lib/chart';
@@ -11,6 +11,7 @@ import { LoadError } from '../components/LoadError';
 import { InfoDot } from '../components/HoverCard';
 import { chartNumber, formatEur, formatNumber } from '../lib/format';
 import { Money } from '../lib/privacy';
+import { ChartFrame } from '../components/ChartFrame';
 
 interface FeesData {
   totalPaid: number;
@@ -146,24 +147,22 @@ export function Fees() {
               {data.byYear.length === 0 ? (
                 <p className="py-4 text-sm text-ink-faint">{t('byYear.empty')}</p>
               ) : (
-                <div className="h-56">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={data.byYear} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-                      <XAxis dataKey="year" {...AXIS} />
-                      <YAxis {...AXIS} width={44} />
-                      <Tooltip
-                        contentStyle={TOOLTIP_STYLE}
-                        formatter={(v) => formatEur(chartNumber(v))}
-                        cursor={BAR_CURSOR}
-                      />
-                      <Bar dataKey="fees" radius={[4, 4, 0, 0]}>
-                        {data.byYear.map((d) => (
-                          <Cell key={d.year} fill="var(--negative)" />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
+                <ChartFrame className="h-56">
+                  <BarChart data={data.byYear} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
+                    <XAxis dataKey="year" {...AXIS} />
+                    <YAxis {...AXIS} width={44} />
+                    <Tooltip
+                      contentStyle={TOOLTIP_STYLE}
+                      formatter={(v) => formatEur(chartNumber(v))}
+                      cursor={BAR_CURSOR}
+                    />
+                    <Bar dataKey="fees" radius={[4, 4, 0, 0]}>
+                      {data.byYear.map((d) => (
+                        <Cell key={d.year} fill="var(--negative)" />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ChartFrame>
               )}
             </Card>
           </div>

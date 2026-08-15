@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
+import { Cell, Pie, PieChart } from 'recharts';
 import { windowStart, type TimeWindow } from '@badlen/shared';
 import { api } from '../lib/api';
 import { LoadError } from './LoadError';
@@ -11,6 +11,7 @@ import { PALETTE } from '../lib/assetClasses';
 import { Money } from '../lib/privacy';
 import { useActiveSegment } from '../lib/useActiveSegment';
 import { windowLabelsLong } from '../lib/windows';
+import { ChartFrame } from './ChartFrame';
 
 interface SummaryRow {
   categoryId: string | null;
@@ -138,31 +139,29 @@ export function ExpensesDonutCard({
               too. Read against `md:`, the legend was squeezed to 190px there and
               its amounts ran 90px past the right edge of the page. */}
           <div className="flex flex-col items-start gap-8 @[36rem]:flex-row @[36rem]:items-center">
-            <div className="h-52 w-52 shrink-0 self-center @[36rem]:self-auto">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={slices}
-                    dataKey={(r: SummaryRow) => Number(r.total)}
-                    nameKey="name"
-                    innerRadius={64}
-                    outerRadius={96}
-                    paddingAngle={2}
-                    stroke="none"
-                    isAnimationActive={false}
-                  >
-                    {slices.map((r, i) => (
-                      <Cell
-                        key={sliceKey(r)}
-                        fill={PALETTE[i]}
-                        fillOpacity={dim(sliceKey(r))}
-                        {...highlight(sliceKey(r))}
-                      />
-                    ))}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
+            <ChartFrame className="h-52 w-52 shrink-0 self-center @[36rem]:self-auto">
+              <PieChart>
+                <Pie
+                  data={slices}
+                  dataKey={(r: SummaryRow) => Number(r.total)}
+                  nameKey="name"
+                  innerRadius={64}
+                  outerRadius={96}
+                  paddingAngle={2}
+                  stroke="none"
+                  isAnimationActive={false}
+                >
+                  {slices.map((r, i) => (
+                    <Cell
+                      key={sliceKey(r)}
+                      fill={PALETTE[i]}
+                      fillOpacity={dim(sliceKey(r))}
+                      {...highlight(sliceKey(r))}
+                    />
+                  ))}
+                </Pie>
+              </PieChart>
+            </ChartFrame>
             {/* Two columns rather than one row of text across a full-width card:
                 `columns` fills them top to bottom, so the ranking still reads down
                 the page instead of zig-zagging as a grid would make it.

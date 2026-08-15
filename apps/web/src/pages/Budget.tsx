@@ -23,6 +23,7 @@ import { chartNumber, formatEur, signClass } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { PALETTE } from '../lib/assetClasses';
 import { dateLocale } from '../lib/prefs';
+import { ChartFrame } from '../components/ChartFrame';
 
 type Window = '1m' | '3m' | '6m' | '1y' | 'custom';
 // '6m' is budget-only, so it is not in the shared TimeWindow label map.
@@ -342,39 +343,37 @@ function TrendsCard({
           <p className="mb-2 text-xs uppercase tracking-wider text-ink-faint">
             {t('budget.trends.flows')}
           </p>
-          <div className="h-56">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-                <CartesianGrid {...GRID} />
-                <XAxis dataKey="month" {...AXIS} minTickGap={28} tickFormatter={tick} />
-                <YAxis {...eurAxis(pf, 44)} />
-                <Tooltip
-                  contentStyle={TOOLTIP_STYLE}
-                  labelFormatter={(l) => tick(String(l))}
-                  formatter={(v, n) => [
-                    pf.amount(formatEur(chartNumber(v))),
-                    n === 'income' ? t('budget.trends.income') : t('budget.trends.expenses'),
-                  ]}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="income"
-                  stroke="var(--positive)"
-                  strokeWidth={2}
-                  dot={false}
-                  isAnimationActive={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="expenses"
-                  stroke="var(--negative)"
-                  strokeWidth={2}
-                  dot={false}
-                  isAnimationActive={false}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
+          <ChartFrame className="h-56">
+            <LineChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+              <CartesianGrid {...GRID} />
+              <XAxis dataKey="month" {...AXIS} minTickGap={28} tickFormatter={tick} />
+              <YAxis {...eurAxis(pf, 44)} />
+              <Tooltip
+                contentStyle={TOOLTIP_STYLE}
+                labelFormatter={(l) => tick(String(l))}
+                formatter={(v, n) => [
+                  pf.amount(formatEur(chartNumber(v))),
+                  n === 'income' ? t('budget.trends.income') : t('budget.trends.expenses'),
+                ]}
+              />
+              <Line
+                type="monotone"
+                dataKey="income"
+                stroke="var(--positive)"
+                strokeWidth={2}
+                dot={false}
+                isAnimationActive={false}
+              />
+              <Line
+                type="monotone"
+                dataKey="expenses"
+                stroke="var(--negative)"
+                strokeWidth={2}
+                dot={false}
+                isAnimationActive={false}
+              />
+            </LineChart>
+          </ChartFrame>
           <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
             <li className="flex items-center gap-2">
               <span
@@ -396,34 +395,32 @@ function TrendsCard({
           <p className="mb-2 text-xs uppercase tracking-wider text-ink-faint">
             {t('budget.trends.savingsRate')}
           </p>
-          <div className="h-56">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-                <defs>
-                  <linearGradient id="bd-sr" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.28} />
-                    <stop offset="100%" stopColor="var(--brand)" stopOpacity={0.03} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid {...GRID} />
-                <XAxis dataKey="month" {...AXIS} minTickGap={28} tickFormatter={tick} />
-                <YAxis width={40} {...AXIS} tickFormatter={(v: number) => `${v} %`} />
-                <Tooltip
-                  contentStyle={TOOLTIP_STYLE}
-                  labelFormatter={(l) => tick(String(l))}
-                  formatter={(v) => [`${chartNumber(v)} %`, t('budget.trends.savingsRate')]}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="savingsRate"
-                  stroke="var(--brand)"
-                  strokeWidth={2}
-                  fill="url(#bd-sr)"
-                  isAnimationActive={false}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+          <ChartFrame className="h-56">
+            <AreaChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+              <defs>
+                <linearGradient id="bd-sr" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.28} />
+                  <stop offset="100%" stopColor="var(--brand)" stopOpacity={0.03} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid {...GRID} />
+              <XAxis dataKey="month" {...AXIS} minTickGap={28} tickFormatter={tick} />
+              <YAxis width={40} {...AXIS} tickFormatter={(v: number) => `${v} %`} />
+              <Tooltip
+                contentStyle={TOOLTIP_STYLE}
+                labelFormatter={(l) => tick(String(l))}
+                formatter={(v) => [`${chartNumber(v)} %`, t('budget.trends.savingsRate')]}
+              />
+              <Area
+                type="monotone"
+                dataKey="savingsRate"
+                stroke="var(--brand)"
+                strokeWidth={2}
+                fill="url(#bd-sr)"
+                isAnimationActive={false}
+              />
+            </AreaChart>
+          </ChartFrame>
         </div>
       </div>
     </Card>

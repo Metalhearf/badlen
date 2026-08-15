@@ -12,7 +12,6 @@ import {
   Line,
   LineChart,
   ReferenceDot,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
@@ -49,6 +48,7 @@ import {
   oneDecimal,
   useMonthTick,
 } from '../components/analytics/chartKit';
+import { ChartFrame } from '../components/ChartFrame';
 
 interface DrawdownPoint {
   date: string;
@@ -349,33 +349,31 @@ function BenchmarkCard({
           </span>
         </div>
       </div>
-      <div className="h-64">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={benchmark.series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-            <CartesianGrid {...GRID} />
-            <XAxis {...MONTH_AXIS} tickFormatter={formatTick} />
-            <YAxis width={44} {...AXIS} tickFormatter={(v: number) => String(Math.round(v))} />
-            <Tooltip content={<BenchmarkTooltip indexLabel={benchmark.label} />} />
-            <Line
-              type="monotone"
-              dataKey="portfolio"
-              stroke="var(--brand)"
-              strokeWidth={2}
-              dot={false}
-              isAnimationActive={false}
-            />
-            <Line
-              type="monotone"
-              dataKey="index"
-              stroke="var(--ink-faint)"
-              strokeWidth={2}
-              strokeDasharray="4 3"
-              dot={false}
-              isAnimationActive={false}
-            />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
+      <ChartFrame className="h-64">
+        <LineChart data={benchmark.series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+          <CartesianGrid {...GRID} />
+          <XAxis {...MONTH_AXIS} tickFormatter={formatTick} />
+          <YAxis width={44} {...AXIS} tickFormatter={(v: number) => String(Math.round(v))} />
+          <Tooltip content={<BenchmarkTooltip indexLabel={benchmark.label} />} />
+          <Line
+            type="monotone"
+            dataKey="portfolio"
+            stroke="var(--brand)"
+            strokeWidth={2}
+            dot={false}
+            isAnimationActive={false}
+          />
+          <Line
+            type="monotone"
+            dataKey="index"
+            stroke="var(--ink-faint)"
+            strokeWidth={2}
+            strokeDasharray="4 3"
+            dot={false}
+            isAnimationActive={false}
+          />
+        </LineChart>
+      </ChartFrame>
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
         <LegendItem color="var(--brand)" label={t('evolution.benchmark.yourPortfolio')} />
         <LegendItem color="var(--ink-faint)" label={benchmark.label} />
@@ -449,64 +447,62 @@ function DrawdownCard({
           </span>
         </div>
       </div>
-      <div className="h-64">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={drawdown.series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-            <defs>
-              <linearGradient id="ev-dd" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--negative)" stopOpacity={0.05} />
-                <stop offset="100%" stopColor="var(--negative)" stopOpacity={0.32} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid {...GRID} />
-            <XAxis {...MONTH_AXIS} tickFormatter={formatTick} />
-            <YAxis
-              width={44}
-              domain={['dataMin', 0]}
-              {...AXIS}
-              // Non-breaking, like the two figures in the header above: recharts hands the
-              // axis width to the label as a wrap width, and 44 px is narrow enough that a
-              // plain space broke "-28 %" over two lines.
-              tickFormatter={(v: number) => `${Math.round(v)}\u00a0%`}
-            />
-            <Tooltip content={<DrawdownTooltip />} />
-            <Area
-              type="monotone"
-              dataKey="dd"
-              stroke="var(--negative)"
+      <ChartFrame className="h-64">
+        <AreaChart data={drawdown.series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+          <defs>
+            <linearGradient id="ev-dd" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--negative)" stopOpacity={0.05} />
+              <stop offset="100%" stopColor="var(--negative)" stopOpacity={0.32} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid {...GRID} />
+          <XAxis {...MONTH_AXIS} tickFormatter={formatTick} />
+          <YAxis
+            width={44}
+            domain={['dataMin', 0]}
+            {...AXIS}
+            // Non-breaking, like the two figures in the header above: recharts hands the
+            // axis width to the label as a wrap width, and 44 px is narrow enough that a
+            // plain space broke "-28 %" over two lines.
+            tickFormatter={(v: number) => `${Math.round(v)}\u00a0%`}
+          />
+          <Tooltip content={<DrawdownTooltip />} />
+          <Area
+            type="monotone"
+            dataKey="dd"
+            stroke="var(--negative)"
+            strokeWidth={2}
+            fill="url(#ev-dd)"
+            isAnimationActive={false}
+          />
+          {trough && (
+            <ReferenceDot
+              x={trough.date}
+              y={trough.dd}
+              r={4}
+              fill="var(--negative)"
+              stroke="var(--surface)"
               strokeWidth={2}
-              fill="url(#ev-dd)"
-              isAnimationActive={false}
+              {...IN_FRONT}
+              // Above the dot, not below it: the trough is the lowest point of the series
+              // and the domain starts there, so the dot sits on the floor of the plot and
+              // a label under it landed in the band the x-axis writes into, swallowing a
+              // tick whole. Above the dot it sits on the deep end of the area gradient
+              // instead, where a terracotta figure on a terracotta wash drops under
+              // 4.5:1, which is why it is drawn in ink.
+              label={{
+                value: `${oneDecimal(trough.dd)}\u00a0%`,
+                position: 'top',
+                // And nudged clear of the spike itself: the trough of a drawdown is the
+                // point of a V, so anything centred over the dot gets a stroke through it.
+                dx: 26,
+                fill: 'var(--ink)',
+                fontSize: 11,
+              }}
             />
-            {trough && (
-              <ReferenceDot
-                x={trough.date}
-                y={trough.dd}
-                r={4}
-                fill="var(--negative)"
-                stroke="var(--surface)"
-                strokeWidth={2}
-                {...IN_FRONT}
-                // Above the dot, not below it: the trough is the lowest point of the series
-                // and the domain starts there, so the dot sits on the floor of the plot and
-                // a label under it landed in the band the x-axis writes into, swallowing a
-                // tick whole. Above the dot it sits on the deep end of the area gradient
-                // instead, where a terracotta figure on a terracotta wash drops under
-                // 4.5:1, which is why it is drawn in ink.
-                label={{
-                  value: `${oneDecimal(trough.dd)}\u00a0%`,
-                  position: 'top',
-                  // And nudged clear of the spike itself: the trough of a drawdown is the
-                  // point of a V, so anything centred over the dot gets a stroke through it.
-                  dx: 26,
-                  fill: 'var(--ink)',
-                  fontSize: 11,
-                }}
-              />
-            )}
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
+          )}
+        </AreaChart>
+      </ChartFrame>
       <p className="mt-3 text-xs text-ink-faint">{t('evolution.drawdown.note')}</p>
     </Card>
   );
@@ -552,22 +548,20 @@ function ContributionsVsGainsCard({ annual }: { annual: PerformanceAnnual[] }) {
   return (
     <Card className="animate-rise">
       <h2 className="mb-4 font-display text-lg tracking-tight">{t('evolution.contrib.title')}</h2>
-      <div className="h-72">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-            <CartesianGrid {...GRID} />
-            <XAxis dataKey="year" {...AXIS} />
-            <YAxis {...eurAxis(pf)} />
-            <Tooltip content={<ContribGainTooltip />} cursor={BAR_CURSOR} />
-            <Bar dataKey="apports" stackId="cg" fill="var(--c-other)" isAnimationActive={false} />
-            <Bar dataKey="gainEur" stackId="cg" radius={[2, 2, 0, 0]} isAnimationActive={false}>
-              {rows.map((r) => (
-                <Cell key={r.year} fill={r.gainEur >= 0 ? 'var(--positive)' : 'var(--negative)'} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
+      <ChartFrame className="h-72">
+        <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+          <CartesianGrid {...GRID} />
+          <XAxis dataKey="year" {...AXIS} />
+          <YAxis {...eurAxis(pf)} />
+          <Tooltip content={<ContribGainTooltip />} cursor={BAR_CURSOR} />
+          <Bar dataKey="apports" stackId="cg" fill="var(--c-other)" isAnimationActive={false} />
+          <Bar dataKey="gainEur" stackId="cg" radius={[2, 2, 0, 0]} isAnimationActive={false}>
+            {rows.map((r) => (
+              <Cell key={r.year} fill={r.gainEur >= 0 ? 'var(--positive)' : 'var(--negative)'} />
+            ))}
+          </Bar>
+        </BarChart>
+      </ChartFrame>
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
         <LegendItem color="var(--c-other)" label={t('evolution.contrib.netContributions')} />
         <LegendItem color="var(--brand)" label={t('evolution.contrib.gains')} />

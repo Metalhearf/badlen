@@ -1,16 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import {
-  Area,
-  ComposedChart,
-  Line,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { Area, ComposedChart, Line, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts';
 import { Link } from 'react-router';
 import { api } from '../lib/api';
 import { AXIS, eurAxis, TOOLTIP_STYLE } from '../lib/chart';
@@ -20,6 +11,7 @@ import { chartNumber, formatEur, formatNumber } from '../lib/format';
 import { usePrivacyFormat } from '../lib/privacy';
 import { dateLocale } from '../lib/prefs';
 import { useNarrowerThan } from '../lib/useNarrowerThan';
+import { ChartFrame } from '../components/ChartFrame';
 
 // Small inline checkmark (no dedicated icon in the exported lucide set).
 function CheckMark() {
@@ -249,68 +241,66 @@ export function Projections() {
           <h2 className="mb-4 font-display text-lg tracking-tight">
             {t('projections.curveTitle')}
           </h2>
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={projection} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-                <defs>
-                  <linearGradient id="pj" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.28} />
-                    <stop offset="100%" stopColor="var(--brand)" stopOpacity={0.03} />
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="year" {...AXIS} minTickGap={32} />
-                <YAxis {...eurAxis(pf, 52)} />
-                <Tooltip
-                  contentStyle={TOOLTIP_STYLE}
-                  formatter={(v, name) => [pf.amount(formatEur(chartNumber(v))), name]}
-                  labelFormatter={(l) => String(chartNumber(l))}
+          <ChartFrame className="h-72">
+            <ComposedChart data={projection} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+              <defs>
+                <linearGradient id="pj" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.28} />
+                  <stop offset="100%" stopColor="var(--brand)" stopOpacity={0.03} />
+                </linearGradient>
+              </defs>
+              <XAxis dataKey="year" {...AXIS} minTickGap={32} />
+              <YAxis {...eurAxis(pf, 52)} />
+              <Tooltip
+                contentStyle={TOOLTIP_STYLE}
+                formatter={(v, name) => [pf.amount(formatEur(chartNumber(v))), name]}
+                labelFormatter={(l) => String(chartNumber(l))}
+              />
+              {refLines.map((m) => (
+                <ReferenceLine
+                  key={m.threshold}
+                  y={m.threshold}
+                  stroke="var(--line-strong)"
+                  strokeDasharray="3 3"
+                  label={{
+                    value: formatThreshold(m.threshold),
+                    position: 'insideTopRight',
+                    fill: 'var(--ink-faint)',
+                    fontSize: 10,
+                  }}
                 />
-                {refLines.map((m) => (
-                  <ReferenceLine
-                    key={m.threshold}
-                    y={m.threshold}
-                    stroke="var(--line-strong)"
-                    strokeDasharray="3 3"
-                    label={{
-                      value: formatThreshold(m.threshold),
-                      position: 'insideTopRight',
-                      fill: 'var(--ink-faint)',
-                      fontSize: 10,
-                    }}
-                  />
-                ))}
-                <Area
-                  type="monotone"
-                  dataKey="value"
-                  name={t('projections.scenarioMid')}
-                  stroke="var(--brand)"
-                  strokeWidth={2}
-                  fill="url(#pj)"
-                  isAnimationActive={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="high"
-                  name={t('projections.scenarioHigh')}
-                  stroke="var(--ink-faint)"
-                  strokeWidth={1.5}
-                  strokeDasharray="4 3"
-                  dot={false}
-                  isAnimationActive={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="low"
-                  name={t('projections.scenarioLow')}
-                  stroke="var(--ink-faint)"
-                  strokeWidth={1.5}
-                  strokeDasharray="4 3"
-                  dot={false}
-                  isAnimationActive={false}
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </div>
+              ))}
+              <Area
+                type="monotone"
+                dataKey="value"
+                name={t('projections.scenarioMid')}
+                stroke="var(--brand)"
+                strokeWidth={2}
+                fill="url(#pj)"
+                isAnimationActive={false}
+              />
+              <Line
+                type="monotone"
+                dataKey="high"
+                name={t('projections.scenarioHigh')}
+                stroke="var(--ink-faint)"
+                strokeWidth={1.5}
+                strokeDasharray="4 3"
+                dot={false}
+                isAnimationActive={false}
+              />
+              <Line
+                type="monotone"
+                dataKey="low"
+                name={t('projections.scenarioLow')}
+                stroke="var(--ink-faint)"
+                strokeWidth={1.5}
+                strokeDasharray="4 3"
+                dot={false}
+                isAnimationActive={false}
+              />
+            </ComposedChart>
+          </ChartFrame>
           <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
             <li className="flex items-center gap-2">
               <span

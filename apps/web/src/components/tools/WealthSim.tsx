@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatEur, formatNumber } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, SplitSlider, ToolShell, TooltipRow, TOOL_COLORS } from './toolkit';
 import { AXIS, EUR_TICK, TOOLTIP_CARD } from '../../lib/chart';
+import { ChartFrame } from '../ChartFrame';
 
 interface Point {
   year: number;
@@ -230,56 +231,50 @@ export function WealthSim() {
               value={formatEur(netInterest, { compact: true })}
             />
           </div>
-          <div className="h-56">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
-                <XAxis
-                  dataKey="year"
-                  {...AXIS}
-                  tickFormatter={(y: number) =>
-                    y === 0
-                      ? t('common.today')
-                      : y === years
-                        ? t('common.axisFuture', { years })
-                        : ''
-                  }
-                  ticks={[0, Math.round(years / 2), years]}
-                />
-                <YAxis width={48} {...AXIS} tickFormatter={EUR_TICK} />
-                <Tooltip content={<SimTooltip />} />
-                <Area
-                  type="monotone"
-                  dataKey="initial"
-                  stackId="1"
-                  stroke={TOOL_COLORS.initial}
-                  fill={TOOL_COLORS.initial}
-                  fillOpacity={0.16}
-                  strokeWidth={2}
-                  isAnimationActive={false}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="contributions"
-                  stackId="1"
-                  stroke={TOOL_COLORS.contributions}
-                  fill={TOOL_COLORS.contributions}
-                  fillOpacity={0.16}
-                  strokeWidth={2}
-                  isAnimationActive={false}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="interest"
-                  stackId="1"
-                  stroke={TOOL_COLORS.interest}
-                  fill={TOOL_COLORS.interest}
-                  fillOpacity={0.16}
-                  strokeWidth={2}
-                  isAnimationActive={false}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+          <ChartFrame className="h-56">
+            <AreaChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
+              <XAxis
+                dataKey="year"
+                {...AXIS}
+                tickFormatter={(y: number) =>
+                  y === 0 ? t('common.today') : y === years ? t('common.axisFuture', { years }) : ''
+                }
+                ticks={[0, Math.round(years / 2), years]}
+              />
+              <YAxis width={48} {...AXIS} tickFormatter={EUR_TICK} />
+              <Tooltip content={<SimTooltip />} />
+              <Area
+                type="monotone"
+                dataKey="initial"
+                stackId="1"
+                stroke={TOOL_COLORS.initial}
+                fill={TOOL_COLORS.initial}
+                fillOpacity={0.16}
+                strokeWidth={2}
+                isAnimationActive={false}
+              />
+              <Area
+                type="monotone"
+                dataKey="contributions"
+                stackId="1"
+                stroke={TOOL_COLORS.contributions}
+                fill={TOOL_COLORS.contributions}
+                fillOpacity={0.16}
+                strokeWidth={2}
+                isAnimationActive={false}
+              />
+              <Area
+                type="monotone"
+                dataKey="interest"
+                stackId="1"
+                stroke={TOOL_COLORS.interest}
+                fill={TOOL_COLORS.interest}
+                fillOpacity={0.16}
+                strokeWidth={2}
+                isAnimationActive={false}
+              />
+            </AreaChart>
+          </ChartFrame>
           <div className="mt-5 grid grid-cols-4 gap-2 border-t border-line pt-4 text-center max-sm:grid-cols-2">
             <Stat label={t('sim.stat.futureValue')} value={formatEur(future)} />
             <Stat label={t('sim.stat.ofWhichGain')} value={formatEur(gain)} />

@@ -7,7 +7,6 @@ import {
   CartesianGrid,
   ComposedChart,
   Line,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
@@ -37,6 +36,7 @@ import {
   useMonthTick,
 } from '../components/analytics/chartKit';
 import { AXIS, eurAxis, GRID } from '../lib/chart';
+import { ChartFrame } from '../components/ChartFrame';
 
 // Field names mirror the /analytics DTO (titres = invested, liquidites = cash,
 // dettes = debts), so the front speaks the same words as the API.
@@ -192,74 +192,72 @@ function PortfolioCard({
   return (
     <Card className="animate-rise">
       <h2 className="mb-4 font-display text-lg tracking-tight">{t('evolution.portfolio.title')}</h2>
-      <div className="h-72">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-            <defs>
-              {/* Securities take the equities series colour, not `--brand`: the
-                  brand is an identity colour, and several skins set it to the very
-                  same hue as `--c-cash` (Tokyo Night uses the identical hex), which
-                  made the two bands indistinguishable. */}
-              <linearGradient id="ev-titres" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--c-equities)" stopOpacity={0.28} />
-                <stop offset="100%" stopColor="var(--c-equities)" stopOpacity={0.04} />
-              </linearGradient>
-              <linearGradient id="ev-liq" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--c-cash)" stopOpacity={0.28} />
-                <stop offset="100%" stopColor="var(--c-cash)" stopOpacity={0.04} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid {...GRID} />
-            <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
-            <YAxis {...eurAxis(pf)} />
-            <Tooltip content={<PortfolioTooltip />} />
-            <Area
-              type="monotone"
-              dataKey="liquidites"
-              stackId="pf"
-              stroke="var(--c-cash)"
-              strokeWidth={2}
-              fill="url(#ev-liq)"
-              isAnimationActive={false}
-            />
-            <Area
-              type="monotone"
-              dataKey="titres"
-              stackId="pf"
-              stroke="var(--c-equities)"
-              strokeWidth={2}
-              fill="url(#ev-titres)"
-              isAnimationActive={false}
-            />
-            {/* The net line, in two layers over the same points. `solidValue` drops
-                the marked points and `outageValue` keeps them with their neighbours,
-                so with `connectNulls` off each segment is drawn once, by the layer
-                that owns it: solid between two complete points, dashed as soon as one
-                end was taken while a source was down. */}
-            <Line
-              type="monotone"
-              dataKey="solidValue"
-              stroke="var(--ink-faint)"
-              strokeWidth={1.5}
-              strokeDasharray="4 3"
-              dot={false}
-              connectNulls={false}
-              isAnimationActive={false}
-            />
-            <Line
-              type="monotone"
-              dataKey="outageValue"
-              stroke="var(--ink)"
-              strokeWidth={2}
-              strokeDasharray={outageDash}
-              dot={<OutageDot stroke="var(--ink)" />}
-              activeDot={false}
-              connectNulls={false}
-              isAnimationActive={false}
-            />
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
+      <ChartFrame className="h-72">
+        <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+          <defs>
+            {/* Securities take the equities series colour, not `--brand`: the
+                brand is an identity colour, and several skins set it to the very
+                same hue as `--c-cash` (Tokyo Night uses the identical hex), which
+                made the two bands indistinguishable. */}
+            <linearGradient id="ev-titres" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--c-equities)" stopOpacity={0.28} />
+              <stop offset="100%" stopColor="var(--c-equities)" stopOpacity={0.04} />
+            </linearGradient>
+            <linearGradient id="ev-liq" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--c-cash)" stopOpacity={0.28} />
+              <stop offset="100%" stopColor="var(--c-cash)" stopOpacity={0.04} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid {...GRID} />
+          <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
+          <YAxis {...eurAxis(pf)} />
+          <Tooltip content={<PortfolioTooltip />} />
+          <Area
+            type="monotone"
+            dataKey="liquidites"
+            stackId="pf"
+            stroke="var(--c-cash)"
+            strokeWidth={2}
+            fill="url(#ev-liq)"
+            isAnimationActive={false}
+          />
+          <Area
+            type="monotone"
+            dataKey="titres"
+            stackId="pf"
+            stroke="var(--c-equities)"
+            strokeWidth={2}
+            fill="url(#ev-titres)"
+            isAnimationActive={false}
+          />
+          {/* The net line, in two layers over the same points. `solidValue` drops
+              the marked points and `outageValue` keeps them with their neighbours,
+              so with `connectNulls` off each segment is drawn once, by the layer
+              that owns it: solid between two complete points, dashed as soon as one
+              end was taken while a source was down. */}
+          <Line
+            type="monotone"
+            dataKey="solidValue"
+            stroke="var(--ink-faint)"
+            strokeWidth={1.5}
+            strokeDasharray="4 3"
+            dot={false}
+            connectNulls={false}
+            isAnimationActive={false}
+          />
+          <Line
+            type="monotone"
+            dataKey="outageValue"
+            stroke="var(--ink)"
+            strokeWidth={2}
+            strokeDasharray={outageDash}
+            dot={<OutageDot stroke="var(--ink)" />}
+            activeDot={false}
+            connectNulls={false}
+            isAnimationActive={false}
+          />
+        </ComposedChart>
+      </ChartFrame>
       <SeriesGapNote gap={gap} />
       <SeriesAssumptionNote assumption={assumption} />
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
@@ -350,36 +348,34 @@ function DriftCard({
   return (
     <Card className="animate-rise">
       <h2 className="mb-4 font-display text-lg tracking-tight">{t('evolution.drift.title')}</h2>
-      <div className="h-72">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-            <CartesianGrid {...GRID} />
-            <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
-            <YAxis
-              width={40}
-              domain={[0, 100]}
-              allowDataOverflow
-              ticks={[0, 25, 50, 75, 100]}
-              {...AXIS}
-              tickFormatter={(v: number) => `${v} %`}
+      <ChartFrame className="h-72">
+        <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+          <CartesianGrid {...GRID} />
+          <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
+          <YAxis
+            width={40}
+            domain={[0, 100]}
+            allowDataOverflow
+            ticks={[0, 25, 50, 75, 100]}
+            {...AXIS}
+            tickFormatter={(v: number) => `${v} %`}
+          />
+          <Tooltip content={<DriftTooltip categories={categories} />} />
+          {categories.map((c) => (
+            <Area
+              key={c.key}
+              type="monotone"
+              dataKey={c.key}
+              stackId="drift"
+              stroke={colorOf(c.key)}
+              strokeWidth={1}
+              fill={colorOf(c.key)}
+              fillOpacity={0.55}
+              isAnimationActive={false}
             />
-            <Tooltip content={<DriftTooltip categories={categories} />} />
-            {categories.map((c) => (
-              <Area
-                key={c.key}
-                type="monotone"
-                dataKey={c.key}
-                stackId="drift"
-                stroke={colorOf(c.key)}
-                strokeWidth={1}
-                fill={colorOf(c.key)}
-                fillOpacity={0.55}
-                isAnimationActive={false}
-              />
-            ))}
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
+          ))}
+        </AreaChart>
+      </ChartFrame>
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink-soft">
         {categories.map((c) => (
           <LegendItem key={c.key} color={colorOf(c.key)} label={c.label} />

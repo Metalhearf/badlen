@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Area, AreaChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, Line, Tooltip, XAxis, YAxis } from 'recharts';
 import type { TimeWindow } from '@badlen/shared';
 import { Card, Chip, Select } from './ui';
 import { OutageDot, OutageLegendItem, hasOutagePoint, outageDash, outageSplit } from './OutageMark';
@@ -12,6 +12,7 @@ import { formatEur, formatPercent, signClass } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { dateLocale, readDateFormat, formatDate } from '../lib/prefs';
 import { usePersistentState } from '../lib/usePersistentState';
+import { ChartFrame } from './ChartFrame';
 
 /**
  * Which of the two readings of the curve the reader last chose, kept where the
@@ -198,49 +199,47 @@ export function NetWorthChartCard({
         </div>
       ) : (
         <>
-          <div className={`mt-4 ${chartHeightClass}`}>
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-                <defs>
-                  <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.22} />
-                    <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
-                <YAxis {...eurAxis(pf)} />
-                <Tooltip
-                  cursor={LINE_CURSOR}
-                  contentStyle={TOOLTIP_STYLE}
-                  labelFormatter={(label) => formatDate(String(label))}
-                  formatter={eurTooltip(pf, t('netWorth.tooltipLabel'))}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="value"
-                  stroke="var(--brand)"
-                  strokeWidth={2}
-                  fill={`url(#${gradientId})`}
-                  dot={showDots && rows.length < 3 ? { r: 3, fill: 'var(--brand)' } : false}
-                />
-                {/* Laid over the filled band rather than cutting it: an area cannot be
-                split the way a line can, so the stretches that touch a point taken
-                during an outage are redrawn dashed on top, with a hollow ring on the
-                point itself. Shape and stroke, never a hue. */}
-                <Line
-                  type="monotone"
-                  dataKey="outageValue"
-                  stroke="var(--ink)"
-                  strokeWidth={2}
-                  strokeDasharray={outageDash}
-                  dot={<OutageDot stroke="var(--ink)" />}
-                  activeDot={false}
-                  connectNulls={false}
-                  isAnimationActive={false}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+          <ChartFrame className={`mt-4 ${chartHeightClass}`}>
+            <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+              <defs>
+                <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.22} />
+                  <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
+              <YAxis {...eurAxis(pf)} />
+              <Tooltip
+                cursor={LINE_CURSOR}
+                contentStyle={TOOLTIP_STYLE}
+                labelFormatter={(label) => formatDate(String(label))}
+                formatter={eurTooltip(pf, t('netWorth.tooltipLabel'))}
+              />
+              <Area
+                type="monotone"
+                dataKey="value"
+                stroke="var(--brand)"
+                strokeWidth={2}
+                fill={`url(#${gradientId})`}
+                dot={showDots && rows.length < 3 ? { r: 3, fill: 'var(--brand)' } : false}
+              />
+              {/* Laid over the filled band rather than cutting it: an area cannot be
+              split the way a line can, so the stretches that touch a point taken
+              during an outage are redrawn dashed on top, with a hollow ring on the
+              point itself. Shape and stroke, never a hue. */}
+              <Line
+                type="monotone"
+                dataKey="outageValue"
+                stroke="var(--ink)"
+                strokeWidth={2}
+                strokeDasharray={outageDash}
+                dot={<OutageDot stroke="var(--ink)" />}
+                activeDot={false}
+                connectNulls={false}
+                isAnimationActive={false}
+              />
+            </AreaChart>
+          </ChartFrame>
           {/* Only when the curve carries a mark, and right under it, because that is what
           it explains. A legend for something nobody can see is noise. */}
           {marked && (

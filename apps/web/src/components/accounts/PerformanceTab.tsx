@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
-import { Area, AreaChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, Line, Tooltip, XAxis, YAxis } from 'recharts';
 import type { TimeWindow } from '@badlen/shared';
 import { Card, Loading } from '../ui';
 import { InfoDot } from '../HoverCard';
@@ -20,6 +20,7 @@ import { formatEur, formatPercent, signClass } from '../../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../../lib/privacy';
 import { dateLocale, formatDate, readDateFormat, readDefaultWindow } from '../../lib/prefs';
 import { useScopePerformance, type PerformanceScope } from './performance';
+import { ChartFrame } from '../ChartFrame';
 
 /**
  * The Performance tab, at both levels of the accounts screen.
@@ -166,56 +167,54 @@ function PerformanceBody({
       {/* The same 11 px ticks, 40 px minimum gap and 48 px axis as the wealth curve above
           it: those are the numbers that keep a six-figure amount and a date legible side
           by side inside a card on a 390 px screen. */}
-      <div className="mt-4 h-56 sm:h-72">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-            <defs>
-              <linearGradient id="account-perf" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.22} />
-                <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
-            <YAxis
-              {...eurAxis(pf)}
-              // A category of debts is drawn where it belongs, below zero, so the domain
-              // is the data's own and never anchored at zero.
-              domain={['auto', 'auto']}
-            />
-            <Tooltip
-              cursor={LINE_CURSOR}
-              contentStyle={TOOLTIP_STYLE}
-              labelFormatter={(label) => formatDate(String(label))}
-              formatter={eurTooltip(pf, t('accounts.perf.tooltipLabel'))}
-            />
-            <Area
-              type="monotone"
-              dataKey="value"
-              stroke="var(--brand)"
-              strokeWidth={2}
-              fill="url(#account-perf)"
-              // The band hangs under the curve, whatever sign the curve has. Recharts
-              // fills from zero by default, and zero is off the top of the plot on a
-              // category of debts: the wash then filled everything *above* the line and
-              // read as the quantity, when the quantity is the line. Measured on the
-              // demonstration loans, whose domain runs from -165 k to -153 k.
-              baseValue="dataMin"
-              isAnimationActive={false}
-            />
-            <Line
-              type="monotone"
-              dataKey="outageValue"
-              stroke="var(--ink)"
-              strokeWidth={2}
-              strokeDasharray={outageDash}
-              dot={<OutageDot stroke="var(--ink)" />}
-              activeDot={false}
-              connectNulls={false}
-              isAnimationActive={false}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
+      <ChartFrame className="mt-4 h-56 sm:h-72">
+        <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+          <defs>
+            <linearGradient id="account-perf" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.22} />
+              <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
+          <YAxis
+            {...eurAxis(pf)}
+            // A category of debts is drawn where it belongs, below zero, so the domain
+            // is the data's own and never anchored at zero.
+            domain={['auto', 'auto']}
+          />
+          <Tooltip
+            cursor={LINE_CURSOR}
+            contentStyle={TOOLTIP_STYLE}
+            labelFormatter={(label) => formatDate(String(label))}
+            formatter={eurTooltip(pf, t('accounts.perf.tooltipLabel'))}
+          />
+          <Area
+            type="monotone"
+            dataKey="value"
+            stroke="var(--brand)"
+            strokeWidth={2}
+            fill="url(#account-perf)"
+            // The band hangs under the curve, whatever sign the curve has. Recharts
+            // fills from zero by default, and zero is off the top of the plot on a
+            // category of debts: the wash then filled everything *above* the line and
+            // read as the quantity, when the quantity is the line. Measured on the
+            // demonstration loans, whose domain runs from -165 k to -153 k.
+            baseValue="dataMin"
+            isAnimationActive={false}
+          />
+          <Line
+            type="monotone"
+            dataKey="outageValue"
+            stroke="var(--ink)"
+            strokeWidth={2}
+            strokeDasharray={outageDash}
+            dot={<OutageDot stroke="var(--ink)" />}
+            activeDot={false}
+            connectNulls={false}
+            isAnimationActive={false}
+          />
+        </AreaChart>
+      </ChartFrame>
 
       {marked && (
         <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-ink-soft">

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Area, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, ComposedChart, Line, Tooltip, XAxis, YAxis } from 'recharts';
 import { CATEGORY_COLOR, categoryLabel } from '../lib/assetClasses';
 import { OutageDot, hasOutagePoint, outageDash, outageSplit } from './OutageMark';
 import { TooltipShell } from './analytics/chartKit';
@@ -8,6 +8,7 @@ import { formatEur, formatPercent } from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/prefs';
 import { AXIS, eurAxis, LINE_CURSOR } from '../lib/chart';
+import { ChartFrame } from './ChartFrame';
 
 /**
  * The wealth curve taken apart: one band per asset category, stacked to the gross
@@ -96,67 +97,65 @@ export function NetWorthStack({
 
   return (
     <>
-      <div className={chartHeightClass}>
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-            <defs>
-              {/* One gradient per band rather than one flat fill: the fill runs from
-                  the band's own top edge to its own bottom edge (the gradient box is
-                  the band, not the chart), so each ribbon is lit along the line that
-                  bounds it and the boundary between two neighbours reads as an edge
-                  instead of a change of tint. */}
-              {order.map((key) => (
-                <linearGradient key={key} id={`${gradientId}-${key}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={colorOf(key)} stopOpacity={0.9} />
-                  <stop offset="100%" stopColor={colorOf(key)} stopOpacity={0.55} />
-                </linearGradient>
-              ))}
-            </defs>
-            <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
-            <YAxis {...eurAxis(pf)} />
-            <Tooltip cursor={LINE_CURSOR} content={<StackTooltip order={order} net={net} />} />
+      <ChartFrame className={chartHeightClass}>
+        <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+          <defs>
+            {/* One gradient per band rather than one flat fill: the fill runs from
+                the band's own top edge to its own bottom edge (the gradient box is
+                the band, not the chart), so each ribbon is lit along the line that
+                bounds it and the boundary between two neighbours reads as an edge
+                instead of a change of tint. */}
             {order.map((key) => (
-              <Area
-                key={key}
-                type="monotone"
-                dataKey={(row: StackPoint) => row.byCat[key] ?? 0}
-                name={key}
-                stackId="nw"
-                stroke={colorOf(key)}
-                strokeWidth={1.5}
-                fill={`url(#${gradientId}-${key})`}
-                fillOpacity={focus && focus !== key ? 0.18 : 1}
-                strokeOpacity={focus && focus !== key ? 0.3 : 1}
-                className="[transition:fill-opacity_180ms,stroke-opacity_180ms] motion-reduce:transition-none"
-                isAnimationActive={false}
-              />
+              <linearGradient key={key} id={`${gradientId}-${key}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={colorOf(key)} stopOpacity={0.9} />
+                <stop offset="100%" stopColor={colorOf(key)} stopOpacity={0.55} />
+              </linearGradient>
             ))}
-            {/* The curve the header is set to, over the bands it is made of. On the
-                gross side it rides the top of the stack and says so; on the net side
-                it runs below it, and the distance between the two is the debts. */}
-            <Line
+          </defs>
+          <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />
+          <YAxis {...eurAxis(pf)} />
+          <Tooltip cursor={LINE_CURSOR} content={<StackTooltip order={order} net={net} />} />
+          {order.map((key) => (
+            <Area
+              key={key}
               type="monotone"
-              dataKey="solidValue"
-              stroke="var(--ink)"
+              dataKey={(row: StackPoint) => row.byCat[key] ?? 0}
+              name={key}
+              stackId="nw"
+              stroke={colorOf(key)}
               strokeWidth={1.5}
-              dot={false}
-              connectNulls={false}
+              fill={`url(#${gradientId}-${key})`}
+              fillOpacity={focus && focus !== key ? 0.18 : 1}
+              strokeOpacity={focus && focus !== key ? 0.3 : 1}
+              className="[transition:fill-opacity_180ms,stroke-opacity_180ms] motion-reduce:transition-none"
               isAnimationActive={false}
             />
-            <Line
-              type="monotone"
-              dataKey="outageValue"
-              stroke="var(--ink)"
-              strokeWidth={2}
-              strokeDasharray={outageDash}
-              dot={<OutageDot stroke="var(--ink)" />}
-              activeDot={false}
-              connectNulls={false}
-              isAnimationActive={false}
-            />
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
+          ))}
+          {/* The curve the header is set to, over the bands it is made of. On the
+              gross side it rides the top of the stack and says so; on the net side
+              it runs below it, and the distance between the two is the debts. */}
+          <Line
+            type="monotone"
+            dataKey="solidValue"
+            stroke="var(--ink)"
+            strokeWidth={1.5}
+            dot={false}
+            connectNulls={false}
+            isAnimationActive={false}
+          />
+          <Line
+            type="monotone"
+            dataKey="outageValue"
+            stroke="var(--ink)"
+            strokeWidth={2}
+            strokeDasharray={outageDash}
+            dot={<OutageDot stroke="var(--ink)" />}
+            activeDot={false}
+            connectNulls={false}
+            isAnimationActive={false}
+          />
+        </ComposedChart>
+      </ChartFrame>
       <StackLegend
         order={order}
         points={points}

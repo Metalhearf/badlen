@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
+import { Cell, Pie, PieChart, Tooltip } from 'recharts';
 import {
   hasCashPocket,
   isLiabilityCategory,
@@ -19,6 +19,7 @@ import { ASSET_CLASS_COLOR, CATEGORY_COLOR } from '../../lib/assetClasses';
 import { Card, Loading } from '../ui';
 import { DonutTooltip } from '../DonutTooltip';
 import type { AccountCategoryGroup } from './categories';
+import { ChartFrame } from '../ChartFrame';
 
 /**
  * The fifth tab, at both levels: what the first tab lists, as shares of one whole.
@@ -351,33 +352,31 @@ function DistributionCard({
             </div>
             {/* The legend below states every share in words and figures, so the ring
                 itself is the picture of what is already said. */}
-            <div aria-hidden className="h-full w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={dist.slices}
-                    dataKey="value"
-                    nameKey="label"
-                    innerRadius={64}
-                    outerRadius={96}
-                    paddingAngle={2}
-                    stroke="none"
-                    isAnimationActive={false}
-                  >
-                    {dist.slices.map((slice) => (
-                      <Cell
-                        key={slice.key}
-                        fill={base}
-                        fillOpacity={opacityOf(slice)}
-                        onMouseEnter={() => setActive(slice.key)}
-                        onMouseLeave={() => setActive(null)}
-                      />
-                    ))}
-                  </Pie>
-                  <Tooltip content={<DonutTooltip />} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
+            <ChartFrame aria-hidden className="h-full w-full">
+              <PieChart>
+                <Pie
+                  data={dist.slices}
+                  dataKey="value"
+                  nameKey="label"
+                  innerRadius={64}
+                  outerRadius={96}
+                  paddingAngle={2}
+                  stroke="none"
+                  isAnimationActive={false}
+                >
+                  {dist.slices.map((slice) => (
+                    <Cell
+                      key={slice.key}
+                      fill={base}
+                      fillOpacity={opacityOf(slice)}
+                      onMouseEnter={() => setActive(slice.key)}
+                      onMouseLeave={() => setActive(null)}
+                    />
+                  ))}
+                </Pie>
+                <Tooltip content={<DonutTooltip />} />
+              </PieChart>
+            </ChartFrame>
           </div>
 
           {/* Capped, and not simply `flex-1`: on a 1280px screen the panel is some

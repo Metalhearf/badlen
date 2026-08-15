@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, Cell, Tooltip, XAxis, YAxis } from 'recharts';
 import { AXIS, BAR_CURSOR, EUR_TICK, TOOLTIP_STYLE } from '../../lib/chart';
 import { chartNumber, formatEur } from '../../lib/format';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, Pill, ToolShell, TOOL_COLORS } from './toolkit';
+import { ChartFrame } from '../ChartFrame';
 
 // Durations offered on the chart (years). The selected one drives the headline.
 const DURATIONS = [10, 15, 20, 25, 30];
@@ -115,30 +116,28 @@ export function BorrowingCapacity() {
             </span>
           </p>
           <p className="mb-4 text-center text-xs text-ink-faint">{t('capacity.resultSubtitle')}</p>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 4 }}>
-                <XAxis
-                  dataKey="years"
-                  {...AXIS}
-                  interval={0}
-                  tickFormatter={(v: number) => t('common.yearsLabel', { years: v })}
-                />
-                <YAxis width={52} {...AXIS} tickFormatter={EUR_TICK} />
-                <Tooltip
-                  cursor={BAR_CURSOR}
-                  contentStyle={TOOLTIP_STYLE}
-                  formatter={(v) => [formatEur(chartNumber(v)), t('capacity.tooltipLabel')]}
-                  labelFormatter={(v) => t('common.yearsLabel', { years: chartNumber(v) })}
-                />
-                <Bar dataKey="amount" radius={[3, 3, 0, 0]} isAnimationActive={false}>
-                  {data.map((d) => (
-                    <Cell key={d.years} fill={d.active ? 'var(--brand)' : 'var(--c-other)'} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <ChartFrame className="h-64">
+            <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 4 }}>
+              <XAxis
+                dataKey="years"
+                {...AXIS}
+                interval={0}
+                tickFormatter={(v: number) => t('common.yearsLabel', { years: v })}
+              />
+              <YAxis width={52} {...AXIS} tickFormatter={EUR_TICK} />
+              <Tooltip
+                cursor={BAR_CURSOR}
+                contentStyle={TOOLTIP_STYLE}
+                formatter={(v) => [formatEur(chartNumber(v)), t('capacity.tooltipLabel')]}
+                labelFormatter={(v) => t('common.yearsLabel', { years: chartNumber(v) })}
+              />
+              <Bar dataKey="amount" radius={[3, 3, 0, 0]} isAnimationActive={false}>
+                {data.map((d) => (
+                  <Cell key={d.years} fill={d.active ? 'var(--brand)' : 'var(--c-other)'} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ChartFrame>
           <div className="mt-4 flex flex-wrap gap-2">
             <Pill
               color={TOOL_COLORS.initial}

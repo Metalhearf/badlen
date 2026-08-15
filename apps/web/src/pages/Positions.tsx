@@ -42,6 +42,7 @@ import { PriceRefreshButton } from '../components/PriceRefreshButton';
 import { formatQty, type Movement, type PositionRow, type PositionsData } from '../lib/positions';
 import { RecordCard, RecordFact, RecordList, SortMenu } from '../components/recordList';
 import { useNarrowerThan } from '../lib/useNarrowerThan';
+import { ChartFrame } from '../components/ChartFrame';
 
 /** What each of the two tables on this page needs to hold all of its columns. */
 const POSITIONS_MIN_WIDTH = 52 * 16;
@@ -965,55 +966,53 @@ function PositionDetailPanel({
           ) : data.history.length < 2 ? (
             <p className="text-sm text-ink-faint">{t('positions.notEnoughHistory')}</p>
           ) : (
-            <div className="h-48">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data.history} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-                  <defs>
-                    <linearGradient id={`pos-${id}`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.22} />
-                      <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <XAxis dataKey="date" {...AXIS} minTickGap={32} tickFormatter={formatTick} />
-                  <YAxis {...eurAxis(pf)} />
-                  <Tooltip
-                    cursor={LINE_CURSOR}
-                    contentStyle={TOOLTIP_STYLE}
-                    labelFormatter={(label) => formatDate(String(label))}
-                    formatter={eurTooltip(pf, t('positions.tooltipValue'))}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="value"
-                    stroke="var(--brand)"
-                    strokeWidth={2}
-                    fill={`url(#pos-${id})`}
-                  />
-                  {/* Buy/sell lots, snapped to the nearest point on the curve. */}
-                  {data.lots.map((l, i) => {
-                    const t0 = new Date(l.date).getTime();
-                    const near = data.history.reduce((a, b) =>
-                      Math.abs(new Date(b.date).getTime() - t0) <
-                      Math.abs(new Date(a.date).getTime() - t0)
-                        ? b
-                        : a,
-                    );
-                    return (
-                      <ReferenceDot
-                        key={`${l.date}-${i}`}
-                        x={near.date}
-                        y={near.value}
-                        r={3}
-                        fill={l.type === 'sell' ? 'var(--negative)' : 'var(--brand)'}
-                        stroke="var(--surface)"
-                        strokeWidth={1.5}
-                        {...IN_FRONT}
-                      />
-                    );
-                  })}
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
+            <ChartFrame className="h-48">
+              <AreaChart data={data.history} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+                <defs>
+                  <linearGradient id={`pos-${id}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.22} />
+                    <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <XAxis dataKey="date" {...AXIS} minTickGap={32} tickFormatter={formatTick} />
+                <YAxis {...eurAxis(pf)} />
+                <Tooltip
+                  cursor={LINE_CURSOR}
+                  contentStyle={TOOLTIP_STYLE}
+                  labelFormatter={(label) => formatDate(String(label))}
+                  formatter={eurTooltip(pf, t('positions.tooltipValue'))}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="value"
+                  stroke="var(--brand)"
+                  strokeWidth={2}
+                  fill={`url(#pos-${id})`}
+                />
+                {/* Buy/sell lots, snapped to the nearest point on the curve. */}
+                {data.lots.map((l, i) => {
+                  const t0 = new Date(l.date).getTime();
+                  const near = data.history.reduce((a, b) =>
+                    Math.abs(new Date(b.date).getTime() - t0) <
+                    Math.abs(new Date(a.date).getTime() - t0)
+                      ? b
+                      : a,
+                  );
+                  return (
+                    <ReferenceDot
+                      key={`${l.date}-${i}`}
+                      x={near.date}
+                      y={near.value}
+                      r={3}
+                      fill={l.type === 'sell' ? 'var(--negative)' : 'var(--brand)'}
+                      stroke="var(--surface)"
+                      strokeWidth={1.5}
+                      {...IN_FRONT}
+                    />
+                  );
+                })}
+              </AreaChart>
+            </ChartFrame>
           )}
         </div>
 
@@ -1124,30 +1123,28 @@ function CompositionSection({ id }: { id: string }) {
 
       <div className="flex items-start gap-6 max-sm:flex-col">
         {pie.length > 0 && (
-          <div className="h-36 w-36 shrink-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={pie}
-                  dataKey="pct"
-                  nameKey="name"
-                  innerRadius={34}
-                  outerRadius={58}
-                  paddingAngle={1.5}
-                  stroke="var(--surface)"
-                  strokeWidth={2}
-                >
-                  {pie.map((s) => (
-                    <Cell key={s.name} fill={s.color} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  contentStyle={TOOLTIP_STYLE}
-                  formatter={(v, n) => [`${oneDecimal(chartNumber(v))} %`, n]}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
+          <ChartFrame className="h-36 w-36 shrink-0">
+            <PieChart>
+              <Pie
+                data={pie}
+                dataKey="pct"
+                nameKey="name"
+                innerRadius={34}
+                outerRadius={58}
+                paddingAngle={1.5}
+                stroke="var(--surface)"
+                strokeWidth={2}
+              >
+                {pie.map((s) => (
+                  <Cell key={s.name} fill={s.color} />
+                ))}
+              </Pie>
+              <Tooltip
+                contentStyle={TOOLTIP_STYLE}
+                formatter={(v, n) => [`${oneDecimal(chartNumber(v))} %`, n]}
+              />
+            </PieChart>
+          </ChartFrame>
         )}
 
         {/* Two equal columns: sectors and top holdings, top 6 each. */}

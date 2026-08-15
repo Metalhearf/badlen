@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
-import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card, Loading } from '../ui';
 import { InfoDot } from '../HoverCard';
 import { AXIS, eurAxis, eurTooltip, LINE_CURSOR, TOOLTIP_STYLE } from '../../lib/chart';
@@ -8,6 +8,7 @@ import { formatEur, formatPercent } from '../../lib/format';
 import { PALETTE } from '../../lib/assetClasses';
 import { Money, MoneyText, usePrivacyFormat } from '../../lib/privacy';
 import { useScopeAnalysis, type AnalysisScope, type ScopeAnalysis } from './analysis';
+import { ChartFrame } from '../ChartFrame';
 
 /**
  * The ongoing charge at or below which this tab calls a scope optimised, as a
@@ -215,41 +216,39 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
         {/* The same 11 px ticks and small axis the performance curve beside it uses:
             those are the numbers that keep an amount and a year legible together
             inside a card on a 390 px screen. */}
-        <div className="mt-4 h-48 sm:h-56">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data.costCurve} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-              <defs>
-                <linearGradient id="account-fees" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--negative)" stopOpacity={0.22} />
-                  <stop offset="100%" stopColor="var(--negative)" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <XAxis
-                dataKey="year"
-                {...AXIS}
-                minTickGap={24}
-                tickFormatter={(v: number) => t('accounts.analysis.fees.yearTick', { count: v })}
-              />
-              <YAxis {...eurAxis(pf)} />
-              <Tooltip
-                cursor={LINE_CURSOR}
-                contentStyle={TOOLTIP_STYLE}
-                labelFormatter={(label) =>
-                  t('accounts.analysis.fees.yearLabel', { count: Number(label) })
-                }
-                formatter={eurTooltip(pf, t('accounts.analysis.fees.tooltipLabel'))}
-              />
-              <Area
-                type="monotone"
-                dataKey="cost"
-                stroke="var(--negative)"
-                strokeWidth={2}
-                fill="url(#account-fees)"
-                isAnimationActive={false}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
+        <ChartFrame className="mt-4 h-48 sm:h-56">
+          <AreaChart data={data.costCurve} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+            <defs>
+              <linearGradient id="account-fees" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--negative)" stopOpacity={0.22} />
+                <stop offset="100%" stopColor="var(--negative)" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <XAxis
+              dataKey="year"
+              {...AXIS}
+              minTickGap={24}
+              tickFormatter={(v: number) => t('accounts.analysis.fees.yearTick', { count: v })}
+            />
+            <YAxis {...eurAxis(pf)} />
+            <Tooltip
+              cursor={LINE_CURSOR}
+              contentStyle={TOOLTIP_STYLE}
+              labelFormatter={(label) =>
+                t('accounts.analysis.fees.yearLabel', { count: Number(label) })
+              }
+              formatter={eurTooltip(pf, t('accounts.analysis.fees.tooltipLabel'))}
+            />
+            <Area
+              type="monotone"
+              dataKey="cost"
+              stroke="var(--negative)"
+              strokeWidth={2}
+              fill="url(#account-fees)"
+              isAnimationActive={false}
+            />
+          </AreaChart>
+        </ChartFrame>
       </div>
     </Card>
   );

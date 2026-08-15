@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, Cell, Tooltip, XAxis, YAxis } from 'recharts';
 import { AXIS, BAR_CURSOR, TOOLTIP_STYLE } from '../../lib/chart';
 import { usePersistentState } from '../../lib/usePersistentState';
 import { NumberField, ToolShell } from './toolkit';
 import { chartNumber, formatNumber } from '../../lib/format';
+import { ChartFrame } from '../ChartFrame';
 
 const RATES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20];
 const oneDp = (n: number) => formatNumber(n, { decimals: 1 });
@@ -67,31 +68,29 @@ export function RuleOf72() {
         <>
           <p className="mb-1 text-center text-sm text-ink-faint">{t('rule72.resultTitle')}</p>
           <p className="mb-4 text-center text-xs text-ink-faint">{t('rule72.resultSubtitle')}</p>
-          <div className="h-80">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 4 }}>
-                <XAxis dataKey="rate" {...AXIS} interval={0} />
-                <YAxis
-                  width={44}
-                  {...AXIS}
-                  tickFormatter={(v: number) => t('common.yearsLabel', { years: v })}
-                />
-                <Tooltip
-                  cursor={BAR_CURSOR}
-                  contentStyle={TOOLTIP_STYLE}
-                  formatter={(v) => [
-                    t('common.yearsLabel', { years: oneDp(chartNumber(v)) }),
-                    t('rule72.tooltipLabel'),
-                  ]}
-                />
-                <Bar dataKey="years" radius={[3, 3, 0, 0]} isAnimationActive={false}>
-                  {data.map((d) => (
-                    <Cell key={d.rate} fill={d.active ? 'var(--brand)' : 'var(--c-other)'} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <ChartFrame className="h-80">
+            <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 4 }}>
+              <XAxis dataKey="rate" {...AXIS} interval={0} />
+              <YAxis
+                width={44}
+                {...AXIS}
+                tickFormatter={(v: number) => t('common.yearsLabel', { years: v })}
+              />
+              <Tooltip
+                cursor={BAR_CURSOR}
+                contentStyle={TOOLTIP_STYLE}
+                formatter={(v) => [
+                  t('common.yearsLabel', { years: oneDp(chartNumber(v)) }),
+                  t('rule72.tooltipLabel'),
+                ]}
+              />
+              <Bar dataKey="years" radius={[3, 3, 0, 0]} isAnimationActive={false}>
+                {data.map((d) => (
+                  <Cell key={d.rate} fill={d.active ? 'var(--brand)' : 'var(--c-other)'} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ChartFrame>
         </>
       }
     />

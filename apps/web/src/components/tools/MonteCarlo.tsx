@@ -3,17 +3,7 @@ import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
-import {
-  Area,
-  AreaChart,
-  ComposedChart,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { Area, AreaChart, ComposedChart, Line, LineChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../../lib/api';
 import { LoadError } from '../LoadError';
 import { AXIS, eurAxis, TOOLTIP_STYLE } from '../../lib/chart';
@@ -41,6 +31,7 @@ import {
   crossRefLabel,
   type CrossRef,
 } from '../learn/crossRefs';
+import { ChartFrame } from '../ChartFrame';
 
 /**
  * "And what if the markets do not average out?"
@@ -443,51 +434,49 @@ const FanChart = memo(function FanChart({ band }: { band: BandPoint[] }) {
   const compact = (value: number) => formatEur(value, { compact: true });
 
   return (
-    <div className="h-52">
-      <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={band} margin={MARGIN}>
-          <XAxis dataKey="year" {...AXIS} tickFormatter={axis.format} ticks={axis.ticks} />
-          <YAxis width={52} {...AXIS} tickFormatter={(v: number) => pf.axis(compact(v))} />
-          <Tooltip
-            contentStyle={TOOLTIP_STYLE}
-            labelFormatter={axis.label}
-            formatter={(value, name) => [
-              Array.isArray(value)
-                ? t('monteCarlo.range', {
-                    low: pf.amount(compact(chartNumber(value[0]))),
-                    high: pf.amount(compact(chartNumber(value[1]))),
-                  })
-                : pf.amount(formatEur(chartNumber(value), EURO)),
-              name,
-            ]}
-          />
-          <Area
-            dataKey="outer"
-            name={t('monteCarlo.fan.outer')}
-            stroke="none"
-            fill="var(--brand)"
-            fillOpacity={0.14}
-            isAnimationActive={false}
-          />
-          <Area
-            dataKey="inner"
-            name={t('monteCarlo.fan.inner')}
-            stroke="none"
-            fill="var(--brand)"
-            fillOpacity={0.3}
-            isAnimationActive={false}
-          />
-          <Line
-            dataKey="median"
-            name={t('monteCarlo.fan.median')}
-            stroke="var(--brand)"
-            strokeWidth={2}
-            dot={false}
-            isAnimationActive={false}
-          />
-        </ComposedChart>
-      </ResponsiveContainer>
-    </div>
+    <ChartFrame className="h-52">
+      <ComposedChart data={band} margin={MARGIN}>
+        <XAxis dataKey="year" {...AXIS} tickFormatter={axis.format} ticks={axis.ticks} />
+        <YAxis width={52} {...AXIS} tickFormatter={(v: number) => pf.axis(compact(v))} />
+        <Tooltip
+          contentStyle={TOOLTIP_STYLE}
+          labelFormatter={axis.label}
+          formatter={(value, name) => [
+            Array.isArray(value)
+              ? t('monteCarlo.range', {
+                  low: pf.amount(compact(chartNumber(value[0]))),
+                  high: pf.amount(compact(chartNumber(value[1]))),
+                })
+              : pf.amount(formatEur(chartNumber(value), EURO)),
+            name,
+          ]}
+        />
+        <Area
+          dataKey="outer"
+          name={t('monteCarlo.fan.outer')}
+          stroke="none"
+          fill="var(--brand)"
+          fillOpacity={0.14}
+          isAnimationActive={false}
+        />
+        <Area
+          dataKey="inner"
+          name={t('monteCarlo.fan.inner')}
+          stroke="none"
+          fill="var(--brand)"
+          fillOpacity={0.3}
+          isAnimationActive={false}
+        />
+        <Line
+          dataKey="median"
+          name={t('monteCarlo.fan.median')}
+          stroke="var(--brand)"
+          strokeWidth={2}
+          dot={false}
+          isAnimationActive={false}
+        />
+      </ComposedChart>
+    </ChartFrame>
   );
 });
 
@@ -497,33 +486,31 @@ const RuinChart = memo(function RuinChart({ band }: { band: BandPoint[] }) {
   const axis = useYearAxis(band[band.length - 1]?.year ?? 0);
 
   return (
-    <div className="h-52">
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={band} margin={MARGIN}>
-          <defs>
-            <linearGradient id="mcRuin" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--negative)" stopOpacity={0.32} />
-              <stop offset="100%" stopColor="var(--negative)" stopOpacity={0.04} />
-            </linearGradient>
-          </defs>
-          <XAxis dataKey="year" {...AXIS} tickFormatter={axis.format} ticks={axis.ticks} />
-          <YAxis width={52} {...AXIS} tickFormatter={(v: number) => formatPercent(v * 100, 0)} />
-          <Tooltip
-            contentStyle={TOOLTIP_STYLE}
-            labelFormatter={axis.label}
-            formatter={(value, name) => [formatPercent(chartNumber(value) * 100, 1), name]}
-          />
-          <Area
-            dataKey="ruined"
-            name={t('monteCarlo.ruin.series')}
-            stroke="var(--negative)"
-            strokeWidth={2}
-            fill="url(#mcRuin)"
-            isAnimationActive={false}
-          />
-        </AreaChart>
-      </ResponsiveContainer>
-    </div>
+    <ChartFrame className="h-52">
+      <AreaChart data={band} margin={MARGIN}>
+        <defs>
+          <linearGradient id="mcRuin" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--negative)" stopOpacity={0.32} />
+            <stop offset="100%" stopColor="var(--negative)" stopOpacity={0.04} />
+          </linearGradient>
+        </defs>
+        <XAxis dataKey="year" {...AXIS} tickFormatter={axis.format} ticks={axis.ticks} />
+        <YAxis width={52} {...AXIS} tickFormatter={(v: number) => formatPercent(v * 100, 0)} />
+        <Tooltip
+          contentStyle={TOOLTIP_STYLE}
+          labelFormatter={axis.label}
+          formatter={(value, name) => [formatPercent(chartNumber(value) * 100, 1), name]}
+        />
+        <Area
+          dataKey="ruined"
+          name={t('monteCarlo.ruin.series')}
+          stroke="var(--negative)"
+          strokeWidth={2}
+          fill="url(#mcRuin)"
+          isAnimationActive={false}
+        />
+      </AreaChart>
+    </ChartFrame>
   );
 });
 
@@ -534,35 +521,33 @@ const OrderingChart = memo(function OrderingChart({ points }: { points: Ordering
   const axis = useYearAxis(points[points.length - 1]?.year ?? 0);
 
   return (
-    <div className="h-44">
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={points} margin={MARGIN}>
-          <XAxis dataKey="year" {...AXIS} tickFormatter={axis.format} ticks={axis.ticks} />
-          <YAxis {...eurAxis(pf, 52)} />
-          <Tooltip
-            contentStyle={TOOLTIP_STYLE}
-            labelFormatter={axis.label}
-            formatter={(value, name) => [pf.amount(formatEur(chartNumber(value), EURO)), name]}
-          />
-          <Line
-            dataKey="worstFirst"
-            name={t('monteCarlo.ordering.worstFirst')}
-            stroke="var(--negative)"
-            strokeWidth={2}
-            dot={false}
-            isAnimationActive={false}
-          />
-          <Line
-            dataKey="bestFirst"
-            name={t('monteCarlo.ordering.bestFirst')}
-            stroke="var(--c-cash)"
-            strokeWidth={2}
-            dot={false}
-            isAnimationActive={false}
-          />
-        </LineChart>
-      </ResponsiveContainer>
-    </div>
+    <ChartFrame className="h-44">
+      <LineChart data={points} margin={MARGIN}>
+        <XAxis dataKey="year" {...AXIS} tickFormatter={axis.format} ticks={axis.ticks} />
+        <YAxis {...eurAxis(pf, 52)} />
+        <Tooltip
+          contentStyle={TOOLTIP_STYLE}
+          labelFormatter={axis.label}
+          formatter={(value, name) => [pf.amount(formatEur(chartNumber(value), EURO)), name]}
+        />
+        <Line
+          dataKey="worstFirst"
+          name={t('monteCarlo.ordering.worstFirst')}
+          stroke="var(--negative)"
+          strokeWidth={2}
+          dot={false}
+          isAnimationActive={false}
+        />
+        <Line
+          dataKey="bestFirst"
+          name={t('monteCarlo.ordering.bestFirst')}
+          stroke="var(--c-cash)"
+          strokeWidth={2}
+          dot={false}
+          isAnimationActive={false}
+        />
+      </LineChart>
+    </ChartFrame>
   );
 });
 
