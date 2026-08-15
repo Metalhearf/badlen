@@ -125,7 +125,11 @@ export function AccountContents({ account }: { account: AccountRow }) {
  * the fees are all answered by those lots, and the repair form says so by naming the
  * thread of lots and the Transactions tab of this very account -- a sentence that means
  * something wherever it is read, which is what freed the form from the page it was
- * written on.
+ * written on. It opens here and nowhere else now: /positions stopped offering the same
+ * four gestures a second time under the curve of a line.
+ *
+ * Under the table, what selling these lines would cost in tax, which is a fact about the
+ * envelope before it is a fact about the lines: see `FiscalEstimate`.
  */
 function HeldLines({ account }: { account: AccountRow }) {
   const { t } = useTranslation('wealth');

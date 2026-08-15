@@ -566,8 +566,9 @@ function MovementsCard({ movements }: { movements: Movement[] }) {
 }
 
 /* The biggest line, as a share of the whole. Reads top to bottom — heading, the
- * figure, then the remark about it — because the card is half the page wide now
- * and a figure set beside a three-line note would drop under it anyway. */
+ * figure, then the remark about it — and the remark is held to a measure: the card
+ * runs the width of the page now that the tax estimate has left its side, and a
+ * sentence stretched over 1 200px is a sentence the eye loses the start of. */
 function DiversificationCard({ top }: { top: PositionRow }) {
   const { t } = useTranslation('wealth');
   return (
@@ -580,7 +581,7 @@ function DiversificationCard({ top }: { top: PositionRow }) {
       {/* The name of a fund runs long and the column is narrow: let it wrap on a
           word rather than push the card past its track. */}
       <p className="break-words text-xs text-ink-faint">{top.name}</p>
-      <p className="mt-4 text-sm text-ink-soft">{t('positions.diversNote')}</p>
+      <p className="measure mt-4 text-sm text-ink-soft">{t('positions.diversNote')}</p>
     </Card>
   );
 }
