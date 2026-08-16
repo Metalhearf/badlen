@@ -42,10 +42,20 @@ export function NumberField({
           value={value}
           step={step}
           onChange={(e) => onChange(clamp(Number(e.target.value)))}
-          className="no-spinner tnum w-full bg-transparent font-display text-2xl tracking-tight text-ink focus:outline-none"
+          className="no-spinner tnum w-full bg-transparent font-display text-2xl tracking-tight text-ink focus:outline-none pointer-coarse:min-h-11"
         />
         {unit && <span className="shrink-0 text-sm text-ink-soft">{unit}</span>}
-        <div className="flex shrink-0 flex-col">
+        {/* 12 by 12 each, stacked: two of them at the touch floor would be 88px of column
+            beside a field 44px tall, on every simulator. They are exempt instead, and by
+            the criterion's own words: WCAG 2.5.5 excuses a small control whose function
+            another control on the same page offers at full size, which here is the number
+            field they step, carrying `pointer-coarse:min-h-11` right beside them. The
+            claim is on the element so `tools/touch.mjs` prints it in its own section
+            rather than the app going quiet on 136 targets across seven pages. */}
+        <div
+          data-touch-exempt="equivalent: the number field beside them, 44px under a coarse pointer, takes the same figure typed"
+          className="flex shrink-0 flex-col"
+        >
           <button
             type="button"
             aria-label={t('common.increment')}

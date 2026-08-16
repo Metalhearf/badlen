@@ -700,8 +700,11 @@ export function DataCard() {
       </fieldset>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Button onClick={exportData}>{t('data.export')}</Button>
-        <label className="cursor-pointer text-sm text-ink-soft">
-          <span className="rounded-[var(--radius-sm)] border border-line-strong px-4 py-2.5 hover:bg-surface-2">
+        <label className="inline-flex cursor-pointer items-center text-sm text-ink-soft">
+          {/* The label is the target here, the file input being hidden, and an inline
+              label's box is its line: 20px, whatever the padded span inside it draws.
+              `inline-flex` gives it the span's box, and the floor goes on the span. */}
+          <span className="inline-flex items-center rounded-[var(--radius-sm)] border border-line-strong px-4 py-2.5 hover:bg-surface-2 pointer-coarse:min-h-11">
             {importMut.isPending ? t('data.importing') : t('data.import')}
           </span>
           <input type="file" accept=".json" onChange={onFile} className="hidden" />

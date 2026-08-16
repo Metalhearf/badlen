@@ -132,7 +132,7 @@ export function SecurityTab() {
             <button
               onClick={() => revokeOthers.mutate()}
               disabled={revokeOthers.isPending}
-              className="shrink-0 rounded-[var(--radius-sm)] border border-line-strong px-3 py-2 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink"
+              className="shrink-0 rounded-[var(--radius-sm)] border border-line-strong px-3 py-2 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
             >
               {t('sessions.revokeOthers', { count: others })}
             </button>
@@ -189,7 +189,7 @@ export function SecurityTab() {
                         onClick={() => revoke.mutate(s.id)}
                         disabled={revoke.isPending}
                         aria-label={t('sessions.revoke')}
-                        className="shrink-0 rounded p-2 text-ink-faint hover:bg-surface-2 hover:text-negative"
+                        className="inline-flex shrink-0 items-center justify-center rounded p-2 text-ink-faint hover:bg-surface-2 hover:text-negative pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                       >
                         <IconTrash width={16} height={16} />
                       </button>

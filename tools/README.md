@@ -391,6 +391,96 @@ The report is a page **at rest**. A menu that is closed, a dialog that is not op
 tooltip nobody has hovered are not in the tree, so they are in no line of it: their silence
 here says nothing, and opening each of them is a walk of its own.
 
+## `touch.mjs` — how big every target is, under a finger
+
+Opens every page of a running Badlen on a touch device and measures the region a finger can
+land on for each tappable thing, on a phone and on a tablet. The floor is 44 px in both
+directions, which is this app's own rule (`pointer-coarse:min-h-11`, spelt out in
+`components/ui.tsx`) and WCAG 2.5.5.
+
+It exists because `apps/web/src/test/touchFloor.test.ts` reads the sources. That test proves
+the floor is _spelt_ right and cannot prove it is _reached_: jsdom resolves no media query,
+so a `pointer-coarse:` class that never applies renders exactly like one that does, and a
+control that was never given the class at all is invisible to it in both senses. The first
+full run of this found 1 276 targets under the floor across 34 components, on pages whose
+sources that test passes.
+
+### Running it
+
+```sh
+docker run --rm --network host \
+  -v "$PWD:$PWD" -w "$PWD" \
+  -e BASE=http://localhost:5173 \
+  -e OUT_DIR=/tmp/touch \
+  -e CHROMIUM_PATH=/ms-playwright/chromium-1234/chrome-linux64/chrome \
+  mcr.microsoft.com/playwright:v1.62.0-noble \
+  node tools/touch.mjs
+```
+
+Without Docker, `BASE=http://localhost:5173 pnpm touch`. Two page loads per route, one per
+screen, so the whole app takes about a quarter of an hour. `BASE`, `ROUTES`, `OUT_DIR`,
+`CHROMIUM_PATH`, `CONTENT_TIMEOUT`, `BADLEN_USER` and `BADLEN_PASSWORD` mean what they mean
+in the sweeps above. Two more are its own: `FLOOR` (44) and `VIEWPORTS`
+(`390x844,820x1180` — a phone and a tablet, because half of this app's coarse-pointer rules
+are written `max-lg:` and the two sides of that line are different markup).
+
+**The finger is emulated, and the run says so out loud.** `hasTouch: true` is what makes
+`(pointer: coarse)` match in Chromium; without it every `pointer-coarse:` utility in the app
+is inert. So the media query is asked of the browser on the first page and the run refuses
+to measure if it does not match. The reverse mistake is the quiet one: a sweep that lost the
+flag would report a clean app in a paragraph that reads exactly like a true one.
+
+### What a target's size is here
+
+Not the element's box: the region a tap reaches it from. Three things separate the two, and
+all three are in this app.
+
+- **An overlay or a pseudo-element** stretching past the box, which is how a 14 px mark is
+  given 44 px of tap without moving a pixel of the line it sits in.
+- **A `<label>`**, which activates its control from anywhere on itself: the control can be a
+  1 px `sr-only` input and the target is the whole label.
+- **Something on top of it**, which takes the tap instead.
+
+So the size is hit-tested: from the centre outward, as far as `elementFromPoint` still
+answers with the element, a descendant of it, or a label bound to it. `elementFromPoint` only
+answers inside the viewport, so the page is walked down a screenful at a time and each
+element is measured on the first screen that holds it whole. What never came into view whole
+— a row inside a horizontal scroller, mostly — is measured on its box alone and counted
+apart: that figure is a floor on the truth, never an overstatement.
+
+### Reading the report
+
+**`PAGES NEVER MEASURED`** first, as always: the only section that says what the run does
+not know.
+
+**`TARGETS UNDER 44px`** is the finding, grouped by component, with the smallest reading of
+each and the distance to its nearest neighbour. That distance is not decoration: WCAG 2.5.8
+lets an undersized target pass when nothing else is within a finger of it, and a lone control
+in a corner and one in a row of five are not the same risk under any floor.
+
+**`TARGETS SOMETHING ELSE TAKES THE TAP FOR`** is the other half of "everything that can be
+clicked can be reached": a target of the right size whose own centre answers with another
+element is as unusable as one too small, and no size measurement says so. It is also the
+check that keeps the pseudo-element trick honest — a 44 px square of tap around a 14 px mark
+is only free if it takes nothing from the control beside it.
+
+**`EXEMPTIONS THE MARKUP CLAIMS`** prints every `data-touch-exempt` the run walked past, with
+the reason written on it. WCAG 2.5.5 excuses a control whose function another control on the
+same page offers at full size — a stepper beside a number field is the shape of it — and
+that is a fact about a _pair_ of controls which no sweep can read off one of them. So the app
+claims it, in the markup, in a sentence; the sweep prints every claim rather than swallowing
+it, and `touchFloor.test.ts` refuses a claim of fewer than five words.
+
+What is left out and counted at the end: inactive controls (`disabled`, `aria-disabled`,
+inside `inert`), `pointer-events: none`, elements drawn nowhere, and targets inline in a
+sentence — a link inside a paragraph is as tall as its line, and both target-size criteria
+exempt it by name rather than push the words of the paragraph apart.
+
+**A closed drawer is not in the report.** At 390 px the whole navigation is off-canvas: its
+links are 0 by 0 and its panel is `pointer-events: none`, so they are counted as drawn
+nowhere and measured on the tablet instead, where the rail is on screen. The same holds for
+every menu and dialog that nobody has opened.
+
 ## `capture-password-screens.mjs` — the three password screens, photographed
 
 Signs in and walks to each of the three screens where a password is chosen — sign-up, the

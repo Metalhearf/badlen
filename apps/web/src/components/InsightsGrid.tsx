@@ -425,7 +425,7 @@ export function InsightsGrid({ title }: { title?: string }) {
         {title && <h2 className="font-display text-lg tracking-tight">{title}</h2>}
         <button
           onClick={() => setManage((m) => !m)}
-          className="flex items-center gap-1.5 text-xs text-ink-faint hover:text-ink"
+          className="flex items-center gap-1.5 text-xs text-ink-faint hover:text-ink pointer-coarse:min-h-11"
         >
           <EyeIcon open={!manage} />
           {manage

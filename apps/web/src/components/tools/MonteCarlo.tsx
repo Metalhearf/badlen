@@ -410,7 +410,7 @@ function Sources() {
                 : 'monteCarlo.sources.openTerm',
               { title: label },
             )}
-            className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line px-2.5 py-1 text-xs font-medium text-ink-soft transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-ink"
+            className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line px-2.5 py-1 text-xs font-medium text-ink-soft transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
           >
             {label}
             <IconArrowRight width={12} height={12} className="text-ink-faint" />

@@ -218,7 +218,16 @@ export function InfoDot({
         tabIndex={0}
         role="img"
         aria-label={text}
-        className="inline-grid cursor-help place-items-center rounded-full text-ink-faint outline-none focus-visible:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        /* The mark is 14px of drawing and it sits inside a line of text, so it cannot be
+           grown to 44 without pushing that line apart. What a finger needs is 44 square of
+           *tap*, which is not the same thing: an empty `::after` stretched 15px past every
+           edge is exactly that, drawn nowhere and hit-tested everywhere. Only under
+           `pointer-coarse:`, so a mouse keeps aiming at what it can see. The sweep measures
+           the hit area rather than the box, so this reads as 46 x 46 there, and its
+           companion section says whether the square took a tap owed to a neighbour.
+           16px and not 15: 15 lands the edge of the square exactly on the floor, and a
+           measurement that has to be exact to pass is one that fails on a fractional box. */
+        className="relative inline-grid cursor-help place-items-center rounded-full text-ink-faint outline-none focus-visible:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:after:absolute pointer-coarse:after:-inset-[16px]"
       >
         {/* 14 pixels, the size the drawn circle occupied, so nothing around it
             shifts. Passed as `size` rather than as width/height: `absoluteStrokeWidth`
@@ -248,6 +257,13 @@ export function HintText({
     <HoverCard title={title} body={text} align={align}>
       <span
         tabIndex={0}
+        /* The target is the phrase, so it is as tall as the line the phrase is set in, and
+           a 44px floor on it would space the sentence around it apart. That is the inline
+           exception, which WCAG 2.5.5 and 2.5.8 both write down by name. The claim is on
+           the element because `tools/touch.mjs` cannot always see the sentence: where the
+           phrase is the whole of its block, its own inline test finds no other text and
+           reports the mark as a small target. */
+        data-touch-exempt="inline: a phrase inside running text, as tall as the line it is set in (WCAG 2.5.5 inline exception)"
         className="cursor-help underline decoration-dotted decoration-brand/70 underline-offset-[3px] outline-none focus-visible:bg-brand/10"
       >
         {children}

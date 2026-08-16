@@ -52,6 +52,7 @@ apps/web/.playwright/
 tools/responsive-out/
 tools/contrast-out/
 tools/a11y-out/
+tools/touch-out/
 
 # Agent notes: kept local, deliberately not published.
 the project notes

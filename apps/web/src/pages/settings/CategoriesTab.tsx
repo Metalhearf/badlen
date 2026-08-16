@@ -321,7 +321,7 @@ function OrganisationCard({
                           return next;
                         })
                       }
-                      className="flex min-w-0 flex-1 items-center gap-1.5 rounded-[var(--radius-sm)] px-1 py-1 text-left text-sm font-medium hover:bg-surface-2"
+                      className="flex min-w-0 flex-1 items-center gap-1.5 rounded-[var(--radius-sm)] px-1 py-1 text-left text-sm font-medium hover:bg-surface-2 pointer-coarse:min-h-11"
                     >
                       <IconCaretUp
                         width={13}
@@ -347,7 +347,7 @@ function OrganisationCard({
                       onClick={() => setRenaming(parent.id)}
                       aria-label={t('categories.renameOne', { name: parent.name })}
                       title={t('categories.renameOne', { name: parent.name })}
-                      className="shrink-0 rounded p-1.5 text-ink-faint hover:bg-surface-2 hover:text-ink"
+                      className="shrink-0 rounded p-1.5 text-ink-faint hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                     >
                       <IconEdit width={14} height={14} />
                     </button>
@@ -359,7 +359,7 @@ function OrganisationCard({
                       }}
                       aria-label={t('categories.addSubTo', { name: parent.name })}
                       title={t('categories.addSubTo', { name: parent.name })}
-                      className="shrink-0 rounded p-1.5 text-ink-faint hover:bg-surface-2 hover:text-ink"
+                      className="shrink-0 rounded p-1.5 text-ink-faint hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                     >
                       <IconPlus width={14} height={14} />
                     </button>
@@ -380,7 +380,7 @@ function OrganisationCard({
                             type="button"
                             onClick={() => setRenaming(c.id)}
                             title={t('categories.renameOne', { name: c.name })}
-                            className="block w-full truncate rounded-[var(--radius-sm)] px-1 py-0.5 text-left hover:bg-surface-2"
+                            className="block w-full truncate rounded-[var(--radius-sm)] px-1 py-0.5 text-left hover:bg-surface-2 pointer-coarse:min-h-11"
                           >
                             {c.name}
                           </button>
@@ -537,7 +537,7 @@ function RulesCard({
                       disabled={deleteRule.isPending}
                       aria-label={t('categories.deleteRule')}
                       title={t('categories.deleteRule')}
-                      className="rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-negative disabled:opacity-40"
+                      className="inline-flex items-center justify-center rounded p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-negative disabled:opacity-40 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                     >
                       <IconTrash width={16} height={16} />
                     </button>

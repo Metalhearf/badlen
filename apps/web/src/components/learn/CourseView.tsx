@@ -124,7 +124,7 @@ export function CourseIndex() {
         {nextChapter ? (
           <Link
             to={`/apprendre/cours/${nextChapter.slug}`}
-            className="inline-flex shrink-0 items-center gap-2 rounded-[var(--radius-sm)] bg-brand px-4 py-2.5 text-sm font-medium text-paper hover:brightness-110"
+            className="inline-flex shrink-0 items-center gap-2 rounded-[var(--radius-sm)] bg-brand px-4 py-2.5 text-sm font-medium text-paper hover:brightness-110 pointer-coarse:min-h-11"
           >
             {pct === 0 ? t('start') : t('resume')}
             <IconArrowRight className="h-4 w-4" />

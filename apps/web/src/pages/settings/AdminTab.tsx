@@ -268,7 +268,7 @@ export function AdminTab() {
                         <button
                           onClick={() => setToDelete(u)}
                           aria-label={t('admin.deleteUser')}
-                          className="rounded p-2 text-ink-faint hover:bg-surface-2 hover:text-negative"
+                          className="inline-flex items-center justify-center rounded p-2 text-ink-faint hover:bg-surface-2 hover:text-negative pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                         >
                           <IconTrash width={16} height={16} />
                         </button>

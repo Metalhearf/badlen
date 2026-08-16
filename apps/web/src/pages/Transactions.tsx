@@ -597,7 +597,9 @@ function CategorySelect({
       onChange={(e) => onChange(e.target.value || null)}
       onFocus={open}
       onMouseDown={open}
-      className={`rounded-[var(--radius-sm)] border border-line bg-surface px-2 py-1 text-xs text-ink-soft ${className ?? ''}`}
+      // 27px of box under a finger, once per operation: the padding that suits a mouse
+      // is not a target, and `pointer-coarse:` is the whole rule (see `touchFloor`).
+      className={`rounded-[var(--radius-sm)] border border-line bg-surface px-2 py-1 text-xs text-ink-soft pointer-coarse:min-h-11 ${className ?? ''}`}
     >
       <option value="">{t('transactions.uncategorized')}</option>
       {/* Each child named after its parent, as the dialog and the rules dropdown do.
@@ -637,7 +639,15 @@ function TransactionButtons({
   const { t } = useTranslation('pages');
   // 44 by 44 in the record list, for the same reason as the account actions: that is
   // the size the platform guide asks of anything a thumb has to hit.
-  const pad = roomy ? 'flex h-11 w-11 items-center justify-center' : 'p-2';
+  //
+  // The compact spelling is the table's, and it owed the same floor: `p-2` around a 16px
+  // glyph is 32 square, which the sweep found six hundred times on this one page. Asked
+  // for by the pointer and not by the layout, so the table keeps its dense rows under a
+  // mouse and grows them only where a thumb is doing the pointing. Same two utilities as
+  // `RowIconButton`, which is the shape this app gives a row action.
+  const pad = roomy
+    ? 'flex h-11 w-11 items-center justify-center'
+    : 'p-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11 inline-flex items-center justify-center';
   return (
     <div className={roomy ? 'flex flex-wrap gap-0.5' : 'flex justify-end gap-0.5'}>
       {/* The way in, for a row that has no note to click on yet. It sits in the group

@@ -40,7 +40,7 @@ export function AboutCard() {
             href="https://github.com/Metalhearf/badlen"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex max-w-full items-center gap-1.5 font-medium text-brand hover:underline"
+            className="inline-flex max-w-full items-center gap-1.5 font-medium text-brand hover:underline pointer-coarse:min-h-11"
           >
             <IconGitFork aria-hidden className="shrink-0" width={14} height={14} />
             {/* An address has no spaces to break at, so it needs permission to break

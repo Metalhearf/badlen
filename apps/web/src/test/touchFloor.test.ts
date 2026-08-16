@@ -71,4 +71,49 @@ describe('the 44px touch floor', () => {
     expect(ui).toBeDefined();
     expect(ui!.text.match(/pointer-coarse:min-h-11/g)?.length).toBeGreaterThanOrEqual(4);
   });
+
+  /**
+   * The shapes that were measured under the floor and corrected, each one held by name.
+   *
+   * A spelling rule cannot say whether a target is 44px: only a browser can, and that is
+   * `tools/touch.mjs`, which measures the rendered hit area of every target of every page
+   * on a coarse pointer. What this adds is the one thing the sweep cannot do — fail in
+   * `pnpm test` when a floor is deleted from a control that had to be given one, rather
+   * than the next full sweep finding it again months later.
+   *
+   * The row action is the loudest of them: the operations table drew its own icon button
+   * beside `RowIconButton`, which has carried the floor all along, and the copy did not.
+   * Six hundred targets of 32 square on one page came from that single divergence.
+   */
+  it.each([
+    ['components/rowActions.tsx', 'the row action every list is supposed to use'],
+    ['pages/Transactions.tsx', "the operations table's own copy of it"],
+    ['pages/settings/CategoriesTab.tsx', 'the rename, add and delete of a category'],
+    ['pages/settings/SecurityTab.tsx', 'revoking a session'],
+    ['components/accounts/AssetsTable.tsx', 'the sortable column headers'],
+    ['components/progress/OnboardingCard.tsx', 'the steps of the first-run card'],
+    ['components/tools/BudgetSankey.tsx', 'the budget rows and their delete'],
+  ])('is on %s (%s)', (file) => {
+    const source = sources.find((s) => s.file.endsWith(file));
+    expect(source).toBeDefined();
+    expect(source!.text).toMatch(/pointer-coarse:min-[hw]-11/);
+  });
+
+  /**
+   * The one way out, and what it costs to take it.
+   *
+   * WCAG 2.5.5 exempts a control whose function another control on the same page offers
+   * at full size, which is what a stepper beside a number field is. That is a fact about
+   * a pair of controls and no sweep can read it off one of them, so it is claimed in the
+   * markup: `data-touch-exempt` carrying the reason. The reason is the whole point — an
+   * exemption with no argument in it is a way of going quiet — so it is required here to
+   * be a sentence rather than a flag, and `tools/touch.mjs` prints every claim it finds.
+   */
+  it('lets the markup claim an exemption only with a reason written out', () => {
+    const claims = sources.flatMap(({ file, text }) =>
+      [...text.matchAll(/data-touch-exempt="([^"]*)"/g)].map((m) => ({ file, why: m[1] ?? '' })),
+    );
+    const thin = claims.filter(({ why }) => why.trim().split(/\s+/).length < 5);
+    expect(thin).toEqual([]);
+  });
 });

@@ -44,7 +44,7 @@ export function OnboardingCard() {
           type="button"
           aria-label={t('onboarding.dismiss')}
           onClick={() => setDismissed(true)}
-          className="shrink-0 self-start text-ink-faint hover:text-ink"
+          className="inline-flex shrink-0 items-center justify-center self-start text-ink-faint hover:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
         >
           <IconClose width={16} height={16} />
         </button>
@@ -74,7 +74,10 @@ export function OnboardingCard() {
             <li key={a.key}>
               {/* Still to do and reachable in one click: the whole row goes there. */}
               {to && !a.done ? (
-                <Link to={to} className="group/step flex items-center gap-2 hover:text-brand">
+                <Link
+                  to={to}
+                  className="group/step flex items-center gap-2 hover:text-brand pointer-coarse:min-h-11"
+                >
                   {label}
                   <IconArrowUpRight
                     width={13}
@@ -92,7 +95,7 @@ export function OnboardingCard() {
 
       <Link
         to="/progression"
-        className="inline-flex w-fit items-center gap-2 rounded-[var(--radius-sm)] bg-brand px-4 py-2 text-sm font-medium text-paper hover:brightness-110"
+        className="inline-flex w-fit items-center gap-2 rounded-[var(--radius-sm)] bg-brand px-4 py-2 text-sm font-medium text-paper hover:brightness-110 pointer-coarse:min-h-11"
       >
         {t('onboarding.cta')}
         <IconArrowRight width={16} height={16} />

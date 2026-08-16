@@ -421,6 +421,10 @@ function ColumnHead({
         // header row that reads as a mistake.
         className={clsx(
           'inline-flex items-center gap-1 uppercase hover:text-ink',
+          // A header is 16px of capitals: the whole sort control is the words, and a
+          // thumb has nothing else to aim at. The floor goes on the button rather than
+          // on the cell, since the cell is not what takes the tap.
+          'pointer-coarse:min-h-11 pointer-coarse:min-w-11',
           active && 'text-ink',
         )}
       >

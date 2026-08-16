@@ -467,7 +467,18 @@ export function TextField({
           </span>
         )}
         {isNumber && (
-          <div className="absolute right-1.5 top-1/2 flex -translate-y-1/2 flex-col">
+          /* 14 by 20 each, stacked inside a 44px field: the pair cannot both reach the
+             touch floor and stay inside the box they sit in. They do not have to.
+             WCAG 2.5.5 exempts a small control whose function another control on the same
+             page offers at full size, and that control is the field itself, one pixel to
+             the left: typing the figure and stepping it are the same act, and the field
+             carries `pointer-coarse:min-h-11` above. Written on the element rather than
+             kept in someone's head, because `tools/touch.mjs` prints every claim of this
+             attribute in its own section of the report, where it can be argued with. */
+          <div
+            data-touch-exempt="equivalent: the number field beside them, 44px under a coarse pointer, takes the same figure typed"
+            className="absolute right-1.5 top-1/2 flex -translate-y-1/2 flex-col"
+          >
             <button
               type="button"
               tabIndex={-1}
@@ -872,6 +883,11 @@ export function Switch({
       }}
       className={clsx(
         'relative inline-flex h-[25px] w-[44px] shrink-0 cursor-pointer items-center rounded-full',
+        // The track is 44 by 25, so it is two thirds of a target: a switch is drawn flat
+        // and cannot be grown to 44 tall without becoming another control. What a finger
+        // needs is the tap, not the drawing, so an empty `::after` takes the missing
+        // pixels above and below and nothing on screen moves. Only on a coarse pointer.
+        'pointer-coarse:after:absolute pointer-coarse:after:-inset-x-[1px] pointer-coarse:after:-inset-y-[10px]',
         'transition-colors duration-[160ms] motion-reduce:transition-none',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
         'aria-disabled:cursor-not-allowed aria-disabled:opacity-50',

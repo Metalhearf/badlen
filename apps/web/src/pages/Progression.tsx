@@ -37,7 +37,7 @@ function Achievement({ item }: { item: AchievementState }) {
             <Link
               to={to}
               aria-label={t('goThere', { label: t(`items.${item.key}.label`) })}
-              className="shrink-0 text-ink-faint transition-colors hover:text-brand"
+              className="inline-flex shrink-0 items-center justify-center text-ink-faint transition-colors hover:text-brand pointer-coarse:min-h-11 pointer-coarse:min-w-11"
             >
               <IconArrowUpRight width={14} height={14} />
             </Link>
@@ -225,7 +225,7 @@ export function Progression() {
                   {ACHIEVEMENT_LINKS[next.key] ? (
                     <Link
                       to={ACHIEVEMENT_LINKS[next.key]!}
-                      className="inline-flex items-center gap-1 font-medium text-brand hover:underline"
+                      className="inline-flex items-center gap-1 font-medium text-brand hover:underline pointer-coarse:min-h-11"
                     >
                       {t('goNow')}
                       <IconArrowUpRight width={14} height={14} />

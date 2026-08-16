@@ -248,7 +248,7 @@ function FundRow({ fund }: { fund: FeesData['funds'][number] }) {
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           inputMode="decimal"
           placeholder={t('funds.terPlaceholder')}
-          className="w-16 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-2 py-1 text-right text-sm tnum text-ink focus:border-brand focus:outline-none"
+          className="w-16 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-2 py-1 text-right text-sm tnum text-ink focus:border-brand focus:outline-none pointer-coarse:min-h-11"
         />
       </td>
       <td className="py-2.5 text-right tnum text-ink-soft">

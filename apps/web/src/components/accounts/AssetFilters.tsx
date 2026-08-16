@@ -76,7 +76,7 @@ export function FilterChip({
           aria-controls={open ? id : undefined}
           onClick={() => setOpen((it) => !it)}
           className={clsx(
-            'inline-flex items-center gap-1.5 rounded-full py-2 pl-3',
+            'inline-flex items-center gap-1.5 rounded-full py-2 pl-3 pointer-coarse:min-h-11',
             active ? 'pr-1.5' : 'pr-3 text-ink-soft hover:text-ink',
           )}
         >

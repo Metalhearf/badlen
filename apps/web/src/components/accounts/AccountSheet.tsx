@@ -115,7 +115,7 @@ function Iban({ iban }: { iban: string }) {
         type="button"
         onClick={() => setShown((it) => !it)}
         aria-expanded={shown}
-        className="shrink-0 text-xs font-medium text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        className="shrink-0 text-xs font-medium text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:min-h-11 pointer-coarse:min-w-11"
       >
         {t(shown ? 'accounts.sheet.ibanHide' : 'accounts.sheet.ibanShow')}
       </button>

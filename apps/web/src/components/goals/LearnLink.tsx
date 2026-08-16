@@ -26,7 +26,7 @@ export function LearnLink({ reference, className }: { reference: CrossRef; class
       to={crossRefHref(reference, i18n.language)}
       aria-label={t('learnLink.open', { title: label })}
       className={clsx(
-        'inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line px-2.5 py-1 text-xs font-medium text-ink-soft transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-ink',
+        'inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-line px-2.5 py-1 text-xs font-medium text-ink-soft transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11',
         className,
       )}
     >

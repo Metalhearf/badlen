@@ -116,7 +116,7 @@ export function NetWorthChartCard({
             { value: 'net', label: t('netWorth.net') },
             { value: 'gross', label: t('netWorth.gross') },
           ]}
-          buttonClassName="inline-flex items-center gap-1.5 font-display text-lg tracking-tight text-ink"
+          buttonClassName="inline-flex items-center gap-1.5 font-display text-lg tracking-tight text-ink pointer-coarse:min-h-11"
         />
         {/* One wrapping row for every control of this header, the page's own included,
             rather than a row of its own per control. On a phone the window chips take
