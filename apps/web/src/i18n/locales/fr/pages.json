@@ -138,7 +138,7 @@
   "budget.noExpenses": "Aucune dépense sur la période.",
   "budget.recurring.title": "Dépenses récurrentes détectées",
   "budget.recurring.empty": "Aucune dépense récurrente détectée.",
-  "budget.recurring.span": "Sur les 12 derniers mois, quelle que soit la période choisie.",
+  "budget.recurring.span": "Lu sur 12 mois, indépendamment de la période choisie.",
   "budget.recurring.item": "{{amount}} · {{n}} mois de suite",
   "budget.trends.title": "Tendances",
   "budget.trends.span.follows": "Les {{months}} derniers mois, comme la période choisie.",

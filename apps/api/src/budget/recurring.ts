@@ -229,7 +229,5 @@ export function detectRecurring(charges: RecurringCharge[], end: Date): Recurrin
     });
   }
 
-  return rows
-    .sort((a, b) => new Decimal(b.amount).comparedTo(new Decimal(a.amount)))
-    .slice(0, TOP);
+  return rows.sort((a, b) => new Decimal(b.amount).comparedTo(new Decimal(a.amount))).slice(0, TOP);
 }

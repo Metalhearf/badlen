@@ -188,7 +188,7 @@ describe('Budget : les depenses recurrentes', () => {
     expect(screen.getByText('865,00 € · 12 mois de suite')).toBeTruthy();
     expect(screen.getByText('32,00 € · 5 mois de suite')).toBeTruthy();
     // The window the card really read, stated rather than left to be guessed.
-    expect(screen.getByText(/12 derniers mois/)).toBeTruthy();
+    expect(screen.getByText(/Lu sur 12 mois/)).toBeTruthy();
   });
 
   it('le dit quand il n a rien trouve', async () => {

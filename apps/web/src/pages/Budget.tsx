@@ -88,7 +88,7 @@ interface BudgetData {
   averaging: { months: string; income: AverageRow | null; expenses: AverageRow | null } | null;
   expensesByCategory: { category: string; amount: string }[];
   incomeBySource: { label: string; amount: string }[];
-  /** Read over the last twelve months, not over the window: see the API's `recurring.ts`. */
+  /** Read over the twelve months ending with the period, never over the window it spans. */
   recurring: { label: string; amount: string; months: number; kind: 'expense' }[];
   sankey: {
     nodes: { name: string; kind: NodeKind }[];

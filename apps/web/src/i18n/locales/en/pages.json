@@ -138,7 +138,7 @@
   "budget.noExpenses": "No spending over the period.",
   "budget.recurring.title": "Detected recurring expenses",
   "budget.recurring.empty": "No recurring expense detected.",
-  "budget.recurring.span": "Over the last 12 months, whichever period is selected.",
+  "budget.recurring.span": "Read over 12 months, independently of the selected period.",
   "budget.recurring.item": "{{amount}} · {{n}} months running",
   "budget.trends.title": "Trends",
   "budget.trends.span.follows": "The last {{months}} months, matching the period you chose.",
