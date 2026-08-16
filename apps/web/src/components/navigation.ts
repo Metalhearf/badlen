@@ -5,7 +5,6 @@ import {
   IconBudget,
   IconAward,
   IconLayers,
-  IconCoins,
   IconTrend,
   IconFlag,
   IconTarget,
@@ -58,8 +57,10 @@ export const SECTIONS: NavSection[] = [
     titleKey: 'nav.section.wealth',
     collapsible: true,
     items: [
+      // Two entries and not three: the lines a reader holds are held in accounts, and
+      // the overview of every one of them at once is now the second entry of the rail
+      // inside /comptes rather than a sibling of it in this sidebar.
       { to: '/comptes', labelKey: 'nav.accounts', icon: IconLayers },
-      { to: '/positions', labelKey: 'nav.positions', icon: IconCoins },
       { to: '/immobilier', labelKey: 'nav.realEstate', icon: IconHome },
     ],
   },

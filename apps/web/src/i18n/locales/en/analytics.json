@@ -174,7 +174,7 @@
       "title": "No performance to measure yet",
       "help": "This page compares your invested portfolio to a world index, works out its IRR, its volatility and its worst drawdown, and sums up every month and every year in euros. All of it is chained from month-end values: it fills in on its own as soon as one account is valued, then grows with every new month.",
       "cta": "Add an account",
-      "footnote": "The invested-portfolio metrics (IRR, volatility, index comparison) additionally need dated buy and sell lots, entered line by line from Positions."
+      "footnote": "The invested-portfolio metrics (IRR, volatility, index comparison) additionally need dated buy and sell lots, entered line by line: open a line from the Assets tab of the account holding it, or from Your lines."
     }
   },
   "bridge": {

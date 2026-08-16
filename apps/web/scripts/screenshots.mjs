@@ -183,7 +183,9 @@ const PAGE_SHOTS = [
       await rest(page);
     },
   },
-  { name: 'positions', route: '/positions' },
+  // Every line the reader holds, whichever account holds it: the overview that took
+  // over from /positions when that page went.
+  { name: 'positions', route: '/comptes/lignes' },
   { name: 'performance', route: '/performance' },
   { name: 'evolution', route: '/evolution' },
   { name: 'budget', route: '/budget' },

@@ -174,7 +174,7 @@
       "title": "Pas encore de performance à mesurer",
       "help": "Cette page compare votre portefeuille investi à un indice mondial, calcule son TRI, sa volatilité et sa pire baisse, et récapitule chaque mois et chaque année en euros. Tout cela se chaîne sur les valeurs de fin de mois : elle se remplit d'elle-même dès qu'un compte est valorisé, puis s'étoffe à chaque nouveau mois.",
       "cta": "Ajouter un compte",
-      "footnote": "Les mesures du portefeuille investi (TRI, volatilité, comparaison à l'indice) demandent en plus des lots datés d'achat et de vente, saisis ligne par ligne depuis Positions."
+      "footnote": "Les mesures du portefeuille investi (TRI, volatilité, comparaison à l'indice) demandent en plus des lots datés d'achat et de vente, saisis ligne par ligne : ouvrez une ligne depuis l'onglet Actifs de son compte, ou depuis Vos lignes."
     }
   },
   "bridge": {

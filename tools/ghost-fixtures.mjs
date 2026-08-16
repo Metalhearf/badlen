@@ -97,7 +97,13 @@ const PAGES = {
     ['accounts', '/accounts'],
     ['achievements', '/achievements'],
   ],
-  positions: [['positions', '/positions']],
+  // Every held line at once, under /comptes. Two answers, because the overview asks the
+  // accounts route which of them are closed: a line of an archived account is drawn faded
+  // and its panel offers no correction.
+  lines: [
+    ['positions', '/positions'],
+    ['accounts', '/accounts'],
+  ],
   performance: [['analytics/performance', '/analytics/performance?lang=fr']],
   evolution: [['analytics/evolution', '/analytics?lang=fr']],
   transactions: [

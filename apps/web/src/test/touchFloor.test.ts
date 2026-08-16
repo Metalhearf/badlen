@@ -98,7 +98,6 @@ describe('the 44px touch floor', () => {
     ['components/goals/IconPicker.tsx', "the square that opens a goal's icons"],
     ['components/LotsEditor.tsx', 'paging through the lots of a line'],
     ['components/accounts/LinePanel.tsx', 'closing the panel of a held line'],
-    ['pages/Positions.tsx', 'closing the detail of a line'],
   ])('is on %s (%s)', (file) => {
     const source = sources.find((s) => s.file.endsWith(file));
     expect(source).toBeDefined();
@@ -144,7 +143,7 @@ describe('the 44px touch floor', () => {
   });
 
   /**
-   * The trend of a positions record, which is a drawing and not a control.
+   * The trend of a line, which is a drawing and not a control.
    *
    * `tools/touch.mjs` reported ten targets of 96 x 28 on `/positions` for four iterations
    * running, and they are the sparklines: recharts makes every chart a
@@ -159,14 +158,15 @@ describe('the 44px touch floor', () => {
    * Two things hold this together and both are read here: the `pointer-events-none`, and
    * the absence of a `Tooltip` in the sparkline, since a tooltip would make the pointer
    * carry information and the whole argument with it.
+   *
+   * The trend outlived the page it was measured on: /positions is gone and the column is
+   * drawn by `AssetsTable`, wherever it lists held lines.
    */
-  it('leaves the positions trend to the record it is drawn in', () => {
-    const page = sources.find((s) => s.file.endsWith('pages/Positions.tsx'));
-    expect(page).toBeDefined();
-    const spark = page!.text.slice(page!.text.indexOf('function Sparkline('));
-    const body = spark.slice(0, spark.indexOf('\n}\n'));
-    expect(body).toContain('className="pointer-events-none"');
-    expect(body).not.toContain('<Tooltip');
+  it('leaves the trend of a line to the record it is drawn in', () => {
+    const chart = sources.find((s) => s.file.endsWith('components/accounts/Sparkline.tsx'));
+    expect(chart).toBeDefined();
+    expect(chart!.text).toContain('className="pointer-events-none"');
+    expect(chart!.text).not.toContain('<Tooltip');
   });
 
   /**

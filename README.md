@@ -42,7 +42,7 @@ sends out is the price and on-chain lookups you trigger. The interface ships in
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/wealth.png" alt="Accounts" /><br /><sub><b>Accounts</b>: your wealth by category, what each one weighs, a rail to reach them</sub></td>
-    <td width="50%"><img src="docs/screenshots/positions.png" alt="Positions" /><br /><sub><b>Positions</b>: holdings, cost basis, gain per line, concentration</sub></td>
+    <td width="50%"><img src="docs/screenshots/positions.png" alt="Your lines" /><br /><sub><b>Your lines</b>: every holding across your accounts, its share, its gain and its trend</sub></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/performance.png" alt="Performance" /><br /><sub><b>Performance</b>: IRR, TWR, volatility, Sharpe, world-index benchmark</sub></td>

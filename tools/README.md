@@ -938,9 +938,9 @@ carries no `dialog`, `menu` or `listbox` role, so it was found by its shape), an
 
 ### What it cannot see
 
-Anything behind a link, a drag, a hover, or two clicks in a row: the lot editor of
-`/positions` opens from a row that has to be expanded first, and no single press reaches
-it. Anything the demo account is not shown, which includes the erase-my-figures dialog of
+Anything behind a link, a drag, a hover, or two clicks in a row: the correction of one
+dated order opens from a row of the lot table, which is itself inside the panel one press
+already opened, and no single press reaches it. Anything the demo account is not shown, which includes the erase-my-figures dialog of
 `/reglages/donnees`. And any overlay that needs a value typed before it will open.
 
 ### The four things it had to learn

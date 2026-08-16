@@ -176,9 +176,12 @@ export async function signInOnce(browser, base) {
  * the loading-skeleton bug in `responsive.mjs`'s header was caught, which is exactly why
  * it is reached rather than skipped.
  *
- * The redirects are left out, and `/comptes-v2` is now one of them: that subtree moved to
- * `/comptes` and the old address only lands there. Listing it would measure the accounts
- * page twice under two names, and discovery aimed at it came back with nothing at all.
+ * The redirects are left out, and `/comptes-v2` and `/positions` are now two of them:
+ * both subtrees land under `/comptes` and nothing else. Listing one would measure the
+ * accounts page twice under two names, and discovery aimed at `/comptes-v2` came back
+ * with nothing at all. `/comptes/lignes`, which is where `/positions` lands, is reached
+ * the way every other address under `/comptes` is: by following the rail (see
+ * `discoverRoutes`).
  */
 export const STATIC_ROUTES = [
   '',
@@ -186,7 +189,6 @@ export const STATIC_ROUTES = [
   'objectifs',
   'objectifs/matelas',
   'comptes',
-  'positions',
   'immobilier',
   'ajouter',
   'transactions',

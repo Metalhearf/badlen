@@ -1146,7 +1146,7 @@ export function StatTile({
       {/* The label in its own element rather than as bare text: a text node in a
           flex row is an anonymous item that will not shrink below its longest
           word, so on a narrow tile it pushed the info dot out of the tile and,
-          on /positions, off the page. Wrapped and allowed to break, the pair
+          on the three plus-value tiles, off the page. Wrapped and allowed to break, the pair
           stays inside whatever width the tile ends up with. */}
       <p className="flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-ink-faint">
         <span className="min-w-0 wrap-anywhere">{label}</span>

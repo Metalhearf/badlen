@@ -8,8 +8,10 @@ import type { AccountRow } from '../../lib/accounts';
 import { CATEGORY_COLOR } from '../../lib/assetClasses';
 import { formatEur, signClass } from '../../lib/format';
 import { formatQty, type PositionsData } from '../../lib/positions';
-import { Button, EmptyState, Loading, StatTile } from '../ui';
+import { Button, EmptyState, StatTile } from '../ui';
 import { LoadError } from '../LoadError';
+import { GhostPage } from '../ghost/GhostPage';
+import ghostFixture from '../ghost/fixtures/lines.json';
 import { PriceFreshnessNote } from '../PriceFreshness';
 import { AssetsTable } from './AssetsTable';
 import { LinePanel } from './LinePanel';
@@ -72,7 +74,18 @@ export function HeldLinesOverview() {
   );
 
   if (isError && !data) return <LoadError onRetry={() => void refetch()} retrying={isFetching} />;
-  if (isLoading || !data) return <Loading label={t('loading')} />;
+  // This very view, rendered against sample answers with its ink taken away, rather than a
+  // spinning ring alone on an empty screen while the two routes answer. It renders
+  // *itself*, which is the point: a skeleton that cannot drift from the page it stands
+  // for. Nothing is drawn for the first 200 ms, and the nested copy meets `GhostContext`
+  // before it can ask for a skeleton of its own. The fixture came off /positions with the
+  // page, and is regenerated: this screen reads the accounts route too.
+  if (isLoading || !data)
+    return (
+      <GhostPage fixture={ghostFixture} label={t('loading')}>
+        <HeldLinesOverview />
+      </GhostPage>
+    );
 
   /* No line at all: three tiles reading +0,00 € beside two dashes, over a table with a
      header and no rows. Each of those is right once there is a book to describe, and none

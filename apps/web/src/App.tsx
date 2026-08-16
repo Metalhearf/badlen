@@ -3,6 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { queryClient } from './lib/queryClient';
 import { TOOLS } from './components/tools/registry';
+import { ACCOUNTS_LINES_PATH as LINES_PATH } from './components/accounts/categories';
 
 // A rebuilt/redeployed app changes chunk hashes, so an already-open tab can fail
 // to lazy-load a route ("Chargement..." that never resolves). Reload once when a
@@ -31,7 +32,6 @@ const Accounts = lazy(() => import('./pages/Accounts').then((m) => ({ default: m
 const AccountsRedirect = lazy(() =>
   import('./pages/Accounts').then((m) => ({ default: m.RedirectToAccounts })),
 );
-const Positions = lazy(() => import('./pages/Positions').then((m) => ({ default: m.Positions })));
 const Add = lazy(() => import('./pages/Add').then((m) => ({ default: m.Add })));
 const Tools = lazy(() => import('./pages/Tools').then((m) => ({ default: m.Tools })));
 const Evolution = lazy(() => import('./pages/Evolution').then((m) => ({ default: m.Evolution })));
@@ -110,12 +110,10 @@ export function App() {
                     <Route path="objectifs/matelas" element={<Goals />} />
                     <Route path="immobilier" element={<RealEstate />} />
                     <Route path="frais" element={<Fees />} />
-                    {/* The three things the reader owns, at three sibling
-                      addresses because the sidebar now lists them as three
-                      siblings. /comptes and /positions are not new names: they
-                      are the ones this app minted before the /patrimoine hub
-                      absorbed them, and the two redirects below simply point the
-                      other way now that the hub is gone.
+                    {/* What the reader owns, under one address. /comptes is not a new
+                      name: it is the one this app minted before the /patrimoine hub
+                      absorbed it, and the redirect below simply points the other way
+                      now that the hub is gone.
 
                       The accounts, by category. The category and the tab are
                       segments and not state: a tab has to survive a reload and be
@@ -134,14 +132,20 @@ export function App() {
                       and in the links they sent, so the whole subtree lands on the
                       same view under /comptes rather than on a 404. */}
                     <Route path="comptes-v2/*" element={<AccountsRedirect />} />
-                    <Route path="positions" element={<Positions />} />
+                    {/* /positions is gone. What was left on it when the reader was asked
+                      is written elsewhere -- the concentration on /conseils, the last
+                      orders on the Transactions tab of the account and of its category --
+                      except its table of lines, its trend and the panel a row opened,
+                      which are now the overview under /comptes. Both addresses are in
+                      bookmarks, so both land there rather than on a 404. */}
+                    <Route path="positions" element={<Navigate to={LINES_PATH} replace />} />
+                    <Route
+                      path="patrimoine/positions"
+                      element={<Navigate to={LINES_PATH} replace />}
+                    />
                     <Route path="ajouter" element={<Add />} />
                     <Route path="ajouter/:kind" element={<Add />} />
                     <Route path="patrimoine/ajouter" element={<Navigate to="/ajouter" replace />} />
-                    <Route
-                      path="patrimoine/positions"
-                      element={<Navigate to="/positions" replace />}
-                    />
                     <Route path="patrimoine" element={<Navigate to="/comptes" replace />} />
                     <Route path="transactions" element={<Transactions />} />
                     {/* /categories was a page of three unrelated blocks: its donut is
