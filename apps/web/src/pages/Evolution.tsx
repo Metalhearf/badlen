@@ -13,8 +13,10 @@ import {
 } from 'recharts';
 import { api } from '../lib/api';
 import { Link } from 'react-router';
-import { Button, Card, EmptyState, Loading, StatTile } from '../components/ui';
+import { Button, Card, EmptyState, StatTile } from '../components/ui';
 import { LoadError } from '../components/LoadError';
+import { GhostPage } from '../components/ghost/GhostPage';
+import ghostFixture from '../components/ghost/fixtures/evolution.json';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/prefs';
@@ -89,7 +91,17 @@ export function Evolution() {
   // Everything on this page comes from that one request, so a failure left the
   // route drawing a bare "Chargement…" and nothing else: no heading, no way back.
   if (isError && !data) return <LoadError onRetry={() => void refetch()} retrying={isFetching} />;
-  if (isLoading || !data) return <Loading label={t('loading')} />;
+  // The page itself, rendered against sample answers with its ink taken away, rather
+  // than a spinning ring alone on an empty screen. It renders *this* component, which is
+  // the point: a skeleton that cannot drift from the page it stands for. Nothing is
+  // drawn for the first 200 ms, and the nested copy meets `GhostContext` before it can
+  // ask for a skeleton of its own.
+  if (isLoading || !data)
+    return (
+      <GhostPage fixture={ghostFixture} label={t('loading')}>
+        <Evolution />
+      </GhostPage>
+    );
 
   const hasData = data.series.length > 0;
 

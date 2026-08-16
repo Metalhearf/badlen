@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { TimeWindow } from '@badlen/shared';
-import { Button, EmptyState, Loading, Select } from '../components/ui';
+import { Button, EmptyState, Select } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import { readDefaultWindow } from '../lib/prefs';
 import { categoryLabel } from '../lib/assetClasses';
@@ -11,6 +11,8 @@ import { ExpensesDonutCard } from '../components/ExpensesDonutCard';
 import { NetWorthOverviewCard, useDashboardData } from '../components/NetWorthOverviewCard';
 import { InsightsGrid } from '../components/InsightsGrid';
 import { OnboardingCard } from '../components/progress/OnboardingCard';
+import { GhostPage } from '../components/ghost/GhostPage';
+import ghostFixture from '../components/ghost/fixtures/dashboard.json';
 
 // Order of the category filter dropdown. Values are the API's account categories
 // (ACCOUNT_CATEGORY in @badlen/shared), so they keep its spelling.
@@ -35,7 +37,17 @@ export function Dashboard() {
   // the API down this page sat on "Chargement…" for ever, and it is the one every
   // session opens on.
   if (isError && !data) return <LoadError onRetry={() => void refetch()} retrying={isFetching} />;
-  if (isLoading || !data) return <Loading label={t('loading')} />;
+  // The page itself, rendered against sample answers with its ink taken away, rather
+  // than a spinning ring alone on an empty screen for the 2,3 s this wait lasts under
+  // Slow 3G. It renders *this* component, which is the point: a skeleton that cannot
+  // drift from the page it stands for. Nothing is drawn for the first 200 ms, and the
+  // nested copy meets `GhostContext` before it can ask for a skeleton of its own.
+  if (isLoading || !data)
+    return (
+      <GhostPage fixture={ghostFixture} label={t('loading')}>
+        <Dashboard />
+      </GhostPage>
+    );
 
   if (data.accounts.length === 0 && category === 'all') {
     return (

@@ -11,8 +11,10 @@ import {
 } from '@tanstack/react-query';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
-import { Button, Card, EmptyState, Skeleton } from '../components/ui';
+import { Button, Card, EmptyState } from '../components/ui';
 import { LoadError } from '../components/LoadError';
+import { GhostPage } from '../components/ghost/GhostPage';
+import ghostFixture from '../components/ghost/fixtures/transactions.json';
 import { IconEdit, IconNote, IconPlus, IconTrash } from '../components/icons';
 import { TransactionDialog, type TxRow } from '../components/TransactionDialog';
 import { ConfirmDeleteDialog } from '../components/ConfirmDeleteDialog';
@@ -22,7 +24,6 @@ import { categoryOptions } from '../lib/categoryTree';
 import { TransactionSearchBar } from '../components/TransactionSearchBar';
 import { RecordCard, RecordFact, RecordList } from '../components/recordList';
 import { useNarrowerThan } from '../lib/useNarrowerThan';
-import { useDelayedFlag } from '../lib/useDelayedFlag';
 import {
   filtersFromParams,
   filtersToParams,
@@ -226,6 +227,22 @@ export function Transactions() {
       invalidate();
     },
   });
+
+  // The page itself, rendered against sample answers with its ink taken away, rather
+  // than the card of grey lines it used to draw in the middle of an otherwise real page.
+  // It renders *this* component, which is the point: a skeleton that cannot drift from
+  // the page it stands for, filter bar and eleven table columns included. Nothing is
+  // drawn for the first 200 ms, which on a local network is the whole of this wait.
+  //
+  // `reversed` is excluded because the request is not made at all then: an end date
+  // before its start is refused by the route, so the list would sit on `isLoading` for
+  // ever and the reader would never get the sentence saying what is wrong.
+  if (list.isLoading && !reversed)
+    return (
+      <GhostPage fixture={ghostFixture} label={t('transactions.loadingList')}>
+        <Transactions />
+      </GhostPage>
+    );
 
   return (
     <div className="flex flex-col gap-6">
@@ -460,16 +477,6 @@ export function Transactions() {
             </div>
           )}
         </Card>
-      ) : list.isLoading ? (
-        /* Nothing in hand yet, which is not the same thing as nothing to hold. Before
-          both dead ends below, because until the first page answers this page cannot
-          tell an account with no operation from an account whose operations are still
-          on the wire, and it used to print the first for the second: "Aucune opération
-          pour l'instant" stood for 320 ms on a local network and for 720 ms under Slow
-          3G over the demonstration account's four hundred operations. The comment above
-          says why that is the worst thing this screen can do, and it only guarded the
-          failure. */
-        <PendingList label={t('transactions.loadingList')} />
       ) : searching ? (
         /* A search that finds nothing and an account that holds nothing are two different
           sentences, and printing the second for the first is what makes a reader doubt
@@ -539,56 +546,6 @@ export function Transactions() {
         />
       )}
     </div>
-  );
-}
-
-/** How many rows the placeholder sketches: enough to fill the screen the list fills. */
-const PENDING_ROWS = 8;
-
-/**
- * The list's own frame, empty, while its first page is on the wire.
- *
- * It draws the card the rows arrive in rather than a spinner in the middle of nothing, so
- * the screen the reader is looking at is the screen they end up with: the same header
- * strip, the same row rhythm, the same width. What it never does is put a sentence in it,
- * because every sentence this page could write there would be a claim about data it has
- * not seen yet.
- *
- * Nothing at all is drawn for the first `PENDING_DELAY_MS`, and that threshold was set
- * from this page: every wait measured on it, local network and Slow 3G alike, is shorter
- * than it, so on a network of that speed the card below is never drawn and the reader gets
- * the rows instead. The sentence for a screen reader is said straight away all the same,
- * since a reader who cannot see the card has nothing else to tell them the page is
- * working.
- */
-function PendingList({ label }: { label: string }) {
-  const show = useDelayedFlag(true);
-  return (
-    <>
-      <span role="status" className="sr-only">
-        {label}
-      </span>
-      {show && (
-        /* Hidden from the accessibility tree, all of it: a screen reader has the sentence
-          above, and what is left here is a drawing of a card with nothing in it. */
-        <div aria-hidden>
-          <Card className="animate-rise overflow-hidden !p-0">
-            <div className="border-b border-line px-5 py-4">
-              <Skeleton className="h-5 w-40" />
-            </div>
-            {Array.from({ length: PENDING_ROWS }).map((_, i) => (
-              <div
-                key={i}
-                className="flex items-center justify-between gap-4 border-b border-line px-5 py-3.5 last:border-0"
-              >
-                <Skeleton className="h-3.5 w-1/3" />
-                <Skeleton className="h-3.5 w-24" />
-              </div>
-            ))}
-          </Card>
-        </div>
-      )}
-    </>
   );
 }
 

@@ -19,8 +19,10 @@ import {
 import { Link } from 'react-router';
 import { api } from '../lib/api';
 import { AXIS, BAR_CURSOR, eurAxis, GRID, IN_FRONT } from '../lib/chart';
-import { Button, Card, Chip, EmptyState, Loading, StatTile } from '../components/ui';
+import { Button, Card, Chip, EmptyState, StatTile } from '../components/ui';
 import { LoadError } from '../components/LoadError';
+import { GhostPage } from '../components/ghost/GhostPage';
+import ghostFixture from '../components/ghost/fixtures/performance.json';
 import { InfoDot } from '../components/HoverCard';
 import { formatEur, formatPct, signClass } from '../lib/format';
 import { Money, usePrivacyFormat } from '../lib/privacy';
@@ -124,6 +126,19 @@ export function Performance() {
 
   const formatTick = useMonthTick();
 
+  // The page itself, rendered against sample answers with its ink taken away, rather
+  // than a spinning ring alone on an empty screen for the 2,4 s this wait lasts under
+  // Slow 3G, the longest of the app. It renders *this* component, which is the point: a
+  // skeleton that cannot drift from the page it stands for. It stands in for the whole
+  // page, heading included, so it cannot sit inside the layout the way the ring did.
+  // Nothing is drawn for the first 200 ms.
+  if (!perf && !isError)
+    return (
+      <GhostPage fixture={ghostFixture} label={t('loading')}>
+        <Performance />
+      </GhostPage>
+    );
+
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -131,10 +146,9 @@ export function Performance() {
         <p className="mt-1 text-sm text-ink-soft">{t('performance.subtitle')}</p>
       </div>
 
-      {isError && !perf ? (
+      {/* No answer left here means the request failed: the branch above took the wait. */}
+      {!perf ? (
         <LoadError onRetry={() => void refetch()} retrying={isFetching} />
-      ) : !perf ? (
-        <Loading label={t('loading')} />
       ) : hasNothingToShow(perf) ? (
         <EmptyState
           title={t('performance.empty.title')}

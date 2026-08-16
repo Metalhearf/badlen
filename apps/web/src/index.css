@@ -85,6 +85,22 @@
   --radius: 12px;
   --radius-sm: 8px;
   --shadow-card: 0 1px 2px rgba(27, 27, 23, 0.04), 0 8px 24px -12px rgba(27, 27, 23, 0.12);
+
+  /*
+   * The loading skeleton's two colours: the bar behind a word, and the crest of the wave
+   * that crosses it. Both are shares of the palette's own ink, so a skin gets them by
+   * declaring `--ink` and nothing else; `skeletonWave.test.ts` measures the pair on all
+   * twenty-four.
+   *
+   * In a light appearance the wave *darkens*, and that is a bound rather than a setting:
+   * `--surface-2` is #f0ede4 here and #f4f4f5 in minimal, so a white band has nowhere to
+   * go. Measured across the palettes, white at 16 % gives 1,018 to 1,081 against the bar
+   * it crosses -- under the ~1,1:1 where an edge of luminance starts being seen at all,
+   * which is to say invisible. Ink at 13 % is seen everywhere. Dark appearances have the
+   * room to go the other way and take it below.
+   */
+  --skeleton-fill: color-mix(in srgb, var(--ink) 11%, transparent);
+  --skeleton-wave: color-mix(in srgb, var(--ink) 13%, transparent);
 }
 
 [data-theme='dark'] {
@@ -116,6 +132,10 @@
   --c-collectible: #029ab1;
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px -14px rgba(0, 0, 0, 0.6);
+
+  /* Dark has the room a light appearance does not: the wave brightens here. White rather
+     than `--ink` so the crest is neutral against a warm or a tinted ink. */
+  --skeleton-wave: color-mix(in srgb, white 22%, transparent);
 }
 
 /* ------------------------------------------------------------------ *
@@ -1087,5 +1107,100 @@ input[type='number'],
 @media (prefers-reduced-motion: reduce) {
   .skeleton::after {
     animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * The page-shaped loading skeleton (`components/ghost/GhostPage.tsx`).
+ *
+ * The skeleton is the real page rendered against sample answers, so everything here is
+ * subtractive: take the ink out, take the pictures down, and put a bar behind whatever
+ * text is left. Nothing in this block encodes a layout, which is the property that makes
+ * the mechanism worth having.
+ *
+ * `color` is taken globally rather than on leaf elements, and `!important` is what makes
+ * that hold against the utility classes every component carries. An earlier version
+ * painted leaves only, and anything mixing text with children -- a button with an icon, a
+ * badge inside a badge -- escaped it: the dashboard skeleton left "10,41 %" legible in
+ * green and the axis ticks readable, which is a figure handed to a reader as true before
+ * it is known.
+ * ------------------------------------------------------------------ */
+.ghost,
+.ghost * {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+/* recharts labels are `<text>`, which takes a fill and not a colour, and a <span> is not
+   a valid child of an <svg> anyway, so the word wrapper never reaches them. */
+.ghost svg text,
+.ghost svg tspan {
+  fill: transparent !important;
+}
+/* What is left of a chart, a logo or a photograph: a shape at skeleton weight, in no
+   colour of its own. Grey first, then faded, so a vivid category hue does not come
+   through as a tint the page will not have. */
+.ghost svg,
+.ghost canvas,
+.ghost img {
+  opacity: 0.14;
+  filter: grayscale(1);
+}
+
+/*
+ * One wave for the whole page, not one per block.
+ *
+ * `background-attachment: fixed` is what buys that: the gradient is positioned against
+ * the viewport, so every block shows the slice of one page-wide wave that falls on it,
+ * and nothing lights up in the gutters between them. The alternative the app's older
+ * `.skeleton` uses -- a gradient of its own inside each block -- puts a crest in every
+ * block at the same relative place, so they line up in columns, and `translateX(100%)`
+ * crosses the width of the block: a 96px bar runs at 128px/s beside a 1160px card
+ * running at 1546px/s, twelve times faster, thirty waves at thirty speeds.
+ *
+ * 1,8 s a cycle, left to right. The wave travels 155vw in that time, so it crosses the
+ * visible field in 0,9 s, about 1240px/s on a 1440px window: a skeleton that lives 2,2 s
+ * under Slow 3G shows two full crossings, and one that lives 200 ms shows a fifth of one,
+ * which still reads as movement. Faster reads as nervous, and past 2,6 s a cycle the
+ * crossing is never seen whole.
+ *
+ * `--ghost-x` is the fallback, and it is zero here: iOS Safari mishandles
+ * `background-attachment: fixed`, so `GhostPage` measures each block's distance from the
+ * left of the viewport and subtracts it, which draws the same single wave with the
+ * gradient attached to the block. One keyframe serves both because the offset defaults
+ * to nothing.
+ */
+.ghost-word,
+.ghost [data-ghost-block] {
+  background-color: var(--skeleton-fill);
+  background-image: linear-gradient(90deg, transparent, var(--skeleton-wave), transparent);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  background-size: 55vw 100%;
+  border-radius: 0.35em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  animation: ghost-wave 1.8s linear infinite;
+}
+[data-ghost-wave='offset'] .ghost-word,
+[data-ghost-wave='offset'] [data-ghost-block] {
+  background-attachment: scroll;
+}
+@keyframes ghost-wave {
+  from {
+    background-position-x: calc(-55vw - var(--ghost-x, 0px));
+  }
+  to {
+    background-position-x: calc(100vw - var(--ghost-x, 0px));
+  }
+}
+/* The wave stops a third of the way across rather than disappearing. A reader who refuses
+   motion still gets the shape of the page that is coming, a band lying across it, and the
+   sentence the `role="status"` above the skeleton says from the first frame; a grid of
+   still grey boxes with none of that reads as a page that has broken. */
+@media (prefers-reduced-motion: reduce) {
+  .ghost-word,
+  .ghost [data-ghost-block] {
+    animation: none;
+    background-position-x: calc(33vw - var(--ghost-x, 0px));
   }
 }

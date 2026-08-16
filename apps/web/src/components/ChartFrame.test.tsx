@@ -23,6 +23,27 @@ const chart = (
 afterEach(cleanup);
 
 /**
+ * The element `ChartFrame` returns, obtained from inside a render.
+ *
+ * Called rather than rendered, because jsdom measures a box of zero: `ResponsiveContainer`
+ * draws no child at all here, so there is no `<svg>` in the document to ask about the two
+ * props below, and the element it would have been handed is the only place they exist.
+ * Called from inside a component and not at the top level, because `ChartFrame` reads a
+ * context (`useInGhost`, so a skeleton mounts no chart), and a hook needs a render in
+ * progress. The hooks belong to `Capture`; the context it reads is the default, which is
+ * what every one of these assertions is about.
+ */
+function frameOf(props: Parameters<typeof ChartFrame>[0]): ReactElement {
+  let out!: ReactElement;
+  function Capture() {
+    out = ChartFrame(props) as ReactElement;
+    return null;
+  }
+  render(<Capture />);
+  return out;
+}
+
+/**
  * The twenty-seven charts that now go through <ChartFrame> used to write the box and
  * the container by hand. This holds the two spellings side by side and asserts they
  * render the same thing, so the deduplication stays a rewrite of the source and not a
@@ -72,10 +93,8 @@ describe('ChartFrame', () => {
       return (box.props as { children: ReactElement }).children;
     };
 
-    const hidden = chartOf(ChartFrame({ 'aria-hidden': true, className: 'h-52', children: chart }));
-    const shown = chartOf(
-      ChartFrame({ className: 'h-52', name: 'Patrimoine net', children: chart }),
-    );
+    const hidden = chartOf(frameOf({ 'aria-hidden': true, className: 'h-52', children: chart }));
+    const shown = chartOf(frameOf({ className: 'h-52', name: 'Patrimoine net', children: chart }));
 
     expect((hidden.props as { tabIndex?: number }).tabIndex).toBe(-1);
     expect((shown.props as { tabIndex?: number }).tabIndex).toBeUndefined();
@@ -96,10 +115,8 @@ describe('ChartFrame', () => {
       return (box.props as { children: ReactElement }).children;
     };
 
-    const shown = chartOf(
-      ChartFrame({ className: 'h-52', name: 'Patrimoine net', children: chart }),
-    );
-    const hidden = chartOf(ChartFrame({ 'aria-hidden': true, className: 'h-52', children: chart }));
+    const shown = chartOf(frameOf({ className: 'h-52', name: 'Patrimoine net', children: chart }));
+    const hidden = chartOf(frameOf({ 'aria-hidden': true, className: 'h-52', children: chart }));
 
     expect((shown.props as { 'aria-label'?: string })['aria-label']).toBe('Patrimoine net');
     expect((hidden.props as { 'aria-label'?: string })['aria-label']).toBeUndefined();

@@ -20,8 +20,10 @@ import {
 import { PALETTE } from '../lib/assetClasses';
 import { api } from '../lib/api';
 import { AXIS, eurAxis, eurTooltip, IN_FRONT, LINE_CURSOR, TOOLTIP_STYLE } from '../lib/chart';
-import { Button, Card, EmptyState, Loading, StatTile } from '../components/ui';
+import { Button, Card, EmptyState, StatTile } from '../components/ui';
 import { LoadError } from '../components/LoadError';
+import { GhostPage } from '../components/ghost/GhostPage';
+import ghostFixture from '../components/ghost/fixtures/positions.json';
 import {
   chartNumber,
   formatEur,
@@ -145,7 +147,17 @@ export function PositionsView({ openLine }: { openLine?: string | null }) {
   const { ref: tableCardRef, narrow } = useNarrowerThan(POSITIONS_MIN_WIDTH);
 
   if (isError && !data) return <LoadError onRetry={() => void refetch()} retrying={isFetching} />;
-  if (isLoading || !data) return <Loading label={t('loading')} />;
+  // The page itself, rendered against sample answers with its ink taken away, rather
+  // than a spinning ring alone on an empty screen. It renders *this* component, which is
+  // the point: a skeleton that cannot drift from the page it stands for. Nothing is
+  // drawn for the first 200 ms, and the nested copy meets `GhostContext` before it can
+  // ask for a skeleton of its own.
+  if (isLoading || !data)
+    return (
+      <GhostPage fixture={ghostFixture} label={t('loading')}>
+        <Positions />
+      </GhostPage>
+    );
 
   /* No line and no movement: the three summary tiles were a +0,00 € beside two
      dashes, the table a header carrying a 0,00 € total of nothing, and the

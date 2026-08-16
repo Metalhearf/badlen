@@ -1,0 +1,297 @@
+{
+  "positions": {
+    "summary": { "unrealized": 15069.97, "realized": 0, "total": 15069.97 },
+    "positions": [
+      {
+        "id": "cmsw292ok015sc4p43cgzbtyj",
+        "name": "iShares Core MSCI World UCITS ETF",
+        "ticker": "IWDA.AS",
+        "isin": "IE00B4L5Y983",
+        "kind": "etf",
+        "accountId": "cmsw292ng015ic4p4axvzb64l",
+        "accountName": "PEA",
+        "accountType": "pea",
+        "accountOpenedAt": "2016-08-01",
+        "ter": null,
+        "quantity": 494.06449163,
+        "quantityFromLots": true,
+        "costBasis": 35000,
+        "costBasisUnit": 70.84,
+        "price": 95,
+        "value": 46936.13,
+        "priceDate": "2026-08-16",
+        "worthlessAt": null,
+        "quoteCurrency": null,
+        "weight": 75.01,
+        "gainAbs": 11936.13,
+        "gainPct": 34.10321915671429,
+        "feesTotal": null,
+        "spark": [
+          5000, 8470.17, 10006.51, 12525.66, 12572.45, 20645.68, 24011.49, 22684.82, 33681.5,
+          35456.92, 40034.14, 45526.02, 45499.6, 45365.91, 45127.97, 45109.08, 45544.79, 45975.34,
+          46485.46, 46956.36, 47241.02, 47192.67, 47316.84, 46936.13
+        ],
+        "editable": {
+          "quantity": "494.06449159",
+          "costBasis": "35000",
+          "feesTotal": "120",
+          "ter": null,
+          "entryDate": null
+        }
+      },
+      {
+        "id": "cmsw292oy015uc4p4ilzzma7q",
+        "name": "Air Liquide",
+        "ticker": "AI",
+        "isin": "FR0000120073",
+        "kind": "stock",
+        "accountId": "cmsw292nk015kc4p4xoprs3ht",
+        "accountName": "Compte-titres",
+        "accountType": "cto",
+        "accountOpenedAt": "2018-08-01",
+        "ter": null,
+        "quantity": 45.49590351,
+        "quantityFromLots": true,
+        "costBasis": 5800,
+        "costBasisUnit": 127.48,
+        "price": 175,
+        "value": 7961.78,
+        "priceDate": "2026-08-16",
+        "worthlessAt": null,
+        "quoteCurrency": null,
+        "weight": 12.72,
+        "gainAbs": 2161.78,
+        "gainPct": 37.27212265948276,
+        "feesTotal": null,
+        "spark": [
+          5800, 6200.11, 5948.35, 6477.6, 6517.81, 5819.51, 6745.39, 7427.67, 7616.82, 7566.4,
+          7930.07, 7866.31, 7838.51, 7794.91, 7789.67, 7805.3, 7856.34, 7933.48, 8007.71, 8037.9,
+          8062.75, 8044.09, 8023.25, 7961.78
+        ],
+        "editable": {
+          "quantity": "45.49590351",
+          "costBasis": "5800",
+          "feesTotal": "25",
+          "ter": null,
+          "entryDate": null
+        }
+      },
+      {
+        "id": "cmsw292or015tc4p4tgbsod2q",
+        "name": "Fonds Multisupport Prudent",
+        "ticker": null,
+        "isin": "FR0010135103",
+        "kind": "fund",
+        "accountId": "cmsw292ni015jc4p47le6sc8k",
+        "accountName": "Assurance-vie",
+        "accountType": "av",
+        "accountOpenedAt": "2019-08-01",
+        "ter": null,
+        "quantity": 43.89093268,
+        "quantityFromLots": true,
+        "costBasis": 5800,
+        "costBasisUnit": 132.15,
+        "price": 152,
+        "value": 6671.42,
+        "priceDate": "2026-08-16",
+        "worthlessAt": null,
+        "quoteCurrency": null,
+        "weight": 10.66,
+        "gainAbs": 871.42,
+        "gainPct": 15.024513230344828,
+        "feesTotal": null,
+        "spark": [
+          5800, 5435.72, 5957.64, 5965.95, 5388.16, 5798.58, 6312.97, 6441.96, 6614.59, 6567.12,
+          6637.27, 6608.54, 6597.07, 6584.95, 6592.18, 6602.48, 6632.86, 6669.01, 6703.51, 6714.24,
+          6722.72, 6711.26, 6700.05, 6671.42
+        ],
+        "editable": {
+          "quantity": "43.89093268",
+          "costBasis": "5800",
+          "feesTotal": "60",
+          "ter": null,
+          "entryDate": null
+        }
+      },
+      {
+        "id": "cmsw292p8015vc4p4dpuyh46z",
+        "name": "Bitcoin",
+        "ticker": "BTC",
+        "isin": null,
+        "kind": "crypto",
+        "accountId": "cmsw292no015lc4p45j781xg3",
+        "accountName": "Portefeuille crypto",
+        "accountType": "crypto_wallet",
+        "accountOpenedAt": null,
+        "ter": null,
+        "quantity": 0.01034483,
+        "quantityFromLots": true,
+        "costBasis": 543.74,
+        "costBasisUnit": 52561.52,
+        "price": 58000,
+        "value": 600,
+        "priceDate": "2026-08-16",
+        "worthlessAt": null,
+        "quoteCurrency": null,
+        "weight": 0.96,
+        "gainAbs": 56.26,
+        "gainPct": 10.346882701195932,
+        "feesTotal": null,
+        "spark": [
+          184.07, 83.57, 161.78, 191.78, 386.18, 827.98, 187.2, 438.67, 551.73, 548.92, 584.97,
+          589.04, 589.53, 590.62, 591.8, 592.3, 593.38, 594.47, 595.56, 596.15, 597.23, 598.32,
+          598.91, 600
+        ],
+        "editable": {
+          "quantity": "0.01034483",
+          "costBasis": "543.74",
+          "feesTotal": null,
+          "ter": null,
+          "entryDate": null
+        }
+      },
+      {
+        "id": "cmsw292pa015wc4p4uuui9mai",
+        "name": "Ethereum",
+        "ticker": "ETH",
+        "isin": null,
+        "kind": "crypto",
+        "accountId": "cmsw292no015lc4p45j781xg3",
+        "accountName": "Portefeuille crypto",
+        "accountType": "crypto_wallet",
+        "accountOpenedAt": null,
+        "ter": null,
+        "quantity": 0.13793104,
+        "quantityFromLots": true,
+        "costBasis": 355.62,
+        "costBasisUnit": 2578.24,
+        "price": 2900,
+        "value": 400,
+        "priceDate": "2026-08-16",
+        "worthlessAt": null,
+        "quoteCurrency": null,
+        "weight": 0.64,
+        "gainAbs": 44.38,
+        "gainPct": 12.479617569315561,
+        "feesTotal": null,
+        "spark": [
+          59.11, 101.73, 119.82, 135.72, 379.95, 206.71, 143.93, 429.62, 362.25, 373.9, 392.09,
+          392.81, 393.21, 393.93, 394.59, 394.99, 395.71, 396.44, 397.16, 397.49, 398.22, 398.94,
+          399.27, 400
+        ],
+        "editable": {
+          "quantity": "0.13793103",
+          "costBasis": "355.62",
+          "feesTotal": null,
+          "ter": null,
+          "entryDate": null
+        }
+      }
+    ],
+    "movements": [
+      {
+        "date": "2026-08-01",
+        "side": "buy",
+        "name": "iShares Core MSCI World UCITS ETF",
+        "accountName": "PEA",
+        "quantity": 2.63157895,
+        "unitPrice": 95,
+        "amount": 250
+      },
+      {
+        "date": "2026-07-01",
+        "side": "buy",
+        "name": "iShares Core MSCI World UCITS ETF",
+        "accountName": "PEA",
+        "quantity": 2.60089169,
+        "unitPrice": 96.12,
+        "amount": 250
+      },
+      {
+        "date": "2026-06-01",
+        "side": "buy",
+        "name": "iShares Core MSCI World UCITS ETF",
+        "accountName": "PEA",
+        "quantity": 2.65781733,
+        "unitPrice": 94.06,
+        "amount": 250
+      },
+      {
+        "date": "2026-05-01",
+        "side": "buy",
+        "name": "iShares Core MSCI World UCITS ETF",
+        "accountName": "PEA",
+        "quantity": 2.69312866,
+        "unitPrice": 92.83,
+        "amount": 250
+      },
+      {
+        "date": "2026-04-01",
+        "side": "buy",
+        "name": "iShares Core MSCI World UCITS ETF",
+        "accountName": "PEA",
+        "quantity": 2.64427867,
+        "unitPrice": 94.54,
+        "amount": 250
+      },
+      {
+        "date": "2026-03-01",
+        "side": "buy",
+        "name": "iShares Core MSCI World UCITS ETF",
+        "accountName": "PEA",
+        "quantity": 2.64045062,
+        "unitPrice": 94.68,
+        "amount": 250
+      },
+      {
+        "date": "2026-02-01",
+        "side": "buy",
+        "name": "iShares Core MSCI World UCITS ETF",
+        "accountName": "PEA",
+        "quantity": 2.70876248,
+        "unitPrice": 92.29,
+        "amount": 250
+      },
+      {
+        "date": "2026-01-01",
+        "side": "buy",
+        "name": "iShares Core MSCI World UCITS ETF",
+        "accountName": "PEA",
+        "quantity": 2.71378853,
+        "unitPrice": 92.12,
+        "amount": 250
+      },
+      {
+        "date": "2025-12-01",
+        "side": "buy",
+        "name": "iShares Core MSCI World UCITS ETF",
+        "accountName": "PEA",
+        "quantity": 2.66266337,
+        "unitPrice": 93.89,
+        "amount": 250
+      },
+      {
+        "date": "2025-11-01",
+        "side": "buy",
+        "name": "iShares Core MSCI World UCITS ETF",
+        "accountName": "PEA",
+        "quantity": 2.68937766,
+        "unitPrice": 92.96,
+        "amount": 250
+      }
+    ],
+    "pricing": {
+      "pricedHoldings": 5,
+      "unpricedHoldings": 0,
+      "worthlessHoldings": 0,
+      "asOf": "2026-08-16",
+      "asOfByKind": {
+        "etf": "2026-08-16",
+        "stock": "2026-08-16",
+        "fund": "2026-08-16",
+        "crypto": "2026-08-16"
+      },
+      "foreignCurrency": []
+    }
+  }
+}
