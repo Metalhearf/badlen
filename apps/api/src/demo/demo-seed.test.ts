@@ -7,6 +7,7 @@ import type { ConfigService } from '@nestjs/config';
 import type { SettingsService } from '../settings/settings.service';
 import type { AppConfig } from '../config/configuration';
 import { INVESTED_KINDS, projectOngoingCharges } from '../fees/projection';
+import { ORDER_FEE_MIN, ORDER_FEE_PCT } from './demo-model';
 
 /**
  * What the two `source` columns really carry, `Trade.source` and `Transaction.source`.
@@ -246,9 +247,7 @@ describe('the ongoing charges of the demonstration portfolio', () => {
       latestDate.set(id, at);
       latest.set(id, Number(p.price));
     }
-    const quantityOf = new Map(
-      rows.holding!.map((h) => [h.assetId as string, Number(h.quantity)]),
-    );
+    const quantityOf = new Map(rows.holding!.map((h) => [h.assetId as string, Number(h.quantity)]));
     const lines = rows
       .asset!.filter((a) => INVESTED_KINDS.includes(a.kind as string))
       .map((a) => ({
@@ -271,6 +270,42 @@ describe('the ongoing charges of the demonstration portfolio', () => {
     // And twenty years of it is a figure worth printing, not a rounding of zero.
     expect(projected.years).toBe(20);
     expect(projected.amount).toBeGreaterThan(1_000);
+  });
+});
+
+/**
+ * The brokerage the fees page adds up, and the column it does not read.
+ *
+ * The seeding used to type 120, 60 and 25 euros into `Holding.feesTotal` and state nothing
+ * on the orders. A line carrying dated orders is read off those orders, so those three
+ * figures reached no screen: the page's first number was "0,00 EUR paid" on a portfolio
+ * with sixteen years of buys behind it.
+ */
+describe('the brokerage of the demonstration portfolio', () => {
+  it('states a fee on every order and a typed total on no line', async () => {
+    const rows = await seed();
+    expect(rows.trade!.every((t) => t.fee != null)).toBe(true);
+    const paid = rows.trade!.reduce((s, t) => s + Number(t.fee), 0);
+    // The order of magnitude the typed column used to claim, now reachable: a couple of
+    // hundred euros of brokerage over the portfolio's whole life.
+    expect(paid).toBeGreaterThan(150);
+    expect(paid).toBeLessThan(400);
+    // And the column the reading ignores stays unstated rather than holding a second answer.
+    expect(rows.holding!.every((h) => !('feesTotal' in h))).toBe(true);
+  });
+
+  it('bills the smallest orders at the minimum ticket', async () => {
+    const rows = await seed();
+    const fees = rows.trade!.map((t) => Number(t.fee));
+    // Not an empty guard: the coin buys move a few dozen euros each, so the rate alone
+    // would bill them in cents and the floor is the only thing they meet.
+    expect(fees.filter((f) => f === ORDER_FEE_MIN).length).toBeGreaterThan(0);
+    expect(Math.min(...fees)).toBe(ORDER_FEE_MIN);
+    // Every fee is either the floor or the rate on the order it was paid for, to the cent.
+    for (const t of rows.trade!) {
+      const rate = Math.round(Number(t.amount) * ORDER_FEE_PCT) / 100;
+      expect(Number(t.fee)).toBeCloseTo(Math.max(ORDER_FEE_MIN, rate), 2);
+    }
   });
 });
 

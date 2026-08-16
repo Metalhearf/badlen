@@ -152,6 +152,24 @@ export const CTO_DEPOSIT = 5_800;
 export const ETF_TER = 0.2;
 export const FUND_TER = 1.6;
 
+/**
+ * The brokerage each dated order pays: a share of what it moves, never under a floor.
+ *
+ * A percentage with a minimum ticket is the shape every French broker, contract and
+ * exchange really bills in, and the floor is what the demonstration would otherwise
+ * miss: the coin buys move a few dozen euros each, so a rate alone would bill them in
+ * cents and the visitor would never meet the case where the minimum is the whole bill.
+ * Both figures are illustrative, like every other one in this model.
+ *
+ * It is stated per order and not as a total typed on the line, and that is the whole
+ * point rather than a detail of shape. A line carrying dated orders is read off those
+ * orders and the typed column is ignored, so the 205 euros the seeding used to type
+ * there were shown on no screen at all: the fees page opened on "0,00 EUR paid" while
+ * the database held an answer nobody could reach.
+ */
+export const ORDER_FEE_PCT = 0.5;
+export const ORDER_FEE_MIN = 1;
+
 // Crypto is expressed as a value today, because that is how someone thinks about
 // a token position ("a few hundred euros of bitcoin"), and the quantity follows.
 export const BTC_VALUE_NOW = 600;
@@ -167,6 +185,8 @@ interface Lot {
   quantity: number;
   unitPrice: number;
   amount: number;
+  /** Brokerage paid on this order. Its own figure, never folded into `amount`. */
+  fee: number;
 }
 
 interface SnapshotPoint {
@@ -291,6 +311,11 @@ export function buildDemoModel(now: Date): DemoModel {
   // position is described by what it is worth today, and the dated buys are sized
   // to land exactly there, so no line is ever set by hand next to its own history.
   const lots: Lot[] = [];
+  // Rounded to the cent as a broker bills it, and never under the minimum ticket. A
+  // percentage of an amount is that amount times the rate in cents, so the rounding is
+  // the whole conversion and no second division rounds a second time.
+  const orderFee = (amount: number) =>
+    Math.max(ORDER_FEE_MIN, Math.round(amount * ORDER_FEE_PCT) / 100);
   const buyAmount = (asset: PriceKey, age: number, amount: number) => {
     const unitPrice = price[asset](age);
     lots.push({
@@ -299,16 +324,19 @@ export function buildDemoModel(now: Date): DemoModel {
       amount,
       unitPrice,
       quantity: amount / unitPrice,
+      fee: orderFee(amount),
     });
   };
   const buyQuantity = (asset: PriceKey, age: number, quantity: number) => {
     const unitPrice = price[asset](age);
+    const amount = quantity * unitPrice;
     lots.push({
       asset: asset as Lot['asset'],
       age,
       quantity,
       unitPrice,
-      amount: quantity * unitPrice,
+      amount,
+      fee: orderFee(amount),
     });
   };
 

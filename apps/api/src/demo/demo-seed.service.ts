@@ -428,11 +428,11 @@ export class DemoSeedService implements OnApplicationBootstrap {
     };
 
     // --- holdings: quantity and cost basis are the sum of the dated lots ---
-    const fees: Partial<Record<PriceKey, string>> = {
-      etf: '120.00',
-      fund: '60.00',
-      stock: '25.00',
-    };
+    // `feesTotal` is left unstated on purpose, and it used to carry 120, 60 and 25 euros.
+    // A line carrying dated orders is read off those orders, so that column was ignored
+    // everywhere and its figures were shown on no screen: the fees page printed "0,00 EUR
+    // paid" while the correction form prefilled a total nothing agreed with. The brokerage
+    // is stated on each order below, which is where it is really paid.
     for (const key of Object.keys(assetId) as PriceKey[]) {
       await this.prisma.holding.create({
         data: {
@@ -440,7 +440,6 @@ export class DemoSeedService implements OnApplicationBootstrap {
           assetId: assetId[key],
           quantity: m.quantity[key].toFixed(8),
           costBasis: m.costBasis[key].toFixed(2),
-          feesTotal: fees[key] ?? null,
         },
       });
     }
@@ -512,6 +511,7 @@ export class DemoSeedService implements OnApplicationBootstrap {
         quantity: l.quantity.toFixed(8),
         unitPrice: l.unitPrice.toFixed(8),
         amount: l.amount.toFixed(2),
+        fee: l.fee.toFixed(2),
         source: 'demo',
       })),
     });
