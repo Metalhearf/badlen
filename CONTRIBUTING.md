@@ -58,19 +58,33 @@ This is a pnpm workspace with four packages.
 instance when you want to know something. They need a server that is up and take minutes, so none
 of them is part of `pnpm test`, and each has a script at the root:
 
-- `pnpm responsive` walks every page at several widths and reports what overflows, what is clipped
-  and what is too small to touch;
+- `pnpm responsive` walks every page at several widths and reports what overflows, what is drawn
+  outside its card and what text is clipped;
+- `pnpm contrast` measures every piece of text and every field border against the colour actually
+  painted behind it, once per palette, which is twelve skins in two appearances;
+- `pnpm a11y` reports the tab stops that announce nothing and the controls with no accessible name,
+  read off the browser's own accessibility tree rather than computed by hand;
+- `pnpm touch` measures the region a finger can land on for every tappable thing, on a phone and on
+  a tablet, against the 44 px floor;
+- `pnpm keyboard` walks each route with real `Tab` presses and reports the stops with no visible
+  focus, the ones drawn where nobody can see them, and the walks that cannot get out;
+- `pnpm dialogs` is the only one that opens anything: it presses controls until an overlay appears
+  and asks whether focus goes in, stays in, can leave by a key, and comes back;
 - `pnpm measure:transactions` walks the Transactions page up its pagination ladder and reports what
   each rung costs;
-- `pnpm password-screens` photographs the three screens where a password is chosen;
-- `pnpm password-refusal` photographs a refused password, in both themes and at two widths;
-- `pnpm password-legacy-check` proves in a browser that the minimum length never reaches the
-  sign-in field, so no account created under an older rule is locked out.
+- `pnpm password-screens` photographs the three screens where a password is chosen,
+  `pnpm password-refusal` photographs a refused one, and `pnpm password-legacy-check` proves in a
+  browser that the minimum length never reaches the sign-in field, so no account created under an
+  older rule is locked out.
 
-Each states facts and never a verdict, and nothing there fails a build.
-[tools/README.md](./tools/README.md) has what each one measures, its variables, and how to read its
-report. Most of them drive a browser, which on a machine without the Chromium system libraries means
-the Playwright image; that file carries the `docker run` line.
+`contrast`, `a11y`, `touch` and `keyboard` measure a page nobody has touched, which is why
+`dialogs` exists; those same four take `OVERLAYS=1` (`pnpm a11y:overlays` and its siblings) to ask
+their own questions inside what a click opens. Each states facts and never a verdict, and nothing
+there fails a build.
+[tools/README.md](./tools/README.md) has what each one measures, its variables, how to read its
+report, and the measurement errors each has already paid for. They drive a browser, which on a
+machine without the Chromium system libraries means the Playwright image; that file carries the
+`docker run` line.
 
 ## Quality gate
 
@@ -85,6 +99,8 @@ pnpm -r build
 
 A few ordering notes that mirror CI:
 
+- `pnpm -r lint` walks the workspace packages, and `tools/` is not one of them. Use `pnpm lint` from
+  the root after touching a file there: it runs the same recursive lint and then `eslint tools`.
 - Build `packages/shared` first (`pnpm --filter @badlen/shared build`), because the API and the web
   app depend on its compiled output.
 - The Prisma client is generated, not committed: it lands in `apps/api/src/generated/prisma` and the
