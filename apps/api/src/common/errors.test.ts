@@ -72,6 +72,11 @@ describe('locale middleware', () => {
  * whose query DTO does not declare it, and it sets the header itself, on every request,
  * from the language the reader picked. These cases hold the corrected sentence to the
  * sources it names.
+ *
+ * Getting that sentence right is what showed the header had no reader. Five handlers
+ * narrowed the parameter themselves and stopped there, so the source that actually
+ * carries the language was the one being ignored, and `/conseils` was a French page in
+ * an English interface for it. `currentLocale()` is now the only door.
  */
 describe('what the request locale is really resolved from', () => {
   const REPO = join(__dirname, '..', '..', '..', '..');
@@ -118,13 +123,26 @@ describe('what the request locale is really resolved from', () => {
     expect(readLangPref).not.toContain('navigator');
   });
 
-  it('takes the query parameter on five handlers, three of which the app calls with it', () => {
-    // The bare bindings: a route reading `lang` off the query string by name.
+  it('takes the query parameter through the middleware and nowhere else', () => {
+    // The bare bindings: a route reading `lang` off the query string by name. There
+    // were three, and reading the parameter was all they did: a request carrying only
+    // the header answered in French. On `/recommendations` and `/v1/insights`, which
+    // nothing sends the parameter to, that was the whole page. They read
+    // `currentLocale()` now, which resolves the parameter first and the header second,
+    // so a route resolving the language for itself is the defect and not the shape.
     const bare = sources(API_SRC)
       .filter((f) => code(f).includes("@Query('lang')"))
       .map((f) => relative(API_SRC, f).split(sep).join('/'));
-    expect(bare).toEqual([
+    expect(bare).toEqual([]);
+
+    // Every handler that renders a sentence asks the middleware for the language.
+    const asks = sources(API_SRC)
+      .filter((f) => f.endsWith('.controller.ts') && code(f).includes('currentLocale()'))
+      .map((f) => relative(API_SRC, f).split(sep).join('/'));
+    expect(asks.sort()).toEqual([
+      'analytics/analytics.controller.ts',
       'api-keys/public-api.controller.ts',
+      'budget/budget.controller.ts',
       'insights/insights.controller.ts',
       'recommendations/recommendations.controller.ts',
     ]);
