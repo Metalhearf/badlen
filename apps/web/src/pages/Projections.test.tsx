@@ -393,6 +393,20 @@ describe('Projections : le jalon que le lecteur se fixe', () => {
     expect(screen.getByRole('button', { name: /^Votre jalon : 250\s?000\s?€$/ })).toBeTruthy();
   });
 
+  it('accepte un montant qui n est pas un millier rond', async () => {
+    // The field carried `step={1000}`, and its spinner is hidden, so the step bought no
+    // arrows: what it bought was the browser refusing to submit any figure that was not a
+    // round thousand, with no request, no refusal and nothing on screen to say why.
+    // Measured in a browser on 323 800. jsdom does not enforce the step, so what is held
+    // here is the attribute that made a real browser silent.
+    answer(payload(LADDER));
+    renderPage();
+    await settle();
+    await openOwn();
+
+    expect(screen.getByLabelText('Montant en euros').getAttribute('step')).toBe('any');
+  });
+
   it('part vide et enregistre le montant saisi comme chaine decimale', async () => {
     answer(payload(LADDER));
     renderPage();

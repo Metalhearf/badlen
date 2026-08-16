@@ -919,7 +919,14 @@ function OwnMilestone({
             type="number"
             inputMode="decimal"
             min={0}
-            step={1000}
+            /* `any`, and not the thousand it used to be. The spinner is hidden here, so a
+               step bought no arrows to click; what it bought was the browser's own
+               constraint validation refusing every figure that is not a round thousand.
+               Typed 323 800 and pressed, the form did nothing at all: no request, no
+               refusal, no message -- Chrome blocks the submit and this field is the only
+               thing on screen that could have said why. Measured in a browser, on the
+               first amount that was not a multiple of a thousand. */
+            step="any"
             value={draft}
             placeholder={t('projections.own.placeholder')}
             onChange={(e) => setDraft(e.target.value)}
