@@ -26,7 +26,8 @@ import { localeContext } from '../common/request-locale';
  * The half of the password policy that is easy to get catastrophically wrong: a minimum
  * that locks out the accounts that predate it.
  *
- * Raising the floor from ten characters to fifteen is only safe because the floor lives
+ * Moving the floor — up to fifteen on 2026-08-15, back down to twelve on 2026-08-17 — is
+ * only safe because the floor lives
  * on the routes where a password is chosen and nowhere near the one that checks it. That
  * sentence is cheap to write and cheap to break — a `@MinLength` copied onto `LoginDto`
  * by somebody tidying up would read as an improvement and would shut the owner out of
@@ -312,15 +313,14 @@ describe.skipIf(!LIVE_DB_URL)('a password policy that locks nobody out', () => {
    */
   it('refuses a guessable password on every route where one is chosen', async () => {
     const username = nextUsername();
-    const guessable = `${username}${new Date().getFullYear()}${username}`;
 
     const signUp = await post('/auth/register', {
       email: `${username}@example.test`,
       username,
-      password: guessable,
+      password: 'motdepasse1234!',
     });
     expect(`sign-up: ${signUp.status}`).toBe('sign-up: 400');
-    expect(JSON.stringify(signUp.body)).toContain(username);
+    expect(JSON.stringify(signUp.body)).toContain('motdepasse');
 
     const reset = await post('/auth/reset-password', {
       token: 'never-read-because-the-password-goes-first',
@@ -340,12 +340,17 @@ describe.skipIf(!LIVE_DB_URL)('a password policy that locks nobody out', () => {
   }, 60_000);
 
   /**
-   * The order the refusals come in, which is a confidentiality property and not a detail:
-   * the strength sentence quotes pieces of the account's own identity, so it must never be
-   * reachable by somebody who has not proved they are the account. On the change card the
-   * current password comes first; on the reset form the token does.
+   * The order the refusals come in.
+   *
+   * It was a confidentiality property until 2026-08-17: the strength sentence quoted
+   * pieces of the account's own identity back, so it could not be reachable by somebody
+   * who had not proved they were the account. It quotes nothing of the sort any more, and
+   * the order is held for the reason that outlived that one — the estimate is the
+   * expensive thing on the route, and an unauthenticated caller must not be able to spend
+   * it. On the change card the current password comes first; on the reset form the token
+   * does, and the reader's own password never comes back in the answer either way.
    */
-  it('proves who is asking before saying anything about their identity', async () => {
+  it('proves who is asking before spending the estimate on their guess', async () => {
     const owner = await accountHolding(LEGACY_PASSWORD);
     const cookie = await signIn(owner, LEGACY_PASSWORD);
     const wrongCurrent = await post(
@@ -356,12 +361,40 @@ describe.skipIf(!LIVE_DB_URL)('a password policy that locks nobody out', () => {
     expect(`${wrongCurrent.status}`).toBe('401');
     expect(JSON.stringify(wrongCurrent.body)).not.toContain(owner);
 
+    // 410 and not 400, so the reset screen can tell a dead link from a refused password
+    // and stop showing "ask for a new link" to somebody whose link is fine.
     const badToken = await post('/auth/reset-password', {
       token: 'not-a-token',
       password: 'motdepassemotdepasse',
     });
-    expect(`${badToken.status}`).toBe('400');
+    expect(`${badToken.status}`).toBe('410');
     expect(JSON.stringify(badToken.body)).not.toContain('motdepasse');
+  }, 60_000);
+
+  /**
+   * The four things that stopped being refusals on 2026-08-17, proved through the real
+   * pipeline rather than against the scorer: an account is created on a password that is
+   * the reader's own username, twelve characters long, and it signs in afterwards.
+   *
+   * This is the shape a unit test cannot reach. The identity is the one being created in
+   * the same request, so the release has to hold in the handler and not merely in the
+   * function it calls.
+   */
+  it('creates an account on a twelve-character password holding its own username', async () => {
+    const username = nextUsername();
+    const password = `${username}-quai-1867`.slice(0, 13);
+    expect(password.length).toBeGreaterThanOrEqual(PASSWORD_MIN_LENGTH);
+    // Held explicitly rather than assumed: a longer generated username would push itself
+    // out of the slice and quietly turn this into a test of nothing.
+    expect(password).toContain(username);
+
+    const res = await post('/auth/register', {
+      email: `${username}@example.test`,
+      username,
+      password,
+    });
+    expect(`${res.status} ${JSON.stringify(res.body)}`).toContain('201');
+    expect(await signIn(username, password)).toContain('access_token=');
   }, 60_000);
 
   /**

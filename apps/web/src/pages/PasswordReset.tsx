@@ -116,7 +116,14 @@ export function ResetPassword() {
       await api.post('/auth/reset-password', { token, password });
       setDone(true);
     } catch (err) {
-      setError(err instanceof ApiError ? t('reset.invalid') : t('error.generic'));
+      // A 410 is the link, and only the link: that one gets the local sentence, because
+      // "ask for a new one" is the way out and the server has no idea there is a page to
+      // go back to. Anything else the server refused is about the password in the box,
+      // and it already says which part of it is the problem — showing "this link has
+      // expired" over the top of that sent the reader to fix the wrong thing.
+      const isLink = err instanceof ApiError && err.status === 410;
+      if (isLink) setError(t('reset.invalid'));
+      else setError(err instanceof ApiError ? err.message : t('error.generic'));
     } finally {
       setBusy(false);
     }

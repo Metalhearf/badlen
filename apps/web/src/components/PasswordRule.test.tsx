@@ -4,11 +4,15 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { PASSWORD_MIN_LENGTH, PASSWORD_MAX_LENGTH } from '@badlen/shared';
 import i18n from '../i18n';
+// The real one, carrying a `status`: the reset screen now tells a dead link from a
+// refused password by that number, so a stand-in `extends Error` would prove nothing.
+import { ApiError } from '../lib/api';
 import { installLocalStorage } from '../test/localStorage';
 
 installLocalStorage();
 
 const get = vi.fn();
+const post = vi.fn();
 
 /**
  * Who is signed in, per test. The sign-in screen redirects away the moment there is a
@@ -32,7 +36,12 @@ vi.mock('../auth/AuthProvider', () => ({
 
 vi.mock('../lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/api')>()),
-  api: { get: (path: string) => get(path), post: vi.fn(), patch: vi.fn(), del: vi.fn() },
+  api: {
+    get: (path: string) => get(path),
+    post: (path: string, body: unknown) => post(path, body),
+    patch: vi.fn(),
+    del: vi.fn(),
+  },
 }));
 
 vi.mock('../../lib/api', async () => ({
@@ -89,6 +98,7 @@ const rule = () =>
 describe('the password rule', () => {
   beforeEach(async () => {
     get.mockReset();
+    post.mockReset();
     get.mockResolvedValue({ registrationEnabled: true, demoAvailable: false });
     currentUser = null;
     await act(() => i18n.changeLanguage('fr'));
@@ -262,6 +272,45 @@ describe('the password rule', () => {
     expect(screen.getByText(i18n.t('common:password.echo', { fragment: 'badlen' }))).toBeTruthy();
     typeInto(field, 'ada-quai-186789');
     expect(screen.queryByText(/se devine|gets tried first/)).toBeNull();
+  });
+
+  /**
+   * The reset form's refusal, which was about the wrong thing entirely.
+   *
+   * It turned every `ApiError` into "Ce lien est invalide ou a expiré. Demandez-en un
+   * nouveau." — so a password refused for its length or its weakness told a reader their
+   * link was dead and sent them to request another one, which would have refused the same
+   * password. The server now answers 410 for a dead link and 400 for a refused password,
+   * and this screen shows the sentence that belongs to each.
+   */
+  it('says what is wrong with the password rather than blaming the link', async () => {
+    inQueries(<ResetPassword />);
+    const field = await screen.findByLabelText(i18n.t('auth:reset.password'));
+    typeInto(field, 'motdepasse12');
+    typeInto(screen.getByLabelText(i18n.t('auth:reset.confirm')), 'motdepasse12');
+    post.mockRejectedValue(new ApiError(400, '« motdepasse » est un mot courant.'));
+
+    await act(async () => {
+      screen.getByText(i18n.t('auth:reset.submit')).closest('button')!.click();
+    });
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      '« motdepasse » est un mot courant.',
+    );
+    expect(screen.queryByText(i18n.t('auth:reset.invalid'))).toBeNull();
+  });
+
+  /** And the link sentence still belongs to the link, which is the only 410 here. */
+  it('keeps the "ask for a new link" sentence for a link that is actually dead', async () => {
+    inQueries(<ResetPassword />);
+    const field = await screen.findByLabelText(i18n.t('auth:reset.password'));
+    typeInto(field, 'quai-1867-brou');
+    typeInto(screen.getByLabelText(i18n.t('auth:reset.confirm')), 'quai-1867-brou');
+    post.mockRejectedValue(new ApiError(410, 'Lien invalide ou expiré'));
+
+    await act(async () => {
+      screen.getByText(i18n.t('auth:reset.submit')).closest('button')!.click();
+    });
+    expect((await screen.findByRole('alert')).textContent).toBe(i18n.t('auth:reset.invalid'));
   });
 
   /** The label carries the field's name and nothing else: the figure lives in one place. */
