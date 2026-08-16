@@ -45,7 +45,10 @@ choice recorded in that file is the scoring option instead, which also covers th
 a thing no breach corpus holds.
 
 Two-factor authentication is optional TOTP (otplib). The encrypted TOTP secret and one-time recovery
-code hashes are stored on the `User`; login becomes a two-step flow when 2FA is enabled.
+code hashes are stored on the `User`; login becomes a two-step flow when 2FA is enabled. A code is
+spent when it is accepted: `User.totpLastStep` holds the time step of the last one taken and
+anything at or below it is refused, so a code caught in flight cannot be replayed while it is still
+on the reader's screen.
 
 A global `JwtAuthGuard` protects every route by default; routes opt out with a `@Public()`
 decorator. A global `ThrottlerGuard` runs first for a generous rate limit of 300 requests per
@@ -70,8 +73,9 @@ entity through cascading relations.
 
 - **User**: credentials (`passwordHash`), `role` (`user` or `admin`), optional first and last name,
   the `investorProfile` questionnaire (JSON), the `isDemo` flag for the read-only demonstration
-  account, the encrypted `totpSecret` with `totpEnabled` and `recoveryCodes` hashes, and the
-  single-use `resetTokenHash` with its expiry for password reset.
+  account, the encrypted `totpSecret` with `totpEnabled`, `recoveryCodes` hashes and the
+  `totpLastStep` watermark that makes a code single-use, and the single-use `resetTokenHash` with
+  its expiry for password reset.
 - **RefreshToken**: hashed rotating refresh tokens for sessions, with optional `userAgent`.
 - **ApiKey**: scoped, revocable keys for the `/v1` surface, mostly read scopes but also the two
   write ones the MCP import tools need. Only the SHA-256 hash and a

@@ -251,21 +251,28 @@ when the file exists, so it does not need `dotenv` either.
 
 ## Adding a translation
 
-Locale files live under `apps/web/src/i18n/locales/<lang>/<namespace>.json` and are auto-registered
-through a glob (`import.meta.glob('./locales/*/*.json')`) in `apps/web/src/i18n/index.ts`. There is
-no central registry to edit.
+Locale files live under `apps/web/src/i18n/locales/<lang>/<namespace>.json`. A language is one
+chunk, not one file per namespace: `locales/<lang>/index.ts` globs its own directory eagerly and
+gathers the namespaces into a single module, and `i18n/localeBundles.ts` imports that module
+dynamically, so a reader downloads the language they read and not the other one.
 
 - To add a namespace, drop a new JSON file into both `locales/fr` and `locales/en` (French is the
-  source language and the fallback).
-- To add a language, create a new `locales/<lang>` directory with the same namespace files. The two
-  existing languages are French (`fr`, the default and fallback) and English (`en`). The current
-  namespaces are `common`, `auth`, `settings`, `profile`, `wealth`, `realEstate`, `fees`, `goals`,
-  `pages`, `analytics`, `progress`, `tools`, `advice`, `learn` and `course`.
+  source language and the fallback). The per-language glob picks it up; there is no registry to edit
+  for this. The current namespaces are `common`, `auth`, `settings`, `profile`, `wealth`,
+  `realEstate`, `fees`, `goals`, `pages`, `analytics`, `progress`, `tools`, `advice`, `learn` and
+  `course`.
+- To add a language there is: three places declare one, and the two shipped are French (`fr`, the
+  default and fallback) and English (`en`). Create `locales/<lang>` with the same namespace files
+  and its own `index.ts` alongside them, add the language to `LOCALES` in
+  `packages/shared/src/locale.ts` with its BCP 47 tag (the API composes sentences of its own and
+  reads the same list), and add a line to the `loaders` map in `i18n/localeBundles.ts`. That map is
+  written out rather than globbed on purpose: a glob costs the browser a second round trip before it
+  learns which chunk to fetch.
 - Both language files must carry the same keys. A key present on one side only is a bug.
-- `learn` and `course` are the exception to the glob: they hold the course text and the vocabulary,
-  hundreds of kilobytes that only the Learn area reads, so they are excluded from the eager glob and
-  registered from the lazily loaded Learn chunk (`components/learn/bundles.ts`). Keep them out of the
-  initial bundle.
+- `learn` and `course` are the exception: they hold the course text and the vocabulary, hundreds of
+  kilobytes that only the Learn area reads, so `locales/<lang>/index.ts` excludes them and
+  `i18n/courseBundles.ts` fetches and registers them when the Learn area is opened. Keep them out of
+  the initial bundle.
 
 ## Where integrations live
 
