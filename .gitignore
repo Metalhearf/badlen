@@ -51,6 +51,7 @@ apps/web/.playwright/
 # and the contrast sweep's row-by-row JSON
 tools/responsive-out/
 tools/contrast-out/
+tools/a11y-out/
 
 # Agent notes: kept local, deliberately not published.
 the project notes

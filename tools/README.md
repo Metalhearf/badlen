@@ -322,6 +322,69 @@ two attributes and a recomputed cascade. The attributes are read back after each
 if React had put its own values back, every palette after the first would be a copy of the
 default reported under another name.
 
+## `a11y.mjs` — what a screen reader announces, and what the tab lands on
+
+Walks every page of a running Badlen and reports, for each one: the elements a tab stops
+on that announce nothing, the tab stops a screen reader is told do not exist, the controls
+and images exposed with no accessible name, and the tables whose cells have no header to be
+announced with.
+
+Nothing here computes an accessible name. That computation has eight steps and a dozen
+exceptions, and every hand-rolled version of it invents findings and misses defects; the
+names come from `Accessibility.getFullAXTree`, which is the tree the browser hands to
+assistive technology. The DOM is reached only afterwards, to say which component a nameless
+node was.
+
+### Running it
+
+```sh
+docker run --rm --network host \
+  -v "$PWD:$PWD" -w "$PWD" \
+  -e BASE=http://localhost:5173 \
+  -e OUT_DIR=/tmp/a11y \
+  -e CHROMIUM_PATH=/ms-playwright/chromium-1234/chrome-linux64/chrome \
+  mcr.microsoft.com/playwright:v1.62.0-noble \
+  node tools/a11y.mjs
+```
+
+Without Docker, `BASE=http://localhost:5173 pnpm a11y`. One page load per route and no
+palettes, so the whole app takes about two minutes. `BASE`, `ROUTES`, `WIDTH`, `HEIGHT`,
+`OUT_DIR`, `CHROMIUM_PATH`, `CONTENT_TIMEOUT`, `BADLEN_USER` and `BADLEN_PASSWORD` mean
+what they mean in the two sweeps above.
+
+### Reading the report
+
+**`PAGES NEVER MEASURED`** first, again: it is the only section that says what the run does
+not know.
+
+**`TAB STOPS THAT ANNOUNCE NOTHING`** is the tab order walked element by element, keeping
+those with an empty accessible name and no words of their own. Both halves matter. Whether
+an element is in the tab order is read from the page, because three of the things that take
+it out are not on the element itself (an `inert` ancestor, a box of no size, an inherited
+`visibility: hidden`). And an empty accessible name alone is not silence: a reader landing
+on a nameless `<span tabindex=0>` reads what is inside it, which is what the glossary terms
+of this app are, so a nameless tab stop holding words is counted at the end and not
+reported. The exception is `role="application"`, which tells a screen reader to stop reading
+and hand every key to the page: a nameless one is silent however full of words it is, and
+that is what recharts draws on every chart of this app.
+
+**`TAB STOPS ABSENT FROM THE ACCESSIBILITY TREE`** is the same walk, for the elements whose
+node is ignored — inside `aria-hidden`, or made presentational by a role. The keyboard
+reaches them and the reader has been told they are not there, so the stop announces nothing
+at all and has to be tabbed out of.
+
+**`NO ACCESSIBLE NAME, OUTSIDE THE TAB ORDER`** covers what the tab order cannot: an `<img>`
+is not focusable. An `<img alt="">` never appears here, being dropped from the tree before
+the roles are read, which is exactly the decorative exemption.
+
+**`TABLES WITH NO HEADER CELL`** is a `<table>` with more than one row and no `th` nor
+`role="columnheader"`. A reader announces a data cell as "column header, value"; with no
+header cell there is no first half and a row of five values is announced as five values.
+
+The report is a page **at rest**. A menu that is closed, a dialog that is not open and a
+tooltip nobody has hovered are not in the tree, so they are in no line of it: their silence
+here says nothing, and opening each of them is a walk of its own.
+
 ## `capture-password-screens.mjs` — the three password screens, photographed
 
 Signs in and walks to each of the three screens where a password is chosen — sign-up, the

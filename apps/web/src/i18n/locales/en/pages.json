@@ -53,6 +53,7 @@
   "transactions.autoCategorizeTitle": "Classifies uncategorized operations by merchant and keywords",
   "transactions.uncategorized": "Uncategorized",
   "transactions.categoryOf": "Category of {{label}}",
+  "transactions.colActions": "Actions",
   "transactions.autoResult.categorized": "{{n}} operations categorized",
   "transactions.autoResult.none": "No new operation to categorize",
   "transactions.new": "New operation",

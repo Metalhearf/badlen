@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import { AreaChart, Area, ResponsiveContainer } from 'recharts';
@@ -50,5 +51,27 @@ describe('ChartFrame', () => {
     expect(box.tagName).toBe('DIV');
     expect(box.getAttribute('aria-hidden')).toBe('true');
     expect(box.className).toBe('h-full w-full');
+  });
+
+  /**
+   * The chart element itself is what carries the answer, since recharts reads `tabIndex`
+   * off the chart's props and puts it on the `<svg>` it draws.
+   *
+   * Read off the element rather than off the markup, and that is not a shortcut: jsdom
+   * measures a box of zero, so `ResponsiveContainer` renders no child at all here (see
+   * the stub above) and there is no `<svg>` in the document to ask. What the browser then
+   * does with the prop is measured in the browser, by `tools/a11y.mjs`.
+   */
+  it('takes a hidden chart out of the tab order, and only a hidden one', () => {
+    const chartOf = (frame: ReactElement) => {
+      const box = (frame.props as { children: ReactElement }).children;
+      return (box.props as { children: ReactElement }).children;
+    };
+
+    const hidden = chartOf(ChartFrame({ 'aria-hidden': true, className: 'h-52', children: chart }));
+    const shown = chartOf(ChartFrame({ className: 'h-52', children: chart }));
+
+    expect((hidden.props as { tabIndex?: number }).tabIndex).toBe(-1);
+    expect((shown.props as { tabIndex?: number }).tabIndex).toBeUndefined();
   });
 });

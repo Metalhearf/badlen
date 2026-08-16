@@ -363,6 +363,11 @@ function DistributionCard({
                   paddingAngle={2}
                   stroke="none"
                   isAnimationActive={false}
+                  /* The ring is hidden from assistive technology just above, and recharts
+                     gives the group holding the slices a `tabindex="0"` of its own, which
+                     `ChartFrame` cannot reach: it hands the tab a second stop announcing
+                     nothing. `<ChartFrame aria-hidden>` takes away the first one. */
+                  rootTabIndex={-1}
                 >
                   {dist.slices.map((slice) => (
                     <Cell

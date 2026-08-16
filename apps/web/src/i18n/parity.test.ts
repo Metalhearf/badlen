@@ -179,6 +179,12 @@ const IDENTICAL_ON_PURPOSE = new Set(
     'pages:transactions.form.date',
     // The label on the free-text field of an operation. Same word in both languages.
     'pages:transactions.form.note',
+    // The fifth column of the operations table, the one holding its buttons. Same word
+    // in both languages, and the sibling `settings:categories.table.action` above says
+    // the same thing about the same column of another table. Nobody sees any of the
+    // five: the header row is `sr-only`, and exists so a screen reader can announce a
+    // cell as "column header, value".
+    'pages:transactions.colActions',
     'pages:budget.title',
     'progress:tiers.4.name',
     'realEstate:sheet.sections.options',

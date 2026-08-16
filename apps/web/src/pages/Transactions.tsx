@@ -352,6 +352,24 @@ export function Transactions() {
           ) : (
             <div className="max-h-[32rem] overflow-auto">
               <table className="w-full min-w-[40rem] text-sm">
+                <caption className="sr-only">{t('transactions.operations')}</caption>
+                {/* A header row nobody sees, and every reader hears. This ledger draws no
+                    column titles on purpose: the filter bar above already says what the
+                    five columns are, and a row is read at a glance by its shape. A screen
+                    reader has no shape to read, and announced the five cells of a row as
+                    five unrelated values, so the words the form uses for those same five
+                    things are here, out of sight. `sr-only` takes the row out of the
+                    flow, which is why the table keeps the exact geometry it had: measured
+                    at 982 x 10599 with 53px rows before and after. */}
+                <thead className="sr-only">
+                  <tr>
+                    <th scope="col">{t('transactions.form.date')}</th>
+                    <th scope="col">{t('transactions.form.label')}</th>
+                    <th scope="col">{t('transactions.form.category')}</th>
+                    <th scope="col">{t('transactions.form.amount')}</th>
+                    <th scope="col">{t('transactions.colActions')}</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {txs.map((tx) => (
                     <tr

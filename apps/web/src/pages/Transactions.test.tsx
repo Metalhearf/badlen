@@ -187,7 +187,13 @@ const loadMore = () =>
     b.textContent?.startsWith('Charger les suivantes'),
   ) ?? null;
 
-/** The rows on screen, counted without a document-wide role query. See `clickMore`. */
+/**
+ * The rows on screen, counted without a document-wide role query. See `clickMore`.
+ *
+ * `tbody`, and that is what makes it the operations: the table carries a header row a
+ * reader hears and nobody sees, so `getAllByRole('row')` answers one more than the number
+ * of operations. Six assertions here counted rows that way and each was off by that one.
+ */
 const rowCount = () => document.querySelectorAll('tbody tr').length;
 
 /** The same figure once a filter is on, where it counts matches instead of operations. */
@@ -279,6 +285,46 @@ afterEach(() => {
 });
 
 /**
+ * The ledger draws no column titles, and for a reader who sees the table that costs
+ * nothing: the five columns are read from their shape. A screen reader has no shape to
+ * read. It announced a row as five values in a row, with nothing saying which was the date
+ * and which was the amount, because the table held no header cell at all: `tools/a11y.mjs`
+ * found it on the only headerless table of the forty-seven pages it walked.
+ *
+ * So the header row exists and is `sr-only`, which is the app's own way of saying a thing
+ * out loud without drawing it (`AssetsTable` uses it for the caption of the same kind of
+ * table). The geometry is unchanged, measured in a browser: 982 x 10599 with 53px rows,
+ * before and after.
+ */
+describe('les entetes du tableau', () => {
+  it('nomme les cinq colonnes, et le tableau lui-meme, sans rien dessiner', async () => {
+    answer(3);
+    await renderPage();
+
+    expect(screen.getByRole('table', { name: 'Opérations' })).toBeTruthy();
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
+      'Date',
+      'Libellé',
+      'Catégorie',
+      'Montant',
+      'Actions',
+    ]);
+  });
+
+  it('en pose autant qu une ligne porte de cellules', async () => {
+    answer(3);
+    await renderPage();
+
+    // What makes a header a header of something: a column short of a name would leave one
+    // cell of every row announced alone, which is the defect this row exists to remove.
+    const heads = screen.getAllByRole('columnheader').length;
+    for (const row of document.querySelectorAll<HTMLTableRowElement>('tbody tr')) {
+      expect(row.cells).toHaveLength(heads);
+    }
+  });
+});
+
+/**
  * The count beside the title used to be `{txs.length}` and nothing else, which is the
  * size of what one request brought back. On an account holding more operations than a
  * request carries, that number was the cap, printed as if it were the total: 200 shown to
@@ -300,7 +346,7 @@ describe('le compte des operations', () => {
     await renderPage();
 
     expect(count()).toBe('25 sur 60');
-    expect(screen.getAllByRole('row')).toHaveLength(PAGE);
+    expect(rowCount()).toBe(PAGE);
   });
 
   it('ne propose pas de suite quand la liste est entiere', async () => {
@@ -333,7 +379,7 @@ describe('le chargement progressif', () => {
     await clickMore();
 
     expect(count()).toBe('50 sur 60');
-    expect(screen.getAllByRole('row')).toHaveLength(50);
+    expect(rowCount()).toBe(50);
     // The second request resumed behind the last row of the first, rather than asking for
     // the first page a second time.
     expect(get).toHaveBeenCalledWith(`/transactions?after=t${PAGE - 1}`);
@@ -350,7 +396,7 @@ describe('le chargement progressif', () => {
     while (loadMore()) await clickMore();
 
     expect(count()).toBe('60 chargées');
-    expect(screen.getAllByRole('row')).toHaveLength(60);
+    expect(rowCount()).toBe(60);
     expect(get).toHaveBeenCalledTimes(5);
   });
 });
@@ -509,7 +555,7 @@ describe('la barre de recherche', () => {
     await search('Plombier');
 
     expect(await screen.findByText('Plombier Duchemin')).toBeTruthy();
-    expect(screen.getAllByRole('row')).toHaveLength(1);
+    expect(rowCount()).toBe(1);
   });
 
   it('cherche aussi dans la note que le lecteur a ecrite', async () => {
@@ -520,7 +566,7 @@ describe('la barre de recherche', () => {
     await search('2026-114');
 
     expect(await screen.findByText(/Facture 2026-114/)).toBeTruthy();
-    expect(screen.getAllByRole('row')).toHaveLength(1);
+    expect(rowCount()).toBe(1);
   });
 
   /**
@@ -535,7 +581,7 @@ describe('la barre de recherche', () => {
 
     // 1, then 10 to 19, then 100 to 199: a hundred and eleven, of which the page shows 25.
     await waitFor(() => expect(results()).toBe('25 sur 111 résultats'));
-    expect(screen.getAllByRole('row')).toHaveLength(25);
+    expect(rowCount()).toBe(25);
   });
 
   it('continue de charger les suivantes a l interieur d une recherche', async () => {

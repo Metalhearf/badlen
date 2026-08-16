@@ -53,6 +53,7 @@
   "transactions.autoCategorizeTitle": "Classe les opérations non catégorisées par enseigne et mots-clés",
   "transactions.uncategorized": "Non catégorisé",
   "transactions.categoryOf": "Catégorie de {{label}}",
+  "transactions.colActions": "Actions",
   "transactions.autoResult.categorized": "{{n}} opérations catégorisées",
   "transactions.autoResult.none": "Aucune nouvelle opération à catégoriser",
   "transactions.new": "Nouvelle opération",

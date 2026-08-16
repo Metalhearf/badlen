@@ -205,6 +205,28 @@ describe("La distribution d'une categorie", () => {
     expect(text(container)).toContain('100');
   });
 
+  /**
+   * L'anneau est cache aux technologies d'assistance parce que la legende dit deja tout
+   * ce qu il montre, en mots et en chiffres. recharts, lui, pose un `tabindex="0"` sur le
+   * `<svg>` qu il dessine et un autre sur le groupe des parts: la tabulation s arretait
+   * deux fois sur une image dont le lecteur d ecran a appris qu elle n existe pas, donc
+   * elle n annoncait rien du tout. Mesure par `tools/a11y.mjs` sur les 47 pages, ou c est
+   * le seul graphique dans ce cas.
+   */
+  it('ne met aucun morceau de l anneau cache dans l ordre de tabulation', () => {
+    const { container } = renderCard(
+      <CategoryDistribution group={groupOf(THREE, 'investissement')} />,
+    );
+
+    const ring = container.querySelector('[aria-hidden="true"]')!;
+    const marked = [...ring.querySelectorAll('[tabindex]')];
+    // Les deux que recharts pose lui-meme, au moins: le `<svg>` et le groupe des parts.
+    expect(marked.length).toBeGreaterThanOrEqual(2);
+    expect(marked.map((el) => el.getAttribute('tabindex'))).toEqual(
+      Array(marked.length).fill('-1'),
+    );
+  });
+
   it('ne dessine rien quand aucun compte de la categorie ne pese', () => {
     const { container } = renderCard(
       <CategoryDistribution
