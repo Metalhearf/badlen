@@ -6,6 +6,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 import type { ConfigService } from '@nestjs/config';
 import type { SettingsService } from '../settings/settings.service';
 import type { AppConfig } from '../config/configuration';
+import { INVESTED_KINDS, projectOngoingCharges } from '../fees/projection';
 
 /**
  * What the two `source` columns really carry, `Trade.source` and `Transaction.source`.
@@ -198,6 +199,78 @@ describe('the accounts the seeded lots land on', () => {
     expect(lotsByType.get('crowdlending')).toBeUndefined();
     // Every lot names the account it was bought on, so the mapping above hides nothing.
     expect(rows.trade!.every((t) => typeOf.has(t.accountId as string))).toBe(true);
+  });
+});
+
+/**
+ * What the fees screen has to read on the demonstration account.
+ *
+ * The seeding wrote no ongoing charge at all until 16 August 2026, so `/frais` opened on
+ * its own fallback: the average was null, every fund line printed a dash, and the copy
+ * told the visitor that no ongoing charge had been entered, on the page whose whole
+ * argument is showing what a portfolio costs to hold. The rates alone would go unnoticed
+ * again the day one is dropped, so the case below rebuilds the page's own reading from
+ * the rows the seeding wrote and asserts it says something.
+ */
+describe('the ongoing charges of the demonstration portfolio', () => {
+  it('declares a rate on the two funds and on nothing else', async () => {
+    const rows = await seed();
+    const byName = new Map(rows.asset!.map((a) => [a.name as string, a]));
+    // The five lines the model carries, so a line joining or leaving fails here.
+    expect([...byName.keys()].sort()).toEqual([
+      'Air Liquide',
+      'Bitcoin',
+      'Ethereum',
+      'Fonds Multisupport Prudent',
+      'iShares Core MSCI World UCITS ETF',
+    ]);
+    expect(byName.get('iShares Core MSCI World UCITS ETF')!.ter).toBe('0.2000');
+    expect(byName.get('Fonds Multisupport Prudent')!.ter).toBe('1.6000');
+    // A share and a coin declare nothing rather than a zero: the column is absent from
+    // the payload, which is what keeps them out of the average instead of pulling it down.
+    for (const name of ['Air Liquide', 'Bitcoin', 'Ethereum']) {
+      expect('ter' in byName.get(name)!, name).toBe(false);
+    }
+  });
+
+  it('gives the fees page an average and a projection rather than its fallback', async () => {
+    const rows = await seed();
+    // Each line's value, read the way the page reads it: the quantity the seeding wrote,
+    // at the newest price it published for that asset.
+    const latest = new Map<string, number>();
+    const latestDate = new Map<string, number>();
+    for (const p of rows.priceHistory!) {
+      const id = p.assetId as string;
+      const at = (p.date as Date).getTime();
+      if ((latestDate.get(id) ?? -Infinity) >= at) continue;
+      latestDate.set(id, at);
+      latest.set(id, Number(p.price));
+    }
+    const quantityOf = new Map(
+      rows.holding!.map((h) => [h.assetId as string, Number(h.quantity)]),
+    );
+    const lines = rows
+      .asset!.filter((a) => INVESTED_KINDS.includes(a.kind as string))
+      .map((a) => ({
+        value: quantityOf.get(a.id as string)! * latest.get(a.id as string)!,
+        ter: a.ter != null ? Number(a.ter) : null,
+      }));
+    // The three invested lines, all three valued: none of them sits outside the base.
+    expect(lines.length).toBe(3);
+    expect(lines.every((l) => l.value > 0)).toBe(true);
+
+    const { avgTer, ratedValue, investedValue, projected } = projectOngoingCharges(lines);
+    // Not the fallback: the average is stated, and it sits between the two rates because
+    // it is weighted by what each fund is worth.
+    expect(avgTer).not.toBeNull();
+    expect(avgTer!).toBeGreaterThan(0.2);
+    expect(avgTer!).toBeLessThan(1.6);
+    // The share is in the base and out of the average, which is the case the rule warns
+    // about: some of the invested euros are projected at a rate no line declares.
+    expect(ratedValue.lt(investedValue)).toBe(true);
+    // And twenty years of it is a figure worth printing, not a rounding of zero.
+    expect(projected.years).toBe(20);
+    expect(projected.amount).toBeGreaterThan(1_000);
   });
 });
 

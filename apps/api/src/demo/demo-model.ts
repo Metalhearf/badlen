@@ -131,6 +131,27 @@ export const AV_DEPOSIT = 5_800;
 /** @contract A parameter of the demo model, stated for the reader as much as for the code. */
 export const CTO_DEPOSIT = 5_800;
 
+/**
+ * The ongoing charges the two fund lines declare, as a percentage per year.
+ *
+ * Only two of the five lines carry one, and that is the reading. A share and a coin have
+ * no ongoing charge at all -- nobody takes an annual percentage for holding Air Liquide
+ * or a bitcoin -- so they declare none rather than a zero, which is also what the fees
+ * rule expects: a zero would drag the portfolio's average charge under what it really
+ * pays. Without these two rates the fees screen had nothing to weigh, fell back to its
+ * own default and told the visitor that no ongoing charge was entered, on the very page
+ * that exists to show what a portfolio costs to hold.
+ *
+ * The index fund's is the real ongoing charge of the fund it is named after, iShares
+ * Core MSCI World UCITS ETF (IE00B4L5Y983). The multi-support one is illustrative like
+ * every other figure in this model: an order of magnitude for the prudent unit-linked
+ * fund of a French life-insurance contract. The pair is what makes the screen worth
+ * opening, and the demonstration's own figures say it better than any copy could: the
+ * life insurance costs more every year than the index fund seven times its size.
+ */
+export const ETF_TER = 0.2;
+export const FUND_TER = 1.6;
+
 // Crypto is expressed as a value today, because that is how someone thinks about
 // a token position ("a few hundred euros of bitcoin"), and the quantity follows.
 export const BTC_VALUE_NOW = 600;

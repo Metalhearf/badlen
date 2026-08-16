@@ -16,6 +16,8 @@ import {
   CROWD_NOW,
   CRYPTO_AGE,
   CTO_AGE,
+  ETF_TER,
+  FUND_TER,
   HOUSE_AGE,
   HOUSE_PURCHASE,
   LIVRET_A_DEPOSIT,
@@ -250,12 +252,18 @@ export class DemoSeedService implements OnApplicationBootstrap {
     // --- assets ---
     const asset = (kind: string, name: string, extra: Record<string, unknown>) =>
       this.prisma.asset.create({ data: { userId, kind, name, ...extra } });
-    // An Amsterdam listing, so the keyless composition lookup resolves.
+    // An Amsterdam listing, so the keyless composition lookup resolves. The two funds
+    // state their ongoing charge and the three other lines state none: see the rates in
+    // `demo-model.ts` for why a share and a coin are left undeclared rather than at zero.
     const etf = await asset('etf', 'iShares Core MSCI World UCITS ETF', {
       isin: 'IE00B4L5Y983',
       ticker: 'IWDA.AS',
+      ter: ETF_TER.toFixed(4),
     });
-    const fund = await asset('fund', 'Fonds Multisupport Prudent', { isin: 'FR0010135103' });
+    const fund = await asset('fund', 'Fonds Multisupport Prudent', {
+      isin: 'FR0010135103',
+      ter: FUND_TER.toFixed(4),
+    });
     const stock = await asset('stock', 'Air Liquide', { isin: 'FR0000120073', ticker: 'AI' });
     const btc = await asset('crypto', 'Bitcoin', { ticker: 'BTC', coingeckoId: 'bitcoin' });
     const eth = await asset('crypto', 'Ethereum', { ticker: 'ETH', coingeckoId: 'ethereum' });
