@@ -179,6 +179,15 @@
     "quantityHeld": "{{qty}} held",
     "openLineOf": "Open the {{name}} line",
     "noLines": "This account holds no line yet.",
+    "lines": {
+      "title": "Your lines",
+      "subtitle": "Every security and every coin you hold, across all your accounts, valued at the last known price.",
+      "blank": {
+        "title": "No line yet",
+        "help": "As soon as you hold an ETF, a share, a fund or a coin, it is listed here, with its value, its gain and its trend.",
+        "cta": "Complete your wealth"
+      }
+    },
     "linesAndBalance": "This account also carries a balance stated by hand, which adds to its lines in the figure above.",
     "fiscal": {
       "title": "Tax (estimate)",
@@ -302,7 +311,8 @@
       "filterClear": "Clear the {{label}} filter",
       "search": "Search",
       "noMatch": "No asset matches your search.",
-      "unvalued": "Not valued"
+      "unvalued": "Not valued",
+      "filterAccount": "Account"
     },
     "addLine": "Add a line",
     "archivedBadge": "Archived",

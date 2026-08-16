@@ -12,14 +12,17 @@ import { NetWorthOverviewCard, useDashboardData } from '../components/NetWorthOv
 import { CategoryCard } from '../components/accounts/CategoryCard';
 import { CategoryDetail } from '../components/accounts/CategoryDetail';
 import { AccountDetail } from '../components/accounts/AccountDetail';
+import { HeldLinesOverview } from '../components/accounts/HeldLinesOverview';
 import {
   ACCOUNTS_HOME_KEY,
+  ACCOUNTS_LINES_KEY,
   ACCOUNTS_PATH,
   accountTabPath,
   accountTabs,
   accountsRail,
   categoryTabPath,
   categoryTabs,
+  holdsAnyLine,
   isDefaultCategoryTab,
   splitAccountsByCategory,
 } from '../components/accounts/categories';
@@ -31,8 +34,9 @@ import {
  * was the better of the two; App.tsx keeps its own former address, /comptes-v2,
  * pointing here so no bookmark on it breaks.
  *
- * Five views behind one component, told apart by the URL:
+ * Six views behind one component, told apart by the URL:
  *   /comptes                                    the wealth curve, then the categories
+ *   /comptes/lignes                             every held line at once, and its gains
  *   /comptes/:category                          one category, on its first tab
  *   /comptes/:category/:tab                     one category, on one of its other tabs
  *   /comptes/:category/compte/:accountId        the same as below, on its first tab
@@ -116,7 +120,10 @@ export function Accounts() {
       <TabsRail
         layout="wrap"
         label={t('accounts.railLabel')}
-        items={accountsRail(split, t('accounts.railHome'))}
+        items={accountsRail(split, {
+          home: t('accounts.railHome'),
+          lines: t('accounts.lines.title'),
+        })}
         /* A line between the rail and what it opens, on whichever side the rail is:
            beside the panel from `xl` up, and under the strip below it, where the page
            it sits on already carries a bar of tabs of its own and the two would
@@ -128,6 +135,16 @@ export function Accounts() {
       </div>
     </div>
   );
+
+  // The one address under this screen that is not a category: every held line at once,
+  // whichever envelope holds it. Answered before the categories are looked through, since
+  // `lignes` is deliberately a word no category is keyed on. A reader who holds no line
+  // has no such entry in the rail, so the address goes back to the list rather than
+  // drawing a table of nothing -- the same answer an empty category gets below.
+  if (category === ACCOUNTS_LINES_KEY) {
+    if (!holdsAnyLine(accounts)) return <Navigate to={ACCOUNTS_PATH} replace />;
+    return frame(ACCOUNTS_LINES_KEY, <HeldLinesOverview />);
+  }
 
   if (category) {
     const group = [...split.assets, ...split.liabilities].find((g) => g.key === category);

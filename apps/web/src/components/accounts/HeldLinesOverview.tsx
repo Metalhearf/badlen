@@ -1,0 +1,174 @@
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { ACCOUNT_CATEGORY } from '@badlen/shared';
+import { api } from '../../lib/api';
+import type { AccountRow } from '../../lib/accounts';
+import { CATEGORY_COLOR } from '../../lib/assetClasses';
+import { formatEur, signClass } from '../../lib/format';
+import { formatQty, type PositionsData } from '../../lib/positions';
+import { Button, EmptyState, Loading, StatTile } from '../ui';
+import { LoadError } from '../LoadError';
+import { PriceFreshnessNote } from '../PriceFreshness';
+import { AssetsTable } from './AssetsTable';
+import { LinePanel } from './LinePanel';
+import { linesAsAssets } from './assets';
+
+/**
+ * Every held line at once, whichever account holds it: the overview that used to be the
+ * whole of /positions.
+ *
+ * It sits under /comptes rather than beside it because a line is held in an account, and
+ * this section is the only reading of them that crosses the envelopes. The account's own
+ * Actifs tab answers the same question inside one perimeter, from the same route and
+ * through the same table; what is here and cannot be there is the account column, the
+ * filter over it, and the three figures below -- a plus-value is a fact about the whole
+ * book, and the realized half of it is not attributable to one envelope at all.
+ *
+ * **The three tiles are here and nowhere else, and that is why they moved rather than
+ * being dropped.** The unrealized gain of one account is the Gain total of its own table,
+ * from these very rows; the realized gain and their sum are answered by `summary` on the
+ * positions route and by nothing else in the product. `/performance` names a figure called
+ * "plus-value latente" and it is a different subtraction -- what the invested accounts are
+ * worth minus what was paid into them -- so it could never have stood in for this one.
+ */
+export function HeldLinesOverview() {
+  const { t } = useTranslation('wealth');
+  const { data, isError, isFetching, isLoading, refetch } = useQuery({
+    queryKey: ['positions'],
+    queryFn: () => api.get<PositionsData>('/positions'),
+  });
+  // Already in the cache: the screen framing this one reads the same key. It is here for
+  // the one thing the positions route does not say, which is whether the account holding
+  // a line is closed.
+  const { data: accounts } = useQuery({
+    queryKey: ['accounts'],
+    queryFn: () => api.get<AccountRow[]>('/accounts'),
+  });
+  const [opened, setOpened] = useState<string | null>(null);
+
+  const archived = useMemo(
+    () => new Set((accounts ?? []).filter((it) => it.archived).map((it) => it.id)),
+    [accounts],
+  );
+
+  const rows = useMemo(
+    () =>
+      linesAsAssets(
+        data?.positions ?? [],
+        // The colour of the category the line's account is filed under, so the hue a
+        // reader learnt on the category cards means the same thing here.
+        (line) => CATEGORY_COLOR[ACCOUNT_CATEGORY[line.accountType] ?? 'autre'] ?? 'var(--brand)',
+        (kind) => t(`positions.kind.${kind}`, { defaultValue: kind }),
+        {
+          heldQuantity: (qty) => t('accounts.quantityHeld', { qty: formatQty(qty) }),
+          openLine: (name) => t('accounts.openLineOf', { name }),
+          withAccount: true,
+        },
+        archived,
+      ),
+    [data, archived, t],
+  );
+
+  if (isError && !data) return <LoadError onRetry={() => void refetch()} retrying={isFetching} />;
+  if (isLoading || !data) return <Loading label={t('loading')} />;
+
+  /* No line at all: three tiles reading +0,00 € beside two dashes, over a table with a
+     header and no rows. Each of those is right once there is a book to describe, and none
+     of them is the answer to a reader who has not bought anything yet. */
+  if (data.positions.length === 0) {
+    return (
+      <EmptyState
+        title={t('accounts.lines.blank.title')}
+        help={t('accounts.lines.blank.help')}
+        action={
+          <Link to="/ajouter">
+            <Button>{t('accounts.lines.blank.cta')}</Button>
+          </Link>
+        }
+      />
+    );
+  }
+
+  const onSheet = data.positions.find((it) => it.id === opened) ?? null;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div>
+        <h2 className="font-display text-xl tracking-tight">{t('accounts.lines.title')}</h2>
+        <p className="measure mt-1 text-sm text-ink-soft">{t('accounts.lines.subtitle')}</p>
+        <PriceFreshnessNote pricing={data.pricing} className="mt-1" />
+      </div>
+
+      <div className="grid grid-cols-3 gap-5 max-md:grid-cols-1">
+        <GainTile title={t('positions.summaryUnrealized')} value={data.summary.unrealized} />
+        <GainTile
+          title={t('positions.summaryRealized')}
+          value={data.summary.realized}
+          // The note carries the reason for the dash: no dated lot on file means the
+          // realized gain is unknown, and saying zero would be a claim about sells.
+          note={
+            data.summary.realized === null
+              ? t('positions.summaryRealizedUnknown')
+              : t('positions.summaryRealizedNote')
+          }
+        />
+        <GainTile title={t('positions.summaryTotal')} value={data.summary.total} />
+      </div>
+
+      <AssetsTable
+        rows={rows}
+        label={t('accounts.lines.title')}
+        storageKey="badlen:accounts:assets:lines"
+        // The filter over the account holding each line, which is the one narrowing this
+        // list has that an account's own tab cannot: there, every row is held in the same
+        // place. `AssetRow.institution` carries the account name for that reason.
+        withInstitution
+        institutionLabel={t('accounts.assets.filterAccount')}
+        emptyLabel={t('accounts.noLines')}
+        onOpenRow={(row) => setOpened(row.id)}
+      />
+
+      {onSheet && (
+        <LinePanel
+          name={onSheet.name}
+          accountId={onSheet.accountId}
+          holdingId={onSheet.id}
+          // The declared state travels on the row rather than inside `editable`, exactly
+          // as the account's own tab passes it: the list reads it too, and a second copy
+          // in the payload would be one more thing to keep in step.
+          editable={{ ...onSheet.editable, worthlessAt: onSheet.worthlessAt }}
+          fromLots={onSheet.quantityFromLots}
+          heldQuantity={formatQty(onSheet.quantity)}
+          heldCostBasis={onSheet.costBasis === null ? '\u2014' : formatEur(onSheet.costBasis)}
+          heldFees={onSheet.feesTotal === null ? '\u2014' : formatEur(onSheet.feesTotal)}
+          // A deleted line has no row left to open, so the panel goes with it.
+          onDone={() => setOpened(null)}
+          onClose={() => setOpened(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * One of the three gains, as the tile /positions drew it.
+ *
+ * Null is a dash and never a zero: "nobody knows what you realized" and "you realized
+ * nothing" are two different sentences, and only one of them is a claim about sells.
+ */
+function GainTile({ title, value, note }: { title: string; value: number | null; note?: string }) {
+  return (
+    <StatTile
+      card
+      large
+      money={value !== null}
+      label={title}
+      value={value === null ? '—' : `${value >= 0 ? '+' : ''}${formatEur(value)}`}
+      valueClass={value === null ? 'text-ink' : signClass(value)}
+      sub={note}
+      subClass="text-ink-faint"
+    />
+  );
+}

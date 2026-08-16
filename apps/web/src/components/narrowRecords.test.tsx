@@ -30,7 +30,7 @@ vi.mock('../lib/api', () => ({
 }));
 
 const { AssetsTable } = await import('./accounts/AssetsTable');
-const { PositionsView } = await import('../pages/Positions');
+const { HeldLinesOverview } = await import('./accounts/HeldLinesOverview');
 const { Transactions } = await import('../pages/Transactions');
 const { Performance } = await import('../pages/Performance');
 const { Projections } = await import('../pages/Projections');
@@ -159,6 +159,7 @@ function asset(over: Partial<AssetRow> = {}): AssetRow {
     ytdAbs: null,
     ytdPct: null,
     ytdBase: null,
+    spark: null,
     to: '/comptes/immobilier/compte/acc-1',
     toLabel: null,
     archived: false,
@@ -235,7 +236,7 @@ describe('Les comptes sur un ecran trop etroit pour le tableau', () => {
   });
 });
 
-describe('Les positions sur un ecran trop etroit pour le tableau', () => {
+describe('Les lignes detenues sur un ecran trop etroit pour le tableau', () => {
   const POSITION = {
     id: 'p1',
     name: 'iShares Core MSCI World',
@@ -266,59 +267,57 @@ describe('Les positions sur un ecran trop etroit pour le tableau', () => {
   const answer = {
     summary: { unrealized: 15069.97, realized: null, total: null },
     positions: [POSITION],
-    movements: [
-      {
-        date: '2026-08-01',
-        side: 'buy' as const,
-        name: 'iShares Core MSCI World',
-        accountName: 'PEA',
-        quantity: 2.63,
-        unitPrice: 95,
-        amount: 250,
-      },
-    ],
+    movements: [],
     pricing: { pricedHoldings: 1, unpricedHoldings: 0, asOf: null },
   };
 
-  it('donne des enregistrements pour les lignes et pour les mouvements', async () => {
-    get.mockResolvedValue(answer);
+  /** The two routes the overview reads: its lines, and which accounts are closed. */
+  const served = () =>
+    get.mockImplementation((path: string) => Promise.resolve(path === '/positions' ? answer : []));
+
+  it('donne des enregistrements pour les lignes', async () => {
+    served();
     restore = layOut(PHONE);
-    mount(<PositionsView />);
+    mount(<HeldLinesOverview />);
     await settle();
 
     expect(document.querySelector('table')).toBeNull();
     expect(screen.getByRole('list', { name: 'Vos lignes' })).toBeTruthy();
-    expect(screen.getByRole('list', { name: 'Derniers mouvements' })).toBeTruthy();
   });
 
   it('ecrit la valeur de la ligne en entier et la nomme', async () => {
-    get.mockResolvedValue(answer);
+    served();
     restore = layOut(PHONE);
-    mount(<PositionsView />);
+    mount(<HeldLinesOverview />);
     await settle();
 
     const record = screen.getByRole('list', { name: 'Vos lignes' }).querySelector('li')!;
     expect(plain(record.textContent)).toContain('Valeur 46 936,13 €');
-    // And everything the other columns said, still there under it.
-    expect(plain(record.textContent)).toContain('Qté 494');
-    expect(plain(record.textContent)).toContain('Poids 75,0 %');
-    expect(plain(record.textContent)).toContain('Cours');
+    // And everything the other columns said, still there under it: the kind, the share of
+    // the book, the gain, and -- under the name -- the account and the quantity held.
+    expect(plain(record.textContent)).toContain('ETF');
+    expect(plain(record.textContent)).toContain('PEA');
+    expect(plain(record.textContent)).toContain('494 détenus');
+    expect(plain(record.textContent)).toContain('Plus-value');
+    expect(plain(record.textContent)).toContain('+11 936,13 €');
   });
 
-  /** The row of the table opens the detail on click; the record does it with a button. */
-  it('ouvre le detail depuis un bouton portant le nom de la ligne', async () => {
-    get.mockResolvedValue(answer);
+  /** The name of the row is the button that opens the line's sheet, at either width. */
+  it('ouvre la fiche depuis un bouton portant le nom de la ligne', async () => {
+    served();
     restore = layOut(PHONE);
-    mount(<PositionsView />);
+    mount(<HeldLinesOverview />);
     await settle();
 
-    expect(screen.getByRole('button', { name: 'iShares Core MSCI World' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Ouvrir la ligne iShares Core MSCI World' }),
+    ).toBeTruthy();
   });
 
   it('garde le tableau des qu il tient', async () => {
-    get.mockResolvedValue(answer);
+    served();
     restore = layOut(DESKTOP);
-    mount(<PositionsView />);
+    mount(<HeldLinesOverview />);
     await settle();
 
     expect(document.querySelector('table')).toBeTruthy();

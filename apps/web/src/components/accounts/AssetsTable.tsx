@@ -10,6 +10,7 @@ import { useNarrowerThan } from '../../lib/useNarrowerThan';
 import { Card, Switch } from '../ui';
 import { RecordCard, RecordFact, RecordList, SortMenu } from '../recordList';
 import { CategoryRing } from './CategoryRing';
+import { Sparkline } from './Sparkline';
 import { IconCaretUp } from '../icons';
 import { AssetSearch, FilterChip } from './AssetFilters';
 import {
@@ -58,6 +59,7 @@ export function AssetsTable({
   label,
   storageKey,
   withInstitution = true,
+  institutionLabel,
   emptyLabel,
   valueNote,
   onOpenRow,
@@ -70,6 +72,12 @@ export function AssetsTable({
   storageKey: string;
   /** False where every row is held in the same place, which is inside one account. */
   withInstitution?: boolean;
+  /**
+   * What that filter is called, when "Établissement" is not what it lists. The overview
+   * of every line puts the account holding each one in the same slot, and a filter over
+   * four account names headed "Établissement" names something else.
+   */
+  institutionLabel?: string;
   emptyLabel: string;
   /** What qualifies a row's figure: how old the price is, when the balance was stated. */
   valueNote?: (row: AssetRow) => ReactNode;
@@ -149,6 +157,7 @@ export function AssetsTable({
       type: !grouped,
       gain: rows.some((it) => it.gainAbs !== null),
       ytd: rows.some((it) => it.ytdAbs !== null),
+      trend: rows.some((it) => it.spark !== null),
     }),
     [grouped, rows],
   );
@@ -158,7 +167,8 @@ export function AssetsTable({
     COLUMN_REM.value +
     (columns.type ? COLUMN_REM.type : 0) +
     (columns.gain ? COLUMN_REM.gain : 0) +
-    (columns.ytd ? COLUMN_REM.ytd : 0);
+    (columns.ytd ? COLUMN_REM.ytd : 0) +
+    (columns.trend ? COLUMN_REM.trend : 0);
 
   // Measured on the card and not on the window: the sidebar takes 248px of the window
   // from `md` up, so a 768px window leaves this box narrower than a 767px one does.
@@ -188,7 +198,7 @@ export function AssetsTable({
           onChange={(types) => setFilter((it) => ({ ...it, types }))}
         />
         <FilterChip
-          label={t('accounts.assets.filterInstitution')}
+          label={institutionLabel ?? t('accounts.assets.filterInstitution')}
           choices={institutionChoices}
           selected={filter.institutions}
           onChange={(institutions) => setFilter((it) => ({ ...it, institutions }))}
@@ -317,8 +327,16 @@ export function AssetsTable({
                       col="ytd"
                       sort={sort}
                       onSort={setSort}
-                      className="pr-5 pl-3 text-right"
+                      className={clsx('pl-3 text-right', !columns.trend && 'pr-5')}
                     />
+                  )}
+                  {/* Not sortable, and it is the one column that could not be: a curve
+                      is not a figure to order forty rows by, and the two columns beside
+                      it -- the gain and the year -- are the numbers that curve is about. */}
+                  {columns.trend && (
+                    <th className="py-2.5 pr-5 pl-4 text-right font-medium">
+                      {t('positions.colTrend')}
+                    </th>
                   )}
                 </tr>
               </thead>
@@ -378,6 +396,7 @@ interface Columns {
   type: boolean;
   gain: boolean;
   ytd: boolean;
+  trend: boolean;
 }
 
 /**
@@ -388,7 +407,7 @@ interface Columns {
  * last column sits past the right edge of the card, which is the defect this whole shape
  * exists to prevent.
  */
-const COLUMN_REM = { name: 11.5, type: 7.5, share: 6, value: 7, gain: 6.5, ytd: 6.5 };
+const COLUMN_REM = { name: 11.5, type: 7.5, share: 6, value: 7, gain: 6.5, ytd: 6.5, trend: 7.5 };
 
 /** A sortable column header. The share has none: it is the value column in another unit. */
 function ColumnHead({
@@ -478,10 +497,14 @@ function TotalRow({ totals, columns }: { totals: AssetTotals; columns: Columns }
         </td>
       )}
       {columns.ytd && (
-        <td className="py-3 pr-5 pl-3 text-right">
+        <td className={clsx('py-3 pl-3 text-right', !columns.trend && 'pr-5')}>
           <MoveCell abs={totals.ytdAbs} pct={totals.ytdPct} />
         </td>
       )}
+      {/* No curve over a set of lines: the total is a sum of values and the trends are
+          each about one of them. An empty cell rather than no cell, so the row keeps
+          the shape of the header above it. */}
+      {columns.trend && <td className="pr-5" />}
     </tr>
   );
 }
@@ -579,10 +602,11 @@ function GroupRow({
         </td>
       )}
       {columns.ytd && (
-        <td className="py-3 pr-5 pl-3 text-right">
+        <td className={clsx('py-3 pl-3 text-right', !columns.trend && 'pr-5')}>
           <MoveCell abs={totals.ytdAbs} pct={totals.ytdPct} />
         </td>
       )}
+      {columns.trend && <td className="pr-5" />}
     </tr>
   );
 }
@@ -699,8 +723,21 @@ function AssetTableRow({
         </td>
       )}
       {columns.ytd && (
-        <td className="py-3 pr-5 pl-3 text-right">
+        <td className={clsx('py-3 pl-3 text-right', !columns.trend && 'pr-5')}>
           <MoveCell abs={row.ytdAbs} pct={row.ytdPct} />
+        </td>
+      )}
+      {columns.trend && (
+        <td className="py-3 pr-5 pl-4">
+          {row.spark && (
+            <div className="ml-auto h-8 w-24">
+              <Sparkline
+                data={row.spark}
+                up={row.gainAbs === null || compareAmounts(row.gainAbs, '0') >= 0}
+                name={row.name}
+              />
+            </div>
+          )}
         </td>
       )}
     </tr>
@@ -770,7 +807,20 @@ function AssetRecord({
           </span>
         </>
       }
-    />
+    >
+      {/* The trend, at the full width of the record rather than in a 96px column: ten
+          columns do not fit on a phone, and the curve is the one of them a reader can
+          still read when it is the only thing on its line. */}
+      {row.spark && (
+        <div className="mt-1.5 h-7 w-full">
+          <Sparkline
+            data={row.spark}
+            up={row.gainAbs === null || compareAmounts(row.gainAbs, '0') >= 0}
+            name={row.name}
+          />
+        </div>
+      )}
+    </RecordCard>
   );
 }
 

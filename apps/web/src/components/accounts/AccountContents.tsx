@@ -155,7 +155,7 @@ function HeldLines({ account }: { account: AccountRow }) {
     () =>
       linesAsAssets(
         lines,
-        ASSET_CLASS_COLOR[account.assetClass],
+        () => ASSET_CLASS_COLOR[account.assetClass],
         (kind) => t(`positions.kind.${kind}`, { defaultValue: kind }),
         {
           heldQuantity: (qty) => t('accounts.quantityHeld', { qty: formatQty(qty) }),

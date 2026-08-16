@@ -177,6 +177,20 @@ export interface CategorySplit {
  */
 export const ACCOUNTS_HOME_KEY = 'apercu';
 
+/**
+ * The key of the second entry, the one crossing the envelopes: every held line at once.
+ *
+ * Under the same rule as the home key, and against the same list: it is a word
+ * `ACCOUNT_CATEGORY` maps nothing to, so `/comptes/lignes` can never be an address a
+ * category also answers to. French, like every other user-visible segment here, and it is
+ * where `/positions` now lands: that page held one table of every line, and a bookmark on
+ * it has to come out on the screen that took it over rather than on a list of categories.
+ */
+export const ACCOUNTS_LINES_KEY = 'lignes';
+
+/** The overview of every held line, as an address. */
+export const ACCOUNTS_LINES_PATH = `${ACCOUNTS_PATH}/${ACCOUNTS_LINES_KEY}`;
+
 /** One entry of the rail: a place in this section, as a link. */
 export interface AccountRailEntry {
   key: string;
@@ -187,7 +201,8 @@ export interface AccountRailEntry {
 }
 
 /**
- * The rail beside this section: its home, then one entry per category the reader has.
+ * The rail beside this section: its home, the lines that cross every envelope, then one
+ * entry per category the reader has.
  *
  * Deduced from the reader's own accounts and never listed here, which settles what an
  * empty category becomes: it is absent. It has no card on the home page and no accounts
@@ -210,15 +225,31 @@ export interface AccountRailEntry {
  * off, so the rail now reaches the screen it points at with no redirect at all -- which
  * is the strongest form of the promise this entry used to keep with `replace`.
  */
-export function accountsRail(split: CategorySplit, homeLabel: string): AccountRailEntry[] {
+export function accountsRail(
+  split: CategorySplit,
+  labels: { home: string; lines: string },
+): AccountRailEntry[] {
+  const holders = [...split.assets, ...split.liabilities].flatMap((g) => g.accounts);
   return [
-    { key: ACCOUNTS_HOME_KEY, label: homeLabel, to: ACCOUNTS_PATH, end: true },
+    { key: ACCOUNTS_HOME_KEY, label: labels.home, to: ACCOUNTS_PATH, end: true },
+    // Only once there is a line to list, on the rule this file already states one level
+    // down: an entry drawn over nothing promises an answer and hands back an apology. A
+    // reader whose accounts are all livrets never sees it; the day they open a PEA and
+    // buy their first ETF it is there on the same render.
+    ...(holdsAnyLine(holders)
+      ? [{ key: ACCOUNTS_LINES_KEY, label: labels.lines, to: ACCOUNTS_LINES_PATH }]
+      : []),
     ...[...split.assets, ...split.liabilities].map((group) => ({
       key: group.key,
       label: group.label,
       to: `${ACCOUNTS_PATH}/${group.key}`,
     })),
   ];
+}
+
+/** Whether this reader holds a line at all, which is what the entry above depends on. */
+export function holdsAnyLine(accounts: AccountRow[]): boolean {
+  return accounts.some((it) => holdsLines(it.type));
 }
 
 /**

@@ -179,6 +179,15 @@
     "quantityHeld": "{{qty}} détenus",
     "openLineOf": "Ouvrir la ligne {{name}}",
     "noLines": "Ce compte ne contient aucune ligne pour l'instant.",
+    "lines": {
+      "title": "Vos lignes",
+      "subtitle": "Chaque titre et chaque crypto que vous détenez, tous comptes confondus, valorisés au dernier cours connu.",
+      "blank": {
+        "title": "Aucune ligne pour l'instant",
+        "help": "Dès que vous détiendrez un ETF, une action, un fonds ou une crypto, ils seront listés ici, avec leur valeur, leur gain et leur tendance.",
+        "cta": "Compléter votre patrimoine"
+      }
+    },
     "linesAndBalance": "Ce compte porte aussi un solde saisi à la main, qui s'ajoute à ses lignes dans le montant ci-dessus.",
     "fiscal": {
       "title": "Fiscalité (estimation)",
@@ -302,7 +311,8 @@
       "filterClear": "Retirer le filtre {{label}}",
       "search": "Rechercher",
       "noMatch": "Aucun actif ne correspond à votre recherche.",
-      "unvalued": "Non valorisé"
+      "unvalued": "Non valorisé",
+      "filterAccount": "Compte"
     },
     "addLine": "Ajouter une ligne",
     "archivedBadge": "Archivé",

@@ -55,6 +55,12 @@ export interface AssetRow {
    * `ytdPct` is, and for the same reason: what may not be shown may not be totalled.
    */
   ytdBase: string | null;
+  /**
+   * What the value of this row has done, as the points of a trend line, oldest first.
+   * Null where nothing draws one: an account has no per-line curve of its own, since the
+   * stored history breaks a day down by category and by nothing finer.
+   */
+  spark: number[] | null;
   /** Where the row leads, when it leads anywhere. Null on a row that opens something. */
   to: string | null;
   /**
@@ -280,6 +286,9 @@ export function accountsAsAssets(
       ytdAbs: moved?.change?.abs ?? null,
       ytdPct: withRatio ? moved.change!.pct : null,
       ytdBase: withRatio ? moved.change!.invested : null,
+      // No curve: `historyValuer` stores a day broken down by category, so an account has
+      // no series of its own to draw and inventing one would be a second valuation rule.
+      spark: null,
       to: accountTabPath(categoryKey, account.id, accountTabs(account)[0]!.slug),
       toLabel: null,
       archived: account.archived,
@@ -288,25 +297,44 @@ export function accountsAsAssets(
 }
 
 /**
- * The securities held inside one account, as the rows of its own Actifs tab.
+ * The securities held, as the rows of the Actifs tab of the account holding them and of
+ * the overview listing every one of them at once.
  *
- * The same four columns a level down, minus the one nothing can fill: the stored history
- * breaks a day down by category and by nothing finer, so there is no per-line curve to
- * measure a year against and the Var. YTD column is absent here rather than empty. The
- * gain is not that missing figure and never was: it is what the units are worth against
- * what they cost, the same column the accounts table has always drawn, and it is answered
- * by the same `positions` route the whole app values lines from.
+ * The same four columns a category draws, minus the one nothing can fill and plus the one
+ * only a line can: the stored history breaks a day down by category and by nothing finer,
+ * so there is no per-line curve to measure a year against and the Var. YTD column is
+ * absent here rather than empty, while `spark` -- what the line itself has been worth,
+ * from the `positions` route -- is the trend the table draws at the end of the row. The
+ * gain is neither of those and never was: it is what the units are worth against what they
+ * cost, the same column the accounts table has always drawn, and it is answered by the
+ * same `positions` route the whole app values lines from.
  *
  * A line leads nowhere and is opened instead: `to` is null and the name of the row is the
  * control that opens the line's own panel, over `toLabel`. A category leads to its accounts
  * because an account is a place; a line is not a place, it is a thing to act on, and
- * everything done to it -- its typed figures, its dated orders -- opens on this very tab.
+ * everything done to it -- its typed figures, its dated orders, its curve -- opens where
+ * the line is listed.
+ *
+ * `color` is a function and not one hue: an account's lines are all held in the same
+ * envelope and take its colour, and the overview's are held in several, so each takes the
+ * colour of the category its account is filed under.
  */
 export function linesAsAssets(
   lines: PositionRow[],
-  color: string,
+  color: (line: PositionRow) => string,
   labelOfKind: (kind: string) => string,
-  say: { heldQuantity: (qty: number) => string; openLine: (name: string) => string },
+  say: {
+    heldQuantity: (qty: number) => string;
+    openLine: (name: string) => string;
+    /**
+     * True on the overview, where the lines come from several accounts and the name of
+     * the one holding a line is what tells two rows of the same security apart. False on
+     * an account's own tab, where every row is held in the same place and printing it
+     * would be one word repeated down the list.
+     */
+    withAccount?: boolean;
+  },
+  archivedAccounts?: ReadonlySet<string>,
 ): AssetRow[] {
   return lines.map((line) => ({
     id: line.id,
@@ -315,13 +343,20 @@ export function linesAsAssets(
     // is not a column of its own because it is not a figure the list is compared by, and
     // it is not dropped either: it is what tells two lines of the same security apart,
     // and a table of holdings that never says how much is held answers half its name.
-    subtitle: [line.ticker, say.heldQuantity(line.quantity)].filter(Boolean).join(' · '),
+    subtitle: [
+      line.ticker,
+      say.withAccount ? line.accountName : null,
+      say.heldQuantity(line.quantity),
+    ]
+      .filter(Boolean)
+      .join(' · '),
     typeKey: line.kind,
     typeLabel: labelOfKind(line.kind),
-    color,
-    // A held line is held inside this account and nowhere else, so there is nothing for
-    // an institution filter to tell apart. The tab hides that filter for the same reason.
-    institution: null,
+    color: color(line),
+    // A held line is held in one account and nowhere else. On an account's own tab there
+    // is nothing for the filter to tell apart and the tab hides it; on the overview the
+    // account is what a reader narrows by, so it is what the filter is given.
+    institution: say.withAccount ? line.accountName : null,
     value: cents(line.value),
     gainAbs: cents(line.gainAbs),
     gainPct: line.gainPct,
@@ -329,12 +364,13 @@ export function linesAsAssets(
     ytdAbs: null,
     ytdPct: null,
     ytdBase: null,
+    spark: line.spark.length >= 2 ? line.spark : null,
     to: null,
     // What the control on the name is called. Five rows named after their own securities
     // are five identical announcements to a reader who hears them; this says what
     // pressing one does.
     toLabel: say.openLine(line.name),
-    archived: false,
+    archived: archivedAccounts?.has(line.accountId) ?? false,
   }));
 }
 

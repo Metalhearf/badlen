@@ -8,6 +8,8 @@ import { HoldingRepairForm, type HoldingRepairProps } from '../HoldingRepairForm
 import { LotsEditor } from '../LotsEditor';
 import { LoadError } from '../LoadError';
 import { IconClose } from '../icons';
+import { LineComposition } from './LineComposition';
+import { LineValueOverTime } from './LineValueOverTime';
 
 /**
  * One held line, opened from the tab that lists it: everything a reader does to that line.
@@ -28,16 +30,23 @@ import { IconClose } from '../icons';
  * -- "deduced from the dated lots of this line, correct the lot itself in the thread
  * above" -- named nothing on screen for as long as the thread lived on another page.
  *
- * **The orders first, the correction last.** Recording an order is the ordinary act on a
- * line and this is the only place in the product that does it, so it opens right under
- * the name; correcting a figure typed by hand is a rare one, and deleting the line is the
- * gesture nothing undoes. The same order this app puts its cards in on a tab: a reader who
- * came to record a purchase passes the deletion on the way out rather than on the way in.
+ * **What the line is, then what was done to it.** The curve and the composition come
+ * first: they are what a reader opens a line to look at, and they are the two things the
+ * maintainer kept when /positions was retired. On that page the composition was last, under
+ * a hundred and twenty-one rows of a monthly ETF purchase, so "what does my World fund
+ * hold" was ten years of orders away.
+ *
+ * **Then the orders, and the correction last.** Recording an order is the ordinary act on
+ * a line and this is the only place in the product that does it; correcting a figure typed
+ * by hand is a rare one, and deleting the line is the gesture nothing undoes. The same
+ * order this app puts its cards in on a tab: a reader who came to record a purchase passes
+ * the deletion on the way out rather than on the way in.
  *
  * **Width.** The lot table asks for 44rem before it starts scrolling sideways, which is
  * why this dialog is wider than the form alone needed: at `max-w-lg` it would have opened
- * on a table scrolled off its own right edge. It scrolls inside itself, because the two
- * sections plus what each of them explains are taller than a phone.
+ * on a table scrolled off its own right edge. The composition adds a donut beside two
+ * columns of names to that, which is what takes it to `max-w-4xl`. It scrolls inside
+ * itself, because the sections plus what each of them explains are taller than a phone.
  *
  * **One word, twice.** Until the first lot, two boxes here are both called Quantité: what
  * the line holds, and what one order was for. The heading of each section separates them
@@ -72,7 +81,7 @@ export function LinePanel({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
+        className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-5 flex items-start justify-between gap-3">
@@ -90,6 +99,12 @@ export function LinePanel({
             <IconClose width={18} height={18} />
           </button>
         </div>
+
+        {/* What the line has been worth, and what it is made of: the two things the
+            maintainer kept of the panel /positions opened, in that order and above
+            everything a reader types. */}
+        <LineValueOverTime name={name} detail={data ?? null} loading={isLoading} />
+        <LineComposition holdingId={form.holdingId} />
 
         {/* Absent while the answer is on the wire rather than drawn empty: an empty state
             saying this line has no lot, on a line that has twelve, is a sentence the

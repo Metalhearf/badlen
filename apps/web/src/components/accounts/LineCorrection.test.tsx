@@ -22,12 +22,12 @@ const i18n = (await import('../../i18n')).default;
 /**
  * Corriger une ligne depuis la fiche de son compte.
  *
- * /positions offrait la même chose une seconde fois, sous la courbe de la ligne, et ne
- * l'offre plus : ce fichier tient la porte qui reste. Les quatre gestes qui ont quitté
- * l'autre page sont vérifiés ici parce qu'ils y sont désormais seuls -- corriger les
+ * /positions n'existe plus, et la correction n'a jamais eu qu'une porte : ce fichier la
+ * tient. Elle est au bas du panneau que le nom de la ligne ouvre -- la courbe, la
+ * composition, le fil des ordres, puis « Corriger cette ligne » -- et les quatre choses
+ * qu'elle est la seule à savoir faire sont vérifiées ici pour cette raison : corriger les
  * chiffres saisis, dater l'entrée de la ligne dans le patrimoine, la déclarer sans
- * valeur, la supprimer -- et parce qu'en retirer un serait retirer la seule manière de
- * le faire.
+ * valeur, la supprimer.
  */
 beforeAll(async () => {
   await i18n.changeLanguage('fr');
@@ -105,9 +105,12 @@ function renderTab() {
   get.mockImplementation((path: string) => {
     if (path === '/positions') return Promise.resolve({ positions: [LINE] });
     // The panel of a line asks for that line's own detail: its rebuilt curve and its
-    // dated orders. This file is about the four gestures beside them, so it answers a
-    // line that carries none.
+    // dated orders, and then whether a source has a breakdown of what it holds. This
+    // file is about the four gestures beside them, so it answers a line that carries
+    // none of the three -- in the shape each route answers in, since a fake handing back
+    // an array would be a crash this tab never has.
     if (path === `/positions/${LINE.id}`) return Promise.resolve({ history: [], lots: [] });
+    if (path === `/positions/${LINE.id}/composition`) return Promise.resolve(null);
     return Promise.resolve([]);
   });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -129,7 +132,7 @@ async function settle() {
   }
 }
 
-/** Ce qu'un lecteur fait : ouvrir la ligne par son nom, ce qui ouvre la correction. */
+/** Ce qu'un lecteur fait : ouvrir la ligne par son nom, ce qui ouvre son panneau. */
 async function openCorrection() {
   renderTab();
   await settle();

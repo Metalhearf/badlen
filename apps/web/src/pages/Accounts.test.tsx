@@ -743,11 +743,11 @@ describe('Un compte de la page Comptes', () => {
     expect(screen.getByLabelText(/^Corriger l'ordre du .* sur iShares/)).toBeTruthy();
   });
 
-  it('corrige une ligne sur place, sans quitter le compte', async () => {
+  it('ouvre le panneau de la ligne, et corrige depuis lui sans quitter le compte', async () => {
     renderAt(`${PEA}/actifs`);
     await settle();
 
-    // A control and not a link: the correction happens here, so nothing leads away.
+    // A control and not a link: the panel opens here, so nothing leads away.
     const correct = screen.getByRole('button', { name: /^Ouvrir la ligne iShares/ });
     expect(correct.getAttribute('href')).toBeNull();
 
@@ -756,6 +756,9 @@ describe('Un compte de la page Comptes', () => {
     // The line named, so the reader corrects a security and not a form, and the stored
     // values in the boxes rather than the rounded ones the row above shows.
     expect(dialog.textContent).toContain('iShares Core MSCI World');
+    // What the line has been worth, over the two things a reader types into: the panel
+    // opens on the curve the retired page drew, above the orders and the correction.
+    expect(dialog.textContent).toContain('Valeur dans le temps');
     expect(screen.getByLabelText<HTMLInputElement>('Quantité').value).toBe('42.5');
     expect(screen.getByLabelText<HTMLInputElement>('Montant investi').value).toBe('6000');
     // Deleting the line is offered from here too, and asks before it happens.
@@ -1476,14 +1479,16 @@ describe('Le rail de la page Comptes', () => {
     return within(rail()).getAllByRole('tab');
   }
 
-  it('liste l accueil puis une entree par categorie du lecteur, les dettes en dernier', async () => {
+  it('liste l accueil, les lignes, puis une entree par categorie, les dettes en dernier', async () => {
     renderAt('/comptes');
     await settle();
 
-    // Les actifs par poids (10 000 puis 5 000), la dette apres, et rien d autre: ce
-    // lecteur n a ni crypto ni immobilier, et une categorie vide n a pas d entree.
+    // L accueil, puis la seule vue qui traverse les enveloppes, puis les actifs par poids
+    // (10 000 puis 5 000) et la dette apres. Rien d autre: ce lecteur n a ni crypto ni
+    // immobilier, et une categorie vide n a pas d entree.
     expect(railTabs().map((tab) => tab.textContent)).toEqual([
       "Vue d'ensemble",
+      'Vos lignes',
       'Actions & Fonds',
       'Livrets',
       'Prêts / passifs',
