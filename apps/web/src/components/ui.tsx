@@ -992,13 +992,17 @@ export function Switch({
  * of the allocation ring.
  *
  * The chosen one is named by a 1px `--ink` box, not by a fill, and that is a contrast
- * result rather than a taste. The label of the chosen chip is text, so it owes 4.5:1
- * against whatever it sits on, and across the twenty-four palettes only two grounds
- * clear that with `--ink` on them: `--surface` at 4.86 (solarized dark) and `--paper`
- * at 4.59 (solarized light). A `--surface-2` fill, which is what a chosen chip wants
- * to be, reaches 3.94 in solarized dark and fails. So no fill at all, and the
- * distinction moves onto the box, where `--ink` on `--surface` is the same 4.86 and
- * far over the 3:1 a part of a control owes. `chipContrast.test.ts` measures all of it.
+ * result rather than a taste. A fill has to be seen before it says anything, and none of
+ * this app's three grounds shows itself against the card it would sit on: `--surface-2`
+ * on `--surface` is 1.06:1 at its widest of the twenty-four palettes, `--paper` on it
+ * 1.00:1, against the 3:1 a meaningful part of a control owes. So no fill at all, and the
+ * distinction moves onto the box, where `--ink` on `--surface` is 5.61 at its floor
+ * (solarized dark) and far over that 3:1. `chipContrast.test.ts` measures all of it.
+ *
+ * Legibility used to be half of that argument and no longer is: a `--surface-2` fill read
+ * 3.94 in solarized dark, under the 4.5 the chosen label owes, until the accessibility
+ * night of 16 August lifted every ink onto that ground to the floor. The pair is 4.53 now,
+ * and the test above says so rather than letting the sentence rot.
  *
  * The box also settles the second question, which is what a reader who cannot separate
  * two hues has to go on: a box is a shape, and it is there or it is not. Nothing here
@@ -1052,9 +1056,10 @@ export function Chip({
         'inline-flex items-center justify-center rounded text-xs font-medium tabular-nums transition-[color,box-shadow]',
         icon ? 'p-1.5' : 'px-3 py-1',
         'pointer-coarse:min-h-11 pointer-coarse:min-w-11',
-        // `hover` moves the ink and never the ground: `--ink-soft` on a `--surface-2`
-        // fill is 3.65 in catppuccin light, so a hover fill would spend the pointer's
-        // own feedback on a label a reader can no longer read.
+        // `hover` moves the ink and never the ground, for the reason the chosen state
+        // has: the only fill a hover could paint is the one that does not show itself.
+        // `--ink-soft` on `--surface-2` clears the label's floor by three thousandths
+        // (4.50, tokyo-night light), which is no room for a wash on top of it either.
         active ? 'text-ink shadow-[inset_0_0_0_1px_var(--ink)]' : 'text-ink-soft hover:text-ink',
         className,
       )}

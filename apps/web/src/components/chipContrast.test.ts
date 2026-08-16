@@ -16,13 +16,19 @@ import { PALETTES, contrast } from '../test/paletteContrast';
  * not rest on hue alone, because a reader who cannot separate two colours still has to
  * see which period the curve is drawn over.
  *
- * A fill is the obvious answer and it is the one this measures away. `--surface-2` is
- * the app's own recessed grey and the drawing the allocation card used to carry, and
- * `--ink` on it reaches 3.94:1 in solarized dark: under the floor, in the palette the
- * owner reads in. The two grounds that do carry `--ink` over the line are `--surface`
- * and `--paper`, and neither reads as a fill against a card: the widest of them is
- * 1.06:1 apart from it somewhere. So there is no fill that both stays legible and shows
- * itself, and the distinction moves onto a 1px `--ink` box, which is the same 4.86:1 at
+ * A fill is the obvious answer and it is the one this measures away. It used to be
+ * measured away on legibility: `--surface-2` is the app's own recessed grey and the
+ * drawing the allocation card used to carry, and `--ink` on it read 3.94:1 in solarized
+ * dark, under the floor in the palette the owner reads in. That half of the argument is
+ * gone, and it was the accessibility night of 16 August that took it: it lifted every
+ * ink onto `--surface-2` to the 4.5 floor, so the worst of that pair is now 4.53:1
+ * (solarized light) and a fill would be readable.
+ *
+ * The other half stands untouched, and it is the one that decides. A fill has to be seen
+ * to say anything, and none of the three grounds shows itself against the card: 1.06:1
+ * for `--surface-2` on `--surface` at its widest, 1.00:1 for `--paper`, against the 3:1
+ * a meaningful part of a control owes. So there is still no fill that both stays legible
+ * and shows itself, and the distinction stays on a 1px `--ink` box, which is 5.61:1 at
  * its floor and is a shape, not a colour.
  *
  * The classes are read out of `ui.tsx` rather than listed here. A copy has no way to
@@ -94,24 +100,29 @@ describe('la puce de vue', () => {
     }
   });
 
-  it('a pour pires cas 4.86 sur le choisi et 4.60 sur le repos, tous deux en solarized sombre', () => {
-    // Les deux chiffres que le composant et le message de commit citent. Sans cette
-    // assertion, seul le plancher de 4.5 est tenu et la prose vieillirait en silence.
+  it('a pour pires cas 5.61 sur le choisi et 5.14 sur le repos', () => {
+    // Les deux chiffres que le composant cite. Sans cette assertion, seul le plancher de
+    // 4.5 est tenu et la prose vieillirait en silence. Elle a d'ailleurs vieilli une fois :
+    // 4.86 en solarized sombre et 4.60 sur le repos etaient les valeurs d'avant que la
+    // nuit du 16 aout ne remonte les jetons d'encre, et c'est cette assertion qui l'a dit.
     const choisi = worst((t) => contrast(t['--ink']!, t[GROUND]!));
     expect(choisi[0]).toBe('solarized dark');
-    expect(Number(choisi[1].toFixed(2))).toBe(4.86);
+    expect(Number(choisi[1].toFixed(2))).toBe(5.61);
 
     const repos = worst((t) => contrast(t['--ink-soft']!, t[GROUND]!));
-    expect(repos[0]).toBe('solarized dark');
-    expect(Number(repos[1].toFixed(2))).toBe(4.6);
+    expect(repos[0]).toBe('ayu light');
+    expect(Number(repos[1].toFixed(2))).toBe(5.14);
   });
 
-  it("refuse l'aplat --surface-2 que ce controle portait, et dit de combien", () => {
-    // La raison d'etre de tout ce qui precede : l'ancien dessin de la carte Allocation.
+  it("ne refuse plus l'aplat --surface-2 sur la lisibilite, et dit de combien il passe", () => {
+    // L'ancien dessin de la carte Allocation, et la moitie perdue de l'argument : cet
+    // aplat tombait a 3.94:1 en solarized sombre. La nuit du 16 aout a corrige ce fond
+    // pour toutes les encres de l'application, donc il tient desormais le plancher du
+    // texte. Ce qui l'ecarte est l'assertion suivante, pas celle-ci.
     const ancien = worst((t) => contrast(t['--ink']!, t['--surface-2']!));
-    expect(ancien[0]).toBe('solarized dark');
-    expect(Number(ancien[1].toFixed(2))).toBe(3.94);
-    expect(ancien[1]).toBeLessThan(TEXT_MIN);
+    expect(ancien[0]).toBe('solarized light');
+    expect(Number(ancien[1].toFixed(2))).toBe(4.53);
+    expect(ancien[1]).toBeGreaterThanOrEqual(TEXT_MIN);
   });
 
   it('a ecarte les deux autres aplats parce qu ils ne se voient pas', () => {
@@ -125,8 +136,13 @@ describe('la puce de vue', () => {
   });
 
   it('a ecarte le survol en aplat pour la meme raison', () => {
-    // `hover` deplace l'encre et jamais le fond : --ink-soft sur --surface-2 tombe sous
-    // le plancher, donc un survol en aplat rendrait illisible le libelle qu'il designe.
-    expect(worst((t) => contrast(t['--ink-soft']!, t['--surface-2']!))[1]).toBeLessThan(TEXT_MIN);
+    // `hover` deplace l'encre et jamais le fond, et pour la raison ci-dessus : le seul
+    // aplat qu'un survol pourrait peindre ne se voit pas contre la carte. Sa lisibilite,
+    // elle, tient tout juste depuis la nuit du 16 aout, a trois millemes du plancher en
+    // tokyo-night clair, ce qui est le contraire d'une marge ou poser une teinte de plus.
+    const survol = worst((t) => contrast(t['--ink-soft']!, t['--surface-2']!));
+    expect(survol[0]).toBe('tokyo-night light');
+    expect(Number(survol[1].toFixed(2))).toBe(4.5);
+    expect(survol[1]).toBeGreaterThanOrEqual(TEXT_MIN);
   });
 });

@@ -147,8 +147,8 @@ export function AllocationCard({
               is the whole point: this pair and the wealth curve's two controls sit on
               one screen asking the same kind of question, and they were three drawings
               of it. The hand-written pair that used to be here named its choice with a
-              `--surface-2` fill, and `--ink` on that fill is 3.94:1 in solarized dark,
-              under the 4.5 a label owes; `Chip` says what replaced it and why. */}
+              `--surface-2` fill, which is 1.06:1 against the card it sits on and so says
+              nothing at all; `Chip` says what replaced it and why. */}
           <div
             className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5"
             role="group"
