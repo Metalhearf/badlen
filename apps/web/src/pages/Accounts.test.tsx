@@ -518,7 +518,7 @@ describe('La page Comptes', () => {
   });
 
   it('nomme son premier onglet pour ce qu il liste, qui sont des comptes', async () => {
-    renderAt('/comptes/investissement/comptes');
+    renderAt('/comptes/investissement');
     await settle();
 
     // "Comptes" et non "Actifs": a ce niveau l onglet liste les comptes de la categorie,
@@ -543,7 +543,7 @@ describe('La page Comptes', () => {
    * l onglet reviendrait sans que ce fichier bouge.
    */
   it('retire l onglet Analyse a une categorie qui ne tient aucun titre', async () => {
-    renderAt('/comptes/livret/comptes');
+    renderAt('/comptes/livret');
     await settle();
 
     expect(detailTabs().map((tab) => tab.textContent)).toEqual([
@@ -678,7 +678,7 @@ describe('Un compte de la page Comptes', () => {
   });
 
   it('ouvre le compte au clic sur sa ligne, a une adresse a lui', async () => {
-    renderAt('/comptes/investissement/comptes');
+    renderAt('/comptes/investissement');
     await settle();
 
     await click(screen.getByRole('link', { name: /PEA Boursobank/ }));
@@ -1093,7 +1093,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('porte les quatre colonnes de la reference, et le total en tete', async () => {
-    renderAt('/comptes/investissement/comptes');
+    renderAt('/comptes/investissement');
     await settle();
 
     const headers = screen.getAllByRole('columnheader').map((th) => th.textContent);
@@ -1107,7 +1107,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('pondere le pourcentage d un total au lieu d en faire une moyenne', async () => {
-    renderAt('/comptes/investissement/comptes');
+    renderAt('/comptes/investissement');
     await settle();
 
     // +2 000 on 6 000 and -500 on 2 500: 1 500 over 8 500 is 17,65 %. The average of the
@@ -1119,7 +1119,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('donne la variation en euros du livret et lui refuse le pourcentage', async () => {
-    renderAt('/comptes/livret/comptes');
+    renderAt('/comptes/livret');
     await settle();
 
     // The euros are the move of a value and are true; the ratio would be a return, and
@@ -1130,7 +1130,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('ne dessine pas une colonne que rien dans ce perimetre ne remplit', async () => {
-    renderAt('/comptes/livret/comptes');
+    renderAt('/comptes/livret');
     await settle();
 
     // No cost is on file for a passbook, so there is no gain: a column of dashes across
@@ -1149,7 +1149,7 @@ describe('Le premier onglet, en tableau', () => {
    * de categories meritantes soit tenue a jour quelque part.
    */
   it('n offre pas de grouper par type une categorie qui n en porte qu un', async () => {
-    renderAt('/comptes/livret/comptes');
+    renderAt('/comptes/livret');
     await settle();
 
     expect(screen.queryByRole('switch', { name: 'Grouper par type' })).toBeNull();
@@ -1160,7 +1160,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('offre de grouper par type des que deux types sont affiches', async () => {
-    renderAt('/comptes/investissement/comptes');
+    renderAt('/comptes/investissement');
     await settle();
 
     // Un PEA et une assurance vie: la question "par type" a deux reponses, donc elle
@@ -1169,7 +1169,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('groupe par type a la bascule, chaque entete portant ses propres totaux', async () => {
-    renderAt('/comptes/investissement/comptes');
+    renderAt('/comptes/investissement');
     await settle();
 
     await click(screen.getByRole('switch', { name: 'Grouper par type' }));
@@ -1184,7 +1184,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('plie un groupe sans lui faire perdre ses figures', async () => {
-    renderAt('/comptes/investissement/comptes');
+    renderAt('/comptes/investissement');
     await settle();
     await click(screen.getByRole('switch', { name: 'Grouper par type' }));
 
@@ -1199,7 +1199,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('cherche sur ce que la ligne dit, accents et casse compris', async () => {
-    renderAt('/comptes/investissement/comptes');
+    renderAt('/comptes/investissement');
     await settle();
 
     await act(async () => {
@@ -1216,7 +1216,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('offre en filtre les types reellement presents, et narrows sur celui choisi', async () => {
-    renderAt('/comptes/investissement/comptes');
+    renderAt('/comptes/investissement');
     await settle();
 
     await click(screen.getByRole('button', { name: 'Filtrer par Type' }));
@@ -1230,7 +1230,7 @@ describe('Le premier onglet, en tableau', () => {
   });
 
   it('mene le nom du compte a son propre onglet Actifs', async () => {
-    renderAt('/comptes/investissement/comptes');
+    renderAt('/comptes/investissement');
     await settle();
 
     expect(screen.getByRole('link', { name: /PEA Boursobank/ }).getAttribute('href')).toBe(
@@ -1253,7 +1253,7 @@ describe('Le premier onglet, en tableau', () => {
         x: 0,
         y: 0,
       }) as DOMRect;
-    renderAt('/comptes/investissement/comptes');
+    renderAt('/comptes/investissement');
     await settle();
 
     expect(screen.queryByRole('table')).toBeNull();
@@ -1440,7 +1440,7 @@ describe('La liste des comptes d une categorie', () => {
   });
 
   it('vieillit un solde saisi a la main a cote de son montant', async () => {
-    renderAt('/comptes/livret/comptes');
+    renderAt('/comptes/livret');
     await settle();
 
     const spoken = screen.getByText(/Valeur saisie le/);
@@ -1448,7 +1448,7 @@ describe('La liste des comptes d une categorie', () => {
   });
 
   it('ne dit rien sur un compte titres, dont la fraicheur est celle des cours', async () => {
-    renderAt('/comptes/investissement/comptes');
+    renderAt('/comptes/investissement');
     await settle();
 
     expect(screen.queryByText(/Valeur saisie le/)).toBeNull();
@@ -1527,7 +1527,7 @@ describe('Le rail de la page Comptes', () => {
     expect(screen.getByRole('link', { name: /Actions & Fonds/ })).toBeTruthy();
 
     cleanup();
-    renderAt('/comptes/livret/comptes');
+    renderAt('/comptes/livret');
     await settle();
 
     expect(railTabs()[0]!.getAttribute('aria-selected')).toBe('false');
