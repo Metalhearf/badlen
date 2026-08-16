@@ -93,9 +93,9 @@ sends out is the price and on-chain lookups you trigger. The interface ships in
   <br />
   <img src="docs/screenshots/dashboard-split.png" alt="The overview shown in light and dark, split along the diagonal" width="880" />
   <br /><br />
-  <sub>Twelve themes, every one of them in both appearances. Chart colours are not picked by eye:
-  each palette is measured for perceptual distance between adjacent series, in normal vision and in
-  the common colour vision deficiencies.</sub>
+  <sub>Twelve themes, every one of them in both appearances. Not picked by eye: every piece of text
+  and every field border is measured against the colour actually painted behind it, on all
+  twenty-four, against the WCAG AA floors.</sub>
 </div>
 
 ---
