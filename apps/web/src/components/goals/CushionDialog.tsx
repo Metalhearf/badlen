@@ -19,6 +19,7 @@ import { Button, TextField } from '../ui';
 import { CUSHION_INFLATION } from '../learn/crossRefs';
 import { LearnLink } from './LearnLink';
 import { AccountPicker } from './AccountPicker';
+import { useDialogFocus } from '../../lib/useDialogFocus';
 
 /**
  * The two figures the cushion is made of, and nothing else.
@@ -94,9 +95,11 @@ export function CushionDialog({
   });
 
   const titleId = 'cushion-dialog-title';
+  const panel = useDialogFocus<HTMLDivElement>(onClose);
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
       <div
+        ref={panel}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

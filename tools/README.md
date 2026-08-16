@@ -609,6 +609,105 @@ which is the second measurement bug below.
   all as focusable turns a correctly built group into a "never reached by a tab" finding,
   which is what the sealed-backup radio of `/reglages/donnees` was.
 
+## `dialogs.mjs` — every dialog, drawer and menu opened, and keys pressed at it
+
+The four sweeps above all measure a page nobody has touched, and `keyboard.mjs` names what
+that leaves out in its own header: "a dialog that is not open and a menu that is closed,
+and therefore the two questions those ask". This one presses controls until something
+opens on top of the page, and then asks four questions of it, all four facts:
+
+- **Does focus go in?** A modal that opens with focus still on the button behind the
+  backdrop means the next `Tab` lands behind the overlay (WCAG 2.4.3).
+- **Does focus stay in?** `aria-modal="true"` promises a screen reader that the rest of the
+  document is not there. A `Tab` that reaches it anyway makes the two halves of the page
+  disagree (2.4.3, 2.4.11).
+- **Is there a way out with a key?** An overlay whose only close is a mouse click on the
+  backdrop is a keyboard trap (2.1.2).
+- **Does focus come back?** Closing an overlay destroys the element focus was on. Nothing
+  catching it means `<body>`, and the next `Tab` restarts at the top of the document.
+
+### Running it
+
+```sh
+docker run --rm --network host \
+  -v "$PWD:$PWD" -w "$PWD" \
+  -e BASE=http://localhost:5173 \
+  -e OUT_DIR=/tmp/dialogs \
+  -e CHROMIUM_PATH=/ms-playwright/chromium-1234/chrome-linux64/chrome \
+  mcr.microsoft.com/playwright:v1.62.0-noble \
+  node tools/dialogs.mjs
+```
+
+Without Docker, `BASE=http://localhost:5173 pnpm dialogs`. `BASE`, `ROUTES`, `WIDTH`,
+`HEIGHT`, `OUT_DIR`, `CHROMIUM_PATH`, `CONTENT_TIMEOUT`, `BADLEN_USER` and
+`BADLEN_PASSWORD` mean what they mean in the sweeps above. Three are its own: `OPEN_WAIT`
+(350 ms, how long an overlay is given to appear), `MAX_TABS` (40, presses inside one
+overlay) and `MAX_CANDIDATES` (80, controls pressed per route). Twenty-five minutes for the
+54 routes.
+
+### Why nothing is written down
+
+There is no list of "click this on that page". On each route every enabled control that is
+not a link is pressed, one at a time, and whatever appears on top is measured; a control
+that opens nothing costs one click, and the page is reloaded only when something opened or
+when the click navigated. A list would be a second inventory to keep, and this directory
+has already paid for one that went quietly wrong: `/comptes-v2` became a redirect and
+twenty pages sat in no sweep at all, with every report reading exactly like a complete one.
+
+Two controls are left alone. Links, because a link is a page and not an overlay. And
+anything named like signing out, because every route after it would be the login form
+measured under another name.
+
+A control of the same shape and the same first two words is pressed on two routes at most
+(`TRIES_PER_SIGNATURE`): the header and the sidebar are on all 54 pages. A disclosure that
+opened nothing is pressed a second time to put it back, or the sidebar a visitor never
+collapsed stays collapsed for the rest of the run.
+
+### Reading the report
+
+**`PAGES NEVER OPENED`** and **`ROUTES WHOSE CONTROLS WERE NOT ALL PRESSED`** first: the two
+sections that say what the run does not know. Then the four defect sections above, then
+**`OVERLAYS THAT DO NOT SAY WHAT THEY ARE`** (it covers the page and holds controls, and
+carries no `dialog`, `menu` or `listbox` role, so it was found by its shape), and last
+**`EVERY OVERLAY THIS RUN OPENED`**, which is how a reader sees what it never reached.
+
+### What it cannot see
+
+Anything behind a link, a drag, a hover, or two clicks in a row: the lot editor of
+`/positions` opens from a row that has to be expanded first, and no single press reaches
+it. Anything the demo account is not shown, which includes the erase-my-figures dialog of
+`/reglages/donnees`. And any overlay that needs a value typed before it will open.
+
+### The four things it had to learn
+
+- **`el.click()` moves focus nowhere.** Pressing a trigger without focusing it first leaves
+  the sequential navigation start point at the top of the document, so the first `Tab`
+  after opening lands on the first control of the page rather than on the one after the
+  trigger. Both are outside the dialog, so the finding is the same and the sentence
+  explaining it is false. The trigger is focused and then clicked, which is also exactly
+  what a visitor without a mouse does.
+- **New means newly drawn, not newly in the document.** React mounts this app's dialogs
+  when they open, so comparing node lists works here — and the probe page, which hides its
+  dialogs with an attribute instead, made the sweep report four planted defects as a clean
+  page. The snapshot taken before each click is of what is _visible_; `checkVisibility()`
+  over five thousand nodes costs five milliseconds.
+- **Closed means no longer drawn.** Asking `isConnected` of an overlay closed by a class
+  says every one of them stayed open, and the probe's good dialog came back as a keyboard
+  trap for it.
+- **A walk that tabbed its way out did not drop focus.** A non-modal list that closes when
+  focus leaves it hands focus to wherever `Tab` was going, and on the last stop of a
+  document that is `<body>` — the browser cycling out of the page, not the app losing
+  anything. Only a close by a key, with focus inside, is asked "where did focus go". The
+  "1 an" list of `/reglages/apparence`, whose trigger is the thirty-fifth and last stop of
+  that page, is the one finding that survived the fix until this was understood.
+
+### The page that proves it
+
+Pointed at a hand-written page carrying one dialog of each kind: one that does everything
+right (focus in, focus held, `Escape` out, focus back), one that does none of it, one with
+no way out but the mouse, and one that covers the page carrying no role. It names the last
+three in exactly the right sections, and leaves the good one out of all of them.
+
 ## `capture-password-screens.mjs` — the three password screens, photographed
 
 Signs in and walks to each of the three screens where a password is chosen — sign-up, the

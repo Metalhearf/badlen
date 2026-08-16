@@ -1,4 +1,5 @@
 import { Button } from '../ui';
+import { useDialogFocus } from '../../lib/useDialogFocus';
 
 /**
  * The one gesture on this page that destroys something, asked before it happens.
@@ -26,9 +27,11 @@ export function ConfirmDialog({
   onCancel: () => void;
 }) {
   const titleId = 'goal-confirm-title';
+  const panel = useDialogFocus<HTMLDivElement>(onCancel);
   return (
     <div className="fixed inset-0 z-[60] grid place-items-center bg-ink/40 p-4" onClick={onCancel}>
       <div
+        ref={panel}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

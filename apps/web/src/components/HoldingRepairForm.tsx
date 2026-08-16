@@ -7,6 +7,7 @@ import { frToIso, isoToFr } from '../lib/date';
 import { formatDate } from '../lib/prefs';
 import { Button, TextField } from './ui';
 import { IconClose } from './icons';
+import { useDialogFocus } from '../lib/useDialogFocus';
 
 /**
  * A figure the lots answer, where a field used to be: the value, why it is not typed here,
@@ -459,9 +460,11 @@ export function HoldingDialog({
   const { t } = useTranslation('wealth');
   const titleId = useId();
 
+  const panel = useDialogFocus<HTMLDivElement>(onClose);
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
       <div
+        ref={panel}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

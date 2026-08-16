@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
 import { frToIso, isoToFr } from '../lib/date';
 import { Button, Select, TextField } from './ui';
+import { useDialogFocus } from '../lib/useDialogFocus';
 
 /**
  * What a dated lot is when somebody is typing it, and what happens to it when they save.
@@ -248,9 +249,11 @@ export function LotDialog({
 
   const pending = save.isPending || remove.isPending;
 
+  const panel = useDialogFocus<HTMLDivElement>(onClose);
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
       <div
+        ref={panel}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

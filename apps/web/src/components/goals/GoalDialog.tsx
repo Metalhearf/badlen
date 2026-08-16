@@ -18,6 +18,7 @@ import { Button, Select, TextField } from '../ui';
 import { AccountPicker } from './AccountPicker';
 import { IconPicker } from './IconPicker';
 import type { GoalIcon } from './goalIcons';
+import { useDialogFocus } from '../../lib/useDialogFocus';
 
 /** What the page hands the form: a blank goal, prefilled or not, or one to correct. */
 export type GoalDraft =
@@ -103,9 +104,11 @@ export function GoalDialog({
       : t('goal.form.horizonYears', { count: Math.round(months / 12), when: formatYear(when) });
 
   const titleId = 'goal-dialog-title';
+  const panel = useDialogFocus<HTMLDivElement>(onClose);
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
       <div
+        ref={panel}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

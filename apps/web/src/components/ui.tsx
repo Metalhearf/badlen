@@ -711,6 +711,22 @@ export interface SelectOption<T extends string> {
  * site (surface, borders, brand accent) instead of the OS widget. Closes on
  * outside click; `buttonClassName` lets callers restyle the trigger (e.g. the
  * large display variant used for net/gross).
+ *
+ * What it owes a visitor with no mouse, and did not give them until the overlay sweep
+ * opened it (`tools/dialogs.mjs`, seven openings on four routes):
+ *
+ *  - The trigger says that it opens something and whether that something is open
+ *    (`aria-haspopup`, `aria-expanded`). Without them a reader hears a button whose
+ *    label is the current value and nothing about there being a list behind it
+ *    (WCAG 4.1.2).
+ *  - The list owns options. `role="listbox"` over a stack of plain buttons is a listbox
+ *    with no options in it, which is what a screen reader announced here (WCAG 1.3.1).
+ *  - `Escape` closes it and gives focus back to the trigger. Before, the only ways out
+ *    were a mouse click outside and a `Tab` that walked into the page while the list
+ *    stayed open on top of it.
+ *  - Focus moves to the chosen option when it opens, and the list closes when focus
+ *    leaves it. The options are real buttons, so they were already in the tab order:
+ *    what was missing was going in and coming back.
  */
 export function Select<T extends string>({
   value,
@@ -731,14 +747,35 @@ export function Select<T extends string>({
 }) {
   const [open, setOpen] = useState(false);
   const current = options.find((o) => o.value === value);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const close = (giveFocusBack: boolean) => {
+    setOpen(false);
+    if (giveFocusBack) trigger.current?.focus();
+  };
   return (
     // `min-w-0` here and on the label below: the button already truncates, but a
     // flex item's automatic minimum is its content, so the truncation never got a
     // chance and the control simply overflowed whatever held it.
-    <div className={clsx('relative min-w-0', fullWidth ? 'block w-full' : 'inline-block')}>
+    <div
+      className={clsx('relative min-w-0', fullWidth ? 'block w-full' : 'inline-block')}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || !open) return;
+        e.stopPropagation();
+        close(true);
+      }}
+      // A list left open behind a visitor who tabbed away is an overlay nobody can see
+      // the point of and nothing can close but a mouse. `relatedTarget` is where focus
+      // is going: inside this control, nothing happens.
+      onBlur={(e) => {
+        if (open && !e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
+      }}
+    >
       <button
         type="button"
+        ref={trigger}
         aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className={clsx(
           // The 44px floor rides with the default trigger only. A caller passing
@@ -772,18 +809,26 @@ export function Select<T extends string>({
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
           <div
             role="listbox"
+            aria-label={ariaLabel}
             className={clsx(
               'absolute z-20 mt-1 max-h-72 min-w-[11rem] overflow-auto rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]',
               align === 'right' ? 'right-0' : 'left-0',
             )}
           >
-            {options.map((o) => (
+            {options.map((o, i) => (
               <button
                 key={o.value}
                 type="button"
+                role="option"
+                aria-selected={o.value === value}
+                // The one the list opens on, so focus goes into the list rather than
+                // staying on the trigger with the list floating unreachable above. The
+                // first one when the current value is not among the options, which is
+                // what a placeholder is: otherwise that list opens focused on nothing.
+                autoFocus={current ? o.value === value : i === 0}
                 onClick={() => {
                   onChange(o.value);
-                  setOpen(false);
+                  close(true);
                 }}
                 className={clsx(
                   'flex w-full items-center rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-sm transition-colors',

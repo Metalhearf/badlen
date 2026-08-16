@@ -252,11 +252,17 @@ describe('Objectifs, le matelas de sécurité', () => {
     expect(link.getAttribute('href')).toBe('/apprendre/cours/arithmetique-du-long-terme#section-1');
   });
 
-  /** Opens the cushion's account dropdown and returns what it offers, in order. */
+  /**
+   * Opens the cushion's account dropdown and returns what it offers, in order.
+   *
+   * `option` and not `button`: the list carries `role="listbox"`, and a listbox with no
+   * options in it is what a screen reader used to be handed here. The elements are the
+   * same buttons; only what they announce changed.
+   */
   const cushionAccounts = () => {
     fireEvent.click(screen.getByLabelText('Compte qui le finance'));
     return within(screen.getByRole('listbox'))
-      .getAllByRole('button')
+      .getAllByRole('option')
       .map((el) => el.textContent ?? '');
   };
 

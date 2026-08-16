@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { installLocalStorage } from '../test/localStorage';
 
@@ -644,13 +644,21 @@ describe('la barre de recherche', () => {
  * what is on is readable at a glance and comes off in one gesture.
  */
 describe('les filtres', () => {
-  /** Opens a themed dropdown and picks the entry named. */
+  /**
+   * Opens a themed dropdown and picks the entry named.
+   *
+   * The entries answer to `option` and not to `button`: the list around them says
+   * `role="listbox"`, and a listbox whose children are plain buttons is announced as a
+   * listbox holding nothing. Looked for inside that list and not on the page, because
+   * every native `<select>` of the two hundred rows below offers an `option` of the same
+   * name.
+   */
   async function pick(control: string, option: string) {
     await act(async () => {
       screen.getByRole('button', { name: control }).click();
     });
     await act(async () => {
-      screen.getByRole('button', { name: option }).click();
+      within(screen.getByRole('listbox')).getByRole('option', { name: option }).click();
     });
   }
 

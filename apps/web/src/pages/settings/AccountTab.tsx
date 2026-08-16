@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type ReactNode } from 'react';
+import { useId, useState, type ChangeEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { clsx } from 'clsx';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { api, ApiError } from '../../lib/api';
 import { useAuth } from '../../auth/AuthProvider';
+import { useDialogFocus } from '../../lib/useDialogFocus';
 import { downloadBlob } from '../../lib/download';
 import { backupFileName } from '../../lib/backup';
 import { resetAchievements, useAchievements } from '../../lib/achievements';
@@ -1027,6 +1028,9 @@ export function FinancialWipeCard() {
     factor.reset();
   }
 
+  const panel = useDialogFocus<HTMLDivElement>(close);
+  const titleId = useId();
+
   return (
     <>
       <Card className="animate-rise border-negative/40">
@@ -1069,12 +1073,14 @@ export function FinancialWipeCard() {
         createPortal(
           <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={close}>
             <div
+              ref={panel}
               role="dialog"
               aria-modal="true"
+              aria-labelledby={titleId}
               className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
               onClick={(e) => e.stopPropagation()}
             >
-              <h2 className="font-display text-lg tracking-tight text-negative">
+              <h2 id={titleId} className="font-display text-lg tracking-tight text-negative">
                 {t('wipe.confirmTitle')}
               </h2>
               <p className="mt-2 text-sm text-ink-soft">{t('wipe.confirmBody')}</p>

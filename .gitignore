@@ -54,6 +54,7 @@ tools/contrast-out/
 tools/a11y-out/
 tools/touch-out/
 tools/keyboard-out/
+tools/dialogs-out/
 
 # Agent notes: kept local, deliberately not published.
 the project notes

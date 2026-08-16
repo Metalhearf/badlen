@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from './ui';
+import { useDialogFocus } from '../lib/useDialogFocus';
 
 /**
  * Confirmation before a deletion that cannot be undone.
@@ -49,9 +50,11 @@ export function ConfirmDeleteDialog({
   // Generated rather than fixed: two of these can be mounted by two screens at once, and
   // a duplicated id would have both dialogs labelled by whichever heading rendered first.
   const titleId = useId();
+  const panel = useDialogFocus<HTMLDivElement>(onCancel);
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onCancel}>
       <div
+        ref={panel}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

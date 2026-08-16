@@ -5,6 +5,7 @@ import { TRANSACTION_NOTE_MAX_LENGTH, TRANSACTION_TYPES } from '@badlen/shared';
 import { api, ApiError } from '../lib/api';
 import { categoryOptions } from '../lib/categoryTree';
 import { Button, DateField, Select, Switch, TextField } from './ui';
+import { useDialogFocus } from '../lib/useDialogFocus';
 
 /** One operation as GET /transactions returns it, and as the form below reads it. */
 export interface TxRow {
@@ -221,12 +222,14 @@ export function TransactionDialog({
     onError: (e) => setError(e instanceof ApiError ? e.message : t('transactions.form.error')),
   });
 
+  const panel = useDialogFocus<HTMLDivElement>(onClose);
   const titleId = 'tx-dialog-title';
   const complete = date !== '' && amount.trim() !== '' && label.trim() !== '' && accountId !== '';
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={onClose}>
       <div
+        ref={panel}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
