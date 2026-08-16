@@ -32,7 +32,7 @@ import { riskBand } from '../lib/profile';
  *   8 to 15.
  *
  * The ink is now `--ink`, the ink of every other headline, which clears the floor in all
- * twenty-four though not by much: 4.86 at its worst, in solarized dark. That figure is
+ * twenty-four: 5.61 at its worst, in solarized dark. That figure is
  * the whole application's body text and not this tile's, which is why it is measured
  * here rather than chosen here. The ramp kept its place on the bar underneath, and that
  * bar is the one graphical object left in the tile. It carries nothing the text does not:
@@ -88,17 +88,19 @@ describe("l'encre de la bande de risque", () => {
     }
   });
 
-  it('a pour pire encre solarized sombre a 4.86', () => {
-    // La marge n'est pas large: solarized sombre passe de 0.36. `--ink` sur `--surface`
-    // est le texte courant de toute l'application, donc ce chiffre est celui de la page
-    // entiere et pas d'une tuile, et il est ici pour qu'une palette qui l'abaisse rougisse
-    // sur la ligne qui le nomme plutot que nulle part.
+  it('a pour pire encre solarized sombre a 5.61', () => {
+    // 4.86 jusqu'a ce que `--ink` de solarized soit poussee au plancher du texte contre
+    // `--surface-2`, ou elle valait 3.94 (voir `test/inkOnGrounds.test.ts`): le meme
+    // jeton dessine sur les trois fonds, donc la corriger sur le pire les remonte tous.
+    // `--ink` sur `--surface` est le texte courant de toute l'application, donc ce
+    // chiffre est celui de la page entiere et pas d'une tuile, et il est ici pour qu'une
+    // palette qui l'abaisse rougisse sur la ligne qui le nomme plutot que nulle part.
     const pire = PALETTES.map(
       (p) => [p.name, contrast(p.tokens['--ink']!, p.tokens['--surface']!)] as const,
     ).reduce((bas, cur) => (cur[1] < bas[1] ? cur : bas));
 
     expect(pire[0]).toBe('solarized dark');
-    expect(Number(pire[1].toFixed(2))).toBe(4.86);
+    expect(Number(pire[1].toFixed(2))).toBe(5.61);
   });
 
   it('chiffre ce que la rampe donnait comme encre: 43 combinaisons sur 96 sous 4.5', () => {

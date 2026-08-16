@@ -111,12 +111,15 @@ describe('la case retenue', () => {
     }
   });
 
-  it('a pour pire cas de lisibilite solarized sombre a 4.60', () => {
+  it('a pour pire cas de lisibilite ayu clair a 5.14', () => {
+    // Solarized sombre a 4.60 jusqu'a ce que les sept `--ink-soft` sous le plancher
+    // contre `--surface-2` soient corrigees (voir `test/inkOnGrounds.test.ts`), la
+    // sienne comprise: le pire cas a change de palette avec elles.
     const pire = PALETTES.map(
       (p) => [p.name, contrast(p.tokens['--ink-soft']!, p.tokens['--surface']!)] as const,
     ).reduce((bas, cur) => (cur[1] < bas[1] ? cur : bas));
-    expect(pire[0]).toBe('solarized dark');
-    expect(Number(pire[1].toFixed(2))).toBe(4.6);
+    expect(pire[0]).toBe('ayu light');
+    expect(Number(pire[1].toFixed(2))).toBe(5.14);
   });
 
   /**
@@ -182,24 +185,23 @@ describe('la case retenue', () => {
    * qu'elle avait, --ink sur --surface-2, donc la comparaison ne perd rien a ne pas
    * etre coloriee.
    *
-   * Ce que la mesure a trouve au passage, et qui est anterieur a la couleur: cette
-   * puce grise ne tient pas 4.5:1 partout. Solarized sombre est a 3.94 et solarized
-   * clair a 4.14, les deux seules sous la barre, et c'est vrai des deux cases depuis
-   * que la puce existe. Ce n'est donc pas une regression de la case ecartee, et ce
-   * n'est pas non plus arrondi ici: l'assertion fige les deux chiffres pour qu'on ne
-   * les aggrave pas, et le plancher reel est nomme plutot que masque par une barre que
-   * cette puce n'a jamais atteinte. La puce coloriee, elle, tient 4.50 partout.
+   * Ce que la mesure avait trouve au passage, et qui etait anterieur a la couleur:
+   * cette puce grise ne tenait pas 4.5:1 partout. Solarized sombre etait a 3.94 et
+   * solarized clair a 4.14, les deux seules sous la barre, et c'etait vrai des deux
+   * cases depuis que la puce existe. Ce fichier a longtemps fige ces deux chiffres pour
+   * qu'on ne les aggrave pas, ce qui etait la bonne chose a faire tant que personne
+   * n'avait mesure d'ou ils venaient: pas de cette puce, mais de `--ink` sur
+   * `--surface-2`, une paire que trente autres accompagnaient sous le plancher. Elles
+   * sont corrigees et tenues par `test/inkOnGrounds.test.ts`; ce qui etait un chiffre a
+   * ne pas aggraver est devenu un plancher a tenir, et l'assertion le dit ainsi.
    */
-  it('laisse les puces de la case ecartee exactement au contraste qu elles avaient', () => {
+  it('laisse les puces de la case ecartee au-dessus du plancher du texte', () => {
     const sous = PALETTES.map(
       (p) => [p.name, contrast(p.tokens['--ink']!, p.tokens['--surface-2']!)] as const,
     ).filter(([, r]) => r < TEXT_MIN);
-    expect(sous.map(([n, r]) => `${n} ${r.toFixed(2)}`)).toEqual([
-      'solarized light 4.14',
-      'solarized dark 3.94',
-    ]);
-    // Et nulle part elle ne descend sous la barre du non-texte, qui est le plancher
-    // que ce chip garde effectivement dans les vingt-quatre palettes.
+    expect(sous.map(([n, r]) => `${n} ${r.toFixed(2)}`)).toEqual([]);
+    // Le plancher du non-texte est tenu de tres loin par la meme mesure, et le dire
+    // garde visible que cette puce porte les deux exigences a la fois.
     for (const p of PALETTES) {
       expect(contrast(p.tokens['--ink']!, p.tokens['--surface-2']!), p.name).toBeGreaterThanOrEqual(
         NON_TEXT_MIN,

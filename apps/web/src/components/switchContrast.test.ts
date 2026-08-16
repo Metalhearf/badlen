@@ -61,7 +61,7 @@ describe("l'interrupteur", () => {
     }
   });
 
-  it('a pour pires cas solarized clair a 3.32 et ayu clair a 4.51', () => {
+  it('a pour pires cas solarized clair a 3.64 et ayu clair a 4.51', () => {
     // Le commentaire du composant cite ces deux chiffres. Sans cette assertion, seul le
     // plancher de 3 est tenu, et la prose vieillirait sans que rien ne rougisse.
     const pire = (track: string) =>
@@ -71,7 +71,10 @@ describe("l'interrupteur", () => {
 
     const arret = pire('--line-strong');
     expect(arret[0]).toBe('solarized light');
-    expect(Number(arret[1].toFixed(2))).toBe(3.32);
+    // 3.32 avant que `--ink` de solarized clair ne soit poussee au plancher du texte
+    // (voir `test/inkOnGrounds.test.ts`) : l'anneau du rond est peint dans cette
+    // encre-la, donc le remonter a remonte ce chiffre avec lui.
+    expect(Number(arret[1].toFixed(2))).toBe(3.64);
 
     const marche = pire('--brand');
     expect(marche[0]).toBe('ayu light');

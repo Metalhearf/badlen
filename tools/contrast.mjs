@@ -332,6 +332,41 @@ function installMeasure() {
     return false;
   };
 
+  /** The SVG elements that put paint on screen. `svg` and `g` are containers, not paint. */
+  const PAINTED = 'path,rect,circle,ellipse,line,polyline,polygon,text,tspan,textPath,use';
+
+  /**
+   * True when the colour on the `<svg>` itself is a colour something inside it draws.
+   *
+   * An `<svg>` element paints nothing: `fill` and `stroke` on the root only matter because
+   * the shapes inside inherit them, which is exactly how a lucide icon works (the root
+   * carries `stroke="currentColor"` and its four paths draw with it). A chart is the other
+   * shape: every recharts mark carries its own `fill`/`stroke`, nothing inherits, and the
+   * root's computed `fill` stays at the CSS initial value, `rgb(0, 0, 0)`.
+   *
+   * Reading the root regardless made that initial black the ink of every chart and reported
+   * a sparkline at 1.08:1 on sixteen dark palettes: the loudest finding of the first full
+   * run, and a colour painted nowhere on the page. So the root's colour is only ink when a
+   * visible painting descendant actually draws with it. Compared as computed strings, since
+   * two elements resolving to the same string resolve to the same colour.
+   *
+   * The charts this rejects are not thereby clean: their marks carry the `--c-*` hues and
+   * are measured by nobody. The run says so in its own section rather than dropping them.
+   */
+  const drawsItsOwnPaint = (svg) => {
+    const s = getComputedStyle(svg);
+    const own = [s.fill, s.stroke].filter((v) => v && v !== 'none');
+    if (!own.length) return false;
+    for (const child of svg.querySelectorAll(PAINTED)) {
+      const r = child.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) continue;
+      const cs = getComputedStyle(child);
+      if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) continue;
+      if (own.includes(cs.fill) || own.includes(cs.stroke)) return true;
+    }
+    return false;
+  };
+
   W.collect = () => {
     const targets = [];
     W.exempt = 0;
@@ -363,6 +398,7 @@ function installMeasure() {
       targets.push({ el, kind: 'ui', sample: `${el.tagName.toLowerCase()} border` });
     }
 
+    W.selfPainted = [];
     for (const el of document.querySelectorAll('svg')) {
       if (!visible(el)) continue;
       const host = el.closest('button, a, [role="button"], label') ?? el.parentElement;
@@ -372,11 +408,18 @@ function installMeasure() {
         W.exempt += 1;
         continue;
       }
+      if (!drawsItsOwnPaint(el)) {
+        W.selfPainted.push({
+          signature: signature(el),
+          sample: `svg in ${signature(host ?? el)}`,
+        });
+        continue;
+      }
       targets.push({ el, kind: 'icon', sample: `icon in ${signature(host ?? el)}` });
     }
 
     W.targets = targets;
-    return { targets: targets.length, exempt: W.exempt };
+    return { targets: targets.length, exempt: W.exempt, selfPainted: W.selfPainted };
   };
 
   /** The floor this target has to clear, in the palette-independent sense. */
@@ -428,11 +471,15 @@ function installMeasure() {
         ink = drawn.map((b) => b.colour).sort((a, b) => a.a - b.a)[0];
       } else {
         ink = parse(s.color);
-        if (t.kind === 'icon') {
+        if (t.kind === 'icon' || t.el.ownerSVGElement) {
           const fill = parse(s.fill);
           const stroke = parse(s.stroke);
-          // `currentColor` computes to the element's colour, so `fill`/`stroke` already
-          // hold the painted value; `none` parses to null and leaves `color` standing.
+          // Inside an `<svg>`, `color` is only what `currentColor` resolves to: the letters
+          // of an axis label are painted by `fill`, and recharts sets that per element. Read
+          // as `color`, every tick on every chart was measured in the ink of the page rather
+          // than in its own. `currentColor` computes to the element's colour, so `fill` and
+          // `stroke` already hold the painted value; `none` parses to null and leaves
+          // `color` standing.
           ink =
             (fill && fill.a > 0 ? fill : null) ?? (stroke && stroke.a > 0 ? stroke : null) ?? ink;
         }
@@ -587,6 +634,7 @@ async function measureRoute(page, client, route) {
   const notMeasurable = [];
   let targets = 0;
   let exempt = 0;
+  let selfPainted = [];
   for (const state of STATES) {
     await forceState(client, state).catch(() => {});
     if (state !== 'rest') await page.waitForTimeout(120);
@@ -594,6 +642,7 @@ async function measureRoute(page, client, route) {
     const collected = await page.evaluate(() => window.__contrast.collect());
     targets = collected.targets;
     exempt = collected.exempt;
+    selfPainted = collected.selfPainted ?? [];
     for (const { skin, mode } of PALETTES) {
       const applied = await page.evaluate(
         ([s, m]) => {
@@ -630,7 +679,7 @@ async function measureRoute(page, client, route) {
       }
     }
   }
-  return { route, rows, notMeasurable, targets, exempt };
+  return { route, rows, notMeasurable, targets, exempt, selfPainted };
 }
 
 /* ------------------------------------------------------------------ run it -- */
@@ -798,6 +847,37 @@ if (unmeasurable.length) {
   for (const u of [...byWhy.values()].sort((a, b) => b.n - a.n).slice(0, 15)) {
     console.log(`  ${u.signature}: ${u.why}`);
     console.log(`      ${u.n} reading(s), « ${u.sample} »`);
+  }
+}
+
+/**
+ * The drawings whose colour is on their own marks, which is every chart in this app.
+ *
+ * Printed rather than dropped: an `<svg>` whose shapes carry their own `fill` is not a
+ * clean `<svg>`, it is one nobody measured. Its marks are the `--c-*` hues, and whether a
+ * series line clears 3:1 against the card behind it is a question about twelve palettes at
+ * once, so it belongs in the open questions and not in a silence.
+ */
+const selfPainted = new Map();
+for (const r of results) {
+  for (const s of r.selfPainted ?? []) {
+    const key = `${s.signature}|${s.sample}`;
+    if (!selfPainted.has(key)) selfPainted.set(key, { ...s, routes: new Set() });
+    selfPainted.get(key).routes.add(r.route || 'dashboard');
+  }
+}
+if (selfPainted.size) {
+  const drawings = [...selfPainted.values()];
+  const total = drawings.reduce((n, d) => n + d.routes.size, 0);
+  console.log(
+    `\nNOT MEASURED, THEIR MARKS CARRY THEIR OWN COLOUR: ${total} drawing(s) whose ` +
+      `<svg> paints nothing itself\n`,
+  );
+  for (const d of drawings.sort((a, b) => b.routes.size - a.routes.size).slice(0, 10)) {
+    console.log(
+      `  ${d.sample}: ${d.routes.size} route(s): ${[...d.routes].slice(0, 5).join(', ')}` +
+        `${d.routes.size > 5 ? ', …' : ''}`,
+    );
   }
 }
 

@@ -811,7 +811,7 @@ export function Select<T extends string>({
  *    --line-strong it runs from 1.38:1 (ayu light) to 2.01:1 (github light), which is
  *    no knob at all. Hence the --ink ring, which carries the off state where the fill
  *    cannot. Across the twelve palettes in both appearances the better of the two
- *    edges never drops under 3.32:1 off (solarized light) and 4.51:1 on (ayu light),
+ *    edges never drops under 3.64:1 off (solarized light) and 4.51:1 on (ayu light),
  *    where the fill alone already clears it. Contrast is a luminance ratio, so those
  *    are the greyscale figures.
  *  - The word beside it, which every call site here already showed next to the box

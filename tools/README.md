@@ -265,7 +265,12 @@ mostly that: whether a dot that covers a fraction of a percent of a letter's box
 is a look at the screen, not a number, which is why it is reported apart instead of being
 counted either way. A hero gradient covering a card is the case worth reading here.
 
-### The four things it had to learn
+**`NOT MEASURED, THEIR MARKS CARRY THEIR OWN COLOUR`** is the drawings this tool has
+nothing to say about: every chart, whose marks are painted in the `--c-*` hues by the
+shapes themselves. An `<svg>` this section names is not a clean `<svg>`, it is one nobody
+measured, and printing it is what keeps that difference visible.
+
+### The six things it had to learn
 
 - **Colour is animated.** Thirty-six components carry a `transition-colors`, so swapping a
   palette starts hundreds of 160 ms fades at once and `getComputedStyle` returns whatever
@@ -287,6 +292,21 @@ counted either way. A hero gradient covering a card is the case worth reading he
   findings of the first full run were that one mistake. Colours are now painted onto a 1x1
   canvas over white and over black, which gives the alpha from the distance between the two
   readings and the colour from the black one, and works in every space a browser accepts.
+- **An `<svg>` paints nothing.** `fill` and `stroke` on the root only matter because the
+  shapes inside inherit them, which is how a lucide icon works: the root carries
+  `stroke="currentColor"` and its four paths draw with it. A chart is the other shape —
+  every recharts mark sets its own `fill`, nothing inherits, and the root's computed `fill`
+  stays at the CSS initial value, `rgb(0, 0, 0)`. Read regardless, that initial black
+  became the ink of every chart and reported a sparkline at 1.08:1 on sixteen dark
+  palettes: the loudest finding of the first full run, in a colour painted nowhere on the
+  page. The root's colour is now only ink when a visible painting descendant actually draws
+  with it, and the drawings that fail that test are printed under
+  `NOT MEASURED, THEIR MARKS CARRY THEIR OWN COLOUR` rather than dropped. Their marks are
+  the `--c-*` hues and this tool says nothing about them.
+- **Inside an `<svg>`, `color` is not the ink.** The letters of an axis label are painted by
+  `fill`, and recharts sets that per element; `color` is only what `currentColor` would
+  resolve to. Read as `color`, every tick on every chart was measured in the ink of the
+  page rather than in its own.
 
 It measures twenty-four palettes on one page load: `ThemeProvider` writes `data-theme` and
 `data-skin` on `<html>` and every token is an attribute selector, so a palette change is

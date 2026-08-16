@@ -263,7 +263,7 @@ function BackupChoice({
    * put in retreat by the other being lifted, never by an opacity or a grey that would
    * take its contrast with it. Its title steps back to --ink-soft, which is the body
    * ink of this app and clears 4.5:1 against --surface in all twenty-four palettes
-   * (worst: solarized dark at 4.60).
+   * (worst: ayu light at 5.14).
    */
   selected: boolean;
   onSelect: () => void;
