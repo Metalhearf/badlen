@@ -28,6 +28,7 @@
     "touch": "node tools/touch.mjs",
     "touch:overlays": "OVERLAYS=1 node tools/touch.mjs",
     "keyboard": "node tools/keyboard.mjs",
+    "keyboard:overlays": "OVERLAYS=1 node tools/keyboard.mjs",
     "dialogs": "node tools/dialogs.mjs",
     "measure:transactions": "node tools/measure-transactions.mjs",
     "password-screens": "node tools/capture-password-screens.mjs",

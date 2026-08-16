@@ -59,11 +59,34 @@
  *  - **Focusable in the DOM, never reached**: an element the DOM says a tab can land on,
  *    still drawn at the end of the walk, that no `Tab` ever reached.
  *
+ * ## What a click opens: `OVERLAYS=1`
+ *
+ * Everything above is a page nobody has touched. A dialog that is not open draws nothing,
+ * so the ring of its Cancel button, the ring of its fields and the order of its stops are
+ * in no line of the report. With `OVERLAYS=1` the run presses the controls of each route
+ * with the walk `lib/badlen-overlays.mjs` shares with the three other sweeps, and asks the
+ * same questions of the panel that appeared, its stops only.
+ *
+ * Whether focus is *held* inside an open dialog, whether `Escape` closes it and whether the
+ * trigger gets its focus back stay `dialogs.mjs`'s questions. This mode asks the one that
+ * sweep never asks: once inside, can a visitor *see* where they are.
+ *
+ * Two things are done differently inside a panel, and both are forced by the panel:
+ *
+ *  - The second photograph moves focus to another control **of the same panel** rather than
+ *    blurring, whenever there is one out of frame. The home-made dropdown closes when focus
+ *    leaves it (that is what makes it a good dropdown), so a `blur()` between the two shots
+ *    photographs the page where the list used to be.
+ *  - The panel itself is walked over rather than photographed. Eight dialogs take focus on
+ *    open through `useDialogFocus`, on a container that carries `tabindex="-1"` and exists
+ *    to be read out by a screen reader; it is not a control a visitor tabs to, and asking it
+ *    for a focus ring would report the hook that fixed the keyboard as eight defects.
+ *
  * ## What it cannot see
  *
- * A dialog that is not open, a menu that is closed, and therefore the two questions those
- * ask: whether focus is held inside them while they are open, and whether it is handed
- * back to the trigger when they close. Opening each of them is a walk of its own.
+ * Without `OVERLAYS=1`: a dialog that is not open, a menu that is closed, and therefore the
+ * two questions those ask: whether focus is held inside them while they are open, and
+ * whether it is handed back to the trigger when they close.
  *
  * An indicator drawn more than twelve pixels away from the stop and from whatever label
  * activates it: the photograph is framed on the control, so a ring drawn at the other end
@@ -88,6 +111,7 @@ import {
   STATIC_ROUTES,
   waitForContent,
 } from './lib/badlen-page.mjs';
+import { installOverlayProbe, OVERLAY_DENY } from './lib/badlen-overlays.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 
@@ -111,6 +135,26 @@ const MAX_STOPS = Number(process.env.MAX_STOPS ?? 1500);
  * pairs of screenshots for four answers.
  */
 const PHOTOS_PER_SIGNATURE = Number(process.env.PHOTOS_PER_SIGNATURE ?? 2);
+/** Press the controls of each route and walk what they open, instead of the page. */
+const OVERLAYS = process.env.OVERLAYS === '1';
+/** How long an overlay gets to be drawn after the control that opens it was pressed. */
+const OPEN_WAIT = Number(process.env.OPEN_WAIT ?? 350);
+/** Controls pressed per route, at most. Eighty covers every page of this app. */
+const MAX_CANDIDATES = Number(process.env.MAX_CANDIDATES ?? 80);
+/** A control that has never opened anything is pressed on this many routes, then dropped. */
+const TRIES_PER_SIGNATURE = Number(process.env.TRIES_PER_SIGNATURE ?? 2);
+/**
+ * How many `Tab` presses one open panel is worth.
+ *
+ * A ceiling and not a guess: a walk inside a dialog ends on its own by cycling back to a
+ * stop it has already seen. The biggest dialog of this app is under twenty stops, and the
+ * biggest panel of any kind is the category list of `/transactions`, whose 107 options are
+ * 107 stops. At 60 this cut both category lists in half and then filed the options it had
+ * not reached as options a `Tab` cannot reach, which is the difference between a defect and
+ * a ceiling. A panel that hits this is printed as cut short, and its unreached controls are
+ * not a finding.
+ */
+const MAX_PANEL_STOPS = Number(process.env.MAX_PANEL_STOPS ?? 150);
 
 /* ------------------------------------------------------------- in the page -- */
 
@@ -122,8 +166,15 @@ const PHOTOS_PER_SIGNATURE = Number(process.env.PHOTOS_PER_SIGNATURE ?? 2);
  * photographs a control within a millisecond of a focus change, and thirty-six components
  * of this app answer a focus change with a 160 ms fade. A photograph taken halfway through
  * one is neither the focused state nor the unfocused one.
+ *
+ * With `scoped`, all of that is done to the overlay the shared walk has just opened
+ * (`window.__dlg.overlay`) rather than to the document: only its own focusables are marked,
+ * and the walk that follows is over as soon as a `Tab` leaves it. Two differences and no
+ * others, so that what is asked of a panel is what is asked of a page.
  */
-function prepareRoute() {
+function prepareWalk(scoped) {
+  const root = scoped ? window.__dlg?.overlay : document;
+  if (!root || (scoped && !root.isConnected)) return { gone: true, focusable: 0, positive: [] };
   if (!document.getElementById('keyboard-sweep-still')) {
     const style = document.createElement('style');
     style.id = 'keyboard-sweep-still';
@@ -152,7 +203,7 @@ function prepareRoute() {
    * finding. The sealed-backup radio of `/reglages/donnees` was exactly that.
    */
   const groups = new Map();
-  for (const radio of document.querySelectorAll('input[type="radio"][name]')) {
+  for (const radio of root.querySelectorAll('input[type="radio"][name]')) {
     const list = groups.get(radio.name) ?? [];
     list.push(radio);
     groups.set(radio.name, list);
@@ -165,7 +216,7 @@ function prepareRoute() {
 
   let marks = 0;
   const positive = [];
-  for (const el of document.querySelectorAll(FOCUSABLE)) {
+  for (const el of root.querySelectorAll(FOCUSABLE)) {
     if (el.disabled) continue;
     if (skipped.has(el)) continue;
     const tabindex = el.getAttribute('tabindex');
@@ -186,12 +237,29 @@ function prepareRoute() {
     marks += 1;
   }
 
+  window.__kbScope = scoped ? root : null;
   window.__kbVisited = new Map();
   window.__kbOrder = [];
-  if (document.activeElement && document.activeElement !== document.body) {
+  // Not inside a panel: what has focus there is what the panel did with it when it opened,
+  // and taking it away closes the ones that close when focus leaves them. Where the walk
+  // starts from is `dialogs.mjs`'s finding, not a thing to reset.
+  if (!scoped && document.activeElement && document.activeElement !== document.body) {
     document.activeElement.blur();
   }
-  return { focusable: marks, positive };
+  // A `Tab` from outside the panel would walk the page behind it, so the walk is placed
+  // inside when the panel left focus outside itself — which is a finding `dialogs.mjs`
+  // already makes, and this walk is about what happens once inside.
+  if (scoped && !root.contains(document.activeElement)) {
+    const first = root.querySelector('[data-kb-known]');
+    if (!first) return { gone: true, focusable: marks, positive };
+    first.focus({ preventScroll: true });
+  }
+  // Whether there is a stop under focus *before* the first `Tab`. There is, whenever the
+  // panel put focus on one of its controls, and pressing `Tab` before reading it left the
+  // first option of every dropdown unmeasured: the walk read options two and three of a
+  // list of three, and nothing at all of a list of one.
+  const entered = scoped && root.contains(document.activeElement);
+  return { focusable: marks, positive, entered };
 }
 
 /** Removes what this file wrote on the page, so a screenshot of it is the app's. */
@@ -201,6 +269,7 @@ function cleanRoute() {
   document.getElementById('keyboard-sweep-still')?.remove();
   delete window.__kbVisited;
   delete window.__kbOrder;
+  delete window.__kbScope;
 }
 
 /**
@@ -328,10 +397,19 @@ function inspectFocus() {
         )
       : false;
 
+  const scope = window.__kbScope ?? null;
   return {
     done: false,
     revisit: seenAt,
     known: known === null ? null : Number(known),
+    // Only asked of a walk inside a panel. `inside` false ends that walk: the `Tab` went
+    // back to the page the panel is covering, which is the overlay sweep's finding to make.
+    inside: !scope || scope.contains(el),
+    // The panel itself, which `useDialogFocus` focuses on open and gives a `tabindex="-1"`
+    // for that: a container a screen reader reads, not a control anyone tabs to. Walked
+    // over rather than photographed, or the eight dialogs that do the right thing would
+    // come back as eight components with no focus ring.
+    isScope: scope === el,
     signature: named(el),
     sample: quoted(el),
     words: (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60),
@@ -396,10 +474,84 @@ async function photographFocus(client, page, clip) {
       })
       .then((r) => r.data);
   const focused = await shoot();
-  await page.evaluate(() => document.activeElement?.blur());
+  const how = await page.evaluate(unfocus);
   const blurred = await shoot();
-  await page.evaluate(() => window.__kbCurrent?.focus());
-  return focused === blurred;
+  await page.evaluate(refocus);
+  return { same: focused === blurred, how };
+}
+
+/**
+ * Takes the focus off the photographed stop for the second shot, without taking it out of
+ * the panel the stop lives in.
+ *
+ * Outside a panel, and inside one whose other stops are all in frame, this is a `blur()`:
+ * focus goes to `<body>`, which is exactly the state being compared against.
+ *
+ * Inside a panel it usually cannot be. The home-made dropdown closes when focus leaves it,
+ * and that is not a bug to work around — it is the fix of iteration 11, the reason a list
+ * no longer floats over a page a visitor has tabbed back into. A `blur()` between the two
+ * shots would photograph the page where the list used to be and call every option's ring
+ * visible. So focus is moved somewhere else *inside the same panel*, in this order:
+ *
+ *  1. Another control of the panel, far enough from the frame being photographed that its
+ *     own ring cannot walk into the picture. Twice the frame's padding, because a ring is
+ *     drawn outside its control: `outline-offset-2` on a 2 px outline reaches 4 px out, and
+ *     a neighbour 8 px away would otherwise light up in the photograph and call the stop
+ *     visible. The three stacked options of a dropdown are exactly that neighbour.
+ *  2. The panel itself, lent a `tabindex="-1"` for the length of one photograph when it has
+ *     none. Focus stays inside the dropdown's own subtree, so it stays open, and a
+ *     container does not draw a ring of its own inside the frame.
+ *  3. A plain `blur()`, when the panel refused focus. The caller then checks whether the
+ *     panel survived it and stops walking rather than trusting the picture.
+ *
+ * `preventScroll` throughout: `Page.captureScreenshot` takes its clip in document
+ * coordinates, so a scroll between the two shots moves everything in the frame and every
+ * stop of the panel would read as having a focus indicator.
+ */
+function unfocus() {
+  const el = document.activeElement;
+  const scope = window.__kbScope;
+  if (scope && el) {
+    const box = el.getBoundingClientRect();
+    const PAD = 24;
+    const clear = (r) =>
+      r.width > 0 &&
+      r.height > 0 &&
+      (r.right < box.left - PAD ||
+        r.left > box.right + PAD ||
+        r.bottom < box.top - PAD ||
+        r.top > box.bottom + PAD);
+    const other = [...scope.querySelectorAll('[data-kb-known]')].find(
+      (node) =>
+        node !== el &&
+        !node.contains(el) &&
+        !el.contains(node) &&
+        clear(node.getBoundingClientRect()),
+    );
+    if (other) {
+      other.focus({ preventScroll: true });
+      if (document.activeElement === other) return 'moved';
+    }
+    if (scope !== el && !scope.hasAttribute('tabindex')) {
+      scope.setAttribute('tabindex', '-1');
+      scope.setAttribute('data-kb-lent', '');
+    }
+    if (scope !== el) {
+      scope.focus({ preventScroll: true });
+      if (document.activeElement === scope) return 'panel';
+    }
+  }
+  el?.blur();
+  return 'blurred';
+}
+
+/** Hands the stop its focus back, and the panel back what it was lent. */
+function refocus() {
+  window.__kbCurrent?.focus({ preventScroll: true });
+  for (const el of document.querySelectorAll('[data-kb-lent]')) {
+    el.removeAttribute('tabindex');
+    el.removeAttribute('data-kb-lent');
+  }
 }
 
 async function measureRoute(page, client, route) {
@@ -415,7 +567,7 @@ async function measureRoute(page, client, route) {
   await page.waitForLoadState('networkidle').catch(() => {});
   await page.waitForTimeout(300);
 
-  const { focusable, positive } = await page.evaluate(prepareRoute);
+  const { focusable, positive } = await page.evaluate(prepareWalk, false);
 
   const stops = [];
   const shot = new Map();
@@ -452,14 +604,16 @@ async function measureRoute(page, client, route) {
     if (!step.onScreen || step.clip.width <= 0 || step.clip.height <= 0) unphotographed += 1;
     else if (seen < PHOTOS_PER_SIGNATURE) {
       shot.set(step.signature, seen + 1);
-      step.invisibleFocus = await photographFocus(client, page, step.clip);
+      step.invisibleFocus = (await photographFocus(client, page, step.clip)).same;
     }
 
     stops.push(step);
     if (i === MAX_STOPS - 1) truncated = true;
   }
 
-  const missed = await page.evaluate(neverReached);
+  // For the reason the panel walk gives: what a walk was stopped before reaching is the
+  // ceiling talking, and the route is already printed under `WALKS CUT SHORT`.
+  const missed = truncated ? [] : await page.evaluate(neverReached);
   await page.evaluate(cleanRoute);
 
   return {
@@ -478,6 +632,239 @@ async function measureRoute(page, client, route) {
     covered: stops.filter((s) => s.coveredBy),
     backwards: stops.filter((s) => s.backwards),
   };
+}
+
+/* -------------------------------------------- the measure, inside what opens -- */
+
+/** Loads a route and marks the controls worth pressing. Shared by the walk below. */
+async function openRouteForOverlays(page, route) {
+  await page.goto(`${BASE}/${route}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+  if (new URL(page.url()).pathname.startsWith('/connexion')) {
+    throw new SessionLost(
+      `/${route} sent the browser to /connexion: the session is gone. Stopping rather ` +
+        `than opening the dialogs of the login form under every route name.`,
+    );
+  }
+  const { ready, why } = await waitForContent(page, CONTENT_TIMEOUT);
+  if (!ready) return { ready: false, why };
+  await page.waitForTimeout(200);
+  await page.evaluate(installOverlayProbe);
+  const prepared = await page.evaluate(
+    ([deny, limit]) => window.__dlg.prepare(deny, limit),
+    [OVERLAY_DENY, MAX_CANDIDATES],
+  );
+  return { ready: true, ...prepared };
+}
+
+/**
+ * Walks the panel that is open with `Tab`, and hands back its stops.
+ *
+ * The walk ends the moment a `Tab` leaves the panel or comes back to a stop it has already
+ * seen. Neither is a finding here: a modal that cycles is a modal doing its job, and a
+ * dropdown that lets a `Tab` out and closes behind it is the shape iteration 11 gave it.
+ * What is asked of each stop on the way is what is asked of a stop on a page.
+ */
+async function walkPanel(page, client) {
+  const prepared = await page.evaluate(prepareWalk, true);
+  if (prepared.gone) return null;
+
+  const stops = [];
+  const shot = new Map();
+  let unphotographed = 0;
+  let cut = false;
+  let closedByMeasure = false;
+  for (let i = 0; i < MAX_PANEL_STOPS; i += 1) {
+    // The control the walk was placed on is a stop like any other, and pressing `Tab`
+    // before reading it would leave the first control of every such panel unmeasured.
+    if (i > 0 || !prepared.entered) await page.keyboard.press('Tab');
+    const step = await page.evaluate(inspectFocus);
+    if (step.done || !step.inside || step.revisit !== null) break;
+    if (step.isScope) continue;
+
+    const seen = shot.get(step.signature) ?? 0;
+    if (!step.onScreen || step.clip.width <= 0 || step.clip.height <= 0) unphotographed += 1;
+    else if (seen < PHOTOS_PER_SIGNATURE) {
+      shot.set(step.signature, seen + 1);
+      const photo = await photographFocus(client, page, step.clip);
+      step.invisibleFocus = photo.same;
+      // A panel that could not spare a control out of frame was photographed with a
+      // `blur()`, and a panel that closes on `blur` is now gone: the shot compared two
+      // different pages and says nothing. The walk stops here rather than reporting it.
+      if (photo.how === 'blurred') {
+        const alive = await page.evaluate(() =>
+          Boolean(window.__kbScope?.isConnected && window.__kbScope.checkVisibility()),
+        );
+        if (!alive) {
+          closedByMeasure = true;
+          delete step.invisibleFocus;
+          break;
+        }
+      }
+    }
+
+    stops.push(step);
+    if (i === MAX_PANEL_STOPS - 1) cut = true;
+  }
+
+  // A walk that was cut short did not fail to reach anything: it was stopped. Asking a
+  // half-walked panel what a `Tab` never landed on turns the ceiling into 93 findings, all
+  // of them options of the two category lists the ceiling had cut in half.
+  const missed = cut ? [] : await page.evaluate(neverReached);
+  await page.evaluate(cleanRoute);
+
+  return {
+    focusable: prepared.focusable,
+    positive: prepared.positive,
+    stops,
+    photographed: [...shot.values()].reduce((n, v) => n + v, 0),
+    signatures: shot.size,
+    unphotographed,
+    cut,
+    closedByMeasure,
+    missed,
+  };
+}
+
+/**
+ * Presses the controls of one route and walks what appears.
+ *
+ * `tried` and `seen` are carried across routes: a control that has opened nothing on two
+ * routes is dropped, and a panel already walked is opened, counted as a repeat and closed.
+ * The panel a finding was measured in is part of its grouping key, because the same close
+ * cross drawn in two dialogs is two components to fix.
+ */
+async function measureRouteOverlays(page, client, route, tried, seen) {
+  let opened = await openRouteForOverlays(page, route);
+  if (!opened.ready) return { route, unmeasured: opened.why };
+
+  const result = {
+    route,
+    focusable: 0,
+    positive: [],
+    stops: 0,
+    photographed: 0,
+    signatures: 0,
+    unphotographed: 0,
+    clicks: 0,
+    repeats: 0,
+    panels: [],
+    cut: [],
+    closedByMeasure: [],
+    missed: [],
+    invisible: [],
+    offScreen: [],
+    covered: [],
+    backwards: [],
+  };
+
+  /** Anything overlay-shaped still drawn, which the next press would be walked under. */
+  const stillOpen = () =>
+    page.evaluate(() => {
+      const OVERLAY =
+        '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"]';
+      for (const el of document.querySelectorAll(OVERLAY)) {
+        if (el.checkVisibility()) return true;
+      }
+      for (const el of document.body.querySelectorAll('div:empty, span:empty')) {
+        const style = getComputedStyle(el);
+        if (style.position !== 'fixed' && style.position !== 'absolute') continue;
+        if (style.pointerEvents === 'none' || !el.checkVisibility()) continue;
+        const box = el.getBoundingClientRect();
+        if (box.width * box.height >= innerWidth * innerHeight * 0.25) return true;
+      }
+      return false;
+    });
+
+  for (const candidate of opened.candidates) {
+    const history = tried.get(candidate.signature) ?? { tries: 0, opened: 0 };
+    if (history.opened === 0 && history.tries >= TRIES_PER_SIGNATURE) continue;
+
+    if (await stillOpen()) {
+      opened = await openRouteForOverlays(page, route);
+      if (!opened.ready) return { route, unmeasured: opened.why };
+    }
+    const before = page.url();
+    const click = await page.evaluate((s) => window.__dlg.press(s), candidate.signature);
+    if (click.gone) continue;
+    result.clicks += 1;
+    history.tries += 1;
+    tried.set(candidate.signature, history);
+    await page.waitForTimeout(OPEN_WAIT);
+
+    const overlay = await page.evaluate(() => window.__dlg.detect()).catch(() => null);
+    if (!overlay) {
+      if (page.url() !== before) {
+        opened = await openRouteForOverlays(page, route);
+        if (!opened.ready) return { route, unmeasured: opened.why };
+      } else {
+        await page.evaluate(() => window.__dlg.restoreIfToggled());
+      }
+      continue;
+    }
+    history.opened += 1;
+    tried.set(candidate.signature, history);
+
+    if (seen.has(overlay.signature)) {
+      result.repeats += 1;
+    } else {
+      seen.add(overlay.signature);
+      const walked = await walkPanel(page, client);
+      const where = overlay.name || overlay.signature;
+      if (walked) {
+        result.focusable += walked.focusable;
+        result.stops += walked.stops.length;
+        result.photographed += walked.photographed;
+        result.signatures += walked.signatures;
+        result.unphotographed += walked.unphotographed;
+        const tag = (x) => ({ ...x, overlay: where });
+        for (const x of walked.positive) result.positive.push(tag(x));
+        for (const x of walked.missed) result.missed.push(tag(x));
+        for (const x of walked.stops) {
+          if (x.invisibleFocus) result.invisible.push(tag(x));
+          if (!x.onScreen) result.offScreen.push(tag(x));
+          if (x.coveredBy) result.covered.push(tag(x));
+          if (x.backwards) result.backwards.push(tag(x));
+        }
+        if (walked.cut) result.cut.push(where);
+        if (walked.closedByMeasure) result.closedByMeasure.push(where);
+        result.panels.push({
+          signature: overlay.signature,
+          name: overlay.name,
+          role: overlay.role,
+          trigger: candidate.words,
+          stops: walked.stops.length,
+          invisible: walked.stops.filter((s) => s.invisibleFocus).length,
+        });
+      }
+    }
+
+    // Closed the way the overlay sweep closes one, and for the same reason: the next
+    // candidate is pressed on the page this leaves behind.
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
+    let state = await page.evaluate(() => window.__dlg.afterClose());
+    if (!state.closed) {
+      const closer = await page.evaluate(() => window.__dlg.focusCloser());
+      if (closer) {
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(250);
+        state = await page.evaluate(() => window.__dlg.afterClose());
+      }
+    }
+    if (state.closed && !(await stillOpen())) {
+      opened = await page
+        .evaluate(
+          ([deny, limit]) => window.__dlg.prepare(deny, limit),
+          [OVERLAY_DENY, MAX_CANDIDATES],
+        )
+        .then((prepared) => ({ ...opened, ...prepared }));
+    } else {
+      opened = await openRouteForOverlays(page, route);
+      if (!opened.ready) return { route, unmeasured: opened.why };
+    }
+  }
+
+  return result;
 }
 
 /* ------------------------------------------------------------------ run it -- */
@@ -522,15 +909,23 @@ try {
     console.log(`${routes.length} route(s)\n`);
   }
 
+  // Carried across routes in overlay mode: a panel is walked once, wherever it opens from,
+  // and a control that has opened nothing twice is not pressed a third time.
+  const tried = new Map();
+  const seen = new Set();
+
   for (const [index, route] of routes.entries()) {
     const label = route || 'dashboard';
     process.stdout.write(`[${index + 1}/${routes.length}] /${label} `);
-    const result = await measureRoute(page, client, route);
+    const result = OVERLAYS
+      ? await measureRouteOverlays(page, client, route, tried, seen)
+      : await measureRoute(page, client, route);
     results.push(result);
     if (result.unmeasured) console.log(`: NOT MEASURED, ${result.unmeasured}`);
     else {
       console.log(
-        `: ${result.stops} stop(s)` +
+        `: ${OVERLAYS ? `${result.clicks} control(s) pressed, ${result.panels.length} panel(s) walked${result.repeats ? `, ${result.repeats} already walked elsewhere` : ''}, ` : ''}` +
+          `${result.stops} stop(s)` +
           `${result.truncated ? ` (TRUNCATED at ${MAX_STOPS})` : ''}, ` +
           `${result.invisible.length} invisible, ${result.offScreen.length} off screen, ` +
           `${result.covered.length} behind something, ${result.backwards.length} backwards, ` +
@@ -549,7 +944,10 @@ try {
 /* ------------------------------------------------------------- the report -- */
 
 console.log('\n' + '='.repeat(78));
-console.log(`KEYBOARD SWEEP of ${BASE} at ${WIDTH}x${HEIGHT}, Tab only`);
+console.log(
+  `KEYBOARD SWEEP of ${BASE} at ${WIDTH}x${HEIGHT}, Tab only` +
+    `${OVERLAYS ? ', inside what a click opens' : ''}`,
+);
 console.log('='.repeat(78));
 
 // Said here and not only at the end, because a partial report reads exactly like a
@@ -573,6 +971,22 @@ if (truncated.length) {
   console.log(`\nWALKS CUT SHORT at ${MAX_STOPS} stops, so the rest of these pages is unwalked\n`);
   for (const r of truncated) console.log(`  /${r.route || 'dashboard'}`);
 }
+const cutPanels = measured.flatMap((r) => r.cut ?? []);
+if (cutPanels.length) {
+  console.log(
+    `\nPANELS CUT SHORT at ${MAX_PANEL_STOPS} stops, so the rest of them is unwalked\n`,
+  );
+  for (const name of new Set(cutPanels)) console.log(`  ${name}`);
+}
+// Not a finding about the app: a panel that closes when focus leaves it is the fix of
+// iteration 11, and this run had no control out of frame to hand its focus to instead.
+// Printed because a panel walked halfway leaves the same clean lines below as one walked
+// to the end.
+const closedByMeasure = measured.flatMap((r) => r.closedByMeasure ?? []);
+if (closedByMeasure.length) {
+  console.log('\nPANELS THE MEASUREMENT ITSELF CLOSED, walked no further than that stop\n');
+  for (const name of new Set(closedByMeasure)) console.log(`  ${name}`);
+}
 
 /** One control on nine routes is one defect, not nine. */
 function group(rows, key) {
@@ -589,11 +1003,17 @@ function group(rows, key) {
 
 const withRoute = (r, list) => (list ?? []).map((x) => ({ ...x, route: r.route || 'dashboard' }));
 const where = (g) =>
-  `      ${g.routes.size} route(s): ${[...g.routes].slice(0, 5).join(', ')}${g.routes.size > 5 ? ', …' : ''}`;
+  `      ${g.overlay ? `in « ${g.overlay} », ` : ''}${g.routes.size} route(s): ` +
+  `${[...g.routes].slice(0, 5).join(', ')}${g.routes.size > 5 ? ', …' : ''}`;
+/**
+ * The same close cross drawn in two dialogs is two components to fix, so the panel a stop
+ * was walked in is part of what makes it one finding rather than another.
+ */
+const perPanel = (x) => `${x.signature}${x.overlay ? `|${x.overlay}` : ''}`;
 
 const invisible = group(
   measured.flatMap((r) => withRoute(r, r.invisible)),
-  (x) => x.signature,
+  perPanel,
 );
 console.log(
   `\nSTOPS WHERE TAKING FOCUS CHANGES NOTHING ON SCREEN: ${invisible.length} component(s), ` +
@@ -608,7 +1028,7 @@ if (!invisible.length) console.log('  every stop walked draws something when it 
 
 const offScreen = group(
   measured.flatMap((r) => withRoute(r, r.offScreen)),
-  (x) => x.signature,
+  perPanel,
 );
 console.log(
   `\nSTOPS DRAWN NOWHERE A VISITOR CAN SEE: ${offScreen.length} component(s), ` +
@@ -623,7 +1043,7 @@ if (!offScreen.length) console.log('  every stop walked is on screen when it tak
 
 const covered = group(
   measured.flatMap((r) => withRoute(r, r.covered)),
-  (x) => `${x.signature}|${x.coveredBy}`,
+  (x) => `${perPanel(x)}|${x.coveredBy}`,
 );
 console.log(
   `\nSTOPS BEHIND SOMETHING ELSE: ${covered.length} component(s), ` +
@@ -638,8 +1058,11 @@ for (const g of covered) {
 }
 if (!covered.length) console.log('  every stop walked answers for its own box.');
 
-const traps = measured.filter((r) => r.trap);
-console.log(`\nKEYBOARD TRAPS AND DEAD ENDS: ${traps.length} route(s)\n`);
+// A walk inside a panel ends by cycling back into it, which is what `aria-modal` promises,
+// so the trap question belongs to the run over the pages. `dialogs.mjs` asks it of what
+// opens, and it is the one section this mode does not repeat.
+const traps = OVERLAYS ? [] : measured.filter((r) => r.trap);
+if (!OVERLAYS) console.log(`\nKEYBOARD TRAPS AND DEAD ENDS: ${traps.length} route(s)\n`);
 for (const r of traps) {
   const t = r.trap;
   console.log(
@@ -648,11 +1071,11 @@ for (const r of traps) {
   console.log(`      at ${t.at}${t.from ? `, coming from ${t.from}` : ''}`);
   console.log(`      « ${t.sample} »`);
 }
-if (!traps.length) console.log('  every walk reached the end of its document.');
+if (!OVERLAYS && !traps.length) console.log('  every walk reached the end of its document.');
 
 const backwards = group(
   measured.flatMap((r) => withRoute(r, r.backwards)),
-  (x) => `${x.previous}|${x.signature}`,
+  (x) => `${x.previous}|${perPanel(x)}`,
 );
 const positive = group(
   measured.flatMap((r) => withRoute(r, r.positive)),
@@ -679,10 +1102,10 @@ if (!backwards.length && !positive.length) {
 
 const missed = group(
   measured.flatMap((r) => withRoute(r, r.missed)),
-  (x) => x.signature,
+  perPanel,
 );
 console.log(
-  `\nFOCUSABLE IN THE DOM, NEVER REACHED BY A TAB: ${missed.length} component(s), ` +
+  `\nFOCUSABLE IN THE ${OVERLAYS ? 'PANEL' : 'DOM'}, NEVER REACHED BY A TAB: ${missed.length} component(s), ` +
     `${missed.reduce((n, g) => n + g.n, 0)} element(s)\n`,
 );
 for (const g of missed) {
@@ -692,21 +1115,39 @@ for (const g of missed) {
 }
 if (!missed.length) console.log('  every element the DOM offers to a tab was landed on.');
 
+if (OVERLAYS) {
+  const panels = measured.flatMap((r) =>
+    (r.panels ?? []).map((p) => ({ ...p, route: r.route || 'dashboard' })),
+  );
+  console.log(`\nWHAT WAS OPENED: ${panels.length} distinct panel(s)\n`);
+  for (const p of panels) {
+    console.log(
+      `  ${p.name || '(no name)'} — ${p.role ?? 'no role'}, ${p.stops} stop(s), ` +
+        `${p.invisible} without a visible focus, from « ${p.trigger} » on /${p.route}`,
+    );
+  }
+  if (!panels.length) console.log('  nothing opened: every line above is about nothing.');
+}
+
 const sum = (key) => measured.reduce((n, r) => n + (r[key] ?? 0), 0);
 console.log(
   `\n${measured.length} route(s) walked, ${sum('stops')} tab stop(s) pressed, ` +
     `${sum('focusable')} element(s) the DOM offered. Focus visibility is photographed ` +
-    `${PHOTOS_PER_SIGNATURE} time(s) per component per route: ${sum('photographed')} pair(s) ` +
-    `of screenshots, and ${sum('unphotographed')} stop(s) never photographed for want of ` +
-    `being on screen. A dialog that is not open and a menu that is closed are in no line ` +
-    `above: this walk never activates anything.`,
+    `${PHOTOS_PER_SIGNATURE} time(s) per component per ${OVERLAYS ? 'panel' : 'route'}: ` +
+    `${sum('photographed')} pair(s) of screenshots, and ${sum('unphotographed')} stop(s) never ` +
+    `photographed for want of being on screen. ` +
+    (OVERLAYS
+      ? `Every line above is about a panel somebody opened, and nothing about the pages ` +
+        `underneath: the same run without OVERLAYS=1 measures those.`
+      : `A dialog that is not open and a menu that is closed are in no line above: this ` +
+        `walk never activates anything.`),
 );
 
 if (writing) {
-  const file = join(OUT_DIR, 'keyboard.json');
+  const file = join(OUT_DIR, OVERLAYS ? 'keyboard-overlays.json' : 'keyboard.json');
   await writeFile(
     file,
-    JSON.stringify({ base: BASE, width: WIDTH, height: HEIGHT, results }, null, 2),
+    JSON.stringify({ base: BASE, width: WIDTH, height: HEIGHT, overlays: OVERLAYS, results }, null, 2),
   );
   console.log(`Rows written to ${file}`);
 }

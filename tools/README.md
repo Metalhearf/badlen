@@ -681,7 +681,8 @@ Without Docker, `BASE=http://localhost:5173 pnpm keyboard`. `BASE`, `ROUTES`, `W
 `BADLEN_PASSWORD` mean what they mean in the sweeps above. One is its own: `MAX_STOPS`
 (1 500), the ceiling on a single walk. A route that hits it is printed under
 `WALKS CUT SHORT`, because a walk that stopped early and a walk that finished otherwise
-print the same clean lines.
+print the same clean lines — and its unreached controls are then not a finding either, for
+the reason `OVERLAYS=1` below paid for.
 
 ### How "the focus is visible" is measured
 
@@ -741,11 +742,68 @@ exactly, and prints every positive `tabindex` beside it.
 mouse can click and a keyboard cannot get to. Only elements still drawn at the end of the
 walk are counted, so a row that React unmounted mid-walk is not a finding.
 
+### What a click opens: `OVERLAYS=1`
+
+`OVERLAYS=1 pnpm keyboard:overlays` presses the controls of each route instead of reading
+the page, with the same shared walk as the three sweeps above (`lib/badlen-overlays.mjs`),
+and asks the same six questions of the panel that appeared, its stops only. Whether focus
+is _held_ inside an open dialog, whether `Escape` closes it and whether the trigger gets
+its focus back stay `dialogs.mjs`'s questions; this mode asks the one that sweep never
+asks: **once inside, can a visitor see where they are.**
+
+Four variables of its own, all shared with the other overlay modes: `OPEN_WAIT` (350 ms),
+`MAX_CANDIDATES` (80 controls pressed per route), `TRIES_PER_SIGNATURE` (2 routes before a
+control that has opened nothing is dropped) and `MAX_PANEL_STOPS` (60, the ceiling on one
+panel's walk). The report goes to `keyboard-overlays.json`, and the panel a stop was walked
+in is part of its grouping key: the same close cross drawn in two dialogs is two components
+to fix.
+
+Two things are done differently inside a panel, and the panel forces both:
+
+- **The second photograph moves focus, it does not blur.** The home-made dropdown closes
+  when focus leaves it, which is the fix of iteration 11 and not a bug to work around: a
+  `blur()` between the two shots photographs the page where the list used to be and calls
+  every option's ring visible. So focus goes to another control of the same panel, at least
+  24 px clear of the frame being photographed (a ring is drawn _outside_ its control, so a
+  neighbour 8 px away lights up in the picture), or else to the panel itself, lent a
+  `tabindex="-1"` for the length of one shot. Only when both fail is it a `blur()`, and the
+  walk then checks whether the panel survived it and stops rather than trusting the picture
+  (`PANELS THE MEASUREMENT ITSELF CLOSED`).
+- **The panel itself is walked over, not photographed.** The eight dialogs take focus on
+  open through `useDialogFocus`, on a container carrying `tabindex="-1"` so a screen reader
+  reads its name. It is not a control anyone tabs to, and asking it for a focus ring would
+  report the hook that fixed the keyboard as eight defects.
+
+The walk ends the moment a `Tab` leaves the panel or comes back to a stop it has already
+seen. Neither is a finding here: a modal that cycles is a modal doing its job, and a
+dropdown that lets a `Tab` out and closes behind it is the shape it was given.
+
+Proven on a hand-written page carrying four panels: a dialog that does everything right, a
+dialog holding a button with no ring at all, one drawn at `left: -9999px`, one under a
+cover and one its own trap never reaches, a three-option list whose last option has no
+ring, and a one-option list. It names the five planted defects in the five right sections
+and leaves the good dialog and the good options out of all of them. Two of those five were
+invisible to the first version: pressing `Tab` before reading the stop focus was already on
+left the **first** option of every dropdown unmeasured, and the one-option list unmeasured
+entirely.
+
+Proven a second time against the app itself, because a probe page proves the tool and not
+the reading of a real panel: `style={{ outline: 'none' }}` on the Cancel button of
+`goals/ConfirmDialog.tsx` comes back as one component, in the right dialog, on `/objectifs`;
+removed, the same run is clean again.
+
+**A ceiling is not a finding.** `MAX_PANEL_STOPS` was 60 on the first full run, the two
+category lists of this app are 107 options long, and the options the walk had been stopped
+before reaching were filed as options a `Tab` cannot reach: 93 elements, two components,
+none of them real. A walk that was cut short no longer answers that question at all — in
+either mode — and the panel is named under `PANELS CUT SHORT`.
+
 ### What it cannot see, and how it was proved
 
-A dialog that is not open and a menu that is closed, and therefore the two questions those
-ask: whether focus is held inside them while they are open, and whether it is handed back
-to the trigger when they close. This walk never activates anything.
+Without `OVERLAYS=1`: a dialog that is not open and a menu that is closed, and therefore
+the two questions those ask: whether focus is held inside them while they are open, and
+whether it is handed back to the trigger when they close. That walk never activates
+anything.
 
 An indicator drawn more than twelve pixels away from the stop and from whatever label
 activates it: the photograph is framed on the control.
