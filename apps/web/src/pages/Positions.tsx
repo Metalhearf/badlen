@@ -106,8 +106,11 @@ export function PositionsView({ openLine }: { openLine?: string | null }) {
   const [expanded, setExpanded] = useState<string | null>(openLine ?? null);
 
   // A line asked for by address opens on arrival, and again if the address changes
-  // without this component being rebuilt: the accounts screen sends the reader here to
-  // correct one line, and landing on a table of sixty would be the same as no link.
+  // without this component being rebuilt: landing on a table of sixty would be the same
+  // as no link. Nothing inside the app writes that address any more -- the accounts
+  // screen used it to send a reader here to correct a line, and corrects it itself now --
+  // so what it serves is a link somebody kept: the curve of one line, which is the thing
+  // this page draws and no other does.
   useEffect(() => {
     if (openLine) setExpanded(openLine);
   }, [openLine]);
