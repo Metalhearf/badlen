@@ -73,7 +73,7 @@ export function useInGhost(): boolean {
  * draws a placeholder *inside* an already-complete page: this one replaces the page, so
  * the alternative to drawing it is a blank screen rather than a page with a card missing.
  */
-const GHOST_DELAY_MS = 200;
+export const GHOST_DELAY_MS = 200;
 
 /** The sample answers of one page, keyed the way `fixtureKey` spells a query key. */
 export type GhostFixture = Record<string, unknown>;
@@ -96,12 +96,19 @@ function fixtureKey(key: readonly unknown[]): [string, string] {
 /**
  * A query client that answers from the fixture and waits for ever for anything else.
  *
- * Every retry, refetch and expiry is off: this cache is written once and read for the
- * lifetime of the skeleton, and a refetch would put a real request on the wire for a
- * page nobody is looking at.
+ * `defaultOptions.queryFn` is not enough and that is the whole reason this replaces a
+ * method: every `useQuery` of the app passes its own `queryFn`, which is the one that
+ * calls the API, and an option written on the hook wins over any default. Overriding
+ * `defaultQueryOptions` -- the one place react-query resolves a hook's options against
+ * the client's -- puts the fixture back on top, whatever the hook asked for. Which also
+ * means no request can leave this subtree: the network call is not disabled, it is
+ * replaced, so a fixture that has gone one key short cannot fall through to the wire.
+ *
+ * Every retry, refetch and expiry is off besides: this cache is written once and read for
+ * the lifetime of the skeleton.
  */
 function ghostClient(fixture: GhostFixture): QueryClient {
-  return new QueryClient({
+  const client = new QueryClient({
     defaultOptions: {
       queries: {
         retry: false,
@@ -110,16 +117,26 @@ function ghostClient(fixture: GhostFixture): QueryClient {
         refetchOnMount: false,
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
-        queryFn: ({ queryKey }) => {
-          for (const k of fixtureKey(queryKey))
-            if (k in fixture) return Promise.resolve(fixture[k]);
-          // Never rejects: a rejection would put the block's error state on screen,
-          // which claims a failure that did not happen. Waiting shows its loading state.
-          return new Promise<never>(() => {});
-        },
       },
     },
   });
+  const inherited = client.defaultQueryOptions.bind(client);
+  // The one cast: `defaultQueryOptions` is generic in six parameters and this wrapper is
+  // in none of them, since all it does is put one field back after the resolution.
+  client.defaultQueryOptions = ((options: Parameters<typeof inherited>[0]) => {
+    const resolved = inherited(options);
+    return {
+      ...resolved,
+      queryFn: () => {
+        for (const k of fixtureKey(resolved.queryKey))
+          if (k in fixture) return Promise.resolve(fixture[k]);
+        // Never rejects: a rejection would put the block's error state on screen, which
+        // claims a failure that did not happen. Waiting shows its loading state.
+        return new Promise<never>(() => {});
+      },
+    };
+  }) as typeof client.defaultQueryOptions;
+  return client;
 }
 
 /**

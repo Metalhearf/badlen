@@ -18,12 +18,20 @@ import { SKINS } from '../theme/skins';
 
 const CSS = readFileSync(fileURLToPath(new URL('../index.css', import.meta.url)), 'utf8');
 
-/** Every `selector { --token: value; ... }` block, in the order the file declares them. */
+/**
+ * Every `selector { --token: value; ... }` block, in the order the file declares them.
+ *
+ * A selector is whatever follows the last `;` before the brace: what precedes a block is
+ * not always only whitespace, and the very first one in the file is preceded by the
+ * `@import` that opens it, which used to make `:root` read as
+ * `@import 'tailwindcss';\n:root` and match nothing. Every skin redeclares every colour
+ * token, so that went unnoticed until a token was declared on `:root` alone.
+ */
 const BLOCKS = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
   selectors: m[1]!
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .split(',')
-    .map((s) => s.trim()),
+    .map((s) => s.split(';').pop()!.trim()),
   tokens: Object.fromEntries(
     [...m[2]!.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)].map((d) => [d[1]!, d[2]!.trim()]),
   ),
