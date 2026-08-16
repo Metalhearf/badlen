@@ -99,7 +99,9 @@ export function IconPicker({
           // on the backdrop instead, but the square was then not hoverable, not a target
           // for anything that aims at it, and a press that reads as one thing did
           // another. A disclosure closes from its own button.
-          'relative z-20 flex aspect-square items-center justify-center rounded-[var(--radius-sm)] border p-2.5 transition-colors',
+          // 42 square on `p-2.5` around an 18px glyph, which is two pixels short of the
+          // floor. The square stays square: the minimum applies to both sides.
+          'relative z-20 flex aspect-square items-center justify-center rounded-[var(--radius-sm)] border p-2.5 transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
           chosen
             ? 'border-brand bg-brand-soft text-brand'

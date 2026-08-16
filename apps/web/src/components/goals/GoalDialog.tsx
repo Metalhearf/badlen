@@ -160,7 +160,7 @@ export function GoalDialog({
               step={1}
               value={position}
               onChange={(e) => setPosition(Number(e.target.value))}
-              className="w-full accent-[var(--brand)]"
+              className="w-full accent-[var(--brand)] pointer-coarse:min-h-11"
             />
             <p aria-live="polite" className="mt-1 font-display text-lg tracking-tight tnum">
               {horizonLabel}

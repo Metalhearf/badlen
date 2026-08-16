@@ -26,6 +26,7 @@
     "a11y": "node tools/a11y.mjs",
     "a11y:overlays": "OVERLAYS=1 node tools/a11y.mjs",
     "touch": "node tools/touch.mjs",
+    "touch:overlays": "OVERLAYS=1 node tools/touch.mjs",
     "keyboard": "node tools/keyboard.mjs",
     "dialogs": "node tools/dialogs.mjs",
     "measure:transactions": "node tools/measure-transactions.mjs",

@@ -496,7 +496,9 @@ screen, so the whole app takes about a quarter of an hour. `BASE`, `ROUTES`, `OU
 `CHROMIUM_PATH`, `CONTENT_TIMEOUT`, `BADLEN_USER` and `BADLEN_PASSWORD` mean what they mean
 in the sweeps above. Two more are its own: `FLOOR` (44) and `VIEWPORTS`
 (`390x844,820x1180` — a phone and a tablet, because half of this app's coarse-pointer rules
-are written `max-lg:` and the two sides of that line are different markup).
+are written `max-lg:` and the two sides of that line are different markup). Four belong to
+the overlay mode below: `OVERLAYS` (unset; `1` presses instead of reading), `OPEN_WAIT`
+(350 ms), `MAX_CANDIDATES` (80) and `TRIES_PER_SIGNATURE` (2).
 
 **The finger is emulated, and the run says so out loud.** `hasTouch: true` is what makes
 `(pointer: coarse)` match in Chromium; without it every `pointer-coarse:` utility in the app
@@ -566,10 +568,61 @@ inside `inert`), `pointer-events: none`, elements drawn nowhere, and targets inl
 sentence — a link inside a paragraph is as tall as its line, and both target-size criteria
 exempt it by name rather than push the words of the paragraph apart.
 
-**A closed drawer is not in the report.** At 390 px the whole navigation is off-canvas: its
-links are 0 by 0 and its panel is `pointer-events: none`, so they are counted as drawn
-nowhere and measured on the tablet instead, where the rail is on screen. The same holds for
-every menu and dialog that nobody has opened.
+**"Inline in a sentence" takes three conditions, and the third one was missing.** Inline
+display is the obvious one and it is almost useless alone: a Tailwind button is
+`inline-flex`, so every icon button in this app answers yes. "The block it sits in holds
+words that are not its own" is the second, and it is not enough either, because the block of
+a button in a card header is the header and a header holds a title. Between them they
+exempted six of the eight controls of the page this sweep is proven on, planted defect
+included. The third is what _in a sentence_ means: a non-empty text node beside the target,
+in its own inline formatting context, up to that block. A link in a paragraph has one; a
+button in a flex row of elements has none. And the question is asked of the `<label>` when
+there is one, since the label is then the target: a checkbox is `inline-block` with the
+words of its own label right beside it, and asking the control would exempt every
+`<label><input> …` in the app while the region a finger lands on is the whole label.
+
+**A closed drawer is not in the report** — unless the run opened it. At 390 px the whole
+navigation is off-canvas: its links are 0 by 0 and its panel is `pointer-events: none`, so
+they are counted as drawn nowhere and measured on the tablet instead, where the rail is on
+screen. The same holds for every menu and dialog that nobody has opened, which is what the
+mode below is for.
+
+### What a click opens: `OVERLAYS=1`
+
+`OVERLAYS=1 pnpm touch:overlays` presses the controls of each route instead of reading the
+page at rest, and measures the targets of whatever appears on top. A dialog that is not open
+draws nothing and is counted as an element drawn nowhere, so its close cross, its dropdown
+entries and its switches — exactly the shape of control that is drawn at icon size — are in
+no line of the report otherwise. The pressing is `tools/lib/badlen-overlays.mjs`, shared
+with `dialogs.mjs`, `contrast.mjs` and `a11y.mjs`, so the four sweeps open the same panels
+the same way; that file's header says what it does and does not press (never "Supprimer",
+never "Déconnexion").
+
+Inside a panel the collection is bounded to the panel, while the hit test stays a question
+asked of the whole document: what takes a tap at a point is whatever is painted there.
+
+**A panel is not walked down in screenfuls, because a panel is not the page.** A fixed
+dialog does not move when the document scrolls, and a dialog that locks the body's scroll
+answers no scroll at all: the screenful walk left 61 of the 82 targets of the panels of
+`/positions` never fully in view, and a target measured on its box alone reads short
+wherever a pseudo-element gives it its tap square. So each target is centred with
+`scrollIntoView`, which scrolls whatever really scrolls around it — the panel's own
+`overflow-y-auto`, or the document when the panel rides with it. What neither can bring into
+view stays in the box-alone count, which is a floor on the truth like every other unprobed
+reading.
+
+`WHAT WAS OPENED` at the end of the report is the only line that tells a panel with nothing
+to report from a panel nobody opened. The panel a finding was measured in is part of the
+grouping key and printed with it: the same close cross drawn in two dialogs is two
+components to fix.
+
+Proven on a hand-written page whose panel is in the document all along and merely un-hidden
+on click, carrying a 24 px icon button, a 30 px button under an overlay, a 20 px button
+cushioned to 50 px by an `::after`, a 46 px button, a disabled 24 px one, a short link
+inside a sentence and a checkbox in a 60 px label. It names the first two, and only those:
+the cushioned one passes on its hit area, the disabled one and the link are counted as
+exemptions, and the checkbox is measured on its label. The same page measured without
+`OVERLAYS=1` reports nothing at all, which is the blind spot this mode closes.
 
 ## `keyboard.mjs` — every page walked with `Tab` and nothing else
 

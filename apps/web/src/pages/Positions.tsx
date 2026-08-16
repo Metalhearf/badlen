@@ -407,7 +407,10 @@ export function PositionsView({ openLine }: { openLine?: string | null }) {
                   type="button"
                   onClick={() => setExpanded(null)}
                   aria-label={t('positions.closeDetail')}
-                  className="-mr-1 rounded-[var(--radius-sm)] p-1 text-ink-faint hover:bg-surface-2 hover:text-ink"
+                  // 26 square around an 18px cross. `inline-flex` and the two minimums
+                  // give it the floor without moving the cross, which stays centred in
+                  // whatever box the pointer asks for.
+                  className="-mr-1 inline-flex items-center justify-center rounded-[var(--radius-sm)] p-1 text-ink-faint hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                 >
                   <IconClose width={18} height={18} />
                 </button>

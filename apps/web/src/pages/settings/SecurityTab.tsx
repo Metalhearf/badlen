@@ -201,7 +201,10 @@ export function SecurityTab() {
             {all.length > SESSIONS_SHOWN && (
               <button
                 onClick={() => setShowAll((v) => !v)}
-                className="w-full border-t border-line px-5 py-3 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink"
+                // 41px on `py-3` around a line of `text-xs`, three short of the floor.
+                // It is only drawn once there are more sessions than the card shows,
+                // which is why no earlier sweep had it in view.
+                className="w-full border-t border-line px-5 py-3 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-11"
               >
                 {showAll ? t('sessions.showLess') : t('sessions.showAll', { count: all.length })}
               </button>

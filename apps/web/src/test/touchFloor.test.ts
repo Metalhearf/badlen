@@ -94,10 +94,53 @@ describe('the 44px touch floor', () => {
     ['components/progress/OnboardingCard.tsx', 'the steps of the first-run card'],
     ['components/tools/BudgetSankey.tsx', 'the budget rows and their delete'],
     ['pages/Performance.tsx', 'the two named lines of a year, on the phone'],
+    ['components/goals/AccountPicker.tsx', 'the account rows a goal is built from'],
+    ['components/goals/IconPicker.tsx', "the square that opens a goal's icons"],
+    ['components/LotsEditor.tsx', 'paging through the lots of a line'],
+    ['components/HoldingRepairForm.tsx', 'cancelling the repair of a line'],
+    ['pages/Positions.tsx', 'closing the detail of a line'],
   ])('is on %s (%s)', (file) => {
     const source = sources.find((s) => s.file.endsWith(file));
     expect(source).toBeDefined();
     expect(source!.text).toMatch(/pointer-coarse:min-[hw]-11/);
+  });
+
+  /**
+   * Every slider, because a slider has no size of its own worth the name.
+   *
+   * `input[type="range"]` renders 16px tall in this engine, thumb included, and no
+   * padding or line-height changes that: the four in this app all measured 308 by 16
+   * under a finger. The floor grows the box and leaves the track and the thumb exactly
+   * where they were, so this is the whole correction and it is the same one everywhere,
+   * which is why it is asked of every file rather than of a list of names.
+   */
+  it('is on every range slider in the app', () => {
+    const offenders = sources
+      .map(({ file, text }) => ({
+        file,
+        sliders: (text.match(/type="range"/g) ?? []).length,
+        floors: (text.match(/pointer-coarse:min-h-11/g) ?? []).length,
+      }))
+      .filter(({ sliders, floors }) => sliders > 0 && floors < sliders)
+      .map(({ file }) => file);
+    expect(offenders).toEqual([]);
+  });
+
+  /**
+   * The entry of a list, which is a target no page-at-rest sweep can see.
+   *
+   * A `Select` entry is 32px on its own padding, and a list that is not open draws
+   * nothing at all: this was found by the overlay run of `tools/touch.mjs`, the one
+   * that presses the controls of a page instead of reading it, and it is the same
+   * entry in all twenty-six lists of the app.
+   */
+  it('is on the entries of the house dropdown', () => {
+    const ui = sources.find(({ file }) => file.endsWith('components/ui.tsx'));
+    expect(ui).toBeDefined();
+    const entry = ui!.text.slice(ui!.text.indexOf('role="option"'));
+    // As far as the end of that one element, comments included: the floor belongs to the
+    // entry itself and not to the list around it.
+    expect(entry.slice(0, entry.indexOf('</button>'))).toContain('pointer-coarse:min-h-11');
   });
 
   /**

@@ -55,6 +55,30 @@
  * neighbour, because a small control alone in a corner and a small control in a row of
  * five are not the same risk, and WCAG 2.5.8 makes exactly that distinction.
  *
+ * ## What a click opens: `OVERLAYS=1`
+ *
+ * Everything above measures a page nobody has touched, so a dialog that is not open draws
+ * nothing, has a box of nothing, and is counted as an element drawn nowhere. Its buttons
+ * are in no line of the report. With `OVERLAYS=1` the run presses the controls of each
+ * route instead and measures what appears: the close cross of a dialog, the entries of a
+ * dropdown and the switches of a drawer are exactly the shape of control that is drawn at
+ * icon size. The pressing is `tools/lib/badlen-overlays.mjs`, shared with `dialogs.mjs`,
+ * `contrast.mjs` and `a11y.mjs` so the four sweeps open the same panels the same way.
+ *
+ * Inside an overlay the measure is bounded to the panel, so the two hundred rows of
+ * `/transactions` are not measured a second time under the name of the dialog in front of
+ * them, and an overlay whose signature was already measured on this screen is opened and
+ * skipped. The hit test stays a question asked of the whole document: what takes a tap at
+ * a point is whatever is painted there, panel or not.
+ *
+ * The page is not walked down in screenfuls in that mode, because a panel is not the page:
+ * a fixed dialog does not move when the document scrolls, and a dialog that locks the
+ * body's scroll answers no scroll at all, which left 61 of the 82 targets of the panels of
+ * `/positions` unprobed. Each target is centred with `scrollIntoView` instead, which
+ * scrolls whatever really scrolls around it — the panel's own `overflow-y-auto`, or the
+ * document when the panel rides with it. What neither can bring into view is measured on
+ * its box alone, like everything else unprobed.
+ *
  * This is NOT part of `pnpm test`. It needs a live instance and a browser. See
  * tools/README.md.
  */
@@ -69,6 +93,7 @@ import {
   STATIC_ROUTES,
   waitForContent,
 } from './lib/badlen-page.mjs';
+import { installOverlayProbe, OVERLAY_DENY } from './lib/badlen-overlays.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 
@@ -84,6 +109,14 @@ const CONTENT_TIMEOUT = Number(process.env.CONTENT_TIMEOUT ?? 20_000);
 const ROUTES_OVERRIDE = process.env.ROUTES ? process.env.ROUTES.split(',') : null;
 /** The floor, in CSS pixels. 44 is the house rule and WCAG 2.5.5. */
 const FLOOR = Number(process.env.FLOOR ?? 44);
+/** Press the controls of each route and measure what they open, instead of the page. */
+const OVERLAYS = process.env.OVERLAYS === '1';
+/** How long an overlay gets to be drawn after the control that opens it was pressed. */
+const OPEN_WAIT = Number(process.env.OPEN_WAIT ?? 350);
+/** Controls pressed per route, at most. Eighty covers every page of this app. */
+const MAX_CANDIDATES = Number(process.env.MAX_CANDIDATES ?? 80);
+/** A control that has never opened anything is pressed on this many routes, then dropped. */
+const TRIES_PER_SIGNATURE = Number(process.env.TRIES_PER_SIGNATURE ?? 2);
 /**
  * The screens, all of them held by a finger.
  *
@@ -103,8 +136,13 @@ const VIEWPORTS = (process.env.VIEWPORTS ?? '390x844,820x1180').split(',').map((
  *
  * Everything here runs in the browser: hit-testing is `document.elementFromPoint`, which
  * has no equivalent outside it, and doing it one round trip per probe would take hours.
+ *
+ * With `scoped`, the tappable things are those of the overlay the walk has just opened
+ * (`window.__dlg.overlay`) rather than those of the document, and the page is not scrolled:
+ * see the `OVERLAYS=1` section at the top of this file. The hit test is unchanged, because
+ * what takes a tap at a point is whatever the document paints there.
  */
-function measureTargets(floor) {
+function measureTargets([floor, scoped]) {
   const SELECTOR = [
     'a[href]',
     'area[href]',
@@ -151,12 +189,30 @@ function measureTargets(floor) {
 
   const exempt = { inactive: 0, noPointer: 0, invisible: 0, inline: 0 };
 
+  // The panel, in the overlay mode, and the document otherwise. An overlay that closed
+  // itself between the detection and this call leaves nothing to measure, and saying so
+  // with an empty reading is the honest answer: no target, no finding.
+  const root = scoped ? window.__dlg?.overlay : document;
+  if (!root || (scoped && !root.isConnected)) {
+    return { targets: 0, exempt, unprobed: 0, small: [], covered: [], declared: [] };
+  }
+
   /**
    * A target inside a sentence, which both target-size criteria exempt by name: it is as
    * tall as its line, and a floor on it would space the words of the paragraph apart.
-   * Inline display is half of it; the other half is that the block it sits in holds text
-   * that is not the target's own, which is what makes it part of a sentence rather than
-   * an inline-drawn button standing alone.
+   *
+   * Three things, and the third one was missing at first. Inline display is the first, and
+   * it is nowhere near enough on its own: a Tailwind button is `inline-flex`, so every
+   * icon button in this app answers yes. The block holding words that are not the target's
+   * own is the second, and it is not enough either, because "the block" of a button in a
+   * card header is the header, and a header holds a title. Between them they exempted six
+   * of the eight controls of the page this sweep is proven on, planted defect included.
+   *
+   * The third is what "in a sentence" actually means: there are words *beside* the target,
+   * in its own inline formatting context — a text node next to it, up to the block. A link
+   * in a paragraph has one; a button in a flex row of elements has none, however inline it
+   * is drawn, and its neighbours' words are in boxes of their own rather than in the run of
+   * text the target interrupts.
    */
   const isInlineInText = (el) => {
     if (!getComputedStyle(el).display.startsWith('inline')) return false;
@@ -166,7 +222,15 @@ function measureTargets(floor) {
       block = block.parentElement;
     }
     if (!block) return false;
-    return (block.textContent || '').trim().length > own + 2;
+    if ((block.textContent || '').trim().length <= own + 2) return false;
+    for (let node = el.parentElement; node; node = node.parentElement) {
+      const beside = [...node.childNodes].some(
+        (child) => child.nodeType === 3 && (child.textContent || '').trim().length > 0,
+      );
+      if (beside) return true;
+      if (node === block) break;
+    }
+    return false;
   };
 
   /**
@@ -182,7 +246,7 @@ function measureTargets(floor) {
   const declared = [];
 
   const candidates = [];
-  for (const el of document.querySelectorAll(SELECTOR)) {
+  for (const el of root.querySelectorAll(SELECTOR)) {
     if (el.tagName === 'INPUT' && el.type === 'hidden') continue;
     const claim = el.closest('[data-touch-exempt]');
     if (claim) {
@@ -209,19 +273,24 @@ function measureTargets(floor) {
       continue;
     }
     const box = el.getBoundingClientRect();
+    const drawnLabel = (el.labels ? [...el.labels] : []).find((l) => {
+      const r = l.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
     if (box.width === 0 || box.height === 0 || style.visibility === 'hidden') {
       // A control drawn nowhere. Its label may still be the target, so this is only an
       // exemption when there is no label either.
-      const viaLabel = (el.labels ? [...el.labels] : []).some((l) => {
-        const r = l.getBoundingClientRect();
-        return r.width > 0 && r.height > 0;
-      });
-      if (!viaLabel) {
+      if (!drawnLabel) {
         exempt.invisible += 1;
         continue;
       }
     }
-    if (isInlineInText(el)) {
+    // Asked of the label when there is one, because the label is then the target and the
+    // question is about the target. A checkbox is `inline-block` and the words of its own
+    // label sit right beside it, so asking the control exempts every `<label><input> …`
+    // in the app — while the region a finger lands on is the whole label, which is
+    // exactly what the floor is about.
+    if (isInlineInText(drawnLabel ?? el)) {
       exempt.inline += 1;
       continue;
     }
@@ -356,36 +425,68 @@ function measureTargets(floor) {
   // pass only measures what has the floor's worth of room on each side, and the second
   // takes whatever is left on the old terms — a target taller than a screen has no pass
   // that could give it that margin, and its reading is a floor on the truth either way.
+  //
+  // Except with `scoped`: a panel is not the page. Scrolling the document does nothing to
+  // a fixed dialog, and a dialog that locks the body's scroll answers no scroll at all, so
+  // the screenful walk leaves everything below the first screen unprobed — 61 of the 82
+  // targets of the panels of `/positions`, measured. What moves a panel's own content is
+  // `scrollIntoView`, which scrolls whatever actually scrolls around the element: the
+  // panel's inner `overflow-y-auto` when there is one, the document when the panel rides
+  // with it, and nothing at all when neither can, which is then the honest answer.
   const wasScrolled = scrollY;
   const step = Math.max(200, Math.round(innerHeight * 0.8));
   const bottom = Math.max(document.documentElement.scrollHeight - innerHeight, 0);
+
+  /** One reading of one element, if this screen holds it whole with `margin` to spare. */
+  const attempt = (el, margin) => {
+    const box = el.getBoundingClientRect();
+    if (box.top < margin || box.bottom > innerHeight - margin) return;
+    if (box.left < margin || box.right > innerWidth - margin) return;
+    seenInView.add(el);
+    const m = measure(el);
+    if (!m.occluded) {
+      measured.set(el, m);
+      return;
+    }
+    // On screen, whole, and its own centre answers with something else: whatever that is
+    // takes the tap. Kept rather than counted, because a target nothing can reach is a
+    // defect of its own and not a measurement that failed.
+    //
+    // Unless it is scrolled out of a scroller it sits in (see `clippedOut`), which is not
+    // an overlay at all: nothing is drawn there, and whatever the page answers with is
+    // beside the scroller rather than on top of the control. Left to be measured on its
+    // box alone, like anything else that never came fully into view.
+    const cx = box.left + box.width / 2;
+    const cy = box.top + box.height / 2;
+    const at = document.elementFromPoint(cx, cy);
+    if (at && at !== el && !at.contains(el) && !clippedOut(el, cx, cy)) {
+      // The covering element is quoted, not just named. `div.fixed.z-10` is the shape of
+      // half the app's backdrops and of every stray one a walk leaves behind it, and a
+      // finding nobody can trace back to a file is a finding nobody can act on.
+      coveredBy.set(el, {
+        signature: named(at),
+        sample: (at.outerHTML || '').replace(/\s+/g, ' ').slice(0, 120),
+      });
+    }
+  };
+
   for (const margin of [floor, 0]) {
+    if (scoped) {
+      for (const el of candidates) {
+        if (measured.has(el)) continue;
+        // Centred rather than merely brought into view, so the probe has room on every
+        // side to walk out into: `elementFromPoint` answers null outside the viewport and
+        // a target measured against an edge reads short.
+        el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+        attempt(el, margin);
+      }
+      continue;
+    }
     for (let y = 0; ; y += step) {
       window.scrollTo({ top: Math.min(y, bottom), left: 0, behavior: 'instant' });
       for (const el of candidates) {
         if (measured.has(el)) continue;
-        const box = el.getBoundingClientRect();
-        if (box.top < margin || box.bottom > innerHeight - margin) continue;
-        if (box.left < margin || box.right > innerWidth - margin) continue;
-        seenInView.add(el);
-        const m = measure(el);
-        if (!m.occluded) measured.set(el, m);
-        else {
-          // On screen, whole, and its own centre answers with something else: whatever
-          // that is takes the tap. Kept rather than counted, because a target nothing can
-          // reach is a defect of its own and not a measurement that failed.
-          //
-          // Unless it is scrolled out of a scroller it sits in (see `clippedOut`), which
-          // is not an overlay at all: nothing is drawn there, and whatever the page
-          // answers with is beside the scroller rather than on top of the control. Left
-          // to be measured on its box alone, like anything else never fully in view.
-          const cx = box.left + box.width / 2;
-          const cy = box.top + box.height / 2;
-          const at = document.elementFromPoint(cx, cy);
-          if (at && at !== el && !at.contains(el) && !clippedOut(el, cx, cy)) {
-            coveredBy.set(el, named(at));
-          }
-        }
+        attempt(el, margin);
       }
       if (y >= bottom) break;
     }
@@ -399,11 +500,17 @@ function measureTargets(floor) {
     const m = measure(el);
     unprobed += 1;
     if (seenInView.has(el) && coveredBy.has(el)) {
-      covered.push({ signature: m.signature, by: coveredBy.get(el), sample: m.sample });
+      const over = coveredBy.get(el);
+      covered.push({
+        signature: m.signature,
+        by: over.signature,
+        bySample: over.sample,
+        sample: m.sample,
+      });
     }
     measured.set(el, m);
   }
-  window.scrollTo({ top: wasScrolled, left: 0, behavior: 'instant' });
+  if (!scoped) window.scrollTo({ top: wasScrolled, left: 0, behavior: 'instant' });
 
   const all = [...measured.values()];
   // How close the nearest other target is, edge to edge. WCAG 2.5.8 lets an undersized
@@ -442,8 +549,181 @@ async function measureRoute(page, route) {
   if (!ready) return { route, unmeasured: why };
   await page.waitForLoadState('networkidle').catch(() => {});
   await page.waitForTimeout(300);
-  const measurement = await page.evaluate(measureTargets, FLOOR);
+  const measurement = await page.evaluate(measureTargets, [FLOOR, false]);
   return { route, ...measurement };
+}
+
+/* ------------------------------------------- the measure, inside what opens -- */
+
+/** Loads a route and marks the controls worth pressing. Shared by the walk below. */
+async function openRouteForOverlays(page, route) {
+  await page.goto(`${BASE}/${route}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+  if (new URL(page.url()).pathname.startsWith('/connexion')) {
+    throw new SessionLost(
+      `/${route} sent the browser to /connexion: the session is gone. Stopping rather ` +
+        `than opening the dialogs of the login form under every route name.`,
+    );
+  }
+  const { ready, why } = await waitForContent(page, CONTENT_TIMEOUT);
+  if (!ready) return { ready: false, why };
+  await page.waitForTimeout(200);
+  await page.evaluate(installOverlayProbe);
+  const prepared = await page.evaluate(
+    ([deny, limit]) => window.__dlg.prepare(deny, limit),
+    [OVERLAY_DENY, MAX_CANDIDATES],
+  );
+  return { ready: true, ...prepared };
+}
+
+/**
+ * Presses the controls of one route and measures the targets of what appears.
+ *
+ * `tried` and `seen` are carried across the routes of one screen: a control that has opened
+ * nothing on two routes is dropped, and a panel already measured on this screen is opened,
+ * counted as a repeat and closed. They are not carried across the two screens, because the
+ * phone and the tablet are different markup and a panel measured on one says nothing about
+ * the other, which is the whole reason this sweep walks two.
+ */
+async function measureRouteOverlays(page, route, tried, seen) {
+  let opened = await openRouteForOverlays(page, route);
+  if (!opened.ready) return { route, unmeasured: opened.why };
+
+  const small = [];
+  const covered = [];
+  const declared = [];
+  const found = [];
+  const exempt = { inactive: 0, noPointer: 0, invisible: 0, inline: 0 };
+  let targets = 0;
+  let unprobed = 0;
+  let clicks = 0;
+  let repeats = 0;
+
+  /**
+   * Anything overlay-shaped still drawn, which the next press would be measured under.
+   *
+   * Asked before every press and not only after a close: a press that opened nothing this
+   * walk could name leaves no overlay for the close to work on, and the page keeps it. What
+   * that costs is not a stray panel in the report — it is measured targets read as
+   * unreachable. The three lists of `/dashboard` came back covered, 21 targets, under a
+   * `<div class="fixed inset-0 z-10">` measuring 299 by 844: the sidebar's account menu,
+   * opened twenty presses earlier, too small to be detected as an overlay and carrying no
+   * role and, at the time, no `aria-expanded` for the walk to put back. Opening one list by
+   * hand and hit-testing its entries answers with the entries, every time.
+   *
+   * Two shapes, because the second is what the first missed. A panel with an overlay role
+   * is the declared case. The other is the click-catcher every disclosure in this app lays
+   * behind its panel: an element with no children, positioned, covering a quarter of the
+   * screen or more. That is precisely the thing that takes a tap meant for something else,
+   * whether or not anything nearby says what it is.
+   */
+  const stillOpen = () =>
+    page.evaluate(() => {
+      const OVERLAY =
+        '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"]';
+      for (const el of document.querySelectorAll(OVERLAY)) {
+        if (el.checkVisibility()) return true;
+      }
+      for (const el of document.body.querySelectorAll('div:empty, span:empty')) {
+        const style = getComputedStyle(el);
+        if (style.position !== 'fixed' && style.position !== 'absolute') continue;
+        if (style.pointerEvents === 'none' || !el.checkVisibility()) continue;
+        const box = el.getBoundingClientRect();
+        if (box.width * box.height >= innerWidth * innerHeight * 0.25) return true;
+      }
+      return false;
+    });
+
+  for (const candidate of opened.candidates) {
+    const history = tried.get(candidate.signature) ?? { tries: 0, opened: 0 };
+    if (history.opened === 0 && history.tries >= TRIES_PER_SIGNATURE) continue;
+
+    if (await stillOpen()) {
+      opened = await openRouteForOverlays(page, route);
+      if (!opened.ready) return { route, unmeasured: opened.why };
+    }
+    const before = page.url();
+    const click = await page.evaluate((s) => window.__dlg.press(s), candidate.signature);
+    if (click.gone) continue;
+    clicks += 1;
+    history.tries += 1;
+    tried.set(candidate.signature, history);
+    await page.waitForTimeout(OPEN_WAIT);
+
+    const overlay = await page.evaluate(() => window.__dlg.detect()).catch(() => null);
+    if (!overlay) {
+      if (page.url() !== before) {
+        opened = await openRouteForOverlays(page, route);
+        if (!opened.ready) return { route, unmeasured: opened.why };
+      } else {
+        await page.evaluate(() => window.__dlg.restoreIfToggled());
+      }
+      continue;
+    }
+    history.opened += 1;
+    tried.set(candidate.signature, history);
+
+    if (seen.has(overlay.signature)) {
+      repeats += 1;
+    } else {
+      seen.add(overlay.signature);
+      const inside = await page.evaluate(measureTargets, [FLOOR, true]);
+      const where = overlay.name || overlay.signature;
+      targets += inside.targets;
+      unprobed += inside.unprobed;
+      for (const [k, v] of Object.entries(inside.exempt)) exempt[k] += v;
+      for (const x of inside.small) small.push({ ...x, overlay: where });
+      for (const x of inside.covered) covered.push({ ...x, overlay: where });
+      for (const x of inside.declared) declared.push({ ...x, overlay: where });
+      found.push({
+        signature: overlay.signature,
+        name: overlay.name,
+        role: overlay.role,
+        targets: inside.targets,
+        small: inside.small.length,
+        trigger: candidate.words,
+      });
+    }
+
+    // Closed the way the overlay sweep closes one, and for the same reason: the next
+    // candidate is pressed on the page this leaves behind.
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
+    let state = await page.evaluate(() => window.__dlg.afterClose());
+    if (!state.closed) {
+      const closer = await page.evaluate(() => window.__dlg.focusCloser());
+      if (closer) {
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(250);
+        state = await page.evaluate(() => window.__dlg.afterClose());
+      }
+    }
+    // Closed is not the same as nothing left open: `afterClose` speaks for the panel this
+    // press opened, and `stillOpen` for the page it leaves behind.
+    if (state.closed && !(await stillOpen())) {
+      opened = await page
+        .evaluate(
+          ([deny, limit]) => window.__dlg.prepare(deny, limit),
+          [OVERLAY_DENY, MAX_CANDIDATES],
+        )
+        .then((prepared) => ({ ...opened, ...prepared }));
+    } else {
+      opened = await openRouteForOverlays(page, route);
+      if (!opened.ready) return { route, unmeasured: opened.why };
+    }
+  }
+
+  return {
+    route,
+    targets,
+    unprobed,
+    exempt,
+    small,
+    covered,
+    declared,
+    overlays: found,
+    clicks,
+    repeats,
+  };
 }
 
 /* ------------------------------------------------------------------ run it -- */
@@ -508,15 +788,23 @@ try {
         `${pointer.hover ? 'matches' : 'does not match'}\n`,
     );
 
+    /** Signature -> how many routes have pressed it, for the overlay walk on this screen. */
+    const tried = new Map();
+    /** Overlay signatures already measured on this screen: the same panel is the same panel. */
+    const seen = new Set();
+
     for (const [index, route] of routes.entries()) {
       const label = route || 'dashboard';
       process.stdout.write(`[${viewport.label} ${index + 1}/${routes.length}] /${label} `);
-      const result = await measureRoute(page, route);
+      const result = OVERLAYS
+        ? await measureRouteOverlays(page, route, tried, seen)
+        : await measureRoute(page, route);
       results.push({ ...result, viewport: viewport.label });
       if (result.unmeasured) console.log(`: NOT MEASURED, ${result.unmeasured}`);
       else {
         console.log(
-          `: ${result.targets} target(s), ${result.small.length} under ${FLOOR}px ` +
+          `: ${OVERLAYS ? `${result.clicks} control(s) pressed, ${result.overlays.length} overlay(s) measured${result.repeats ? `, ${result.repeats} already measured elsewhere` : ''}, ` : ''}` +
+            `${result.targets} target(s), ${result.small.length} under ${FLOOR}px ` +
             `(${result.unprobed} measured on their box alone)`,
         );
       }
@@ -569,12 +857,21 @@ function group(rows, key) {
   return [...groups.values()].sort((a, b) => b.n - a.n);
 }
 
+/**
+ * Which panel a row was measured in, when it was measured in one.
+ *
+ * Part of the grouping key and not only of the line: the same close cross drawn in two
+ * dialogs is two components to fix, and a signature alone would collapse them into one
+ * finding naming whichever panel came first.
+ */
+const panel = (g) => (g.overlay ? ` inside « ${g.overlay} »` : '');
+
 const measured = results.filter((r) => !r.unmeasured);
 const small = group(
   measured.flatMap((r) =>
     r.small.map((x) => ({ ...x, route: r.route || 'dashboard', viewport: r.viewport })),
   ),
-  (x) => x.signature,
+  (x) => `${x.signature}|${x.overlay ?? ''}`,
 );
 
 console.log(
@@ -583,7 +880,7 @@ console.log(
 );
 for (const g of small) {
   console.log(
-    `  ${g.signature} — ${g.width} x ${g.height} px (measured on ${g.how}), ` +
+    `  ${g.signature}${panel(g)} — ${g.width} x ${g.height} px (measured on ${g.how}), ` +
       `${g.n} target(s), nearest neighbour ${g.nearest ?? '?'}px`,
   );
   console.log(
@@ -601,14 +898,17 @@ const covered = group(
   measured.flatMap((r) =>
     (r.covered ?? []).map((x) => ({ ...x, route: r.route || 'dashboard', viewport: r.viewport })),
   ),
-  (x) => `${x.signature}|${x.by}`,
+  (x) => `${x.signature}|${x.by}|${x.overlay ?? ''}`,
 );
 console.log(
   `\nTARGETS SOMETHING ELSE TAKES THE TAP FOR: ${covered.length} component(s), ` +
     `${covered.reduce((n, g) => n + g.n, 0)} target(s)\n`,
 );
 for (const g of covered) {
-  console.log(`  ${g.signature} — its own centre answers with ${g.by}, ${g.n} target(s)`);
+  console.log(
+    `  ${g.signature}${panel(g)} — its own centre answers with ${g.by}, ${g.n} target(s)`,
+  );
+  if (g.bySample) console.log(`      what answers: « ${g.bySample} »`);
   console.log(
     `      ${g.routes.size} route(s) at ${[...g.viewports].join(' and ')}: ` +
       `${[...g.routes].slice(0, 5).join(', ')}${g.routes.size > 5 ? ', …' : ''}`,
@@ -623,14 +923,14 @@ const declared = group(
   measured.flatMap((r) =>
     (r.declared ?? []).map((x) => ({ ...x, route: r.route || 'dashboard', viewport: r.viewport })),
   ),
-  (x) => `${x.signature}|${x.why}`,
+  (x) => `${x.signature}|${x.why}|${x.overlay ?? ''}`,
 );
 console.log(
   `\nEXEMPTIONS THE MARKUP CLAIMS (data-touch-exempt): ${declared.length} claim(s), ` +
     `${declared.reduce((n, g) => n + g.n, 0)} target(s) left unmeasured\n`,
 );
 for (const g of declared) {
-  console.log(`  ${g.signature} — « ${g.why} », ${g.n} target(s)`);
+  console.log(`  ${g.signature}${panel(g)} — « ${g.why} », ${g.n} target(s)`);
   console.log(
     `      ${g.routes.size} route(s) at ${[...g.viewports].join(' and ')}: ` +
       `${[...g.routes].slice(0, 5).join(', ')}${g.routes.size > 5 ? ', …' : ''}`,
@@ -638,7 +938,27 @@ for (const g of declared) {
 }
 if (!declared.length) console.log('  the app claims none.');
 
+// Printed whatever it found, and this is the point of it: a panel with nothing to report
+// and a panel nobody opened leave the same blank above, and only this list tells them
+// apart.
+if (OVERLAYS) {
+  const opened = measured.flatMap((r) =>
+    (r.overlays ?? []).map((o) => ({ ...o, route: r.route || 'dashboard', viewport: r.viewport })),
+  );
+  console.log(`\nWHAT WAS OPENED: ${opened.length} panel(s) measured\n`);
+  for (const o of opened) {
+    console.log(
+      `  « ${o.name || o.signature} » (${o.role ?? 'no role'}) on ${o.route} at ` +
+        `${o.viewport}, from "${o.trigger}"`,
+    );
+    console.log(`      ${o.targets} target(s), ${o.small} under ${FLOOR}px`);
+  }
+  if (!opened.length)
+    console.log('  nothing opened: every section above is empty for that reason.');
+}
+
 const sum = (key) => measured.reduce((n, r) => n + (r[key] ?? 0), 0);
+const sum2 = (key) => measured.reduce((n, r) => n + (r[key]?.length ?? 0), 0);
 const exempt = measured.reduce(
   (acc, r) => {
     for (const [k, v] of Object.entries(r.exempt ?? {})) acc[k] = (acc[k] ?? 0) + v;
@@ -652,13 +972,20 @@ console.log(
     `(${sum('unprobed')} of them on their box alone, never having come into view whole: ` +
     `their size is a floor on the truth). Left out: ${exempt.inactive} inactive, ` +
     `${exempt.noPointer} with pointer-events:none, ${exempt.invisible} drawn nowhere, ` +
-    `${exempt.inline} inline in a sentence. A menu that is closed and a dialog that is not ` +
-    `open draw nothing, so they are in no line above.`,
+    `${exempt.inline} inline in a sentence.` +
+    (OVERLAYS
+      ? ` Measured inside ${sum2('overlays')} panel(s) opened by ${sum('clicks')} press(es); ` +
+        `the pages themselves are measured by the same run without OVERLAYS=1.`
+      : ` A menu that is closed and a dialog that is not open draw nothing, so they are in ` +
+        `no line above.`),
 );
 
 if (writing) {
-  const file = join(OUT_DIR, 'touch.json');
-  await writeFile(file, JSON.stringify({ base: BASE, floor: FLOOR, results }, null, 2));
+  const file = join(OUT_DIR, OVERLAYS ? 'touch-overlays.json' : 'touch.json');
+  await writeFile(
+    file,
+    JSON.stringify({ base: BASE, floor: FLOOR, overlays: OVERLAYS, results }, null, 2),
+  );
   console.log(`Rows written to ${file}`);
 }
 

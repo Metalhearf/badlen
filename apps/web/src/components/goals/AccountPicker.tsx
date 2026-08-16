@@ -127,7 +127,10 @@ export function AccountPicker({
           <label
             key={a.id}
             className={clsx(
-              'flex cursor-pointer items-start gap-2.5 rounded-[var(--radius-sm)] border px-3 py-2 text-sm transition-colors',
+              // The row is the target, not the box: the checkbox is 13px and the label
+              // activates it from anywhere on itself. `py-2` around one line of text is
+              // 38px, so the floor is asked of the row a finger actually lands on.
+              'flex cursor-pointer items-start gap-2.5 rounded-[var(--radius-sm)] border px-3 py-2 text-sm transition-colors pointer-coarse:min-h-11',
               checked
                 ? 'border-brand bg-brand-soft text-ink'
                 : 'border-line text-ink-soft hover:border-line-strong hover:bg-surface-2',

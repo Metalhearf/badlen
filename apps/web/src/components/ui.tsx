@@ -848,7 +848,12 @@ export function Select<T extends string>({
                   close(true);
                 }}
                 className={clsx(
-                  'flex w-full items-center rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-sm transition-colors',
+                  // The floor rides with the entry and not with the list: an entry is
+                  // 32px tall on `py-1.5`, which is what a mouse needs and eight pixels
+                  // short of what a finger does. Measured at 166 by 32 in every list of
+                  // the app by the overlay run of `tools/touch.mjs`, which is the only
+                  // sweep that opens one.
+                  'flex w-full items-center rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-sm transition-colors pointer-coarse:min-h-11',
                   o.value === value
                     ? 'bg-surface-2 font-medium text-ink'
                     : 'text-ink-soft hover:bg-surface-2 hover:text-ink',

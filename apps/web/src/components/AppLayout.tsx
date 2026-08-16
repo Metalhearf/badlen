@@ -202,6 +202,10 @@ function UserMenu({
       <div className={clsx('flex items-center gap-1', collapsed && 'flex-col')}>
         <button
           onClick={() => setMenuOpen((v) => !v)}
+          // The one thing this button owed a reader and did not say: that it opens
+          // something, and whether that something is open (WCAG 4.1.2). Everything else
+          // here is a disclosure written the same way and already saying it.
+          aria-expanded={menuOpen}
           title={collapsed ? user?.username : undefined}
           className={clsx(
             'group flex items-center gap-2 rounded-[var(--radius-sm)] py-1.5 text-left transition-colors hover:bg-surface-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11',

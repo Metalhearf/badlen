@@ -104,7 +104,11 @@ export function SplitSlider({
         value={value}
         aria-label={label}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full accent-[var(--brand)]"
+        // A range input is 16px tall in this browser, thumb included, and every one of
+        // them in this app read 308 by 16 under a finger. The floor grows the box, and
+        // the track and the thumb stay where and how big they were: the extra height is
+        // room around them, on a coarse pointer only.
+        className="w-full accent-[var(--brand)] pointer-coarse:min-h-11"
       />
       <div className="mt-1 flex justify-between text-sm text-ink-soft">
         <span>

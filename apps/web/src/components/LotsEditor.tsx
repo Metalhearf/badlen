@@ -277,7 +277,7 @@ export function LotsEditor({
                   type="button"
                   onClick={() => setPage(Math.max(0, current - 1))}
                   disabled={current === 0}
-                  className="rounded-[var(--radius-sm)] px-2 py-1 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink disabled:opacity-40"
+                  className="rounded-[var(--radius-sm)] px-2 py-1 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink disabled:opacity-40 pointer-coarse:min-h-11"
                 >
                   {t('positions.lotEdit.prev')}
                 </button>
@@ -285,7 +285,7 @@ export function LotsEditor({
                   type="button"
                   onClick={() => setPage(Math.min(pages - 1, current + 1))}
                   disabled={current >= pages - 1}
-                  className="rounded-[var(--radius-sm)] px-2 py-1 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink disabled:opacity-40"
+                  className="rounded-[var(--radius-sm)] px-2 py-1 text-xs text-ink-soft hover:bg-surface-2 hover:text-ink disabled:opacity-40 pointer-coarse:min-h-11"
                 >
                   {t('positions.lotEdit.next')}
                 </button>
