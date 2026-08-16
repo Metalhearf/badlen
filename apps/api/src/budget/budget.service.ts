@@ -25,6 +25,15 @@ import type {
   SankeyLink,
   SankeyNode,
 } from './dto';
+import {
+  LOOKBACK_MONTHS,
+  TYPE_TOKENS,
+  detectRecurring,
+  isNumberish,
+  titleCase,
+  tokenize,
+  type RecurringCharge,
+} from './recurring';
 import type { Locale } from '@badlen/shared';
 
 const UNCATEGORIZED = 'Non catégorisé';
@@ -68,82 +77,9 @@ function syntheticLabel(name: string, locale: Locale): string {
 }
 
 const INCOME_TOP = 8;
-const RECURRING_TOP = 12;
-const RECURRING_MIN_MONTHS = 3;
-
-// Leading transaction-type tokens and generic bank noise we strip from labels
-// to recover the counterparty / merchant.
-const TYPE_TOKENS = new Set([
-  'VIR',
-  'VIREMENT',
-  'SEPA',
-  'INST',
-  'INSTANTANE',
-  'INSTANTANEE',
-  'PRLV',
-  'PRELEVEMENT',
-  'PRELVT',
-  'CARTE',
-  'CB',
-  'RETRAIT',
-  'RET',
-  'DAB',
-  'PAIEMENT',
-  'PAIMT',
-  'ACHAT',
-  'CHEQUE',
-  'CHQ',
-  'COTISATION',
-  'COMMISSION',
-  'FRAIS',
-  'RECU',
-  'EMIS',
-  'DE',
-  'RECEIVED',
-]);
 
 // Tokens that flag a salary inflow whatever the counterparty is.
 const SALARY_RE = /salaire|salary|\bpaie\b|\bpaye\b|payroll|remuneration|rémunération/i;
-
-function isNumberish(token: string): boolean {
-  return /\d/.test(token);
-}
-
-/** Split a bank label into normalized tokens, breaking card markers and dates apart. */
-function tokenize(label: string): string[] {
-  return label
-    .replace(/\*/g, ' ')
-    .split(/[\s/.,;:_\\|()-]+/)
-    .map((t) => t.trim())
-    .filter(Boolean);
-}
-
-function titleCase(s: string): string {
-  return s
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((w) => w[0]!.toUpperCase() + w.slice(1).toLowerCase())
-    .join(' ');
-}
-
-/**
- * Merchant key for recurring detection: uppercase, drop anything with a digit
- * (dates, card numbers, amounts), drop type prefixes and single letters, collapse.
- */
-export function normalizeRecurringKey(label: string): string {
-  return tokenize(label)
-    .map((t) => t.toUpperCase())
-    .filter((t) => !isNumberish(t))
-    .filter((t) => !TYPE_TOKENS.has(t))
-    .filter((t) => t.length > 1)
-    .join(' ')
-    .trim();
-}
-
-/** Human readable form of a recurring key. */
-export function cleanRecurringLabel(key: string): string {
-  return titleCase(key);
-}
 
 /**
  * Readable income source from a label: "Salaire" for salary tokens, otherwise the
@@ -338,7 +274,6 @@ export class BudgetService {
     let expenses = new Decimal(0);
     const byCategory = new Map<string, Decimal>();
     const bySource = new Map<string, Decimal>();
-    const recurringAgg = new Map<string, { total: Decimal; count: number; months: Set<string> }>();
 
     for (const tx of txs) {
       if (internalIds.has(tx.id)) continue; // netted internal transfer
@@ -363,20 +298,6 @@ export class BudgetService {
 
         // Expense grouping at top-level category name.
         byCategory.set(name, (byCategory.get(name) ?? new Decimal(0)).plus(out));
-
-        // Recurring aggregation.
-        const key = normalizeRecurringKey(tx.label);
-        if (key) {
-          const agg = recurringAgg.get(key) ?? {
-            total: new Decimal(0),
-            count: 0,
-            months: new Set<string>(),
-          };
-          agg.total = agg.total.plus(out);
-          agg.count += 1;
-          agg.months.add(monthKey(tx.date));
-          recurringAgg.set(key, agg);
-        }
       }
     }
 
@@ -404,19 +325,7 @@ export class BudgetService {
 
     const incomeBySource = this.buildIncomeBySource(bySource, locale);
 
-    const recurring: RecurringRow[] = [...recurringAgg.entries()]
-      .filter(([, v]) => v.months.size >= RECURRING_MIN_MONTHS)
-      .map(([key, v]) => ({
-        label: cleanRecurringLabel(key),
-        avgAmount: v.total.div(v.count).toFixed(2),
-        count: v.count,
-        kind: 'expense' as const,
-      }))
-      .sort(
-        (a, b) =>
-          b.count - a.count || new Decimal(b.avgAmount).comparedTo(new Decimal(a.avgAmount)),
-      )
-      .slice(0, RECURRING_TOP);
+    const recurring = await this.findRecurring(userId, scopedIds, catById, period, now);
 
     const sankey = this.buildSankey(incomeBySource, expensesByCategory, available, locale);
 
@@ -434,6 +343,60 @@ export class BudgetService {
       recurring,
       sankey,
     };
+  }
+
+  /**
+   * The monthly commitments on the scoped accounts, read over their own window.
+   *
+   * That window is `LOOKBACK_MONTHS` back from the end of the displayed period rather
+   * than the displayed period itself, and it is the whole point of this method existing:
+   * the web app opens `/budget` on the one-month chip, a month cannot show a monthly
+   * cadence, and reading recurrence off the chart's window is what made the card say
+   * "no recurring expense detected" to an account holding eighteen months of them. What
+   * the reader is looking at decides what the totals cover; it does not decide what a
+   * subscription is.
+   *
+   * The end is clamped to today for the reason `averagingWindow` clamps it: a
+   * month-aligned period runs to the end of the current month, and a charge cannot be
+   * called stale for not having happened yet.
+   *
+   * The exclusions are the ones the totals use, applied again over this wider window: a
+   * standing order between the reader's own accounts is not an expense here either,
+   * whether it was caught by its category or by the pairing heuristic.
+   */
+  private async findRecurring(
+    userId: string,
+    scopedIds: string[],
+    catById: Map<string, { id: string; name: string; parentId: string | null }>,
+    period: BudgetPeriod,
+    now: Date,
+  ): Promise<RecurringRow[]> {
+    if (scopedIds.length === 0) return [];
+    const today = endOfUtcDay(now);
+    const end = period.end.getTime() < today.getTime() ? period.end : today;
+    const lookback: BudgetPeriod = { start: startOfUtcDay(subMonths(end, LOOKBACK_MONTHS)), end };
+
+    const internalIds = await this.findInternalTransferIds(userId, lookback);
+    const rows = await this.prisma.transaction.findMany({
+      where: {
+        accountId: { in: scopedIds },
+        date: { gte: lookback.start, lte: lookback.end },
+        amount: { lt: 0 },
+      },
+      select: { id: true, date: true, amount: true, label: true, categoryId: true },
+    });
+
+    const charges: RecurringCharge[] = [];
+    for (const tx of rows) {
+      if (internalIds.has(tx.id)) continue;
+      if (NON_EXPENSE_CATEGORIES.has(this.topLevelCategoryName(tx.categoryId, catById))) continue;
+      charges.push({
+        date: tx.date,
+        amount: new Decimal(tx.amount.toString()).abs(),
+        label: tx.label,
+      });
+    }
+    return detectRecurring(charges, end);
   }
 
   /**

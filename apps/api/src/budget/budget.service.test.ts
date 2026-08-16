@@ -2,11 +2,9 @@ import { describe, it, expect } from 'vitest';
 import {
   BudgetService,
   averagingWindow,
-  cleanRecurringLabel,
   computePeriod,
   monthsBetween,
   normalizeIncomeSource,
-  normalizeRecurringKey,
 } from './budget.service';
 import { FakePrisma } from '../common/fake-prisma';
 
@@ -126,23 +124,6 @@ describe('averagingWindow', () => {
   it('compares against the last month of the period', () => {
     const w = averagingWindow(computePeriod('3m', NOW), NOW);
     expect(ymd(w!.lastMonthStart)).toBe('2026-06-21');
-  });
-});
-
-describe('normalizeRecurringKey', () => {
-  it('strips type prefixes, dates and card numbers to a stable merchant key', () => {
-    const a = normalizeRecurringKey('CARTE 12/03/26 NAVIGO ANNUEL');
-    const b = normalizeRecurringKey('CARTE 14/04/26 NAVIGO ANNUEL');
-    expect(a).toBe('NAVIGO ANNUEL');
-    expect(a).toBe(b);
-  });
-
-  it('drops card markers like CB*1234', () => {
-    expect(normalizeRecurringKey('PRLV CB*4321 SPOTIFY AB')).toBe('SPOTIFY AB');
-  });
-
-  it('gives a clean human label', () => {
-    expect(cleanRecurringLabel(normalizeRecurringKey('PRLV NETFLIX 08/26'))).toBe('Netflix');
   });
 });
 

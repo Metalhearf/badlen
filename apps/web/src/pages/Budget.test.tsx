@@ -161,3 +161,39 @@ describe('Budget : la lecture mensuelle a cote du total', () => {
     expect(screen.queryByText(/dernier mois/)).toBeNull();
   });
 });
+
+/**
+ * The recurring card is the one block on this page that does not follow the window
+ * chips: the API reads a cadence over its own twelve months, because a one-month
+ * period cannot hold one. So the card says so, and the figure beside a row is what
+ * the month costs and how many months in a row it cost it.
+ */
+describe('Budget : les depenses recurrentes', () => {
+  const WITH_RECURRING = {
+    ...BUDGET,
+    recurring: [
+      { label: 'Prêt Immobilier', amount: '865.00', months: 12, kind: 'expense' as const },
+      { label: 'Forfait Mobile', amount: '32.00', months: 5, kind: 'expense' as const },
+    ],
+  };
+
+  it('nomme chaque prelevement, son montant mensuel et le nombre de mois', async () => {
+    get.mockImplementation((path: string) => {
+      const m = /\/budget\/series\?months=(\d+)/.exec(path);
+      return Promise.resolve(m ? seriesOf(Number(m[1])) : WITH_RECURRING);
+    });
+    renderPage();
+    await screen.findByText('Prêt Immobilier');
+
+    expect(screen.getByText('865,00 € · 12 mois de suite')).toBeTruthy();
+    expect(screen.getByText('32,00 € · 5 mois de suite')).toBeTruthy();
+    // The window the card really read, stated rather than left to be guessed.
+    expect(screen.getByText(/12 derniers mois/)).toBeTruthy();
+  });
+
+  it('le dit quand il n a rien trouve', async () => {
+    get.mockImplementation(route);
+    renderPage();
+    await screen.findByText('Aucune dépense récurrente détectée.');
+  });
+});

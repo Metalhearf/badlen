@@ -88,7 +88,8 @@ interface BudgetData {
   averaging: { months: string; income: AverageRow | null; expenses: AverageRow | null } | null;
   expensesByCategory: { category: string; amount: string }[];
   incomeBySource: { label: string; amount: string }[];
-  recurring: { label: string; avgAmount: string; count: number; kind: 'expense' }[];
+  /** Read over the last twelve months, not over the window: see the API's `recurring.ts`. */
+  recurring: { label: string; amount: string; months: number; kind: 'expense' }[];
   sankey: {
     nodes: { name: string; kind: NodeKind }[];
     links: { source: number; target: number; value: number }[];
@@ -603,7 +604,10 @@ function RecurringCard({ items }: { items: BudgetData['recurring'] }) {
   const { t } = useTranslation('pages');
   return (
     <Card className="animate-rise">
-      <h2 className="mb-4 font-display text-lg tracking-tight">{t('budget.recurring.title')}</h2>
+      <h2 className="font-display text-lg tracking-tight">{t('budget.recurring.title')}</h2>
+      {/* The one thing the reader cannot guess: this card does not follow the window
+          chips above it, because a month of history cannot show a monthly cadence. */}
+      <p className="mb-4 mt-1 text-xs text-ink-faint">{t('budget.recurring.span')}</p>
       {items.length === 0 ? (
         <p className="py-4 text-sm text-ink-faint">{t('budget.recurring.empty')}</p>
       ) : (
@@ -614,8 +618,8 @@ function RecurringCard({ items }: { items: BudgetData['recurring'] }) {
               <span className="tnum text-ink-soft">
                 <MoneyText>
                   {t('budget.recurring.item', {
-                    amount: formatEur(it.avgAmount),
-                    n: it.count,
+                    amount: formatEur(it.amount),
+                    n: it.months,
                   })}
                 </MoneyText>
               </span>
