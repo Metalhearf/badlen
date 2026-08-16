@@ -219,11 +219,25 @@ const MOVEMENTS = {
 /** One dated balance, which is the whole of what a livret carries. */
 const BALANCES = [{ id: 'bal-1', date: '2026-07-31', balance: '5000.00', currency: 'EUR' }];
 
+/**
+ * Where the router settled, which is not always where it was sent: this screen
+ * redirects a tab slug it does not answer, and now also the long form of the tab that
+ * writes no segment. Read by the assertions about the address itself.
+ */
+let landedOn = '';
+
+function LocationProbe() {
+  landedOn = useLocation().pathname;
+  return null;
+}
+
 function renderAt(path: string) {
+  landedOn = '';
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
+        <LocationProbe />
         <Routes>
           <Route path="/comptes" element={<Accounts />} />
           <Route path="/comptes/:category" element={<Accounts />} />
@@ -565,11 +579,20 @@ describe('La page Comptes', () => {
     },
   );
 
-  it('ramene a la liste des categories sans passer par le bouton du navigateur', async () => {
-    renderAt('/comptes/investissement/comptes');
+  /**
+   * The way out of a category, now that the link above its heading is gone.
+   *
+   * What the removed control promised is what is held here, and by the rail instead:
+   * the accounts home is reachable from inside a category without the browser's own
+   * button. The rail is drawn at every width -- a column from `xl` up and a row of
+   * chips below it -- so there is no size at which this stops being the answer.
+   */
+  it('ramene a la liste des categories par le rail, sans bouton du navigateur', async () => {
+    renderAt('/comptes/investissement');
     await settle();
 
-    await click(screen.getByRole('link', { name: 'Retour aux catégories' }));
+    expect(screen.queryByRole('link', { name: 'Retour aux catégories' })).toBeNull();
+    await click(screen.getByRole('tab', { name: "Vue d'ensemble" }));
 
     expect(screen.getByRole('heading', { name: 'Actifs', level: 2 })).toBeTruthy();
     expect(screen.getByRole('link', { name: /Livrets/ })).toBeTruthy();
@@ -816,10 +839,13 @@ describe('Un compte de la page Comptes', () => {
     renderAt(`${PEA}/actifs`);
     await settle();
 
+    // The account keeps its own way back, which is the one step the rail beside it
+    // does not name: to the category this account is filed in.
     await click(screen.getByRole('link', { name: 'Retour à Actions & Fonds' }));
     expect(screen.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeTruthy();
 
-    await click(screen.getByRole('link', { name: 'Retour aux catégories' }));
+    // And from there the rail, which is what the category's own removed link did.
+    await click(screen.getByRole('tab', { name: "Vue d'ensemble" }));
     expect(screen.getByRole('heading', { name: 'Actifs', level: 2 })).toBeTruthy();
   });
 
@@ -1253,6 +1279,90 @@ describe('Le premier onglet, en tableau', () => {
     expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).not.toContain(
       'Var. YTD',
     );
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+
+/**
+ * L adresse d une categorie, qui ne porte plus deux fois le meme mot.
+ *
+ * `/comptes/investissement/comptes` disait "comptes" a la categorie et "comptes" a son
+ * premier onglet. L onglet par defaut n ecrit plus son segment, donc la categorie seule
+ * est cet ecran. Trois choses sont tenues ici, et la premiere n est pas negociable:
+ * l ancienne forme longue reste une adresse valide et mene au meme ecran; le saut de
+ * l une a l autre ne coute aucune entree d historique; et une seule des deux est jamais
+ * ecrite, sinon deux adresses designent un ecran et le lecteur ne sait plus laquelle
+ * partager.
+ */
+describe('L adresse d une categorie', () => {
+  beforeAll(() => {
+    get.mockImplementation((path: string) => Promise.resolve(answer(path)));
+  });
+
+  it('montre le premier onglet sans que l adresse le nomme', async () => {
+    renderAt('/comptes/investissement');
+    await settle();
+
+    expect(landedOn).toBe('/comptes/investissement');
+    expect(screen.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Comptes' }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('ramene l ancienne forme longue sur la courte, sur le meme ecran', async () => {
+    renderAt('/comptes/investissement/comptes');
+    await settle();
+
+    expect(landedOn).toBe('/comptes/investissement');
+    expect(screen.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeTruthy();
+    expect(detailPanel().textContent).toContain('PEA Boursobank');
+  });
+
+  /**
+   * Une seule forme est ecrite: le rail, la carte de la categorie et l onglet lui-meme
+   * pointent tous la forme courte, et les quatre autres onglets pendent dessous.
+   */
+  it('n ecrit que la forme courte, partout ou elle est ecrite', async () => {
+    renderAt('/comptes');
+    await settle();
+
+    expect(within(rail()).getByRole('tab', { name: 'Actions & Fonds' }).getAttribute('href')).toBe(
+      '/comptes/investissement',
+    );
+    expect(screen.getByRole('link', { name: /Actions & Fonds/ }).getAttribute('href')).toBe(
+      '/comptes/investissement',
+    );
+
+    cleanup();
+    renderAt('/comptes/investissement');
+    await settle();
+
+    expect(detailTabs().map((tab) => tab.getAttribute('href'))).toEqual([
+      '/comptes/investissement',
+      '/comptes/investissement/performance',
+      '/comptes/investissement/analyse',
+      '/comptes/investissement/transactions',
+      '/comptes/investissement/distribution',
+    ]);
+  });
+
+  /**
+   * L adresse du premier onglet est le prefixe de celles des quatre autres, donc sans
+   * `end` la barre allumerait deux onglets a la fois sur chacun d eux.
+   */
+  it('n allume qu un onglet, y compris depuis un onglet qui pend sous le premier', async () => {
+    renderAt('/comptes/investissement/performance');
+    await settle();
+
+    const lit = detailTabs().filter((tab) => tab.getAttribute('aria-selected') === 'true');
+    expect(lit.map((tab) => tab.textContent)).toEqual(['Performance']);
+  });
+
+  it('ramene sur la forme courte un onglet que la categorie ne connait pas', async () => {
+    renderAt('/comptes/livret/analyse');
+    await settle();
+
+    expect(landedOn).toBe('/comptes/livret');
   });
 });
 

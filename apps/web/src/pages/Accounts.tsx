@@ -20,6 +20,7 @@ import {
   accountsRail,
   categoryTabPath,
   categoryTabs,
+  isDefaultCategoryTab,
   splitAccountsByCategory,
 } from '../components/accounts/categories';
 
@@ -32,10 +33,16 @@ import {
  *
  * Five views behind one component, told apart by the URL:
  *   /comptes                                    the wealth curve, then the categories
- *   /comptes/:category                          the same as below, on its first tab
- *   /comptes/:category/:tab                     one category, on one of its own tabs
+ *   /comptes/:category                          one category, on its first tab
+ *   /comptes/:category/:tab                     one category, on one of its other tabs
  *   /comptes/:category/compte/:accountId        the same as below, on its first tab
  *   /comptes/:category/compte/:accountId/:tab   one account, on one of its own tabs
+ *
+ * The second and the third are one address short of what they were: a category's first
+ * tab writes no segment, so `/comptes/investissement` is that category on its Comptes
+ * tab rather than a hop towards `/comptes/investissement/comptes`, which said the same
+ * word twice. Only the short form is ever written, so one address names that screen;
+ * the long form is still answered here, with `replace`, because it is in bookmarks.
  *
  * Which tabs those are is derived from what the category or the account holds, so a
  * slug that was minted before this reader's accounts looked the way they do now is a
@@ -145,8 +152,17 @@ export function Accounts() {
       return frame(group.key, <AccountDetail group={group} account={account} tab={onTab.key} />);
     }
 
+    // An address naming no tab is the first tab, drawn here and not redirected to: the
+    // default tab's segment is the one nobody writes, so this is where that screen
+    // lives rather than a stop on the way to it.
+    if (!tab) return frame(group.key, <CategoryDetail group={group} tab={tabs[0]!.key} />);
+
+    // Two addresses come out on the short form above, and `replace` keeps either hop
+    // out of the reader's history: a slug this category does not answer, and the first
+    // tab's own slug, which is every bookmark taken before the segment was dropped.
     const known = tabs.find((it) => it.slug === tab);
-    if (!known) return <Navigate to={categoryTabPath(group.key, tabs[0]!.slug)} replace />;
+    if (!known || isDefaultCategoryTab(known.slug))
+      return <Navigate to={categoryTabPath(group.key, tabs[0]!.slug)} replace />;
     return frame(group.key, <CategoryDetail group={group} tab={known.key} />);
   }
 

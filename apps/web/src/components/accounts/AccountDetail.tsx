@@ -34,9 +34,10 @@ import {
  * account holds rather than a list of accounts, and that it is somewhere to act rather
  * than only to read.
  *
- * The way back names the category rather than the list, and the category's own way
- * back leads to the list: two steps up the path the reader came down, neither of them
- * the browser's button.
+ * The way back names the category rather than the list, and it is the one level that
+ * still carries one: the rail beside this frame reaches the section's home and every
+ * other category directly, so what it does not name is the step from an account to the
+ * category it is filed in. The category itself has no such link any more.
  */
 export function AccountDetail({
   group,

@@ -104,9 +104,31 @@ export function accountTabs(account: AccountRow): DetailTab[] {
 /** Where this screen lives. The segment is French: it is user-visible URL. */
 export const ACCOUNTS_PATH = '/comptes';
 
-/** One tab of one category, as an address. The routes in `App.tsx` mirror this shape. */
+/**
+ * Whether a category tab is the one its category's own address already opens on.
+ *
+ * `categoryTabs` always leads with `CONTENTS_ACCOUNTS`, so this is that tab and there
+ * is only ever one of it. Three places need the answer and each for its own reason:
+ * `categoryTabPath` below leaves the segment off, `Accounts` redirects the long form
+ * onto the short one, and the tab bar has to match this tab exactly -- its address is
+ * a prefix of every sibling's, so without `end` it would light up on all five.
+ */
+export function isDefaultCategoryTab(tabSlug: string): boolean {
+  return tabSlug === CONTENTS_ACCOUNTS.slug;
+}
+
+/**
+ * One tab of one category, as an address. The routes in `App.tsx` mirror this shape.
+ *
+ * The first tab writes no segment: `/comptes/investissement` is that category on its
+ * Comptes tab, and `/comptes/investissement/comptes` -- which is what this used to
+ * build -- carried the same word twice for no reader's benefit. Only the short form is
+ * ever written now, so one address names that screen; the long one is still a valid
+ * address and `Accounts` redirects it here, because it is in bookmarks.
+ */
 export function categoryTabPath(categoryKey: string, tabSlug: string): string {
-  return `${ACCOUNTS_PATH}/${categoryKey}/${tabSlug}`;
+  const category = `${ACCOUNTS_PATH}/${categoryKey}`;
+  return isDefaultCategoryTab(tabSlug) ? category : `${category}/${tabSlug}`;
 }
 
 /**
@@ -182,10 +204,11 @@ export interface AccountRailEntry {
  * gets a rail with nothing selected, which reads as a broken control rather than as a
  * category the rail declines to list.
  *
- * The address is the category, not its first tab: `/comptes/crypto` is what stays
- * matched while the reader moves between that category's five tabs and into an account
- * of it, and the screen redirects it to the first tab with `replace`, so no history
- * entry is spent on the hop.
+ * The address is the category itself: `/comptes/crypto` is what stays matched while the
+ * reader moves between that category's five tabs and into an account of it. It is also
+ * that category's first tab, since `categoryTabPath` leaves the default tab's segment
+ * off, so the rail now reaches the screen it points at with no redirect at all -- which
+ * is the strongest form of the promise this entry used to keep with `replace`.
  */
 export function accountsRail(split: CategorySplit, homeLabel: string): AccountRailEntry[] {
   return [

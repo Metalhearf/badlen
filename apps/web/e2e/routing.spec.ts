@@ -70,7 +70,9 @@ test.describe('routing', () => {
       // deep one is the point: a bookmark on a tab of one account has to come out on
       // that same tab, not on the top of the list.
       ['/comptes-v2', '/comptes'],
-      ['/comptes-v2/investissement/comptes', '/comptes/investissement/comptes'],
+      // Two redirects end to end: the old root, then the first tab's own slug, which
+      // the address no longer writes now that a category alone is that tab.
+      ['/comptes-v2/investissement/comptes', '/comptes/investissement'],
       ['/outils', '/outils/simulateur-patrimoine'],
       ['/patrimoine/ajouter', '/ajouter'],
       ['/apprendre/cours', '/apprendre'],
@@ -162,6 +164,46 @@ test.describe('routing', () => {
     const entry = page.locator('#taux-de-retrait');
     await expect(entry).toBeVisible();
     await expect(entry.locator('dt')).toHaveText('Taux de retrait');
+  });
+
+  /**
+   * A category's own address is that category on its first tab.
+   *
+   * `/comptes/investissement/comptes` carried the same word twice, because the first
+   * tab's slug is `comptes` and the address was built as category then tab. The
+   * default tab writes no segment now. What is held here is the whole of the bargain:
+   * the long form still works, only the short one is ever written, and neither the hop
+   * between them nor the rail's own entry spends a history entry the back button then
+   * has to walk through.
+   */
+  test('a category writes one address, and the long one still works', async ({ page }) => {
+    await loginDemo(page);
+
+    await page.goto('/comptes');
+    const category = page.getByRole('tab', { name: 'Actions & Fonds' });
+    await expect(category).toHaveAttribute('href', '/comptes/investissement');
+    await category.click();
+    await expect(page).toHaveURL('/comptes/investissement');
+    await expect(page.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeVisible();
+
+    // The bookmark the maintainer already has: same screen, canonical address.
+    await page.goto('/comptes/investissement/comptes');
+    await expect(page).toHaveURL('/comptes/investissement');
+    await expect(page.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeVisible();
+
+    // One tab lit and not two, though the first tab's address is a prefix of this one's.
+    await page.getByRole('tab', { name: 'Performance' }).click();
+    await expect(page).toHaveURL('/comptes/investissement/performance');
+    await expect(page.getByRole('tab', { selected: true })).toHaveText([
+      'Actions & Fonds',
+      'Performance',
+    ]);
+
+    // And back, over the redirect: the long form left no entry of its own behind.
+    await page.goBack();
+    await expect(page).toHaveURL('/comptes/investissement');
+    await page.goBack();
+    await expect(page).toHaveURL('/comptes');
   });
 
   test('an unauthenticated deep link is sent to the sign-in page', async ({ page }) => {

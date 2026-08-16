@@ -65,7 +65,6 @@
     "shareOfAssets": "{{pct}} of assets",
     "railLabel": "Your account categories",
     "railHome": "Overview",
-    "back": "Back to the categories",
     "backToCategory": "Back to {{category}}",
     "empty": "No account yet.",
     "categoryEmpty": "No account in this category.",

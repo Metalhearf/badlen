@@ -12,15 +12,21 @@ import { AssetsTable } from './AssetsTable';
 import { accountsAsAssets } from './assets';
 import { useAccountVariations } from './performance';
 import {
-  ACCOUNTS_PATH,
   categoryTabPath,
   categoryTabs,
+  isDefaultCategoryTab,
   type AccountCategoryGroup,
   type CategoryTabKey,
 } from './categories';
 
 /**
  * One category, opened: what it is worth, and the tabs it answers on.
+ *
+ * No link back to the categories above the heading: the rail this panel sits beside
+ * leads with the section's home, so the way out is already on screen and one click
+ * away, at every width down to 390px where the rail is a row of chips rather than a
+ * column. Two controls doing one thing on one screen is one more than the reader has
+ * to weigh.
  *
  * How many tabs that is depends on the category, and on nothing written down about it:
  * `categoryTabs` asks the accounts filed here whether the two optional ones have
@@ -39,7 +45,6 @@ export function CategoryDetail({
 
   return (
     <TabbedDetail
-      back={{ to: ACCOUNTS_PATH, label: t('accounts.back') }}
       title={group.label}
       subtitle={t('accounts.accountCount', { count: group.accounts.length })}
       amount={group.total}
@@ -48,6 +53,7 @@ export function CategoryDetail({
         slug: it.slug,
         label: t(`accounts.tab.${it.labelKey}`),
         to: categoryTabPath(group.key, it.slug),
+        end: isDefaultCategoryTab(it.slug),
       }))}
       tab={tab}
     >

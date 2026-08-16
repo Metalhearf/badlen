@@ -142,7 +142,7 @@ export const APP_ROUTES = [
   // second entry is what walks the tab bar and the account list, which the list of
   // cards never renders.
   '/comptes',
-  '/comptes/investissement/comptes',
+  '/comptes/investissement',
   '/positions',
   '/ajouter',
   '/ajouter/courant',

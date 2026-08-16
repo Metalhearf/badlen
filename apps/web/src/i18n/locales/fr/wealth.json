@@ -65,7 +65,6 @@
     "shareOfAssets": "{{pct}} des actifs",
     "railLabel": "Vos catégories de comptes",
     "railHome": "Vue d'ensemble",
-    "back": "Retour aux catégories",
     "backToCategory": "Retour à {{category}}",
     "empty": "Aucun compte pour l'instant.",
     "categoryEmpty": "Aucun compte dans cette catégorie.",
