@@ -55,9 +55,22 @@ This is a pnpm workspace with four packages.
   surface. It is not part of the app runtime; see its own [README](./packages/mcp/README.md).
 
 `tools/` sits beside those four and is not a package: it holds things you run against a live
-instance when you want to know something, starting with the responsive sweep (`pnpm responsive`).
-They need a server that is up and take minutes, so none of them is part of `pnpm test`. See
-[tools/README.md](./tools/README.md).
+instance when you want to know something. They need a server that is up and take minutes, so none
+of them is part of `pnpm test`, and each has a script at the root:
+
+- `pnpm responsive` walks every page at several widths and reports what overflows, what is clipped
+  and what is too small to touch;
+- `pnpm measure:transactions` walks the Transactions page up its pagination ladder and reports what
+  each rung costs;
+- `pnpm password-screens` photographs the three screens where a password is chosen;
+- `pnpm password-refusal` photographs a refused password, in both themes and at two widths;
+- `pnpm password-legacy-check` proves in a browser that the minimum length never reaches the
+  sign-in field, so no account created under an older rule is locked out.
+
+Each states facts and never a verdict, and nothing there fails a build.
+[tools/README.md](./tools/README.md) has what each one measures, its variables, and how to read its
+report. Most of them drive a browser, which on a machine without the Chromium system libraries means
+the Playwright image; that file carries the `docker run` line.
 
 ## Quality gate
 
@@ -115,9 +128,14 @@ commits of the same afternoon. They run when it matters instead:
 
 Run them locally for anything in between — that is what the command above is for.
 
-Two specs write, so they skip themselves unless you point them at a real account with
-`E2E_USER` and `E2E_PASSWORD`. They use the system Chromium (`/usr/bin/chromium`), so there is no
-browser download.
+Four spec files carry tests that need a real account, and they skip themselves unless you point them
+at one with `E2E_USER` and `E2E_PASSWORD`: the three write paths (`accounts`, `transactions`,
+`totals`) and the password sign-in in `auth`. Everything else runs against the demonstration account,
+which is read-only and refuses every mutation.
+
+They use the system Chromium (`/usr/bin/chromium`), so there is no browser download. Set
+`CHROMIUM_PATH` to another binary where that path holds nothing, which is what CI does with the
+browser `playwright install` fetched.
 
 The suite follows `WEB_PORT` like the dev server does, so a second instance is testable without
 stopping the first: `WEB_PORT=5180 API_TARGET=http://localhost:3010 pnpm --filter @badlen/web test:e2e`
@@ -241,8 +259,8 @@ no central registry to edit.
   source language and the fallback).
 - To add a language, create a new `locales/<lang>` directory with the same namespace files. The two
   existing languages are French (`fr`, the default and fallback) and English (`en`). The current
-  namespaces are `common`, `auth`, `settings`, `profile`, `wealth`, `realEstate`, `fees`, `pages`,
-  `analytics`, `tools`, `advice`, `learn` and `course`.
+  namespaces are `common`, `auth`, `settings`, `profile`, `wealth`, `realEstate`, `fees`, `goals`,
+  `pages`, `analytics`, `progress`, `tools`, `advice`, `learn` and `course`.
 - Both language files must carry the same keys. A key present on one side only is a bug.
 - `learn` and `course` are the exception to the glob: they hold the course text and the vocabulary,
   hundreds of kilobytes that only the Learn area reads, so they are excluded from the eager glob and
@@ -256,7 +274,8 @@ External data providers are isolated as adapters under `apps/api/src/integration
 - `btc.service.ts`: BTC balances via mempool.space and blockstream.info.
 - `eth.service.ts`: native ETH via a public RPC, with optional Moralis for ERC-20 tokens.
 - `openfigi.service.ts` and `etf-price.service.ts`: ISIN to ticker resolution then Yahoo quotes.
-- `price.service.ts`: crypto prices in euros via CoinGecko.
+- `price.service.ts`: crypto prices in euros via CoinGecko, plus the long daily EUR history the
+  backfill walks out of Binance klines when CoinGecko's free year is not enough.
 - `etf-composition.service.ts`: what a fund holds, for the exposure breakdown.
 - `http.ts`: the shared fetch wrapper every adapter above goes through.
 

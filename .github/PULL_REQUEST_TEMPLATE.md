@@ -12,6 +12,7 @@
 
 <!-- Which of these you ran, and anything you checked by hand or in a screenshot. -->
 
+- [ ] `pnpm format:check`
 - [ ] `pnpm -r lint`
 - [ ] `pnpm -r typecheck`
 - [ ] `pnpm -r test`

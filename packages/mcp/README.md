@@ -18,8 +18,10 @@ no model; it just forwards calls to your running Badlen instance.
 ## Prerequisites
 
 1. A running Badlen instance (default `http://localhost:3001`).
-2. A Badlen API key from **Settings > Access & keys**, with the scopes:
-   `accounts:read`, `accounts:write`, `transactions:write`.
+2. A Badlen API key from **Settings > Access**, with the scopes the eight tools below need:
+   `accounts:read`, `dashboard:read`, `positions:read`, `accounts:write`, `transactions:write`.
+   A key short of one of them does not fail at registration: the tool that needs it answers `403`
+   when Claude calls it, and the others keep working.
 3. `pnpm install` at the repo root (pulls the MCP SDK).
 
 ## Environment

@@ -304,8 +304,10 @@ The repository does the same thing under assertion rather than by eye:
 restores into an empty database and compares the two column by column. Its header carries the exact
 commands. It needs a database it may destroy, so it runs only when `LIVE_DB_URL` names one: on a
 worktree that is when you start the container its header describes, and in CI the `live` job of
-`.github/workflows/ci.yml` sets the variable and asserts that none of the six live suites skipped
-itself. Locally, without that variable, it skips.
+`.github/workflows/ci.yml` sets the variable, walks `apps/api/src` for the `*.live.test.ts` files
+itself and asserts that every one of them ran and none skipped. Deliberately no count: a number
+written there would fail the job on the next commit that adds a live test. Locally, without that
+variable, it skips.
 
 ## How often
 

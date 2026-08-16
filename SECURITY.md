@@ -40,8 +40,9 @@ In scope, on a default install:
 Out of scope:
 
 - anything that requires host or database access you already have as the operator;
-- the free third-party price and on-chain endpoints (Yahoo, CoinGecko, mempool.space, OpenFIGI):
-  their availability, their terms and the data they return are not under this project's control;
+- the free third-party price and on-chain endpoints (Yahoo, CoinGecko, Binance, mempool.space,
+  blockstream.info, OpenFIGI): their availability, their terms and the data they return are not
+  under this project's control;
 - rate-limit exhaustion and resource-usage denial of service against your own instance;
 - an instance the operator exposed without HTTPS, with `COOKIE_SECURE=false`, with default secrets
   or with the development compose file, which publishes Postgres, reachable from the internet.

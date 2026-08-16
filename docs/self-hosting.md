@@ -226,9 +226,9 @@ travel in the clear with the accounts they belong to. With a passphrase it also 
 keys, and the whole file is encrypted, addresses included. Losing that passphrase loses that backup,
 with no recourse.
 
-[backup.md](backup.md) has the exact steps for each, what an export never carries (the API keys, the
-import mapping profiles), and a drill for restoring into a throwaway instance so a backup is
-something you have tested rather than something you have.
+[backup.md](backup.md) has the exact steps for each, what an export never carries (the API keys),
+and a drill for restoring into a throwaway instance so a backup is something you have tested rather
+than something you have.
 
 ## Updating
 
