@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { contrast, PALETTES } from './paletteContrast';
 
 /**
- * The three accents as ink, on the three grounds, on the twenty-four palettes.
+ * The four accents as ink, on the four grounds, on the twenty-four palettes.
  *
  * `--ink`, `--ink-soft` and `--ink-faint` are held at the text floor by
  * `inkOnGrounds.test.ts`, and they are not the only things this app writes words in.
@@ -32,6 +32,22 @@ import { contrast, PALETTES } from './paletteContrast';
  * The floor is 4.5:1 and not 3:1 for the same reason as the inks: these tokens draw
  * ordinary text, down to 11px pills, and none of them is a heading-only colour.
  *
+ * `--gold` and `--brand-soft` joined later, and they are the same story twice over.
+ * `--gold` is the fourth accent and it is *only* ever ink: no fill, no chart series, two
+ * class names in `src` and both of them `text-gold` (the caps-lock warning under a
+ * password field, the middle band of a Monte Carlo success rate). Nothing held it, and
+ * thirty-one of its seventy-two ground pairs missed 4.5:1, the worst at 2.38:1. Twelve
+ * values moved, and seven of them by more than 0.10 of lightness, which is what a yellow
+ * costs on a white ground: `--gold` is the one token here that no palette could keep both
+ * bright and legible.
+ *
+ * `--brand-soft` is the fourth ground. It is the highlight behind a selected row, and
+ * twenty-eight places in `src` put words on it, yet only `--surface`, `--surface-2` and
+ * `--paper` were ever checked. `--ink-faint` missed the floor on three dark palettes
+ * (4.27:1 at worst); those three `--brand-soft` values moved instead of the ink, by under
+ * 0.02 of lightness, because the ink is already at its own floor against `--surface-2`
+ * and has nowhere left to go.
+ *
  * What this does *not* hold: an accent painted as ink on its own tint. The polarity pill
  * of `AssetsTable` (`bg-positive/10 text-positive`) and the score chip of `Advice`
  * (`color-mix(… 12%, transparent)`) each put a colour on twelve percent of itself, and
@@ -41,8 +57,8 @@ import { contrast, PALETTES } from './paletteContrast';
  */
 const TEXT_MIN = 4.5;
 
-const ACCENTS = ['--brand', '--positive', '--negative'] as const;
-const GROUNDS = ['--surface', '--surface-2', '--paper'] as const;
+const ACCENTS = ['--brand', '--positive', '--negative', '--gold'] as const;
+const GROUNDS = ['--surface', '--surface-2', '--paper', '--brand-soft'] as const;
 
 describe('les accents comme encre', () => {
   it('lit bien les vingt-quatre palettes', () => {
@@ -54,7 +70,7 @@ describe('les accents comme encre', () => {
     }
   });
 
-  it('tient 4.5:1 pour les trois accents sur les trois fonds', () => {
+  it('tient 4.5:1 pour les quatre accents sur les quatre fonds', () => {
     for (const palette of PALETTES) {
       for (const accent of ACCENTS) {
         for (const ground of GROUNDS) {
@@ -69,9 +85,10 @@ describe('les accents comme encre', () => {
   });
 
   it("n'a plus aucune marge: le plancher est atteint et non confortable", () => {
-    // Trente-quatre valeurs ont ete poussees jusqu'a lui et pas au-dela. Le dire ici est
-    // ce qui empeche de croire qu'il reste de la place, et la prochaine palette qui
-    // viserait « a peu pres 4,5 » rougira.
+    // Trente-quatre valeurs d'accent, puis douze de --gold et trois de --brand-soft, ont
+    // ete poussees jusqu'a lui et pas au-dela. Le dire ici est ce qui empeche de croire
+    // qu'il reste de la place, et la prochaine palette qui viserait « a peu pres 4,5 »
+    // rougira.
     const worst = PALETTES.flatMap((palette) =>
       ACCENTS.flatMap((accent) =>
         GROUNDS.map(

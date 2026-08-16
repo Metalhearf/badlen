@@ -62,7 +62,7 @@
   --brand-soft: #e7efe9;
   --positive: #1f6f53;
   --negative: #b4462f;
-  --gold: #b08d4f;
+  --gold: #886627;
 
   /* Categorical palette for asset-class charts. Distinct, saturated hues chosen
      so adjacent series stay separable in normal and colour-blind vision
@@ -100,7 +100,7 @@
   --tint-max: 50%;
 
   --brand: #57b394;
-  --brand-soft: #1b2b25;
+  --brand-soft: #172621;
   --positive: #57b394;
   --negative: #dd8368;
   --gold: #cba968;
@@ -141,7 +141,7 @@
   --brand-soft: #f4f4f5;
   --positive: #028137;
   --negative: #d92224;
-  --gold: #a16207;
+  --gold: #a06106;
   --c-cash: #2563eb;
   --c-bonds: #d97706;
   --c-equities: #059669;
@@ -165,7 +165,7 @@
   --line-field: color-mix(in srgb, var(--ink) 40%, var(--surface));
   --tint-max: 50%;
   --brand: #fafafa;
-  --brand-soft: #1c1c20;
+  --brand-soft: #18181c;
   --positive: #4ade80;
   --negative: #f87171;
   --gold: #d4b062;
@@ -202,7 +202,7 @@
   --brand-soft: #dde7fa;
   --positive: #4b672b;
   --negative: #bd0147;
-  --gold: #8c6c3e;
+  --gold: #79592b;
   --c-cash: #2e7de9;
   --c-bonds: #8c6c3e;
   --c-equities: #587539;
@@ -258,7 +258,7 @@
   --brand-soft: #e2e8ff;
   --positive: #176800;
   --negative: #b5022e;
-  --gold: #bd7500;
+  --gold: #8c4700;
   --c-cash: #1e66f5;
   --c-bonds: #df8e1d;
   --c-equities: #40a02b;
@@ -314,7 +314,7 @@
   --brand-soft: #ede4f9;
   --positive: #157730;
   --negative: #c23021;
-  --gold: #9a7a10;
+  --gold: #836300;
   --c-cash: #1a8fb5;
   --c-bonds: #9a7a10;
   --c-equities: #1c7c34;
@@ -370,7 +370,7 @@
   --brand-soft: #ffffff;
   --positive: #506e41;
   --negative: #a64751;
-  --gold: #a3801f;
+  --gold: #826000;
   --c-cash: #608dc4;
   --c-bonds: #a3801f;
   --c-equities: #5e7d4f;
@@ -431,7 +431,7 @@
   --brand-soft: #fbf7fe;
   --positive: #286983;
   --negative: #a05168;
-  --gold: #cb8102;
+  --gold: #9f5800;
   --c-cash: #4ca3b2;
   --c-bonds: #e07c78;
   --c-equities: #286983;
@@ -488,7 +488,7 @@
   --brand-soft: #faf4c6;
   --positive: #686300;
   --negative: #9d0006;
-  --gold: #b57614;
+  --gold: #8f5200;
   --c-cash: #076678;
   --c-bonds: #d79921;
   --c-equities: #79740e;
@@ -547,7 +547,7 @@
   --brand-soft: #eff7ff;
   --positive: #5a6801;
   --negative: #c40e17;
-  --gold: #b18600;
+  --gold: #835a00;
   --c-cash: #268bd2;
   --c-bonds: #b58900;
   --c-equities: #859900;
@@ -574,7 +574,7 @@
   --brand-soft: #052f3c;
   --positive: #9fb333;
   --negative: #ff877b;
-  --gold: #b58900;
+  --gold: #d0a333;
   --c-other: #657b83;
   --c-liability: #ff7968;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.7);
@@ -598,7 +598,7 @@
   --brand-soft: #ddf4ff;
   --positive: #157c34;
   --negative: #cf222e;
-  --gold: #9a6700;
+  --gold: #946100;
   --c-cash: #0969da;
   --c-bonds: #9a6700;
   --c-equities: #1a7f37;
@@ -656,7 +656,7 @@
   --brand-soft: #fefbf9;
   --positive: #577600;
   --negative: #bc4146;
-  --gold: #bf8505;
+  --gold: #976000;
   --c-cash: #22a4e6;
   --c-bonds: #eba400;
   --c-equities: #86b300;
@@ -680,7 +680,7 @@
   --line-field: color-mix(in srgb, var(--ink) 50%, var(--surface));
   --tint-max: 31%;
   --brand: #ffb454;
-  --brand-soft: #241c10;
+  --brand-soft: #20190d;
   --positive: #aad94c;
   --negative: #f07178;
   --gold: #ffb454;

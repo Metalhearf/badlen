@@ -24,16 +24,32 @@ interface RecommendationsResponse {
   recommendations: Recommendation[];
 }
 
+/**
+ * The three severities, and the tokens they are drawn in.
+ *
+ * `info` used to be `--c-cash`, and `--c-cash` is a chart hue: it is tuned to stay apart
+ * from its neighbours in a series, never to hold text. Its icon read 2.42:1 against the
+ * card on five palettes and its metric 2.72:1 on eleven, under floors of 3 and 4.5. An
+ * informational line has no polarity to announce, so it takes the body ink the rest of
+ * the card is written in, which is the same answer `CushionDialog` already gives.
+ */
 const SEVERITY = {
   warning: { icon: IconAlert, color: 'var(--negative)' },
-  info: { icon: IconInfo, color: 'var(--c-cash)' },
+  info: { icon: IconInfo, color: 'var(--ink-soft)' },
   good: { icon: IconCheck, color: 'var(--positive)' },
 } as const;
 
-/** Score band: >=80 solid, 60-79 fair, otherwise needs-attention. Red / blue / green ramp. */
+/**
+ * Score band: >=80 solid, 60-79 fair, otherwise needs-attention. Green / amber / red.
+ *
+ * The middle band was `--c-cash` too, and it paints the band's word, its progress bar and
+ * nothing else. `--gold` is the token this app already reserves for the middle of a
+ * three-band verdict (`MonteCarlo` grades a success rate with exactly `--positive` /
+ * `--gold` / `--negative`), and it is held at the text floor on the twenty-four palettes.
+ */
 function scoreBand(score: number): { key: 'strong' | 'good' | 'watch'; color: string } {
   if (score >= 80) return { key: 'strong', color: 'var(--positive)' };
-  if (score >= 60) return { key: 'good', color: 'var(--c-cash)' };
+  if (score >= 60) return { key: 'good', color: 'var(--gold)' };
   return { key: 'watch', color: 'var(--negative)' };
 }
 

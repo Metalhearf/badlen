@@ -106,9 +106,17 @@ export function ageFrom(birthDate?: string): number | null {
 }
 
 export type EmergencyFundStatus = 'low' | 'ok' | 'good';
+/**
+ * The three standings of an emergency fund, as tokens.
+ *
+ * `InsightsGrid` writes the standing's word in this colour, so all three have to be ink.
+ * The middle one was `--c-cash`, a chart hue that no palette tunes to hold text; `--gold`
+ * is the token this app keeps for the middle of a three-band verdict, and it clears
+ * 4.5:1 on the twenty-four palettes.
+ */
 export const STATUS_COLOR: Record<EmergencyFundStatus, string> = {
   good: 'var(--positive)',
-  ok: 'var(--c-cash)',
+  ok: 'var(--gold)',
   low: 'var(--negative)',
 };
 

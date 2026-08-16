@@ -78,4 +78,26 @@ describe('les encres sur leurs fonds', () => {
     expect(worst[0]).toContain('--surface-2');
     expect(worst[1]).toBeLessThan(4.55);
   });
+
+  it('tient 4.5:1 pour les trois encres sur --brand-soft, le quatrieme fond', () => {
+    // --brand-soft est le surlignage de la ligne choisie, et vingt-huit endroits de `src`
+    // ecrivent des mots dessus: la ligne selectionnee du tableau de Monte Carlo, la carte
+    // d'un objectif atteint, l'entree active de la navigation. Aucun test ne l'avait
+    // jamais mesure, et --ink-faint y manquait le plancher sur trois palettes sombres
+    // (4,27:1 au pire, badlen sombre). Ce sont les trois --brand-soft qui ont bouge, de
+    // moins de 0,02 de clarte, parce que les encres sont deja au plancher contre
+    // --surface-2 et n'ont plus nulle part ou aller.
+    for (const palette of PALETTES) {
+      expect(palette.tokens['--brand-soft'], `${palette.name} --brand-soft`).toMatch(
+        /^#[0-9a-f]{6}$/i,
+      );
+      for (const ink of INKS) {
+        const ratio = contrast(palette.tokens[ink]!, palette.tokens['--brand-soft']!);
+        expect(
+          Number(ratio.toFixed(2)),
+          `${palette.name}: ${ink} sur --brand-soft`,
+        ).toBeGreaterThanOrEqual(TEXT_MIN);
+      }
+    }
+  });
 });

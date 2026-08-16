@@ -10,9 +10,9 @@ import { PALETTES } from './paletteContrast';
  * meaning two things, are not.
  *
  * The census, measured over the twenty-four palette-and-appearance combinations: nine
- * pairs of semantic tokens collapse somewhere, and the widest is `--gold` with
- * `--c-bonds`, in twelve of the twenty-four, then `--positive` with `--c-equities` in
- * nine. That looks alarming and mostly is not. `--gold` and `--c-bonds` are never drawn in the same
+ * pairs of semantic tokens collapse somewhere, and the widest is `--positive` with
+ * `--c-equities` in nine of the twenty-four, then `--gold` with `--c-bonds` in seven.
+ * That looks alarming and mostly is not. `--gold` and `--c-bonds` are never drawn in the same
  * view anywhere in the application, so nothing about that pair is visible to anybody. It
  * is the reason this file measures views and not palettes: a palette repaint would have
  * spent an owner's arbitration on eleven pairs to fix the two or three that a component
@@ -159,9 +159,14 @@ describe('les couleurs nommees des diagrammes de flux', () => {
     // `--negative` valait une couleur de classe (`--c-liability`, `--c-livret`) ont
     // disparu. Aucune nouvelle collision n'est apparue, ce que les tests ci-dessus
     // verifient palette par palette.
+    //
+    // Puis `--gold` a rejoint les accents au meme plancher, et sa paire avec `--c-bonds`
+    // est tombee de douze palettes a sept: ce sont les douze valeurs claires qui ont
+    // bouge, la ou un jaune ne peut pas rester vif et lisible a la fois. Le recouvrement
+    // n'a jamais ete visible nulle part, c'est le contraste qui l'a defait.
     expect(paires.size).toBe(9);
     expect(paires.get('--positive == --c-equities')).toBe(9);
-    expect(paires.get('--gold == --c-bonds')).toBe(12);
+    expect(paires.get('--gold == --c-bonds')).toBe(7);
     expect(paires.get('--brand == --positive')).toBe(4);
   });
 });

@@ -62,8 +62,22 @@ const ROWS: { seg: LevelId[]; top: number; bottom: number }[] = [
   { seg: ['base'], top: 0.816, bottom: 1 },
 ];
 
+/**
+ * A tier's fill, and how strong it is allowed to be.
+ *
+ * The label of every tier is written on top of its own fill in `--ink`, and a flat
+ * `55%` of a chart hue put it at 2.04:1 on fourteen palettes: mixing a vivid hue into
+ * `--surface` walks the ground towards the middle of the luminance scale, which is
+ * exactly where ink holds least, in either appearance. The ceiling is the palette's own
+ * `--tint-max`, taken down by the share below because that token is calibrated on the
+ * accents and the chart hues need a little more room than they do: on rose-pine dark
+ * ink holds 36% of the worst hue where `--tint-max` says 48%. `pyramidTint.test.ts`
+ * holds the whole grid at 4.5:1.
+ */
+const ACTIVE_SHARE = 0.76;
+const RESTING_SHARE = 0.2;
 const tint = (color: string, active: boolean) =>
-  `color-mix(in srgb, ${color} ${active ? 55 : 15}%, var(--surface))`;
+  `color-mix(in srgb, ${color} calc(var(--tint-max) * ${active ? ACTIVE_SHARE : RESTING_SHARE}), var(--surface))`;
 
 // Precompute each tier as an SVG polygon (viewBox 0 0 100 100) plus a label
 // anchor at its centroid, so a real triangular pyramid renders with centered,
@@ -217,13 +231,22 @@ export function InvestmentPyramid() {
           <p className="text-sm text-ink-soft">{t(`pyramid.levels.${sel}.desc`)}</p>
 
           <div className="flex flex-wrap gap-2">
+            {/* The rating is carried by the dot, not by the word. These ramps are made of
+                chart hues, and a chart hue is a fill: painted as 12px text on the panel
+                they read from 2.04:1 up. The dot keeps the reading at a glance, the word
+                is body ink, and the pair says the same thing it said before. */}
             {metrics.map((m) => (
               <span
                 key={m.label}
                 className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs"
               >
                 <span className="text-ink-faint">{m.label}</span>
-                <span className="font-medium" style={{ color: m.color }}>
+                <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-1.5 w-1.5 shrink-0 rounded-full"
+                    style={{ background: m.color }}
+                  />
                   {m.value}
                 </span>
               </span>
