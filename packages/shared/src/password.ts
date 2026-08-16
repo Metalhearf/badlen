@@ -28,9 +28,11 @@
  * entropy in length.
  *
  * What 15 does not do is make a password good: "motdepasse1234!" is fifteen characters
- * and worthless. Length is the only thing a bound can check; the check that would catch
- * that one is a breached-password blocklist, which NIST makes a SHALL and this
- * application does not yet do.
+ * and worthless. Length is the only thing a bound can check, so it is not the only
+ * check: NIST makes a comparison against known and guessable secrets a SHALL, and
+ * `apps/api/src/auth/password-strength.ts` answers it with a score rather than with a
+ * blocklist, on the same three routes this minimum applies to. That file says why, and
+ * what each of its settings was measured against.
  *
  * ## The maximum: 200
  *
