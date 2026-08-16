@@ -1034,6 +1034,74 @@ body {
   display: none;
 }
 
+/* The edge that says there is more, for a scroller that hid its scrollbar above.
+   Driven by `lib/useScrollFade.ts`, which writes the attribute.
+
+   A mask and not an overlay, so it takes whichever ground the scroller is standing
+   on and needs no colour of its own: the sidebar is `--surface` and the drawer is
+   the same, but neither is named here and a skin moving either one moves this with
+   it. The four states are one attribute rather than a class per side so a reader
+   can check the whole table at a glance, and `none` deliberately draws no mask at
+   all: at the end of the list the last entry is at full ink, which is the point.
+
+   2.5rem, and the size is the whole difference between a fade that says something
+   and one that does not. A sidebar row is 36px of box holding about 16px of ink in
+   the middle of it, and where the fold lands is not ours to choose: at 820px of
+   window the list is cut 15px of blank after "Projections", so a 24px fade covered
+   that blank and the bottom 9px of a row whose letters stop 10px higher, and nothing
+   on screen changed at all. 40px reaches the ink of the last row while leaving its
+   top at full strength, which is what a reader reads as "this continues". */
+[data-scroll-fade] {
+  --scroll-fade-size: 2.5rem;
+  /* Where the keyboard lands. Tabbing to an entry below the fold scrolls it *just*
+     into view, which is exactly the strip the fade covers: the reader would arrive on
+     an entry, and a focus ring, that the mask had dimmed. `scroll-padding` moves that
+     landing point clear of the fade, and asks for nothing at the end of the list,
+     where there is no more scroll to give and no bottom fade left either. */
+  scroll-padding-block: var(--scroll-fade-size);
+}
+/* And the bar itself comes back with it, for the reason `components/ui.tsx` gives
+   about the tab row that scrolled: a scroller with no visible edge hides whatever it
+   holds. A fade alone is not enough here, because where the fold lands is not ours to
+   choose: at 820px of window the sidebar cuts between two sections, so the fade has
+   only a divider and a gap to work on and says almost nothing. The bar is taken away
+   above so a 72px rail is not half gutter, and it is given back thin for exactly as
+   long as there is something behind an edge, which is the only time it has anything
+   to say. */
+[data-scroll-fade]:not([data-scroll-fade='none']) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+[data-scroll-fade]:not([data-scroll-fade='none'])::-webkit-scrollbar {
+  display: block;
+  width: 6px;
+  height: 6px;
+}
+[data-scroll-fade='top'] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--scroll-fade-size));
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--scroll-fade-size));
+}
+[data-scroll-fade='bottom'] {
+  -webkit-mask-image: linear-gradient(to top, transparent 0, #000 var(--scroll-fade-size));
+  mask-image: linear-gradient(to top, transparent 0, #000 var(--scroll-fade-size));
+}
+[data-scroll-fade='both'] {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--scroll-fade-size),
+    #000 calc(100% - var(--scroll-fade-size)),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--scroll-fade-size),
+    #000 calc(100% - var(--scroll-fade-size)),
+    transparent 100%
+  );
+}
+
 /* Subtle grain/texture on the paper background for depth without noise. */
 .bg-grain {
   background-image: radial-gradient(var(--line) 0.5px, transparent 0.5px);

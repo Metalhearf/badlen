@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useTheme } from '../theme/ThemeProvider';
 import { usePrivacyToggle } from './PrivacyToggle';
 import { usePersistentState } from '../lib/usePersistentState';
+import { useScrollFade } from '../lib/useScrollFade';
 import { getPreferences, setPreference, subscribeToPreferences } from '../lib/preferences';
 import { Skeleton, CardSkeleton } from './ui';
 import { RouteErrorBoundary } from './ErrorBoundary';
@@ -81,6 +82,13 @@ function NavList({
   const { pathname } = useLocation();
   // Per-section open/closed state, persisted. Only affects the expanded sidebar.
   const [open, setOpen] = usePersistentState<Record<string, boolean>>('badlen:nav:sections', {});
+  // This list scrolls and hides its scrollbar, so nothing said it did. Measured at
+  // 1280px of window: the whole list is 649px tall against the 649px the shell leaves
+  // it at 910px of window, so from 909px down the last entry is under the fold, and
+  // by 874px "Outils" is not on screen at all. Folded to the rail the list is 545px
+  // and the same happens from 781px. A laptop is routinely shorter than either, and
+  // the list ends on a section divider, so it read as finished rather than as cut.
+  const { ref: navRef, fade } = useScrollFade();
   // Nothing here unlocks: achievements nudge, they never hide an entry.
   const itemActive = (to: string, end?: boolean) =>
     to === '/'
@@ -91,6 +99,8 @@ function NavList({
 
   return (
     <nav
+      ref={navRef}
+      data-scroll-fade={fade}
       className={clsx(
         'scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto',
         collapsed ? 'mt-6 gap-2' : 'gap-4',
