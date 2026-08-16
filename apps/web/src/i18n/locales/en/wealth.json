@@ -329,6 +329,7 @@
   },
   "addLine": {
     "targetAccount": "Destination account",
+    "loadingAccounts": "Loading your accounts…",
     "added": "{{name}} added. The form stays open for the next line."
   },
   "addCryptoWallet": {

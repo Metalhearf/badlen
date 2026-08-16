@@ -5,7 +5,7 @@ import { api, ApiError } from '../../lib/api';
 import { frToIso } from '../../lib/date';
 import { decimalInput, optionalDecimalInput } from '../../lib/decimal';
 import type { AccountRow } from '../../lib/accounts';
-import { Button, Card, TextField } from '../ui';
+import { Button, Card, PendingRows, TextField } from '../ui';
 import { NoTargetNotice, TargetAccountField } from './targetAccount';
 
 const INVESTMENT_TYPES = ['cto', 'pea', 'av'];
@@ -15,7 +15,8 @@ export function AddEtfCard({
   onDone,
   presetAccountId,
 }: {
-  accounts: AccountRow[];
+  /** Undefined while the account list is still on the wire, never an empty one. */
+  accounts: AccountRow[] | undefined;
   onDone: () => void;
   presetAccountId?: string;
 }) {
@@ -24,7 +25,7 @@ export function AddEtfCard({
   const [error, setError] = useState<string | null>(null);
   const [added, setAdded] = useState<string | null>(null);
   const [accountId, setAccountId] = useState(presetAccountId ?? '');
-  const targets = accounts.filter((a) => INVESTMENT_TYPES.includes(a.type) && !a.archived);
+  const targets = (accounts ?? []).filter((a) => INVESTMENT_TYPES.includes(a.type) && !a.archived);
 
   const mut = useMutation({
     mutationFn: (body: {
@@ -81,7 +82,13 @@ export function AddEtfCard({
   return (
     <Card className="animate-rise">
       <h2 className="mb-4 font-display text-lg tracking-tight">{t('addEtf.title')}</h2>
-      {targets.length === 0 ? (
+      {accounts == null ? (
+        /* Not "you have no account that can hold this" before the list of accounts has
+          arrived: that notice sends the reader off to create a container they may well
+          already own. It waits for the answer, and the answer is what tells the two
+          apart. */
+        <PendingRows label={t('addLine.loadingAccounts')} rows={4} />
+      ) : targets.length === 0 ? (
         <NoTargetNotice
           message={t('addEtf.noTarget')}
           links={[

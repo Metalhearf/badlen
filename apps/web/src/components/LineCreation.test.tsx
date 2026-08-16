@@ -170,3 +170,35 @@ describe('La normalisation de ce qui a ete tape', () => {
     expect(decimalInput('beaucoup')).toBe('beaucoup');
   });
 });
+
+/**
+ * The notice that sends a reader off to create a container, and the wait it was printed
+ * over.
+ *
+ * `Add` reads the accounts with a query and used to hand the cards `accounts ?? []`,
+ * which is the reader who owns no envelope and the reader whose envelopes have not
+ * arrived, told apart nowhere. So opening "Ajouter des titres" answered, for as long as
+ * `GET /accounts` took, that a PEA had to be created first, to a reader holding one.
+ *
+ * The prop is the list or nothing, and nothing means the answer is still on the wire.
+ */
+describe('Ce qu un formulaire d ajout dit avant d avoir la liste des comptes', () => {
+  it('ne renvoie pas creer une enveloppe qui existe peut-etre deja', () => {
+    wrap(<AddEtfCard accounts={undefined} onDone={() => {}} />);
+
+    expect(document.body.textContent).not.toContain(i18n.t('wealth:addEtf.noTarget'));
+    expect(document.body.textContent).toContain(i18n.t('wealth:addLine.loadingAccounts'));
+  });
+
+  it('ne renvoie pas creer un portefeuille qui existe peut-etre deja', () => {
+    wrap(<AddCryptoCard accounts={undefined} onDone={() => {}} />);
+
+    expect(document.body.textContent).not.toContain(i18n.t('wealth:addCrypto.noTarget'));
+  });
+
+  it('le dit des que la reponse est la et ne porte aucune enveloppe', () => {
+    wrap(<AddEtfCard accounts={[]} onDone={() => {}} />);
+
+    expect(document.body.textContent).toContain(i18n.t('wealth:addEtf.noTarget'));
+  });
+});

@@ -329,6 +329,7 @@
   },
   "addLine": {
     "targetAccount": "Compte de destination",
+    "loadingAccounts": "Chargement de vos comptes…",
     "added": "{{name}} ajouté. Le formulaire reste ouvert pour la ligne suivante."
   },
   "addCryptoWallet": {

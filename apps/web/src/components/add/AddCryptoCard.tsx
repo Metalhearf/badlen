@@ -5,7 +5,7 @@ import { api, ApiError } from '../../lib/api';
 import { frToIso } from '../../lib/date';
 import { decimalInput, optionalDecimalInput } from '../../lib/decimal';
 import type { AccountRow } from '../../lib/accounts';
-import { Button, Card, TextField } from '../ui';
+import { Button, Card, PendingRows, TextField } from '../ui';
 import { NoTargetNotice, TargetAccountField } from './targetAccount';
 
 /** Add a coin line (ticker + quantity) inside an existing crypto container.
@@ -15,7 +15,8 @@ export function AddCryptoCard({
   onDone,
   presetAccountId,
 }: {
-  accounts: AccountRow[];
+  /** Undefined while the account list is still on the wire, never an empty one. */
+  accounts: AccountRow[] | undefined;
   onDone: () => void;
   presetAccountId?: string;
 }) {
@@ -24,7 +25,7 @@ export function AddCryptoCard({
   const [error, setError] = useState<string | null>(null);
   const [added, setAdded] = useState<string | null>(null);
   const [accountId, setAccountId] = useState(presetAccountId ?? '');
-  const targets = accounts.filter((a) => a.type === 'crypto_wallet' && !a.archived);
+  const targets = (accounts ?? []).filter((a) => a.type === 'crypto_wallet' && !a.archived);
   const acctId = accountId || targets[0]?.id || '';
 
   const mut = useMutation({
@@ -71,7 +72,13 @@ export function AddCryptoCard({
   return (
     <Card className="animate-rise">
       <h2 className="mb-4 font-display text-lg tracking-tight">{t('addCrypto.title')}</h2>
-      {targets.length === 0 ? (
+      {accounts == null ? (
+        /* Not "you have no account that can hold this" before the list of accounts has
+          arrived: that notice sends the reader off to create a container they may well
+          already own. It waits for the answer, and the answer is what tells the two
+          apart. */
+        <PendingRows label={t('addLine.loadingAccounts')} rows={4} />
+      ) : targets.length === 0 ? (
         <NoTargetNotice
           message={t('addCrypto.noTarget')}
           links={[{ to: '/ajouter/crypto-wallet', label: t('add.tiles.cryptoWallet.title') }]}

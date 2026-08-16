@@ -137,20 +137,15 @@ export function Add() {
       form = <AddManualCard onDone={invalidate} presetType={MANUAL_TYPE[tile.id]} />;
     else if (tile?.id === 'securities')
       form = (
-        <AddEtfCard
-          accounts={accounts ?? []}
-          onDone={invalidate}
-          presetAccountId={presetAccountId}
-        />
+        // The list itself and not `accounts ?? []`: an empty array is a reader who owns
+        // no securities account, and the card has a notice for that one. It must not be
+        // shown the same thing while the answer is still on the wire.
+        <AddEtfCard accounts={accounts} onDone={invalidate} presetAccountId={presetAccountId} />
       );
     else if (tile?.id === 'cryptoWallet') form = <AddCryptoWalletCard onDone={invalidate} />;
     else if (tile?.id === 'crypto')
       form = (
-        <AddCryptoCard
-          accounts={accounts ?? []}
-          onDone={invalidate}
-          presetAccountId={presetAccountId}
-        />
+        <AddCryptoCard accounts={accounts} onDone={invalidate} presetAccountId={presetAccountId} />
       );
     else if (tile?.id === 'metals' || tile?.id === 'exotic')
       form = (
