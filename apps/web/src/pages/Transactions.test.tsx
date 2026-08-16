@@ -990,6 +990,68 @@ describe("quand la liste n'arrive pas", () => {
 });
 
 /**
+ * The wait, which used to wear the first-run page's clothes.
+ *
+ * The guard above was written for the failure and stopped there: with the request merely
+ * in flight, the chain of branches fell through to the empty state, and "Aucune operation
+ * pour l'instant" stood over the demonstration account's four hundred operations for
+ * 320 ms on a local network and 720 ms under Slow 3G. The sentence is the same one, and
+ * so is the harm; only the cause differed.
+ *
+ * These four hold the whole distinction: nothing claimed before the answer, something said
+ * to a reader who cannot see the screen, no verdict on a search either, and the account
+ * that really is empty still told so at once.
+ */
+describe('pendant que la liste arrive', () => {
+  /** A route that never answers, so what is on screen is the wait and nothing else. */
+  const hold = () =>
+    get.mockImplementation((path: string) => {
+      if (path.startsWith('/transactions')) return new Promise(() => {});
+      if (path === '/categories') return Promise.resolve(CATEGORIES);
+      if (path === '/accounts') return Promise.resolve(ACCOUNTS);
+      return Promise.resolve([]);
+    });
+
+  /** One macrotask turn, which is what react-query needs to settle the two that answered. */
+  const settle = () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+  it("ne dit pas que le compte est vide avant d'avoir la reponse", async () => {
+    hold();
+    renderAt('/operations');
+    await settle();
+
+    expect(screen.queryByText(/Aucune opération pour l'instant/)).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it("dit qu'elle charge a qui ne voit pas l'ecran", async () => {
+    hold();
+    renderAt('/operations');
+    await settle();
+
+    expect(screen.getByRole('status').textContent).toBe('Chargement de vos opérations…');
+  });
+
+  it("ne juge pas non plus la recherche avant de l'avoir posee", async () => {
+    hold();
+    renderAt('/operations?recherche=carburant');
+    await settle();
+
+    expect(screen.queryByText('Aucune opération ne correspond')).toBeNull();
+  });
+
+  it('laisse son etat vide au compte qui est vraiment vide', async () => {
+    answer(0);
+    renderAt('/operations');
+
+    expect(await screen.findByText(/Aucune opération pour l'instant/)).toBeTruthy();
+  });
+});
+
+/**
  * The first-run page, which is the one state where the reader has nothing to act on
  * but the button.
  *

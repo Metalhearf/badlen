@@ -46,6 +46,7 @@
   "transactions.filters.periodClear": "Clear the period",
   "transactions.loadMore": "Load the next ones ({{n}} left)",
   "transactions.loadingMore": "Loading…",
+  "transactions.loadingList": "Loading your operations…",
   "transactions.loadMoreError": "Loading the rest failed. Please try again.",
   "transactions.categorizeError": "Categorization failed",
   "transactions.categorizing": "Categorizing…",

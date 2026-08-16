@@ -46,6 +46,7 @@
   "transactions.filters.periodClear": "Effacer la période",
   "transactions.loadMore": "Charger les suivantes ({{n}} restantes)",
   "transactions.loadingMore": "Chargement…",
+  "transactions.loadingList": "Chargement de vos opérations…",
   "transactions.loadMoreError": "Le chargement de la suite a échoué. Réessayez.",
   "transactions.categorizeError": "Échec de la catégorisation",
   "transactions.categorizing": "Catégorisation…",
