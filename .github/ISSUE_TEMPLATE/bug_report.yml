@@ -36,6 +36,7 @@ body:
       label: Area
       options:
         - Web app (interface)
+        - Accessibility (screen reader, keyboard, contrast, tap target)
         - API
         - Import (MCP transactions, JSON export and restore)
         - Prices and integrations (ETF, crypto, on-chain)

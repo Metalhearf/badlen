@@ -151,6 +151,35 @@ back a shorter curve without a word.
 Badlen computes and displays, it does not advise. The tax figures it estimates follow French rules
 and are indicative.
 
+## Accessibility
+
+No conformance level is claimed here: not WCAG A, not AA, not AAA. Nobody who depends on a screen
+reader, a switch or magnification has tried this app, and four automated measurements are not an
+audit.
+
+What is measured is narrower, and you can replay it: four tools in `tools/` walk every one of the
+54 pages of a running instance and state facts. One run of them, on 16 August 2026:
+
+| Command         | What it walks on every page                                                                                                                   | What that run reported                                          |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `pnpm contrast` | every piece of text, every field border and every meaningful icon, against the colour actually painted behind it, on all twenty-four palettes | nothing under the WCAG AA floors                                |
+| `pnpm keyboard` | 2 753 stops reached with real `Tab` presses                                                                                                   | none without a focus indicator that changes pixels, and no trap |
+| `pnpm a11y`     | 3 403 controls and images, read off the tree the browser hands to assistive technology                                                        | none without an accessible name                                 |
+| `pnpm touch`    | 4 653 tap targets, on a phone and on a tablet                                                                                                 | none under the 44 px floor                                      |
+
+Those four read a page at rest; `OVERLAYS=1` asks them again inside what a click opens, and
+`pnpm dialogs` opens each panel to ask whether focus goes in, stays in, leaves by a key and comes
+back. [tools/README.md](./tools/README.md) has what each one measures, what it leaves out, and
+the measurement errors each has already paid for.
+
+What none of it covers: magnification to 400 % and reflow, cognitive load, error prevention, plain
+language, and most of the criteria an audit reads. The app plays no audio and no video, so captions
+and transcripts have no subject here.
+
+If something does not work with your assistive technology, please open an
+[issue](https://github.com/Metalhearf/badlen/issues). A defect somebody hits is worth more than a
+clean report.
+
 ## Run it
 
 Docker and Docker Compose, and three secrets to generate.
