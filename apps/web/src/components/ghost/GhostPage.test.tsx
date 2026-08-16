@@ -46,17 +46,24 @@ const settle = async () => {
  * missing it renders itself inside a skeleton. The query never answers, which is the
  * wait being tested.
  */
-function Page({ fixture = FIXTURE }: { fixture?: Record<string, unknown> }) {
+function Page({
+  fixture = FIXTURE,
+  answer,
+}: {
+  fixture?: Record<string, unknown>;
+  answer?: { title: string };
+}) {
   const { data } = useQuery<{ title: string }>({
     queryKey: ['thing'],
-    queryFn: () => new Promise(() => {}),
+    queryFn: () => (answer ? Promise.resolve(answer) : new Promise<never>(() => {})),
   });
   if (!data)
     return (
       <GhostPage fixture={fixture} label="Chargement de la page">
-        <Page fixture={fixture} />
+        <Page fixture={fixture} answer={answer} />
       </GhostPage>
     );
+  if (!data.title) return <p>Aucune ligne pour l'instant</p>;
   return (
     <section>
       <h1>{data.title}</h1>
@@ -67,11 +74,11 @@ function Page({ fixture = FIXTURE }: { fixture?: Record<string, unknown> }) {
   );
 }
 
-function mount(fixture?: Record<string, unknown>) {
+function mount(fixture?: Record<string, unknown>, answer?: { title: string }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <Page fixture={fixture} />
+      <Page fixture={fixture} answer={answer} />
     </QueryClientProvider>,
   );
 }
@@ -142,5 +149,21 @@ describe('GhostPage', () => {
 
     expect(container.querySelectorAll('.ghost')).toHaveLength(1);
     expect(container.querySelector('.ghost')!.textContent).toBe('');
+  });
+  /**
+   * A page that really has nothing to show says so, and says it straight away.
+   *
+   * The skeleton stands in for a wait and for nothing else: the moment an answer is in
+   * hand, empty or not, the page decides for itself what to draw. What this rules out is a
+   * reader with no data at all being shown a picture of a full page for a fifth of a
+   * second before being told their account is empty.
+   */
+  it('never stands between an empty answer and the page that says so', async () => {
+    const { container } = mount(FIXTURE, { title: '' });
+    await tick(0);
+    expect(container.querySelector('.ghost')).toBeNull();
+    expect(container.textContent).toContain('Aucune ligne');
+    await settle();
+    expect(container.querySelector('.ghost')).toBeNull();
   });
 });

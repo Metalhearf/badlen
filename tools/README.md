@@ -973,6 +973,26 @@ right (focus in, focus held, `Escape` out, focus back), one that does none of it
 no way out but the mouse, and one that covers the page carrying no role. It names the last
 three in exactly the right sections, and leaves the good one out of all of them.
 
+## `ghost-fixtures.mjs` — the sample answers the loading skeletons are drawn from
+
+A skeleton in this app is the real page mounted a second time with its queries already
+answered and its ink taken away (`apps/web/src/components/ghost/GhostPage.tsx`), so what
+has to be written down is not a layout but a set of API answers, one file per page under
+`apps/web/src/components/ghost/fixtures/`. This writes them off a live instance.
+
+Needs no browser. It signs in as the demonstration account, which is read-only, and takes
+every long array down to 24 entries at any depth: `/dashboard` is 37,7 kB of which 29 kB is
+one 129-point curve, and a curve needs a shape and not a year of days. The budget is 5 to
+8 kB gzip per page and both sizes are printed, so a regeneration that blows it is visible.
+
+Two things it must be run against: an instance whose `DEMO_SEED_ENABLED` is on, and one
+whose account holds plausible data. Emptied structures do not produce a skeleton, they
+produce the twenty-one `EmptyState` screens of the product.
+
+```sh
+API=http://localhost:3121 pnpm ghost-fixtures
+```
+
 ## `capture-password-screens.mjs` — the three password screens, photographed
 
 Signs in and walks to each of the three screens where a password is chosen — sign-up, the

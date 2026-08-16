@@ -147,15 +147,16 @@ export function PositionsView({ openLine }: { openLine?: string | null }) {
   const { ref: tableCardRef, narrow } = useNarrowerThan(POSITIONS_MIN_WIDTH);
 
   if (isError && !data) return <LoadError onRetry={() => void refetch()} retrying={isFetching} />;
-  // The page itself, rendered against sample answers with its ink taken away, rather
-  // than a spinning ring alone on an empty screen. It renders *this* component, which is
-  // the point: a skeleton that cannot drift from the page it stands for. Nothing is
-  // drawn for the first 200 ms, and the nested copy meets `GhostContext` before it can
-  // ask for a skeleton of its own.
+  // This very view, rendered against sample answers with its ink taken away, rather than
+  // a spinning ring alone on an empty screen for the 2,2 s this wait lasts under Slow 3G.
+  // It renders *itself*, which is the point: a skeleton that cannot drift from the page
+  // it stands for. The heading above it belongs to `Positions` and stays real, since it
+  // is not what is being waited for. Nothing is drawn for the first 200 ms, and the
+  // nested copy meets `GhostContext` before it can ask for a skeleton of its own.
   if (isLoading || !data)
     return (
       <GhostPage fixture={ghostFixture} label={t('loading')}>
-        <Positions />
+        <PositionsView openLine={openLine} />
       </GhostPage>
     );
 

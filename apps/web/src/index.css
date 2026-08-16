@@ -1130,6 +1130,37 @@ input[type='number'],
   color: transparent !important;
   -webkit-text-fill-color: transparent !important;
 }
+/*
+ * Every colour that means something, taken out for the length of the wait.
+ *
+ * Not a `filter: grayscale()` on the container, which would be one line and would also
+ * make that container the containing block of everything inside it -- and the wave below
+ * is positioned against the viewport, so the filter would quietly turn one page-wide wave
+ * back into one wave per block. Redeclaring the tokens costs nothing at paint time and
+ * cannot have that effect, and it works because this app paints from tokens and never
+ * from a copy of one: an accent-filled button, a category dot in a legend and a badge all
+ * go neutral together, with no component naming any of them here.
+ *
+ * They are taken out because they are claims. A green button and a violet dot in a
+ * skeleton say "this is what your data looks like" before any of it has arrived, and the
+ * figures they sit beside are sample figures.
+ */
+.ghost {
+  --brand: color-mix(in srgb, var(--ink) 20%, transparent);
+  --brand-soft: var(--skeleton-fill);
+  --positive: var(--brand);
+  --negative: var(--brand);
+  --gold: var(--brand);
+  --c-cash: var(--brand);
+  --c-bonds: var(--brand);
+  --c-equities: var(--brand);
+  --c-crypto: var(--brand);
+  --c-real-estate: var(--brand);
+  --c-livret: var(--brand);
+  --c-other: var(--brand);
+  --c-liability: var(--brand);
+  --c-collectible: var(--brand);
+}
 /* recharts labels are `<text>`, which takes a fill and not a colour, and a <span> is not
    a valid child of an <svg> anyway, so the word wrapper never reaches them. */
 .ghost svg text,

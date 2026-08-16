@@ -31,6 +31,7 @@
     "keyboard:overlays": "OVERLAYS=1 node tools/keyboard.mjs",
     "dialogs": "node tools/dialogs.mjs",
     "measure:transactions": "node tools/measure-transactions.mjs",
+    "ghost-fixtures": "node tools/ghost-fixtures.mjs",
     "password-screens": "node tools/capture-password-screens.mjs",
     "password-legacy-check": "node tools/check-legacy-passwords.mjs",
     "password-refusal": "node tools/capture-password-refusal.mjs",
