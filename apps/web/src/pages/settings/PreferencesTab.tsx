@@ -224,7 +224,7 @@ const PREVIEW_LOSS = -1.8;
  * headline card never draws: the swatch was promising a green curve on twelve palettes
  * that would go on to draw the accent. That token also sank under 3:1 against its own
  * surface in ayu, catppuccin and solarized light (2.42, 2.75, 2.97), where `--brand`
- * clears it in all twenty-four combinations, 4.51 at its worst. `skinPreviewContrast.test.ts`
+ * clears it in all twenty-four combinations, 5.14 at its worst. `skinPreviewContrast.test.ts`
  * measures that against the stylesheet and fails under the floor.
  *
  * Every colour comes from `index.css`, none from this file. The box carries `data-skin`

@@ -9,10 +9,10 @@ import { PALETTES } from './paletteContrast';
  * Two colour tokens are allowed to hold one value. Two colour tokens drawn in one view,
  * meaning two things, are not.
  *
- * The census, measured over the twenty-four palette-and-appearance combinations: eleven
- * pairs of semantic tokens collapse somewhere, and the two widest are `--positive` with
- * `--c-equities` and `--gold` with `--c-bonds`, both in twelve of the twenty-four. That
- * looks alarming and mostly is not. `--gold` and `--c-bonds` are never drawn in the same
+ * The census, measured over the twenty-four palette-and-appearance combinations: nine
+ * pairs of semantic tokens collapse somewhere, and the widest is `--gold` with
+ * `--c-bonds`, in twelve of the twenty-four, then `--positive` with `--c-equities` in
+ * nine. That looks alarming and mostly is not. `--gold` and `--c-bonds` are never drawn in the same
  * view anywhere in the application, so nothing about that pair is visible to anybody. It
  * is the reason this file measures views and not palettes: a palette repaint would have
  * spent an owner's arbitration on eleven pairs to fix the two or three that a component
@@ -152,8 +152,15 @@ describe('les couleurs nommees des diagrammes de flux', () => {
       }
     }
 
-    expect(paires.size).toBe(11);
-    expect(paires.get('--positive == --c-equities')).toBe(12);
+    // Le recensement a maigri le jour ou `--brand`, `--positive` et `--negative` ont ete
+    // poussees au plancher du texte contre leurs trois fonds
+    // (`test/accentsAsInk.test.ts`): onze paires sont devenues neuf, `--positive` avec
+    // `--c-equities` est passee de douze palettes a neuf, et les deux paires ou
+    // `--negative` valait une couleur de classe (`--c-liability`, `--c-livret`) ont
+    // disparu. Aucune nouvelle collision n'est apparue, ce que les tests ci-dessus
+    // verifient palette par palette.
+    expect(paires.size).toBe(9);
+    expect(paires.get('--positive == --c-equities')).toBe(9);
     expect(paires.get('--gold == --c-bonds')).toBe(12);
     expect(paires.get('--brand == --positive')).toBe(4);
   });

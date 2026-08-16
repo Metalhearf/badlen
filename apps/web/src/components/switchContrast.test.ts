@@ -61,7 +61,7 @@ describe("l'interrupteur", () => {
     }
   });
 
-  it('a pour pires cas solarized clair a 3.64 et ayu clair a 4.51', () => {
+  it('a pour pires cas solarized clair a 3.64 et ayu clair a 5.14', () => {
     // Le commentaire du composant cite ces deux chiffres. Sans cette assertion, seul le
     // plancher de 3 est tenu, et la prose vieillirait sans que rien ne rougisse.
     const pire = (track: string) =>
@@ -78,7 +78,9 @@ describe("l'interrupteur", () => {
 
     const marche = pire('--brand');
     expect(marche[0]).toBe('ayu light');
-    expect(Number(marche[1].toFixed(2))).toBe(4.51);
+    // 4.51 avant que `--brand` ne soit poussee au plancher du texte contre ses trois
+    // fonds (voir `test/accentsAsInk.test.ts`) : la piste en marche est peinte dedans.
+    expect(Number(marche[1].toFixed(2))).toBe(5.14);
   });
 
   it('a besoin de ses deux bords: ni le disque ni son anneau ne suffit seul', () => {

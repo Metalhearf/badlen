@@ -165,16 +165,20 @@ describe("l'apercu de palette", () => {
     }
   });
 
-  it('a pour pire courbe ayu clair a 4.51', () => {
+  it('a pour pire courbe ayu clair a 5.14', () => {
     // Le commentaire du composant cite ce chiffre. Sans cette assertion, seul le plancher
     // de 3 est tenu, et la prose vieillirait sans que rien ne rougisse. C'est aussi la
-    // marge disponible: 1.51 au-dessus du seuil, dans la palette la plus juste.
+    // marge disponible: 2.14 au-dessus du seuil, dans la palette la plus juste.
+    //
+    // 4.51 avant que `--brand` d'ayu clair ne soit poussee au plancher du texte contre
+    // ses trois fonds (voir `test/accentsAsInk.test.ts`): la courbe est peinte dans ce
+    // jeton-la, donc l'assombrir a remonte ce chiffre avec lui.
     const pire = COMBINATIONS.map(
       (c) => [`${c.skin} ${c.mode}`, againstSurface(c.tokens, CURVE_TOKEN!)] as const,
     ).reduce((bas, cur) => (cur[1] < bas[1] ? cur : bas));
 
     expect(pire[0]).toBe('ayu light');
-    expect(Number(pire[1].toFixed(2))).toBe(4.51);
+    expect(Number(pire[1].toFixed(2))).toBe(5.14);
   });
 
   it('garde la paire de chiffres lisible, le rouge comme le vert', () => {
@@ -191,18 +195,23 @@ describe("l'apercu de palette", () => {
     }
   });
 
-  it("n'a aucune marge sur la paire: catppuccin clair tient a 4.501", () => {
-    // Ce plancher-la n'est pas serre, il est atteint. Le vert de catppuccin clair passe
-    // d'un millieme, et le dire ici est ce qui empeche de croire qu'il reste de la place:
-    // la prochaine palette qui vise "a peu pres 4.5" rougira, et c'est voulu. Trois
-    // decimales parce qu'a deux, 4.50 ne se distingue plus d'un echec.
+  it("n'a aucune marge sur la paire: nord sombre tient a 4.952", () => {
+    // Ce plancher-la n'est pas serre, il est atteint. Le pire des vingt-quatre rouges et
+    // verts passe de peu, et le dire ici est ce qui empeche de croire qu'il reste de la
+    // place: la prochaine palette qui vise "a peu pres 4.5" rougira, et c'est voulu.
+    // Trois decimales parce qu'a deux, 4.50 ne se distingue plus d'un echec.
+    //
+    // C'etait catppuccin clair a 4.501 tant que `--positive` et `--negative` n'etaient
+    // reglees que contre `--surface`. Elles le sont maintenant contre les trois fonds
+    // (`test/accentsAsInk.test.ts`), donc la palette la plus juste contre `--surface`
+    // seule a change avec elles.
     const pire = COMBINATIONS.flatMap((c) =>
       (['--negative', '--positive'] as const).map(
         (token) => [`${c.skin} ${c.mode} ${token}`, againstSurface(c.tokens, token)] as const,
       ),
     ).reduce((bas, cur) => (cur[1] < bas[1] ? cur : bas));
 
-    expect(pire[0]).toBe('catppuccin-mocha light --positive');
-    expect(Number(pire[1].toFixed(3))).toBe(4.501);
+    expect(pire[0]).toBe('nord dark --negative');
+    expect(Number(pire[1].toFixed(3))).toBe(4.952);
   });
 });

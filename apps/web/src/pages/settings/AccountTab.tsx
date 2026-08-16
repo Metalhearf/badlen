@@ -283,13 +283,17 @@ function BackupChoice({
                 'mt-px grid h-4 w-4 shrink-0 place-items-center rounded-[3px] font-mono text-xs leading-none',
                 // Filled in the sign's colour with the glyph knocked out in --surface,
                 // rather than the colour on the glyph over the grey chip it replaces:
-                // that arrangement measures --positive against --surface-2, which falls
-                // to 3.31:1 in dracula dark and never reaches the 4.5:1 a glyph this
-                // size needs. Filled, the same two tokens are measured against
-                // --surface, where the floor across all twenty-four palettes is 4.50:1
-                // (catppuccin-mocha light). The chip also gains weight where the quiet
-                // box keeps its grey, which is the direction this screen promotes in.
-                // Both figures live in backupChoiceContrast.test.ts.
+                // when this was written, that arrangement measured --positive against
+                // --surface-2, which fell to 3.31:1 in dracula dark and never reached
+                // the 4.5:1 a glyph this size needs. Filled, the same two tokens are
+                // measured against --surface, where the floor across all twenty-four
+                // palettes is now 4.95:1 (nord dark). The measurement that ruled the
+                // other arrangement out no longer does: --positive and --negative are
+                // held at the text floor against --surface-2 too since accentsAsInk,
+                // worst 4.50:1. The chip stays filled because it also gains weight
+                // where the quiet box keeps its grey, which is the direction this
+                // screen promotes in. Every figure lives in
+                // backupChoiceContrast.test.ts.
                 selected
                   ? clsx('text-surface', sign === '+' ? 'bg-positive' : 'bg-negative')
                   : 'bg-surface-2 text-ink',
@@ -316,7 +320,7 @@ function BackupChoice({
         // option wants.
         borderColor: selected ? 'var(--brand)' : undefined,
         // The second pixel, and it is what actually carries the choice. --brand clears
-        // 3:1 against --surface everywhere (worst: ayu light at 4.51), so the picked
+        // 3:1 against --surface everywhere (worst: ayu light at 5.14), so the picked
         // border is visibly *there*; but --brand against --line, which is the whole
         // difference between the two borders, falls to 1.03:1 in high-contrast light,
         // where both tokens are black. In that palette a hue-only highlight does not

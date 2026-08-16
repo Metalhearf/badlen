@@ -26,7 +26,7 @@ import { PALETTES, contrast } from '../../test/paletteContrast';
  *  - The words "what you will get" in the box, which no palette can take away.
  *
  * The middle one is not decoration, and the numbers below are the reason. --brand
- * against --surface never drops under 4.51:1, so the picked border is plainly visible
+ * against --surface never drops under 5.14:1, so the picked border is plainly visible
  * against the card. But --brand against --line, which is the entire difference between
  * the two borders, collapses to 1.03:1 in high-contrast light and 1.56:1 in
  * high-contrast dark: in that palette the two tokens are the same black, and a
@@ -68,14 +68,16 @@ describe('la case retenue', () => {
     }
   });
 
-  it('a pour pire cas ayu clair a 4.51', () => {
+  it('a pour pire cas ayu clair a 5.14', () => {
     // Le commentaire du composant cite ce chiffre. Sans cette assertion, seul le
     // plancher de 3 est tenu, et la prose vieillirait sans que rien ne rougisse.
+    // 4.51 avant que `--brand` ne soit poussee au plancher du texte contre ses trois
+    // fonds (voir `test/accentsAsInk.test.ts`).
     const pire = PALETTES.map(
       (p) => [p.name, contrast(p.tokens['--brand']!, p.tokens['--surface']!)] as const,
     ).reduce((bas, cur) => (cur[1] < bas[1] ? cur : bas));
     expect(pire[0]).toBe('ayu light');
-    expect(Number(pire[1].toFixed(2))).toBe(4.51);
+    expect(Number(pire[1].toFixed(2))).toBe(5.14);
   });
 
   /**
@@ -146,28 +148,36 @@ describe('la case retenue', () => {
     }
   });
 
-  it('a pour pire cas de puce catppuccin-mocha clair a 4.50', () => {
+  it('a pour pire cas de puce nord sombre a 4.95', () => {
+    // C'etait catppuccin clair a 4.50 tant que les deux jetons n'etaient regles que
+    // contre `--surface`. Ils le sont maintenant contre les trois fonds
+    // (`test/accentsAsInk.test.ts`), et la palette la plus juste a change avec eux.
     const pire = PALETTES.flatMap((p) =>
       ['--positive', '--negative'].map(
         (token) =>
           [`${p.name} ${token}`, contrast(p.tokens[token]!, p.tokens['--surface']!)] as const,
       ),
     ).reduce((bas, cur) => (cur[1] < bas[1] ? cur : bas));
-    expect(pire[0]).toBe('catppuccin-mocha light --positive');
-    expect(Number(pire[1].toFixed(2))).toBe(4.5);
+    expect(pire[0]).toBe('nord dark --negative');
+    expect(Number(pire[1].toFixed(2))).toBe(4.95);
   });
 
   /**
-   * Pourquoi la puce est pleine et non pas le glyphe colore sur la puce grise.
+   * Pourquoi la puce etait pleine, et ce que la mesure en dit maintenant.
    *
-   * Le geste evident etait de garder --surface-2 et de teinter le seul glyphe, ce que
-   * le proprietaire a demande a minima. Il ne tient pas: ce rapport tombe a 3.31:1 dans
-   * dracula sombre, sous les 4.5:1 qu'un glyphe de cette taille reclame, et six
-   * palettes restent sous la barre. Renverser le remplissage mesure les memes jetons
-   * contre --surface, ou ils sont regles pour tenir. Cette assertion garde la mesure,
-   * pour que le prochain qui aura l'idee la trouve faite.
+   * Le geste evident etait de garder --surface-2 et de teinter le seul glyphe, ce que le
+   * proprietaire a demande a minima. Il ne tenait pas: ce rapport tombait a 3.31:1 dans
+   * dracula sombre, sous les 4.5:1 qu'un glyphe de cette taille reclame, et six palettes
+   * restaient sous la barre. C'est ce chiffre-la qui a decide du remplissage.
+   *
+   * Il a cesse d'etre vrai. --positive et --negative sont desormais reglees au plancher
+   * du texte contre les trois fonds, --surface-2 compris (`test/accentsAsInk.test.ts`),
+   * donc le pire des quarante-huit rapports vaut 4.500 et plus aucun n'est sous la
+   * barre. La puce reste pleine parce que c'est ce que le composant dessine, pas parce
+   * qu'une mesure l'y oblige: le choix est redevenu un choix, et il appartient au
+   * proprietaire. Ce que cette assertion tient maintenant, c'est le fait nouveau.
    */
-  it('ne pourrait pas teinter le seul glyphe sur la puce grise', () => {
+  it('laisse desormais la teinte du seul glyphe possible, ce qui n etait pas le cas', () => {
     const ecarts = PALETTES.flatMap((p) =>
       ['--positive', '--negative'].map(
         (token) =>
@@ -175,9 +185,10 @@ describe('la case retenue', () => {
       ),
     );
     const pire = ecarts.reduce((bas, cur) => (cur[1] < bas[1] ? cur : bas));
-    expect(pire[0]).toBe('dracula dark --negative');
-    expect(Number(pire[1].toFixed(2))).toBe(3.31);
-    expect(ecarts.filter(([, r]) => r < TEXT_MIN).length).toBeGreaterThan(0);
+    expect(pire[0]).toBe('nord dark --negative');
+    // Trois decimales: a deux, 4.50 ne se distingue plus d'un echec.
+    expect(Number(pire[1].toFixed(3))).toBe(4.5);
+    expect(ecarts.filter(([, r]) => r < TEXT_MIN).map(([n]) => n)).toEqual([]);
   });
 
   /**
