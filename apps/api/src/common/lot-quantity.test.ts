@@ -645,6 +645,31 @@ describe('Les frais suivent les lots comme le reste de la ligne', () => {
     expect(seen.page).toBe(30);
   });
 
+  it('la page Frais date le courtage par lordre qui la paye', async () => {
+    // The line's total is cumulative and carries no date, so the card showing what each
+    // year cost can only be built from the orders. Built from the operations alone it drew
+    // nothing here: this line has never carried one, and it has paid ten euros.
+    const db = world();
+    const { positions, fees } = screens(db);
+    await tenInFees(positions);
+    await positions.addLot(me, 'hold-pea', {
+      date: '2025-11-03',
+      side: 'buy',
+      quantity: '2',
+      unitPrice: '350',
+      fee: '3.00',
+    });
+
+    const page = await fees.build(USER);
+    expect(page.byYear).toEqual([
+      { year: 2025, fees: 3 },
+      { year: 2026, fees: 10 },
+    ]);
+    // The years are that same brokerage seen one way, never a second helping of it.
+    expect(page.holdingsFees).toBe(13);
+    expect(page.totalPaid).toBe(13);
+  });
+
   it('les frais d une vente comptent aussi, meme sur une ligne soldee', async () => {
     // A sale costs brokerage like a purchase, and a line the lots say is empty has still
     // paid every fee it paid. The cost basis of such a line drops to zero; its fees do not.

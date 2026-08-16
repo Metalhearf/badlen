@@ -110,6 +110,11 @@ const LOT_READERS: LotReader[] = [
     why: 'reconstruction holds the quantity constant for an asset without lots instead of ramping it up, which is written at the point of use and never presented as a measured past',
   },
   {
+    file: 'fees/fees.service.ts',
+    handling: 'shows-nothing',
+    why: "the card showing what each year cost is dated off the orders, because a line's fees arrive as one cumulative figure and a bar needs a day; with no lot on file that card is the operations' fees alone, no bar is derived from the absence, and the euros a line does carry stay in the totals through the line that carries them",
+  },
+  {
     file: 'recommendations/recommendations.service.ts',
     handling: 'shows-nothing',
     why: 'the investment-regularity advice needs dated buys to count the months; with none it emits no card at all rather than advising on an irregularity it cannot see',

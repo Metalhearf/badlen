@@ -3,16 +3,40 @@ import { FeesService } from './fees.service';
 import type { PositionsService } from '../positions/positions.service';
 import type { PrismaService } from '../prisma/prisma.service';
 
-// Minimal doubles: a positions result and a transactions query.
-function makeService(positions: unknown[], txs: unknown[]) {
+/**
+ * Minimal doubles: a positions result, a transactions query, and the two the dated
+ * brokerage is read from.
+ *
+ * `orders` are `Trade` rows and `lines` the `(accountId, assetId)` pairs still held. They
+ * default to an empty portfolio, so every case written before the orders were read keeps
+ * saying what it said: no order, no bar of brokerage.
+ */
+function makeService(
+  positions: unknown[],
+  txs: unknown[],
+  orders: unknown[] = [],
+  lines: { accountId: string; assetId: string }[] = [],
+) {
   const positionsService = {
     computeForUser: () => Promise.resolve({ positions }),
   } as unknown as PositionsService;
   const prisma = {
     transaction: { findMany: () => Promise.resolve(txs) },
+    trade: { findMany: () => Promise.resolve(orders) },
+    holding: { findMany: () => Promise.resolve(lines) },
   } as unknown as PrismaService;
   return new FeesService(prisma, positionsService);
 }
+
+/** One dated order and the fee it paid, on the line `held` names by default. */
+const order = (over: Record<string, unknown> = {}) => ({
+  accountId: 'a1',
+  assetId: 's1',
+  fee: '4',
+  date: new Date('2024-05-01'),
+  ...over,
+});
+const held = [{ accountId: 'a1', assetId: 's1' }];
 
 const acc = (id: string) => ({ id, name: 'PEA', type: 'pea' });
 
@@ -82,6 +106,78 @@ describe('FeesService', () => {
     expect(r.avgTer).toBeNull();
     expect(r.projected.ter).toBe(0.2);
     expect(r.projected.amount).toBe(400); // 10000 * 0.2% * 20
+  });
+});
+
+/**
+ * The card that shows what each year cost, and the half of it that lives on the orders.
+ *
+ * A line's fees arrive as one cumulative figure, so the year they were paid in can only be
+ * read off the dated orders that paid them. Built out of the operations alone, this card
+ * showed nothing at all for a portfolio whose whole fee history is brokerage -- which is
+ * every portfolio of dated buys.
+ */
+describe('FeesService: les frais par annee', () => {
+  it('compte le courtage des ordres dans lannee ou il a ete paye', async () => {
+    const r = await makeService(
+      [pos({ accountId: 'a1', feesTotal: 11 })],
+      [{ fee: '5', tax: null, date: new Date('2024-03-01'), account: acc('a1') }],
+      [
+        order({ fee: '4', date: new Date('2024-05-01') }),
+        order({ fee: '7', date: new Date('2025-02-01') }),
+      ],
+      held,
+    ).build('u');
+    // 5 of operation in 2024, plus the 4 of brokerage of the same year; 7 in 2025.
+    expect(r.byYear).toEqual([
+      { year: 2024, fees: 9 },
+      { year: 2025, fees: 7 },
+    ]);
+    // And the brokerage is not added to a total a second time: the line already carries it.
+    expect(r.holdingsFees).toBe(11);
+    expect(r.totalPaid).toBe(16);
+  });
+
+  it('ignore le courtage des ordres dune ligne supprimee', async () => {
+    // Deleting a held line leaves its orders on file. Their fees are in no total on this
+    // page, so a bar carrying them would be a year nothing else on the page agrees with.
+    const r = await makeService(
+      [],
+      [],
+      [order({ fee: '9', assetId: 'gone' }), order({ fee: '4' })],
+      held,
+    ).build('u');
+    expect(r.byYear).toEqual([{ year: 2024, fees: 4 }]);
+  });
+
+  // The same security held on two accounts is two lines, and an order names both.
+  it('rattache un ordre a la ligne, pas au seul actif', async () => {
+    const r = await makeService(
+      [],
+      [],
+      [order({ accountId: 'a2', fee: '9' }), order({ fee: '4' })],
+      held,
+    ).build('u');
+    expect(r.byYear).toEqual([{ year: 2024, fees: 4 }]);
+  });
+
+  // The year is read in UTC for an order exactly as it is for an operation.
+  it('classe un ordre par son annee UTC', async () => {
+    const r = await makeService(
+      [],
+      [],
+      [order({ fee: '6', date: new Date('2025-01-01T00:30:00+02:00') })],
+      held,
+    ).build('u');
+    expect(r.byYear).toEqual([{ year: 2024, fees: 6 }]);
+  });
+
+  // A fee typed on a line carries no date, so it is in the totals and in no bar. The bars
+  // adding up to less than what was paid is the honest answer, not a missing year.
+  it('ne date pas des frais saisis sur la ligne elle-meme', async () => {
+    const r = await makeService([pos({ feesTotal: 80 })], []).build('u');
+    expect(r.totalPaid).toBe(80);
+    expect(r.byYear).toEqual([]);
   });
 });
 
