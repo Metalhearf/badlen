@@ -131,10 +131,9 @@ export class AuthService {
     if (existing) throw new ConflictException(msg('auth.identityTaken'));
 
     // The very first real (non-demo) account owns the instance: it becomes admin.
-    // Scored against the identity being created, and refused before the row exists: the
-    // length rules the DTO applied cannot see that "badlen2026badlen" is the product name
-    // and the year. See auth/password-strength.ts.
-    assertPasswordStrength(dto.password, { email: dto.email, username: dto.username });
+    // Refused before the row exists: the length rules the DTO applied cannot see that
+    // "motdepasse1234!" is worthless. See auth/password-strength.ts.
+    assertPasswordStrength(dto.password);
 
     const realUsers = await this.prisma.user.count({ where: { isDemo: false } });
     const role = realUsers === 0 ? 'admin' : 'user';
@@ -608,10 +607,10 @@ export class AuthService {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     const ok = await argon2.verify(user.passwordHash, currentPassword).catch(() => false);
     if (!ok) throw new UnauthorizedException(msg('auth.wrongCurrentPassword'));
-    // After the current password is proved, never before: the refusal names parts of the
-    // account's own identity, and whoever has not proved they are the account has no
-    // business being told which of their guesses resembles it.
-    assertPasswordStrength(newPassword, user);
+    // After the current password is proved, never before: this is the expensive check on
+    // the page, and whoever has not proved they are the account cannot be allowed to
+    // spend it.
+    assertPasswordStrength(newPassword);
     const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
     await this.prisma.user.update({ where: { id: userId }, data: { passwordHash } });
     // Revoke every other session so a compromised password can't linger.
@@ -654,8 +653,8 @@ export class AuthService {
     });
     if (!user) throw new BadRequestException(msg('auth.resetLinkInvalid'));
     // Same order as above, and for the same reason: the token is what proves the asker is
-    // the account, so it is checked before anything is said about the account's identity.
-    assertPasswordStrength(newPassword, user);
+    // the account, so it is checked before the expensive estimate runs.
+    assertPasswordStrength(newPassword);
     const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
     await this.prisma.user.update({
       where: { id: user.id },

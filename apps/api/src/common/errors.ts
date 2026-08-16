@@ -667,37 +667,26 @@ const enEntries = (n: string): string => `${n} entr${Number(n) > 1 ? 'ies' : 'y'
 /** Messages that need a value from the failure itself. */
 const PARAMETERIZED = {
   /**
-   * Why a password was refused, naming the piece of it that gives it away, and the way out.
+   * Why a password was refused, naming the piece of it that gives it away.
    *
    * The maintainer's requirement when the strength check was approved: the refusal says what
    * is wrong with *this* password rather than a score. A score tells a reader to add an
-   * exclamation mark; "« badlen » vient de vos informations" tells them what to stop
-   * doing. The entries below are one sentence per shape zxcvbn can name, chosen in
-   * auth/password-strength.ts from the longest pattern in the estimate, and this first one
-   * wraps whichever was chosen.
+   * exclamation mark; "« motdepasse » est un mot courant" tells them what to stop doing.
+   * The entries below are one sentence per shape zxcvbn can name, chosen in
+   * auth/password-strength.ts from the longest pattern in the estimate.
    *
-   * The whole sentence is assembled here rather than at the throw site because
-   * `user-facing-text.test.ts` refuses a string literal as the first argument of an
-   * exception, and a template joining two translated halves is still a sentence built
-   * outside this file. The advice never varies, so it is written into both languages once
-   * instead of being a second key somebody could forget to pass.
+   * There is no wrapper any more. Each of these used to be followed by "Prenez plutôt
+   * quatre mots sans rapport entre eux", added by an `auth.passwordRefused` entry that
+   * took a reason and returned a sentence; the maintainer deleted that advice on 2026-08-17,
+   * here and on the sign-up form, on the grounds that a method for choosing passwords is
+   * not what a refusal is for. `auth.passwordFromYourDetails` went at the same time, with
+   * the refusal it belonged to: a password that holds the reader's own name is no longer
+   * turned down, it is remarked upon by the browser while it is still being typed.
    *
    * The fragment is quoted, in guillemets in French, because it is the reader's own text
    * appearing inside a sentence and the boundary has to be visible: a password may end in
    * a full stop.
    */
-  'auth.passwordRefused': {
-    fr: (reason: string) =>
-      `${reason} Prenez plutôt quatre mots sans rapport entre eux et sans rapport avec vous.`,
-    en: (reason: string) =>
-      `${reason} Take four words instead, unrelated to each other and unrelated to you.`,
-  },
-  'auth.passwordFromYourDetails': {
-    fr: (fragment: string) =>
-      `« ${fragment} » vient de vos informations : c'est ce qu'on essaie en premier.`,
-    en: (fragment: string) =>
-      `"${fragment}" comes from your own details, which is what gets tried first.`,
-  },
   'auth.passwordIsLeaked': {
     fr: (fragment: string) =>
       `« ${fragment} » figure dans les listes de mots de passe déjà éventés.`,

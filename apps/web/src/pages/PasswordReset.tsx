@@ -96,6 +96,10 @@ export function ResetPassword() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Only so the note under the field can read what is being typed. The field stays
+  // uncontrolled and the submit still reads the form. This screen holds a token and no
+  // identity, so the note here can only recognise the product's name and the year.
+  const [typed, setTyped] = useState('');
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -150,8 +154,9 @@ export function ResetPassword() {
                 minLength={PASSWORD_MIN_LENGTH}
                 aria-describedby="password-rule"
                 autoComplete="new-password"
+                onChange={(e) => setTyped(e.target.value)}
               />
-              <PasswordRule id="password-rule" />
+              <PasswordRule id="password-rule" password={typed} />
             </div>
             <TextField
               id="confirm"

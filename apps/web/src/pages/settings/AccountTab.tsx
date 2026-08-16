@@ -87,6 +87,7 @@ export function ProfileCard() {
 
 export function PasswordCard() {
   const { t } = useTranslation('settings');
+  const { user } = useAuth();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -153,7 +154,7 @@ export function PasswordCard() {
       {/* Under the row rather than under the middle field: at one column the three
           boxes stack, and a rule sitting between "new" and "confirm" would read as
           belonging to whichever one the eye landed on. */}
-      <PasswordRule id="pw-rule" />
+      <PasswordRule id="pw-rule" password={next} owner={user ?? undefined} />
       <div className="mt-4 flex items-center gap-3">
         <Button onClick={() => mut.mutate()} disabled={!canSubmit}>
           {mut.isPending ? '…' : t('password.submit')}

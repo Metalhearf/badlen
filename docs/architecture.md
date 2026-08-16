@@ -25,7 +25,7 @@ and can be revoked individually or in bulk (revoke other sessions). Access token
 refresh lifetime are configurable (`ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL_DAYS`).
 
 The password policy is one object, `packages/shared/src/password.ts`, read by the API's DTOs and by
-the three screens that draw a password field. Fifteen characters at the shortest and two hundred at
+the three screens that draw a password field. Twelve characters at the shortest and two hundred at
 the longest, no composition rule, no expiry, no security questions, every Unicode character accepted
 and nothing trimmed; that file cites the NIST, ANSSI, CNIL and OWASP publications each figure comes
 from and says what was rejected. The minimum applies only where a password is chosen, so accounts
@@ -33,16 +33,21 @@ created under an older rule keep signing in; the maximum applies everywhere one 
 the routes that only take it as proof, because without it the JSON body limit is the real bound and
 Argon2 is handed whatever arrives.
 
-A length bound cannot say that `motdepasse12345` is worthless, so the three routes that let a
+A length bound cannot say that `motdepasse1234!` is worthless, so the three routes that let a
 password be chosen also score it. `apps/api/src/auth/password-strength.ts` runs zxcvbn-ts in the
-service, embedded and with no network call on any path, against the common and French dictionaries
-plus a context built from the reader's own email, username and name, the product's name and the
-current year. Below a score of 4 the password is refused, and the refusal names the longest
-non-bruteforce pattern in it rather than saying "too weak", so the reader is told what to stop
-doing. It runs in the service and not in a DTO decorator because two thirds of that context is not
-in the request body. NIST's requirement here is a blocklist of known compromised passwords; the
-choice recorded in that file is the scoring option instead, which also covers the reader's own name,
-a thing no breach corpus holds.
+service, embedded and with no network call on any path, against the common and French dictionaries.
+Below a score of 4 the password is refused, and the refusal names the longest non-bruteforce pattern
+in it rather than saying "too weak", so the reader is told what to stop doing and nothing else: it
+does not go on to recommend a way of choosing another one. NIST's requirement here is a blocklist of
+known compromised passwords; the choice recorded in that file is the scoring option instead.
+
+What the score is no longer allowed to see is who is asking. Until 2026-08-17 it was also given the
+reader's email, username and name, the product's name and the current year, and refused a password
+that resembled any of them. The maintainer released that half: the reader is responsible for their own
+password. It is not silently gone, it moved and stopped blocking — `passwordEchoes` in
+`@badlen/shared` is a plain containment test the browser runs on every keystroke, and the three
+screens print one sentence under the field when the password holds the username, the product's name
+or the year. Nothing on the server reads it and no button waits on it.
 
 Two-factor authentication is optional TOTP (otplib). The encrypted TOTP secret and one-time recovery
 code hashes are stored on the `User`; login becomes a two-step flow when 2FA is enabled. A code is

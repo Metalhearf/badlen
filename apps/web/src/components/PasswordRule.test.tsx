@@ -145,6 +145,27 @@ describe('the password rule', () => {
   });
 
   /**
+   * What the sentence stopped saying on 2026-08-17.
+   *
+   * It used to carry two more clauses: a method — "Quatre mots sans rapport entre eux font
+   * l'affaire" — and the list of four things that would get a password refused. The
+   * maintainer cut both, the first because advice in the middle of a form is noise and the
+   * second because three of those four stopped being refusals the same day. What is left
+   * is the two bounds and the absence of a composition rule, which is all the server will
+   * actually turn a password down for on length grounds.
+   */
+  it('states the bounds and recommends no method', async () => {
+    for (const lang of ['fr', 'en'] as const) {
+      await act(() => i18n.changeLanguage(lang));
+      cleanup();
+      inQueries(<ResetPassword />);
+      const said = (await screen.findByText(rule())).textContent ?? '';
+      expect(`${lang}: ${said}`).not.toMatch(/quatre mots|four words|refus|Four unrelated/i);
+      expect(`${lang}: ${said}`).not.toMatch(/badlen|identifiant|username/i);
+    }
+  });
+
+  /**
    * No `maxLength` attribute anywhere, deliberately. The browser enforces that one by
    * throwing away everything past the limit as the text is inserted, without a word, and
    * a reader pasting a generated passphrase would sign up with a password they never
@@ -182,6 +203,65 @@ describe('the password rule', () => {
       typeInto(screen.getByLabelText(i18n.t(id)), enough);
     }
     expect(button.disabled).toBe(false);
+  });
+
+  /**
+   * The other half of the maintainer's 2026-08-17 decision. Until that day a password
+   * holding the reader's username was refused by the server; now it is accepted, and the
+   * only thing that happens is this sentence. So the assertion is in two parts and the
+   * second is the one that matters: the note is there, and it changes nothing.
+   */
+  it('remarks on the reader’s own username without standing in the way', async () => {
+    await openSignUp();
+    typeInto(screen.getByLabelText(i18n.t('auth:field.email')), 'ada@exemple.fr');
+    typeInto(screen.getByLabelText(i18n.t('auth:field.username')), 'ada');
+    typeInto(screen.getByLabelText(i18n.t('auth:field.password')), 'ada-quai-1867');
+
+    expect(screen.getByText(i18n.t('common:password.echo', { fragment: 'ada' }))).toBeTruthy();
+    const submit = screen.getByText(i18n.t('auth:button.createAccount')).closest('button')!;
+    expect(submit.disabled).toBe(false);
+    // And the note is a remark and not an error: an `alert` would be read out as one and
+    // would put the field in the same visual state as a refusal.
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  /** Nothing to remark on is nothing said: the note is absent, not empty. */
+  it('says nothing about a password that holds none of the reader', async () => {
+    await openSignUp();
+    typeInto(screen.getByLabelText(i18n.t('auth:field.username')), 'ada');
+    typeInto(screen.getByLabelText(i18n.t('auth:field.password')), 'xK7#mQ2$vL9!');
+    expect(screen.queryByText(/se devine|gets tried first/)).toBeNull();
+  });
+
+  /**
+   * The change card knows who is signed in without being told, so the note reads the
+   * account rather than a field on the page. It still does not gate the button: the length
+   * is met, so `canSubmit` is true and stays true.
+   */
+  it('reads the signed-in account on the change card, and still lets it through', async () => {
+    currentUser = ADA;
+    inQueries(<PasswordCard />);
+    const button = (await screen.findByText(i18n.t('settings:password.submit'))).closest('button')!;
+    typeInto(screen.getByLabelText(i18n.t('settings:password.current')), 'ancien');
+    for (const id of ['settings:password.new', 'settings:password.confirm']) {
+      typeInto(screen.getByLabelText(i18n.t(id)), 'ada-quai-1867');
+    }
+    expect(screen.getByText(i18n.t('common:password.echo', { fragment: 'ada' }))).toBeTruthy();
+    expect(button.disabled).toBe(false);
+  });
+
+  /**
+   * The reset form holds a token and no identity, so it can only recognise the half a
+   * stranger would guess from the page. Asserted because it is the screen where the note
+   * is weakest, and somebody reading the component would otherwise expect it to say more.
+   */
+  it('recognises the product’s name on the reset form, which knows nobody', async () => {
+    inQueries(<ResetPassword />);
+    const field = await screen.findByLabelText(i18n.t('auth:reset.password'));
+    typeInto(field, 'quai-badlen-186');
+    expect(screen.getByText(i18n.t('common:password.echo', { fragment: 'badlen' }))).toBeTruthy();
+    typeInto(field, 'ada-quai-186789');
+    expect(screen.queryByText(/se devine|gets tried first/)).toBeNull();
   });
 
   /** The label carries the field's name and nothing else: the figure lives in one place. */

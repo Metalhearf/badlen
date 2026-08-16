@@ -67,5 +67,6 @@
   "update.body": "Reload the page once you have finished what you are doing.",
   "update.later": "Later",
   "update.reload": "Reload",
-  "password.rule": "{{min}} characters at the shortest, {{max}} at the longest, and every character is accepted. Four unrelated words do the job: your name, your username, \"badlen\" and the year are refused."
+  "password.rule": "{{min}} characters at the shortest, {{max}} at the longest. Every character is accepted.",
+  "password.echo": "\"{{fragment}}\" is what gets tried first. You can keep it."
 }

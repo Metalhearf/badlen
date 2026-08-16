@@ -29,6 +29,12 @@ export function Login() {
   const [demoAvailable, setDemoAvailable] = useState(false);
   // The other language is a chunk to fetch, so the switch above the form can fail.
   const [langError, setLangError] = useState(false);
+  // Sign-up only, and only so the note under the password field can say "« ada » se
+  // devine" while it is still being typed. The three fields stay uncontrolled — the
+  // submit reads the form, not this — and these are a copy kept for the note alone.
+  const [typed, setTyped] = useState({ email: '', username: '', password: '' });
+  const noteOn = (field: 'email' | 'username' | 'password') => (e: { target: { value: string } }) =>
+    setTyped((was) => ({ ...was, [field]: e.target.value }));
   useEffect(() => {
     api
       .get<{ registrationEnabled: boolean; demoAvailable: boolean }>('/auth/config')
@@ -260,8 +266,15 @@ export function Login() {
                   required
                   autoFocus
                   autoComplete="email"
+                  onChange={noteOn('email')}
                 />
-                <TextField id="username" name="username" label={t('field.username')} required />
+                <TextField
+                  id="username"
+                  name="username"
+                  label={t('field.username')}
+                  required
+                  onChange={noteOn('username')}
+                />
               </>
             )}
             {!pending && mode === 'login' && (
@@ -287,8 +300,15 @@ export function Login() {
                   minLength={mode === 'register' ? PASSWORD_MIN_LENGTH : undefined}
                   aria-describedby={mode === 'register' ? 'password-rule' : undefined}
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  onChange={mode === 'register' ? noteOn('password') : undefined}
                 />
-                {mode === 'register' && <PasswordRule id="password-rule" />}
+                {mode === 'register' && (
+                  <PasswordRule
+                    id="password-rule"
+                    password={typed.password}
+                    owner={{ email: typed.email, username: typed.username }}
+                  />
+                )}
               </div>
             )}
 

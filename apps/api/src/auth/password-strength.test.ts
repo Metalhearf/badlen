@@ -1,39 +1,37 @@
 import { describe, expect, it } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { PASSWORD_MIN_LENGTH } from '@badlen/shared';
-import {
-  assertPasswordStrength,
-  passwordContext,
-  scorePassword,
-  PASSWORD_MIN_SCORE,
-  type PasswordOwner,
-} from './password-strength';
+import { assertPasswordStrength, scorePassword, PASSWORD_MIN_SCORE } from './password-strength';
 import { runWithLocale } from '../common/request-locale';
 
 /**
- * The rule the length bound cannot express, and the three things the maintainer asked of it
- * when approving zxcvbn-ts on 2026-08-15: the score sees the reader's context, the
+ * The rule the length bound cannot express, and what the maintainer asked of it: the
  * threshold is argued rather than picked, and the refusal names what is wrong with *this*
  * password.
  *
+ * ## What changed on 2026-08-17, and why two of these tests read the other way round
+ *
+ * When this check was approved on 2026-08-15 it refused two different things: a password
+ * that is weak as a string, and a password that resembles the reader — their username,
+ * their name, "badlen", the year. The maintainer released the second that day, on the
+ * grounds that the reader owns their own password, and the first stays.
+ *
+ * So `refuses a password built out of the reader's own context` became `accepts` and the
+ * blind-spot test went with it: the blind spot was a hole in a wall that no longer
+ * exists. What replaced them is the assertion that matters now — that releasing the
+ * context released nothing else. Every weak password in this file was refused before the
+ * change and is refused after it, `motdepasse1234!` included, and that is the whole claim
+ * separability rests on.
+ *
  * The threshold is the reason this file is long. `PASSWORD_MIN_SCORE` is one number in
  * one file and nothing else in the repository would notice it moving, so the sample that
- * justified it lives here as assertions: every password a policy-abiding reader might
- * choose must clear it, and the weak ones it was raised to catch must not. Lower it to 3
- * and the two cases that prompted this — the product name with the year, and the reader's
- * own name — go green again.
+ * justified it lives here as assertions: every password a reader might reasonably choose
+ * must clear it, and the weak ones must not.
  */
-const ADA: PasswordOwner = {
-  email: 'ada@exemple.fr',
-  username: 'ada',
-  firstName: 'Ada',
-  lastName: 'Lovelace',
-};
-
-const refusal = (password: string, owner: PasswordOwner = ADA, locale: 'fr' | 'en' = 'fr') =>
+const refusal = (password: string, locale: 'fr' | 'en' = 'fr') =>
   runWithLocale(locale, () => {
     try {
-      assertPasswordStrength(password, owner);
+      assertPasswordStrength(password);
       return null;
     } catch (err) {
       return err instanceof BadRequestException ? String(err.message) : `wrong error: ${err}`;
@@ -42,12 +40,12 @@ const refusal = (password: string, owner: PasswordOwner = ADA, locale: 'fr' | 'e
 
 describe('the password strength check', () => {
   /**
-   * Ten passwords of at least the minimum length that a reader following the help text
-   * would actually type, including the four-word French passphrase it recommends and a
-   * password manager's fifteen-character output. If the threshold ever refuses one of
-   * these, it is refusing the advice the product gives.
+   * Passwords of at least the minimum length that a reader would actually type, from a
+   * password manager's twelve-character output up to a four-word French passphrase. The
+   * last five sit at the new minimum of twelve and were out of this check's reach when it
+   * was fifteen; they are here because lowering the length bound is what put them in it.
    */
-  it('accepts every password the help text tells a reader to choose', async () => {
+  it('accepts every password a reader would reasonably choose', async () => {
     const legitimate = [
       'girafe cuivre parapluie lundi',
       'brouette lampe quarante deux',
@@ -59,6 +57,11 @@ describe('the password strength check', () => {
       'correct horse battery',
       'vacances a la montagne',
       'trois cafes et un croissant',
+      'xK7#mQ2$vL9!',
+      'JmT4qXw9Zb2R',
+      'Kp3!vXn8Qw6L',
+      'zqf-mule-042x',
+      'petit dejeuner',
     ];
     for (const password of legitimate) {
       expect(password.length).toBeGreaterThanOrEqual(PASSWORD_MIN_LENGTH);
@@ -67,21 +70,51 @@ describe('the password strength check', () => {
   });
 
   /**
-   * The maintainer's first requirement: the score sees who is asking. None of these is weak
-   * as a string — each is fifteen characters or more of mixed content — and each is the
-   * first thing somebody who knows the reader, or who has merely read the product's name
-   * off the page, would try.
+   * The maintainer's decision of 2026-08-17, and the inversion of what this file used to
+   * assert. Each of these was refused for resembling the reader — `ada`, `Ada Lovelace`,
+   * `ada@exemple.fr` — or for naming the product and the year, and each is now accepted.
+   *
+   * None of them is weak as a string, which is exactly why they are here: with the context
+   * gone, zxcvbn has no reason to mark them down and the score reflects what they are.
+   * `badlenbadlenbadlen` is deliberately absent: it is refused, but as a repeat, and no
+   * relaxation of the context was ever going to save a password that says one word three
+   * times.
    */
-  it('refuses a password built out of the reader’s own context', () => {
+  it('no longer refuses a password for resembling the reader', () => {
     const fromContext = [
       'AdaLovelace2026!',
       'ada@exemple.fr!!',
       'badlen2026badlen',
       'Lovelace-Lovelace',
-      'badlenbadlenbadlen',
       'AdaLovelaceada',
+      'ada-badlen-2026',
     ];
     for (const password of fromContext) {
+      expect(`${password}: ${refusal(password) ?? 'accepted'}`).toBe(`${password}: accepted`);
+    }
+  });
+
+  /**
+   * The half that was not released, held on its own. This is the assertion that would
+   * have failed if the two had not been separable: every one of these was refused before
+   * the context went and is refused after it, and the first is the case the maintainer named
+   * when he asked for the rest to be relaxed.
+   */
+  it('still refuses a password that is weak as a string', () => {
+    const weak = [
+      'motdepasse1234!',
+      'motdepasse12',
+      'azertyuiopqs',
+      'bonjour12345',
+      'password1234',
+      'qwertyuiop12',
+      'soleilsoleil',
+      'football2026',
+      'abcdefghijkl',
+      'jetaimemonamour',
+      'badlenbadlenbadlen',
+    ];
+    for (const password of weak) {
       expect(`${password}: ${refusal(password) ? 'refused' : 'ACCEPTED'}`).toBe(
         `${password}: refused`,
       );
@@ -89,53 +122,33 @@ describe('the password strength check', () => {
   });
 
   /**
-   * Where the estimate stops, written down rather than left for somebody to discover.
-   *
-   * `Ada-Lovelace-ada` is the reader's own name twice and scores 4 (10^10.5), half an
-   * order of magnitude over the bar: zxcvbn matches the middle `Lovelace` against the
-   * context and then reads `Ada-` and `-ada` as brute force rather than as the same name
-   * again, because of the capital and the dash. Drop the dashes and it scores 3 and is
-   * refused, which is the version above.
-   *
-   * Pinned as a known limit, not as a wish: if a zxcvbn upgrade starts catching it, this
-   * test fails and the limit gets deleted from the docblock at the same time.
-   */
-  it('has a known blind spot: the same name split by punctuation and case', () => {
-    expect(scorePassword('Ada-Lovelace-ada', passwordContext(ADA)).score).toBe(4);
-    expect(scorePassword('AdaLovelaceada', passwordContext(ADA)).score).toBe(3);
-  });
-
-  /** The context is the reader's, not a fixed list: another account's details are not theirs. */
-  it('scores each reader against their own details and nobody else’s', () => {
-    const bob: PasswordOwner = { username: 'bob', email: 'bob@ailleurs.fr', firstName: 'Bob' };
-    expect(refusal('AdaLovelace2026!', ADA)).not.toBeNull();
-    expect(scorePassword('AdaLovelace2026!', passwordContext(bob)).score).toBeGreaterThan(
-      scorePassword('AdaLovelace2026!', passwordContext(ADA)).score,
-    );
-  });
-
-  /** The year moves, so it cannot live in a dictionary. It is built from the clock. */
-  it('knows the current year without anybody updating a list', () => {
-    const year = String(new Date().getFullYear());
-    expect(passwordContext(ADA)).toContain(year);
-    // Asked as if it were three years from now: the context follows the clock rather
-    // than a literal somebody has to remember to bump.
-    const later = new Date(Date.UTC(2029, 5, 1));
-    expect(passwordContext(ADA, later)).toContain('2029');
-    expect(passwordContext(ADA, later)).not.toContain(year === '2029' ? 'never' : year);
-  });
-
-  /**
-   * The threshold, held from both sides. This is the assertion that fails if anybody
-   * lowers `PASSWORD_MIN_SCORE` to the 3 most products use: at fifteen characters and up,
-   * 3 lets the context cases through.
+   * The threshold, held from both sides, on the sample it was re-measured against once
+   * the context left. Lower it to the 3 most products use and `motdepasse1234!` — the one
+   * password the maintainer named as having to stay refused — is accepted.
    */
   it('sits at the score that separates the sample, and not one below', () => {
     expect(PASSWORD_MIN_SCORE).toBe(4);
-    for (const password of ['badlen2026badlen', 'AdaLovelace2026!']) {
-      const score = scorePassword(password, passwordContext(ADA)).score;
+    for (const password of ['motdepasse1234!', 'jetaimemonamour']) {
+      const score = scorePassword(password).score;
       expect(`${password} scores ${score}`).toBe(`${password} scores 3`);
     }
+    for (const password of ['xK7#mQ2$vL9!', 'girafe cuivre parapluie lundi']) {
+      const score = scorePassword(password).score;
+      expect(`${password} scores ${score}`).toBe(`${password} scores 4`);
+    }
+  });
+
+  /**
+   * What 4 costs at twelve characters, recorded rather than discovered later: a two-word
+   * French passphrase is refused where a three-word one is not. It is the price of keeping
+   * `motdepasse1234!` out, and nothing in the product recommends the shape that pays it
+   * any more — the sign-up text stopped naming a method on 2026-08-17.
+   */
+  it('refuses a two-word passphrase at the new minimum, knowingly', () => {
+    expect(scorePassword('girafe cuivre').score).toBe(3);
+    expect(refusal('girafe cuivre')).not.toBeNull();
+    expect(scorePassword('trois girafes').score).toBe(4);
+    expect(refusal('trois girafes')).toBeNull();
   });
 
   /**
@@ -149,7 +162,7 @@ describe('the password strength check', () => {
       ['azertyuiopqsdfg', 'azertyuiop'],
       ['motdepasse12345', 'motdepasse'],
       ['aaaaaaaaaaaaaaa', 'a'],
-      ['AdaLovelace2026!', 'Lovelace'],
+      ['12/03/1815-ete', '12/03/1815'],
     ];
     for (const [password, fragment] of cases) {
       const said = refusal(password);
@@ -159,12 +172,27 @@ describe('the password strength check', () => {
     }
   });
 
-  /** The advice comes with every refusal, so a reader is never told no without a way out. */
-  it('always says what to do instead, in the language of the reader', () => {
-    expect(refusal('motdepasse12345', ADA, 'fr')).toContain('quatre mots');
-    expect(refusal('motdepasse12345', ADA, 'en')).toContain('four words');
-    // The French half is written to the reader, in the vouvoiement the product uses.
-    expect(refusal('motdepasse12345', ADA, 'fr')).toContain('Prenez');
+  /**
+   * The refusal is the reason and nothing else, in both languages.
+   *
+   * It used to end with "Prenez plutôt quatre mots sans rapport entre eux", and this test
+   * used to assert exactly that. The maintainer deleted the sentence on 2026-08-17, here and
+   * from the sign-up form, calling the method advice on the form "nul": a refusal says
+   * what is wrong with the password in the box, and a reader who has just been turned down
+   * is not in the mood for a lesson. So the test now holds the opposite — that no general
+   * rule is appended — and the actionable half is the part it always was, the piece of
+   * their own password quoted back to them.
+   */
+  it('says the reason and does not append a method for choosing another', () => {
+    for (const [locale, word] of [
+      ['fr', 'déjà éventés'],
+      ['en', 'already-leaked'],
+    ] as const) {
+      const said = refusal('motdepasse12345', locale);
+      expect(`${locale}: ${said}`).toContain('motdepasse');
+      expect(`${locale}: ${said}`).toContain(word);
+      expect(`${locale}: ${said}`).not.toMatch(/quatre mots|four words|Prenez|Take four/);
+    }
   });
 
   /**
@@ -204,7 +232,7 @@ describe('the password strength check', () => {
    * (Levenshtein matching, an extra dictionary) that multiplies the cost, not a benchmark.
    */
   it('costs milliseconds and not seconds, even at the length ceiling', () => {
-    scorePassword('warm up the matchers', ['x']);
+    scorePassword('warm up the matchers');
     const worst = [
       'une phrase de passe bien assez longue',
       '123456789012345',
@@ -212,7 +240,7 @@ describe('the password strength check', () => {
       'a'.repeat(200),
     ].reduce((max, password) => {
       const started = process.hrtime.bigint();
-      scorePassword(password, passwordContext(ADA));
+      scorePassword(password);
       return Math.max(max, Number(process.hrtime.bigint() - started) / 1e6);
     }, 0);
     expect(`slowest ${worst.toFixed(0)} ms, under 1000: ${worst < 1000}`).toContain('true');
