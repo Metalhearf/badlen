@@ -192,7 +192,7 @@ function PortfolioCard({
   return (
     <Card className="animate-rise">
       <h2 className="mb-4 font-display text-lg tracking-tight">{t('evolution.portfolio.title')}</h2>
-      <ChartFrame className="h-72">
+      <ChartFrame className="h-72" name={t('evolution.portfolio.title')}>
         <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <defs>
             {/* Securities take the equities series colour, not `--brand`: the
@@ -348,7 +348,7 @@ function DriftCard({
   return (
     <Card className="animate-rise">
       <h2 className="mb-4 font-display text-lg tracking-tight">{t('evolution.drift.title')}</h2>
-      <ChartFrame className="h-72">
+      <ChartFrame className="h-72" name={t('evolution.drift.title')}>
         <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <CartesianGrid {...GRID} />
           <XAxis dataKey="date" {...AXIS} minTickGap={40} tickFormatter={formatTick} />

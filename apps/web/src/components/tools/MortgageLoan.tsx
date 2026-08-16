@@ -125,7 +125,7 @@ export function MortgageLoan() {
             <Pill color={TOOL_COLORS.interestLoan} label={t('mortgage.pill.interest')} value="" />
             <Pill color={TOOL_COLORS.insurance} label={t('mortgage.pill.insurance')} value="" />
           </div>
-          <ChartFrame className="h-52">
+          <ChartFrame className="h-52" name={t('mortgage.monthlyPayment')}>
             <BarChart
               data={r.bars}
               margin={{ top: 4, right: 4, bottom: 0, left: 4 }}

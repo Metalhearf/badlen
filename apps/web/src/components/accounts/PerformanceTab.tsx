@@ -167,7 +167,7 @@ function PerformanceBody({
       {/* The same 11 px ticks, 40 px minimum gap and 48 px axis as the wealth curve above
           it: those are the numbers that keep a six-figure amount and a date legible side
           by side inside a card on a 390 px screen. */}
-      <ChartFrame className="mt-4 h-56 sm:h-72">
+      <ChartFrame className="mt-4 h-56 sm:h-72" name={t('accounts.perf.title')}>
         <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <defs>
             <linearGradient id="account-perf" x1="0" y1="0" x2="0" y2="1">

@@ -199,7 +199,7 @@ export function NetWorthChartCard({
         </div>
       ) : (
         <>
-          <ChartFrame className={`mt-4 ${chartHeightClass}`}>
+          <ChartFrame className={`mt-4 ${chartHeightClass}`} name={t('netWorth.view.line')}>
             <AreaChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
               <defs>
                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">

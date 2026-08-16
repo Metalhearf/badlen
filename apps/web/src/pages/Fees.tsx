@@ -147,7 +147,7 @@ export function Fees() {
               {data.byYear.length === 0 ? (
                 <p className="py-4 text-sm text-ink-faint">{t('byYear.empty')}</p>
               ) : (
-                <ChartFrame className="h-56">
+                <ChartFrame className="h-56" name={t('byYear.title')}>
                   <BarChart data={data.byYear} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
                     <XAxis dataKey="year" {...AXIS} />
                     <YAxis {...AXIS} width={44} />

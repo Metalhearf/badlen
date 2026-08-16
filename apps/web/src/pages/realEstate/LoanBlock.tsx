@@ -115,7 +115,11 @@ export function LoanBlock({ loan }: { loan: LoanAmortization }) {
             {t('loan.splitChart')}
           </p>
           <ResponsiveContainer width="100%" height={200}>
-            <BarChart data={yearly} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
+            <BarChart
+              aria-label={t('loan.splitChart')}
+              data={yearly}
+              margin={{ top: 4, right: 8, bottom: 0, left: 8 }}
+            >
               <CartesianGrid {...GRID} />
               <XAxis dataKey="date" tickFormatter={year} tick={AXIS_TICK} interval={1} />
               <YAxis tickFormatter={(v: number) => pf.axis(eur0(v))} tick={AXIS_TICK} width={48} />
@@ -155,7 +159,11 @@ export function LoanBlock({ loan }: { loan: LoanAmortization }) {
             {t('loan.balanceChart')}
           </p>
           <ResponsiveContainer width="100%" height={200}>
-            <AreaChart data={loan.schedule} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
+            <AreaChart
+              aria-label={t('loan.balanceChart')}
+              data={loan.schedule}
+              margin={{ top: 4, right: 8, bottom: 0, left: 8 }}
+            >
               <defs>
                 <linearGradient id="reBal" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="var(--c-real-estate)" stopOpacity={0.35} />

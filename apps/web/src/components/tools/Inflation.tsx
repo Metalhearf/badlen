@@ -91,7 +91,7 @@ export function Inflation() {
               value={formatEur(lost, { compact: true })}
             />
           </div>
-          <ChartFrame className="h-72">
+          <ChartFrame className="h-72" name={t('inflation.resultTitle')}>
             {/* ComposedChart because this mixes an area with a line. It began as a
                 workaround for recharts 2, which dropped a Line placed inside an
                 AreaChart and so never drew the dashed nominal-value reference the

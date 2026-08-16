@@ -102,7 +102,7 @@ export function CompoundInterest() {
               value={formatEur(last.contributions, { compact: true })}
             />
           </div>
-          <ChartFrame className="h-52">
+          <ChartFrame className="h-52" name={t('compound.finalCapital')}>
             <AreaChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
               <XAxis
                 dataKey="year"

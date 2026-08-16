@@ -434,7 +434,7 @@ const FanChart = memo(function FanChart({ band }: { band: BandPoint[] }) {
   const compact = (value: number) => formatEur(value, { compact: true });
 
   return (
-    <ChartFrame className="h-52">
+    <ChartFrame className="h-52" name={t('monteCarlo.fan.title')}>
       <ComposedChart data={band} margin={MARGIN}>
         <XAxis dataKey="year" {...AXIS} tickFormatter={axis.format} ticks={axis.ticks} />
         <YAxis width={52} {...AXIS} tickFormatter={(v: number) => pf.axis(compact(v))} />
@@ -486,7 +486,7 @@ const RuinChart = memo(function RuinChart({ band }: { band: BandPoint[] }) {
   const axis = useYearAxis(band[band.length - 1]?.year ?? 0);
 
   return (
-    <ChartFrame className="h-52">
+    <ChartFrame className="h-52" name={t('monteCarlo.ruin.title')}>
       <AreaChart data={band} margin={MARGIN}>
         <defs>
           <linearGradient id="mcRuin" x1="0" y1="0" x2="0" y2="1">
@@ -521,7 +521,7 @@ const OrderingChart = memo(function OrderingChart({ points }: { points: Ordering
   const axis = useYearAxis(points[points.length - 1]?.year ?? 0);
 
   return (
-    <ChartFrame className="h-44">
+    <ChartFrame className="h-44" name={t('monteCarlo.ordering.title')}>
       <LineChart data={points} margin={MARGIN}>
         <XAxis dataKey="year" {...AXIS} tickFormatter={axis.format} ticks={axis.ticks} />
         <YAxis {...eurAxis(pf, 52)} />

@@ -116,7 +116,7 @@ export function BorrowingCapacity() {
             </span>
           </p>
           <p className="mb-4 text-center text-xs text-ink-faint">{t('capacity.resultSubtitle')}</p>
-          <ChartFrame className="h-64">
+          <ChartFrame className="h-64" name={t('capacity.resultTitle', { years: selected })}>
             <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 4 }}>
               <XAxis
                 dataKey="years"

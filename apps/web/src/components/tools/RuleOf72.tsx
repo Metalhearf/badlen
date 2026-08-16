@@ -68,7 +68,7 @@ export function RuleOf72() {
         <>
           <p className="mb-1 text-center text-sm text-ink-faint">{t('rule72.resultTitle')}</p>
           <p className="mb-4 text-center text-xs text-ink-faint">{t('rule72.resultSubtitle')}</p>
-          <ChartFrame className="h-80">
+          <ChartFrame className="h-80" name={t('rule72.resultTitle')}>
             <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 4 }}>
               <XAxis dataKey="rate" {...AXIS} interval={0} />
               <YAxis

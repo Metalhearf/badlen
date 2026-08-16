@@ -231,7 +231,7 @@ export function WealthSim() {
               value={formatEur(netInterest, { compact: true })}
             />
           </div>
-          <ChartFrame className="h-56">
+          <ChartFrame className="h-56" name={t('sim.netValueIn', { years })}>
             <AreaChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
               <XAxis
                 dataKey="year"

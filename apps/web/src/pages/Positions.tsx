@@ -359,7 +359,7 @@ export function PositionsView({ openLine }: { openLine?: string | null }) {
                     </td>
                     <td className="py-3 pr-5 pl-4">
                       <div className="ml-auto h-8 w-24">
-                        <Sparkline data={p.spark} up={(p.gainAbs ?? 0) >= 0} />
+                        <Sparkline data={p.spark} up={(p.gainAbs ?? 0) >= 0} name={p.name} />
                       </div>
                     </td>
                   </tr>
@@ -753,7 +753,7 @@ function PositionCard({ position: p, onOpen }: { position: PositionRow; onOpen: 
           <PositionPrice position={p} roomy />
         </RecordFact>
         <div className="h-7 w-24 shrink-0">
-          <Sparkline data={p.spark} up={(p.gainAbs ?? 0) >= 0} />
+          <Sparkline data={p.spark} up={(p.gainAbs ?? 0) >= 0} name={p.name} />
         </div>
       </div>
     </RecordCard>
@@ -793,14 +793,26 @@ function SortTh({
   );
 }
 
-// Mini trend line, no axes.
-function Sparkline({ data, up }: { data: number[]; up: boolean }) {
+/**
+ * Mini trend line, no axes.
+ *
+ * `name` is the line it belongs to, and it is not optional: recharts draws every chart
+ * as a `<svg role="application" tabindex="0">`, so this lands in the tab order, and an
+ * `application` announces its name and never its contents. One per row, so the row's own
+ * name is what tells them apart.
+ */
+function Sparkline({ data, up, name }: { data: number[]; up: boolean; name: string }) {
+  const { t } = useTranslation('wealth');
   if (data.length < 2) return <span className="block text-right text-xs text-ink-faint">—</span>;
   const color = up ? 'var(--positive)' : 'var(--negative)';
   const chartData = data.map((value, i) => ({ i, value }));
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <LineChart data={chartData} margin={{ top: 2, right: 2, bottom: 2, left: 2 }}>
+      <LineChart
+        aria-label={t('positions.trendOf', { name })}
+        data={chartData}
+        margin={{ top: 2, right: 2, bottom: 2, left: 2 }}
+      >
         <Line
           type="monotone"
           dataKey="value"
@@ -853,7 +865,7 @@ function PositionDetailPanel({
           ) : data.history.length < 2 ? (
             <p className="text-sm text-ink-faint">{t('positions.notEnoughHistory')}</p>
           ) : (
-            <ChartFrame className="h-48">
+            <ChartFrame className="h-48" name={t('positions.valueOverTime', { name })}>
               <AreaChart data={data.history} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
                 <defs>
                   <linearGradient id={`pos-${id}`} x1="0" y1="0" x2="0" y2="1">
@@ -1010,7 +1022,7 @@ function CompositionSection({ id }: { id: string }) {
 
       <div className="flex items-start gap-6 max-sm:flex-col">
         {pie.length > 0 && (
-          <ChartFrame className="h-36 w-36 shrink-0">
+          <ChartFrame className="h-36 w-36 shrink-0" name={t('positions.composition')}>
             <PieChart>
               <Pie
                 data={pie}
@@ -1021,6 +1033,10 @@ function CompositionSection({ id }: { id: string }) {
                 paddingAngle={1.5}
                 stroke="var(--surface)"
                 strokeWidth={2}
+                /* The group holding the slices is a tab stop of recharts' own, announced
+                   "group" with no name and with no way into the slices from it. The ring
+                   is named on the `<svg>` above it. */
+                rootTabIndex={-1}
               >
                 {pie.map((s) => (
                   <Cell key={s.name} fill={s.color} />

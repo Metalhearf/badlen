@@ -119,6 +119,12 @@ The default route list is the paths in `apps/web/src/App.tsx`, plus the addresse
 `/comptes` it discovers by following links, since those carry account ids that belong
 to the seeded database. The discovered ones are printed before the sweep starts.
 
+`/outils/:slug` is one route in `App.tsx` and eight pages to a reader, each around a chart
+of its own, so the eight slugs are written out one by one (they live in
+`components/tools/registry.tsx` and stay French). Only Monte-Carlo was listed at first, and
+the other seven were in no sweep at all: a route that a router calls one page and a reader
+calls eight has to be counted the reader's way.
+
 ### Reading the report
 
 **`PAGES NEVER MEASURED`** comes first because it is the only section that says what the

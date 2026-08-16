@@ -299,7 +299,7 @@ export function Projections() {
           <h2 className="mb-4 font-display text-lg tracking-tight">
             {t('projections.curveTitle')}
           </h2>
-          <ChartFrame className="h-72">
+          <ChartFrame className="h-72" name={t('projections.curveTitle')}>
             <ComposedChart data={projection} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
               <defs>
                 <linearGradient id="pj" x1="0" y1="0" x2="0" y2="1">

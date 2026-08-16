@@ -191,7 +191,7 @@ export function AllocationCard({
         )}
         <ResponsiveContainer width="100%" height="100%">
           {view === 'pie' ? (
-            <PieChart>
+            <PieChart aria-label={t('allocation.title')}>
               <Pie
                 data={segments}
                 dataKey="value"
@@ -201,6 +201,13 @@ export function AllocationCard({
                 paddingAngle={2}
                 stroke="none"
                 isAnimationActive={false}
+                /* recharts hands the group holding the slices a `tabindex="0"` of its
+                   own, on top of the one it puts on the `<svg>`: a second stop on the
+                   same drawing, announced "group" with no name, since the reader has
+                   no way into the slices from it (they carry `tabindex="-1"`). The
+                   ring is named on the `<svg>` above, so this one is only a stop to
+                   press `Tab` out of. */
+                rootTabIndex={-1}
               >
                 {segments.map((s) => (
                   <Cell key={s.key} fill={s.color} fillOpacity={dim(s.key)} {...highlight(s.key)} />

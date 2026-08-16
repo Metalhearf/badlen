@@ -139,7 +139,10 @@ export function ExpensesDonutCard({
               too. Read against `md:`, the legend was squeezed to 190px there and
               its amounts ran 90px past the right edge of the page. */}
           <div className="flex flex-col items-start gap-8 @[36rem]:flex-row @[36rem]:items-center">
-            <ChartFrame className="h-52 w-52 shrink-0 self-center @[36rem]:self-auto">
+            <ChartFrame
+              className="h-52 w-52 shrink-0 self-center @[36rem]:self-auto"
+              name={t('expenses.title')}
+            >
               <PieChart>
                 <Pie
                   data={slices}
@@ -150,6 +153,13 @@ export function ExpensesDonutCard({
                   paddingAngle={2}
                   stroke="none"
                   isAnimationActive={false}
+                  /* recharts hands the group holding the slices a `tabindex="0"` of its
+                     own, on top of the one it puts on the `<svg>`: a second stop on the
+                     same drawing, announced "group" with no name, since the reader has
+                     no way into the slices from it (they carry `tabindex="-1"`). The
+                     ring is named on the `<svg>` above, so this one is only a stop to
+                     press `Tab` out of. */
+                  rootTabIndex={-1}
                 >
                   {slices.map((r, i) => (
                     <Cell

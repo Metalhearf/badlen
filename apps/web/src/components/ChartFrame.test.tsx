@@ -30,7 +30,11 @@ afterEach(cleanup);
  */
 describe('ChartFrame', () => {
   it('renders what the hand-written box rendered', () => {
-    const framed = render(<ChartFrame className="h-56">{chart}</ChartFrame>);
+    const framed = render(
+      <ChartFrame className="h-56" name="Patrimoine net">
+        {chart}
+      </ChartFrame>,
+    );
     const byHand = render(
       <div className="h-56">
         <ResponsiveContainer width="100%" height="100%">
@@ -69,9 +73,35 @@ describe('ChartFrame', () => {
     };
 
     const hidden = chartOf(ChartFrame({ 'aria-hidden': true, className: 'h-52', children: chart }));
-    const shown = chartOf(ChartFrame({ className: 'h-52', children: chart }));
+    const shown = chartOf(
+      ChartFrame({ className: 'h-52', name: 'Patrimoine net', children: chart }),
+    );
 
     expect((hidden.props as { tabIndex?: number }).tabIndex).toBe(-1);
     expect((shown.props as { tabIndex?: number }).tabIndex).toBeUndefined();
+  });
+
+  /**
+   * The other half of the same rule. recharts puts `aria-label` on the `<svg>` it draws,
+   * and that is the whole mechanism by which a chart announces anything; what the browser
+   * then makes of it is measured in the browser, by `tools/a11y.mjs`. Here, as above, the
+   * prop is read off the element, since jsdom draws no `<svg>` at all.
+   *
+   * A hidden chart is left untitled on purpose: it is not in the accessibility tree, so a
+   * name would be one nobody is ever given.
+   */
+  it('gives the chart the name it was handed, and no name to a hidden one', () => {
+    const chartOf = (frame: ReactElement) => {
+      const box = (frame.props as { children: ReactElement }).children;
+      return (box.props as { children: ReactElement }).children;
+    };
+
+    const shown = chartOf(
+      ChartFrame({ className: 'h-52', name: 'Patrimoine net', children: chart }),
+    );
+    const hidden = chartOf(ChartFrame({ 'aria-hidden': true, className: 'h-52', children: chart }));
+
+    expect((shown.props as { 'aria-label'?: string })['aria-label']).toBe('Patrimoine net');
+    expect((hidden.props as { 'aria-label'?: string })['aria-label']).toBeUndefined();
   });
 });

@@ -199,8 +199,19 @@ export const STATIC_ROUTES = [
   'apprendre',
   'apprendre/concepts',
   'apprendre/pyramide',
+  // The eight tools, one address each: `/outils/:slug` is a single route in App.tsx
+  // and every slug draws a different page, most of them around a chart of their own.
+  // Only Monte-Carlo was listed here at first, so seven pages and eight charts were in
+  // no sweep at all. The slugs are `components/tools/registry.tsx` and stay French.
   'outils',
+  'outils/simulateur-patrimoine',
+  'outils/interets-composes',
+  'outils/objectif-epargne',
   'outils/monte-carlo',
+  'outils/pret-immobilier',
+  'outils/budget-mensuel',
+  'outils/erosion-monetaire',
+  'outils/regle-72',
   'reglages',
   'reglages/apparence',
   'reglages/securite',

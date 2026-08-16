@@ -216,7 +216,7 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
         {/* The same 11 px ticks and small axis the performance curve beside it uses:
             those are the numbers that keep an amount and a year legible together
             inside a card on a 390 px screen. */}
-        <ChartFrame className="mt-4 h-48 sm:h-56">
+        <ChartFrame className="mt-4 h-48 sm:h-56" name={t('accounts.analysis.fees.title')}>
           <AreaChart data={data.costCurve} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
             <defs>
               <linearGradient id="account-fees" x1="0" y1="0" x2="0" y2="1">

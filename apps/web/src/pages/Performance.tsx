@@ -350,7 +350,7 @@ function BenchmarkCard({
           </span>
         </div>
       </div>
-      <ChartFrame className="h-64">
+      <ChartFrame className="h-64" name={t('evolution.benchmark.title')}>
         <LineChart data={benchmark.series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <CartesianGrid {...GRID} />
           <XAxis {...MONTH_AXIS} tickFormatter={formatTick} />
@@ -448,7 +448,7 @@ function DrawdownCard({
           </span>
         </div>
       </div>
-      <ChartFrame className="h-64">
+      <ChartFrame className="h-64" name={t('evolution.drawdown.title')}>
         <AreaChart data={drawdown.series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <defs>
             <linearGradient id="ev-dd" x1="0" y1="0" x2="0" y2="1">
@@ -549,7 +549,7 @@ function ContributionsVsGainsCard({ annual }: { annual: PerformanceAnnual[] }) {
   return (
     <Card className="animate-rise">
       <h2 className="mb-4 font-display text-lg tracking-tight">{t('evolution.contrib.title')}</h2>
-      <ChartFrame className="h-72">
+      <ChartFrame className="h-72" name={t('evolution.contrib.title')}>
         <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <CartesianGrid {...GRID} />
           <XAxis dataKey="year" {...AXIS} />

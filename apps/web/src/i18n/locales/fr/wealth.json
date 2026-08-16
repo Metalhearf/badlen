@@ -410,6 +410,7 @@
     "colGainAbs": "Gain €",
     "colGainPct": "Gain %",
     "colTrend": "Tendance",
+    "trendOf": "Tendance : {{name}}",
     "movementsTitle": "Derniers mouvements",
     "movementsSubtitle": "Vos dix derniers ordres datés, du plus récent au plus ancien.",
     "movementsEmpty": "Aucun mouvement enregistré.",

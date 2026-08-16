@@ -18,30 +18,49 @@ import { ResponsiveContainer } from 'recharts';
  * state instead, a container asked for a pixel height with no box at all) are left as
  * they were written.
  *
- * ## Why `aria-hidden` also takes the chart out of the tab order
+ * ## Why every chart owes a name, and a hidden one owes a way out instead
  *
  * recharts draws its `<svg>` with `tabindex="0"` and `role="application"`, its keyboard
- * layer being on by default. On a chart the caller has hidden from assistive technology
- * that is a contradiction the reader pays for: the tab lands on a picture the screen
- * reader has been told does not exist, so it announces nothing at all, and the same
- * `Tab` has to be pressed again to leave. Measured on the account distribution ring,
- * the one chart of the app in that case, by `tools/a11y.mjs`.
+ * layer being on by default. Both halves of that have to be paid for.
  *
- * So the two travel together: hiding the box hands the chart `tabIndex={-1}`, which
- * recharts honours over its own default. It says nothing about the charts that are not
- * hidden — those are read, and owe a name rather than a way out.
+ * A tab lands on the chart, and `application` tells a screen reader to stop reading and
+ * hand every key to the picture: what it announces is its name, never its contents. With
+ * no name it announces nothing, and the twenty-five charts of this app were nameless.
+ * So `name` is required, and it is handed to the chart as `aria-label`, which recharts
+ * puts on the `<svg>` it draws.
+ *
+ * Not as recharts' own `title` prop, which would be the obvious spelling: that renders an
+ * `<svg><title>`, and a `<title>` is also the browser's native tooltip, so every chart
+ * would grow a grey bubble on hover beside the tooltip it already draws. It is a text node
+ * as well, which is a word the page now says twice to anything reading the DOM. Chrome
+ * gives the same accessible name for either, verified in the browser rather than assumed.
+ *
+ * On a chart the caller has hidden from assistive technology the same tab stop is a
+ * contradiction the reader pays for: the tab lands on a picture the screen reader has
+ * been told does not exist, so it announces nothing at all, and the same `Tab` has to be
+ * pressed again to leave. Measured on the account distribution ring, the one chart of the
+ * app in that case, by `tools/a11y.mjs`. Hiding the box therefore hands the chart
+ * `tabIndex={-1}`, which recharts honours over its own default, and asks for no name: a
+ * name nobody is given is not one.
+ *
+ * The type says exactly that: a name, or `aria-hidden`, and the compiler is the guard —
+ * a future chart cannot be added nameless, which is how the twenty-five got there.
  */
+type ChartBox = ComponentProps<'div'> & { children: ReactElement };
+
 export function ChartFrame({
   children,
+  name,
   ...box
-}: ComponentProps<'div'> & { children: ReactElement }) {
+}: ChartBox & ({ name: string } | { name?: never; 'aria-hidden': true })) {
   const hidden = box['aria-hidden'] !== undefined && box['aria-hidden'] !== false;
+  const chart = children as ReactElement<{ tabIndex?: number; 'aria-label'?: string }>;
   return (
     <div {...box}>
       <ResponsiveContainer width="100%" height="100%">
         {hidden
-          ? cloneElement(children as ReactElement<{ tabIndex?: number }>, { tabIndex: -1 })
-          : children}
+          ? cloneElement(chart, { tabIndex: -1 })
+          : cloneElement(chart, { 'aria-label': name })}
       </ResponsiveContainer>
     </div>
   );

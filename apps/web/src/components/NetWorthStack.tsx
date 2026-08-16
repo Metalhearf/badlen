@@ -76,6 +76,7 @@ export function NetWorthStack({
   net: boolean;
   latestGross: number;
 }) {
+  const { t } = useTranslation('wealth');
   const pf = usePrivacyFormat();
   const order = useMemo(() => stackOrder(categories, points), [categories, points]);
   /**
@@ -97,7 +98,7 @@ export function NetWorthStack({
 
   return (
     <>
-      <ChartFrame className={chartHeightClass}>
+      <ChartFrame className={chartHeightClass} name={t('netWorth.view.stack')}>
         <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <defs>
             {/* One gradient per band rather than one flat fill: the fill runs from

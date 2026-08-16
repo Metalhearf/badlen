@@ -368,7 +368,7 @@ function TrendsCard({
           <p className="mb-2 text-xs uppercase tracking-wider text-ink-faint">
             {t('budget.trends.flows')}
           </p>
-          <ChartFrame className="h-56">
+          <ChartFrame className="h-56" name={t('budget.trends.flows')}>
             <LineChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
               <CartesianGrid {...GRID} />
               <XAxis dataKey="month" {...AXIS} minTickGap={28} tickFormatter={tick} />
@@ -420,7 +420,7 @@ function TrendsCard({
           <p className="mb-2 text-xs uppercase tracking-wider text-ink-faint">
             {t('budget.trends.savingsRate')}
           </p>
-          <ChartFrame className="h-56">
+          <ChartFrame className="h-56" name={t('budget.trends.savingsRate')}>
             <AreaChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
               <defs>
                 <linearGradient id="bd-sr" x1="0" y1="0" x2="0" y2="1">
@@ -525,6 +525,7 @@ function SankeyCard({ sankey }: { sankey: BudgetData['sankey'] }) {
         {sankey.links.length > 0 ? (
           <ResponsiveContainer width="100%" height="100%">
             <Sankey
+              aria-label={t('budget.cashflow')}
               data={data}
               nodePadding={24}
               nodeWidth={12}

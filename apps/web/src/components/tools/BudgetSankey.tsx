@@ -207,6 +207,7 @@ export function BudgetSankey() {
           {canRender ? (
             <ResponsiveContainer width="100%" height="100%">
               <Sankey
+                aria-label={t('registry.budget.label')}
                 data={sankey}
                 nodePadding={26}
                 nodeWidth={12}
