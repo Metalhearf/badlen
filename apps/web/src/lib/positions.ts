@@ -44,43 +44,32 @@ export interface PositionRow {
 }
 
 /**
- * A dated order on a security: a buy or a sell lot, the same row the lot history
- * of a line shows. Not a cash movement — a deposit, a withdrawal, a dividend are
- * transactions on an account, with a signed euro amount, and they are the
- * Transactions page. `amount` below is the gross cost or the gross proceeds of an
- * order, always positive, with the direction in `side`.
- */
-export interface Movement {
-  date: string;
-  side: 'buy' | 'sell';
-  /** Null when the lot named no security at all, which a restored file can do. */
-  name: string | null;
-  accountName: string;
-  quantity: number;
-  unitPrice: number;
-  amount: number;
-}
-
-/**
  * GET /positions/:id: everything about one line that the list above does not carry.
  *
- * Read from two screens now, which is why the shape is declared here rather than beside
- * either of them: the detail of a line on /positions draws the rebuilt curve and marks
- * the orders on it, and the panel of that same line on its account's sheet draws the
- * thread of those orders. Two declarations would be two chances to disagree about what
- * the route answers.
+ * Read by the panel a line opens, wherever that line is listed: its rebuilt curve, with
+ * the orders marked on it, and the thread of those orders under the two. Declared here
+ * rather than beside the panel because the curve and the thread are drawn by two
+ * components off one answer, and two declarations would be two chances to disagree about
+ * what the route sends.
  */
 export interface PositionDetail {
   history: { date: string; value: number }[];
   lots: PositionLot[];
 }
 
+/**
+ * What GET /positions answers with, as far as this app reads it.
+ *
+ * The route also sends `movements`, the ten newest dated orders, and nothing on this side
+ * reads them any more: the card that did was the last thing on /positions, and the same
+ * orders are listed by the Transactions tab of an account and of its category, from the
+ * same Trade table, banded by month and uncapped. Declaring a field no screen consumes
+ * would be a type nobody could delete on the evidence of the sources.
+ */
 export interface PositionsData {
   // realized and total are null when no dated lot is on file: unknown, not zero.
   summary: { unrealized: number; realized: number | null; total: number | null };
   positions: PositionRow[];
-  /** The ten most recent orders, newest first. Empty for most readers. */
-  movements: Movement[];
   pricing: Pricing;
 }
 
