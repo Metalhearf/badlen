@@ -304,10 +304,10 @@ describe('la quantite de la ligne suit ses lots, depuis ce panneau', () => {
     const said = panel.textContent?.replace(/\s+/g, ' ') ?? '';
 
     // Plus de champ Quantité dans la correction : la valeur est lue, et la phrase qui
-    // l'explique désigne le fil juste en dessous.
+    // l'explique désigne le fil juste au-dessus.
     expect(screen.queryByLabelText('Quantité', { selector: '#repair-quantity' })).toBeNull();
     expect(said).toContain('Déduite des lots datés de cette ligne');
-    expect(said).toContain('dans le fil de lots ci-dessous');
+    expect(said).toContain('dans le fil de lots ci-dessus');
     // La quantité que les lots répondent, et non celle qui avait été saisie.
     expect(said).toContain('12');
     expect(said).toContain('Votre quantité saisie (100) est conservée');

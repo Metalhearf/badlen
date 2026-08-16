@@ -480,7 +480,7 @@
       "delete": "Supprimer la ligne",
       "deleteConfirm": "Supprimer cette ligne ? L'historique de cours et les ordres datés sont conservés.",
       "deleteYes": "Supprimer",
-      "quantityFromLots": "Déduite des lots datés de cette ligne : elle ne se saisit plus ici. Corrigez le lot concerné dans le fil de lots ci-dessous, ou depuis l'onglet Transactions de ce compte.",
+      "quantityFromLots": "Déduite des lots datés de cette ligne : elle ne se saisit plus ici. Corrigez le lot concerné dans le fil de lots ci-dessus, ou depuis l'onglet Transactions de ce compte.",
       "quantityStatedKept": "Votre quantité saisie ({{quantity}}) est conservée : elle redevient la vérité si vous supprimez tous les lots.",
       "costBasisScaled": "Recalculé au prorata de la nouvelle quantité, à partir du montant enregistré ({{amount}}) : votre prix de revient unitaire ne change pas. Remplacez-le si le montant investi était déjà le bon.",
       "costBasisFromLots": "Déduit des lots datés de cette ligne : coût moyen des unités encore détenues. Il ne se saisit plus ici.",

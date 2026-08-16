@@ -480,7 +480,7 @@
       "delete": "Delete this line",
       "deleteConfirm": "Delete this line? The price history and the dated lots are kept.",
       "deleteYes": "Delete",
-      "quantityFromLots": "Deduced from the dated lots of this line: it is no longer typed here. Correct the lot itself in the thread of lots below, or from the Transactions tab of this account.",
+      "quantityFromLots": "Deduced from the dated lots of this line: it is no longer typed here. Correct the lot itself in the thread of lots above, or from the Transactions tab of this account.",
       "quantityStatedKept": "The quantity you typed ({{quantity}}) is kept: it becomes the truth again if you delete every lot.",
       "costBasisScaled": "Recomputed in proportion to the new quantity, from the amount on file ({{amount}}): your cost per unit does not change. Overwrite it if the amount invested was already right.",
       "costBasisFromLots": "Deduced from the dated lots of this line: the average cost of the units still held. It is no longer typed here.",

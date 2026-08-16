@@ -22,16 +22,27 @@ import { IconClose } from '../icons';
  * removed from /positions, and it would come straight back as a lot icon in the row.
  *
  * **What that placement buys.** The link a lot has with the quantity is on screen in one
- * glance. Above, the quantity, the amount invested and the fees are either three fields or
- * three read-only figures, and which of the two they are is decided by whether this line
- * carries a single lot. Below, the lots that decide it. The sentence explaining the first
+ * glance. First the orders, then the quantity, the amount invested and the fees they add
+ * up to -- either three fields or three read-only figures, and which of the two they are
+ * is decided by whether this line carries a single lot. The sentence explaining the second
  * -- "deduced from the dated lots of this line, correct the lot itself in the thread
- * below" -- named nothing on screen for as long as the thread lived on another page.
+ * above" -- named nothing on screen for as long as the thread lived on another page.
+ *
+ * **The orders first, the correction last.** Recording an order is the ordinary act on a
+ * line and this is the only place in the product that does it, so it opens right under
+ * the name; correcting a figure typed by hand is a rare one, and deleting the line is the
+ * gesture nothing undoes. The same order this app puts its cards in on a tab: a reader who
+ * came to record a purchase passes the deletion on the way out rather than on the way in.
  *
  * **Width.** The lot table asks for 44rem before it starts scrolling sideways, which is
  * why this dialog is wider than the form alone needed: at `max-w-lg` it would have opened
  * on a table scrolled off its own right edge. It scrolls inside itself, because the two
  * sections plus what each of them explains are taller than a phone.
+ *
+ * **One word, twice.** Until the first lot, two boxes here are both called Quantité: what
+ * the line holds, and what one order was for. The heading of each section separates them
+ * on screen, and the legend on the five boxes of a lot separates them for a reader who
+ * hears the panel: see `LotsEditor`.
  */
 export function LinePanel({
   name,
@@ -47,7 +58,7 @@ export function LinePanel({
 
   // The lots of this line, from the route that has always answered them. The list this
   // panel was opened from does not carry them: it says how many units are held and where
-  // that figure comes from, which is the summary of what is below.
+  // that figure comes from, which is the summary of what this draws.
   const { data, isError, isFetching, isLoading, refetch } = useQuery({
     queryKey: ['position', form.holdingId],
     queryFn: () => api.get<PositionDetail>(`/positions/${form.holdingId}`),
@@ -80,20 +91,13 @@ export function LinePanel({
           </button>
         </div>
 
-        <h3 className="mb-3 font-display text-base tracking-tight">
-          {t('positions.repair.title')}
-        </h3>
-        <HoldingRepairForm {...form} />
-
-        {/* The thread of orders, which draws its own rule above itself. Absent while the
-            answer is on the wire rather than drawn empty: an empty state saying this line
-            has no lot, on a line that has twelve, is a sentence the reader would act on. */}
+        {/* Absent while the answer is on the wire rather than drawn empty: an empty state
+            saying this line has no lot, on a line that has twelve, is a sentence the
+            reader would act on. */}
         {isError && !data ? (
-          <section className="mt-6 border-t border-line pt-5">
-            <LoadError inline onRetry={() => void refetch()} retrying={isFetching} />
-          </section>
+          <LoadError inline onRetry={() => void refetch()} retrying={isFetching} />
         ) : isLoading || !data ? (
-          <p className="mt-6 border-t border-line pt-5 text-sm text-ink-faint">{t('loading')}</p>
+          <p className="text-sm text-ink-faint">{t('loading')}</p>
         ) : (
           <LotsEditor
             holdingId={form.holdingId}
@@ -102,7 +106,7 @@ export function LinePanel({
             // typing their first lot has to know it before they save it: the quantity they
             // typed stops being read, the lots answer instead, and the figure they see in
             // every total changes. Only while there is no lot: once the lots decide, the
-            // three read-only figures in the form above say so already.
+            // three read-only figures in the section below say so already.
             notice={
               form.fromLots ? null : (
                 <p className="mb-3 rounded-[var(--radius-sm)] border border-line bg-surface-2 px-3 py-2 text-xs text-ink-soft">
@@ -112,6 +116,13 @@ export function LinePanel({
             }
           />
         )}
+
+        <section className="mt-6 border-t border-line pt-5">
+          <h3 className="mb-3 font-display text-base tracking-tight">
+            {t('positions.repair.title')}
+          </h3>
+          <HoldingRepairForm {...form} />
+        </section>
       </div>
     </div>
   );

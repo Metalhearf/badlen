@@ -147,7 +147,9 @@ export function LotsEditor({
   };
 
   return (
-    <section className="mt-6 border-t border-line pt-5">
+    /* No rule and no margin of its own: the panel drawing this decides what stands
+       between its sections, and this one opens right under the name of the line. */
+    <section>
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 className="font-display text-base tracking-tight">
           {t('positions.lotsTitle')}
