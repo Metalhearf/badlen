@@ -202,7 +202,7 @@ function ConceptsView() {
             }}
             aria-label={t('concepts.search.label')}
             placeholder={t('concepts.search.placeholder')}
-            className="no-native-clear w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface py-2.5 pl-10 pr-10 text-sm text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none pointer-coarse:min-h-11"
+            className="no-native-clear w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface py-2.5 pl-10 pr-10 text-sm text-ink placeholder:text-ink-faint pointer-coarse:min-h-11"
           />
           {query && (
             <button

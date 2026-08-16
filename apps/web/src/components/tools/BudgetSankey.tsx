@@ -258,14 +258,14 @@ function Row({
         value={item.name}
         aria-label={t('budget.aria.itemName')}
         onChange={(e) => onChange({ ...item, name: e.target.value })}
-        className="flex-1 bg-transparent text-sm text-ink focus:outline-none pointer-coarse:min-h-11"
+        className="flex-1 bg-transparent text-sm text-ink pointer-coarse:min-h-11"
       />
       <input
         type="number"
         value={item.amount}
         aria-label={t('budget.aria.amount', { name: item.name })}
         onChange={(e) => onChange({ ...item, amount: Math.max(0, Number(e.target.value)) })}
-        className="no-spinner tnum w-24 bg-transparent text-right text-sm text-ink focus:outline-none pointer-coarse:min-h-11"
+        className="no-spinner tnum w-24 bg-transparent text-right text-sm text-ink pointer-coarse:min-h-11"
       />
       <span className="text-sm text-ink-faint">€</span>
       <button
@@ -330,7 +330,7 @@ function GroupEditor({ groups, setGroups }: { groups: Group[]; setGroups: (g: Gr
             value={g.name}
             aria-label={t('budget.aria.groupName')}
             onChange={(e) => patch(g.id, (x) => ({ ...x, name: e.target.value }))}
-            className="mb-2 w-full bg-transparent font-display text-lg tracking-tight text-ink focus:outline-none"
+            className="mb-2 w-full bg-transparent font-display text-lg tracking-tight text-ink"
           />
           {g.items.map((it) => (
             <Row

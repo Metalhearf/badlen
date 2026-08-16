@@ -42,7 +42,7 @@ export function NumberField({
           value={value}
           step={step}
           onChange={(e) => onChange(clamp(Number(e.target.value)))}
-          className="no-spinner tnum w-full bg-transparent font-display text-2xl tracking-tight text-ink focus:outline-none pointer-coarse:min-h-11"
+          className="no-spinner tnum w-full bg-transparent font-display text-2xl tracking-tight text-ink pointer-coarse:min-h-11"
         />
         {unit && <span className="shrink-0 text-sm text-ink-soft">{unit}</span>}
         {/* 12 by 12 each, stacked: two of them at the touch floor would be 88px of column

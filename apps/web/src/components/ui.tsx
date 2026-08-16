@@ -428,7 +428,7 @@ export function TextField({
             'w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink',
             // 42px, two short of the floor, on every form in the app.
             'pointer-coarse:min-h-11',
-            'placeholder:text-ink-faint focus:border-brand focus:outline-none',
+            'placeholder:text-ink-faint',
             isNumber && 'no-spinner pr-9',
             isPassword && 'pr-10',
             className,

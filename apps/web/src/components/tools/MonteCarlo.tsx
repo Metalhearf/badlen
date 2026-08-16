@@ -751,7 +751,7 @@ function CapitalField({
           step={10000}
           value={value}
           onChange={(e) => onChange(Math.max(0, Math.round(Number(e.target.value) || 0)))}
-          className="no-spinner w-full bg-transparent text-right font-display text-base tracking-tight tnum text-ink focus:outline-none"
+          className="no-spinner w-full bg-transparent text-right font-display text-base tracking-tight tnum text-ink"
         />
         <span className="shrink-0 text-sm text-ink-soft">€</span>
       </span>

@@ -1,0 +1,717 @@
+/**
+ * Keyboard sweep: what a visitor without a mouse can see, reach and escape on every page.
+ *
+ * The three other sweeps of this run measure a page at rest. This one presses a key: it
+ * walks every route with `Tab` alone, from the top of the document to the end of it, and
+ * says what happened at each stop. Four of the things it looks for are facts, not
+ * opinions: whether taking focus changed anything at all on screen (WCAG 2.4.7), whether
+ * the focused element is drawn anywhere a visitor can see (2.4.11), whether the walk can
+ * come back out of where it went (2.1.2), and whether the order of the stops follows the
+ * order of the page (2.4.3).
+ *
+ * ## Why the browser presses the key
+ *
+ * Sequential focus navigation is not a DOM query. `Tab` skips a `tabindex="-1"`, an
+ * `inert` subtree, a `visibility: hidden`, a box of no size, a `disabled`, a closed
+ * `<details>`, and it obeys positive `tabindex` values before everything else. Every
+ * hand-rolled version of that list is a source of stops that do not exist and of stops it
+ * never mentions. So the order measured here is the order Chromium walks, one real
+ * `Tab` at a time, and the DOM list is used for exactly one thing: naming what the walk
+ * never reached.
+ *
+ * ## How "the focus is visible" is measured
+ *
+ * Not by looking for an outline. A ring in this app can be an `outline`, a `box-shadow`, a
+ * background change, a `::after` on the element, or something a parent draws with
+ * `focus-within` or a child with `group-focus-visible`. Reading one property would report
+ * every other shape as a defect.
+ *
+ * So the question asked is the weakest one that is still a fact, and it is asked of the
+ * pixels: the stop is photographed focused, blurred, photographed again, and focus is
+ * handed back. Two identical images mean that region is unchanged by focus, which is a
+ * focus indicator that does not exist. It cannot say a ring is *good enough* (3:1 against
+ * its surroundings is the contrast sweep's business) — only that there is one.
+ *
+ * The first version of this file compared computed styles instead, hashing the element,
+ * its ancestors, its descendants and their pseudo-elements, and it reported nothing at all
+ * over thirty routes. Tailwind v4 writes `outline-none` as `--tw-outline-style: none` over
+ * a registered property whose initial value is `solid`, so taking focus changes a custom
+ * property, paints nothing, and every style hash of every stop differs. A style that
+ * changes is not a pixel that changes, and only one of the two is the criterion.
+ *
+ * The blur happens between the two shots, in the same task, rather than in a second pass
+ * over the page: between two passes React re-renders, a query answers and a number
+ * changes, and a difference found that way says nothing about focus.
+ *
+ * ## What it reports
+ *
+ *  - **A stop that changes nothing on screen**: the two photographs above, identical.
+ *  - **A stop drawn nowhere**: focused, and its box is empty or entirely outside the
+ *    viewport after the browser has scrolled to it.
+ *  - **A stop behind something else**: every point of its visible box answers with an
+ *    element that is neither itself, nor one of its descendants, nor one of its ancestors.
+ *    An ancestor answering is a scroller clipping it, not an overlay (the touch sweep paid
+ *    for that distinction).
+ *  - **A trap or a dead end**: the walk returns to a stop it has already visited before
+ *    reaching the end of the document, or `Tab` leaves focus where it was.
+ *  - **A stop that goes backwards**: the next stop precedes the previous one in the
+ *    document, which is the shape a positive `tabindex` and a portal both have.
+ *  - **Focusable in the DOM, never reached**: an element the DOM says a tab can land on,
+ *    still drawn at the end of the walk, that no `Tab` ever reached.
+ *
+ * ## What it cannot see
+ *
+ * A dialog that is not open, a menu that is closed, and therefore the two questions those
+ * ask: whether focus is held inside them while they are open, and whether it is handed
+ * back to the trigger when they close. Opening each of them is a walk of its own.
+ *
+ * An indicator drawn more than twelve pixels away from the stop and from whatever label
+ * activates it: the photograph is framed on the control, so a ring drawn at the other end
+ * of the page is outside it.
+ *
+ * The blinking caret of a focused text field, which is suppressed for the photographs so
+ * that they compare the indicator the app draws rather than the phase of a 500 ms blink.
+ * A field holding text is nevertheless never reported: tabbing into one selects its value,
+ * and that highlight is a change on screen, drawn by the browser rather than by the app.
+ *
+ * This is NOT part of `pnpm test`. It needs a live instance and a browser. See
+ * tools/README.md.
+ */
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  chromium,
+  discoverRoutes,
+  SessionLost,
+  signInOnce,
+  STATIC_ROUTES,
+  waitForContent,
+} from './lib/badlen-page.mjs';
+
+const HERE = fileURLToPath(new URL('.', import.meta.url));
+
+const BASE = (process.env.BASE ?? 'http://localhost:5173').replace(/\/$/, '');
+const OUT_DIR = process.env.OUT_DIR ?? join(HERE, 'keyboard-out');
+const CHROMIUM_PATH = process.env.CHROMIUM_PATH ?? undefined;
+const CONTENT_TIMEOUT = Number(process.env.CONTENT_TIMEOUT ?? 20_000);
+const ROUTES_OVERRIDE = process.env.ROUTES ? process.env.ROUTES.split(',') : null;
+const WIDTH = Number(process.env.WIDTH ?? 1280);
+const HEIGHT = Number(process.env.HEIGHT ?? 900);
+/**
+ * How many `Tab` presses a single route is worth. The transactions table alone is two
+ * hundred rows of four controls, so this is a ceiling on the walk and not a guess at its
+ * length: a route that hits it is printed as truncated rather than reported as finished.
+ */
+const MAX_STOPS = Number(process.env.MAX_STOPS ?? 1500);
+/**
+ * How many times one component is photographed focused and unfocused, per route. Whether a
+ * focus ring exists is a fact about a component; the two hundred rows of the operations
+ * table are the same four controls, and photographing each of them would be four hundred
+ * pairs of screenshots for four answers.
+ */
+const PHOTOS_PER_SIGNATURE = Number(process.env.PHOTOS_PER_SIGNATURE ?? 2);
+
+/* ------------------------------------------------------------- in the page -- */
+
+/**
+ * Kills transitions, marks every element the DOM believes is focusable, and resets the
+ * page's idea of where a `Tab` should start.
+ *
+ * The transitions are killed for the same reason the contrast sweep kills them: this file
+ * photographs a control within a millisecond of a focus change, and thirty-six components
+ * of this app answer a focus change with a 160 ms fade. A photograph taken halfway through
+ * one is neither the focused state nor the unfocused one.
+ */
+function prepareRoute() {
+  if (!document.getElementById('keyboard-sweep-still')) {
+    const style = document.createElement('style');
+    style.id = 'keyboard-sweep-still';
+    // The caret goes with them, and for a reason of its own. Chrome paints a blinking text
+    // cursor in a focused field, so two photographs of the same field 500 ms apart differ
+    // by the caret alone and the measurement would be a coin toss. Suppressed, what the
+    // two photographs compare is the indicator *this app* draws, which is the only one it
+    // can be asked to fix; the report says so where it matters, because a caret is a real
+    // mark of focus for a reader of a text field and WCAG names it as one.
+    style.textContent =
+      '*, *::before, *::after { transition: none !important; animation: none !important; ' +
+      'caret-color: transparent !important; }';
+    document.head.appendChild(style);
+  }
+
+  const FOCUSABLE =
+    'a[href], area[href], button, input, select, textarea, summary, [tabindex], audio[controls], video[controls], [contenteditable=""], [contenteditable="true"]';
+
+  /**
+   * The one radio of a named group a `Tab` can land on.
+   *
+   * A radio group is one stop, not one per button: the tab order holds the checked radio,
+   * or the first one when none is checked, and the arrow keys move within the group. Every
+   * other radio of the group is reachable by keyboard and is not a tab stop, so listing
+   * them as focusable turns a correctly built group into a "never reached by a tab"
+   * finding. The sealed-backup radio of `/reglages/donnees` was exactly that.
+   */
+  const groups = new Map();
+  for (const radio of document.querySelectorAll('input[type="radio"][name]')) {
+    const list = groups.get(radio.name) ?? [];
+    list.push(radio);
+    groups.set(radio.name, list);
+  }
+  const skipped = new Set();
+  for (const list of groups.values()) {
+    const stop = list.find((r) => r.checked) ?? list[0];
+    for (const r of list) if (r !== stop) skipped.add(r);
+  }
+
+  let marks = 0;
+  const positive = [];
+  for (const el of document.querySelectorAll(FOCUSABLE)) {
+    if (el.disabled) continue;
+    if (skipped.has(el)) continue;
+    const tabindex = el.getAttribute('tabindex');
+    if (tabindex !== null && Number(tabindex) < 0) continue;
+    if (el.closest('[inert]')) continue;
+    const box = el.getBoundingClientRect();
+    if (box.width === 0 && box.height === 0) continue;
+    if (getComputedStyle(el).visibility === 'hidden') continue;
+    // Read before the mark is written, so the report quotes the element as the app ships
+    // it and not as this file left it.
+    if (tabindex !== null && Number(tabindex) > 0) {
+      positive.push({
+        tabindex: Number(tabindex),
+        sample: (el.outerHTML || '').replace(/\s+/g, ' ').slice(0, 160),
+      });
+    }
+    el.setAttribute('data-kb-known', String(marks));
+    marks += 1;
+  }
+
+  window.__kbVisited = new Map();
+  window.__kbOrder = [];
+  if (document.activeElement && document.activeElement !== document.body) {
+    document.activeElement.blur();
+  }
+  return { focusable: marks, positive };
+}
+
+/** Removes what this file wrote on the page, so a screenshot of it is the app's. */
+function cleanRoute() {
+  for (const el of document.querySelectorAll('[data-kb-known]'))
+    el.removeAttribute('data-kb-known');
+  document.getElementById('keyboard-sweep-still')?.remove();
+  delete window.__kbVisited;
+  delete window.__kbOrder;
+}
+
+/**
+ * Reads the stop the last `Tab` landed on, and hands back everything about it.
+ *
+ * Everything is done here, in one round trip, on purpose: the element is measured, blurred,
+ * measured again and re-focused within the same task, so nothing else about the page had a
+ * chance to move between the two readings.
+ */
+function inspectFocus() {
+  const el = document.activeElement;
+  if (!el || el === document.body || el === document.documentElement) {
+    return { done: true, where: el === document.body ? 'body' : 'nothing' };
+  }
+
+  // The mark this file wrote is not part of the app, and a report that quotes it sends a
+  // reader looking for an attribute that only exists during a sweep.
+  const quoted = (node) =>
+    (node.outerHTML || '')
+      .replace(/\s*data-kb-known="\d+"/g, '')
+      .replace(/\s+/g, ' ')
+      .slice(0, 160);
+
+  const named = (node) => {
+    const cls =
+      typeof node.className === 'string' ? node.className : (node.className?.baseVal ?? '');
+    const keep = cls
+      .split(/\s+/)
+      .filter(
+        (c) =>
+          c &&
+          !/^(?:[a-z-]*:)*(?:m|p|w|h|gap|flex|grid|text|bg|border|rounded|shadow|opacity|inset|min|max|space|leading|tracking|justify|items|self|col|row|order|overflow|transition|duration|ease|animate|hover|focus|active|disabled|group|sr)[-[]/.test(
+            c,
+          ),
+      )
+      .slice(0, 3)
+      .join('.');
+    const said = node.getAttribute?.('role') ? `[role=${node.getAttribute('role')}]` : '';
+    return `${node.tagName.toLowerCase()}${keep ? '.' + keep : ''}${said}`;
+  };
+
+  const box = el.getBoundingClientRect();
+  const onScreen =
+    box.width > 0 &&
+    box.height > 0 &&
+    box.bottom > 0 &&
+    box.right > 0 &&
+    box.top < innerHeight &&
+    box.left < innerWidth;
+
+  // Who answers for the visible part of its box. An ancestor answering is a scroller with
+  // the element clipped out of its visible part, which is not an overlay: the touch sweep
+  // reported those as covered targets until it learned the difference.
+  let coveredBy = null;
+  if (onScreen) {
+    const left = Math.max(box.left, 0) + 1;
+    const right = Math.min(box.right, innerWidth) - 1;
+    const top = Math.max(box.top, 0) + 1;
+    const bottom = Math.min(box.bottom, innerHeight) - 1;
+    let mine = 0;
+    let other = null;
+    for (let i = 0; i <= 2; i += 1) {
+      for (let j = 0; j <= 2; j += 1) {
+        const x = left + ((right - left) * i) / 2;
+        const y = top + ((bottom - top) * j) / 2;
+        if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) continue;
+        const at = document.elementFromPoint(x, y);
+        if (!at) continue;
+        if (at === el || el.contains(at) || at.contains(el)) mine += 1;
+        else other = named(at);
+      }
+    }
+    if (mine === 0 && other) coveredBy = other;
+  }
+
+  // What has to be photographed to answer "did anything change": the element, whatever
+  // label activates it (a 1 px `sr-only` input is drawn by its label and nowhere else),
+  // and a margin wide enough for a ring drawn outside the box. `outline-offset-2` on a
+  // 2 px outline reaches 4 px out, and a `focus-within` border on a `py-1` wrapper about
+  // as far; twelve is that with room, and small enough that a re-render elsewhere on the
+  // page cannot walk into the frame.
+  const label = el.id ? document.querySelector(`label[for="${CSS.escape(el.id)}"]`) : null;
+  const own = el.closest('label');
+  const frame = [box, label?.getBoundingClientRect(), own?.getBoundingClientRect()].filter(
+    (r) => r && r.width > 0 && r.height > 0,
+  );
+  //
+  // In page coordinates, not viewport ones. `Page.captureScreenshot` takes its clip from
+  // the top-left of the *document*, and `getBoundingClientRect` answers from the top-left
+  // of the *viewport*: handing one to the other photographs a region the walk has already
+  // scrolled past, twice, identically, and reports every control below the first screenful
+  // as having no focus indicator. Fifteen of the first run's findings were that.
+  const PAD = 12;
+  const clip = {
+    x: Math.max(0, Math.min(...frame.map((r) => r.left)) - PAD) + scrollX,
+    y: Math.max(0, Math.min(...frame.map((r) => r.top)) - PAD) + scrollY,
+  };
+  clip.width =
+    Math.min(innerWidth, Math.max(...frame.map((r) => r.right)) + PAD) + scrollX - clip.x;
+  clip.height =
+    Math.min(innerHeight, Math.max(...frame.map((r) => r.bottom)) + PAD) + scrollY - clip.y;
+
+  // Kept so the caller can hand focus back after it has blurred the element to photograph
+  // it without focus. `focus()` also restores the sequential navigation starting point, so
+  // the next `Tab` continues the walk where it was.
+  window.__kbCurrent = el;
+
+  const known = el.getAttribute('data-kb-known');
+  const visited = window.__kbVisited;
+  const seenAt = visited.get(el) ?? null;
+  const index = window.__kbOrder.length;
+  if (seenAt === null) {
+    visited.set(el, index);
+    window.__kbOrder.push(el);
+  }
+  // Where this stop sits in the document, so the caller can say whether the walk went
+  // backwards. `compareDocumentPosition` against the previous stop is the reading order
+  // question asked exactly: FOLLOWING means the page reads this one later.
+  const previous = index > 0 ? window.__kbOrder[index - 1] : null;
+  const backwards =
+    previous && previous !== el
+      ? Boolean(
+          previous.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING &&
+          !(previous.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_CONTAINS),
+        )
+      : false;
+
+  return {
+    done: false,
+    revisit: seenAt,
+    known: known === null ? null : Number(known),
+    signature: named(el),
+    sample: quoted(el),
+    words: (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60),
+    typed: el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable,
+    clip,
+    onScreen,
+    coveredBy,
+    backwards,
+    previous: previous && previous !== el ? named(previous) : null,
+    box: { w: Math.round(box.width), h: Math.round(box.height) },
+  };
+}
+
+/** Marked as focusable before the walk, still drawn after it, and never landed on. */
+function neverReached() {
+  const out = [];
+  const visited = window.__kbVisited ?? new Map();
+  for (const el of document.querySelectorAll('[data-kb-known]')) {
+    if (visited.has(el)) continue;
+    const box = el.getBoundingClientRect();
+    if (box.width === 0 && box.height === 0) continue;
+    if (getComputedStyle(el).visibility === 'hidden') continue;
+    if (el.closest('[inert]')) continue;
+    const cls = typeof el.className === 'string' ? el.className : (el.className?.baseVal ?? '');
+    out.push({
+      signature: `${el.tagName.toLowerCase()}${cls ? '.' + cls.split(/\s+/).slice(0, 2).join('.') : ''}`,
+      sample: (el.outerHTML || '')
+        .replace(/\s*data-kb-known="\d+"/g, '')
+        .replace(/\s+/g, ' ')
+        .slice(0, 160),
+    });
+  }
+  return out;
+}
+
+/* -------------------------------------------------------------- the measure -- */
+
+/**
+ * Two photographs of the same region, one with the stop focused and one without, and
+ * whether they are the same image.
+ *
+ * A photograph rather than a computed style, and the difference is not academic. The
+ * first version of this file hashed the whole computed style of the element, its
+ * ancestors, its descendants and their pseudo-elements, and reported nothing at all on
+ * thirty routes. Tailwind v4 writes `outline-none` as `--tw-outline-style: none` over a
+ * registered property whose initial value is `solid`: taking focus changes a custom
+ * property, paints nothing, and every hash of every style says something changed. A style
+ * that changes is not a pixel that changes, and only one of the two is the criterion.
+ *
+ * The two images are compared as the browser encodes them. Identical pixels give
+ * identical PNG bytes from the same encoder in the same process, and anything else counts
+ * as a difference, which errs towards calling a stop visible: this reports fewer defects
+ * than exist, never more.
+ */
+async function photographFocus(client, page, clip) {
+  const shoot = () =>
+    client
+      .send('Page.captureScreenshot', {
+        format: 'png',
+        clip: { x: clip.x, y: clip.y, width: clip.width, height: clip.height, scale: 1 },
+        captureBeyondViewport: false,
+      })
+      .then((r) => r.data);
+  const focused = await shoot();
+  await page.evaluate(() => document.activeElement?.blur());
+  const blurred = await shoot();
+  await page.evaluate(() => window.__kbCurrent?.focus());
+  return focused === blurred;
+}
+
+async function measureRoute(page, client, route) {
+  await page.goto(`${BASE}/${route}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+  if (new URL(page.url()).pathname.startsWith('/connexion')) {
+    throw new SessionLost(
+      `/${route} sent the browser to /connexion: the session is gone. Stopping rather ` +
+        `than walking the login form under every route name.`,
+    );
+  }
+  const { ready, why } = await waitForContent(page, CONTENT_TIMEOUT);
+  if (!ready) return { route, unmeasured: why };
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await page.waitForTimeout(300);
+
+  const { focusable, positive } = await page.evaluate(prepareRoute);
+
+  const stops = [];
+  const shot = new Map();
+  let unphotographed = 0;
+  let trap = null;
+  let truncated = false;
+  for (let i = 0; i < MAX_STOPS; i += 1) {
+    await page.keyboard.press('Tab');
+    const step = await page.evaluate(inspectFocus);
+    if (step.done) break;
+
+    if (step.revisit !== null) {
+      // Back on a stop already walked. Coming back to the first one is the document
+      // cycling, which is how a page with no browser chrome ends; coming back to any
+      // other one is focus that cannot get past something.
+      trap =
+        step.revisit === 0
+          ? null
+          : {
+              at: step.signature,
+              sample: step.sample,
+              from: stops.length ? stops[stops.length - 1].signature : null,
+              cycle: stops.length - step.revisit,
+              stuck: stops.length > 0 && stops[stops.length - 1].signature === step.signature,
+            };
+      break;
+    }
+
+    // Whether the focus is visible is a fact about a component, not about each of the two
+    // hundred rows that draw it, so each signature is photographed a few times per route
+    // and no more. Without this cap the operations table alone is 832 pairs of
+    // photographs of the same four controls.
+    const seen = shot.get(step.signature) ?? 0;
+    if (!step.onScreen || step.clip.width <= 0 || step.clip.height <= 0) unphotographed += 1;
+    else if (seen < PHOTOS_PER_SIGNATURE) {
+      shot.set(step.signature, seen + 1);
+      step.invisibleFocus = await photographFocus(client, page, step.clip);
+    }
+
+    stops.push(step);
+    if (i === MAX_STOPS - 1) truncated = true;
+  }
+
+  const missed = await page.evaluate(neverReached);
+  await page.evaluate(cleanRoute);
+
+  return {
+    route,
+    focusable,
+    positive,
+    stops: stops.length,
+    photographed: [...shot.values()].reduce((n, v) => n + v, 0),
+    signatures: shot.size,
+    unphotographed,
+    truncated,
+    trap,
+    missed,
+    invisible: stops.filter((s) => s.invisibleFocus),
+    offScreen: stops.filter((s) => !s.onScreen),
+    covered: stops.filter((s) => s.coveredBy),
+    backwards: stops.filter((s) => s.backwards),
+  };
+}
+
+/* ------------------------------------------------------------------ run it -- */
+
+const writing = await mkdir(OUT_DIR, { recursive: true }).then(
+  () => true,
+  (e) => {
+    console.log(`No JSON report: ${OUT_DIR} is not writable (${e.code}). Set OUT_DIR.`);
+    return false;
+  },
+);
+
+const browser = await chromium.launch({ executablePath: CHROMIUM_PATH });
+const results = [];
+let stopped = null;
+
+try {
+  const session = await signInOnce(browser, BASE);
+  const context = await browser.newContext({
+    storageState: session,
+    viewport: { width: WIDTH, height: HEIGHT },
+    locale: 'fr-FR',
+  });
+  const page = await context.newPage();
+  // The screenshots go through the protocol rather than through `page.screenshot`, which
+  // waits for fonts and animations on every call: this takes two of them per photographed
+  // stop and the walk is thousands of stops long.
+  const client = await context.newCDPSession(page);
+
+  let routes = ROUTES_OVERRIDE;
+  if (!routes) {
+    await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    const discovered = await discoverRoutes(page, BASE, { timeout: CONTENT_TIMEOUT }).catch(
+      () => [],
+    );
+    routes = [...STATIC_ROUTES, ...discovered];
+    console.log(`${discovered.length} address(es) discovered under /comptes:`);
+    for (const r of discovered) console.log(`  /${r}`);
+    if (!discovered.length) {
+      console.log('  NONE: no category, no tab and no account is in this run.');
+    }
+    console.log(`${routes.length} route(s)\n`);
+  }
+
+  for (const [index, route] of routes.entries()) {
+    const label = route || 'dashboard';
+    process.stdout.write(`[${index + 1}/${routes.length}] /${label} `);
+    const result = await measureRoute(page, client, route);
+    results.push(result);
+    if (result.unmeasured) console.log(`: NOT MEASURED, ${result.unmeasured}`);
+    else {
+      console.log(
+        `: ${result.stops} stop(s)` +
+          `${result.truncated ? ` (TRUNCATED at ${MAX_STOPS})` : ''}, ` +
+          `${result.invisible.length} invisible, ${result.offScreen.length} off screen, ` +
+          `${result.covered.length} behind something, ${result.backwards.length} backwards, ` +
+          `${result.missed.length} never reached${result.trap ? ', TRAPPED' : ''} ` +
+          `[${result.photographed} photograph(s) of ${result.signatures} component(s)]`,
+      );
+    }
+  }
+  await context.close();
+} catch (e) {
+  stopped = e;
+} finally {
+  await browser.close();
+}
+
+/* ------------------------------------------------------------- the report -- */
+
+console.log('\n' + '='.repeat(78));
+console.log(`KEYBOARD SWEEP of ${BASE} at ${WIDTH}x${HEIGHT}, Tab only`);
+console.log('='.repeat(78));
+
+// Said here and not only at the end, because a partial report reads exactly like a
+// complete one: the routes the run never reached leave no line anywhere below.
+if (stopped) {
+  console.log(
+    `\nINCOMPLETE. The run stopped after ${results.length} route(s): ${stopped.message}\n` +
+      `Everything below is what it had walked by then, and says nothing about the rest.`,
+  );
+}
+
+const unmeasured = results.filter((r) => r.unmeasured);
+if (unmeasured.length) {
+  console.log('\nPAGES NEVER WALKED, and their silence below means nothing\n');
+  for (const r of unmeasured) console.log(`  /${r.route || 'dashboard'}: ${r.unmeasured}`);
+}
+
+const measured = results.filter((r) => !r.unmeasured);
+const truncated = measured.filter((r) => r.truncated);
+if (truncated.length) {
+  console.log(`\nWALKS CUT SHORT at ${MAX_STOPS} stops, so the rest of these pages is unwalked\n`);
+  for (const r of truncated) console.log(`  /${r.route || 'dashboard'}`);
+}
+
+/** One control on nine routes is one defect, not nine. */
+function group(rows, key) {
+  const groups = new Map();
+  for (const row of rows) {
+    const id = key(row);
+    if (!groups.has(id)) groups.set(id, { ...row, n: 0, routes: new Set() });
+    const g = groups.get(id);
+    g.n += 1;
+    g.routes.add(row.route);
+  }
+  return [...groups.values()].sort((a, b) => b.n - a.n);
+}
+
+const withRoute = (r, list) => (list ?? []).map((x) => ({ ...x, route: r.route || 'dashboard' }));
+const where = (g) =>
+  `      ${g.routes.size} route(s): ${[...g.routes].slice(0, 5).join(', ')}${g.routes.size > 5 ? ', …' : ''}`;
+
+const invisible = group(
+  measured.flatMap((r) => withRoute(r, r.invisible)),
+  (x) => x.signature,
+);
+console.log(
+  `\nSTOPS WHERE TAKING FOCUS CHANGES NOTHING ON SCREEN: ${invisible.length} component(s), ` +
+    `${invisible.reduce((n, g) => n + g.n, 0)} stop(s)\n`,
+);
+for (const g of invisible) {
+  console.log(`  ${g.signature} — ${g.box.w} x ${g.box.h} px, ${g.n} stop(s)`);
+  console.log(where(g));
+  console.log(`      « ${g.sample} »`);
+}
+if (!invisible.length) console.log('  every stop walked draws something when it takes focus.');
+
+const offScreen = group(
+  measured.flatMap((r) => withRoute(r, r.offScreen)),
+  (x) => x.signature,
+);
+console.log(
+  `\nSTOPS DRAWN NOWHERE A VISITOR CAN SEE: ${offScreen.length} component(s), ` +
+    `${offScreen.reduce((n, g) => n + g.n, 0)} stop(s)\n`,
+);
+for (const g of offScreen) {
+  console.log(`  ${g.signature} — box ${g.box.w} x ${g.box.h} px, ${g.n} stop(s)`);
+  console.log(where(g));
+  console.log(`      « ${g.sample} »`);
+}
+if (!offScreen.length) console.log('  every stop walked is on screen when it takes focus.');
+
+const covered = group(
+  measured.flatMap((r) => withRoute(r, r.covered)),
+  (x) => `${x.signature}|${x.coveredBy}`,
+);
+console.log(
+  `\nSTOPS BEHIND SOMETHING ELSE: ${covered.length} component(s), ` +
+    `${covered.reduce((n, g) => n + g.n, 0)} stop(s)\n`,
+);
+for (const g of covered) {
+  console.log(
+    `  ${g.signature} — every point of its box answers with ${g.coveredBy}, ${g.n} stop(s)`,
+  );
+  console.log(where(g));
+  console.log(`      « ${g.sample} »`);
+}
+if (!covered.length) console.log('  every stop walked answers for its own box.');
+
+const traps = measured.filter((r) => r.trap);
+console.log(`\nKEYBOARD TRAPS AND DEAD ENDS: ${traps.length} route(s)\n`);
+for (const r of traps) {
+  const t = r.trap;
+  console.log(
+    `  /${r.route || 'dashboard'}: ${t.stuck ? 'Tab leaves focus where it was' : `focus returns to a stop already walked after ${t.cycle} stop(s)`}`,
+  );
+  console.log(`      at ${t.at}${t.from ? `, coming from ${t.from}` : ''}`);
+  console.log(`      « ${t.sample} »`);
+}
+if (!traps.length) console.log('  every walk reached the end of its document.');
+
+const backwards = group(
+  measured.flatMap((r) => withRoute(r, r.backwards)),
+  (x) => `${x.previous}|${x.signature}`,
+);
+const positive = group(
+  measured.flatMap((r) => withRoute(r, r.positive)),
+  (x) => x.sample,
+);
+console.log(
+  `\nSTOPS THE WALK REACHES BEFORE WHAT THE PAGE READS FIRST: ${backwards.length} pair(s), ` +
+    `${backwards.reduce((n, g) => n + g.n, 0)} stop(s); ` +
+    `${positive.reduce((n, g) => n + g.n, 0)} element(s) with a positive tabindex\n`,
+);
+for (const g of backwards) {
+  console.log(`  ${g.previous} → ${g.signature}, which the document reads earlier, ${g.n} stop(s)`);
+  console.log(where(g));
+  console.log(`      « ${g.sample} »`);
+}
+for (const g of positive) {
+  console.log(`  tabindex=${g.tabindex}, ${g.n} element(s)`);
+  console.log(where(g));
+  console.log(`      « ${g.sample} »`);
+}
+if (!backwards.length && !positive.length) {
+  console.log('  every walk follows the order of its document.');
+}
+
+const missed = group(
+  measured.flatMap((r) => withRoute(r, r.missed)),
+  (x) => x.signature,
+);
+console.log(
+  `\nFOCUSABLE IN THE DOM, NEVER REACHED BY A TAB: ${missed.length} component(s), ` +
+    `${missed.reduce((n, g) => n + g.n, 0)} element(s)\n`,
+);
+for (const g of missed) {
+  console.log(`  ${g.signature}, ${g.n} element(s)`);
+  console.log(where(g));
+  console.log(`      « ${g.sample} »`);
+}
+if (!missed.length) console.log('  every element the DOM offers to a tab was landed on.');
+
+const sum = (key) => measured.reduce((n, r) => n + (r[key] ?? 0), 0);
+console.log(
+  `\n${measured.length} route(s) walked, ${sum('stops')} tab stop(s) pressed, ` +
+    `${sum('focusable')} element(s) the DOM offered. Focus visibility is photographed ` +
+    `${PHOTOS_PER_SIGNATURE} time(s) per component per route: ${sum('photographed')} pair(s) ` +
+    `of screenshots, and ${sum('unphotographed')} stop(s) never photographed for want of ` +
+    `being on screen. A dialog that is not open and a menu that is closed are in no line ` +
+    `above: this walk never activates anything.`,
+);
+
+if (writing) {
+  const file = join(OUT_DIR, 'keyboard.json');
+  await writeFile(
+    file,
+    JSON.stringify({ base: BASE, width: WIDTH, height: HEIGHT, results }, null, 2),
+  );
+  console.log(`Rows written to ${file}`);
+}
+
+if (stopped) {
+  console.error(`\nSTOPPED: ${stopped.message}`);
+  process.exitCode = 1;
+}

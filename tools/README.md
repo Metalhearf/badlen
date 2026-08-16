@@ -481,6 +481,134 @@ links are 0 by 0 and its panel is `pointer-events: none`, so they are counted as
 nowhere and measured on the tablet instead, where the rail is on screen. The same holds for
 every menu and dialog that nobody has opened.
 
+## `keyboard.mjs` — every page walked with `Tab` and nothing else
+
+Walks each route from the top of the document to the end of it, one real `Tab` press at a
+time, and reports six things about the stops: the ones where taking focus changes nothing
+on screen, the ones drawn nowhere a visitor can see, the ones behind something else, the
+walks that cannot get out of where they went, the stops the walk reaches before the page
+reads them, and the elements the DOM offers to a tab that no tab ever reached.
+
+The other three sweeps measure a page at rest, which is why none of them can answer any of
+those. This one is also the only one where the _browser_ decides the order: sequential
+focus navigation skips a `tabindex="-1"`, an `inert` subtree, a `visibility: hidden`, a box
+of no size, a `disabled` and a closed `<details>`, and obeys a positive `tabindex` before
+everything else. The DOM list is used for exactly one thing here — naming what the walk
+never reached.
+
+### Running it
+
+```sh
+docker run --rm --network host \
+  -v "$PWD:$PWD" -w "$PWD" \
+  -e BASE=http://localhost:5173 \
+  -e OUT_DIR=/tmp/keyboard \
+  -e CHROMIUM_PATH=/ms-playwright/chromium-1234/chrome-linux64/chrome \
+  mcr.microsoft.com/playwright:v1.62.0-noble \
+  node tools/keyboard.mjs
+```
+
+Without Docker, `BASE=http://localhost:5173 pnpm keyboard`. `BASE`, `ROUTES`, `WIDTH`,
+`HEIGHT`, `OUT_DIR`, `CHROMIUM_PATH`, `CONTENT_TIMEOUT`, `BADLEN_USER` and
+`BADLEN_PASSWORD` mean what they mean in the sweeps above. One is its own: `MAX_STOPS`
+(1 500), the ceiling on a single walk. A route that hits it is printed under
+`WALKS CUT SHORT`, because a walk that stopped early and a walk that finished otherwise
+print the same clean lines.
+
+### How "the focus is visible" is measured
+
+Not by looking for an `outline`. A focus ring in this app can be an outline, a
+`box-shadow`, a background change, an empty `::after`, something a parent draws with
+`focus-within` or something a child draws with `group-focus-visible`; asking for one
+property would report all the other shapes as defects.
+
+So the question asked is the weakest one that is still a fact, and it is asked of the
+pixels: **does anything at all change**. The stop is photographed focused, blurred,
+photographed again, and handed its focus back; two identical images are a focus indicator
+that does not exist (WCAG 2.4.7). It cannot say a ring is _good enough_ — 3:1 against its
+surroundings is `contrast.mjs`'s business — only that there is one.
+
+The first version compared computed styles instead, hashing the element, its ancestors, its
+descendants and their pseudo-elements, and it reported nothing at all over thirty routes.
+Tailwind v4 writes `outline-none` as `--tw-outline-style: none` over a registered property
+whose initial value is `solid`: taking focus changes a custom property, paints nothing, and
+every style hash of every stop differs. **A style that changes is not a pixel that
+changes**, and only one of the two is the criterion.
+
+The blur happens between the two shots, in the same task, rather than in a second pass over
+the page: between two passes React re-renders, a query answers and a number changes, and a
+difference found that way says nothing about focus.
+
+Two frames of the same component per route (`PHOTOS_PER_SIGNATURE`) and no more: whether a
+ring exists is a fact about a component, and the operations table is two hundred rows of
+the same four controls.
+
+### Reading the report
+
+**`PAGES NEVER WALKED`** and **`WALKS CUT SHORT`** first: the two sections that say what
+the run does not know.
+
+**`STOPS WHERE TAKING FOCUS CHANGES NOTHING ON SCREEN`** is the two photographs above,
+identical. The shape that produced all thirteen of the first run's findings was a field
+asking for its ring with `focus:border-brand focus:outline-none`: the border half is dead
+here (an unlayered rule in `index.css` beats every border-colour utility) and the outline
+half worked, so the browser's own ring was removed and nothing replaced it.
+
+**`STOPS DRAWN NOWHERE A VISITOR CAN SEE`** is a stop whose box is empty or entirely
+outside the viewport _after_ the browser has scrolled to it. **`STOPS BEHIND SOMETHING
+ELSE`** is WCAG 2.4.11: every point of its visible box answers with another element. An
+ancestor answering is a scroller clipping it and not an overlay — the touch sweep paid for
+that distinction and this one inherits it.
+
+**`KEYBOARD TRAPS AND DEAD ENDS`** is a walk that returned to a stop it had already visited
+before reaching the end of the document, or a `Tab` that left focus where it was. Coming
+back to the _first_ stop is not a finding: that is a document with no browser chrome
+cycling, which is how every clean route ends here.
+
+**`STOPS THE WALK REACHES BEFORE WHAT THE PAGE READS FIRST`** compares each stop with the
+previous one through `compareDocumentPosition`, which is the reading-order question asked
+exactly, and prints every positive `tabindex` beside it.
+
+**`FOCUSABLE IN THE DOM, NEVER REACHED BY A TAB`** is the other half of a trap: what a
+mouse can click and a keyboard cannot get to. Only elements still drawn at the end of the
+walk are counted, so a row that React unmounted mid-walk is not a finding.
+
+### What it cannot see, and how it was proved
+
+A dialog that is not open and a menu that is closed, and therefore the two questions those
+ask: whether focus is held inside them while they are open, and whether it is handed back
+to the trigger when they close. This walk never activates anything.
+
+An indicator drawn more than twelve pixels away from the stop and from whatever label
+activates it: the photograph is framed on the control.
+
+A text field holding a value, whose focus draws nothing of its own. Tabbing into one selects
+its text, and that highlight is a change on screen — the browser's, not the app's. The
+blinking caret is suppressed for the photographs (two shots 500 ms apart would differ by the
+phase of a blink), the selection is not.
+
+A clean report from an unproven sweep is the failure mode this repository has paid for
+seven times, so this one is pointed at a hand-written page carrying one planted defect of
+each kind: a button with `:focus { outline: none }` and nothing else, a button that removes
+its ring the way Tailwind v4 does (a registered custom property that changes and paints
+nothing), a button under a fixed banner, a button at `left: -9999px`, a `tabindex="1"` at
+the end of the document, and a field whose `keydown` handler swallows every `Tab`. It names
+all six, puts the two buttons after the trap under `NEVER REACHED BY A TAB`, and leaves the
+ordinary controls of the same page alone. The page is taller than a screen on purpose,
+which is the second measurement bug below.
+
+### The two things it had to learn
+
+- **The frame of a photograph is in page coordinates.** `Page.captureScreenshot` counts its
+  clip from the corner of the _document_ and `getBoundingClientRect` answers from the corner
+  of the _viewport_: handing one to the other photographs, twice and identically, a region
+  the walk has already scrolled past. Fifteen components of the first credible run were that
+  single mistake, and every one of them was below the first screenful.
+- **A radio group is one tab stop, not one per radio.** The tab order holds the checked
+  radio, or the first when none is, and the arrow keys move within the group. Listing them
+  all as focusable turns a correctly built group into a "never reached by a tab" finding,
+  which is what the sealed-backup radio of `/reglages/donnees` was.
+
 ## `capture-password-screens.mjs` — the three password screens, photographed
 
 Signs in and walks to each of the three screens where a password is chosen — sign-up, the

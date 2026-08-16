@@ -222,7 +222,7 @@ export function TransactionSearchBar({
                 set({ q: '' });
               }
             }}
-            className="no-native-clear w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface py-2.5 pr-10 pl-10 text-sm text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none pointer-coarse:min-h-11"
+            className="no-native-clear w-full rounded-[var(--radius-sm)] border border-line-strong bg-surface py-2.5 pr-10 pl-10 text-sm text-ink placeholder:text-ink-faint pointer-coarse:min-h-11"
           />
           {typed && (
             <button
