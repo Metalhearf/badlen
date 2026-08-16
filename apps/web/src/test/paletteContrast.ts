@@ -68,6 +68,25 @@ export function contrast(a: string, b: string): number {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
+/**
+ * What `color-mix(in srgb, colour <share>, transparent)` ends up looking like once it is
+ * painted over `ground`.
+ *
+ * Mixing with `transparent` in sRGB is the same thing as the colour at that alpha, and
+ * compositing that over an opaque ground is a plain per-channel interpolation. Which is
+ * why this is arithmetic and not a browser measurement: no colour space conversion
+ * happens, the browser does exactly this sum.
+ */
+export function tintOver(colour: string, share: number, ground: string): string {
+  const channels = (hex: string) =>
+    [0, 2, 4].map((i) => parseInt(hex.replace('#', '').slice(i, i + 2), 16));
+  const [fg, bg] = [channels(colour), channels(ground)];
+  return `#${fg
+    .map((c, i) => Math.round(c * share + bg[i]! * (1 - share)))
+    .map((c) => c.toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
 export interface Palette {
   /** `<skin> <mode>`, which is what an assertion failure has to name to be useful. */
   name: string;

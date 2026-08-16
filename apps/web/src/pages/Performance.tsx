@@ -46,6 +46,7 @@ import {
   TooltipShell,
   monthTint,
   oneDecimal,
+  tintCell,
   useMonthTick,
 } from '../components/analytics/chartKit';
 import { ChartFrame } from '../components/ChartFrame';
@@ -603,10 +604,7 @@ function ContribGainTooltip({
 /* Monthly performance: heatmap table (years x months). */
 // Diverging tint for euro values, scaled to the dataset's biggest monthly move.
 function tintEuro(v: number | null, maxAbs: number): CSSProperties {
-  if (v == null) return {};
-  const intensity = Math.round(Math.min(Math.abs(v) / maxAbs, 1) * 50);
-  const color = v >= 0 ? 'var(--positive)' : 'var(--negative)';
-  return { backgroundColor: `color-mix(in srgb, ${color} ${intensity}%, transparent)` };
+  return tintCell(v == null ? null : Math.min(Math.abs(v) / maxAbs, 1), v != null && v >= 0);
 }
 
 function MonthlyHeatmapCard({
@@ -709,9 +707,14 @@ function MonthlyHeatmapCard({
                     >
                       {/* The month is drawn, not hidden behind a label: it is the axis of
                         the grid, and a column of figures whose months are only audible
-                        is a column nobody can read. */}
-                      <span className="block text-ink-faint">{months[i]}</span>
-                      <span className="block tnum text-ink">{fmt(v)}</span>
+                        is a column nobody can read. It is `--ink` and not `--ink-faint`
+                        because this is the one label in the app sitting on a tinted
+                        ground: `--ink-faint` is already at exactly 4.5:1 on `--surface-2`,
+                        so it has no room left for a tint of any strength, and it read
+                        1.31:1 here on the twenty-four palettes. The month stays the
+                        quieter of the two lines by weight instead of by ink. */}
+                      <span className="block font-normal text-ink">{months[i]}</span>
+                      <span className="block tnum font-medium text-ink">{fmt(v)}</span>
                     </div>
                   ))}
                 </div>

@@ -270,7 +270,7 @@ nothing to say about: every chart, whose marks are painted in the `--c-*` hues b
 shapes themselves. An `<svg>` this section names is not a clean `<svg>`, it is one nobody
 measured, and printing it is what keeps that difference visible.
 
-### The six things it had to learn
+### The seven things it had to learn
 
 - **Colour is animated.** Thirty-six components carry a `transition-colors`, so swapping a
   palette starts hundreds of 160 ms fades at once and `getComputedStyle` returns whatever
@@ -307,6 +307,14 @@ measured, and printing it is what keeps that difference visible.
   `fill`, and recharts sets that per element; `color` is only what `currentColor` would
   resolve to. Read as `color`, every tick on every chart was measured in the ink of the
   page rather than in its own.
+- **A `Range` measures the box the text wants, not the box it gets.** `sr-only` is one
+  pixel of box with `overflow: hidden` over it, and the words inside overflow it silently;
+  a `Range` around them comes back a hundred pixels wide, so a screen-reader label read as
+  ordinary text in a colour no eye receives. The 4 px rule only caught the short ones.
+  Three of the twelve findings left on the fourth full run were the same `span.sr-only`
+  under a tinted cell. Text is now skipped when it or an ancestor is clipped to under 4 px,
+  and the run counts them at the end: WCAG 1.4.3 is about perceiving text visually, and
+  text that is not rendered visually has no ratio to clear.
 
 It measures twenty-four palettes on one page load: `ThemeProvider` writes `data-theme` and
 `data-skin` on `<html>` and every token is an attribute selector, so a palette change is

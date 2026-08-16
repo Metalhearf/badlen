@@ -332,6 +332,32 @@ function installMeasure() {
     return false;
   };
 
+  /**
+   * True when the text is there for the ear only, clipped away from every eye.
+   *
+   * `sr-only` is `position:absolute; width:1px; height:1px; overflow:hidden` with a clip
+   * on top, so the box is one pixel and the words inside it overflow it silently. That
+   * matters here because text is measured through a `Range`, and a `Range` returns the
+   * box the text would occupy, not the box it is allowed to show: a screen-reader label
+   * reads as a hundred pixels of ordinary text and comes back with the contrast of a
+   * colour nobody can see. The 4 px rule above only catches the ones that happen to be
+   * short.
+   *
+   * WCAG 1.4.3 is about perceiving text visually; text that is not rendered visually has
+   * no ratio to clear. Three of the twelve findings left on the last full run were the
+   * same `span.sr-only` under a tinted cell.
+   */
+  const clippedAway = (el) => {
+    for (let p = el; p && p !== document.body; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      const clips = s.overflow !== 'visible' || s.clipPath !== 'none' || s.clip !== 'auto';
+      if (!clips) continue;
+      const r = p.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4) return true;
+    }
+    return false;
+  };
+
   /** The SVG elements that put paint on screen. `svg` and `g` are containers, not paint. */
   const PAINTED = 'path,rect,circle,ellipse,line,polyline,polygon,text,tspan,textPath,use';
 
@@ -370,6 +396,7 @@ function installMeasure() {
   W.collect = () => {
     const targets = [];
     W.exempt = 0;
+    W.unseen = 0;
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const text = (node.textContent || '').trim();
@@ -382,6 +409,10 @@ function installMeasure() {
       const r = range.getBoundingClientRect();
       range.detach();
       if (r.width < 4 || r.height < 4) continue;
+      if (clippedAway(el)) {
+        W.unseen += 1;
+        continue;
+      }
       if (inactive(el)) {
         W.exempt += 1;
         continue;
@@ -419,7 +450,12 @@ function installMeasure() {
     }
 
     W.targets = targets;
-    return { targets: targets.length, exempt: W.exempt, selfPainted: W.selfPainted };
+    return {
+      targets: targets.length,
+      exempt: W.exempt,
+      unseen: W.unseen,
+      selfPainted: W.selfPainted,
+    };
   };
 
   /** The floor this target has to clear, in the palette-independent sense. */
@@ -634,6 +670,7 @@ async function measureRoute(page, client, route) {
   const notMeasurable = [];
   let targets = 0;
   let exempt = 0;
+  let unseen = 0;
   let selfPainted = [];
   for (const state of STATES) {
     await forceState(client, state).catch(() => {});
@@ -642,6 +679,7 @@ async function measureRoute(page, client, route) {
     const collected = await page.evaluate(() => window.__contrast.collect());
     targets = collected.targets;
     exempt = collected.exempt;
+    unseen = collected.unseen ?? 0;
     selfPainted = collected.selfPainted ?? [];
     for (const { skin, mode } of PALETTES) {
       const applied = await page.evaluate(
@@ -679,7 +717,7 @@ async function measureRoute(page, client, route) {
       }
     }
   }
-  return { route, rows, notMeasurable, targets, exempt, selfPainted };
+  return { route, rows, notMeasurable, targets, exempt, unseen, selfPainted };
 }
 
 /* ------------------------------------------------------------------ run it -- */
@@ -748,7 +786,8 @@ try {
     else {
       console.log(
         `: ${result.targets} target(s), ${result.rows.length} finding(s)` +
-          `${result.exempt ? `, ${result.exempt} exempt (inactive)` : ''}`,
+          `${result.exempt ? `, ${result.exempt} exempt (inactive)` : ''}` +
+          `${result.unseen ? `, ${result.unseen} clipped from sight` : ''}`,
       );
     }
   }
@@ -886,7 +925,9 @@ console.log(
   `\n${measuredRoutes.length} route(s) measured, ` +
     `${measuredRoutes.reduce((n, r) => n + (r.targets ?? 0), 0)} target(s) found on their ` +
     `last pass, ${measuredRoutes.reduce((n, r) => n + (r.exempt ?? 0), 0)} skipped as parts ` +
-    `of an inactive component (WCAG exempts those).`,
+    `of an inactive component (WCAG exempts those) and ` +
+    `${measuredRoutes.reduce((n, r) => n + (r.unseen ?? 0), 0)} skipped as text clipped out ` +
+    `of sight for a screen reader (no eye receives it, so it has no ratio to clear).`,
 );
 
 if (writing) {
