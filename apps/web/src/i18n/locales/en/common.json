@@ -43,6 +43,7 @@
   "error.title": "Something went wrong",
   "error.message": "This page failed to load. Please try again.",
   "error.reload": "Reload",
+  "language.label": "Language",
   "language.switchFailed": "The language could not be changed. Check your connection, then try again.",
   "nav.fees": "Fees",
   "nav.tools": "Simulators",

@@ -60,6 +60,25 @@ const [CHOSEN, RESTING] = (() => {
 /** The ground both states are drawn on: the card, which `Card` fills with `--surface`. */
 const GROUND = '--surface';
 
+/**
+ * The one screen that carries chips outside a card: the sign-in page, whose language
+ * pair is a `Chip` group like the rest but sits on `--paper` rather than in a card.
+ * Every figure below is `--ink` and `--ink-soft` against `--surface`, so they only
+ * describe that pair while its own frame keeps painting that ground. Read off the page
+ * instead of trusted: the ground is a class on a div, one edit away from being dropped.
+ */
+const LOGIN_GROUP = (() => {
+  const login = readFileSync(fileURLToPath(new URL('../pages/Login.tsx', import.meta.url)), 'utf8');
+  // The opening tag of the element that names itself the language group: from its `<`
+  // to the `>` that closes the tag, which no attribute of it contains.
+  const group = /<(\w+)([^>]*aria-label=\{t\('common:language\.label'\)\}[^>]*)>/.exec(login);
+  if (!group) throw new Error('the sign-in language switch no longer names itself a group');
+  const className = /className="([^"]*)"/.exec(group[2]!);
+  if (!className) throw new Error('the sign-in language group no longer carries a class list');
+  const body = login.slice(group.index + group[0].length).split(`</${group[1]!}>`)[0]!;
+  return { tag: group[1]!, attrs: group[2]!, className: className[1]!, body };
+})();
+
 const worst = (pair: (t: Record<string, string>) => number) =>
   PALETTES.map((p) => [p.name, pair(p.tokens)] as const).reduce((low, cur) =>
     cur[1] < low[1] ? cur : low,
@@ -144,5 +163,43 @@ describe('la puce de vue', () => {
     expect(survol[0]).toBe('tokyo-night light');
     expect(Number(survol[1].toFixed(2))).toBe(4.5);
     expect(survol[1]).toBeGreaterThanOrEqual(TEXT_MIN);
+  });
+});
+
+/**
+ * Everything above is measured against `--surface`, which every other row of chips gets
+ * for free by sitting in a `Card`. The sign-in page has no card: its form panel is the
+ * page's own `--paper`, and the language pair is the app's only chips drawn on it. So
+ * the group carries the ground itself, and the figures above are only true of that pair
+ * while it does. This is the whole reason the sign-in switch is checked here at all.
+ */
+describe('la paire de langues de la page de connexion', () => {
+  it('pose ses puces sur le fond que les vingt-quatre mesures decrivent', () => {
+    expect(LOGIN_GROUP.className).toContain('bg-surface');
+    // `bg-surface-2` contient `bg-surface` : la mesure ci-dessus vaut pour le premier
+    // et pour lui seul, et l'aplat recessif est justement celui qui echoue a 3.94.
+    expect(LOGIN_GROUP.className).not.toMatch(/\bbg-surface-2\b/);
+  });
+
+  it('est le meme cadre que les autres groupes de puces', () => {
+    for (const utility of ['rounded-[var(--radius-sm)]', 'border', 'border-line', 'p-0.5']) {
+      expect(LOGIN_GROUP.className.split(/\s+/), utility).toContain(utility);
+    }
+  });
+
+  it('reste un groupe nomme, et non deux boutons cote a cote', () => {
+    expect(LOGIN_GROUP.tag).toBe('div');
+    expect(LOGIN_GROUP.attrs).toContain('role="group"');
+  });
+
+  it('dessine ses deux langues avec Chip, et non avec une copie de ses classes', () => {
+    // Une copie ne suit pas ce qu'elle a copie : les mesures ci-dessus lisent `ui.tsx`,
+    // et une paire recopiee garderait son ancien dessin en les laissant vertes. Un seul
+    // `<Chip` parce que les deux langues sont un `map` sur `['fr', 'en']`.
+    expect(LOGIN_GROUP.body.match(/<Chip\b/g)).toHaveLength(1);
+    expect(LOGIN_GROUP.body).toMatch(/\['fr', 'en'\][\s\S]*\.map\(/);
+    expect(LOGIN_GROUP.body).not.toMatch(/<button\b/);
+    // L'etat choisi reste annonce, et pas seulement peint.
+    expect(LOGIN_GROUP.body).toContain('aria-pressed=');
   });
 });

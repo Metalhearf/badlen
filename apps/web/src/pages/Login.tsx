@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/AuthProvider';
 import { ApiError, api } from '../lib/api';
-import { Button, CodeField, TextField, Spinner } from '../components/ui';
+import { Button, Chip, CodeField, TextField, Spinner } from '../components/ui';
 import { PasswordRule } from '../components/PasswordRule';
 import { PASSWORD_MIN_LENGTH } from '@badlen/shared';
 import { PREF_LANG_KEY } from '../lib/prefs';
@@ -147,19 +147,31 @@ export function Login() {
       <div className="relative grid place-items-center px-6 py-12">
         {/* Language switch, reachable before signing in. */}
         <div className="absolute right-4 top-4 flex flex-col items-end gap-1">
-          <div className="flex items-center gap-1 rounded-full border border-line p-0.5 text-xs">
+          {/* The framed group every view switch in the app is drawn in, chips and all:
+              the seven windows over the wealth curve, the allocation ring's two
+              readings, the appearance modes in Preferences. This pair was the last one
+              still naming its choice with a `--brand` fill, on the first screen anyone
+              sees. `Chip` in ui.tsx holds why the chosen one is a 1px box and not a
+              fill, and `chipContrast.test.ts` measures it; `bg-surface` here is what
+              puts these two on the ground those figures were measured against, since
+              this panel is `--paper` and the rest of the app asks the same question
+              from inside a card. Nothing else on the screen moves: the brand panel,
+              its accent and the layout are this page's own. */}
+          <div
+            className="flex gap-1 rounded-[var(--radius-sm)] border border-line bg-surface p-0.5"
+            role="group"
+            aria-label={t('common:language.label')}
+          >
             {(['fr', 'en'] as const).map((l) => (
-              <button
+              <Chip
                 key={l}
-                type="button"
-                onClick={() => changeLang(l)}
+                active={curLang === l}
                 aria-pressed={curLang === l}
-                className={`rounded-full px-2.5 py-1 font-medium uppercase transition-colors ${
-                  curLang === l ? 'bg-brand text-paper' : 'text-ink-soft hover:text-ink'
-                }`}
+                onClick={() => changeLang(l)}
+                className="uppercase"
               >
                 {l}
-              </button>
+              </Chip>
             ))}
           </div>
           {/* The other language would not come down. The screen stays in the one it is
