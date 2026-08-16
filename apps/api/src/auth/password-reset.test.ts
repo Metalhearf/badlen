@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { Logger, BadRequestException } from '@nestjs/common';
+import { Logger, GoneException } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { AuthService } from './auth.service';
 
@@ -148,10 +148,16 @@ describe('password reset', () => {
     expect(refresh.every((r) => r.revokedAt !== null)).toBe(true);
   });
 
-  it('rejects an invalid or expired token', async () => {
+  /**
+   * 410 and not the 400 this asserted until 2026-08-17. Both refusals this route can
+   * produce were 400, so the screen could not tell them apart and showed "this link has
+   * expired, ask for a new one" over a password refused for its length or its weakness.
+   * The status is the only signal that survives translation, so it is what separates them.
+   */
+  it('rejects an invalid or expired token as gone', async () => {
     const service = makeService([makeUser()]);
     await expect(service.resetPassword('deadbeef', 'a-brand-new-password')).rejects.toBeInstanceOf(
-      BadRequestException,
+      GoneException,
     );
   });
 
@@ -161,7 +167,7 @@ describe('password reset', () => {
     const token = await requestAndCaptureToken(service, 'bill');
     await service.resetPassword(token!, 'a-brand-new-password');
     await expect(service.resetPassword(token!, 'another-password-12')).rejects.toBeInstanceOf(
-      BadRequestException,
+      GoneException,
     );
   });
 });
