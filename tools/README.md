@@ -448,6 +448,14 @@ element is measured on the first screen that holds it whole. What never came int
 — a row inside a horizontal scroller, mostly — is measured on its box alone and counted
 apart: that figure is a floor on the truth, never an overstatement.
 
+The page is walked down **twice**, and the first pass asks for 44 px of room on every side of
+the box rather than for the box alone. Outside the viewport `elementFromPoint` answers
+`null`, which the walk cannot tell apart from "something else is there", so a mark measured
+two pixels below the top of the screen reads 45 × 36 and comes back a defect where the same
+mark reads 46 everywhere else. The second pass takes whatever the first left, on the old
+terms: an element taller than a screen has no pass that could give it that margin, and its
+reading is a floor on the truth either way.
+
 ### Reading the report
 
 **`PAGES NEVER MEASURED`** first, as always: the only section that says what the run does
@@ -463,6 +471,14 @@ clicked can be reached": a target of the right size whose own centre answers wit
 element is as unusable as one too small, and no size measurement says so. It is also the
 check that keeps the pseudo-element trick honest — a 44 px square of tap around a 14 px mark
 is only free if it takes nothing from the control beside it.
+
+A control **scrolled out of an inner scroller** is not in this section, and getting that
+wrong is easy: the operations list on the phone is two hundred records inside a
+`max-h-[32rem] overflow-y-auto`, so the centre of a record fifty rows down answers with the
+card's own footer — an element beside the scroller, not an ancestor of the control and not
+on top of it. Nothing is drawn there at all. So the rule is the ancestor chain: if any
+ancestor that clips does not contain the point, the control is clipped rather than covered,
+and it is measured on its box alone like anything else that never came fully into view.
 
 **`EXEMPTIONS THE MARKUP CLAIMS`** prints every `data-touch-exempt` the run walked past, with
 the reason written on it. WCAG 2.5.5 excuses a control whose function another control on the

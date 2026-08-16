@@ -93,6 +93,7 @@ describe('the 44px touch floor', () => {
     ['components/accounts/AssetsTable.tsx', 'the sortable column headers'],
     ['components/progress/OnboardingCard.tsx', 'the steps of the first-run card'],
     ['components/tools/BudgetSankey.tsx', 'the budget rows and their delete'],
+    ['pages/Performance.tsx', 'the two named lines of a year, on the phone'],
   ])('is on %s (%s)', (file) => {
     const source = sources.find((s) => s.file.endsWith(file));
     expect(source).toBeDefined();
@@ -115,5 +116,23 @@ describe('the 44px touch floor', () => {
     );
     const thin = claims.filter(({ why }) => why.trim().split(/\s+/).length < 5);
     expect(thin).toEqual([]);
+  });
+
+  /**
+   * Room for a tap square that is drawn nowhere, which no floor utility can ask for.
+   *
+   * `InfoDot` gets its 44px from an empty `::after` stretched past its edges, so its
+   * target lives outside its box and two things can eat it: another mark's square laid
+   * over the same pixels, and a scroller clipping it. Both were on `/performance`, the
+   * densest page of the app: the annual record put two marks 22px apart on the phone, and
+   * `overflow-x-auto` cut the head's two marks to 43px tall because a scroller clips on
+   * both axes. The first is fixed by the floor on the line above; the second by four
+   * pixels of padding inside the scroller, which is where the clip is, and that is not a
+   * floor utility, so nothing else here would notice it going away.
+   */
+  it('leaves the information marks of /performance their square inside the scroller', () => {
+    const page = sources.find((s) => s.file.endsWith('pages/Performance.tsx'));
+    expect(page).toBeDefined();
+    expect(page!.text).toContain('overflow-x-auto pointer-coarse:pt-1');
   });
 });

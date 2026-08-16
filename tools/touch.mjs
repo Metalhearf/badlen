@@ -34,9 +34,13 @@
  * that is reported as its own fact rather than folded into a size.
  *
  * Hit-testing only works inside the viewport, so the page is walked down in screenfuls and
- * each element is measured on the first screenful that holds it whole. What never came
- * into view (a row inside a horizontal scroller, mostly) is measured on its box alone and
- * counted separately: its size is a floor on the truth, never an overstatement.
+ * each element is measured on the first screenful that holds it whole. Twice down, and the
+ * first pass asks for the floor's worth of room on every side of the box: outside the
+ * viewport `elementFromPoint` answers null, which the probe cannot tell apart from
+ * "something else is there", so a 14px mark measured two pixels below the top of the screen
+ * reads 45 x 36 where the same mark reads 46 everywhere else. What never came into view
+ * (a row inside a horizontal scroller, mostly) is measured on its box alone and counted
+ * separately: its size is a floor on the truth, never an overstatement.
  *
  * ## What is not a finding
  *
@@ -224,6 +228,30 @@ function measureTargets(floor) {
     candidates.push(el);
   }
 
+  /**
+   * True when the element is scrolled out of the visible part of a scroller it sits in.
+   *
+   * Not a defect and not an overlay: a scroller shows a window onto its content and the
+   * rest is simply not drawn, so the page rightly answers with whatever is painted there
+   * instead. The operations list on the phone is the shape of it — two hundred records
+   * inside a `max-h-[32rem] overflow-y-auto`, and the card's own footer is what is at the
+   * centre of the record fifty rows down. Scrolling the page never brings that record
+   * back; only scrolling the list does, which is the visitor's to do and not the sweep's.
+   *
+   * The check has to be the ancestor chain rather than "is the answer my ancestor": the
+   * footer is the scroller's *sibling*, so the narrower test read four reachable controls
+   * on `/transactions` as covered.
+   */
+  const clippedOut = (el, x, y) => {
+    for (let n = el.parentElement; n; n = n.parentElement) {
+      const style = getComputedStyle(n);
+      if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+      const r = n.getBoundingClientRect();
+      if (x < r.left || x > r.right || y < r.top || y > r.bottom) return true;
+    }
+    return false;
+  };
+
   /** True when a point lands on the element, on something inside it, or on its label. */
   const hits = (el, x, y) => {
     if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false;
@@ -319,34 +347,48 @@ function measureTargets(floor) {
 
   // Down the page a screenful at a time: `elementFromPoint` only answers inside the
   // viewport, so an element is measured on the first screen that holds it whole.
+  //
+  // Twice down, and the first pass asks for more room than the box: the probe walks out
+  // as far as the floor past every edge, and outside the viewport `elementFromPoint`
+  // answers null, which the walk cannot tell from "something else is there". A 14px mark
+  // measured two pixels below the top of the screen therefore reads 45 x 36 and comes
+  // back a defect on a page where the same mark reads 46 everywhere else. So the first
+  // pass only measures what has the floor's worth of room on each side, and the second
+  // takes whatever is left on the old terms — a target taller than a screen has no pass
+  // that could give it that margin, and its reading is a floor on the truth either way.
   const wasScrolled = scrollY;
   const step = Math.max(200, Math.round(innerHeight * 0.8));
   const bottom = Math.max(document.documentElement.scrollHeight - innerHeight, 0);
-  for (let y = 0; ; y += step) {
-    window.scrollTo({ top: Math.min(y, bottom), left: 0, behavior: 'instant' });
-    for (const el of candidates) {
-      if (measured.has(el)) continue;
-      const box = el.getBoundingClientRect();
-      if (box.top < 0 || box.bottom > innerHeight) continue;
-      if (box.left < 0 || box.right > innerWidth) continue;
-      seenInView.add(el);
-      const m = measure(el);
-      if (!m.occluded) measured.set(el, m);
-      else {
-        // On screen, whole, and its own centre answers with something else: whatever
-        // that is takes the tap. Kept rather than counted, because a target nothing can
-        // reach is a defect of its own and not a measurement that failed.
-        //
-        // Unless the answer is one of its own ancestors, which is not an overlay at all:
-        // it is a scroller with the element clipped out of its visible part, sideways
-        // most of the time. The element is inside the viewport and outside its parent's
-        // box, and the page rightly says the parent is what is at that point. Left to be
-        // measured on its box alone, like anything else that never came fully into view.
-        const at = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-        if (at && at !== el && !at.contains(el)) coveredBy.set(el, named(at));
+  for (const margin of [floor, 0]) {
+    for (let y = 0; ; y += step) {
+      window.scrollTo({ top: Math.min(y, bottom), left: 0, behavior: 'instant' });
+      for (const el of candidates) {
+        if (measured.has(el)) continue;
+        const box = el.getBoundingClientRect();
+        if (box.top < margin || box.bottom > innerHeight - margin) continue;
+        if (box.left < margin || box.right > innerWidth - margin) continue;
+        seenInView.add(el);
+        const m = measure(el);
+        if (!m.occluded) measured.set(el, m);
+        else {
+          // On screen, whole, and its own centre answers with something else: whatever
+          // that is takes the tap. Kept rather than counted, because a target nothing can
+          // reach is a defect of its own and not a measurement that failed.
+          //
+          // Unless it is scrolled out of a scroller it sits in (see `clippedOut`), which
+          // is not an overlay at all: nothing is drawn there, and whatever the page
+          // answers with is beside the scroller rather than on top of the control. Left
+          // to be measured on its box alone, like anything else never fully in view.
+          const cx = box.left + box.width / 2;
+          const cy = box.top + box.height / 2;
+          const at = document.elementFromPoint(cx, cy);
+          if (at && at !== el && !at.contains(el) && !clippedOut(el, cx, cy)) {
+            coveredBy.set(el, named(at));
+          }
+        }
       }
+      if (y >= bottom) break;
     }
-    if (y >= bottom) break;
   }
   // Whatever never came into view whole, or was covered wherever it did: its own box is
   // all there is, and that is a floor on the truth rather than a claim about it.

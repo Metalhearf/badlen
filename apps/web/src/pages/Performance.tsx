@@ -852,7 +852,12 @@ function AnnualTableCard({ annual, note }: { annual: PerformanceAnnual[]; note: 
           ))}
         </RecordList>
       ) : (
-        <div className="overflow-x-auto">
+        /* `overflow-x-auto` clips on both axes, and the two marks in the head sit close
+           enough to the top of it that their tap squares were cut to 43px tall: four
+           pixels of padding inside the scroller is where the missing three come from,
+           since a scroller clips at its padding box and not at its content box. Under
+           `pointer-coarse:` only, the squares being drawn nowhere for a mouse. */
+        <div className="overflow-x-auto pointer-coarse:pt-1">
           <table className="w-full min-w-[42rem] text-sm">
             <thead>
               <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-faint">
@@ -979,7 +984,15 @@ function AnnualRecordLine({
   pct: number | null;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
+    /* The floor is on the line and not on the mark: `InfoDot` already carries its own 46
+       square of tap, and two of these lines used to sit 22px apart, so the second mark's
+       square covered the first one's right-hand half and took the tap for it. The mark
+       measured 28px wide there, on the phone, once per year of the record. Two marks
+       cannot both have 44px of tap in 44px of column; the space has to exist first.
+       Under `pointer-coarse:` only, so a mouse reads the same four lines it did before,
+       and `items-center` with it so the line sits in the middle of the room it gained
+       rather than at the top of it. */
+    <div className="flex items-baseline justify-between gap-3 pointer-coarse:min-h-11 pointer-coarse:items-center">
       <span className="inline-flex min-w-0 items-center gap-1 text-ink-faint">
         <span className="break-words">{label}</span>
         <InfoDot text={info} title={label} />
