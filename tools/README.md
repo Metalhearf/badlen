@@ -549,6 +549,18 @@ element is measured on the first screen that holds it whole. What never came int
 — a row inside a horizontal scroller, mostly — is measured on its box alone and counted
 apart: that figure is a floor on the truth, never an overstatement.
 
+What the sweep counts as a target is anything focusable or clickable, which is a proxy and
+not the definition: WCAG calls a target a region that **accepts a pointer action**, and a
+focusable thing that answers no pointer is not one. This app has ten of them, and they cost
+four iterations of report: recharts makes every chart a `<svg role="application" tabindex=0>`,
+so the ten trend sparklines of `/positions`, 96 × 28, came back under the floor every run.
+Only a measurement settles that kind of line, and it is not a measurement this tool can take
+what a tap does has to be tried. Tried here: nothing opens, nothing navigates, no text
+changes, and the whole of the effect is a `recharts-active-dot` of 4 px carrying nothing,
+since that chart has no `Tooltip`. The fix was therefore to stop accepting the pointer
+(`pointer-events-none`, which leaves focus and the accessible name alone) rather than to grow
+the chart, and the ten readings left the report by the `pointer-events:none` door.
+
 The page is walked down **twice**, and the first pass asks for 44 px of room on every side of
 the box rather than for the box alone. Outside the viewport `elementFromPoint` answers
 `null`, which the walk cannot tell apart from "something else is there", so a mark measured

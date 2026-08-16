@@ -144,6 +144,32 @@ describe('the 44px touch floor', () => {
   });
 
   /**
+   * The trend of a positions record, which is a drawing and not a control.
+   *
+   * `tools/touch.mjs` reported ten targets of 96 x 28 on `/positions` for four iterations
+   * running, and they are the sparklines: recharts makes every chart a
+   * `<svg role="application" tabindex="0">`, so a sweep sees a focusable thing under the
+   * floor. Growing it grows every row, which is a product decision, so what a tap on it
+   * does was measured instead: nothing opens, nothing navigates, no text changes, and the
+   * only effect is a `recharts-active-dot` of 4px, which says nothing here because this
+   * chart has no `Tooltip`. A region that accepts no pointer action is not a target, so
+   * the fix is to stop accepting one, and the press then falls through to the record card,
+   * which is what the finger was aiming at.
+   *
+   * Two things hold this together and both are read here: the `pointer-events-none`, and
+   * the absence of a `Tooltip` in the sparkline, since a tooltip would make the pointer
+   * carry information and the whole argument with it.
+   */
+  it('leaves the positions trend to the record it is drawn in', () => {
+    const page = sources.find((s) => s.file.endsWith('pages/Positions.tsx'));
+    expect(page).toBeDefined();
+    const spark = page!.text.slice(page!.text.indexOf('function Sparkline('));
+    const body = spark.slice(0, spark.indexOf('\n}\n'));
+    expect(body).toContain('className="pointer-events-none"');
+    expect(body).not.toContain('<Tooltip');
+  });
+
+  /**
    * The one way out, and what it costs to take it.
    *
    * WCAG 2.5.5 exempts a control whose function another control on the same page offers
