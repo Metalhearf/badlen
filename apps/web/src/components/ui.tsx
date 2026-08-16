@@ -13,6 +13,7 @@ import {
 import { NavLink, useMatch } from 'react-router';
 import { Money } from '../lib/privacy';
 import { isoToFr, frToIso } from '../lib/date';
+import { useDelayedFlag } from '../lib/useDelayedFlag';
 import { IconCaretUp, IconCheck, IconEye, IconEyeOff } from './icons';
 import { InfoDot } from './HoverCard';
 import { useTranslation } from 'react-i18next';
@@ -689,6 +690,44 @@ export function Loading({ label, className }: { label?: string; className?: stri
 /** A shimmering placeholder block. Compose several to sketch a loading layout. */
 export function Skeleton({ className }: { className?: string }) {
   return <div className={clsx('skeleton rounded-[var(--radius-sm)]', className)} />;
+}
+
+/**
+ * A few shimmering lines standing in for a list or a form that has not arrived.
+ *
+ * Use it wherever the alternative would be a sentence, because a sentence written before
+ * the answer is a claim: "Aucune autre session active" printed over a request still in
+ * flight tells a reader that a device they came here to revoke is already gone. Lines say
+ * the same "not yet" and claim nothing.
+ *
+ * Nothing is drawn at all until the wait has lasted `PENDING_DELAY_MS`, so a fast answer
+ * is met by the answer rather than by a flash of grey. The sentence a screen reader hears
+ * is said from the first frame, since it has no lines to look at.
+ */
+export function PendingRows({
+  label,
+  rows = 3,
+  className,
+}: {
+  label: string;
+  rows?: number;
+  className?: string;
+}) {
+  const show = useDelayedFlag(true);
+  return (
+    <>
+      <span role="status" className="sr-only">
+        {label}
+      </span>
+      {show && (
+        <div aria-hidden className={clsx('flex flex-col gap-3', className)}>
+          {Array.from({ length: rows }).map((_, i) => (
+            <Skeleton key={i} className="h-4 w-full" />
+          ))}
+        </div>
+      )}
+    </>
+  );
 }
 
 /** A card-shaped skeleton: a short label line and a larger value line. */

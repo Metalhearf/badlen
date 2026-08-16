@@ -138,6 +138,7 @@
   "sessions.since": "Since {{created}} · expires on {{expires}}",
   "sessions.revoke": "Revoke",
   "sessions.empty": "No other active session.",
+  "sessions.loading": "Loading your connected devices…",
   "sessions.showAll": "Show all {{count}} sessions",
   "sessions.showLess": "Show less",
   "device.unknown": "Unknown device",

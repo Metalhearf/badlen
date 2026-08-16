@@ -138,6 +138,7 @@
   "sessions.since": "Depuis le {{created}} · expire le {{expires}}",
   "sessions.revoke": "Révoquer",
   "sessions.empty": "Aucune autre session active.",
+  "sessions.loading": "Chargement de vos appareils connectés…",
   "sessions.showAll": "Voir les {{count}} sessions",
   "sessions.showLess": "Réduire",
   "device.unknown": "Appareil inconnu",

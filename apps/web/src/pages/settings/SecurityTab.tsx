@@ -6,7 +6,7 @@ import { api, ApiError } from '../../lib/api';
 import { formatDate } from '../../lib/prefs';
 import { copyText } from '../../lib/clipboard';
 import { downloadBlob } from '../../lib/download';
-import { Button, Card, CodeField, TextField } from '../../components/ui';
+import { Button, Card, CodeField, PendingRows, TextField } from '../../components/ui';
 import { LoadError } from '../../components/LoadError';
 import { IconTrash } from '../../components/icons';
 
@@ -87,6 +87,7 @@ export function SecurityTab() {
     data: sessions,
     isError: sessionsFailed,
     isFetching: sessionsFetching,
+    isLoading: sessionsLoading,
     refetch: refetchSessions,
   } = useQuery({
     queryKey: ['sessions'],
@@ -215,6 +216,12 @@ export function SecurityTab() {
             account, and printing it because a request failed is how a reader stops
             looking for the session they came here to revoke. */
           <LoadError inline onRetry={() => void refetchSessions()} retrying={sessionsFetching} />
+        ) : sessionsLoading ? (
+          /* The same sentence, and the same reason to withhold it, while the list is
+            still on the wire: this reader is signed in, so the answer holds at least
+            their own session and "aucune autre session active" cannot be true yet. It
+            was printed all the same, for as long as the request took. */
+          <PendingRows label={t('sessions.loading')} className="px-5 py-5" />
         ) : (
           <p className="px-5 py-5 text-sm text-ink-faint">{t('sessions.empty')}</p>
         )}

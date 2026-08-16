@@ -263,3 +263,46 @@ describe('SecurityTab two-factor flow', () => {
     expect(post).toHaveBeenCalledWith('/auth/2fa/disable', { code: '123456' });
   });
 });
+
+/**
+ * The device list, which cannot be empty for the reader reading it.
+ *
+ * Whoever is on this page is signed in, so `GET /auth/sessions` always answers with at
+ * least their own session, and "Aucune autre session active" can only ever be a sentence
+ * about a request that has not come back. The card already refused to print it over a
+ * failure, and printed it over the wait: a reader who came to revoke a device they do not
+ * recognise was told there was none to revoke, for as long as the request took.
+ */
+describe('la liste des appareils connectés', () => {
+  const TWO_FACTOR = { enabled: false, recoveryCodesLeft: 0, secretReadable: true };
+
+  beforeEach(async () => {
+    get.mockReset();
+    post.mockReset();
+    await act(() => i18n.changeLanguage('fr'));
+  });
+
+  afterEach(cleanup);
+
+  it('ne parle pas des autres sessions avant que la reponse arrive', async () => {
+    get.mockImplementation((path: string) =>
+      path === '/auth/sessions' ? new Promise(() => {}) : Promise.resolve(TWO_FACTOR),
+    );
+    mount();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(screen.queryByText(i18n.t('settings:sessions.empty'))).toBeNull();
+    expect(screen.getByText(i18n.t('settings:sessions.loading'))).toBeTruthy();
+  });
+
+  it('le dit des que la reponse est la et qu elle ne porte rien d autre', async () => {
+    get.mockImplementation((path: string) =>
+      path === '/auth/sessions' ? Promise.resolve([]) : Promise.resolve(TWO_FACTOR),
+    );
+    mount();
+
+    expect(await screen.findByText(i18n.t('settings:sessions.empty'))).toBeTruthy();
+  });
+});
