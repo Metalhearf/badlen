@@ -1,3 +1,11 @@
+-- Retired on 2026-08-17, when the 38 migrations were flattened into `migrations/0_init`.
+-- Nothing runs this file: it sits outside `prisma/migrations`, which is the only path
+-- Prisma reads. It is kept whole because a live suite runs the statement below as it
+-- shipped rather than retyping it, and because the reasoning above the statement is the
+-- record of a repair every database installed before that date has already had.
+--
+-- Was: prisma/migrations/20260814090000_search_text_separators/migration.sql
+
 -- `foldForSearch` gained a fourth step: the hyphen and the two apostrophes fold to a
 -- space, so that `assurance vie` finds `ASSURANCE-VIE` and `d'equipe` finds `d equipe`.
 -- The query path folds the reader's term with the new rules from the moment the new code

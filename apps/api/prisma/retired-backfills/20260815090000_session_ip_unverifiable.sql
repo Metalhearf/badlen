@@ -1,3 +1,11 @@
+-- Retired on 2026-08-17, when the 38 migrations were flattened into `migrations/0_init`.
+-- Nothing runs this file: it sits outside `prisma/migrations`, which is the only path
+-- Prisma reads. It is kept whole because a live suite runs the statement below as it
+-- shipped rather than retyping it, and because the reasoning above the statement is the
+-- record of a repair every database installed before that date has already had.
+--
+-- Was: prisma/migrations/20260815090000_session_ip_unverifiable/migration.sql
+
 -- Every address on a session recorded before this release was taken from the first hop of
 -- `X-Forwarded-For`, which is the one entry of that chain nobody but the client writes. So
 -- each of these values is one the party signing in was free to choose, the owner's own

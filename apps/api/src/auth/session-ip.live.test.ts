@@ -16,9 +16,11 @@ import { PrismaClient } from '../generated/prisma/client';
  * the address goes, and the session does not. A test against a fake Prisma could assert
  * neither, since the statement is SQL and PostgreSQL is what runs it.
  *
- * The statement is read out of the shipped migration rather than retyped here. A second
- * copy would agree with itself forever and prove nothing about the one that runs on the
- * maintainer's database and on every self-hoster's.
+ * The statement is read out of the file that carried it rather than retyped here. A second
+ * copy would agree with itself forever and prove nothing about the one that ran on the
+ * maintainer's database and on every self-hoster's. That file left `prisma/migrations` when
+ * the history was flattened into `0_init` and lives in `prisma/retired-backfills`: no
+ * database created from now on runs it, and every database created before that day did.
  *
  * Ignored until `LIVE_DB_URL` is set. From the repository root, with a free port and a
  * container of your own so the running instance is never touched:
@@ -37,7 +39,7 @@ const LIVE_DB_URL = process.env.LIVE_DB_URL;
 
 const MIGRATION = join(
   __dirname,
-  '../../prisma/migrations/20260815090000_session_ip_unverifiable/migration.sql',
+  '../../prisma/retired-backfills/20260815090000_session_ip_unverifiable.sql',
 );
 
 /**

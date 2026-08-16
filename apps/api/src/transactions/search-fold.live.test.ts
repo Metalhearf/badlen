@@ -40,24 +40,26 @@ import { TransactionsService } from './transactions.service';
 const LIVE_DB_URL = process.env.LIVE_DB_URL;
 
 /**
- * Every migration that writes `searchText`, oldest first.
+ * Every migration that wrote `searchText`, oldest first.
  *
- * Two of them now, and the order is the point: the first one folded the column out of
- * `label` and `note`, the second one maps the separators of what the first one left. A
- * reader's database has run both, in this order, and so does this test.
+ * Two of them, and the order is the point: the first one folded the column out of `label`
+ * and `note`, the second one maps the separators of what the first one left. A database
+ * installed before 2026-08-17 has run both, in this order, and so does this test. Both
+ * files left `prisma/migrations` that day, when the history was flattened into `0_init`,
+ * and are kept in `prisma/retired-backfills` for exactly this reading.
  */
 const MIGRATIONS = [
   '20260803120000_transaction_search_text',
   '20260814090000_search_text_separators',
-].map((dir) => join(__dirname, `../../prisma/migrations/${dir}/migration.sql`));
+].map((name) => join(__dirname, `../../prisma/retired-backfills/${name}.sql`));
 
 /**
- * The backfills as they shipped, read out of the migrations rather than retyped here: a
- * second copy of a statement would agree with itself forever and prove nothing about the
- * one that ran on a reader's database. Scoped to one account on the way out, because each
- * statement rewrites the whole table by design and a live database holds other tests'
- * rows. A statement that already carries a `WHERE` of its own is narrowed with an `AND`,
- * so the scoping never quietly replaces a condition the migration meant to apply.
+ * The backfills as they shipped, read out of the files that carried them rather than
+ * retyped here: a second copy of a statement would agree with itself forever and prove
+ * nothing about the one that ran on a reader's database. Scoped to one account on the way
+ * out, because each statement rewrites the whole table by design and a live database holds
+ * other tests' rows. A statement that already carries a `WHERE` of its own is narrowed with
+ * an `AND`, so the scoping never quietly replaces a condition the migration meant to apply.
  */
 function shippedBackfills(): string[] {
   return MIGRATIONS.map((path) => {
