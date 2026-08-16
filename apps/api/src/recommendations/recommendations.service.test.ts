@@ -78,7 +78,9 @@ function makeService(cushion: Cushion = null) {
   const positions = { computeForUser: vi.fn().mockResolvedValue(posVal) };
 
   const svc = new RecommendationsService(prisma as never, valuation as never, positions as never);
-  return { svc };
+  // The positions fake travels back out so a test can assert against what went in rather
+  // than against a figure copied out of it.
+  return { svc, posVal };
 }
 
 describe('RecommendationsService.build', () => {
@@ -197,6 +199,33 @@ describe('RecommendationsService.build', () => {
     expect(await monthsCounted(24)).toBe('12/12 mois');
     // And the window is not tighter than it says either: eleven months back is still in.
     expect(await monthsCounted(11)).toBe('11/12 mois');
+  });
+
+  /**
+   * The concentration card is the figure the positions screen printed under
+   * "Diversification", and this is what says so.
+   *
+   * That screen drew one card holding the name of the heaviest line and its weight, read
+   * off `PositionsService`'s own `weight` -- which is `value / total * 100`, so the
+   * heaviest by value and the heaviest by weight are the same row. This card reads the
+   * same field of the same row of the same answer, and it says more with it: three bands
+   * instead of one sentence, and a share of the health score. The card was therefore
+   * dropped when `/positions` was retired rather than moved, and this test is the claim
+   * behind that: the day this metric stops being the top line's weight, the figure the
+   * maintainer was told is "written elsewhere" has stopped being written anywhere.
+   *
+   * Derived from the fake rather than written out, which is the whole point: a hardcoded
+   * `'70,0 %'` (the assertion above, which checks the formatting) would still pass if the
+   * service started reading some other line.
+   */
+  it('reads the concentration off the heaviest line, which is what /positions printed', async () => {
+    const { svc, posVal } = makeService();
+    const res = await svc.build('user-1');
+
+    const heaviest = [...posVal.positions].sort((a, b) => b.weight - a.weight)[0]!;
+    const card = res.recommendations.find((r) => r.id === 'diversification');
+    expect(card?.metric).toBe(`${heaviest.weight.toFixed(1).replace('.', ',')} %`);
+    expect(card?.detail).toContain(heaviest.name);
   });
 
   it('returns no score and no cards for an empty portfolio', async () => {
