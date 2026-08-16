@@ -177,8 +177,7 @@
       "linesOnlyCash": "The shares above are those of the lines. This account's amount also includes its cash, which is in none of them."
     },
     "quantityHeld": "{{qty}} held",
-    "correctLine": "Correct",
-    "correctLineOf": "Correct the {{name}} line",
+    "openLineOf": "Open the {{name}} line",
     "noLines": "This account holds no line yet.",
     "linesAndBalance": "This account also carries a balance stated by hand, which adds to its lines in the figure above.",
     "fiscal": {
@@ -395,7 +394,7 @@
     "summaryUnrealized": "Unrealized gain",
     "summaryRealized": "Realized gain",
     "summaryRealizedNote": "Since dated sells (average cost).",
-    "summaryRealizedUnknown": "No dated buy or sell lot is on file: what you realized by selling is unknown, not zero. Open a line to enter its lots.",
+    "summaryRealizedUnknown": "No dated buy or sell lot is on file: what you realized by selling is unknown, not zero. Open a line from its account to enter its lots.",
     "summaryTotal": "Total gain",
     "tableTitle": "Your holdings",
     "tableSubtitle": "Valued at the latest known price.",
@@ -481,7 +480,7 @@
       "delete": "Delete this line",
       "deleteConfirm": "Delete this line? The price history and the dated lots are kept.",
       "deleteYes": "Delete",
-      "quantityFromLots": "Deduced from the dated lots of this line: it is no longer typed here. Correct the lot itself in this line's thread of lots, or from the Transactions tab of its account.",
+      "quantityFromLots": "Deduced from the dated lots of this line: it is no longer typed here. Correct the lot itself in the thread of lots below, or from the Transactions tab of this account.",
       "quantityStatedKept": "The quantity you typed ({{quantity}}) is kept: it becomes the truth again if you delete every lot.",
       "costBasisScaled": "Recomputed in proportion to the new quantity, from the amount on file ({{amount}}): your cost per unit does not change. Overwrite it if the amount invested was already right.",
       "costBasisFromLots": "Deduced from the dated lots of this line: the average cost of the units still held. It is no longer typed here.",

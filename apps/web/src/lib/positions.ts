@@ -1,4 +1,5 @@
 import type { EditableHolding } from '../components/HoldingRepairForm';
+import type { PositionLot } from '../components/LotsEditor';
 import type { Pricing } from '../components/PriceFreshness';
 import { formatNumber } from './format';
 
@@ -58,6 +59,20 @@ export interface Movement {
   quantity: number;
   unitPrice: number;
   amount: number;
+}
+
+/**
+ * GET /positions/:id: everything about one line that the list above does not carry.
+ *
+ * Read from two screens now, which is why the shape is declared here rather than beside
+ * either of them: the detail of a line on /positions draws the rebuilt curve and marks
+ * the orders on it, and the panel of that same line on its account's sheet draws the
+ * thread of those orders. Two declarations would be two chances to disagree about what
+ * the route answers.
+ */
+export interface PositionDetail {
+  history: { date: string; value: number }[];
+  lots: PositionLot[];
 }
 
 export interface PositionsData {

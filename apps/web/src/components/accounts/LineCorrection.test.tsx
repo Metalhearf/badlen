@@ -102,9 +102,14 @@ const LINE = {
 };
 
 function renderTab() {
-  get.mockImplementation((path: string) =>
-    Promise.resolve(path === '/positions' ? { positions: [LINE] } : []),
-  );
+  get.mockImplementation((path: string) => {
+    if (path === '/positions') return Promise.resolve({ positions: [LINE] });
+    // The panel of a line asks for that line's own detail: its rebuilt curve and its
+    // dated orders. This file is about the four gestures beside them, so it answers a
+    // line that carries none.
+    if (path === `/positions/${LINE.id}`) return Promise.resolve({ history: [], lots: [] });
+    return Promise.resolve([]);
+  });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <MemoryRouter>
@@ -129,9 +134,21 @@ async function openCorrection() {
   renderTab();
   await settle();
   await act(async () => {
-    screen.getByRole('button', { name: /Corriger la ligne Amundi MSCI World/ }).click();
+    screen.getByRole('button', { name: /Ouvrir la ligne Amundi MSCI World/ }).click();
   });
   return screen.getByRole('dialog');
+}
+
+/**
+ * La quantité de la ligne, et non celle d'un ordre.
+ *
+ * Le panneau porte les deux : la quantité détenue, que le formulaire de correction saisit
+ * tant qu'aucun lot ne la décide, et la quantité d'un lot que l'on ajoute. Elles portent le
+ * même mot parce qu'elles se disent avec le même mot ; c'est leur identifiant qui les
+ * sépare, et la légende du groupe de champs qui le dit à qui entend l'écran.
+ */
+function repairQuantity(): HTMLInputElement {
+  return screen.getByLabelText<HTMLInputElement>('Quantité', { selector: '#repair-quantity' });
 }
 
 describe('corriger une ligne depuis la fiche de son compte', () => {
@@ -147,7 +164,7 @@ describe('corriger une ligne depuis la fiche de son compte', () => {
     const said = dialog.textContent?.replace(/\s+/g, ' ') ?? '';
 
     // Les chiffres saisis à la main, le jour d'entrée, la déclaration de non-valeur.
-    expect(screen.getByLabelText(/quantité/i)).toBeTruthy();
+    expect(repairQuantity()).toBeTruthy();
     expect(screen.getByLabelText(/montant investi/i)).toBeTruthy();
     expect(screen.getByLabelText(/date d'entrée/i)).toBeTruthy();
     expect(said).toContain('Cette ligne ne vaut plus rien');
@@ -159,7 +176,7 @@ describe('corriger une ligne depuis la fiche de son compte', () => {
     await openCorrection();
     const { fireEvent } = await import('@testing-library/react');
 
-    fireEvent.change(screen.getByLabelText(/quantité/i), { target: { value: '10' } });
+    fireEvent.change(repairQuantity(), { target: { value: '10' } });
     await act(async () => {
       screen.getByRole('button', { name: /^enregistrer$/i }).click();
     });

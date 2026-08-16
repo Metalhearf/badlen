@@ -60,7 +60,7 @@ export interface AssetRow {
   /**
    * What the control on the name is called for a reader who hears it. Null leaves the
    * name itself as the name, which is right when it leads to the thing it names; a
-   * control that does something else has to say so, and "Corriger la ligne X" is that
+   * control that does something else has to say so, and "Ouvrir la ligne X" is that
    * sentence.
    */
   toLabel: string | null;
@@ -298,15 +298,15 @@ export function accountsAsAssets(
  * by the same `positions` route the whole app values lines from.
  *
  * A line leads nowhere and is opened instead: `to` is null and the name of the row is the
- * control that opens the repair form, over `toLabel`. A category leads to its accounts
- * because an account is a place; a line is not a place, it is a thing to correct, and the
- * form that corrects it now opens on this very tab.
+ * control that opens the line's own panel, over `toLabel`. A category leads to its accounts
+ * because an account is a place; a line is not a place, it is a thing to act on, and
+ * everything done to it -- its typed figures, its dated orders -- opens on this very tab.
  */
 export function linesAsAssets(
   lines: PositionRow[],
   color: string,
   labelOfKind: (kind: string) => string,
-  say: { heldQuantity: (qty: number) => string; correctLine: (name: string) => string },
+  say: { heldQuantity: (qty: number) => string; openLine: (name: string) => string },
 ): AssetRow[] {
   return lines.map((line) => ({
     id: line.id,
@@ -333,7 +333,7 @@ export function linesAsAssets(
     // What the control on the name is called. Five rows named after their own securities
     // are five identical announcements to a reader who hears them; this says what
     // pressing one does.
-    toLabel: say.correctLine(line.name),
+    toLabel: say.openLine(line.name),
     archived: false,
   }));
 }

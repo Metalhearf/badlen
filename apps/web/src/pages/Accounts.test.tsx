@@ -748,7 +748,7 @@ describe('Un compte de la page Comptes', () => {
     await settle();
 
     // A control and not a link: the correction happens here, so nothing leads away.
-    const correct = screen.getByRole('button', { name: /^Corriger la ligne iShares/ });
+    const correct = screen.getByRole('button', { name: /^Ouvrir la ligne iShares/ });
     expect(correct.getAttribute('href')).toBeNull();
 
     fireEvent.click(correct);

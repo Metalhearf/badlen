@@ -49,6 +49,10 @@ const PAGE_SIZE = 8;
  * and twenty lots, and the reader who opens this is looking for one of them: the newest
  * page first, because a correction is almost always to something recent.
  *
+ * Drawn on the panel of the line the orders belong to, in the sheet of its compte: see
+ * `accounts/LinePanel` for why an order lives beside its line rather than on a page of
+ * every line. This is the only place in the product where a dated order is created.
+ *
  * The five boxes, what they refuse and what a write invalidates all come from `lotEditing`,
  * which the Transactions tab of a compte reads too: that tab corrects the same lot from the
  * month it happened in, and two copies of these rules would be two chances to disagree about
@@ -295,12 +299,20 @@ export function LotsEditor({
         </div>
       )}
 
-      <p className="mt-5 text-xs font-medium uppercase tracking-wider text-ink-faint">
-        {editing === null ? t('positions.lotEdit.addTitle') : t('positions.lotEdit.editTitle')}
-      </p>
-      <div className="mt-2">
-        <LotFields draft={draft} onChange={setDraft} idPrefix="lot" />
-      </div>
+      {/* A fieldset, and the words that headed these boxes as its legend. The panel of a
+          line draws this thread under the form that repairs the line, and until the first
+          lot exists that form still offers a Quantité of its own: two boxes with the same
+          label, one holding what the line holds and the other holding what one order was
+          for. The legend is what tells a reader who hears them apart, and it says the same
+          thing to a reader who sees them as the heading it replaces did. */}
+      <fieldset className="mt-5">
+        <legend className="text-xs font-medium uppercase tracking-wider text-ink-faint">
+          {editing === null ? t('positions.lotEdit.addTitle') : t('positions.lotEdit.editTitle')}
+        </legend>
+        <div className="mt-2">
+          <LotFields draft={draft} onChange={setDraft} idPrefix="lot" />
+        </div>
+      </fieldset>
       {error && (
         <p role="alert" className="mt-3 text-sm text-negative">
           {error}

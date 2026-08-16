@@ -97,7 +97,7 @@ describe('the 44px touch floor', () => {
     ['components/goals/AccountPicker.tsx', 'the account rows a goal is built from'],
     ['components/goals/IconPicker.tsx', "the square that opens a goal's icons"],
     ['components/LotsEditor.tsx', 'paging through the lots of a line'],
-    ['components/HoldingRepairForm.tsx', 'cancelling the repair of a line'],
+    ['components/accounts/LinePanel.tsx', 'closing the panel of a held line'],
     ['pages/Positions.tsx', 'closing the detail of a line'],
   ])('is on %s (%s)', (file) => {
     const source = sources.find((s) => s.file.endsWith(file));

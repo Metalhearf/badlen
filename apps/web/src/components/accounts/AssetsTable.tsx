@@ -75,8 +75,8 @@ export function AssetsTable({
   valueNote?: (row: AssetRow) => ReactNode;
   /**
    * What pressing the name of a row does, where a row opens something instead of leading
-   * somewhere: a held line is corrected in a dialog on this very tab. Absent leaves the
-   * name a link, or plain text on a row that has neither.
+   * somewhere: a held line opens its own panel on this very tab. Absent leaves the name a
+   * link, or plain text on a row that has neither.
    */
   onOpenRow?: (row: AssetRow) => void;
   /** What the card ends on, if anything: the way to add a line, on an account. */
@@ -806,7 +806,7 @@ function AssetName({ row, onOpen }: { row: AssetRow; onOpen?: (row: AssetRow) =>
   const reach =
     'block min-w-0 rounded-[var(--radius-sm)] text-left text-sm hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:flex-col pointer-coarse:justify-center';
 
-  // An account is a place and is led to; a held line is a thing to correct and is opened
+  // An account is a place and is led to; a held line is a thing to act on and is opened
   // where it is read. Same box either way, so a reader learns one target.
   if (row.to) {
     return (

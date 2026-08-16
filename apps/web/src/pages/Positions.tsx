@@ -35,12 +35,17 @@ import {
 import { Money, usePrivacyFormat } from '../lib/privacy';
 import { dateLocale, readDateFormat, formatDate } from '../lib/prefs';
 import { IconArrowUp, IconArrowDown, IconClose } from '../components/icons';
-import { LotsEditor, type PositionLot } from '../components/LotsEditor';
 import { PriceAgeMark, PriceFreshnessNote } from '../components/PriceFreshness';
 import { PriceRefreshButton } from '../components/PriceRefreshButton';
 // The rows this page reads, and the accounts screen reads too: one declaration of
 // what /positions answers rather than two that could drift.
-import { formatQty, type Movement, type PositionRow, type PositionsData } from '../lib/positions';
+import {
+  formatQty,
+  type Movement,
+  type PositionDetail,
+  type PositionRow,
+  type PositionsData,
+} from '../lib/positions';
 import { RecordCard, RecordFact, RecordList, SortMenu } from '../components/recordList';
 import { useNarrowerThan } from '../lib/useNarrowerThan';
 import { ChartFrame } from '../components/ChartFrame';
@@ -48,11 +53,6 @@ import { ChartFrame } from '../components/ChartFrame';
 /** What each of the two tables on this page needs to hold all of its columns. */
 const POSITIONS_MIN_WIDTH = 52 * 16;
 const MOVEMENTS_MIN_WIDTH = 40 * 16;
-
-interface PositionDetail {
-  history: { date: string; value: number }[];
-  lots: PositionLot[];
-}
 
 type SortKey =
   | 'name'
@@ -404,11 +404,11 @@ export function PositionsView({ openLine }: { openLine?: string | null }) {
             className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4"
             onClick={() => setExpanded(null)}
           >
-            {/* Wider than it was: the lot table under the curve carries seven columns
-                and an action per row, and at three columns of width it scrolled
-                sideways on a laptop. */}
+            {/* Narrower than it was: the seven columns of the lot table are what asked
+                for five columns of width, and the thread of lots has left. What is left
+                is a curve, two figures beside it and the composition of a fund. */}
             <div
-              className="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
+              className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-[var(--shadow-card)]"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="mb-5 flex items-start justify-between gap-3">
@@ -428,12 +428,15 @@ export function PositionsView({ openLine }: { openLine?: string | null }) {
                   <IconClose width={18} height={18} />
                 </button>
               </div>
-              {/* The panel reads the line and no longer writes it. Correcting a line,
-                  declaring it worth nothing, stating the day it entered the portfolio and
-                  deleting it are all one gesture in the account's own sheet, and offering
-                  them a second time here was a second door onto the same room. What is
-                  left is the thread of lots, which is still the only place in the product
-                  where a dated order can be created. */}
+              {/* The panel reads the line and writes nothing at all. Correcting a line,
+                  declaring it worth nothing, stating the day it entered the portfolio,
+                  deleting it and recording a dated order are all one gesture in the
+                  account's own sheet, on the line's own panel, and offering any of them a
+                  second time here was a second door onto the same room. The thread of
+                  orders was the last to leave, and it could only leave once that panel
+                  carried it: it is the only place in the product where a lot is created.
+                  What is left here is what no other screen draws -- the rebuilt curve of
+                  one line with its orders marked on it, and what a fund is made of. */}
               <PositionDetailPanel
                 id={sel.id}
                 name={sel.name}
@@ -941,9 +944,9 @@ function PositionDetailPanel({
         </div>
 
         {/* The two figures the line carries beside its curve: what holding it has cost
-            in brokerage, and how many lots say what it is made of. The lot table itself
-            is below, at the full width of the panel, because it is now a working
-            surface with seven columns and an action per row rather than a summary. */}
+            in brokerage, and how many units it holds. Both are read here and typed on the
+            line's own panel, in the sheet of the account it sits in: the orders that
+            answer them are recorded there, beside the line, and this page reads them. */}
         <div>
           {feesTotal !== null && feesTotal > 0 && (
             <div className="mb-3 flex items-baseline justify-between rounded-[var(--radius-sm)] border border-line bg-surface-2 px-3 py-2">
@@ -958,24 +961,6 @@ function PositionDetailPanel({
           <QuantityNote quantity={quantity} fromLots={quantityFromLots} />
         </div>
       </div>
-      {data && (
-        <LotsEditor
-          holdingId={id}
-          lots={data.lots}
-          // The switch, said at the moment it is about to happen and not after. A reader
-          // typing their first lot has to know it before they save it: the quantity they
-          // typed stops being read, the lots answer instead, and the figure they see in
-          // every total changes. Only while there is no lot: once the lots decide, the
-          // note beside the curve and the repair form both say so already.
-          notice={
-            quantityFromLots ? null : (
-              <p className="mb-3 rounded-[var(--radius-sm)] border border-line bg-surface-2 px-3 py-2 text-xs text-ink-soft">
-                {t('positions.lotEdit.firstLotSwitch', { quantity: formatQty(quantity) })}
-              </p>
-            )
-          }
-        />
-      )}
       <CompositionSection id={id} />
     </div>
   );
@@ -984,9 +969,10 @@ function PositionDetailPanel({
 /**
  * The quantity of the line, and which of the two possible answers it is.
  *
- * Beside the curve rather than only inside the correction form, because it is the figure
- * every other number on the row is computed from: a reader who has just saved their first
- * lot and watched the value of the line move needs the reason in the same glance.
+ * Beside the curve, because it is the figure every other number on the row is computed
+ * from and the reader has to be told which of the two it is: a quantity somebody typed,
+ * or the signed sum of the line's dated orders. Where those orders are recorded is the
+ * line's own panel in the sheet of its account; this says what they currently answer.
  */
 function QuantityNote({ quantity, fromLots }: { quantity: number; fromLots: boolean }) {
   const { t } = useTranslation('wealth');

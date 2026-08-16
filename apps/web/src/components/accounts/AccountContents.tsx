@@ -14,7 +14,6 @@ import { ASSET_CLASS_COLOR } from '../../lib/assetClasses';
 import { formatQty, type PositionRow, type PositionsData } from '../../lib/positions';
 import { Button, Card, DateField, Loading, TextField } from '../ui';
 import { BalanceHistory } from '../BalanceHistory';
-import { HoldingDialog } from '../HoldingRepairForm';
 import { PriceAgeMark } from '../PriceFreshness';
 import { PriceRefreshButton } from '../PriceRefreshButton';
 import { ValueAgeMark } from '../ValueAge';
@@ -24,6 +23,7 @@ import { AccountSheet } from './AccountSheet';
 import { AssetsTable } from './AssetsTable';
 import { ContributionCap } from './ContributionCap';
 import { FiscalEstimate } from './FiscalEstimate';
+import { LinePanel } from './LinePanel';
 import { linesAsAssets } from './assets';
 
 /**
@@ -120,13 +120,13 @@ export function AccountContents({ account }: { account: AccountRow }) {
  *    of its own to measure a year against, and inventing one here would be a second
  *    valuation rule beside `historyValuer`.
  *
- * The correction opens here rather than on /positions, which is where this tab used to
- * send the reader. On a line carrying dated lots the quantity, the amount invested and
- * the fees are all answered by those lots, and the repair form says so by naming the
- * thread of lots and the Transactions tab of this very account -- a sentence that means
- * something wherever it is read, which is what freed the form from the page it was
- * written on. It opens here and nowhere else now: /positions stopped offering the same
- * four gestures a second time under the curve of a line.
+ * The name of a line opens that line's own panel, and everything a reader does to a line
+ * is behind it: the figures typed by hand, the day it entered the portfolio, the
+ * declaration that it is worth nothing, its deletion, and the thread of its dated orders.
+ * All of it opens here and nowhere else -- /positions offered the first four a second time
+ * under the curve of a line and stopped, then the thread of orders moved here too, which
+ * is what let it stop offering that as well. See `LinePanel` for why a line's orders
+ * belong beside the line rather than on a page of every line.
  *
  * Under the table, what selling these lines would cost in tax, which is a fact about the
  * envelope before it is a fact about the lines: see `FiscalEstimate`.
@@ -137,10 +137,11 @@ function HeldLines({ account }: { account: AccountRow }) {
     queryKey: ['positions'],
     queryFn: () => api.get<PositionsData>('/positions'),
   });
-  // The line being corrected, held here and not on the row, so one dialog is drawn for
-  // the list rather than one per line. The id and not the row: the write behind the
-  // dialog refreshes this query, and a row captured at opening time would go on showing
-  // the figures the reader has just corrected.
+  // The line being opened, held here and not on the row, so one panel is drawn for the
+  // list rather than one per line. The id and not the row: every write behind the panel
+  // refreshes this query, and a row captured at opening time would go on showing the
+  // figures the reader has just changed -- which is exactly what has to move when the
+  // first dated lot takes the quantity over.
   const [correcting, setCorrecting] = useState<string | null>(null);
 
   // The lines of this account alone, kept rather than derived twice: the table draws
@@ -158,7 +159,7 @@ function HeldLines({ account }: { account: AccountRow }) {
         (kind) => t(`positions.kind.${kind}`, { defaultValue: kind }),
         {
           heldQuantity: (qty) => t('accounts.quantityHeld', { qty: formatQty(qty) }),
-          correctLine: (name) => t('accounts.correctLineOf', { name }),
+          openLine: (name) => t('accounts.openLineOf', { name }),
         },
       ),
     [lines, account.assetClass, t],
@@ -191,7 +192,7 @@ function HeldLines({ account }: { account: AccountRow }) {
         withInstitution={false}
         emptyLabel={t('accounts.noLines')}
         valueNote={(row) => <LineValueNote line={row.id} lines={data.positions} />}
-        // The name of the line is the way in to correcting it, and it opens the form here
+        // The name of the line is the way into it, and it opens the line's panel here
         // rather than leading to /positions: same gesture as the list this table replaces,
         // one control instead of a name and a "Corriger" beside it. An archived account is
         // read and not written, so its rows stay text.
@@ -207,7 +208,7 @@ function HeldLines({ account }: { account: AccountRow }) {
       <FiscalEstimate lines={lines} type={account.type} openedAt={account.openedAt} />
 
       {onCorrection && (
-        <HoldingDialog
+        <LinePanel
           name={onCorrection.name}
           accountId={account.id}
           holdingId={onCorrection.id}
@@ -221,7 +222,7 @@ function HeldLines({ account }: { account: AccountRow }) {
             onCorrection.costBasis === null ? '\u2014' : formatEur(onCorrection.costBasis)
           }
           heldFees={onCorrection.feesTotal === null ? '\u2014' : formatEur(onCorrection.feesTotal)}
-          // A deleted line has no row left to correct, so the dialog goes with it.
+          // A deleted line has no row left to open, so the panel goes with it.
           onDone={() => setCorrecting(null)}
           onClose={() => setCorrecting(null)}
         />

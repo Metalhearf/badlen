@@ -9,12 +9,13 @@ import { useDialogFocus } from '../lib/useDialogFocus';
 /**
  * What a dated lot is when somebody is typing it, and what happens to it when they save.
  *
- * Two screens correct the same lot: the thread of lots under a line on /positions, and the
- * Transactions tab of a compte on /comptes, where a reader meets that order inside the
- * month it happened in. They are two ways in and they must not be two ideas of what a lot
- * is: the same five fields, the same normalisation, the same shapes refused, and the same
- * list of screens whose figures the write has just invalidated. Written twice, the second
- * copy is where the eighth decimal of a crypto quantity quietly stops being accepted.
+ * Two screens correct the same lot, and both are the sheet of a compte: the thread of lots
+ * on the panel of the line the order belongs to, and the Transactions tab, where a reader
+ * meets that order inside the month it happened in. They are two ways in and they must not
+ * be two ideas of what a lot is: the same five fields, the same normalisation, the same
+ * shapes refused, and the same list of screens whose figures the write has just
+ * invalidated. Written twice, the second copy is where the eighth decimal of a crypto
+ * quantity quietly stops being accepted.
  *
  * Nothing here goes through a float. Every value travels as the string that was typed,
  * punctuation normalised, and lands in its Decimal column untouched.
@@ -118,8 +119,8 @@ export function invalidateLots(qc: QueryClient, holdingId: string): void {
  * The five boxes of a lot, wherever they are being filled in.
  *
  * `idPrefix` because two of these can be on screen in one document -- the thread of lots
- * under a line and a dialog opened over it -- and a duplicated id would point every label
- * at whichever box rendered first.
+ * on a line's panel and a dialog opened over it -- and a duplicated id would point every
+ * label at whichever box rendered first.
  */
 export function LotFields({
   draft,
@@ -191,7 +192,9 @@ export function LotFields({
  * line, on the argument that a lot only means something beside the other lots of the same
  * line. That argument holds for reading and not for correcting: a reader who has spotted a
  * price typed with one zero too many, in the month it happened in, is correcting that one
- * order, and walking them to another page to do it is the walk this dialog removes.
+ * order, and walking them to the panel of its line to do it is the walk this dialog
+ * removes -- a walk of one tab now, and a walk of one page when the thread lived
+ * on /positions.
  *
  * A dialog and not an inline form, because a table row is not a place to put five boxes: at
  * 390px they would push the row's own figures out of the way, and the correction has to be

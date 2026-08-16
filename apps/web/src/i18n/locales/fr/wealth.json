@@ -177,8 +177,7 @@
       "linesOnlyCash": "Les parts ci-dessus sont celles des lignes. Le montant de ce compte comprend aussi ses espèces, qui n'entrent dans aucune d'elles."
     },
     "quantityHeld": "{{qty}} détenus",
-    "correctLine": "Corriger",
-    "correctLineOf": "Corriger la ligne {{name}}",
+    "openLineOf": "Ouvrir la ligne {{name}}",
     "noLines": "Ce compte ne contient aucune ligne pour l'instant.",
     "linesAndBalance": "Ce compte porte aussi un solde saisi à la main, qui s'ajoute à ses lignes dans le montant ci-dessus.",
     "fiscal": {
@@ -395,7 +394,7 @@
     "summaryUnrealized": "Plus-value latente",
     "summaryRealized": "Plus-value réalisée",
     "summaryRealizedNote": "Depuis les ventes datées (coût moyen).",
-    "summaryRealizedUnknown": "Aucun lot daté d'achat ou de vente n'est enregistré : ce que vous avez réalisé en vendant est inconnu, et non nul. Ouvrez une ligne pour saisir ses lots.",
+    "summaryRealizedUnknown": "Aucun lot daté d'achat ou de vente n'est enregistré : ce que vous avez réalisé en vendant est inconnu, et non nul. Ouvrez une ligne depuis son compte pour saisir ses lots.",
     "summaryTotal": "Plus-value totale",
     "tableTitle": "Vos lignes",
     "tableSubtitle": "Valorisées au dernier cours connu.",
@@ -481,7 +480,7 @@
       "delete": "Supprimer la ligne",
       "deleteConfirm": "Supprimer cette ligne ? L'historique de cours et les ordres datés sont conservés.",
       "deleteYes": "Supprimer",
-      "quantityFromLots": "Déduite des lots datés de cette ligne : elle ne se saisit plus ici. Corrigez le lot concerné dans le fil de lots de cette ligne, ou depuis l'onglet Transactions de son compte.",
+      "quantityFromLots": "Déduite des lots datés de cette ligne : elle ne se saisit plus ici. Corrigez le lot concerné dans le fil de lots ci-dessous, ou depuis l'onglet Transactions de ce compte.",
       "quantityStatedKept": "Votre quantité saisie ({{quantity}}) est conservée : elle redevient la vérité si vous supprimez tous les lots.",
       "costBasisScaled": "Recalculé au prorata de la nouvelle quantité, à partir du montant enregistré ({{amount}}) : votre prix de revient unitaire ne change pas. Remplacez-le si le montant investi était déjà le bon.",
       "costBasisFromLots": "Déduit des lots datés de cette ligne : coût moyen des unités encore détenues. Il ne se saisit plus ici.",
