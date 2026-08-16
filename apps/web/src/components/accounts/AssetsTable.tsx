@@ -887,9 +887,13 @@ function MoveCell({
       {pct !== null && (
         <span
           className={clsx(
-            'tnum rounded-full px-1.5 py-0.5 text-[11px] max-md:text-xs font-medium',
+            // Neutral ground, coloured words: a pill washed in ten percent of the very
+            // colour its figure is written in reads at 3.87:1 on thirteen of the twenty-four
+            // palettes, and no share saves it -- an accent sits at its own floor against
+            // `--surface-2`, so even three percent of itself already eats the margin.
+            'tnum rounded-full bg-surface-2 px-1.5 py-0.5 text-[11px] max-md:text-xs font-medium',
             inline ? 'inline-block' : 'mt-0.5 inline-block',
-            up ? 'bg-positive/10 text-positive' : 'bg-negative/10 text-negative',
+            up ? 'text-positive' : 'text-negative',
           )}
         >
           {formatPct(pct, 2)}

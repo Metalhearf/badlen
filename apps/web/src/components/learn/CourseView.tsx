@@ -319,7 +319,7 @@ function SectionAside({
         className={clsx(
           'inline-flex items-center justify-center gap-2 rounded-[var(--radius-sm)] border px-3 py-2 text-sm font-medium transition-colors',
           read
-            ? 'border-brand/50 bg-brand/10 text-brand'
+            ? 'border-brand/50 bg-brand-soft text-brand'
             : 'border-line text-ink-soft hover:border-line-strong hover:bg-surface-2 hover:text-ink',
         )}
       >

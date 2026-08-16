@@ -119,12 +119,12 @@ export function Advice() {
                     <span className="text-lg text-ink-faint">/ 100</span>
                   </div>
                 </div>
+                {/* Neutral ground, coloured word: twelve percent of the band's own colour
+                    behind the band's own word reads 4.24:1 on four palettes, and no share
+                    saves it (an accent is already at its floor against `--surface-2`). */}
                 <span
-                  className="rounded-full px-3 py-1 text-sm font-medium"
-                  style={{
-                    color: band.color,
-                    background: 'color-mix(in srgb, ' + band.color + ' 12%, transparent)',
-                  }}
+                  className="rounded-full bg-surface-2 px-3 py-1 text-sm font-medium"
+                  style={{ color: band.color }}
                 >
                   {t(`score.band.${band.key}`)}
                 </span>

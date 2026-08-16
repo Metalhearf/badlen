@@ -160,8 +160,10 @@ export function NetWorthChartCard({
           <Money>{formatEur(changeAbs)}</Money>
         </span>
         <span
-          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium tnum ${
-            changePct >= 0 ? 'bg-positive/10 text-positive' : 'bg-negative/10 text-negative'
+          // Neutral ground, coloured words: see the same pill in `AssetsTable`. A tint of
+          // the accent the figure is written in cannot clear 4.5:1 on every palette.
+          className={`inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-xs font-medium tnum ${
+            changePct >= 0 ? 'text-positive' : 'text-negative'
           }`}
         >
           <IconCaretUp className={changePct >= 0 ? '' : 'rotate-180'} />

@@ -277,6 +277,31 @@ nothing to say about: every chart, whose marks are painted in the `--c-*` hues b
 shapes themselves. An `<svg>` this section names is not a clean `<svg>`, it is one nobody
 measured, and printing it is what keeps that difference visible.
 
+### Why `STATES=rest,hover,focus` is not a luxury
+
+A state is a rendering like any other, and two of the defects of this night were only ever
+drawn in one. Both are the same mechanism: a translucent wash has no ground of its own, and
+every ink of this app now sits at its exact floor against `--surface-2`, so a wash that ends
+up over that ground has already spent a margin that no longer exists.
+
+- The demonstration chip is inside the account button, and that button paints itself
+  `--surface-2` on hover and for as long as its menu is open. Its 15 % wash of `--c-cash`
+  therefore changed ground under the pointer, and the word read 3.85:1 on three palettes.
+  Mixing the wash towards `var(--surface)` instead of `transparent` makes the chip the same
+  colour in every state, and the colour it already was at rest.
+- The dotted phrase of a hover card asked for its focus state as `focus-visible:bg-brand/10`.
+  Focused, its faint ink read 3.79:1 on ten palettes. It now draws the ring its sibling
+  trigger draws, which is also a stronger focus indicator than a wash.
+
+Neither is reachable at rest, so the five full runs before this one could not see them. The
+cost is one run instead of three: 54 routes, 24 palettes and 3 states take about 25 minutes,
+because a state re-measures only what can hold it.
+
+One caution that costs a whole run: **write nothing under `apps/web/src` while a sweep is
+running**. Vite's watcher reloads the page under the browser, and a reload in the middle of a
+measure kills it with `Execution context was destroyed, most likely because of a navigation`.
+Creating and deleting a scratch test file was enough to end a run at its thirteenth route.
+
 ### What a click opens: `OVERLAYS=1`
 
 Everything above measures a page nobody has touched, and a dialog is not in the document

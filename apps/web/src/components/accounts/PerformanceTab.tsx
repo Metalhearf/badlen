@@ -129,7 +129,10 @@ function PerformanceBody({
           <span
             className={clsx(
               'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium tnum',
-              change.pct >= 0 ? 'bg-positive/10 text-positive' : 'bg-negative/10 text-negative',
+              // Neutral ground, coloured figure: see `AssetsTable`. A wash of the accent
+              // the figure is written in cannot clear 4.5:1 on every palette.
+              'bg-surface-2',
+              change.pct >= 0 ? 'text-positive' : 'text-negative',
             )}
           >
             {change.pct >= 0 ? '+' : '-'}

@@ -48,7 +48,7 @@ export function ConfirmDialog({
           </Button>
           <Button
             variant="outline"
-            className="border-[var(--negative)] text-negative hover:bg-[color-mix(in_srgb,var(--negative)_10%,transparent)]"
+            className="border-[var(--negative)] text-negative hover:bg-surface-2"
             onClick={onConfirm}
             disabled={busy}
           >

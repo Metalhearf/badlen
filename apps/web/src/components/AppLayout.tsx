@@ -38,7 +38,14 @@ function DemoBadge() {
       title={`${t('demo.badgeTitle')} · ${t('demo.badgeSub')}`}
       className="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.65rem] font-semibold tracking-wide uppercase max-md:text-xs"
       style={{
-        background: 'color-mix(in srgb, var(--c-cash) 15%, transparent)',
+        // Mixed towards `--surface` and not towards `transparent`: the chip sits inside
+        // the account button, and that button paints itself `--surface-2` on hover and
+        // for as long as its menu is open. A translucent wash takes whichever ground is
+        // behind it, and `--ink` is at its exact floor against `--surface-2`, so the word
+        // read 3.85:1 on three palettes for as long as the pointer rested there. Opaque,
+        // the chip is the same colour in every state, and it is the colour it already had
+        // at rest, since the button's resting ground is `--surface`.
+        background: 'color-mix(in srgb, var(--c-cash) 15%, var(--surface))',
         // Ink rather than the accent itself. `--c-*` are the chart colours, mid
         // luminance and never tuned to carry text: the accent on a 15% wash of itself
         // clears 4.5:1 in 7 of 23 palettes, ink in 22. The wash stays, so the badge
@@ -332,7 +339,7 @@ function UserMenu({
                 setMenuOpen(false);
                 void logout();
               }}
-              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-negative hover:bg-negative/10 pointer-coarse:min-h-11"
+              className="flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-negative hover:bg-surface-2 pointer-coarse:min-h-11"
             >
               <IconLogout width={16} height={16} /> {t('menu.logout')}
             </button>

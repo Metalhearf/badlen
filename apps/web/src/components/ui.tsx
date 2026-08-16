@@ -53,8 +53,10 @@ export function Button({
         // What opens a gesture that cannot be undone: the ink of a refusal, and no fill,
         // so it never competes with the button the reader is meant to press. A variant
         // rather than `ghost` plus a colour class, which is two utilities for one
-        // property racing on stylesheet order.
-        variant === 'danger' && 'text-negative hover:bg-negative/10',
+        // property racing on stylesheet order. Its hover is the house grey and not a wash
+        // of its own ink: `--negative` on ten percent of `--negative` reads 4.18:1 on the
+        // palettes where the accent already sits at its floor.
+        variant === 'danger' && 'text-negative hover:bg-surface-2',
         className,
       )}
       {...props}

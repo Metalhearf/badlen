@@ -88,7 +88,7 @@ export function FilterChip({
             type="button"
             onClick={() => onChange([])}
             aria-label={t('accounts.assets.filterClear', { label })}
-            className="mr-1 grid h-6 w-6 place-items-center rounded-full text-brand hover:bg-brand/15"
+            className="mr-1 grid h-6 w-6 place-items-center rounded-full text-brand hover:bg-brand-soft"
           >
             <IconClose width={12} height={12} />
           </button>

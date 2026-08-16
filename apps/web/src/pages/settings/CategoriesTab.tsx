@@ -112,7 +112,7 @@ export function CategoriesTab() {
           className={clsx(
             'flex items-center justify-between rounded-[var(--radius-sm)] border px-4 py-2.5 text-sm',
             toast.failed
-              ? 'border-negative/40 bg-negative/5 text-negative'
+              ? 'border-negative/40 bg-surface-2 text-negative'
               : 'border-line bg-surface-2 text-ink-soft',
           )}
         >

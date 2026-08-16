@@ -158,7 +158,8 @@ function FeesSection({ data, level }: { data: ScopeAnalysis; level: 'category' |
             <span
               className={clsx(
                 'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
-                optimised ? 'bg-positive/10 text-positive' : 'bg-surface-2 text-ink-soft',
+                'bg-surface-2',
+                optimised ? 'text-positive' : 'text-ink-soft',
               )}
             >
               {t(

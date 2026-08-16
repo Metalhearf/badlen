@@ -546,7 +546,7 @@ function SideBadge({ side }: { side: 'buy' | 'sell' }) {
     <span
       className={clsx(
         'ml-2 rounded-full px-2 py-0.5 align-middle text-[10px] max-md:text-xs uppercase tracking-wide',
-        side === 'sell' ? 'bg-negative/10 text-negative' : 'bg-brand-soft text-brand',
+        side === 'sell' ? 'bg-surface-2 text-negative' : 'bg-brand-soft text-brand',
       )}
     >
       {t(side === 'sell' ? 'accounts.movements.sell' : 'accounts.movements.buy')}

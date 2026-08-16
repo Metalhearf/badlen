@@ -264,7 +264,12 @@ export function HintText({
            phrase is the whole of its block, its own inline test finds no other text and
            reports the mark as a small target. */
         data-touch-exempt="inline: a phrase inside running text, as tall as the line it is set in (WCAG 2.5.5 inline exception)"
-        className="cursor-help underline decoration-dotted decoration-brand/70 underline-offset-[3px] outline-none focus-visible:bg-brand/10"
+        /* Focused, it draws the ring its sibling trigger above draws, and not the wash of
+           `--brand` it used to: the phrase is set in the page's own faint ink, that ink is
+           at its floor against the grounds it is written on, and ten percent of anything
+           behind it took the margin away -- 3.79:1 on ten of the twenty-four palettes, in
+           the focus state only, which is why five sweeps at rest never saw it. */
+        className="cursor-help underline decoration-dotted decoration-brand/70 underline-offset-[3px] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
         {children}
       </span>

@@ -478,9 +478,7 @@ function MovementsCard({ movements }: { movements: Movement[] }) {
                   <span
                     className={clsx(
                       'ml-2 rounded-full px-2 py-0.5 text-xs uppercase tracking-wide',
-                      m.side === 'sell'
-                        ? 'bg-negative/10 text-negative'
-                        : 'bg-brand-soft text-brand',
+                      m.side === 'sell' ? 'bg-surface-2 text-negative' : 'bg-brand-soft text-brand',
                     )}
                   >
                     {m.side === 'sell' ? t('positions.lotSell') : t('positions.lotBuy')}
@@ -540,7 +538,7 @@ function MovementsCard({ movements }: { movements: Movement[] }) {
                       className={clsx(
                         'rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wide',
                         m.side === 'sell'
-                          ? 'bg-negative/10 text-negative'
+                          ? 'bg-surface-2 text-negative'
                           : 'bg-brand-soft text-brand',
                       )}
                     >

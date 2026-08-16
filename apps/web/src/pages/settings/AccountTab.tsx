@@ -1048,7 +1048,7 @@ export function FinancialWipeCard() {
                 setDone(null);
                 setOpen(true);
               }}
-              className="rounded-[var(--radius-sm)] border border-negative/50 px-4 py-2.5 text-sm font-medium text-negative hover:bg-negative/10"
+              className="rounded-[var(--radius-sm)] border border-negative/50 px-4 py-2.5 text-sm font-medium text-negative hover:bg-surface-2"
             >
               {t('wipe.action')}
             </button>
@@ -1216,7 +1216,7 @@ export function DangerZoneCard() {
           <button
             onClick={() => setOpen(true)}
             disabled={deletion.isPending}
-            className="rounded-[var(--radius-sm)] border border-negative/50 px-4 py-2.5 text-sm font-medium text-negative hover:bg-negative/10 disabled:opacity-40"
+            className="rounded-[var(--radius-sm)] border border-negative/50 px-4 py-2.5 text-sm font-medium text-negative hover:bg-surface-2 disabled:opacity-40"
           >
             {t('danger.delete')}
           </button>
@@ -1238,7 +1238,7 @@ export function DangerZoneCard() {
             {lastRealUser && (
               <p
                 role="alert"
-                className="mt-3 rounded-[var(--radius-sm)] border border-negative/40 bg-negative/5 p-3 text-sm text-negative"
+                className="mt-3 rounded-[var(--radius-sm)] border border-negative/40 bg-surface-2 p-3 text-sm text-negative"
               >
                 {t('danger.lastUserWarning')}
               </p>

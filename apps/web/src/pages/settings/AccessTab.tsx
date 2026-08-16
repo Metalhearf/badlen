@@ -421,7 +421,7 @@ function CredentialCard({
           note: '',
         }
       : {
-          className: 'bg-negative/10 font-medium text-negative',
+          className: 'bg-surface-2 font-medium text-negative',
           text: t('credential.unreadable', { hint: current.hint }),
           note: t('credential.unreadableHelp'),
         };
