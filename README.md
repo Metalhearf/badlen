@@ -58,7 +58,7 @@ sends out is the price and on-chain lookups you trigger. The interface ships in
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/account.png" alt="One account" /><br /><sub><b>One account</b>: the lines it holds, the tax they would cost today, the cash beside them</sub></td>
-    <td width="50%"><img src="docs/screenshots/milestones.png" alt="Milestones" /><br /><sub><b>Milestones</b>: eleven marks, the ones behind you dated, the rest projected</sub></td>
+    <td width="50%"><img src="docs/screenshots/milestones.png" alt="Milestones" /><br /><sub><b>Milestones</b>: ten rungs read off the wealth of French households, dated as you pass them</sub></td>
   </tr>
 </table>
 
