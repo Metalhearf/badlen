@@ -1,6 +1,7 @@
 import { clsx } from 'clsx';
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   type ButtonHTMLAttributes,
@@ -727,6 +728,11 @@ export interface SelectOption<T extends string> {
  *  - Focus moves to the chosen option when it opens, and the list closes when focus
  *    leaves it. The options are real buttons, so they were already in the tab order:
  *    what was missing was going in and coming back.
+ *  - The list itself has a name. `listbox` is a role whose name comes from the author,
+ *    so a caller that passes no `ariaLabel` used to open a list announced as "list box"
+ *    and nothing else, sixteen call sites out of twenty-six (WCAG 4.1.2). It now falls
+ *    back to being labelled by its own trigger, which is what a visitor reads to know
+ *    what the list is for.
  */
 export function Select<T extends string>({
   value,
@@ -748,6 +754,8 @@ export function Select<T extends string>({
   const [open, setOpen] = useState(false);
   const current = options.find((o) => o.value === value);
   const trigger = useRef<HTMLButtonElement | null>(null);
+  // The list's fallback name, and the reason it has an id at all. See the listbox below.
+  const triggerId = useId();
   const close = (giveFocusBack: boolean) => {
     setOpen(false);
     if (giveFocusBack) trigger.current?.focus();
@@ -773,6 +781,7 @@ export function Select<T extends string>({
       <button
         type="button"
         ref={trigger}
+        id={triggerId}
         aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -810,6 +819,14 @@ export function Select<T extends string>({
           <div
             role="listbox"
             aria-label={ariaLabel}
+            // `listbox` takes its name from the author and from nothing else: with no
+            // `ariaLabel`, sixteen of this app's twenty-six lists opened as "list box"
+            // and nothing else (WCAG 4.1.2), which is what the overlay run of
+            // `tools/a11y.mjs` found. The trigger is the fallback because it is the one
+            // thing on screen that says what the list is for: it carries the current
+            // value, and when the control sits inside a `<label>` (which a `<button>` is
+            // labelable by) it carries that field's label too.
+            aria-labelledby={ariaLabel ? undefined : triggerId}
             className={clsx(
               'absolute z-20 mt-1 max-h-72 min-w-[11rem] overflow-auto rounded-[var(--radius-sm)] border border-line bg-surface p-1 shadow-[var(--shadow-card)]',
               align === 'right' ? 'right-0' : 'left-0',

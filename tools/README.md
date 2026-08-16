@@ -392,7 +392,12 @@ docker run --rm --network host \
 Without Docker, `BASE=http://localhost:5173 pnpm a11y`. One page load per route and no
 palettes, so the whole app takes about two minutes. `BASE`, `ROUTES`, `WIDTH`, `HEIGHT`,
 `OUT_DIR`, `CHROMIUM_PATH`, `CONTENT_TIMEOUT`, `BADLEN_USER` and `BADLEN_PASSWORD` mean
-what they mean in the two sweeps above.
+what they mean in the two sweeps above. Four more belong to the overlay run below:
+`OVERLAYS` (unset; `1` presses instead of reading), `OPEN_WAIT` (350 ms), `MAX_CANDIDATES`
+(80 controls pressed per route) and `TRIES_PER_SIGNATURE` (2 routes before a control that
+has opened nothing is dropped). That run writes `a11y-overlays.json` rather than
+`a11y.json`, and takes about a quarter of an hour for the 54 routes, a third of it on
+`/transactions`.
 
 ### Reading the report
 
@@ -423,9 +428,42 @@ the roles are read, which is exactly the decorative exemption.
 `role="columnheader"`. A reader announces a data cell as "column header, value"; with no
 header cell there is no first half and a row of five values is announced as five values.
 
-The report is a page **at rest**. A menu that is closed, a dialog that is not open and a
-tooltip nobody has hovered are not in the tree, so they are in no line of it: their silence
-here says nothing, and opening each of them is a walk of its own.
+Without `OVERLAYS=1`, the report is a page **at rest**. A menu that is closed, a dialog that
+is not open and a tooltip nobody has hovered are not in the tree, so they are in no line of
+it: their silence there says nothing.
+
+### What a click opens: `OVERLAYS=1`
+
+`OVERLAYS=1 pnpm a11y:overlays` presses the controls of each route instead of reading the
+page, and asks the same four questions of whatever appears on top of it. The pressing is
+`tools/lib/badlen-overlays.mjs`, the same walk `dialogs.mjs` and `contrast.mjs` use, so the
+three sweeps open the same panels the same way and none of them has its own copy of a
+sign-in or of a click loop.
+
+The reason for it is the shape of the defect it looks for. A close cross, the entries of a
+menu and the fields of a drawer are exactly the controls that reach a page with no name, and
+none of them exists in the document until something is pressed. Fourteen distinct panels of
+this app are in this run and in no line of the sweep at rest.
+
+Inside a panel, the collection is bounded to it. Every element under the overlay is marked
+`data-a11y-in`, and the marks are what tell the panel apart from the accessibility tree of
+the whole document, which is what `getFullAXTree` answers whatever is open: without the
+bound, the two hundred rows of `/transactions` would be measured again under the name of
+each dialog drawn in front of them. A panel whose signature has already been measured on
+another route is opened, counted as a repeat, and closed.
+
+**`WHAT WAS OPENED`** at the end of the report is not decoration. A panel with nothing to
+report and a panel nobody opened leave the same blank in the four sections above, and this
+list is the only thing that tells them apart. What it will not hold: a panel behind a
+control that commits something, since the walk refuses to press "Supprimer" or "Enregistrer"
+on an instance that may hold real data.
+
+Proven the way the others are, on a hand-written page carrying one planted defect of each
+kind inside a dialog that is in the document all along and merely un-hidden on click: an
+icon-only button, a field with no label, an `<img>` with no `alt`, a focusable button inside
+an `aria-hidden` subtree, and a three-row table with no header cell. It names all five, and
+leaves alone the `<img alt="">`, the nameless `<span tabindex=0>` holding words, and the
+two-row table that has its `<th>`.
 
 ## `touch.mjs` — how big every target is, under a finger
 
