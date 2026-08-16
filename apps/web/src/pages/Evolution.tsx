@@ -21,6 +21,7 @@ import { formatEur, formatPct, signClass } from '../lib/format';
 import { usePrivacyFormat } from '../lib/privacy';
 import { formatDate } from '../lib/prefs';
 import { CATEGORY_COLOR } from '../lib/assetClasses';
+import { useUiLocale } from '../lib/useUiLocale';
 import { SeriesGapNote, type SeriesGap } from '../components/PriceFreshness';
 import { SeriesAssumptionNote, type SeriesAssumption } from '../components/SeriesAssumptionNote';
 import {
@@ -76,11 +77,11 @@ interface AnalyticsResponse {
 }
 
 export function Evolution() {
-  const { t, i18n } = useTranslation('analytics');
+  const { t } = useTranslation('analytics');
   // The drift chart's category names are composed server side, so the request has
   // to carry the language, as /analytics/performance already does. Without it the
   // legend of an English page read "Comptes courants".
-  const lang = i18n.language?.startsWith('en') ? 'en' : 'fr';
+  const lang = useUiLocale();
   const { data, isError, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['analytics', 'evolution', lang],
     queryFn: () => api.get<AnalyticsResponse>(`/analytics?lang=${lang}`),

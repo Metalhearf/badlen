@@ -6,6 +6,7 @@ import { api } from '../lib/api';
 import { Button, Card, EmptyState, Skeleton, CardSkeleton } from '../components/ui';
 import { LoadError } from '../components/LoadError';
 import { IconCheck, IconInfo, IconAlert } from '../components/icons';
+import { useUiLocale } from '../lib/useUiLocale';
 
 type RecoSeverity = 'good' | 'info' | 'warning';
 
@@ -55,8 +56,13 @@ function scoreBand(score: number): { key: 'strong' | 'good' | 'watch'; color: st
 
 export function Advice() {
   const { t } = useTranslation('advice');
+  // Every title, detail and metric below is written by the API, in the language the
+  // request carries. `lib/api.ts` puts that language in `Accept-Language` on its own,
+  // so the URL needs nothing; the key does, or the French answer fetched first stays
+  // on screen after a switch.
+  const lang = useUiLocale();
   const { data, isLoading, isError, isFetching, refetch } = useQuery({
-    queryKey: ['recommendations'],
+    queryKey: ['recommendations', lang],
     queryFn: () => api.get<RecommendationsResponse>('/recommendations'),
   });
 

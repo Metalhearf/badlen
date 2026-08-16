@@ -6,11 +6,11 @@ import {
   formatNumber,
   formatPct,
   assetClassPhrase,
+  type Locale,
 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
 import { CategoriesService, EXCLUDE_NON_EXPENSE } from '../categories/categories.service';
-import type { Locale } from '../common/locale';
 
 // Approximate French net monthly SMIC (2026), used only as a relatable reference.
 const SMIC_NET_MONTHLY = 1426;

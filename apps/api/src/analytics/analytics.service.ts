@@ -1,6 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { ACCOUNT_CATEGORY, categoryLabel } from '@badlen/shared';
+import { ACCOUNT_CATEGORY, categoryLabel, type Locale } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { EtfPriceService } from '../integrations/etf-price.service';
 import { ymd } from '../common/date-utc';
@@ -19,7 +19,6 @@ import {
 } from '../accounts/snapshot-breakdown';
 import { round2 } from '../common/num';
 import { heldFees, lotBooks, type LotRow } from '../common/lot-quantity';
-import type { Locale } from '../common/locale';
 import {
   CASH_CATEGORIES,
   INVESTED_CATEGORIES,

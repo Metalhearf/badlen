@@ -6,6 +6,7 @@ import { clsx } from 'clsx';
 import type { AssetClass } from '@badlen/shared';
 import { api } from '../lib/api';
 import { LoadError } from './LoadError';
+import { useUiLocale } from '../lib/useUiLocale';
 import { usePreference } from '../lib/preferences';
 import { HintText, InfoDot } from './HoverCard';
 import { Card } from './ui';
@@ -342,13 +343,13 @@ function lastTileSpan(count: number): string {
 // optional title sits on the same row as the "personalize" toggle so it hugs the
 // cards. Each tile can be hidden (persisted locally) via that toggle.
 export function InsightsGrid({ title }: { title?: string }) {
-  const { t, i18n } = useTranslation('analytics');
+  const { t } = useTranslation('analytics');
   const { t: tp } = useTranslation('profile');
   const [hidden, setHidden] = usePreference('hiddenTiles', [] as string[]);
   const [manage, setManage] = useState(false);
   // Insight titles/details are localized server side; pass the UI language and
   // refetch when it changes.
-  const lang = i18n.language?.startsWith('en') ? 'en' : 'fr';
+  const lang = useUiLocale();
   const { data, isError, isFetching, isLoading, refetch } = useQuery({
     queryKey: ['insights', lang],
     queryFn: () => api.get<InsightsData>(`/insights?lang=${lang}`),

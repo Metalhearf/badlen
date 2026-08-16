@@ -88,6 +88,29 @@ describe('user-facing sentences', () => {
     );
   });
 
+  it('let no controller resolve the reader language for itself', () => {
+    // Five handlers used to narrow a bare `@Query('lang')` into a locale, and a
+    // parameter is not what the app sends: `lib/api.ts` puts the language on screen
+    // into `Accept-Language`, on every call. Two of the five were sent no parameter
+    // at all, and answered in French whatever the reader had picked, /recommendations
+    // for the whole of the advice page. `currentLocale()` reads the parameter first
+    // and the header after it, so it is the only correct answer and this keeps it the
+    // only one written. `request-locale.ts` is where it is defined.
+    const offenders: string[] = [];
+
+    for (const file of tsFiles(API_SRC)) {
+      const rel = file.slice(API_SRC.length + 1);
+      if (rel === join('common', 'request-locale.ts')) continue;
+      const source = readFileSync(file, 'utf8');
+      for (const m of source.matchAll(/\btoLocale\s*\(/g)) {
+        const line = source.slice(0, m.index).split('\n').length;
+        offenders.push(`${rel}:${line}`);
+      }
+    }
+
+    expect(offenders).toEqual([]);
+  });
+
   it('say "1 caractère" and not "1 caractères" when the bound is one', () => {
     // A bound of 1 is the common case on a required text field, so the sentence that
     // quotes it is the one a reader meets most: it has to read like a sentence.

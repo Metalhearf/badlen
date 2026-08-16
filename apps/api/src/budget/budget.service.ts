@@ -25,7 +25,7 @@ import type {
   SankeyLink,
   SankeyNode,
 } from './dto';
-import type { Locale } from '../common/locale';
+import type { Locale } from '@badlen/shared';
 
 const UNCATEGORIZED = 'Non catégorisé';
 const OTHER_SOURCE = 'Autres';

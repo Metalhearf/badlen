@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Decimal } from 'decimal.js';
 import { RecommendationsService } from './recommendations.service';
+import { RecommendationsController } from './recommendations.controller';
+import { runWithLocale } from '../common/request-locale';
+import type { AuthUser } from '../auth/decorators';
 
 /** The cushion row this reader has stated, if any: one account, and what a month costs. */
 type Cushion = { accountIds: string[]; monthlyExpenses: Decimal | null } | null;
@@ -255,6 +258,46 @@ describe('RecommendationsService.build', () => {
     // Null, not 100: no dimension applied, so the health of this portfolio is
     // unknown. A brand new account opened this page on a full green 100 / 100.
     expect(res.score).toBeNull();
+  });
+});
+
+/**
+ * The service above answers in either language and always has. The controller is
+ * what decided which one, and it decided wrong: it read a `?lang=` the web app has
+ * never sent on this route and fell back to French, so `/conseils` was a French page
+ * inside an English interface. The tests over the service could not see it, because
+ * they call `build` with the locale in hand.
+ *
+ * `currentLocale()` is the fix and this is what pins it: the language of the request
+ * is what reaches `build`, whether it arrived as the parameter or as the
+ * `Accept-Language` the app sets on every call.
+ */
+describe('RecommendationsController', () => {
+  const controllerFor = () => {
+    const build = vi.fn().mockResolvedValue({ score: null, recommendations: [] });
+    return {
+      build,
+      controller: new RecommendationsController({ build } as unknown as RecommendationsService),
+    };
+  };
+
+  it('builds the advice in the language of the request', async () => {
+    const { build, controller } = controllerFor();
+    const user = { id: 'user-1' } as AuthUser;
+
+    await runWithLocale('en', () => controller.get(user));
+    expect(build).toHaveBeenLastCalledWith('user-1', 'en');
+
+    await runWithLocale('fr', () => controller.get(user));
+    expect(build).toHaveBeenLastCalledWith('user-1', 'fr');
+  });
+
+  it('falls back to French outside a request', async () => {
+    // A cron job or a bootstrap call runs with no locale in the store, and a log line
+    // wants the default rather than a throw.
+    const { build, controller } = controllerFor();
+    await controller.get({ id: 'user-1' } as AuthUser);
+    expect(build).toHaveBeenLastCalledWith('user-1', 'fr');
   });
 });
 

@@ -23,6 +23,7 @@ import { chartNumber, formatEur, formatNumber, signClass } from '../lib/format';
 import { Money, MoneyText, usePrivacyFormat } from '../lib/privacy';
 import { PALETTE } from '../lib/assetClasses';
 import { dateLocale } from '../lib/prefs';
+import { useUiLocale } from '../lib/useUiLocale';
 import { ChartFrame } from '../components/ChartFrame';
 
 type Window = '1m' | '3m' | '6m' | '1y' | 'custom';
@@ -147,8 +148,13 @@ export function Budget() {
   // For a custom window, hold the query until both bounds are provided.
   const customReady = !custom || (Boolean(start) && Boolean(end));
 
+  // The synthetic buckets this page draws ("Non catégorisé", the Sankey's Budget and
+  // Disponible nodes) are named by the API in the language of the request, which
+  // `budget.controller.ts` reads off the header. The key carries the language so a
+  // switch refetches them; the URL cannot, since BudgetQueryDto would reject `lang`.
+  const lang = useUiLocale();
   const { data, isError, isLoading, isFetching, refetch } = useQuery({
-    queryKey: ['budget', window, accountId, monthAligned, start, end],
+    queryKey: ['budget', window, accountId, monthAligned, start, end, lang],
     queryFn: () => {
       const params = new URLSearchParams({ window });
       if (accountId !== 'all') params.set('accountId', accountId);

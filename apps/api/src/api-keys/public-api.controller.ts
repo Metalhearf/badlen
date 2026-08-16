@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ValuationService } from '../accounts/valuation.service';
 import { AccountsService } from '../accounts/accounts.service';
 import { InsightsService } from '../insights/insights.service';
-import { toLocale } from '../common/locale';
+import { currentLocale } from '../common/request-locale';
 import { TransactionsService } from '../transactions/transactions.service';
 import { PositionsService } from '../positions/positions.service';
 import { AnalyticsService } from '../analytics/analytics.service';
@@ -120,10 +120,15 @@ export class PublicApiController {
     return { accounts: v.accounts, pricing: v.pricing };
   }
 
+  /**
+   * `?lang=` still picks the language, and `Accept-Language` now picks it too: a key
+   * holder scripting against this route sets a header far more readily than they
+   * remember a parameter, and the cards were coming back in French for them.
+   */
   @Get('insights')
   @Scopes('insights:read')
-  insightsCards(@CurrentUser() user: AuthUser, @Query('lang') lang?: string) {
-    return this.insights.build(user.id, toLocale(lang));
+  insightsCards(@CurrentUser() user: AuthUser) {
+    return this.insights.build(user.id, currentLocale());
   }
 
   /**

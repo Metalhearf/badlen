@@ -41,6 +41,7 @@ import { SeriesAssumptionNote, type SeriesAssumption } from '../components/Serie
 import { LotCoverageNote } from '../components/LotCoverageNote';
 import { RecordCard, RecordFact, RecordList } from '../components/recordList';
 import { useNarrowerThan } from '../lib/useNarrowerThan';
+import { useUiLocale } from '../lib/useUiLocale';
 import {
   BENCHMARK_PROXY,
   LegendItem,
@@ -111,9 +112,9 @@ function hasNothingToShow(perf: PerformanceData): boolean {
 }
 
 export function Performance() {
-  const { t, i18n } = useTranslation('analytics');
+  const { t } = useTranslation('analytics');
   // The invested-portfolio caveat note is localized server side.
-  const lang = i18n.language?.startsWith('en') ? 'en' : 'fr';
+  const lang = useUiLocale();
   const {
     data: perf,
     isError,
