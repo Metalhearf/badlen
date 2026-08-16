@@ -92,6 +92,11 @@
     "loading": "Loading…",
     "empty": "No projection yet. Milestones appear once history has been built.",
     "note": "Milestones not yet reached are projected assuming constant annual growth, with no new contributions.",
+    "leg": {
+      "toNext": "You are {{pct}} % of the way to {{amount}}.",
+      "allPassed": "Every milestone on the scale is behind you.",
+      "method": "The coloured part between two milestones is the share of the way already covered. It is counted the way the projection counts its dates: at constant growth, it is the share of the time already spent between the two amounts, whatever rate you pick."
+    },
     "scale": {
       "share": "ahead of {{share}} % of households",
       "half": "ahead of half of all households",
@@ -104,6 +109,8 @@
     },
     "own": {
       "title": "Your milestone",
+      "add": "Add your milestone",
+      "edit": "Your milestone: {{amount}}",
       "help": "A goal you set for yourself, added to the scale. It follows your account, not this browser.",
       "label": "Amount in euros",
       "placeholder": "25000",
@@ -114,7 +121,7 @@
       "progress": "You are {{pct}} % of the way to your milestone."
     },
     "byAge": {
-      "title": "Household wealth by age",
+      "title": "Gross household wealth by age",
       "warning": "Careful: these do not read like the milestones above. They are gross wealth, main home included and debts not deducted, where the scale above and your own net worth are net. The two do not compare term for term, and a household on these lines may owe a good part of the figure shown.",
       "under30": "Under 30",
       "from30": "30 to 39",

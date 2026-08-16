@@ -12,7 +12,7 @@ vi.mock('../lib/api', () => ({
   api: { get: (path: string) => get(path), post: vi.fn(), patch, del: vi.fn() },
 }));
 
-const { Projections } = await import('./Projections');
+const { Projections, legShare } = await import('./Projections');
 const { adoptServerPreferences, clearPreferences } = await import('../lib/preferences');
 const i18n = (await import('../i18n')).default;
 
@@ -142,13 +142,32 @@ describe('Projections : les jalons disent ce qu ils valent', () => {
     expect(screen.queryByText(/vous place devant/)).toBeNull();
   });
 
-  it('cite sa source et previent que le logement fait la difference', async () => {
+  it('cite sa source et previent que le logement fait la difference, derriere la marque', async () => {
+    // Three paragraphs of method left the foot of the card for the information mark beside
+    // its heading. Behind a gesture, but not lost: the mark is a control, so what it holds
+    // has to be its name as well as its card.
     answer(payload(LADDER));
     renderPage();
     await settle();
 
-    expect(screen.getByText(/Insee, enquête Histoire de vie et Patrimoine/)).toBeTruthy();
-    expect(screen.getAllByText(/résidence principale/).length).toBeGreaterThan(0);
+    const mark = screen.getByLabelText(/Insee, enquête Histoire de vie et Patrimoine/);
+    expect(mark.getAttribute('tabindex')).toBe('0');
+    expect(mark.getAttribute('aria-label')).toContain('résidence principale');
+    expect(mark.getAttribute('aria-label')).toContain('croissance annuelle constante');
+
+    // And it opens on the focus a keyboard gives it, not on a pointer only.
+    await act(async () => {
+      fireEvent.focus(mark);
+    });
+    expect(screen.getByRole('tooltip').textContent).toContain('part du temps déjà passé');
+
+    // Beside the heading and not inside it. Inside, the mark's name joins the heading's
+    // own, and a screen reader announcing the section reads four paragraphs of method as
+    // the title of the card.
+    expect(screen.getByRole('heading', { name: 'Jalons' })).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { name: 'Patrimoine brut des ménages par âge' }),
+    ).toBeTruthy();
   });
 
   it('donne le repere par age, de 20 a 80 ans', async () => {
@@ -171,20 +190,214 @@ describe('Projections : les jalons disent ce qu ils valent', () => {
     renderPage();
     await settle();
 
-    const warning = screen.getByText(/ne se lisent pas comme les paliers/);
-    expect(warning.textContent).toContain('patrimoines bruts');
-    expect(warning.textContent).toContain('résidence principale comprise');
-    expect(warning.textContent).toContain('dettes non déduites');
-    expect(warning.textContent).toContain('sont nets');
-    expect(warning.textContent).toContain('ne se comparent pas terme à terme');
+    // The word that closes the trap stays on the heading, in plain sight and costing no
+    // line of its own. A reader who never opens anything still cannot make the mistake.
+    expect(screen.getByText('Patrimoine brut des ménages par âge')).toBeTruthy();
+
+    const warning = screen.getByLabelText(/ne se lisent pas comme les paliers/);
+    const said = warning.getAttribute('aria-label')!;
+    expect(said).toContain('patrimoines bruts');
+    expect(said).toContain('résidence principale comprise');
+    expect(said).toContain('dettes non déduites');
+    expect(said).toContain('sont nets');
+    expect(said).toContain('ne se comparent pas terme à terme');
+    // The source of the figures went behind the same mark rather than into a second one.
+    expect(said).toContain('Patrimoine brut médian selon l');
+  });
+});
+
+/**
+ * The rail between two rungs, and the share of it the reader has covered.
+ *
+ * A ladder of powers of ten is what makes these figures readable by hand: from 1 000 to
+ * 1 000 000 is three decades, so 10 000 is exactly one of them and 100 000 exactly two.
+ * Read in euros the same two positions would be 0,9 % and 9,9 %, which is the reading this
+ * rail does not use and the numbers below say so.
+ */
+describe('La part du chemin entre deux jalons', () => {
+  /** The percentages a piece of rail is painted with, in the order they are written. */
+  function fillOf(el: Element): number[] {
+    const bg = (el as HTMLElement).style.background;
+    return [...bg.matchAll(/([\d.]+)%/g)].map((m) => Number(m[1]));
+  }
+  /** Every piece of rail lying down, in reading order. */
+  function lyingRules(): HTMLElement[] {
+    const row = document.querySelector('.min-w-max')!;
+    return [...row.children].filter((c) => c.classList.contains('h-0.5')) as HTMLElement[];
+  }
+  /** The two half-rules standing up, above and below each dot. */
+  function standingHalves(): { above: HTMLElement; below: HTMLElement }[] {
+    return [...document.querySelectorAll('ol li > div:first-child')].map((column) => {
+      const halves = column.querySelectorAll<HTMLElement>('div');
+      return { above: halves[0]!, below: halves[1]! };
+    });
+  }
+
+  const at = (threshold: number, reached: string | null): Rung => ({
+    threshold,
+    share: null,
+    reached,
+    projected: reached ? null : '2039-11',
+    custom: false,
+  });
+
+  it('compte la part sur l echelle du rail, et non en euros', () => {
+    // One decade of three, then two of three. In euros the same reader would be at 0,9 %
+    // and 9,9 % of a leg the rail draws as one slot: the colour would say "barely started"
+    // to someone two thirds of the way there in every sense the rest of the card uses.
+    expect(legShare(1000, 1_000_000, 10_000) * 100).toBeCloseTo(33.333, 3);
+    expect(legShare(1000, 1_000_000, 100_000) * 100).toBeCloseTo(66.667, 3);
+
+    // The share of the leg is the share of the *time* the projection itself counts, at any
+    // constant rate: the rate cancels, which is why moving the growth field never moves
+    // the colour. Held here against the server's own formula.
+    for (const rate of [3, 7, 21]) {
+      const g = Math.log(1 + rate / 100);
+      const whole = Math.log(1_000_000 / 1000) / g;
+      const done = Math.log(10_000 / 1000) / g;
+      expect(legShare(1000, 1_000_000, 10_000)).toBeCloseTo(done / whole, 10);
+    }
+  });
+
+  it('ne sort jamais de la portion, quoi qu il arrive au patrimoine', () => {
+    // A rung is reached the day the history first crosses it, so a drawdown leaves a
+    // reader below the rung behind them; and a leg cannot be more than covered.
+    expect(legShare(1000, 1_000_000, 500)).toBe(0);
+    expect(legShare(1000, 1_000_000, 5_000_000)).toBe(1);
+    // Neither a rung at zero nor a pair in the wrong order paints anything absurd.
+    expect(legShare(0, 1000, 250)).toBeCloseTo(0.25, 10);
+    expect(legShare(1000, 1000, 1000)).toBe(0);
+  });
+
+  it('colorise la portion parcourue de la regle, rangee couchee', async () => {
+    answer(payload([at(1000, '2024-02'), at(1_000_000, null)], 10_000));
+    renderPage();
+    await settle();
+
+    const rules = lyingRules();
+    expect(rules).toHaveLength(1);
+    // Both stops on the same percentage: a hard edge the eye can read a position off.
+    expect(fillOf(rules[0]!)).toEqual([33.33, 33.33]);
+    expect((rules[0] as HTMLElement).style.background).toContain('to right');
+    // And the same figure in words, with the rung it leads to named.
+    expect(screen.getByText(/33 % du chemin vers 1 M€/)).toBeTruthy();
+  });
+
+  it('lit la meme position pres de zero et pres de cent', async () => {
+    answer(payload([at(1000, '2024-02'), at(1_000_000, null)], 1200));
+    const first = renderPage();
+    await settle();
+    expect(fillOf(lyingRules()[0]!)[0]).toBeCloseTo(2.64, 2);
+    first.unmount();
+
+    answer(payload([at(1000, '2024-02'), at(1_000_000, null)], 900_000));
+    renderPage();
+    await settle();
+    expect(fillOf(lyingRules()[0]!)[0]).toBeCloseTo(98.47, 2);
+    expect(screen.getByText(/98 % du chemin/)).toBeTruthy();
+  });
+
+  /**
+   * Standing up, one leg is cut in two by the dot it runs into: the rule under the rung
+   * behind the reader, then the rule over the rung ahead. So a third of a leg fills two
+   * thirds of the first half and none of the second, and two thirds of a leg fills the
+   * first half whole and a third of the second.
+   */
+  it('remplit les deux moities de la regle dans le bon ordre, rangee debout', async () => {
+    // Five rungs ask for 656 px and the card measures 640: the strip stands up.
+    const standing = [at(500, '2020-01'), at(700, '2021-01'), at(1000, '2022-01')];
+    answer(payload([...standing, at(1_000_000, null), at(2_000_000, null)], 10_000));
+    const third = renderPage();
+    await settle();
+
+    expect(screen.getByRole('list', { name: 'Jalons' })).toBeTruthy();
+    let halves = standingHalves();
+    expect(fillOf(halves[2]!.below)).toEqual([66.67, 66.67]);
+    expect(halves[2]!.below.style.background).toContain('to bottom');
+    expect(fillOf(halves[3]!.above)).toEqual([0, 0]);
+    // The legs already behind keep the house green, and the ones ahead the plain line.
+    expect(halves[1]!.below.className).toContain('bg-positive/50');
+    expect(halves[4]!.above.className).toContain('bg-line');
+    third.unmount();
+
+    answer(payload([...standing, at(1_000_000, null), at(2_000_000, null)], 100_000));
+    renderPage();
+    await settle();
+
+    halves = standingHalves();
+    expect(fillOf(halves[2]!.below)).toEqual([100, 100]);
+    expect(fillOf(halves[3]!.above)).toEqual([33.33, 33.33]);
+  });
+
+  it('ne peint rien avant le premier jalon, et dit la part en toutes lettres', async () => {
+    // Below the first rung there is no leg: no rule joins two dots there, and zero is not
+    // a rung the ladder has. The figure is still given, read off the rung itself.
+    answer(payload([at(1000, null), at(1_000_000, null)], 250));
+    renderPage();
+    await settle();
+
+    expect(lyingRules().every((r) => r.style.background === '')).toBe(true);
+    expect(screen.getByText(/25 % du chemin vers 1 000 €/)).toBeTruthy();
+  });
+
+  it('ne peint ni ne promet rien au-dela du dernier jalon', async () => {
+    answer(payload([at(1000, '2020-01'), at(1_000_000, '2024-02')], 1_500_000));
+    renderPage();
+    await settle();
+
+    expect(lyingRules().every((r) => r.style.background === '')).toBe(true);
+    expect(screen.queryByText(/du chemin vers/)).toBeNull();
+    expect(screen.getByText(/Tous les jalons de l'échelle sont derrière vous/)).toBeTruthy();
   });
 });
 
 describe('Projections : le jalon que le lecteur se fixe', () => {
+  /**
+   * The panel is asked for now, so every test of it starts with the gesture that opens it:
+   * a named button beside the growth field, which is the whole point of the change.
+   */
+  async function openOwn() {
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /jalon/i }));
+    });
+  }
+
+  it('ne prend aucune place tant que le lecteur ne le demande pas', async () => {
+    answer(payload(LADDER));
+    renderPage();
+    await settle();
+
+    // No field, no help sentence, no heading: a button, and what it will open.
+    expect(screen.queryByLabelText('Montant en euros')).toBeNull();
+    const trigger = screen.getByRole('button', { name: 'Ajouter votre jalon' });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+    await openOwn();
+
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    const panel = screen.getByLabelText('Montant en euros').closest('form')!;
+    // The button says which panel it opened, and the panel answers to that name.
+    expect(trigger.getAttribute('aria-controls')).toBe(panel.id);
+    expect(panel.id).not.toBe('');
+    // Opened, it is already where the reader was going.
+    expect(document.activeElement).toBe(screen.getByLabelText('Montant en euros'));
+  });
+
+  it('porte le jalon deja fixe sur le bouton, pour le retrouver sans le chercher', async () => {
+    adoptServerPreferences({ customMilestone: '250000' });
+    answer(payload(LADDER));
+    renderPage();
+    await settle();
+
+    // The locale's own narrow spaces, whichever `Intl` chose, rather than one hard-coded.
+    expect(screen.getByRole('button', { name: /^Votre jalon : 250\s?000\s?€$/ })).toBeTruthy();
+  });
+
   it('part vide et enregistre le montant saisi comme chaine decimale', async () => {
     answer(payload(LADDER));
     renderPage();
     await settle();
+    await openOwn();
 
     const field = screen.getByLabelText('Montant en euros') as HTMLInputElement;
     expect(field.value).toBe('');
@@ -205,6 +418,7 @@ describe('Projections : le jalon que le lecteur se fixe', () => {
     answer(payload(LADDER));
     renderPage();
     await settle();
+    await openOwn();
 
     fireEvent.change(screen.getByLabelText('Montant en euros'), {
       target: { value: '2000000000000' },
@@ -223,6 +437,7 @@ describe('Projections : le jalon que le lecteur se fixe', () => {
     answer(payload(LADDER));
     renderPage();
     await settle();
+    await openOwn();
 
     expect((screen.getByLabelText('Montant en euros') as HTMLInputElement).value).toBe('250000');
   });
@@ -237,6 +452,7 @@ describe('Projections : le jalon que le lecteur se fixe', () => {
     );
     renderPage();
     await settle();
+    await openOwn();
 
     expect(screen.getByText('votre jalon')).toBeTruthy();
     // 8 200 sur 16 400 : la moitie, dite en toutes lettres.
@@ -253,9 +469,10 @@ describe('Projections : le jalon que le lecteur se fixe', () => {
     );
     renderPage();
     await settle();
+    await openOwn();
 
     expect(screen.getByText(/Vous avez déjà dépassé ce jalon/)).toBeTruthy();
-    expect(screen.queryByText(/Vous êtes à/)).toBeNull();
+    expect(screen.queryByText(/de votre jalon/)).toBeNull();
   });
 
   it('rend le jalon au compte quand le lecteur le retire', async () => {
@@ -263,6 +480,7 @@ describe('Projections : le jalon que le lecteur se fixe', () => {
     answer(payload(LADDER));
     renderPage();
     await settle();
+    await openOwn();
 
     await act(async () => {
       fireEvent.click(screen.getByText('Retirer'));

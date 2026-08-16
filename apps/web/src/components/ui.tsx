@@ -39,6 +39,14 @@ export function Button({
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: 'primary' | 'outline' | 'ghost' | 'danger';
   size?: 'md' | 'sm';
+  /**
+   * The element itself, for the callers that have to put the focus back on it. A
+   * disclosure closing under the keyboard is the case: the panel it opened goes away with
+   * the focus inside it, and a focus that falls to the body sends the reader back to the
+   * top of the page. Declared here because a function component's `ref` is an ordinary
+   * prop since React 19, but `ButtonHTMLAttributes` still does not carry one.
+   */
+  ref?: Ref<HTMLButtonElement>;
 }) {
   return (
     <button

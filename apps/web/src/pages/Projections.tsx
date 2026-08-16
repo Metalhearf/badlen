@@ -1,4 +1,13 @@
-import { Fragment, useEffect, useMemo, useState, type FormEvent } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Area, ComposedChart, Line, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts';
@@ -6,6 +15,7 @@ import { Link } from 'react-router';
 import { api } from '../lib/api';
 import { AXIS, eurAxis, TOOLTIP_STYLE } from '../lib/chart';
 import { Button, Card, EmptyState, StatTile } from '../components/ui';
+import { InfoDot } from '../components/HoverCard';
 import { LoadError } from '../components/LoadError';
 import { chartNumber, formatEur, formatNumber } from '../lib/format';
 import { usePrivacyFormat } from '../lib/privacy';
@@ -81,6 +91,55 @@ function useMilestoneCaption(): (m: Milestone) => string {
   };
 }
 
+/**
+ * How far the reader has come between the rung behind them and the one ahead, as a share
+ * of that leg. This is what colours the rail, and what the sentence above it says out loud.
+ *
+ * **The scale it is measured on.** The rail gives every rung the same slot: lying down, the
+ * rule between two dots is one `w-28 grow` whatever the two amounts are; standing up, one
+ * row per rung. So a pixel of rail is not a euro, and the ladder's own rungs say how far
+ * from a euro it is -- ten of them from 4 600 to 1 000 000, with gaps running from 8 600
+ * to 292 500 euros but ratios only from 1,33 to 2,87. A rank scale over rungs that grow by
+ * ratio is a logarithmic axis, so the share inside one leg is read logarithmically too.
+ *
+ * That is not a preference between two roundings, it is the difference between agreeing
+ * with the rest of the card and contradicting it. The server dates an unreached rung with
+ * `t = log(rung / net) / log(1 + rate)`, and the same logarithm here means the share is
+ * exactly the share of *time* already spent on the leg, at any constant rate -- the rate
+ * cancels, which is also why moving the growth field does not move the colour. Filled to
+ * 55 %, the rail says 45 % of the months still separate the reader from the date printed
+ * under the next dot. Read in euros the same reader would be at 42 %, and the colour and
+ * the date would be telling them two different things about one leg.
+ *
+ * Zero is not a rung, and on that scale it is infinitely far from the first one. So a leg
+ * that starts from nothing is read in euros instead, which is the only honest reading of
+ * "a fifth of 4 600 euros"; the rail draws no such leg (see `railShare` at the call site).
+ */
+export function legShare(from: number, to: number, net: number): number {
+  if (!(to > from)) return 0;
+  const raw =
+    from > 0 && net > 0 ? Math.log(net / from) / Math.log(to / from) : (net - from) / (to - from);
+  if (!Number.isFinite(raw)) return 0;
+  return Math.min(Math.max(raw, 0), 1);
+}
+
+/**
+ * The background that draws one piece of rail: brand up to where the reader stands, the
+ * untravelled line after it, both stops on the same percentage so the edge is hard and the
+ * eye can read a position off it rather than a fade.
+ *
+ * A background and not a child element, deliberately: the rail's boxes are laid out to the
+ * pixel either way (a fixed-width rule that shares out the card's slack lying down, a
+ * `flex-1` half-rule standing up), and an absolutely positioned fill would need `relative`
+ * on boxes whose class list is what the strip's own layout test reads.
+ */
+function legFill(share: number, vertical: boolean): CSSProperties {
+  const at = `${(share * 100).toFixed(2)}%`;
+  return {
+    background: `linear-gradient(${vertical ? 'to bottom' : 'to right'}, var(--brand) ${at}, var(--line) ${at})`,
+  };
+}
+
 // "2021-04" -> "avr. 2021" (or "Apr 2021" in English).
 function formatMonth(ym: string): string {
   const [y, m] = ym.split('-').map(Number);
@@ -101,6 +160,11 @@ export function Projections() {
   // in an invalidation somewhere: the answer really does depend on it, and saying so here
   // means a save redraws without anyone having to remember to ask.
   const [ownMilestone, setOwnMilestone] = usePreference('customMilestone', '');
+  // The reader's own rung is asked for on demand rather than held open: a disclosure, so
+  // `aria-expanded` and `aria-controls` say what the button beside the growth field opens.
+  const [ownOpen, setOwnOpen] = useState(false);
+  const ownPanelId = useId();
+  const ownTriggerRef = useRef<HTMLButtonElement>(null);
 
   const { data, isError, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['analytics', 'projections', rate, ownMilestone],
@@ -173,6 +237,28 @@ export function Projections() {
   }, [latestNet, rate, milestones]);
   const endVal = projection.length ? projection[projection.length - 1]!.value : 0;
   const refLines = milestones.filter((m) => m.threshold > latestNet && m.threshold <= endVal);
+
+  // The leg the reader is on: from the last rung behind them to the first one ahead.
+  const nextRung = nextIdx >= 0 ? milestones[nextIdx] : undefined;
+  const prevRung = nextIdx > 0 ? milestones[nextIdx - 1] : undefined;
+  // Past the top of the ladder there is no leg at all. Said in one line rather than drawn
+  // as a full rail, which would be a hundred percent of a path that does not exist.
+  const allPassed = milestones.length > 0 && nextIdx === -1;
+  const legDone = nextRung
+    ? legShare(prevRung?.threshold ?? 0, nextRung.threshold, latestNet)
+    : null;
+  /**
+   * The same share, when there is a piece of rail to paint it on.
+   *
+   * Below the first rung there is none, in either layout: the row draws a rule only
+   * between two dots, and standing up the `flex-1` above the first dot is the spacing that
+   * ends the rail rather than a leg with a rung at each end. Drawing one there would put a
+   * rung at zero that the ladder does not have, and on the scale the rail is drawn on (see
+   * `legShare`) zero is infinitely far away, so whatever share it painted would be
+   * invented. The reader below 4 600 euros gets the figure in words above the rail
+   * instead, and the first dot is already the one marked as next.
+   */
+  const railShare = prevRung ? legDone : null;
 
   // Where the reader stands in the distribution: the highest rung they have crossed that
   // speaks for a share of it. A rung they set themselves says nothing about the country,
@@ -381,30 +467,96 @@ export function Projections() {
       {(isLoading || latestNet > 0) && (
         <Card className="animate-rise overflow-hidden">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-display text-lg tracking-tight">{t('projections.milestones')}</h2>
-            <label className="flex items-center gap-2 text-sm text-ink-soft">
-              {t('projections.growth')}
-              <input
-                type="number"
-                value={rate}
-                min={-100}
-                max={1000}
-                step={0.5}
-                onChange={(e) => setRate(Number(e.target.value))}
-                className="no-spinner w-20 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-2.5 py-1.5 text-right text-sm tnum text-ink pointer-coarse:min-h-11"
+            {/* The mark is beside the heading and not inside it. Inside, its name is part
+                of the heading's own: a screen reader announcing the section would have
+                read four paragraphs of method as the title of the card. */}
+            <div className="flex items-center gap-1.5">
+              <h2 className="font-display text-lg tracking-tight">{t('projections.milestones')}</h2>
+              {/* Three paragraphs of method used to sit at the foot of this card: how an
+                  unreached rung is dated, where the distribution comes from, and why a
+                  household's wealth is not a reader's. All true, all read once. Behind the
+                  mark they cost no room and stay one keystroke away. */}
+              <InfoDot
+                title={t('projections.milestones')}
+                text={[
+                  t('projections.note'),
+                  t('projections.leg.method'),
+                  t('projections.scale.source'),
+                  t('projections.scale.caveat'),
+                ].join('\n\n')}
               />
-              <span>{t('projections.perYear')}</span>
-            </label>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2 text-sm text-ink-soft">
+                {t('projections.growth')}
+                <input
+                  type="number"
+                  value={rate}
+                  min={-100}
+                  max={1000}
+                  step={0.5}
+                  onChange={(e) => setRate(Number(e.target.value))}
+                  className="no-spinner w-20 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-2.5 py-1.5 text-right text-sm tnum text-ink pointer-coarse:min-h-11"
+                />
+                <span>{t('projections.perYear')}</span>
+              </label>
+              {/* The way in to the reader's own rung, beside the other setting of this
+                  ladder. A permanent field, a label and a sentence of help held that place
+                  for a gesture most readers make once or never; a named button holds it
+                  for the width of its own words, and says what it will open. When a rung
+                  is already set the button carries the figure, so nobody has to remember
+                  where they typed it to change it. */}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-expanded={ownOpen}
+                aria-controls={ownOpen ? ownPanelId : undefined}
+                ref={ownTriggerRef}
+                onClick={() => setOwnOpen((it) => !it)}
+              >
+                {ownMilestone === ''
+                  ? t('projections.own.add')
+                  : t('projections.own.edit', {
+                      amount: formatThreshold(Number(ownMilestone)),
+                    })}
+              </Button>
+            </div>
           </div>
 
-          {/* Where they stand, said once and in words, above a ladder that otherwise only
-              shows figures. Only when a rung with a share is behind them: told they are
-              ahead of nobody, a reader starting out learns nothing they wanted to know. */}
-          {standing !== undefined && (
+          {ownOpen && (
+            <OwnMilestone
+              id={ownPanelId}
+              stored={ownMilestone}
+              onChange={setOwnMilestone}
+              onClose={() => {
+                setOwnOpen(false);
+                ownTriggerRef.current?.focus();
+              }}
+              passed={ownPassed}
+              progress={ownProgress}
+            />
+          )}
+
+          {/* Where they stand and how far the next rung is, in two clauses above a ladder
+              that otherwise only shows figures. The standing clause only when a rung with a
+              share is behind them: told they are ahead of nobody, a reader starting out
+              learns nothing they wanted to know. The share of the leg always, because it is
+              the one figure the colour below cannot spell out on its own. */}
+          {(standing !== undefined || legDone !== null || allPassed) && (
             <p className="mb-4 text-sm text-ink-soft">
-              {standing === 50
-                ? t('projections.scale.standingHalf')
-                : t('projections.scale.standing', { share: formatNumber(standing) })}
+              {standing !== undefined &&
+                (standing === 50
+                  ? t('projections.scale.standingHalf')
+                  : t('projections.scale.standing', { share: formatNumber(standing) }))}{' '}
+              {nextRung && legDone !== null
+                ? t('projections.leg.toNext', {
+                    pct: formatNumber(legDone * 100),
+                    amount: formatThreshold(nextRung.threshold),
+                  })
+                : allPassed
+                  ? t('projections.leg.allPassed')
+                  : null}
             </p>
           )}
 
@@ -424,13 +576,36 @@ export function Projections() {
                 {milestones.map((m, i) => {
                   const isNext = i === nextIdx;
                   const reached = Boolean(m.reached);
+                  /* The leg the reader is on is cut in two by the dot it runs into: its
+                     first half is the rule under the rung behind them, its second the rule
+                     over the rung ahead. So a share of the whole leg is a share of twice
+                     the half it lands in, and the half it does not reach draws nothing.
+                     The two halves are each `flex-1` of a row, and the rows hold the same
+                     three lines, so they measure the same to within a pixel or two; that
+                     is the one approximation in the figure, and it is smaller than the
+                     rounding the sentence above the rail already does.
+                     Colour says which of the three states a piece of rail is in: the house
+                     green for a leg entirely behind them, brand for the leg in progress --
+                     the colour the next dot is already ringed in -- and the plain line
+                     ahead. */
+                  const above =
+                    i === nextIdx ? Math.min(Math.max((railShare ?? 0) * 2 - 1, 0), 1) : null;
+                  const below =
+                    i === nextIdx - 1 ? Math.min(Math.max((railShare ?? 0) * 2, 0), 1) : null;
+                  // A rule carries the state of the rung it climbs to, never of the one it
+                  // leaves: read the other way round, the half under a reached rung stayed
+                  // green all the way to an unreached one, and every reader on the ladder
+                  // was shown a leg exactly half done whatever their real position.
+                  const aboveDone = reached;
+                  const belowDone = Boolean(milestones[i + 1]?.reached);
                   return (
                     <li key={m.threshold} className="flex gap-3">
                       {/* The rail: the rule joining this milestone to the one above, then the
                       dot itself, in one column so the dots line up whatever the row holds. */}
                       <div className="flex w-4 shrink-0 flex-col items-center">
                         <div
-                          className={`w-0.5 flex-1 ${i === 0 ? '' : reached ? 'bg-positive/50' : 'bg-line'}`}
+                          className={`w-0.5 flex-1 ${i === 0 || above !== null ? '' : aboveDone ? 'bg-positive/50' : 'bg-line'}`}
+                          style={i === 0 || above === null ? undefined : legFill(above, true)}
                         />
                         <span
                           className={`shrink-0 rounded-full border-2 ${isNext ? 'h-5 w-5' : 'h-3.5 w-3.5'} ${
@@ -442,7 +617,12 @@ export function Projections() {
                           }`}
                         />
                         <div
-                          className={`w-0.5 flex-1 ${i === milestones.length - 1 ? '' : reached ? 'bg-positive/50' : 'bg-line'}`}
+                          className={`w-0.5 flex-1 ${i === milestones.length - 1 || below !== null ? '' : belowDone ? 'bg-positive/50' : 'bg-line'}`}
+                          style={
+                            i === milestones.length - 1 || below === null
+                              ? undefined
+                              : legFill(below, true)
+                          }
                         />
                       </div>
                       <div className="flex flex-1 flex-wrap items-baseline justify-between gap-x-3 py-2.5">
@@ -511,11 +691,22 @@ export function Projections() {
                         : 'bg-line border-surface';
                     return (
                       <Fragment key={m.threshold}>
-                        {i > 0 && (
-                          <div
-                            className={`h-0.5 w-28 shrink-0 grow ${reached ? 'bg-positive/50' : 'bg-line'}`}
-                          />
-                        )}
+                        {i > 0 &&
+                          /* One rule per leg lying down, so the share the reader has
+                             covered is the share of this one box, filled from the left --
+                             the way the ladder climbs. Brand up to their position and the
+                             plain line after it, against the green of the legs already
+                             behind them. */
+                          (i === nextIdx && railShare !== null ? (
+                            <div
+                              className="h-0.5 w-28 shrink-0 grow"
+                              style={legFill(railShare, false)}
+                            />
+                          ) : (
+                            <div
+                              className={`h-0.5 w-28 shrink-0 grow ${reached ? 'bg-positive/50' : 'bg-line'}`}
+                            />
+                          ))}
                         <div className="relative flex h-4 w-4 shrink-0 items-center justify-center">
                           <span
                             className={`${isNext ? 'h-5 w-5' : 'h-3.5 w-3.5'} rounded-full border-2 ${dot}`}
@@ -555,18 +746,7 @@ export function Projections() {
             )}
           </div>
 
-          <OwnMilestone
-            stored={ownMilestone}
-            onChange={setOwnMilestone}
-            passed={ownPassed}
-            progress={ownProgress}
-          />
-
           <WealthByAge />
-
-          <p className="mt-4 text-xs text-ink-faint">{t('projections.note')}</p>
-          <p className="mt-2 text-xs text-ink-faint">{t('projections.scale.source')}</p>
-          <p className="mt-2 text-xs text-ink-faint">{t('projections.scale.caveat')}</p>
         </Card>
       )}
     </div>
@@ -587,9 +767,10 @@ export function Projections() {
  * reader is losing, which is exactly the wrong reading and would be a false milestone.
  *
  * So they are not milestones and they are not compared to anything. They sit in their own
- * block, under a sentence that says in as many words that they are gross where the rest of
- * the page is net, and that the two do not compare term for term. A reference the reader
- * can place themselves against, said honestly, beats both a wrong rung and a silence.
+ * block, headed by the word "gross" and carrying, behind their information mark, the
+ * sentence that says in as many words where the rest of the page is net and why the two do
+ * not compare term for term. A reference the reader can place themselves against, said
+ * honestly, beats both a wrong rung and a silence.
  */
 const WEALTH_BY_AGE: { key: string; gross: number }[] = [
   { key: 'under30', gross: 26100 },
@@ -605,8 +786,18 @@ function WealthByAge() {
   const { t } = useTranslation('analytics');
   return (
     <section className="mt-6 border-t border-line pt-4">
-      <h3 className="font-display text-sm tracking-tight">{t('projections.byAge.title')}</h3>
-      <p className="mt-1 text-xs text-ink-soft">{t('projections.byAge.warning')}</p>
+      {/* The warning is the longest paragraph of the page and it is read once, which is
+          exactly the shape the mark is for. What cannot go behind it is the one word that
+          keeps the figures from being misread, so that word moved into the heading: a
+          reader who never opens the mark still sees "brut" over a page that is net, and
+          the reason why, term for term, is one keystroke away. */}
+      <div className="flex items-center gap-1.5">
+        <h3 className="font-display text-sm tracking-tight">{t('projections.byAge.title')}</h3>
+        <InfoDot
+          title={t('projections.byAge.title')}
+          text={`${t('projections.byAge.warning')}\n\n${t('projections.byAge.source')}`}
+        />
+      </div>
       {/* Capped, and not spread over whatever the card has. Each row sets its label and
           its amount at opposite ends, so in a third of a 1 010 px card they sat 250 px
           apart and no eye pairs those: the amount aligns in its column, but only if the
@@ -622,7 +813,6 @@ function WealthByAge() {
           </div>
         ))}
       </dl>
-      <p className="mt-3 text-xs text-ink-faint">{t('projections.byAge.source')}</p>
     </section>
   );
 }
@@ -644,25 +834,53 @@ const OWN_MILESTONE_MAX = 1_000_000_000_000;
  * It travels as a decimal string like every other amount this API takes, and it is stored
  * with the account rather than in this browser, so the goal a reader sets on their phone
  * is the goal their laptop shows them.
+ *
+ * It is asked for and not offered. A heading, a sentence of help, a labelled field and two
+ * buttons held a permanent block under the ladder for a gesture a reader makes once or
+ * never, and that block was the page's largest single stretch of room per action taken in
+ * it. The button beside the growth field opens this, which costs the width of its own
+ * words and says what it does; and because that button carries the figure once one is set,
+ * a rung already chosen is still one click from being changed or removed.
  */
 function OwnMilestone({
+  id,
   stored,
   onChange,
+  onClose,
   passed,
   progress,
 }: {
+  /** What the button that opened this names in its `aria-controls`. */
+  id: string;
   stored: string;
   onChange: (next: string) => void;
+  /** Closes the panel and puts the focus back on that button. */
+  onClose: () => void;
   passed: boolean;
   progress: number;
 }) {
   const { t } = useTranslation('analytics');
   const [draft, setDraft] = useState(stored);
   const [refused, setRefused] = useState(false);
+  const fieldRef = useRef<HTMLInputElement>(null);
 
   // The stored value is the truth. A save from another device lands here on the next load,
   // and a draft left behind must not quietly outrank it.
   useEffect(() => setDraft(stored), [stored]);
+
+  // Opened, the panel puts the caret in the one field it holds, so a reader who pressed
+  // the button is already typing; Escape gives up and hands the focus back to the button,
+  // which is the only way out of a panel that is about to stop existing.
+  useEffect(() => {
+    fieldRef.current?.focus();
+  }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -682,13 +900,21 @@ function OwnMilestone({
   };
 
   return (
-    <form onSubmit={submit} className="mt-6 border-t border-line pt-4">
-      <h3 className="font-display text-sm tracking-tight">{t('projections.own.title')}</h3>
-      <p className="mt-1 text-xs text-ink-soft">{t('projections.own.help')}</p>
+    <form
+      id={id}
+      onSubmit={submit}
+      /* Named rather than headed: the button that opens it already carries the heading,
+         and a second copy of those two words is exactly the kind of text this panel was
+         made to stop paying rent on. The name still reaches a screen reader. */
+      aria-label={t('projections.own.title')}
+      className="mb-4 rounded-card border border-line p-4"
+    >
+      <p className="text-xs text-ink-soft">{t('projections.own.help')}</p>
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-xs text-ink-soft" htmlFor="own-milestone">
           {t('projections.own.label')}
           <input
+            ref={fieldRef}
             id="own-milestone"
             type="number"
             inputMode="decimal"
