@@ -93,24 +93,38 @@ const LOCAL_STORAGE = {
 };
 
 /**
- * The same preferences, on the account rather than in the browser.
+ * What the seeded preferences have to produce on the page, asserted rather than stated.
  *
- * They used to live in localStorage alone, so seeding it was the whole recipe. They
- * follow the account now and the server copy wins, and an account holding none of them
- * has its cached copy cleared on the signed-out first paint: the language select came
- * back reading "Français" in an otherwise English set, which is a wrong screenshot
- * rather than a wrong app. So the recipe states them in both places.
+ * The recipe used to write them a second time on the account, over
+ * `PATCH /auth/me/preferences`, because an account holding none of them had its cached
+ * copy cleared and the language select came back reading "Français" in an otherwise
+ * English set. Two things have changed since. The demonstration account is read-only
+ * for everything now, its own preferences included, so that write answers 403 and can
+ * no longer be part of any recipe taken on it. And it no longer needs to be: the store
+ * adopts only the keys the server actually holds, so a cached choice survives an
+ * account that has never stated one (`adoptServerPreferences` in lib/preferences.ts).
  *
- * The demonstration account is read-only for data and not for display preferences,
- * which is exactly the distinction this needs.
+ * What is left is the guarantee that mattered, kept the way the fonts are kept: rather
+ * than state the language and the palette twice and hope, ask the page which ones it is
+ * drawing. A set that came out in the wrong language or the wrong palette fails here
+ * instead of being committed.
  */
-function serverPreferences(storage) {
-  return {
-    skin: storage['badlen-skin'],
-    themeMode: storage['badlen-theme-mode'],
+async function assertPreferences(page, storage) {
+  const applied = await page.evaluate(() => ({
+    lang: document.documentElement.lang,
+    theme: document.documentElement.getAttribute('data-theme'),
+    skin: document.documentElement.getAttribute('data-skin'),
+  }));
+  const wanted = {
     lang: JSON.parse(storage['badlen:pref:lang']),
-    sidebarCollapsed: storage['badlen-sidebar'] === 'collapsed',
+    theme: storage['badlen-theme-mode'],
+    skin: storage['badlen-skin'],
   };
+  for (const [key, value] of Object.entries(wanted)) {
+    if (applied[key] !== value) {
+      throw new Error(`preferences: the page is in ${key}=${applied[key]}, not ${value}`);
+    }
+  }
 }
 
 /** Themes, in the order the settings picker lists them. */
@@ -130,6 +144,23 @@ const SKINS = [
 ];
 
 /**
+ * Puts the view back at rest after a `prepare` moved through it. A click leaves the
+ * pointer where it landed and a scroll leaves it over whatever slid under it, so the
+ * row or the link below it stays lit in the capture: a hover state photographed as
+ * though it were the page's resting one. Parking the pointer in the corner of the
+ * shell puts every hover out, and the pause lets the transition that draws them
+ * finish before the shot is taken.
+ */
+async function rest(page) {
+  // Past the bottom right corner rather than in one of them: a corner is still inside
+  // the shell, and the top left one hovers the sidebar, which answers by drawing the
+  // button that collapses it. Outside the viewport nothing is under the pointer at all.
+  const { width, height } = page.viewportSize() ?? VIEWPORT;
+  await page.mouse.move(width + 40, height + 40);
+  await page.waitForTimeout(400);
+}
+
+/**
  * The single page shots. `prepare` puts the view in the state the README caption
  * describes (a tab, an expanded card, an answered quiz); everything else is the
  * page as it loads.
@@ -139,6 +170,19 @@ const PAGE_SHOTS = [
   // The shot names are the README's image filenames and stay put; the addresses
   // under them moved when the wealth hub became three sidebar entries.
   { name: 'wealth', route: '/comptes' },
+  {
+    name: 'account',
+    // One account inside the rail: its sheet is where the lines, the latent tax and
+    // the cash of an envelope live now. The id is minted by the seed and differs
+    // between two instances, so the sheet is reached by clicking the first row of a
+    // category rather than by an address that would only hold on one database.
+    route: '/comptes/investissement',
+    prepare: async (page) => {
+      await page.locator('a[href*="/compte/"]').first().click();
+      await page.waitForURL(/\/compte\//, { timeout: 30_000 });
+      await rest(page);
+    },
+  },
   { name: 'positions', route: '/positions' },
   { name: 'performance', route: '/performance' },
   { name: 'evolution', route: '/evolution' },
@@ -147,13 +191,29 @@ const PAGE_SHOTS = [
   // (amortization, equity, repayment). Clicking another one scrolls the page.
   { name: 'real-estate', route: '/immobilier' },
   { name: 'projections', route: '/projections' },
+  {
+    name: 'milestones',
+    // The milestone rail is the bottom card of the same page, so this shot is that
+    // page scrolled to it rather than a second address.
+    route: '/projections',
+    prepare: async (page) => {
+      const card = page.getByRole('heading', { name: 'Milestones' });
+      await card.evaluate((node) => {
+        const top = node.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo({ top: Math.max(0, top - 120), behavior: 'instant' });
+      });
+      await rest(page);
+    },
+  },
   { name: 'fees', route: '/frais' },
   { name: 'add-hub', route: '/ajouter' },
   { name: 'transactions', route: '/transactions' },
-  { name: 'categories', route: '/categories' },
+  // /categories is a redirect since its donut moved to the dashboard: the tree and
+  // the rules that are left of it are a settings tab, which is the address to shoot.
+  { name: 'categories', route: '/reglages/categories' },
   { name: 'tools', route: '/outils/interets-composes' },
   // Settings deep-links its tabs, so the theme and appearance panel is a route.
-  { name: 'preferences', route: '/reglages?tab=preferences' },
+  { name: 'preferences', route: '/reglages/apparence' },
   { name: 'progression', route: '/progression' },
   { name: 'course', route: '/apprendre' },
   {
@@ -304,6 +364,12 @@ async function newPage(context) {
 /** Signs in as the seeded demo visitor, with the preferences the set was taken with. */
 async function signIn(page, overrides = {}) {
   const prefs = { ...LOCAL_STORAGE, ...overrides };
+  // Every page of a run shares one browser context, so the session of the page before
+  // this one is still in its cookies, and the sign-in screen sends a reader who already
+  // has one straight back to the dashboard: the demo button is then never drawn and the
+  // wait for it times out. The composites are the ones that sign in more than once (a
+  // page per appearance, a page per palette), which is why this only ever showed there.
+  await page.context().clearCookies();
   await page.goto(`${WEB_URL}/connexion`, { waitUntil: 'domcontentloaded' });
   await page.evaluate((entries) => {
     for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, value);
@@ -313,19 +379,16 @@ async function signIn(page, overrides = {}) {
   await page.waitForURL((url) => !url.pathname.startsWith('/connexion'), { timeout: 30_000 });
   // Attached, not visible: on a phone viewport the navigation lives in a closed drawer.
   await page.waitForSelector('nav a', { state: 'attached', timeout: 30_000 });
-  // Now that there is a session to hang them on. Every shot navigates afterwards, and
-  // the app adopts the account's preferences on that load.
-  const written = await page.request.patch(`${WEB_URL}/api/auth/me/preferences`, {
-    data: serverPreferences(prefs),
-  });
-  if (!written.ok()) {
-    throw new Error(`preferences: the account refused them (HTTP ${written.status()})`);
-  }
+  await assertPreferences(page, prefs);
 }
 
 /** Navigates, settles the view, proves the fonts, then shoots. */
 async function shoot(page, { route, prepare, storage, name }, file) {
-  if (REUSE && existsSync(file)) {
+  // Only the intermediate captures a composite is built from are reused. The test used
+  // to be on REUSE alone, and since a page shot is written straight to OUT_DIR, setting
+  // KEEP_WORK to rework a composite quietly kept every committed page shot as it was:
+  // the run reported twenty names and retook two of them.
+  if (REUSE && file.startsWith(`${REUSE}/`) && existsSync(file)) {
     console.log(`  reusing ${file}`);
     return file;
   }
