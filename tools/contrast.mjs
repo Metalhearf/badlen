@@ -62,6 +62,18 @@
  * One overlay is measured once: the same panel reached from two routes is the same panel,
  * and the palettes it is measured on do not depend on the page behind it.
  *
+ * ## What is before a session: `SIGNED_OUT=1`
+ *
+ * Every run above starts by signing in, and a signed-in browser is sent away from
+ * `/connexion` by the page itself. So the first screen an unknown reader sees, and the two
+ * password screens beside it, were in no contrast run at all on any palette: the sweep did
+ * not skip them, it could not reach them. With `SIGNED_OUT=1` there is no sign-in and no
+ * link discovery, the redirect check is off (landing on the login form is the run working
+ * rather than a dead session), and `PUBLIC_ROUTES` is what gets measured.
+ *
+ * It is a separate run and not an extra route because the two lists exclude each other: a
+ * session reaches one or the other, never both.
+ *
  * This is NOT part of `pnpm test`. It needs a live instance and a browser, and it takes
  * minutes. See tools/README.md.
  */
@@ -73,6 +85,7 @@ import {
   discoverRoutes,
   SessionLost,
   signInOnce,
+  PUBLIC_ROUTES,
   STATIC_ROUTES,
   waitForContent,
 } from './lib/badlen-page.mjs';
@@ -95,6 +108,11 @@ const WIDTH = Number(process.env.WIDTH ?? 1280);
 const HEIGHT = Number(process.env.HEIGHT ?? 900);
 /** Set to measure what a click opens instead of the page at rest. See the header. */
 const OVERLAYS = process.env.OVERLAYS === '1';
+/**
+ * Set to measure the screens that exist before a session: the sign-in page and the two
+ * password screens beside it. See the header for why they need a mode of their own.
+ */
+const SIGNED_OUT = process.env.SIGNED_OUT === '1';
 /** How long an overlay is given to appear after the click that should open it. */
 const OPEN_WAIT = Number(process.env.OPEN_WAIT ?? 350);
 /** Controls pressed on one route, at most. Both this and the name are `dialogs.mjs`'s. */
@@ -686,7 +704,9 @@ async function shippedSkins(page) {
 
 async function measureRoute(page, client, route) {
   await page.goto(`${BASE}/${route}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-  if (new URL(page.url()).pathname.startsWith('/connexion')) {
+  // Not in the signed-out run, where the login form is the page we came for and landing
+  // on it is the run working. Everywhere else it means the session died mid-sweep.
+  if (!SIGNED_OUT && new URL(page.url()).pathname.startsWith('/connexion')) {
     throw new SessionLost(
       `/${route} sent the browser to /connexion: the session is gone. Stopping rather ` +
         `than measuring the login form under every route name.`,
@@ -938,7 +958,9 @@ const results = [];
 let stopped = null;
 
 try {
-  const session = await signInOnce(browser, BASE);
+  // The signed-out run has no session to make, and making one would be the bug: a
+  // signed-in browser is sent away from /connexion by the page itself.
+  const session = SIGNED_OUT ? undefined : await signInOnce(browser, BASE);
   const context = await browser.newContext({
     storageState: session,
     viewport: { width: WIDTH, height: HEIGHT },
@@ -965,7 +987,11 @@ try {
   if (gone.length) console.log(`Palettes in this file and not in the stylesheets: ${gone}`);
 
   let routes = ROUTES_OVERRIDE;
-  if (!routes) {
+  if (!routes && SIGNED_OUT) {
+    // Nothing to discover without a session: every address under /comptes answers with
+    // the sign-in form, and walking for them would report it three more times.
+    routes = PUBLIC_ROUTES;
+  } else if (!routes) {
     const discovered = await discoverRoutes(page, BASE, { timeout: CONTENT_TIMEOUT }).catch(
       () => [],
     );

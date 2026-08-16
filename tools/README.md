@@ -249,6 +249,7 @@ about half a minute; the whole app takes minutes.
 | `STATES`                         | `rest`                   | `rest`, `hover`, `focus`, comma-separated. An unknown one is refused, not ignored.         |
 | `WIDTH`, `HEIGHT`                | `1280`, `900`            | The viewport. Under 52rem the tables become cards.                                         |
 | `OVERLAYS`                       | unset                    | `1` measures what a click opens instead of the page at rest. See below.                    |
+| `SIGNED_OUT`                     | unset                    | `1` measures the screens that exist before a session. See below.                           |
 | `OUT_DIR`                        | `tools/contrast-out`     | Where `contrast.json` goes. Git ignores the default.                                       |
 | `CHROMIUM_PATH`                  | Playwright's own browser | A browser binary, when you need a specific one.                                            |
 | `CONTENT_TIMEOUT`                | `20000`                  | How long a page gets to show real content before it is filed as unmeasured.                |
@@ -336,6 +337,27 @@ Three things about it are worth knowing before reading its report:
 `dialogs.mjs` and default to the same values. `STATES` still works: a state is forced on
 the whole page with the overlay open, so `STATES=rest,hover` measures a dialog's hover
 colours too, at twice the run time.
+
+### What is before a session: `SIGNED_OUT=1`
+
+Every run above starts by signing in, and `/connexion` sends a signed-in browser away by
+itself. So the first screen an unknown reader ever sees, and the two password screens
+beside it, were in no contrast run at all on any palette. The sweep was not skipping them:
+with a session it could not reach them.
+
+```sh
+BASE=http://localhost:5173 SIGNED_OUT=1 pnpm contrast
+```
+
+There is no sign-in, no link discovery, and the redirect check is off (landing on the login
+form is this run working, not a dead session). What it measures is `PUBLIC_ROUTES` in
+`tools/lib/badlen-page.mjs`: `/connexion`, `/mot-de-passe-oublie` and `/reinitialiser`,
+which draws its form before the token is checked so any string gets the screen.
+
+It is a separate run rather than three more routes because the two lists exclude each
+other: a browser has a session or it has not, and it reaches one list or the other.
+`SKINS`, `STATES`, `WIDTH` and `ROUTES` all still work; `ROUTES` with `SIGNED_OUT=1` is how
+you measure one of the three on its own.
 
 ### The seven things it had to learn
 

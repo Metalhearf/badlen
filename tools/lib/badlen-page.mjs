@@ -221,6 +221,20 @@ export const STATIC_ROUTES = [
   'reglages/apropos',
 ];
 
+/**
+ * The three screens a reader sees before there is a session, and the only ones a sweep
+ * can measure without one.
+ *
+ * They are apart from `STATIC_ROUTES` because they are each other's opposite: a signed-in
+ * browser is sent away from `/connexion` by the page itself, and a signed-out one is sent
+ * *to* it from everything above. So a run measures one list or the other, never both, and
+ * a sweep that signs in the way `signInOnce` does has never measured any of these.
+ *
+ * `/reinitialiser` draws its form before the token is checked, so any string gets the
+ * screen; `capture-password-screens.mjs` reaches it the same way.
+ */
+export const PUBLIC_ROUTES = ['connexion', 'mot-de-passe-oublie', 'reinitialiser?token=sweep'];
+
 /** The links a page offers under /comptes, once it has really rendered. */
 async function linksUnderAccounts(page, base, from, timeout) {
   await page.goto(`${base}${from}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
