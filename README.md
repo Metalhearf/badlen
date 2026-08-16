@@ -167,6 +167,10 @@ What is measured is narrower, and you can replay it: four tools in `tools/` walk
 | `pnpm a11y`     | 3 403 controls and images, read off the tree the browser hands to assistive technology                                                        | none without an accessible name                                 |
 | `pnpm touch`    | 4 653 tap targets, on a phone and on a tablet                                                                                                 | none under the 44 px floor                                      |
 
+One thing the contrast run states apart rather than counts: text that clears its own surface and
+would not clear a colour its background image paints under it, which here is mostly the half-pixel
+dots of the paper texture.
+
 Those four read a page at rest. Run again with `OVERLAYS=1`, they press the controls of each page
 and ask the same four questions inside the 21 distinct panels a click opens, dialogs and dropdowns
 included; that run reported nothing either. `pnpm dialogs` opens those panels to ask whether focus
