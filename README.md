@@ -41,20 +41,24 @@ sends out is the price and on-chain lookups you trigger. The interface ships in
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/wealth.png" alt="Wealth" /><br /><sub><b>Wealth</b>: every account valued, editable, archivable</sub></td>
-    <td width="50%"><img src="docs/screenshots/positions.png" alt="Positions" /><br /><sub><b>Positions</b>: holdings, gains, tax estimate, per-line history</sub></td>
+    <td width="50%"><img src="docs/screenshots/wealth.png" alt="Accounts" /><br /><sub><b>Accounts</b>: your wealth by category, what each one weighs, a rail to reach them</sub></td>
+    <td width="50%"><img src="docs/screenshots/positions.png" alt="Positions" /><br /><sub><b>Positions</b>: holdings, cost basis, gain per line, concentration</sub></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/performance.png" alt="Performance" /><br /><sub><b>Performance</b>: IRR, TWR, volatility, Sharpe, world-index benchmark</sub></td>
-    <td width="50%"><img src="docs/screenshots/evolution.png" alt="Evolution" /><br /><sub><b>Evolution</b>: stacked value, allocation drift, drawdown</sub></td>
+    <td width="50%"><img src="docs/screenshots/evolution.png" alt="Evolution" /><br /><sub><b>Evolution</b>: value history, allocation drift, largest drawdown</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/budget.png" alt="Budget" /><br /><sub><b>Budget</b>: cashflow Sankey, savings rate, recurring expenses</sub></td>
+    <td width="50%"><img src="docs/screenshots/budget.png" alt="Budget" /><br /><sub><b>Budget</b>: cashflow Sankey, what came in and what went out, savings rate</sub></td>
     <td width="50%"><img src="docs/screenshots/real-estate.png" alt="Real estate" /><br /><sub><b>Real estate</b>: property sheet, mortgage amortization, equity</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/projections.png" alt="Projections" /><br /><sub><b>Projections</b>: FIRE progress, milestones, scenario cone</sub></td>
-    <td width="50%"><img src="docs/screenshots/fees.png" alt="Fees" /><br /><sub><b>Fees</b>: what you paid, fund ongoing charges, 20 year drag</sub></td>
+    <td width="50%"><img src="docs/screenshots/projections.png" alt="Projections" /><br /><sub><b>Projections</b>: FIRE number, progress towards it, the projection cone</sub></td>
+    <td width="50%"><img src="docs/screenshots/fees.png" alt="Fees" /><br /><sub><b>Fees</b>: fund ongoing charges per line, and what twenty years of them cost</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/account.png" alt="One account" /><br /><sub><b>One account</b>: the lines it holds, the tax they would cost today, the cash beside them</sub></td>
+    <td width="50%"><img src="docs/screenshots/milestones.png" alt="Milestones" /><br /><sub><b>Milestones</b>: eleven marks, the ones behind you dated, the rest projected</sub></td>
   </tr>
 </table>
 
@@ -63,11 +67,11 @@ sends out is the price and on-chain lookups you trigger. The interface ships in
 <br />
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/add-hub.png" alt="Add hub" /><br /><sub><b>Add anything</b>: one hub, a form per asset category</sub></td>
-    <td width="50%"><img src="docs/screenshots/transactions.png" alt="Transactions" /><br /><sub><b>Transactions</b>: one-line entry, dedup, categorization</sub></td>
+    <td width="50%"><img src="docs/screenshots/add-hub.png" alt="Add hub" /><br /><sub><b>Add anything</b>: one hub, an account to open, then a line to put in it</sub></td>
+    <td width="50%"><img src="docs/screenshots/transactions.png" alt="Transactions" /><br /><sub><b>Transactions</b>: filters, a category per line, categorization in one click</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/categories.png" alt="Categories" /><br /><sub><b>Categories</b>: spending breakdown, sub-categories, your own rules</sub></td>
+    <td width="50%"><img src="docs/screenshots/categories.png" alt="Categories" /><br /><sub><b>Categories</b>: a hundred of them with their subcategories, and your own keyword rules</sub></td>
     <td width="50%"><img src="docs/screenshots/tools.png" alt="Simulators" /><br /><sub><b>Simulators</b>: eight calculators, none of them touching your data</sub></td>
   </tr>
   <tr>
