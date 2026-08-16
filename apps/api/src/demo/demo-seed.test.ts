@@ -7,7 +7,7 @@ import type { ConfigService } from '@nestjs/config';
 import type { SettingsService } from '../settings/settings.service';
 import type { AppConfig } from '../config/configuration';
 import { INVESTED_KINDS, projectOngoingCharges } from '../fees/projection';
-import { ORDER_FEE_MIN, ORDER_FEE_PCT } from './demo-model';
+import { buildDemoModel, ETF_TER, FUND_TER, ORDER_FEE_MIN, ORDER_FEE_PCT } from './demo-model';
 
 /**
  * What the two `source` columns really carry, `Trade.source` and `Transaction.source`.
@@ -267,9 +267,22 @@ describe('the ongoing charges of the demonstration portfolio', () => {
     // The share is in the base and out of the average, which is the case the rule warns
     // about: some of the invested euros are projected at a rate no line declares.
     expect(ratedValue.lt(investedValue)).toBe(true);
-    // And twenty years of it is a figure worth printing, not a rounding of zero.
+    // And twenty years of it is a figure worth printing, not a rounding of zero. The
+    // portfolio carries enough to make that a number a reader stops on rather than one
+    // they skip past, which is the whole reason the demonstration invests at all.
     expect(projected.years).toBe(20);
-    expect(projected.amount).toBeGreaterThan(1_000);
+    expect(projected.amount).toBeGreaterThan(4_000);
+  });
+
+  it('makes the expensive contract the line that costs the most, not the largest one', () => {
+    // The reading the page is for, held on the seeded rows: the life insurance is worth a
+    // fraction of the index fund and costs more than it every year. Stated as the relation
+    // between the two, so the market curve moving under the demonstration cannot break it.
+    const model = buildDemoModel(new Date());
+    const etfCost = model.valueNow.etf * (ETF_TER / 100);
+    const fundCost = model.valueNow.fund * (FUND_TER / 100);
+    expect(model.valueNow.fund).toBeLessThan(model.valueNow.etf / 2);
+    expect(fundCost).toBeGreaterThan(etfCost * 2);
   });
 });
 
@@ -297,15 +310,42 @@ describe('the brokerage of the demonstration portfolio', () => {
   it('bills the smallest orders at the minimum ticket', async () => {
     const rows = await seed();
     const fees = rows.trade!.map((t) => Number(t.fee));
-    // Not an empty guard: the coin buys move a few dozen euros each, so the rate alone
-    // would bill them in cents and the floor is the only thing they meet.
-    expect(fees.filter((f) => f === ORDER_FEE_MIN).length).toBeGreaterThan(0);
+    // Not an empty guard: the smallest instalments and the coin buys move a few dozen
+    // euros each, so the rate alone would bill them in cents and the floor is the only
+    // thing they meet. Both billing cases are a real part of the history rather than an
+    // exception a visitor has to hunt for.
+    expect(fees.filter((f) => f === ORDER_FEE_MIN).length).toBeGreaterThan(20);
+    expect(fees.filter((f) => f > ORDER_FEE_MIN).length).toBeGreaterThan(20);
     expect(Math.min(...fees)).toBe(ORDER_FEE_MIN);
     // Every fee is either the floor or the rate on the order it was paid for, to the cent.
     for (const t of rows.trade!) {
       const rate = Math.round(Number(t.amount) * ORDER_FEE_PCT) / 100;
       expect(Number(t.fee)).toBeCloseTo(Math.max(ORDER_FEE_MIN, rate), 2);
     }
+  });
+
+  /**
+   * The card that shows what each year cost, rebuilt from the seeded orders.
+   *
+   * It is dated off them and off nothing else here, since no operation of the
+   * demonstration carries a fee or a tax. A portfolio bought with one standing order that
+   * never moved would draw ten identical bars, which teaches a reader nothing about their
+   * own; these are the household's, and they differ because its orders did.
+   */
+  it('gives that page a bar per year, and years that differ', async () => {
+    const rows = await seed();
+    const years = new Map<number, number>();
+    for (const t of rows.trade!) {
+      const y = (t.date as Date).getUTCFullYear();
+      years.set(y, (years.get(y) ?? 0) + Number(t.fee));
+    }
+    expect(years.size).toBeGreaterThanOrEqual(10);
+    // The running year is left out: it holds only the months already gone.
+    const closed = [...years.entries()]
+      .filter(([y]) => y < new Date().getUTCFullYear())
+      .map(([, fees]) => fees);
+    expect(new Set(closed.map((f) => f.toFixed(2))).size).toBeGreaterThan(closed.length / 2);
+    expect(Math.max(...closed)).toBeGreaterThan(Math.min(...closed) * 2);
   });
 });
 

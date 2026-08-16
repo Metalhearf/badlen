@@ -10,8 +10,12 @@ import type { BalanceChangeKind } from '@badlen/shared';
  * model can be rebuilt later to keep the demo current without editing anything.
  *
  * The portfolio is deliberately modest: a household with a home, a small rental
- * studio, a few thousand euros invested and a token amount of crypto. A demo that
- * shows half a million euros teaches nothing to the person reading it.
+ * studio, ten years of standing orders on a share-savings plan, a life-insurance
+ * contract fed beside it and a token amount of crypto. A demo that shows half a
+ * million euros teaches nothing to the person reading it -- and a demo whose
+ * invested lines are worth a few thousand euros teaches nothing either, because
+ * every percentage taken on them rounds to a coin. What is invested here is what a
+ * saver of this age really holds after ten years of putting money aside.
  */
 
 /** Months of history to synthesize (16 years). */
@@ -120,16 +124,93 @@ export const WITHDRAWAL_DAY = 5;
 // are small because each one is taken out of the savings modelled below: an
 // opening deposit larger than the savings of the time would make invested capital
 // appear from nowhere on that month. The monthly instalments come out of income,
-// not out of the savings stock, so they need no such counterpart.
+// not out of the savings stock, so they need no such counterpart, and neither do
+// the occasional buys listed beside them, which are the same income saved up over
+// a year rather than a draw on the stock.
 /** @contract A parameter of the demo model, stated for the reader as much as for the code. */
 export const PEA_LUMP = 5_000;
+/**
+ * What the standing order on the PEA moves today. The very figure the checking account
+ * shows leaving on the 6th, so the two screens describe one transfer.
+ */
 export const PEA_MONTHLY = 250;
 /** @contract A deliberate second name for PEA_AGE: the instalment count and the account's age
  * in months are the same number for a different reason, and the name says which. */
 export const PEA_MONTHLY_COUNT = PEA_AGE; // a standing order since the PEA opened
+/**
+ * The three amounts that standing order has been set to, oldest step first: from what age
+ * in months it applied, and what it moved from then on.
+ *
+ * A saver does not put the same amount aside for ten years, and a demonstration that says
+ * they do has nothing to show on a page that reads by year: every bar came out the same
+ * height, which is the one shape a real portfolio never has. This is the household's:
+ * a small order to begin with, raised once the pay rise landed, brought back down when the
+ * second child arrived. The figures are illustrative like every other one here, and the
+ * order they are in is what the fees page reads: 150 euros is under the broker's minimum
+ * ticket and the two others are over it, so one visitor meets both billing cases without
+ * having to look at the coins.
+ */
+export const PEA_ORDER_STEPS: [number, number][] = [
+  [PEA_AGE, 150],
+  [84, 350],
+  [36, PEA_MONTHLY],
+];
+/**
+ * What the household placed on top of the standing order, and when: a month before the
+ * anchor date, and the amount bought that month.
+ *
+ * A bonus, a tax refund, a current account that ended the year fuller than usual. This is
+ * what makes one year differ from the next rather than the standing order, which by
+ * definition does not, and each amount pays its own brokerage above the minimum ticket.
+ *
+ * It comes out of income, like the instalments and unlike the opening lump sums, so it
+ * needs no counterpart in the savings curve below. All of them are older than the
+ * operations the checking account carries, so no month of that ledger has to answer for
+ * one.
+ */
+export const PEA_EXTRA_BUYS: [number, number][] = [
+  [110, 400],
+  [98, 900],
+  [74, 1_200],
+  [62, 600],
+  [50, 1_500],
+  [26, 800],
+];
 export const AV_DEPOSIT = 5_800;
+/**
+ * The versements that followed the life insurance's opening deposit, on the same reading
+ * as `PEA_EXTRA_BUYS`.
+ *
+ * The contract is the expensive line of this portfolio, at `FUND_TER` a year against the
+ * index fund's `ETF_TER`, and a contract holding one deposit made seven years ago is too
+ * small for that rate to say anything: the whole argument of the fees page is that a
+ * point of ongoing charge on a real balance is a number nobody expects, and a balance of
+ * six thousand euros makes it a coin. Fed as a French saver really feeds an
+ * assurance-vie, it becomes the line that costs the most while being far from the
+ * largest, which is the one thing that page has to be able to show.
+ */
+export const AV_TOP_UPS: [number, number][] = [
+  [76, 1_200],
+  [63, 1_800],
+  [52, 1_000],
+  [39, 2_200],
+  [27, 1_500],
+  [19, 2_000],
+];
 /** @contract A parameter of the demo model, stated for the reader as much as for the code. */
 export const CTO_DEPOSIT = 5_800;
+/**
+ * The two buys that followed on the securities account, on the same reading as
+ * `PEA_EXTRA_BUYS`.
+ *
+ * A share carries no ongoing charge, so this line says nothing on the funds table and
+ * everything on the two others: two orders more than twice apart in size, both well over
+ * the minimum ticket, on an account whose only other order is three years older.
+ */
+export const CTO_TOP_UPS: [number, number][] = [
+  [54, 900],
+  [30, 2_100],
+];
 
 /**
  * The ongoing charges the two fund lines declare, as a percentage per year.
@@ -147,7 +228,9 @@ export const CTO_DEPOSIT = 5_800;
  * every other figure in this model: an order of magnitude for the prudent unit-linked
  * fund of a French life-insurance contract. The pair is what makes the screen worth
  * opening, and the demonstration's own figures say it better than any copy could: the
- * life insurance costs more every year than the index fund seven times its size.
+ * life insurance is worth well under half of the index fund and costs more than twice as
+ * much every year, which is why `AV_TOP_UPS` exists -- a contract too small for its own
+ * rate makes that reading a coin instead of a lesson.
  */
 export const ETF_TER = 0.2;
 export const FUND_TER = 1.6;
@@ -243,6 +326,20 @@ export interface DemoModel {
    * moves until the visitor moves it.
    */
   peaCash: { date: Date; amount: number };
+}
+
+/**
+ * What the PEA's standing order moved on the month `age` months before the anchor date.
+ *
+ * The steps are read oldest first and the last one the month has reached wins, so a month
+ * older than the first step keeps the first amount: the loop that calls this never goes
+ * back further than the account's opening, and a step list that did not cover a month
+ * would otherwise silently buy nothing on it.
+ */
+export function peaOrderAt(age: number): number {
+  let amount = PEA_ORDER_STEPS[0]![1];
+  for (const [from, value] of PEA_ORDER_STEPS) if (age <= from) amount = value;
+  return amount;
 }
 
 /** Monthly payment of a fixed-rate amortizing loan. */
@@ -341,9 +438,12 @@ export function buildDemoModel(now: Date): DemoModel {
   };
 
   buyAmount('etf', PEA_AGE, PEA_LUMP);
-  for (let age = PEA_MONTHLY_COUNT - 1; age >= 0; age--) buyAmount('etf', age, PEA_MONTHLY);
+  for (let age = PEA_MONTHLY_COUNT - 1; age >= 0; age--) buyAmount('etf', age, peaOrderAt(age));
+  for (const [age, amount] of PEA_EXTRA_BUYS) buyAmount('etf', age, amount);
   buyAmount('fund', AV_AGE, AV_DEPOSIT);
+  for (const [age, amount] of AV_TOP_UPS) buyAmount('fund', age, amount);
   buyAmount('stock', CTO_AGE, CTO_DEPOSIT);
+  for (const [age, amount] of CTO_TOP_UPS) buyAmount('stock', age, amount);
 
   // Three buys per coin, spread over the cycles, weighted oldest-first.
   const CRYPTO_BUYS: { asset: PriceKey; target: number; plan: [number, number][] }[] = [

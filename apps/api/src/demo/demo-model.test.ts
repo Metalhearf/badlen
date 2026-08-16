@@ -17,8 +17,17 @@ import {
   STUDIO_DOWN_PAYMENT,
   BTC_VALUE_NOW,
   CHECKING_NOW,
+  CTO_TOP_UPS,
   DAILY_DAYS,
+  ETF_TER,
   ETH_VALUE_NOW,
+  FUND_TER,
+  ORDER_FEE_MIN,
+  ORDER_FEE_PCT,
+  PEA_EXTRA_BUYS,
+  PEA_ORDER_STEPS,
+  peaOrderAt,
+  AV_TOP_UPS,
   HOUSE_VALUE_NOW,
   LOAN_PRINCIPAL,
   MONTHS,
@@ -44,12 +53,28 @@ describe('demo portfolio', () => {
   });
 
   it('keeps every line modest', () => {
-    // Life insurance: a single deposit that has grown a little.
+    // Life insurance: an opening deposit, six versements after it, and a little growth.
     expect(model.valueNow.fund).toBeGreaterThan(AV_DEPOSIT);
-    expect(model.valueNow.fund).toBeLessThan(8_000);
+    expect(model.valueNow.fund).toBeLessThan(25_000);
     // The invested book is the largest financial line, but it is still a saver's.
     expect(model.valueNow.etf).toBeLessThan(80_000);
     expect(model.valueNow.stock).toBeLessThan(20_000);
+  });
+
+  /**
+   * The life insurance is the small line that costs the most, which is the whole reading
+   * the fees page exists to give: a point of ongoing charge on a real balance outweighs a
+   * fifth of a point on a much larger one. Held here as the relation and not as two euro
+   * figures, so it survives the market curve moving under it.
+   */
+  it('makes the expensive contract cost more than the index fund above it', () => {
+    const etfCost = model.valueNow.etf * (ETF_TER / 100);
+    const fundCost = model.valueNow.fund * (FUND_TER / 100);
+    expect(model.valueNow.fund).toBeLessThan(model.valueNow.etf / 2);
+    expect(fundCost).toBeGreaterThan(etfCost * 2);
+    // And a figure a reader can feel: the two together cost more than a hundred euros a
+    // year, which a portfolio of a few thousand euros never would.
+    expect(etfCost + fundCost).toBeGreaterThan(300);
   });
 
   it('derives quantity and cost basis from the dated buys, never by hand', () => {
@@ -67,6 +92,7 @@ describe('demo portfolio', () => {
 
   it('never produces a NaN', () => {
     const numbers = [
+      ...model.lots.map((l) => l.fee),
       ...Object.values(model.valueNow),
       ...Object.values(model.quantity),
       ...Object.values(model.costBasis),
@@ -74,6 +100,76 @@ describe('demo portfolio', () => {
       ...model.lots.flatMap((l) => [l.quantity, l.unitPrice, l.amount]),
     ];
     expect(numbers.every((n) => Number.isFinite(n))).toBe(true);
+  });
+});
+
+/**
+ * The orders, as the page that reads them by year and by size needs them to be.
+ *
+ * A demonstration whose every order moves the same amount on the same day of every month
+ * draws one bar height for ten years and one fee for a hundred and twenty orders, and a
+ * reader learns nothing from either. What follows holds the two properties that make the
+ * fees page say something: the years differ from one another, and the brokerage meets the
+ * minimum ticket on some orders and the rate on others.
+ */
+describe('the orders behind the demonstration', () => {
+  const monthOf = (age: number) =>
+    new Date(Date.UTC(NOW.getUTCFullYear(), NOW.getUTCMonth() - Math.round(age), 1));
+  const feesByYear = () => {
+    const years = new Map<number, number>();
+    for (const l of model.lots) {
+      const y = monthOf(l.age).getUTCFullYear();
+      years.set(y, (years.get(y) ?? 0) + l.fee);
+    }
+    return years;
+  };
+
+  it('moves the standing order in the three steps it was set to', () => {
+    for (const [from, amount] of PEA_ORDER_STEPS) expect(peaOrderAt(from)).toBe(amount);
+    // Between two steps the older one still stands, and before the first there is nothing
+    // to fall through to: an age older than the account keeps the opening amount.
+    expect(peaOrderAt(PEA_ORDER_STEPS[0]![0] + 12)).toBe(PEA_ORDER_STEPS[0]![1]);
+    expect(peaOrderAt(85)).toBe(PEA_ORDER_STEPS[0]![1]);
+    expect(peaOrderAt(0)).toBe(PEA_ORDER_STEPS[PEA_ORDER_STEPS.length - 1]![1]);
+    // Every step is really used: a step list nothing reaches would pass every line above.
+    const bought = new Set(model.lots.filter((l) => l.asset === 'etf').map((l) => l.amount));
+    for (const [, amount] of PEA_ORDER_STEPS) expect(bought.has(amount), String(amount)).toBe(true);
+  });
+
+  it('bills each order at the rate or at the minimum ticket, and meets both', () => {
+    for (const l of model.lots) {
+      const rate = Math.round(l.amount * ORDER_FEE_PCT) / 100;
+      expect(near(l.fee, Math.max(ORDER_FEE_MIN, rate), 1e-9), String(l.amount)).toBe(true);
+    }
+    const atFloor = model.lots.filter((l) => l.fee === ORDER_FEE_MIN);
+    const atRate = model.lots.filter((l) => l.fee > ORDER_FEE_MIN);
+    // Not a handful of coins on one side: both cases are a real part of the history, so a
+    // visitor meets each of them without hunting for it.
+    expect(atFloor.length).toBeGreaterThan(20);
+    expect(atRate.length).toBeGreaterThan(20);
+    // And the sizes are not two figures repeated: a dozen distinct bills at least.
+    expect(new Set(model.lots.map((l) => l.fee)).size).toBeGreaterThan(10);
+  });
+
+  it('gives the fees page years that differ from one another', () => {
+    const years = feesByYear();
+    // Ten full years of history at least, so the bar chart is a shape and not a pair.
+    expect(years.size).toBeGreaterThanOrEqual(10);
+    // The current year is still running, so it is left out of the comparison below.
+    const closed = [...years.entries()]
+      .filter(([y]) => y < NOW.getUTCFullYear())
+      .map(([, fees]) => fees);
+    expect(new Set(closed.map((f) => f.toFixed(2))).size).toBeGreaterThan(closed.length / 2);
+    // The tallest bar is worth several of the shortest: a flat chart says nothing.
+    expect(Math.max(...closed)).toBeGreaterThan(Math.min(...closed) * 2);
+  });
+
+  it('places the occasional buys outside the operations the checking account carries', () => {
+    // Those months are in no ledger, so nothing has to show the money leaving. The
+    // instalments are the ones the checking account states, month after month.
+    for (const [age] of [...PEA_EXTRA_BUYS, ...AV_TOP_UPS, ...CTO_TOP_UPS]) {
+      expect(age, String(age)).toBeGreaterThan(18);
+    }
   });
 });
 
