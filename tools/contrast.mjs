@@ -49,6 +49,19 @@
  * `CSS.forcePseudoStates`), which is the only way to read a hover colour without moving a
  * pointer forty times a page.
  *
+ * ## What is behind a click: `OVERLAYS=1`
+ *
+ * Everything above measures a page nobody has touched, which leaves the dialogs, the
+ * drawers and the menus unmeasured: they are not in the document until a control is
+ * pressed. With `OVERLAYS=1` the run presses the controls of each route instead of
+ * measuring it at rest, and measures the colours *inside* whatever opens on top, on the
+ * same twenty-four palettes and against the same floors. The pressing is
+ * `tools/lib/badlen-overlays.mjs`, shared with `dialogs.mjs` so that the two sweeps open
+ * the same things the same way.
+ *
+ * One overlay is measured once: the same panel reached from two routes is the same panel,
+ * and the palettes it is measured on do not depend on the page behind it.
+ *
  * This is NOT part of `pnpm test`. It needs a live instance and a browser, and it takes
  * minutes. See tools/README.md.
  */
@@ -63,6 +76,7 @@ import {
   STATIC_ROUTES,
   waitForContent,
 } from './lib/badlen-page.mjs';
+import { installOverlayProbe, OVERLAY_DENY } from './lib/badlen-overlays.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 
@@ -79,6 +93,12 @@ const ROUTES_OVERRIDE = process.env.ROUTES ? process.env.ROUTES.split(',') : nul
 /** The viewport. Wide by default: a narrow one hides the tables behind a card layout. */
 const WIDTH = Number(process.env.WIDTH ?? 1280);
 const HEIGHT = Number(process.env.HEIGHT ?? 900);
+/** Set to measure what a click opens instead of the page at rest. See the header. */
+const OVERLAYS = process.env.OVERLAYS === '1';
+/** How long an overlay is given to appear after the click that should open it. */
+const OPEN_WAIT = Number(process.env.OPEN_WAIT ?? 350);
+/** Controls pressed on one route, at most. Both this and the name are `dialogs.mjs`'s. */
+const MAX_CANDIDATES = Number(process.env.MAX_CANDIDATES ?? 80);
 
 /**
  * The palettes, as `apps/web/src/theme/skins.ts` lists them. Written down rather than
@@ -393,11 +413,22 @@ function installMeasure() {
     return false;
   };
 
+  /**
+   * What `collect` walks. `null` is the whole page; an element is that element.
+   *
+   * Set to the open overlay by the `OVERLAYS=1` run, so that a dialog is not measured
+   * along with the six hundred rows of the page it opened over. It only narrows what is
+   * *found*: the surface each target is measured against is still composited from the
+   * document root down, which is where the backdrop and the page behind it are.
+   */
+  W.scope = null;
+
   W.collect = () => {
     const targets = [];
+    const root = W.scope ?? document.body;
     W.exempt = 0;
     W.unseen = 0;
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const text = (node.textContent || '').trim();
       if (!text) continue;
@@ -420,7 +451,7 @@ function installMeasure() {
       targets.push({ el, kind: 'text', sample: text.slice(0, 40).replace(/\s+/g, ' ') });
     }
 
-    for (const el of document.querySelectorAll('input, select, textarea')) {
+    for (const el of root.querySelectorAll('input, select, textarea')) {
       if (!visible(el)) continue;
       if (inactive(el)) {
         W.exempt += 1;
@@ -430,7 +461,7 @@ function installMeasure() {
     }
 
     W.selfPainted = [];
-    for (const el of document.querySelectorAll('svg')) {
+    for (const el of root.querySelectorAll('svg')) {
       if (!visible(el)) continue;
       const host = el.closest('button, a, [role="button"], label') ?? el.parentElement;
       const labelled = host && (host.innerText || '').trim().length > 0;
@@ -681,43 +712,215 @@ async function measureRoute(page, client, route) {
     exempt = collected.exempt;
     unseen = collected.unseen ?? 0;
     selfPainted = collected.selfPainted ?? [];
-    for (const { skin, mode } of PALETTES) {
-      const applied = await page.evaluate(
-        ([s, m]) => {
-          document.documentElement.setAttribute('data-skin', s);
-          document.documentElement.setAttribute('data-theme', m);
-          return true;
-        },
-        [skin, mode],
-      );
-      if (!applied) continue;
-      // Two frames, so the cascade has recomputed before anything is read.
-      await page.evaluate(
-        () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
-      );
-      const stuck = await page.evaluate(
-        ([s, m]) =>
-          document.documentElement.getAttribute('data-skin') !== s ||
-          document.documentElement.getAttribute('data-theme') !== m,
-        [skin, mode],
-      );
-      if (stuck) {
-        throw new Error(
-          `the page put its own palette back on /${route} while measuring ${skin}/${mode}: ` +
-            `every palette after the first would be a copy of the default under another name.`,
-        );
-      }
-      const { findings, unmeasurable, measured } = await page.evaluate(() =>
-        window.__contrast.measure(),
-      );
-      for (const f of findings) rows.push({ ...f, route, skin, mode, state });
-      for (const u of unmeasurable) notMeasurable.push({ ...u, route, skin, mode, state });
-      if (!measured) {
-        return { route, unmeasured: `${targets} target(s) found, none measurable` };
-      }
+    const read = await measurePalettes(page, route, state);
+    rows.push(...read.rows);
+    notMeasurable.push(...read.unmeasurable);
+    if (read.emptyOn) {
+      return { route, unmeasured: `${targets} target(s) found, none measurable` };
     }
   }
   return { route, rows, notMeasurable, targets, exempt, unseen, selfPainted };
+}
+
+/**
+ * Reads the targets `collect` has already found, once per palette.
+ *
+ * Split out of `measureRoute` because the overlay walk needs exactly the same twenty-four
+ * readings of a set of targets it found another way, and the check that React has not put
+ * its own palette back is the half of this that must not be written twice.
+ */
+async function measurePalettes(page, route, state) {
+  const rows = [];
+  const unmeasurable = [];
+  for (const { skin, mode } of PALETTES) {
+    await page.evaluate(
+      ([s, m]) => {
+        document.documentElement.setAttribute('data-skin', s);
+        document.documentElement.setAttribute('data-theme', m);
+      },
+      [skin, mode],
+    );
+    // Two frames, so the cascade has recomputed before anything is read.
+    await page.evaluate(
+      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+    );
+    const stuck = await page.evaluate(
+      ([s, m]) =>
+        document.documentElement.getAttribute('data-skin') !== s ||
+        document.documentElement.getAttribute('data-theme') !== m,
+      [skin, mode],
+    );
+    if (stuck) {
+      throw new Error(
+        `the page put its own palette back on /${route} while measuring ${skin}/${mode}: ` +
+          `every palette after the first would be a copy of the default under another name.`,
+      );
+    }
+    const measure = await page.evaluate(() => window.__contrast.measure());
+    for (const f of measure.findings) rows.push({ ...f, route, skin, mode, state });
+    for (const u of measure.unmeasurable) unmeasurable.push({ ...u, route, skin, mode, state });
+    if (!measure.measured) return { rows, unmeasurable, emptyOn: `${skin}/${mode}` };
+  }
+  return { rows, unmeasurable, emptyOn: null };
+}
+
+/* ------------------------------------------------- what a click opens on top -- */
+
+/**
+ * How many routes may press the same control before it is left alone.
+ *
+ * `dialogs.mjs`'s number and its reason: the header and the sidebar are on all 54 routes,
+ * so without it the sweep presses the same theme switch fifty-four times.
+ */
+const TRIES_PER_SIGNATURE = Number(process.env.TRIES_PER_SIGNATURE ?? 2);
+
+/** A route ready to have its controls pressed, and the palette it arrived on. */
+async function openRouteForOverlays(page, route) {
+  await page.goto(`${BASE}/${route}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+  if (new URL(page.url()).pathname.startsWith('/connexion')) {
+    throw new SessionLost(
+      `/${route} sent the browser to /connexion: the session is gone. Stopping rather ` +
+        `than opening the dialogs of the login form under every route name.`,
+    );
+  }
+  const { ready, why } = await waitForContent(page, CONTENT_TIMEOUT);
+  if (!ready) return { ready: false, why };
+  await page.waitForTimeout(200);
+  await page.evaluate(installOverlayProbe);
+  const prepared = await page.evaluate(
+    ([deny, limit]) => window.__dlg.prepare(deny, limit),
+    [OVERLAY_DENY, MAX_CANDIDATES],
+  );
+  const home = await page.evaluate(() => ({
+    skin: document.documentElement.getAttribute('data-skin'),
+    mode: document.documentElement.getAttribute('data-theme'),
+  }));
+  return { ready: true, home, ...prepared };
+}
+
+/**
+ * Presses the controls of one route and measures the colours of whatever opens on top.
+ *
+ * The panel is measured on the palette carousel exactly as a page is, with `scope` set to
+ * it so that the six hundred rows behind it are not measured again under its name. It is
+ * then closed the way `dialogs.mjs` closes one (Escape, then the control inside that says
+ * it closes it), because the next candidate has to be pressed on a page in a known state.
+ */
+async function measureRouteOverlays(page, client, route, tried, seen) {
+  let opened = await openRouteForOverlays(page, route);
+  if (!opened.ready) return { route, unmeasured: opened.why };
+
+  const rows = [];
+  const notMeasurable = [];
+  const found = [];
+  const selfPainted = [];
+  let targets = 0;
+  let exempt = 0;
+  let unseen = 0;
+  let clicks = 0;
+  let repeats = 0;
+  const candidates = opened.candidates;
+  for (const candidate of candidates) {
+    const history = tried.get(candidate.signature) ?? { tries: 0, opened: 0 };
+    if (history.opened === 0 && history.tries >= TRIES_PER_SIGNATURE) continue;
+
+    const before = page.url();
+    const click = await page.evaluate((s) => window.__dlg.press(s), candidate.signature);
+    if (click.gone) continue;
+    clicks += 1;
+    history.tries += 1;
+    tried.set(candidate.signature, history);
+    await page.waitForTimeout(OPEN_WAIT);
+
+    const overlay = await page.evaluate(() => window.__dlg.detect()).catch(() => null);
+    if (!overlay) {
+      if (page.url() !== before) {
+        opened = await openRouteForOverlays(page, route);
+        if (!opened.ready) return { route, unmeasured: opened.why, rows, notMeasurable };
+      } else {
+        await page.evaluate(() => window.__dlg.restoreIfToggled());
+      }
+      continue;
+    }
+    history.opened += 1;
+    tried.set(candidate.signature, history);
+
+    if (seen.has(overlay.signature)) {
+      repeats += 1;
+    } else {
+      seen.add(overlay.signature);
+      let inside = 0;
+      for (const state of STATES) {
+        await forceState(client, state).catch(() => {});
+        if (state !== 'rest') await page.waitForTimeout(120);
+        await page.evaluate(installMeasure);
+        const collected = await page.evaluate(() => {
+          window.__contrast.scope = window.__dlg.overlay;
+          return window.__contrast.collect();
+        });
+        inside = collected.targets;
+        targets += collected.targets;
+        exempt += collected.exempt;
+        unseen += collected.unseen ?? 0;
+        for (const s of collected.selfPainted ?? []) selfPainted.push(s);
+        const read = await measurePalettes(page, route, state);
+        for (const r of read.rows) rows.push({ ...r, overlay: overlay.name || overlay.signature });
+        for (const u of read.unmeasurable) {
+          notMeasurable.push({ ...u, overlay: overlay.name || overlay.signature });
+        }
+      }
+      await forceState(client, 'rest').catch(() => {});
+      await page.evaluate((p) => {
+        document.documentElement.setAttribute('data-skin', p.skin);
+        document.documentElement.setAttribute('data-theme', p.mode);
+      }, opened.home);
+      found.push({
+        signature: overlay.signature,
+        name: overlay.name,
+        role: overlay.role,
+        targets: inside,
+        trigger: candidate.words,
+      });
+    }
+
+    // Closed the way the overlay sweep closes one, and for the same reason: the next
+    // candidate is pressed on the page this leaves behind.
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
+    let state = await page.evaluate(() => window.__dlg.afterClose());
+    if (!state.closed) {
+      const closer = await page.evaluate(() => window.__dlg.focusCloser());
+      if (closer) {
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(250);
+        state = await page.evaluate(() => window.__dlg.afterClose());
+      }
+    }
+    if (state.closed) {
+      opened = await page
+        .evaluate(
+          ([deny, limit]) => window.__dlg.prepare(deny, limit),
+          [OVERLAY_DENY, MAX_CANDIDATES],
+        )
+        .then((prepared) => ({ ...opened, ...prepared }));
+    } else {
+      opened = await openRouteForOverlays(page, route);
+      if (!opened.ready) return { route, unmeasured: opened.why, rows, notMeasurable };
+    }
+  }
+
+  return {
+    route,
+    rows,
+    notMeasurable,
+    targets,
+    exempt,
+    unseen,
+    selfPainted,
+    overlays: found,
+    clicks,
+    repeats,
+  };
 }
 
 /* ------------------------------------------------------------------ run it -- */
@@ -777,13 +980,26 @@ try {
     `${routes.length} route(s) x ${PALETTES.length} palette(s) x ${STATES.length} state(s)\n`,
   );
 
+  /** Signature -> how many routes have pressed it, for the overlay walk. */
+  const tried = new Map();
+  /** Overlay signatures already measured: the same panel is the same panel. */
+  const seen = new Set();
+
   for (const [index, route] of routes.entries()) {
     const label = route || 'dashboard';
     process.stdout.write(`[${index + 1}/${routes.length}] /${label} `);
-    const result = await measureRoute(page, client, route);
+    const result = OVERLAYS
+      ? await measureRouteOverlays(page, client, route, tried, seen)
+      : await measureRoute(page, client, route);
     results.push(result);
     if (result.unmeasured) console.log(`: NOT MEASURED, ${result.unmeasured}`);
-    else {
+    else if (OVERLAYS) {
+      console.log(
+        `: ${result.clicks} control(s) pressed, ${result.overlays.length} overlay(s) measured` +
+          `${result.repeats ? `, ${result.repeats} already measured elsewhere` : ''}, ` +
+          `${result.targets} target(s), ${result.rows.length} finding(s)`,
+      );
+    } else {
       console.log(
         `: ${result.targets} target(s), ${result.rows.length} finding(s)` +
           `${result.exempt ? `, ${result.exempt} exempt (inactive)` : ''}` +
@@ -804,7 +1020,10 @@ const unmeasurable = results.flatMap((r) => r.notMeasurable ?? []);
 const unmeasured = results.filter((r) => r.unmeasured);
 
 console.log('\n' + '='.repeat(78));
-console.log(`CONTRAST SWEEP of ${BASE} at ${WIDTH}px, ${PALETTES.length} palettes`);
+console.log(
+  `CONTRAST SWEEP of ${BASE} at ${WIDTH}px, ${PALETTES.length} palettes` +
+    `${OVERLAYS ? ', inside what a click opens' : ''}`,
+);
 console.log('='.repeat(78));
 
 // Said here and not only at the end, because a partial report reads exactly like a
@@ -827,13 +1046,14 @@ if (unmeasured.length) {
  */
 const groups = new Map();
 for (const row of rows) {
-  const key = `${row.signature}|${row.kind}|${row.state}`;
+  const key = `${row.signature}|${row.kind}|${row.state}|${row.overlay ?? ''}`;
   if (!groups.has(key)) {
     groups.set(key, {
       key,
       signature: row.signature,
       kind: row.kind,
       state: row.state,
+      overlay: row.overlay ?? null,
       floor: row.floor,
       worst: row,
       palettes: new Set(),
@@ -869,6 +1089,7 @@ for (const g of ordered) {
     `      ${g.routes.size} route(s): ${[...g.routes].slice(0, 5).join(', ')}` +
       `${g.routes.size > 5 ? ', …' : ''}`,
   );
+  if (g.overlay) console.log(`      inside: ${g.overlay}`);
 }
 if (!ordered.length) console.log('  nothing under the floor.');
 
@@ -920,6 +1141,31 @@ if (selfPainted.size) {
   }
 }
 
+/**
+ * Every panel this run opened, so a reader can see what it never reached.
+ *
+ * The same list `dialogs.mjs` prints, for the same reason: an overlay behind a link, a
+ * drag, a hover or a second click is opened by neither sweep, and a silence about it must
+ * not read like a clean measure of it.
+ */
+if (OVERLAYS) {
+  const panels = results.flatMap((r) =>
+    (r.overlays ?? []).map((o) => ({ ...o, route: r.route || 'dashboard' })),
+  );
+  console.log(
+    `\nEVERY OVERLAY THIS RUN MEASURED: ${panels.length}, on ${PALETTES.length} palettes each\n`,
+  );
+  for (const o of panels) {
+    console.log(
+      `  ${o.name || '(unnamed)'} — ${o.signature.split('|')[0]}, role ${o.role ?? 'none'}, ` +
+        `${o.targets} target(s), opened from /${o.route} by « ${o.trigger} »`,
+    );
+  }
+  if (!panels.length) {
+    console.log('  none, which is a fact about this run before it is one about the app.');
+  }
+}
+
 const measuredRoutes = results.filter((r) => !r.unmeasured);
 console.log(
   `\n${measuredRoutes.length} route(s) measured, ` +
@@ -931,7 +1177,7 @@ console.log(
 );
 
 if (writing) {
-  const file = join(OUT_DIR, 'contrast.json');
+  const file = join(OUT_DIR, OVERLAYS ? 'contrast-overlays.json' : 'contrast.json');
   await writeFile(file, JSON.stringify({ base: BASE, width: WIDTH, rows, unmeasured }, null, 2));
   console.log(`Rows written to ${file}`);
 }

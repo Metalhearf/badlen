@@ -175,16 +175,21 @@ export function CushionDialog({
             {/* The band message. A live region because the handle changes it without
                 moving focus, so a reader listening rather than looking would otherwise
                 drag the slider through three different pieces of advice in silence. */}
-            {/* The band's colour is spent on a dot in front of its label and on the tint
-                behind the block, not on a rule down the side. Both are inline styles
-                rather than classes because the value is one of three read from a table:
-                a generated class per band would be three strings a build could not see. */}
+            {/* The band's colour is spent on a dot in front of its label, and on nothing
+                else. It used to tint this block as well, at 10% of the band's colour over
+                `--surface-2`, and that ground cannot carry the two pieces of text on it:
+                measured on the twenty-four palettes, the label lands at 3.80:1 and the
+                sentence under it at 3.86:1, and no share of the colour clears 4.5:1 either
+                (the largest that does is 0.2% on seven palettes, which is no tint at all).
+                Two of the three bands write their own accent here, so the ground is a tint
+                of the ink standing on it: the case `--tint-max` cannot solve, since the
+                accents sit at their own floor against this exact surface.
+                The dot is an inline style rather than a class because the value is one of
+                three read from a table, and a generated class per band would be three
+                strings a build could not see. */}
             <div
               aria-live="polite"
-              className="mt-3 rounded-[var(--radius-sm)] px-3 py-2.5"
-              style={{
-                background: `color-mix(in srgb, ${BAND_COLOR[band]} 10%, var(--surface-2))`,
-              }}
+              className="mt-3 rounded-[var(--radius-sm)] bg-surface-2 px-3 py-2.5"
             >
               {/* The colour is carried by the dot, not by the words. `--c-cash` is a
                   chart colour, mid luminance and never tuned to hold text, which

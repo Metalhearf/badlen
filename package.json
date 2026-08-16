@@ -22,6 +22,7 @@
     "test": "pnpm -r test",
     "responsive": "node tools/responsive.mjs",
     "contrast": "node tools/contrast.mjs",
+    "contrast:overlays": "OVERLAYS=1 node tools/contrast.mjs",
     "a11y": "node tools/a11y.mjs",
     "touch": "node tools/touch.mjs",
     "keyboard": "node tools/keyboard.mjs",

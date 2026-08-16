@@ -248,6 +248,7 @@ about half a minute; the whole app takes minutes.
 | `SKINS`                          | the twelve of `skins.ts` | Comma-separated skin ids, both appearances each.                                           |
 | `STATES`                         | `rest`                   | `rest`, `hover`, `focus`, comma-separated. An unknown one is refused, not ignored.         |
 | `WIDTH`, `HEIGHT`                | `1280`, `900`            | The viewport. Under 52rem the tables become cards.                                         |
+| `OVERLAYS`                       | unset                    | `1` measures what a click opens instead of the page at rest. See below.                    |
 | `OUT_DIR`                        | `tools/contrast-out`     | Where `contrast.json` goes. Git ignores the default.                                       |
 | `CHROMIUM_PATH`                  | Playwright's own browser | A browser binary, when you need a specific one.                                            |
 | `CONTENT_TIMEOUT`                | `20000`                  | How long a page gets to show real content before it is filed as unmeasured.                |
@@ -275,6 +276,41 @@ counted either way. A hero gradient covering a card is the case worth reading he
 nothing to say about: every chart, whose marks are painted in the `--c-*` hues by the
 shapes themselves. An `<svg>` this section names is not a clean `<svg>`, it is one nobody
 measured, and printing it is what keeps that difference visible.
+
+### What a click opens: `OVERLAYS=1`
+
+Everything above measures a page nobody has touched, and a dialog is not in the document
+until a control is pressed. So the eight modal windows, the drawers and the home-made
+dropdown were in no contrast run at all, on any palette, until this switch existed.
+
+```sh
+BASE=http://localhost:5173 pnpm contrast:overlays
+```
+
+It presses the controls of each route the way `dialogs.mjs` does, and measures the colours
+_inside_ whatever opens on top, on the same twenty-four palettes and against the same
+floors. The pressing itself is `tools/lib/badlen-overlays.mjs`, imported by both sweeps:
+one walk, so that the two of them open the same things the same way, and so that this one
+inherits the four measurement defects the overlay sweep has already paid for.
+
+Three things about it are worth knowing before reading its report:
+
+- **The panel is measured, not the page under it.** `collect` is scoped to the open
+  overlay, so the six hundred rows of `/transactions` behind a dialog are not measured
+  again under its name. Only what is _found_ is narrowed: the surface each target is
+  measured against is still composited from the document root down, which is where the
+  backdrop and the page behind it are.
+- **One overlay is measured once.** The same panel reached from two routes is the same
+  panel, and the palettes it is measured on do not depend on the page behind it. The route
+  line says how many openings were skipped for that reason.
+- **`EVERY OVERLAY THIS RUN MEASURED`** is the inventory, and it is there for the reason
+  `dialogs.mjs` prints its own: a panel behind a link, a drag, a hover or a second click is
+  opened by neither sweep, and a silence about it must not read like a clean measure of it.
+
+`OPEN_WAIT`, `MAX_CANDIDATES` and `TRIES_PER_SIGNATURE` mean what they mean in
+`dialogs.mjs` and default to the same values. `STATES` still works: a state is forced on
+the whole page with the overlay open, so `STATES=rest,hover` measures a dialog's hover
+colours too, at twice the run time.
 
 ### The seven things it had to learn
 
@@ -678,6 +714,11 @@ A control of the same shape and the same first two words is pressed on two route
 (`TRIES_PER_SIGNATURE`): the header and the sidebar are on all 54 pages. A disclosure that
 opened nothing is pressed a second time to put it back, or the sidebar a visitor never
 collapsed stays collapsed for the rest of the run.
+
+This walk lives in `tools/lib/badlen-overlays.mjs` and not in this file, because the
+contrast sweep needs the same one to reach the same panels (`OVERLAYS=1`). Two copies of
+it would drift, and this directory knows what that costs: the sign-in was duplicated once
+and the copy went on reporting the login form under forty route names.
 
 ### Reading the report
 
