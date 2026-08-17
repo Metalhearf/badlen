@@ -352,14 +352,15 @@ describe('AnalyticsService.performance', () => {
     const res = await svc.performance('user-1');
 
     const row = res.monthly.find((m) => m.year === 2025)!;
-    // Feb: (2100 - 1000 - 1000) / (1000 + 1000/2) = 100/1500 = 6.67%.
-    expect(row.values[1]).toBeCloseTo(6.67, 1);
+    // Feb: the 1000 is paid in on the 15th of a 28-day month, so it weighs (28-15)/28 =
+    // 0.4643 of the month: (2100 - 1000 - 1000) / (1000 + 464.29) = 100/1464.29 = 6.83%.
+    expect(row.values[1]).toBeCloseTo(6.83, 1);
     // Mar: (2300 - 2100 - 0) / (2100 + 0) = 200/2100 = 9.52%.
     expect(row.values[2]).toBeCloseTo(9.52, 1);
     // Jan is the first sampled month, no prior value -> null.
     expect(row.values[0]).toBeNull();
-    // Annual TWR = (1.0667 * 1.0952) - 1 = 16.83%.
-    expect(row.annual).toBeCloseTo(16.83, 1);
+    // Annual TWR = (1.0683 * 1.0952) - 1 = 17.00%.
+    expect(row.annual).toBeCloseTo(17.0, 1);
     // Annualized TTWR is positive and finite.
     expect(res.summary.ttwr).not.toBeNull();
     expect(Number.isFinite(res.summary.ttwr!)).toBe(true);
@@ -739,10 +740,10 @@ describe('AnalyticsService.performance', () => {
     expect(b.series[0]!.index).toBe(100);
     expect(b.series[0]!.portfolio).toBe(100);
     expect(b.series[2]!.index).toBeCloseTo(121, 2);
-    // Portfolio TWR index: 100 * 1.0667 * 1.0952 = ~116.83.
-    expect(b.series[2]!.portfolio).toBeCloseTo(116.83, 1);
+    // Portfolio TWR index: 100 * 1.0683 * 1.0952 = ~117.00.
+    expect(b.series[2]!.portfolio).toBeCloseTo(117.0, 1);
     expect(b.indexReturnPct).toBeCloseTo(21, 1);
-    expect(b.portfolioReturnPct).toBeCloseTo(16.83, 1);
+    expect(b.portfolioReturnPct).toBeCloseTo(17.0, 1);
   });
 
   /**

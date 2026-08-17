@@ -34,15 +34,15 @@
     },
     "unrealizedGain": {
       "label": "Plus-value latente",
-      "info": "Gain non réalisé: valeur actuelle moins le montant investi (tant que vous n'avez pas vendu)."
+      "info": "Gain non réalisé: valeur actuelle des enveloppes moins le montant investi (tant que vous n'avez pas vendu). Le liquide qui dort dans une enveloppe fait partie de sa valeur, donc de ce gain, alors que la page Positions ne compte que les lignes détenues."
     },
     "tri": {
       "label": "TRI",
-      "info": "Taux de rendement interne (pondéré par l'argent): rendement annualisé qui tient compte de la date et du montant de chaque apport. Répond à: combien mon argent m'a-t-il vraiment rapporté ?"
+      "info": "Taux de rendement interne (pondéré par l'argent): rendement annualisé qui tient compte du montant de chaque apport et du mois où il a été versé, chaque apport étant placé en fin de mois. Répond à: combien mon argent m'a-t-il vraiment rapporté ?"
     },
     "ttwr": {
       "label": "TTWR",
-      "info": "Rendement pondéré dans le temps: la performance pure du portefeuille, neutralisée des apports et retraits. Sert à se comparer à un indice."
+      "info": "Rendement pondéré dans le temps: la performance pure du portefeuille, neutralisée des apports et retraits, chacun compté au prorata des jours qu'il passe investi. Sert à se comparer à un indice."
     },
     "volatility": {
       "label": "Volatilité",

@@ -34,15 +34,15 @@
     },
     "unrealizedGain": {
       "label": "Unrealized gain",
-      "info": "Unrealized gain: current value minus the amount invested (as long as you have not sold)."
+      "info": "Unrealized gain: the current value of your envelopes less the amount invested (as long as you have not sold). Cash sitting idle in an envelope is part of its value, and so part of this gain, whereas the Positions page counts only the lines held."
     },
     "tri": {
       "label": "IRR",
-      "info": "Internal rate of return (money-weighted): annualized return that accounts for the date and amount of each contribution. Answers: how much did my money really earn?"
+      "info": "Internal rate of return (money-weighted): annualized return that accounts for the amount of each contribution and the month it was paid in, each contribution placed at that month's end. Answers: how much did my money really earn?"
     },
     "ttwr": {
       "label": "TWR",
-      "info": "Time-weighted return: the pure performance of the portfolio, neutral to contributions and withdrawals. Used to compare against an index."
+      "info": "Time-weighted return: the pure performance of the portfolio, neutral to contributions and withdrawals, each one counted pro rata for the days it stays invested. Used to compare against an index."
     },
     "volatility": {
       "label": "Volatility",

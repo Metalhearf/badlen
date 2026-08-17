@@ -298,6 +298,9 @@ export class AnalyticsService {
 
     // Net investment contributions: a buy is money in (+), a sell is money out (-).
     const contribByMonth = new Map<string, number>(); // YYYY-MM -> net amount
+    // The same flows weighted by the share of their month they actually spend invested,
+    // which is the denominator Modified Dietz asks for. See the returns below.
+    const weightedByMonth = new Map<string, number>(); // YYYY-MM -> net amount x weight
     const contribByYear = new Map<number, number>();
     let lotContributions = 0;
     for (const t of flowsKnown ? trades : []) {
@@ -310,6 +313,12 @@ export class AnalyticsService {
       contribByMonth.set(monthKey, (contribByMonth.get(monthKey) ?? 0) + signed);
       const year = t.date.getUTCFullYear();
       contribByYear.set(year, (contribByYear.get(year) ?? 0) + signed);
+      // w = (D - day) / D: a euro paid in on the last day of the month earns nothing that
+      // month and weighs nothing, one paid in on the first weighs almost the whole month.
+      // The lot carries that day and this is the only place it is read.
+      const daysInMonth = new Date(Date.UTC(year, t.date.getUTCMonth() + 1, 0)).getUTCDate();
+      const weight = (daysInMonth - t.date.getUTCDate()) / daysInMonth;
+      weightedByMonth.set(monthKey, (weightedByMonth.get(monthKey) ?? 0) + signed * weight);
     }
 
     // The same money-in, read off the amounts the reader typed, for a book that carries no
@@ -361,6 +370,7 @@ export class AnalyticsService {
         // counted under `crypto`, not because nothing records when it happened.
         titres: byCat.investissement ?? 0,
         contrib: contribByMonth.get(monthKey) ?? 0,
+        weightedContrib: weightedByMonth.get(monthKey) ?? 0,
       };
     });
     // First purchase month. We keep the FULL history on every chart, but returns
@@ -377,18 +387,41 @@ export class AnalyticsService {
     const investedValue = months.length > 0 ? months[months.length - 1]!.titres : 0;
     // Exact on both paths, and the same arithmetic on both: the value the book has today
     // less the money that went into it. That is why the fallback is worth having at all.
+    //
+    // The two sides of that subtraction do not describe quite the same thing, and this is
+    // the one place to say so. `investedValue` is the whole invested bucket, which is
+    // account values, cash included; the contributions are securities purchases. So the
+    // cash a reader has deposited into an envelope and not yet invested sits in the value
+    // with no flow against it and reads as a gain, while the positions page, which
+    // subtracts a line's cost from a line's value, never sees that cash at all. The two
+    // screens therefore name two different figures 'plus-value latente', and the gap
+    // between them is exactly the idle cash of the envelopes (a few tens of euros on the
+    // author's own book, 0.06 % of it). The screen carries the sentence too.
+    //
+    // The same seam runs under the returns below: a purchase paid for with cash already
+    // sitting in the envelope moves nothing in or out of the bucket, yet it is counted as
+    // money in. That is right only while envelopes are kept fully invested, which is the
+    // assumption this page makes and the reason it holds on the data it was checked on.
     const unrealizedGain = contributionsNet === null ? null : investedValue - contributionsNet;
     const unrealizedGainPct =
       unrealizedGain !== null && contributionsNet !== null && contributionsNet > 0
         ? round2((unrealizedGain / contributionsNet) * 100)
         : null;
 
-    // Monthly investment return, Modified Dietz with mid-month flows.
-    // r[m] = (V[m] - V[m-1] - C[m]) / (V[m-1] + C[m]/2). null if denom <= 0.
+    // Monthly investment return, Modified Dietz.
+    // r[m] = (V[m] - V[m-1] - C[m]) / (V[m-1] + W[m]), where W is the month's flows each
+    // weighted by the share of the month it stayed invested. null if denom <= 0.
+    //
+    // W, and not C/2: putting every flow at the middle of its month is the *simple* Dietz,
+    // and on a book that is being built it is not a rounding difference. Over the owner's
+    // real history the two chains part by four points of cumulated return, because the
+    // months where a portfolio is created are exactly the months where the starting value
+    // is small and the flow is large, so halving the flow halves a denominator that has
+    // nothing else in it. The dated lots carry the day; there is no reason to guess it.
     const returns: (number | null)[] = months.map((m, i) => {
       if (i === 0 || firstContribIdx < 0 || i < firstContribIdx) return null;
       const prev = months[i - 1]!;
-      const denom = prev.titres + m.contrib / 2;
+      const denom = prev.titres + m.weightedContrib;
       if (denom <= 0) return null;
       return (m.titres - prev.titres - m.contrib) / denom;
     });
@@ -397,8 +430,18 @@ export class AnalyticsService {
     let ttwrTotal = 1;
     for (const r of chained) ttwrTotal *= 1 + r;
     ttwrTotal -= 1;
-    const nMonths = chained.length;
-    const annualizedTtwr = nMonths > 0 ? Math.pow(1 + ttwrTotal, 12 / nMonths) - 1 : null;
+    // Annualized over the days the chain actually spans, from the month end the first
+    // return is measured from to the month end of the last one.
+    //
+    // Not over the number of chained returns, which is what this counted before: that
+    // count is a number of returns, not a length of time. The last month is the running
+    // one and ends today, so a chain that stops on the 17th was being annualized as if it
+    // had run to the 31st; and a month whose return is dropped (a book fully sold, a
+    // denominator at zero) left the elapsed time in place while lowering the count, which
+    // compounds the same total return over a period the reader never lived.
+    const spanDays = ttwrSpanDays(months, returns);
+    const annualizedTtwr =
+      spanDays !== null && spanDays > 0 ? Math.pow(1 + ttwrTotal, 365 / spanDays) - 1 : null;
 
     // Fewer than two chained returns is no dispersion to measure, not a portfolio
     // that never moved: a zero here reads as perfect stability on the tile.
@@ -414,13 +457,31 @@ export class AnalyticsService {
     // over the pre-investment years.
     // The dated lots and nothing else: an IRR is a rate over time, so a money-in with no
     // date to put it on cannot enter it. `lotContributions` is zero on the fallback path,
-    // and `firstContribIdx` is -1 there for the same reason, so this stays null.
+    // and `firstContribKey` is null there for the same reason, so this stays null.
+    //
+    // On a calendar grid, not on the sampled points: the k-th cashflow is discounted by
+    // (1+i)^k, so k has to be a number of months elapsed. Walking the sampled array
+    // instead makes a month with no stored point shorten the whole history by one month
+    // for every flow after it, and drops outright a flow paid in a month the history
+    // never recorded, which is money in that the rate would never be asked to earn.
+    //
+    // The grid is monthly, and that is a convention the tile has to carry: every flow of
+    // a month is discounted as if it had been paid on that month's last day, so a
+    // purchase made on the 2nd earns the rate for one month less than it really did.
+    // Solved again on the owner's real history with each lot on its own day (act/365,
+    // seventeen dated flows), the rate came out 0.08 point higher than this one. That is
+    // the whole price of the grid, it is written on the tile, and the returns above do
+    // read the day because their denominator is a capital and not a discount.
     let tri: number | null = null;
-    if (lotContributions > 0 && firstContribIdx >= 0) {
-      const era = months.slice(firstContribIdx);
-      const cashflows = era.map((m) => -m.contrib);
+    if (lotContributions > 0 && firstContribKey) {
+      const lastKey = months[months.length - 1]!.monthKey;
+      const cashflows: number[] = [];
+      for (let key = firstContribKey; key <= lastKey; key = addMonthKey(key, 1)) {
+        cashflows.push(-(contribByMonth.get(key) ?? 0));
+      }
       cashflows[cashflows.length - 1]! += investedValue;
-      const monthlyIrr = solveIrr(cashflows);
+      // One point is a money-in and a value on the same day: no time, so no rate.
+      const monthlyIrr = cashflows.length >= 2 ? solveIrr(cashflows) : null;
       if (monthlyIrr !== null) {
         const annual = Math.pow(1 + monthlyIrr, 12) - 1;
         if (Number.isFinite(annual)) tri = round2(annual * 100);
@@ -740,6 +801,40 @@ function computeMilestones(
     }
     return { ...shape, reached: null, projected };
   });
+}
+
+/**
+ * The days a chain of monthly returns actually spans: from the month end its first
+ * return is measured from to the month end of its last one.
+ *
+ * A chained return of index i compares month i to month i-1, so the chain starts at the
+ * point BEFORE the first non-null return and ends on the point of the last one. Null
+ * months inside carry the index forward (the drawdown does the same), so they stay
+ * inside the span: they are time the reader lived through, not time removed.
+ *
+ * Null when nothing is chained, and null rather than zero: no elapsed time is no rate.
+ */
+export function ttwrSpanDays(months: { date: Date }[], returns: (number | null)[]): number | null {
+  const first = returns.findIndex((r) => r !== null);
+  if (first < 1) return null;
+  let last = -1;
+  for (let i = returns.length - 1; i >= first; i -= 1) {
+    if (returns[i] !== null) {
+      last = i;
+      break;
+    }
+  }
+  if (last < 0) return null;
+  const from = months[first - 1]!.date.getTime();
+  const to = months[last]!.date.getTime();
+  return to > from ? (to - from) / 86_400_000 : null;
+}
+
+/** `YYYY-MM` plus n calendar months, so a cashflow grid can step over a missing month. */
+function addMonthKey(key: string, n: number): string {
+  const year = Number(key.slice(0, 4));
+  const month = Number(key.slice(5, 7));
+  return ym(new Date(Date.UTC(year, month - 1 + n, 1)));
 }
 
 // Sample standard deviation (n-1). Callers ensure at least 2 points.
