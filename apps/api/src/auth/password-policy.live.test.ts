@@ -6,7 +6,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as argon2 from 'argon2';
@@ -193,6 +193,27 @@ async function accountHolding(password: string, extra: { isDemo?: boolean } = {}
   return username;
 }
 
+/**
+ * A live reset link for an account, minted the way `requestPasswordReset` mints one:
+ * a random token, its sha256 in `resetTokenHash`, an hour of validity. The route it is
+ * handed to cannot tell this apart from one the forgot-password screen sent out.
+ *
+ * It exists because a reset refused for its password is only provable behind a token
+ * that is accepted. Since 2026-08-17 a dead link answers 410 before the password is
+ * scored, so a fabricated token proves nothing about the password any more.
+ */
+async function resetTokenFor(username: string): Promise<string> {
+  const token = randomBytes(32).toString('hex');
+  await prisma.user.update({
+    where: { username },
+    data: {
+      resetTokenHash: createHash('sha256').update(token).digest('hex'),
+      resetTokenExpiresAt: new Date(Date.now() + 60 * 60 * 1000),
+    },
+  });
+  return token;
+}
+
 /** Signs in and returns the cookies, failing loudly rather than returning an empty string. */
 async function signIn(username: string, password: string): Promise<string> {
   const res = await fetch(`${base}/api/auth/login`, {
@@ -290,8 +311,11 @@ describe.skipIf(!LIVE_DB_URL)('a password policy that locks nobody out', () => {
 
   /**
    * The reset form is the third place a password is chosen, and the one a locked-out
-   * reader reaches for. Its refusal has to be about the password and arrive before the
-   * token is even looked at, or a reader would fix the wrong thing.
+   * reader reaches for. The length rule lives on the DTO, so the global validation pipe
+   * refuses a short password before the handler runs and before the token is looked at:
+   * a fabricated token is enough here, and the refusal still names the minimum. The
+   * strength estimate is the one that sits behind the token, and the test above proves
+   * it behind a real link.
    */
   it('refuses a password under the minimum on the reset form', async () => {
     const res = await post('/auth/reset-password', {
@@ -322,11 +346,24 @@ describe.skipIf(!LIVE_DB_URL)('a password policy that locks nobody out', () => {
     expect(`sign-up: ${signUp.status}`).toBe('sign-up: 400');
     expect(JSON.stringify(signUp.body)).toContain('motdepasse');
 
+    // Behind a token the route accepts, so that what comes back is a refusal about the
+    // password and not the 410 a dead link now earns.
+    const resetting = await accountHolding(LEGACY_PASSWORD);
+    const link = await resetTokenFor(resetting);
     const reset = await post('/auth/reset-password', {
-      token: 'never-read-because-the-password-goes-first',
+      token: link,
       password: 'motdepassemotdepasse',
     });
     expect(`reset: ${reset.status}`).toBe('reset: 400');
+    expect(JSON.stringify(reset.body)).toContain('motdepasse');
+    // And the link outlives its own refusal, which is the whole point of separating the
+    // two answers: the reader picks another password on the screen they are already on.
+    const second = await post('/auth/reset-password', {
+      token: link,
+      password: CONFORMING_PASSWORD,
+    });
+    expect(`second attempt: ${second.status}`).toBe('second attempt: 201');
+    expect(await signIn(resetting, CONFORMING_PASSWORD)).toContain('access_token=');
 
     const owner = await accountHolding(LEGACY_PASSWORD);
     const cookie = await signIn(owner, LEGACY_PASSWORD);
