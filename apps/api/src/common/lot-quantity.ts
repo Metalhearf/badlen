@@ -221,15 +221,24 @@ export function heldPosition(
  * over the lots instead of one scan per date. It must be called with non-decreasing `t`,
  * which is what every caller does.
  *
- * The running sum is kept exactly, and only the answer is floored at zero: a line that a
- * bad restore oversold at some date reads as held in nothing that day rather than in a
- * negative quantity, and a later buy still brings it back to the right figure.
+ * The quantity is floored at zero as the lots are passed, and not once at the answer.
+ * The distinction only shows on a line whose lots do not add up -- a restore, or an
+ * order typed twice -- and there it is the whole difference between two figures of one
+ * holding. Selling fifteen units of a line holding ten sells the ten there are, exactly
+ * as `lotBooks` above sells them, so a later purchase of five leaves five held on both
+ * walks. Carrying the missing five forward instead would have that purchase pay off a
+ * debt of units that never existed, and the line would read as five on the accounts
+ * screen, which values it through `lotBooks`, and as nothing on its own curve, which
+ * values it through here. The two walks are one line's quantity and have to answer once.
  */
 export function lotAccumulator(series: Array<[number, Decimal]>): (t: number) => Decimal {
   let i = 0;
-  let sum = new Decimal(0);
+  let held = new Decimal(0);
   return (t: number) => {
-    while (i < series.length && series[i]![0] <= t) sum = sum.plus(series[i++]![1]);
-    return sum.isNegative() ? new Decimal(0) : sum;
+    while (i < series.length && series[i]![0] <= t) {
+      held = held.plus(series[i++]![1]);
+      if (held.isNegative()) held = new Decimal(0);
+    }
+    return held;
   };
 }

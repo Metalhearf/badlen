@@ -363,7 +363,18 @@ export class SnapshotsService {
       let debts = new Decimal(0);
       const byCat: Record<string, Decimal> = {};
       // Part by part rather than account by account, so the sign that sorts an asset from
-      // a debt is the sign of each figure, which is the rule the live point applies too.
+      // a debt is the sign of each figure.
+      //
+      // Which is NOT the rule the live point applies, and the two answer differently on
+      // exactly one shape: an overdrawn account whose type is not a loan. Here its
+      // negative balance is a debt and raises `liabilities`; in `ValuationService` only
+      // `isLiabilityAccount` makes a debt, so the same balance lowers `gross` and leaves
+      // `liabilities` at zero. `net` agrees either way, which is why nothing has ever
+      // shown it; `gross` does not, so the header's gross curve steps on the day a live
+      // point meets a reconstructed one, on any reader who has ever been overdrawn.
+      // Neither rule is written down anywhere as the product's answer, and picking one
+      // rewrites stored history, so this says what the two do rather than pretending
+      // they do the same thing.
       for (const part of day.parts) {
         const cat = accountCat.get(part.accountId) ?? 'autre';
         net = net.plus(part.value);
