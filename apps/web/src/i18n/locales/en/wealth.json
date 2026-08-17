@@ -46,11 +46,11 @@
     },
     "volatility": {
       "label": "Volatility",
-      "info": "Amplitude of monthly variations, annualized. The higher it is, the more it moves (risk)."
+      "info": "Amplitude of monthly variations, annualized. The higher it is, the more it moves (risk). Measured as the standard deviation of your monthly returns, multiplied by the square root of twelve to put it on an annual footing. The running month only joins it once it has ended: while it runs, it is not a month."
     },
     "sharpe": {
       "label": "Sharpe",
-      "info": "Return above the risk-free rate, relative to the risk taken. The higher it is, the better the return to risk ratio (> 1 = good)."
+      "info": "Return above the risk-free rate, relative to the risk taken. The higher it is, the better the return to risk ratio (> 1 = good). Risk-free rate used: 2 % a year."
     }
   },
   "accounts": {

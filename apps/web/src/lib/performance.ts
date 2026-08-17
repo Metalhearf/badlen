@@ -46,9 +46,11 @@ export interface PerformanceAnnual {
 }
 
 interface PerformanceDrawdown {
-  current: number;
-  max: number;
-  series: { date: string; dd: number }[];
+  // Null where the running peak is not positive: no ratio, rather than a zero that
+  // reads as sitting on the high.
+  current: number | null;
+  max: number | null;
+  series: { date: string; dd: number | null }[];
 }
 
 interface PerformanceBenchmarkPoint {

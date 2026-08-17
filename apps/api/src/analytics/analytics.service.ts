@@ -443,13 +443,33 @@ export class AnalyticsService {
     const annualizedTtwr =
       spanDays !== null && spanDays > 0 ? Math.pow(1 + ttwrTotal, 365 / spanDays) - 1 : null;
 
-    // Fewer than two chained returns is no dispersion to measure, not a portfolio
+    // The dispersion of the monthly returns, put on an annual footing by the square root
+    // of twelve. Two conventions live in that one line and the tile carries both:
+    // the deviation is the sample one (n-1), and the annual base is twelve months.
+    //
+    // Over WHOLE months only. The last sampled point is today, not the last day of the
+    // month it falls in, so the trailing return covers a part of a month: on the 17th it
+    // is seventeen days of movement. Scaled by the square root of twelve as though it
+    // were a month's, it is a short observation lowering the spread of a set of long
+    // ones, and it does so every day of the month but the last: on the author's own book
+    // the figure reads 13.35 with it and 13.52 without. So the running month is left out
+    // until it closes, which is also what makes two readings a week apart comparable.
+    //
+    // Fewer than two whole-month returns is no dispersion to measure, not a portfolio
     // that never moved: a zero here reads as perfect stability on the tile.
-    const volatility = chained.length >= 2 ? stdev(chained) * Math.sqrt(12) * 100 : null;
+    const wholeMonthReturns = trailingMonthIsPartial(months) ? returns.slice(0, -1) : returns;
+    const volSample = wholeMonthReturns.filter((r): r is number => r !== null);
+    const volatility = volSample.length >= 2 ? stdev(volSample) * Math.sqrt(12) * 100 : null;
     const ttwrPct = annualizedTtwr === null ? null : round2(annualizedTtwr * 100);
+    // Both sides of the quotient as they were computed, not as they are printed: the
+    // return that goes in here is the annualized one before it is cut to two decimals,
+    // the same way the volatility below the bar is. Rounding a numerator and dividing it
+    // by an unrounded denominator moves the ratio by up to half a basis point of return
+    // over the whole volatility, which is nothing on a wide book and a visible hundredth
+    // on a quiet one.
     const sharpe =
-      volatility !== null && volatility > 0 && ttwrPct !== null
-        ? round2((ttwrPct - rf) / volatility)
+      volatility !== null && volatility > 0 && annualizedTtwr !== null
+        ? round2((annualizedTtwr * 100 - rf) / volatility)
         : null;
 
     // IRR cashflows over the investment era only (from the first purchase): -C[m]
@@ -490,6 +510,14 @@ export class AnalyticsService {
 
     // Monthly heatmap grouped by year (TWR % per month, Jan..Dec).
     const monthlyByYear = new Map<number, MonthlyPerfRow>();
+    // The same returns before they were cut to two decimals for the cells. The year's
+    // figure compounds these, and not the cells: chaining twelve numbers each already
+    // rounded to a hundredth of a point carries every one of those roundings into the
+    // product, and the year comes out beside a row of cells that do not explain it. On
+    // the author's own book 2024 read 22.34 % against 22.37 %, and on the demonstration
+    // book 2022 read -6.40 % against -6.42 %. The cells are a display; the year is a
+    // figure, so it is computed from what the months really returned.
+    const rawByYear = new Map<number, number[]>();
     months.forEach((m, i) => {
       const year = m.date.getUTCFullYear();
       let row = monthlyByYear.get(year);
@@ -499,16 +527,21 @@ export class AnalyticsService {
       }
       const r = returns[i];
       row.values[m.date.getUTCMonth()] = r === null ? null : round2(r * 100);
+      if (r !== null) {
+        const raw = rawByYear.get(year) ?? [];
+        raw.push(r);
+        rawByYear.set(year, raw);
+      }
     });
     const monthly = [...monthlyByYear.values()].sort((a, b) => a.year - b.year);
     for (const row of monthly) {
-      const present = row.values.filter((v): v is number => v !== null);
-      if (present.length === 0) {
+      const raw = rawByYear.get(row.year) ?? [];
+      if (raw.length === 0) {
         row.annual = null;
         continue;
       }
       let prod = 1;
-      for (const v of present) prod *= 1 + v / 100;
+      for (const r of raw) prod *= 1 + r;
       row.annual = round2((prod - 1) * 100);
     }
 
@@ -723,18 +756,35 @@ function sumCats(byCat: Partial<Record<WealthCategory, number>>, keys: WealthCat
   return keys.reduce((acc, k) => acc + (byCat[k] ?? 0), 0);
 }
 
-// Percentage below the running peak of the net series (dd <= 0).
+/**
+ * Percentage below the running peak of the net series (dd <= 0).
+ *
+ * No ratio while the running peak is not positive, and a null rather than a zero. A net
+ * worth is the one series of this app that starts in the red for a whole class of reader:
+ * a first flat bought on credit is a debt of two hundred thousand against a deposit, and
+ * the years it takes to climb back to nothing are years this returned 0 % for, which the
+ * tile prints as "at your high" beside a fall the reader lived through. Dividing by the
+ * negative peak instead would flip the sign and read as a rise.
+ */
 function computeDrawdown(series: SeriesPoint[]): Drawdown {
   const points: DrawdownPoint[] = [];
   let peak = -Infinity;
   for (const p of series) {
     if (p.total > peak) peak = p.total;
-    const dd = peak > 0 ? ((p.total - peak) / peak) * 100 : 0;
-    points.push({ date: p.date, dd: round2(dd) });
+    const dd = peak > 0 ? round2(((p.total - peak) / peak) * 100) : null;
+    points.push({ date: p.date, dd });
   }
-  const current = points.length > 0 ? points[points.length - 1]!.dd : 0;
-  const max = points.length > 0 ? Math.min(...points.map((p) => p.dd)) : 0;
-  return { current, max, series: points };
+  return summarizeDrawdown(points);
+}
+
+/** The last point and the deepest of a drawdown series, both null when none has a ratio. */
+function summarizeDrawdown(points: DrawdownPoint[]): Drawdown {
+  const measured = points.map((p) => p.dd).filter((dd): dd is number => dd !== null);
+  return {
+    current: points.length > 0 ? points[points.length - 1]!.dd : null,
+    max: measured.length > 0 ? Math.min(...measured) : null,
+    series: points,
+  };
 }
 
 /** One rung of the ladder before it is dated: the figure itself, and what it stands for. */
@@ -830,6 +880,31 @@ export function ttwrSpanDays(months: { date: Date }[], returns: (number | null)[
   return to > from ? (to - from) / 86_400_000 : null;
 }
 
+/**
+ * Whether the last chained return covers less than a whole month, which is the running
+ * month of a live book: the series is sampled to one point a month and its last point is
+ * today, so on any day but the last of the month that trailing return is a stub.
+ *
+ * Measured on the interval and not on the day of the month, because the sampling only
+ * promises the LAST point of each calendar month and a history can be stored on the
+ * first: the demonstration book carries month starts for its seeded years, and a point on
+ * the 1st closes a whole month of the point on the 1st before it. What the deviation
+ * needs to know is whether a month of time elapsed, so that is what is asked.
+ *
+ * The day of the month is clamped to the length of the following month, or a point on a
+ * 31st would call the 28 February after it partial when it is a whole month.
+ */
+export function trailingMonthIsPartial(months: { date: Date }[]): boolean {
+  if (months.length < 2) return false;
+  const prev = months[months.length - 2]!.date;
+  const last = months[months.length - 1]!.date;
+  const year = prev.getUTCFullYear();
+  const month = prev.getUTCMonth();
+  const daysInNext = new Date(Date.UTC(year, month + 2, 0)).getUTCDate();
+  const aMonthOn = Date.UTC(year, month + 1, Math.min(prev.getUTCDate(), daysInNext));
+  return last.getTime() < aMonthOn;
+}
+
 /** `YYYY-MM` plus n calendar months, so a cashflow grid can step over a missing month. */
 function addMonthKey(key: string, n: number): string {
   const year = Number(key.slice(0, 4));
@@ -898,12 +973,12 @@ function computePerfDrawdown(months: { date: Date }[], returns: (number | null)[
     const r = returns[i];
     if (r !== null && i > 0) index *= 1 + r;
     if (index > peak) peak = index;
-    const dd = peak > 0 ? (index / peak - 1) * 100 : 0;
-    points.push({ date: ymd(m.date), dd: round2(dd) });
+    // The index starts at 100 and only ever multiplies by (1 + r), so its peak is
+    // positive on every point: unlike the net worth above, this series has no under-water
+    // era and the null branch of the summary is unreachable here.
+    points.push({ date: ymd(m.date), dd: round2((index / peak - 1) * 100) });
   });
-  const current = points.length > 0 ? points[points.length - 1]!.dd : 0;
-  const max = points.length > 0 ? Math.min(...points.map((p) => p.dd)) : 0;
-  return { current, max, series: points };
+  return summarizeDrawdown(points);
 }
 
 function addMonthsUtc(date: Date, months: number): Date {

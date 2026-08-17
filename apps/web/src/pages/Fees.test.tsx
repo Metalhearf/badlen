@@ -118,7 +118,12 @@ describe('Frais : ce que la page affirme', () => {
     // Nothing to explain: the bars add up to the tile, so a sentence about undated fees
     // would send the reader looking for a difference that is not there.
     get.mockResolvedValue(
-      payload({ totalPaid: 30, holdingsFees: 0, byAccount: [], byYear: [{ year: 2025, fees: 30 }] }),
+      payload({
+        totalPaid: 30,
+        holdingsFees: 0,
+        byAccount: [],
+        byYear: [{ year: 2025, fees: 30 }],
+      }),
     );
     renderPage();
     await settle();

@@ -1,0 +1,223 @@
+import { describe, it, expect, vi } from 'vitest';
+import { Decimal } from 'decimal.js';
+import { AnalyticsService, trailingMonthIsPartial } from './analytics.service';
+
+/**
+ * The measures derived from the chained monthly returns: the volatility, the Sharpe, the
+ * year of the monthly grid, and the fall below the running peak.
+ *
+ * Every figure below was first recomputed outside this repository, on a copy of a real
+ * book: the month-end invested values and the dated flows pulled out of the tables in
+ * SQL, the deviations, the products and the two drawdown series rebuilt in a second
+ * language at fifty digits. The two drawdown series and the 384 cells of the monthly
+ * grids came back identical to the cent. Three figures did not, and they are what these
+ * cases hold:
+ *
+ *   1. The volatility scaled a part of a month by the square root of twelve as though it
+ *      were a whole one. The last sampled point is today, so on every day of the month
+ *      but the last the deviation was measured over a set of long observations with one
+ *      short one thrown in, which always lowers it.
+ *   2. The year of the monthly grid compounded the cells, which are rounded to a
+ *      hundredth of a point for display, instead of the returns those cells stand for.
+ *   3. The Sharpe divided a return already cut to two decimals by a volatility that was
+ *      not, so the numerator carried a rounding the denominator did not.
+ *
+ * And a fourth that no real book could show, because neither of them was ever under
+ * water: a drawdown answered 0 % while the running peak was not positive, which is a
+ * ratio that does not exist printed as "at your high".
+ */
+
+function makeSvc(snapshots: unknown[], trades: unknown[]) {
+  const prisma = {
+    netWorthSnapshot: { findMany: vi.fn().mockResolvedValue(snapshots) },
+    trade: { findMany: vi.fn().mockResolvedValue(trades) },
+    transaction: { findMany: vi.fn().mockResolvedValue([]) },
+    user: { findUnique: vi.fn().mockResolvedValue({ preferences: null }) },
+    holding: {
+      findMany: vi
+        .fn()
+        .mockResolvedValue([{ accountId: 'acc', assetId: 'a1', account: { type: 'pea' } }]),
+    },
+  };
+  return new AnalyticsService(prisma as never);
+}
+
+/** A month-end point: the whole net worth is the invested bucket unless said otherwise. */
+const snap = (date: string, invested: number, net = invested) => ({
+  date: new Date(`${date}T00:00:00.000Z`),
+  net: new Decimal(net),
+  liabilities: new Decimal(0),
+  breakdown: { byCat: { investissement: invested.toFixed(2) } },
+});
+
+const flow = (date: string, amount: number) => ({
+  accountId: 'acc',
+  assetId: 'a1',
+  date: new Date(`${date}T00:00:00.000Z`),
+  side: amount < 0 ? 'sell' : 'buy',
+  quantity: new Decimal(1),
+  amount: new Decimal(Math.abs(amount)),
+  fee: null,
+});
+
+const at = (date: string) => ({ date: new Date(`${date}T00:00:00.000Z`) });
+
+describe('which months the volatility is allowed to measure', () => {
+  // Four whole months of +10 %, -10 %, +10 %, -10 %, which is a deviation anyone can
+  // check: the mean is zero, so the sample variance is 4 x 0.01 / 3 and the annualized
+  // figure is sqrt(0.04 x 12 / 3) = 0.4, exactly 40.00 %.
+  const wholeYear = [
+    snap('2024-12-31', 100000),
+    snap('2025-01-31', 110000),
+    snap('2025-02-28', 99000),
+    snap('2025-03-31', 108900),
+    snap('2025-04-30', 98010),
+  ];
+  const opening = [flow('2024-12-02', 100000)];
+
+  it('measures the deviation over whole months and leaves the running one out', async () => {
+    // The same book read on the 15th of May, the value unchanged since April: the fifth
+    // observation is fifteen days of flat market, not a month of it.
+    const running = makeSvc([...wholeYear, snap('2025-05-15', 98010)], opening);
+    const closed = makeSvc(wholeYear, opening);
+
+    expect((await running.performance('u')).summary.volatility).toBe(40);
+    expect((await closed.performance('u')).summary.volatility).toBe(40);
+  });
+
+  it('does not let a part of a month lower the deviation', async () => {
+    const running = makeSvc([...wholeYear, snap('2025-05-15', 98010)], opening);
+
+    // Counting that fifteen-day zero as a fifth monthly observation gives a mean of zero
+    // over five points, a variance of 0.04/4 and sqrt(0.01 x 12) = 0.3464: 34.64 %,
+    // thirteen percent below the truth, and it would read that way every day of every
+    // month but the last. On the author's own book the same slip read 13.35 for 13.52.
+    expect((await running.performance('u')).summary.volatility).not.toBe(34.64);
+  });
+
+  it('takes the running month in once it has closed', async () => {
+    // May ends flat, and now it is a month: five observations, 34.64 %.
+    const closed = makeSvc([...wholeYear, snap('2025-05-31', 98010)], opening);
+
+    expect((await closed.performance('u')).summary.volatility).toBe(34.64);
+  });
+
+  it('asks whether a month elapsed, not what day of the month it is', () => {
+    // A live book, read on the 17th: the trailing return is seventeen days.
+    expect(trailingMonthIsPartial([at('2026-07-31'), at('2026-08-17')])).toBe(true);
+    // The same book on the last day of the month: a whole one.
+    expect(trailingMonthIsPartial([at('2026-07-31'), at('2026-08-31')])).toBe(false);
+    // A history stored on month starts, which is the shape of the demonstration seed:
+    // the 1st closes a whole month of the 1st before it, and asking for a month end
+    // would have thrown away every one of its observations.
+    expect(trailingMonthIsPartial([at('2026-07-01'), at('2026-08-01')])).toBe(false);
+    // The day is clamped to the length of the month it lands in, or a 31st would call
+    // the 28 February after it a part of a month when it is a whole one.
+    expect(trailingMonthIsPartial([at('2026-01-31'), at('2026-02-28')])).toBe(false);
+    expect(trailingMonthIsPartial([at('2026-01-31'), at('2026-02-27')])).toBe(true);
+    // Nothing to compare a last point to.
+    expect(trailingMonthIsPartial([at('2026-08-17')])).toBe(false);
+    expect(trailingMonthIsPartial([])).toBe(false);
+  });
+});
+
+describe('what the year of the monthly grid compounds', () => {
+  it('compounds the returns and not the cells that display them', async () => {
+    // Twelve months at 1.0049 % each, which every cell shows as 1,00 %. The value goes
+    // from 100000.00 to 112748.12 with nothing paid in after December, so the year
+    // returned 12748.12 / 100000 = 12.74812 %, and that is a figure the reader can check
+    // against the two ends of their own history.
+    const values = [
+      100000.0, 101004.9, 102019.9, 103045.1, 104080.6, 105126.51, 106182.93, 107249.96, 108327.71,
+      109416.3, 110515.82, 111626.39, 112748.12,
+    ];
+    const dates = [
+      '2024-12-31',
+      '2025-01-31',
+      '2025-02-28',
+      '2025-03-31',
+      '2025-04-30',
+      '2025-05-31',
+      '2025-06-30',
+      '2025-07-31',
+      '2025-08-31',
+      '2025-09-30',
+      '2025-10-31',
+      '2025-11-30',
+      '2025-12-31',
+    ];
+    const svc = makeSvc(
+      dates.map((d, i) => snap(d, values[i]!)),
+      [flow('2024-12-02', 100000)],
+    );
+    const row = (await svc.performance('u')).monthly.find((m) => m.year === 2025)!;
+
+    expect(row.values).toEqual(Array<number>(12).fill(1));
+    expect(row.annual).toBe(12.75);
+
+    // Compounding the cells instead loses 0.0049 point twelve times over and answers
+    // 12.68 %, seven hundredths short of a year the reader can subtract by hand. The
+    // gap is the whole reason the raw returns are kept beside the grid.
+    const fromCells = row.values
+      .filter((v): v is number => v !== null)
+      .reduce((prod, v) => prod * (1 + v / 100), 1);
+    expect(Math.round((fromCells - 1) * 10000) / 100).toBe(12.68);
+  });
+});
+
+describe('which return the Sharpe divides', () => {
+  it('divides the return as it was computed, not as it is printed', async () => {
+    // Two whole months, -3.00 % then +3.334020 %, over 2024-12-31 -> 2025-02-28, which
+    // is 59 days. The deviation of the two comes to 15.515119 % a year, and the chain
+    // cumulates to 0.234020 %, annualized 1.456440 %.
+    const svc = makeSvc(
+      [snap('2024-12-31', 100000), snap('2025-01-31', 97000), snap('2025-02-28', 100234)],
+      [flow('2024-12-02', 100000)],
+    );
+    const { summary } = await svc.performance('u');
+
+    expect(summary.volatility).toBe(15.52);
+    expect(summary.ttwr).toBe(1.46);
+    // (1.456440 - 2) / 15.515119 = -0.035027.
+    expect(summary.sharpe).toBe(-0.04);
+    // Feeding the printed 1.46 back in gives (1.46 - 2) / 15.515119 = -0.034803, which
+    // is -0.03: a hundredth of a point of return, thrown away by the display, moving the
+    // ratio by a hundredth. Nothing on a wide book, visible on a quiet one.
+    expect(summary.sharpe).not.toBe(-0.03);
+  });
+});
+
+describe('a fall below a peak that does not exist yet', () => {
+  it('has no drawdown while the running peak is not positive', async () => {
+    // A first flat bought on credit: the net worth starts two hundred thousand in the
+    // red and climbs. The invested bucket is empty throughout, so nothing else on the
+    // page has anything to say; the wealth curve does.
+    const svc = makeSvc(
+      [
+        snap('2025-01-31', 0, -200000),
+        snap('2025-02-28', 0, -150000),
+        snap('2025-03-31', 0, -180000),
+        snap('2025-04-30', 0, 20000),
+        snap('2025-05-31', 0, 15000),
+      ],
+      [],
+    );
+    const { drawdown } = await svc.build('u');
+
+    // Three months with no positive high to be below: no ratio, and not a zero. A zero
+    // there is the tile saying "at your high" to a reader who just lost thirty thousand.
+    expect(drawdown.series.map((p) => p.dd)).toEqual([null, null, null, 0, -25]);
+    // The deepest fall is measured over the points that have one.
+    expect(drawdown.max).toBe(-25);
+    expect(drawdown.current).toBe(-25);
+  });
+
+  it('answers nothing at all when no point ever has a peak to fall from', async () => {
+    const svc = makeSvc([snap('2025-01-31', 0, -200000), snap('2025-02-28', 0, -150000)], []);
+    const { drawdown } = await svc.build('u');
+
+    expect(drawdown.series.map((p) => p.dd)).toEqual([null, null]);
+    expect(drawdown.max).toBeNull();
+    expect(drawdown.current).toBeNull();
+  });
+});

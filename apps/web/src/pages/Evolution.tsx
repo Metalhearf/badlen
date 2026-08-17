@@ -59,14 +59,14 @@ interface DriftPoint {
 }
 interface DrawdownPoint {
   date: string;
-  dd: number;
+  dd: number | null;
 }
 interface AnalyticsResponse {
   rate: number;
   categories: { key: string; label: string }[];
   series: SeriesPoint[];
   drift: DriftPoint[];
-  drawdown: { current: number; max: number; series: DrawdownPoint[] };
+  drawdown: { current: number | null; max: number | null; series: DrawdownPoint[] };
   milestones: unknown[];
   // Month-end points taken while a line had no price. Every chart here rests on
   // the same sampled points, so the caveat is stated once, under the main curve.
@@ -146,12 +146,21 @@ export function Evolution() {
 }
 
 /* Compact headline: net worth now, change over the whole series, largest drawdown. */
-function SummaryRow({ series, drawdownMax }: { series: SeriesPoint[]; drawdownMax: number }) {
+function SummaryRow({
+  series,
+  drawdownMax,
+}: {
+  series: SeriesPoint[];
+  drawdownMax: number | null;
+}) {
   const { t } = useTranslation('analytics');
   const now = series[series.length - 1]?.total ?? 0;
   const start = series[0]?.total ?? 0;
   const changeAbs = now - start;
-  const changePct = start > 0 ? (changeAbs / start) * 100 : 0;
+  // A percentage of a starting point at or below zero is not zero, it is nothing: the
+  // reader who began this history owing more than they owned has grown by euros that no
+  // ratio describes, and a 0,0 % under a six-figure rise reads as a flat decade.
+  const changePct = start > 0 ? (changeAbs / start) * 100 : null;
   return (
     <div className="grid grid-cols-3 gap-5 max-md:grid-cols-1">
       <StatTile card large money label={t('evolution.summaryNow')} value={formatEur(now)} />
@@ -162,15 +171,15 @@ function SummaryRow({ series, drawdownMax }: { series: SeriesPoint[]; drawdownMa
         label={t('evolution.summaryChange')}
         value={`${changeAbs >= 0 ? '+' : ''}${formatEur(changeAbs)}`}
         valueClass={signClass(changeAbs)}
-        sub={formatPct(changePct)}
+        sub={changePct === null ? '—' : formatPct(changePct)}
         subClass={signClass(changeAbs)}
       />
       <StatTile
         card
         large
         label={t('evolution.summaryDrawdown')}
-        value={formatPct(drawdownMax)}
-        valueClass={drawdownMax < 0 ? 'text-negative' : 'text-ink'}
+        value={drawdownMax === null ? '—' : formatPct(drawdownMax)}
+        valueClass={drawdownMax !== null && drawdownMax < 0 ? 'text-negative' : 'text-ink'}
         info={t('evolution.summaryDrawdownInfo')}
       />
     </div>

@@ -101,12 +101,16 @@ export interface DriftPoint {
 
 export interface DrawdownPoint {
   date: string; // YYYY-MM-DD (month end)
-  dd: number; // percentage below running peak, <= 0
+  // Percentage below the running peak, <= 0. Null while there is no peak to be below:
+  // a drawdown is a ratio, and a reader whose net worth is still under water has no
+  // positive high to divide by. A zero there would read as "at your best".
+  dd: number | null;
 }
 
 export interface Drawdown {
-  current: number;
-  max: number;
+  // Both null when no point of the series carries a ratio.
+  current: number | null;
+  max: number | null;
   series: DrawdownPoint[];
 }
 

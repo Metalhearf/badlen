@@ -46,11 +46,11 @@
     },
     "volatility": {
       "label": "Volatilité",
-      "info": "Amplitude des variations mensuelles, annualisée. Plus c'est élevé, plus ça bouge (risque)."
+      "info": "Amplitude des variations mensuelles, annualisée. Plus c'est élevé, plus ça bouge (risque). Mesurée comme l'écart type de vos rendements mensuels, multiplié par la racine de douze pour la ramener à l'année. Le mois en cours n'y entre qu'une fois terminé : tant qu'il court, il n'est pas un mois."
     },
     "sharpe": {
       "label": "Sharpe",
-      "info": "Rendement au-delà du taux sans risque, rapporté au risque pris. Plus c'est haut, meilleur est le rapport rendement/risque (> 1 = bon)."
+      "info": "Rendement au-delà du taux sans risque, rapporté au risque pris. Plus c'est haut, meilleur est le rapport rendement/risque (> 1 = bon). Taux sans risque retenu : 2 % par an."
     }
   },
   "accounts": {

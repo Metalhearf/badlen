@@ -56,7 +56,9 @@ import { ChartFrame } from '../components/ChartFrame';
 
 interface DrawdownPoint {
   date: string;
-  dd: number;
+  // Null on a point with no positive running peak to be below: a share of nothing is
+  // not zero, and the gap in the area is the honest drawing of it.
+  dd: number | null;
 }
 
 /**
@@ -431,19 +433,31 @@ function BenchmarkTooltip({
   );
 }
 
+/**
+ * A drawdown figure, or a dash where there is none. Null is not zero here: a book whose
+ * running peak has never been positive has no fall to express as a share of it, and a
+ * 0,0 % would read as sitting on its high.
+ */
+function ddPct(value: number | null): string {
+  return value === null ? '—' : `${oneDecimal(value)}\u00a0%`;
+}
+
 /* Drawdown: red area below the peak. */
 function DrawdownCard({
   drawdown,
   formatTick,
 }: {
-  drawdown: { current: number; max: number; series: DrawdownPoint[] };
+  drawdown: { current: number | null; max: number | null; series: DrawdownPoint[] };
   formatTick: (v: string) => string;
 }) {
   const { t } = useTranslation('analytics');
-  // Deepest point of the drawdown series, marked on the chart.
-  const trough = drawdown.series.length
-    ? drawdown.series.reduce((a, b) => (b.dd < a.dd ? b : a))
-    : null;
+  // Deepest point of the drawdown series, marked on the chart. Only the points that
+  // carry a ratio: a book still under its first peak has none, and the dot would be
+  // planted on a month with nothing to say.
+  const measured = drawdown.series.filter(
+    (p): p is DrawdownPoint & { dd: number } => p.dd !== null,
+  );
+  const trough = measured.length ? measured.reduce((a, b) => (b.dd < a.dd ? b : a)) : null;
   return (
     <Card className="animate-rise">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -451,15 +465,11 @@ function DrawdownCard({
         <div className="flex items-center gap-4 text-sm">
           <span className="text-ink-soft">
             {t('evolution.drawdown.current')}{' '}
-            <span className="tnum font-medium text-negative">
-              {oneDecimal(drawdown.current)}&nbsp;%
-            </span>
+            <span className="tnum font-medium text-negative">{ddPct(drawdown.current)}</span>
           </span>
           <span className="text-ink-soft">
             {t('evolution.drawdown.max')}{' '}
-            <span className="tnum font-medium text-negative">
-              {oneDecimal(drawdown.max)}&nbsp;%
-            </span>
+            <span className="tnum font-medium text-negative">{ddPct(drawdown.max)}</span>
           </span>
         </div>
       </div>
@@ -538,11 +548,7 @@ function DrawdownTooltip({
   const p = payload[0]!.payload;
   return (
     <TooltipShell title={formatDate(String(label))}>
-      <Row
-        color="var(--negative)"
-        label={t('evolution.drawdown.label')}
-        value={`${oneDecimal(p.dd)} %`}
-      />
+      <Row color="var(--negative)" label={t('evolution.drawdown.label')} value={ddPct(p.dd)} />
     </TooltipShell>
   );
 }

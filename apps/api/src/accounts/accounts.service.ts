@@ -441,7 +441,9 @@ export class AccountsService {
     if (dto.quantity !== undefined || dto.costBasis !== undefined) {
       if (await this.hasLots(holding)) {
         throw new BadRequestException(
-          msg(dto.quantity !== undefined ? 'holding.quantityFromLots' : 'holding.costBasisFromLots'),
+          msg(
+            dto.quantity !== undefined ? 'holding.quantityFromLots' : 'holding.costBasisFromLots',
+          ),
         );
       }
     }
