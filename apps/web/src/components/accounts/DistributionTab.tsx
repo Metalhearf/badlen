@@ -4,6 +4,7 @@ import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Cell, Pie, PieChart, Tooltip } from 'recharts';
 import {
+  apportionPercents,
   hasCashPocket,
   isLiabilityCategory,
   splitAllocation,
@@ -149,7 +150,20 @@ function buildDistribution(
       reason: it.reason ?? (redKeys.has(it.key) ? redReason : zeroReason),
     }));
 
-  return { slices: fold(drawn), aside, total: Number(split.grossAssets) };
+  return { slices: shown(fold(drawn)), aside, total: Number(split.grossAssets) };
+}
+
+/**
+ * The shares as the legend prints them, adding up to what the ring is the whole of.
+ *
+ * Rounded here rather than at each `formatPercent` call, and after the tail has been
+ * folded, so the arc that stands for several shares is one share as far as the
+ * apportionment is concerned. Same rule as the allocation on Synthèse, and it has to
+ * be: the two rings answer one question a level apart.
+ */
+function shown(slices: Slice[]): Slice[] {
+  const pcts = apportionPercents(slices.map((s) => s.pct));
+  return slices.map((s, i) => ({ ...s, pct: pcts[i]! }));
 }
 
 /** The tail of the ring as one arc, named by how many shares it holds. */

@@ -231,6 +231,69 @@ describe('RecommendationsService.build', () => {
     expect(card?.detail).toContain(heaviest.name);
   });
 
+  /**
+   * The share is rounded once, here, and it was rounded twice.
+   *
+   * `PositionsService` used to round `weight` to two decimals before serving it, and
+   * this card formats it to one. A line really worth 60.349 % of the book therefore
+   * became 60.35, and 60.35 became 60.4: a tenth of a point invented on the one number
+   * this card exists to state. Measured on a whole portfolio, on its largest line,
+   * which is exactly the line this card names.
+   */
+  it('states the share the line really has, not one rounded on the way here', async () => {
+    const { svc } = makeService();
+    const positions = {
+      computeForUser: vi.fn().mockResolvedValue({
+        summary: { unrealized: 0, realized: 0, total: 0 },
+        // 60349 of a book of 100000. Two decimals first would say 60.35, then 60.4.
+        positions: [
+          { name: 'Gros ETF', weight: 60.349, accountType: 'pea', feesTotal: null },
+          { name: 'Petit ETF', weight: 39.651, accountType: 'pea', feesTotal: null },
+        ],
+      }),
+    };
+    const svcExact = new RecommendationsService(
+      (svc as unknown as { prisma: unknown }).prisma as never,
+      (svc as unknown as { valuation: unknown }).valuation as never,
+      positions as never,
+    );
+    const card = (await svcExact.build('user-1')).recommendations.find(
+      (r) => r.id === 'diversification',
+    );
+    expect(card?.metric).toBe('60,3 %');
+  });
+
+  /**
+   * A book with no denominator gets no verdict.
+   *
+   * With `weight` at zero for want of a division, the heaviest line read as 0 % of the
+   * book, which falls in the "under a quarter" band: the page congratulated a reader on
+   * how well spread their portfolio was, and scored that dimension a perfect one, about
+   * lines not one of which could be valued.
+   */
+  it('says nothing about the spread of a book whose lines have no value', async () => {
+    const { svc } = makeService();
+    const positions = {
+      computeForUser: vi.fn().mockResolvedValue({
+        summary: { unrealized: 0, realized: null, total: null },
+        positions: [
+          { name: 'Sans prix', weight: null, accountType: 'pea', feesTotal: null },
+          { name: 'Sans prix non plus', weight: null, accountType: 'pea', feesTotal: null },
+        ],
+      }),
+    };
+    const svcBlind = new RecommendationsService(
+      (svc as unknown as { prisma: unknown }).prisma as never,
+      (svc as unknown as { valuation: unknown }).valuation as never,
+      positions as never,
+    );
+    const res = await svcBlind.build('user-1');
+    expect(res.recommendations.find((r) => r.id === 'diversification')).toBeUndefined();
+    // And the dimension is left out of the score rather than counted as a perfect one.
+    const withCard = await svc.build('user-1');
+    expect(res.score).not.toBe(withCard.score);
+  });
+
   it('returns no score and no cards for an empty portfolio', async () => {
     const prisma = {
       trade: { findMany: vi.fn().mockResolvedValue([]) },

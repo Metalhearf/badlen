@@ -16,10 +16,22 @@ export interface DashboardData {
   // What that figure rests on: lines it could not value, and the age of the
   // oldest price behind it. The headline number says neither on its own.
   pricing: Pricing;
-  // The payload also carries `allocation`, the same split by asset class that the
-  // risk and dominant-class tiles read. The allocation card is not fed from it: it
-  // needs three groupings, only one of which is by asset class, so it applies the
-  // shared rule (`splitAllocation`) to `accounts` instead. Same rule, same denominator.
+  // The payload also carries `allocation`, the split by asset class that the risk and
+  // dominant-class tiles read. The allocation card is not fed from it: it needs three
+  // groupings, only one of which is by asset class, so it applies the shared rule
+  // (`splitAllocation`) to `accounts` instead.
+  //
+  // Same rule and same denominator, but not the same items, and the difference is a
+  // decision rather than an accident. `allocation` is built from positions: one per line
+  // held, classed by what the security is, and one per stated balance, classed by what
+  // the account is. The ring is built from accounts: one per account, classed by what the
+  // account is, whatever it holds. So a coin held inside a securities account counts as
+  // equities on the ring and as crypto in `allocation`, and an account that holds shares
+  // while its cash pocket is in the red is one netted asset on the ring where
+  // `allocation` counts the shares in full and the overdraft as a debt. Neither reading
+  // is wrong: one answers "what is my wealth made of", the other "where is my wealth".
+  // Measured on two whole portfolios the two agree to the cent, because on both of them
+  // every kind of asset sits in the account type made for it.
   accounts: {
     id: string;
     name: string;

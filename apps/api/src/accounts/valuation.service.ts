@@ -344,6 +344,14 @@ export class ValuationService {
           });
         } else {
           value = value.plus(bal);
+          // Classed by the account and not by what the money is doing, which is a
+          // decision: the cash sitting uninvested in a PEA, a life policy or a
+          // securities account is filed under equities, so the dominant class and the
+          // risk score count it as invested. It is the same assumption the return
+          // figures rest on (an envelope is taken to be fully invested, see
+          // `analytics.service.ts`), and it is only ever as good as that assumption:
+          // an envelope left half in cash reads as half again as much equity exposure
+          // as the reader has.
           positions.push({
             assetClass: accountAssetClass(account.type),
             valueEur: bal.toString(),

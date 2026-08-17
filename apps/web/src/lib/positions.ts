@@ -34,7 +34,10 @@ export interface PositionRow {
   // The currency the line is quoted in when it is not the euro, null otherwise. It
   // is the reason this line has no price: the quote exists and nothing converts it.
   quoteCurrency: string | null;
-  weight: number;
+  // This line's share of what every line together is worth, unrounded: a percentage is
+  // rounded once, where it is shown. Null when the lines are worth nothing together,
+  // which is a book with no denominator rather than a line that weighs nothing.
+  weight: number | null;
   gainAbs: number | null;
   gainPct: number | null;
   feesTotal: number | null;

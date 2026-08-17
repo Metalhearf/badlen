@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { archivedShare, computeNetWorth, computeAllocation, splitAllocation } from './valuation.js';
+import {
+  apportionPercents,
+  archivedShare,
+  computeNetWorth,
+  computeAllocation,
+  splitAllocation,
+} from './valuation.js';
 import { batchDedupKeys, dedupKey } from './canonical.js';
 
 describe('computeNetWorth', () => {
@@ -245,6 +251,102 @@ describe('splitAllocation: cas limites', () => {
       { key: 'a', valueEur: 0.2 },
     ]);
     expect(split.assets).toEqual([{ key: 'a', valueEur: '0.3', pct: 100 }]);
+  });
+});
+
+/**
+ * A column of shares a reader can add up.
+ *
+ * Every case here is written as the arithmetic it stands for, next to what plain
+ * rounding answers, because the point of the rule is precisely the difference between
+ * the two. The exact shares come first, so no assertion below rests on a division this
+ * file did not do itself.
+ */
+describe('apportionPercents', () => {
+  const sum = (xs: number[]) => Math.round(xs.reduce((a, b) => a + b, 0) * 1e9) / 1e9;
+  const plain = (xs: number[], d = 1) => xs.map((x) => Math.round(x * 10 ** d) / 10 ** d);
+
+  /**
+   * The shape of the case that was measured on whole portfolios: four shares, each of
+   * them six tenths of a tenth or more short of the figure above it, so every one of the
+   * four is rounded up. Exact at two decimals, so every figure below can be checked by
+   * hand.
+   */
+  const RING = [48.36, 31.06, 14.98, 5.6];
+
+  it('is the case that was found: four shares that round to a hundred and one tenth', () => {
+    expect(sum(RING)).toBe(100);
+    expect(sum(plain(RING))).toBe(100.1); // 48.4 + 31.1 + 15 + 5.6, the defect
+    expect(sum(apportionPercents(RING))).toBe(100);
+  });
+
+  it('moves exactly one share, and by exactly one tenth', () => {
+    const shown = apportionPercents(RING);
+    const moved = shown.map((v, i) => v - plain(RING)[i]!).filter((d) => Math.abs(d) > 1e-9);
+    expect(moved).toHaveLength(1);
+    expect(moved[0]!).toBeCloseTo(-0.1, 9);
+    // And it is the share plain rounding had to invent the most to push up: of the two
+    // that were six tenths of a tenth short, the smaller one gives its tenth back.
+    expect(shown).toEqual([48.4, 31, 15, 5.6]);
+  });
+
+  it('leaves a column that already totals a hundred exactly alone', () => {
+    expect(apportionPercents([50, 25, 12.5, 12.5])).toEqual([50, 25, 12.5, 12.5]);
+  });
+
+  /**
+   * Three thirds: plain rounding gives 33.3 three times and loses a tenth. One of the
+   * three gets it back, which is what an assembly does with a seat it cannot split.
+   * Which one is the tie-break's business, and the last test here pins that it is not
+   * the order the shares arrived in.
+   */
+  it('hands the leftover tenths to the shares that were cut the most', () => {
+    const thirds = [100 / 3, 100 / 3, 100 / 3];
+    expect(sum(plain(thirds))).toBe(99.9);
+    expect(apportionPercents(thirds)).toEqual([33.4, 33.3, 33.3]);
+    expect(sum(apportionPercents(thirds))).toBe(100);
+  });
+
+  it('adds up to its own total when the shares are only part of a whole', () => {
+    // A ring filtered to one category: three shares of 62 %, not of a hundred.
+    const part = [30.04, 20.03, 11.94];
+    expect(sum(apportionPercents(part))).toBe(62);
+  });
+
+  it('works at whatever precision the screen shows', () => {
+    expect(sum(apportionPercents(RING, 0))).toBe(100);
+    expect(sum(apportionPercents(RING, 2))).toBe(100);
+    expect(apportionPercents(RING, 2)).toEqual(RING); // already exact at two decimals
+  });
+
+  it('never moves a figure by more than the rounding it replaces', () => {
+    const shares = [41.666666, 33.333333, 16.666667, 8.333334];
+    const shown = apportionPercents(shares);
+    for (const [i, v] of shown.entries()) expect(Math.abs(v - shares[i]!)).toBeLessThan(0.1);
+    expect(sum(shown)).toBe(100);
+  });
+
+  it('keeps the answer the same however the shares are ordered', () => {
+    const forward = apportionPercents([25.05, 25.05, 25.05, 24.85]);
+    const backward = apportionPercents([24.85, 25.05, 25.05, 25.05]);
+    expect(sum(forward)).toBe(100);
+    expect(sum(backward)).toBe(100);
+    expect([...forward].sort()).toEqual([...backward].sort());
+  });
+
+  it('leaves a negative share alone: it is not part of the hundred', () => {
+    // An overdrawn balance keeps its own rounding, and the drawn shares are
+    // apportioned without it (which is what the ring legend does).
+    expect(apportionPercents([80.06, 20.02, -0.08])).toEqual(plain([80.06, 20.02, -0.08]));
+  });
+
+  it('has nothing to apportion in an empty list', () => {
+    expect(apportionPercents([])).toEqual([]);
+  });
+
+  it('does not invent a figure out of one that is not a number', () => {
+    expect(apportionPercents([Number.NaN, 50])).toEqual([Number.NaN, 50]);
+    expect(apportionPercents([Number.POSITIVE_INFINITY, 50])[1]).toBe(50);
   });
 });
 

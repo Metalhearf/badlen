@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip, Treemap } from 'recharts';
 import {
   ACCOUNT_CATEGORY,
+  apportionPercents,
   isLiabilityAccount,
   splitAllocation,
   type AccountType,
@@ -75,26 +76,39 @@ function buildSegments(
     if (group === 'actif') return nameOf.get(key) ?? key;
     return group === 'type' ? categoryLabel(key) : assetClassLabel(key);
   };
+  // The shares are shown at one decimal, and the legend is a column of them under a
+  // ring that is all of the assets: they have to add up to a hundred, which rounding
+  // each on its own does not guarantee. `apportionPercents` is the one rule for that,
+  // applied to the drawn shares only (a balance in the red is not part of the hundred
+  // and keeps its own rounding). The arcs are drawn from `value`, so what the ring
+  // shows is untouched by this.
   const decorate = (
     shares: { key: string; valueEur: string; pct: number }[],
     color: (key: string, index: number) => string,
-  ): Segment[] =>
-    shares.map((s, i) => ({
+    apportion = false,
+  ): Segment[] => {
+    const shown = apportion ? apportionPercents(shares.map((s) => s.pct)) : null;
+    return shares.map((s, i) => ({
       key: s.key,
       label: label(s.key),
       value: Number(s.valueEur),
-      pct: s.pct,
+      pct: shown ? shown[i]! : s.pct,
       color: color(s.key, i),
     }));
+  };
 
   return {
     grossAssets: Number(split.grossAssets),
-    segments: decorate(split.assets, (key, i) => {
-      if (group === 'actif') return PALETTE[i % PALETTE.length]!;
-      return group === 'type'
-        ? (CATEGORY_COLOR[key] ?? 'var(--c-other)')
-        : ASSET_CLASS_COLOR[key as AssetClass];
-    }),
+    segments: decorate(
+      split.assets,
+      (key, i) => {
+        if (group === 'actif') return PALETTE[i % PALETTE.length]!;
+        return group === 'type'
+          ? (CATEGORY_COLOR[key] ?? 'var(--c-other)')
+          : ASSET_CLASS_COLOR[key as AssetClass];
+      },
+      true,
+    ),
     overdrawn: decorate(split.overdrawn, () => 'var(--negative)'),
   };
 }
@@ -180,7 +194,14 @@ export function AllocationCard({
         {view === 'pie' && (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
             {/* Not "total": this is the assets only, and the net worth shown next to
-                it is a different, smaller number. */}
+                it is a different, smaller number.
+
+                It is the sum of the arcs drawn below and not `netWorth.gross`, which is
+                the same figure counted over positions rather than over accounts. The two
+                differ by the rounding of each account to the cent (a cent, measured on a
+                whole portfolio) and, on an account that nets an asset against a debt of
+                its own, by the whole of that debt. The centre of a ring has to be the
+                total of the ring. */}
             <span className="text-[0.6rem] max-md:text-xs font-medium uppercase tracking-wider text-ink-faint">
               {t('allocation.assets')}
             </span>

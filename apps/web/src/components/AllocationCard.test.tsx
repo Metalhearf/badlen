@@ -80,4 +80,44 @@ describe('AllocationCard', () => {
     expect(screen.queryByText(/Actifs seuls/)).toBeNull();
     expect(rows()).toEqual(['Liquidités 100,0 % 12 k €']);
   });
+
+  /**
+   * The legend is a column of shares under a ring that is all of the assets, so it has
+   * to add up to a hundred. Rounding each share on its own does not: on both of the
+   * real portfolios this was measured against, the four shares came to a hundred and
+   * one tenth. The shape below is that case, in figures that can be checked by hand.
+   *
+   * 48 360 + 31 060 + 14 980 + 5 600 of a hundred thousand: 48.36, 31.06, 14.98 and 5.6
+   * per cent exactly, which round on their own to 48.4 + 31.1 + 15.0 + 5.6.
+   */
+  it('prints a legend that adds up to a hundred', () => {
+    const mixed = [
+      account('a1', 'PEA', 'pea', 'equities', '48360.00'),
+      account('a2', 'Compte courant', 'checking', 'cash', '31060.00'),
+      account('a3', 'BTC', 'crypto_wallet', 'crypto', '14980.00'),
+      account('a4', 'Crowdlending', 'crowdlending', 'real_estate', '5600.00'),
+    ];
+    render(
+      <AllocationCard
+        accounts={mixed}
+        netWorth={{ gross: '100000.00', liabilities: '0.00', net: '100000.00' }}
+      />,
+    );
+    const shares = rows().map((r) => Number(/(-?[\d,]+) %/.exec(r)![1]!.replace(',', '.')));
+    expect(shares).toEqual([48.4, 31, 15, 5.6]);
+    expect(shares.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 9);
+  });
+
+  /**
+   * And the tenth handed out never leaves the ring: an overdraft is not part of the
+   * hundred, so it keeps its own rounding beside the shares rather than being
+   * apportioned with them.
+   */
+  it('leaves a red balance out of the apportionment', () => {
+    render(<AllocationCard accounts={overdrawn} netWorth={netWorth} />);
+    expect(rows()).toEqual([
+      'Immobilier / Crowdlending 100,0 % 240 k €',
+      'Liquidités -0,5 % -1,2 k €',
+    ]);
+  });
 });

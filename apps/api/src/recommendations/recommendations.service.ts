@@ -82,6 +82,11 @@ export class RecommendationsService {
     // positions are sorted by descending value, so the first is the heaviest.
     const top = pos.positions[0]!;
     const w = top.weight;
+    // A book worth nothing has no shares to judge. Every line unpriced, or the whole of
+    // it declared dead, and `weight` is null rather than zero: with zero read as a share
+    // this rule answered "well spread, nothing above a quarter" and scored the dimension
+    // a perfect one, about a portfolio it could not value a single line of.
+    if (w === null) return;
     if (w > 50) {
       add(
         {

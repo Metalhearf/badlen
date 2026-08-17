@@ -125,6 +125,62 @@ export function splitAllocation(items: AllocationItem[]): AllocationSplit {
   };
 }
 
+/**
+ * Shares rounded for display, so the column of them adds up to what it claims.
+ *
+ * `splitAllocation` divides exactly and leaves the rounding to whoever shows the
+ * figures, which is right: a share is stored at full precision and rounded once, at
+ * the last moment. But rounding each one on its own is not the same as rounding the
+ * total, and a legend of four shares is a column a reader can add. Measured over two
+ * whole portfolios, the legend added up to a hundred and one tenth on both, under a
+ * ring that is the whole of the wealth by construction. Four shares at one decimal is
+ * enough for that: each is off by up to half a tenth, and the errors do not cancel.
+ *
+ * The largest-remainder rule (Hamilton's, the one an assembly apportions seats by):
+ * every share takes the figure below it, and the tenths left over go to the shares
+ * that were cut by the most. Exactly one share moves per leftover tenth, and it moves
+ * by one tenth, so no figure is ever further from the truth than the plain rounding
+ * would have put it; what changes is which side of it they land on.
+ *
+ * The target is the rounded sum rather than a flat 100, so a subset of shares (a ring
+ * filtered to one category, a tail folded into one arc) adds up to its own total and
+ * not to a hundred it is not.
+ *
+ * Left alone when it cannot help: an empty list, a share that is not a finite number,
+ * or a negative one. A negative share is a balance in the red, which is not part of
+ * the hundred and must not be given a tenth of it.
+ */
+export function apportionPercents(pcts: number[], decimals = 1): number[] {
+  const unit = 10 ** decimals;
+  const plain = () => pcts.map((p) => Math.round(p * unit) / unit);
+  if (pcts.length === 0) return [];
+  if (!pcts.every((p) => Number.isFinite(p) && p >= 0)) return plain();
+
+  const scaled = pcts.map((p) => p * unit);
+  const floors = scaled.map(Math.floor);
+  const target = Math.round(scaled.reduce((a, b) => a + b, 0));
+  let left = target - floors.reduce((a, b) => a + b, 0);
+  if (left < 0 || left > pcts.length) return plain(); // nothing sane to hand out
+  // Biggest remainder first; on a tie the bigger share, then the earlier one, so the
+  // answer never depends on the order a Map happened to be built in.
+  const order = pcts
+    .map((_, i) => i)
+    .sort((a, b) => {
+      const ra = scaled[a]! - floors[a]!;
+      const rb = scaled[b]! - floors[b]!;
+      if (ra !== rb) return rb - ra;
+      if (pcts[a] !== pcts[b]) return pcts[b]! - pcts[a]!;
+      return a - b;
+    });
+  const out = [...floors];
+  for (const i of order) {
+    if (left <= 0) break;
+    out[i] = out[i]! + 1;
+    left--;
+  }
+  return out.map((n) => n / unit);
+}
+
 /** What the archived accounts of a set contribute to a total that includes them. */
 export interface ArchivedShare {
   /** How many archived accounts the total rests on. Always at least one. */

@@ -86,7 +86,22 @@ interface PositionRow {
    * row is indistinguishable from one whose source was simply down.
    */
   quoteCurrency: string | null;
-  weight: number; // percent of total positions value
+  /**
+   * This line's share of what every line together is worth, in percent, unrounded.
+   *
+   * Unrounded on purpose, and it is the same rule `splitAllocation` follows for the
+   * shares it serves: a percentage is rounded once, by whoever displays it. Rounded
+   * here to two decimals, it was rounded a second time by the one screen that reads
+   * it, and a line really worth 71.1497 % of the book was announced at 71.2 % on the
+   * advice page, because 71.1497 rounds to 71.15 and 71.15 rounds up again.
+   *
+   * Null when the lines together are worth nothing, which is not the same as a line
+   * that weighs nothing: it is a book with no denominator, and a share of it does not
+   * exist. Zero here read as "this line is a negligible part of a real book" and made
+   * the advice page congratulate a reader whose lines could not be valued at all on
+   * how well spread they were.
+   */
+  weight: number | null;
   gainAbs: number | null;
   gainPct: number | null;
   /**
@@ -462,7 +477,7 @@ export class PositionsService {
         // why it is worth nothing today, and naming it would send the reader after
         // a conversion that would change nothing.
         quoteCurrency: worthless || isValuationCurrency(h.asset.currency) ? null : h.asset.currency,
-        weight: 0, // filled below once the total is known
+        weight: null, // filled below once the total is known
         gainAbs: gainAbs ? round2(gainAbs) : null,
         gainPct,
         feesTotal: fees === null ? null : round2(fees),
@@ -487,7 +502,7 @@ export class PositionsService {
     // Second pass: weights + summary.
     let unrealized = new Decimal(0);
     for (const c of computed) {
-      c.weight = totalValue.gt(0) ? round2(c.valueDec.div(totalValue).mul(100)) : 0;
+      c.weight = totalValue.gt(0) ? c.valueDec.div(totalValue).mul(100).toNumber() : null;
       if (c.gainDec !== null) unrealized = unrealized.plus(c.gainDec);
     }
 
