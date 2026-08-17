@@ -64,12 +64,8 @@ Vite dev server, whose module graph is not what a reader downloads.
 docker run -d --name badlen-db-<yours> -e POSTGRES_USER=sg -e POSTGRES_PASSWORD=sg \
   -e POSTGRES_DB=sg -p <your-port>:5432 postgres:16-alpine
 # Point apps/api/.env at it, then migrate, and boot once with DEMO_SEED_ENABLED=true.
-# Then thirteen copies of the demo account's operations, dated backwards:
-#   INSERT INTO "Transaction" (<every column>)
-#   SELECT t.id || '-c' || g, ..., t.date - (g * interval '30 days'), ...,
-#          t."dedupHash" || '-c' || g, ...
-#   FROM "Transaction" t, generate_series(1, 12) g WHERE t.id NOT LIKE '%-c%';
-# `dedupHash` is unique per account, hence the suffix on it too.
+# Then fill the account to the volume you want to measure, with `inflate-transactions.mjs`
+# below: TARGET=20000 pnpm inflate:transactions
 pnpm --filter @badlen/web build && pnpm --filter @badlen/api build
 # WEB_DIST=../web/dist, then `node dist/main.js` from apps/api.
 
@@ -98,12 +94,74 @@ under load as contention rather than as a regression. Running the same build twi
 the cheapest way to see the dispersion, and the scroll figures need it most (the same
 build gave p50 32,8 ms then 40,1 ms at 5 200 rows on 2026-08-15).
 
+**The scroll column has a floor of 16,7 ms and it is the instrument's, not the page's.**
+Measured on 2026-08-17 in the pinned image: the same drive (60 `requestAnimationFrame`
+ticks, +400 px each) over a scroller of 5 000 plain `<div>` rows, which costs nothing to
+render, reads p50 16,7 ms on five passes out of five, spread 0,0 ms. Headless Chromium
+paces `requestAnimationFrame` off a 60 Hz fake vsync, so every frame time it reports is a
+multiple of one 16,7 ms tick and a p50 cannot mean anything finer. Launch it with
+`--disable-frame-rate-limit --disable-gpu-vsync` and the same trivial scroller drops to
+p50 6,6 to 7,8 ms, which is the proof that the default number is a ceiling and not a
+cost. Read the column as "how many vsync ticks a frame took" and never as milliseconds:
+32,8 and 40,1 at 5 200 rows are both two ticks with jitter, which is why the difference
+between them was never a signal.
+
 The `/select` column is the option count of one category picker, and it is the page's
 own history: the whole taxonomy used to be mounted once per row, which was 81,6 % of the
 document. It reads 2 on a page whose reader has reached for no box.
 
 A row count that stops climbing before your last rung means the database ran out, and
 the run says so instead of reporting the same rung twice.
+
+## `inflate-transactions.mjs` — an account at a volume nobody owns yet
+
+Fills an account with a plausible run of operations, up to a target count, so the bench
+above has something to measure. It counts what is already there and adds the difference,
+so asking twice for the same number is the second time a no-op, and it never deletes.
+
+```sh
+DATABASE_URL=postgresql://sg:sg@localhost:<your-port>/<db>?schema=public \
+  TARGET=20000 pnpm inflate:transactions
+```
+
+| Variable       | Default           | What it is                                    |
+| -------------- | ----------------- | --------------------------------------------- |
+| `DATABASE_URL` | `apps/api/.env`   | The database to fill.                         |
+| `TARGET`       | `20000`           | How many operations the account should hold.  |
+| `EMAIL`        | `demo@badlen.app` | Whose account.                                |
+| `YEARS`        | `12`              | How far back the run reaches from today.      |
+| `SEED`         | `1`               | The PRNG seed, so two runs agree row for row. |
+
+`5432`, `5173` and `3001` in the connection string are refused rather than warned about:
+this writes, and the running instance holds real operations.
+
+### Why it generates rather than copies
+
+The recipe it replaces was thirteen SQL copies of the demonstration account's 414 rows,
+each shifted thirty days back. That produces the right row count and the wrong page: the
+whole list draws forty-three distinct labels, a search matches in multiples of thirteen,
+and every filter selects a thirteenth of the table. A list is measured for what it draws,
+so what it draws has to look like a statement. This writes a monthly spine (salary, rent,
+loan, energy, subscriptions, insurance, the standing order to the PEA) and around it a
+spread drawn from forty merchants, each with its own amount band and its own category out
+of the seeded taxonomy. One row in six is left uncategorized, which is the cell the list
+draws differently and what an imported statement actually looks like.
+
+`searchText` is built by `transactionSearchText` from `@badlen/shared`, the function every
+write path in the product uses, so a generated row answers the same search a hand-entered
+one does. It follows that `packages/shared` has to be built first: this file imports the
+compiled `dist` by path, the repository root declaring no dependency on the workspace
+packages.
+
+### Reading what it prints
+
+The last line is the account after the run: the operation count, how many distinct labels
+it draws, how many rows carry no category, the dates it spans and the density that comes
+out of it. **Watch that density.** `YEARS` is fixed and the count is what you asked for,
+so 50 000 operations over twelve years is 347 a month, which is eleven a day: a volume
+that exists, but not on one household current account. Say the density next to the count
+whenever you report a measurement taken on it, because a reader who never reaches that
+density will never reach the row count either.
 
 ## `responsive.mjs` — the responsive sweep
 

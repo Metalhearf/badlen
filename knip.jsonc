@@ -68,7 +68,13 @@
       // as `node node_modules/@typescript/native/bin/tsc` — a path, never an
       // import, so no static analysis can find it. Hoisting it to the root is
       // what makes that path resolve.
-      "ignoreDependencies": ["@typescript/native"],
+      //
+      // `@prisma/adapter-pg` is apps/api's dependency and stays there: only
+      // `tools/inflate-transactions.mjs` names it from the root, through a
+      // `createRequire` on apps/api's own package.json, the way a script outside a
+      // workspace has to reach a workspace's dependency. Knip reads the specifier and
+      // not the require it was built from, so it files it against the root.
+      "ignoreDependencies": ["@typescript/native", "@prisma/adapter-pg"],
     },
     "apps/api": {
       // Two entry points, not one. The nest plugin finds `main.ts` on its own;
