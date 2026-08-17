@@ -4,6 +4,43 @@ Things you run against a live instance when you want to know something. None of 
 part of `pnpm test`: each needs a server that is up and takes minutes, which is the
 opposite of what a test suite is for.
 
+`live-suites.mjs` is the exception worth reading first: it is not a measurement, it is
+the half of the gate `pnpm test` silently skips.
+
+## `live-suites.mjs` — the live suites, the way CI runs them
+
+```sh
+PG_PORT=55613 pnpm live     # a free port of your own, never 5432/5173/3001
+```
+
+Starts a postgres container of its own, runs every `apps/api/src/**/*.live.test.ts`, and
+removes the container. About a minute. `KEEP=1` leaves the container up.
+
+Why it exists: those suites open `LIVE_DB_URL` themselves and call `describe.skipIf` when
+it is unset, so `pnpm test` reports them as skipped and says nothing further. A red one
+therefore stays green on this machine until CI says otherwise, and it has twice: once a
+suite that ran in no job at all for 81 commits, once an expectation a change had made
+stale, found on a push rather than before it. Both times the arrangement existed only in
+`.github/workflows/ci.yml`, and rebuilding it by hand cost more than pushing and waiting.
+
+It mirrors that job rather than approximating it: one server and three databases, the
+file list found on disk instead of written down, `--no-file-parallelism` because two of
+the files hold wall-clock budgets, and `src/data-io/roundtrip.live.test.ts` invoked twice
+into two databases, since its seeding and restoring phases both create the same unique
+email and cannot share one.
+
+The container is not negotiable, and that is the one design decision worth knowing: the
+roundtrip needs databases that have never seen its account, `prisma migrate reset` refuses
+to run unattended under prisma 7, and this repository depends on no `psql`. A fresh
+container is empty by construction and costs about five seconds. `badlen-db-dev` and the
+running instance's ports are refused in the script rather than in a comment.
+
+| Variable  | Default                 | What it is                                  |
+| --------- | ----------------------- | ------------------------------------------- |
+| `PG_PORT` | none, and required      | The host port for this run's own postgres.  |
+| `PG_NAME` | `badlen-db-live-<port>` | The container name, if you want another.    |
+| `KEEP`    | unset                   | `1` leaves the container up to look inside. |
+
 ## `measure-transactions.mjs` — what the operations list costs
 
 Walks the Transactions page up its own pagination ladder and reports, at each rung: the

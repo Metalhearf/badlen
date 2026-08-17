@@ -115,11 +115,19 @@ The four commands above do not cover everything CI runs. The `*.live.test.ts` fi
 PostgreSQL and guard themselves with `describe.skipIf(!LIVE_DB_URL)`, so `pnpm -r test` reports them
 as skipped and says nothing further; one of them was red for 81 commits that way. CI runs them on
 every push, in the `Against a real database` job, which then asserts test by test that none of them
-was skipped rather than reading the report. If a change touches the API's data access, running them
-yourself first is cheaper than finding out from the run: each file's own header names the container
-to start and the command to use, and `.github/workflows/ci.yml` shows the arrangement CI uses — one
-server, a fresh database per phase, and the roundtrip file invoked twice because its two phases
-cannot share one.
+was skipped rather than reading the report.
+
+Run them yourself before pushing anything that touches the API, with a free port of your own:
+
+```sh
+PG_PORT=55613 pnpm live
+```
+
+That is `tools/live-suites.mjs`, and it is the `Against a real database` job step for step: a
+postgres container of its own, one server and three databases, the file list found on disk, and the
+roundtrip file invoked twice because its two phases cannot share a database. It removes the
+container when it is done. About a minute, against a push and a wait. Each suite's own header also
+names a container and a command for running that one file alone.
 
 Nothing you have to arrange to open a pull request from a fork: the two jobs that boot the app read
 `JWT_ACCESS_SECRET` and `SECRET_ENCRYPTION_KEY` from the repository secrets, and generate a
