@@ -189,7 +189,9 @@ describe('FeesService: cas limites', () => {
       holdingsFees: 0,
       transactionFees: 0,
       investedValue: 0,
-      pctOfInvested: 0,
+      // Nothing paid over nothing held: no ratio, and the empty screen says so rather
+      // than printing a percentage about a portfolio that does not exist.
+      pctOfInvested: null,
       avgTer: null,
       byAccount: [],
       byYear: [],
@@ -286,14 +288,17 @@ describe('FeesService: cas limites', () => {
   });
 
   // Fees paid on a line that is not an investment (crypto here) still count as
-  // paid, but there is no invested value to compare them to.
+  // paid, but there is no invested value to compare them to. The ratio is then absent
+  // and not zero: this reader has paid forty euros to hold five thousand, and a tile
+  // reading "0,00 %" over that is the division by zero answering a figure instead of
+  // saying there is nothing to divide.
   it('compte les frais d une ligne non investie sans la mettre au denominateur', async () => {
     const r = await makeService([pos({ kind: 'crypto', value: 5000, feesTotal: 40 })], []).build(
       'u',
     );
     expect(r.totalPaid).toBe(40);
     expect(r.investedValue).toBe(0);
-    expect(r.pctOfInvested).toBe(0);
+    expect(r.pctOfInvested).toBeNull();
     expect(r.funds).toEqual([]);
   });
 

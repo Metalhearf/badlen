@@ -60,12 +60,20 @@ const editable = {
   entryDate: null,
 };
 
-function form(fromLots: boolean) {
+/**
+ * The form in one of its states, and there are two switches rather than one: the lots
+ * decide the quantity and the amount as soon as one lot exists, and they decide the fees
+ * only once one of them states a fee. `feesFromLots` defaults to `fromLots` because that
+ * is the ordinary case of a portfolio typed lot by lot in this screen; the case where the
+ * two differ is a fee-less import, and it has cases of its own below.
+ */
+function form(fromLots: boolean, feesFromLots = fromLots) {
   return wrap(
     <HoldingRepairForm
       accountId="acc-1"
       holdingId="hold-1"
       editable={editable}
+      feesFromLots={feesFromLots}
       fromLots={fromLots}
       heldQuantity="12"
       heldCostBasis="22 978,36 €"
@@ -159,7 +167,7 @@ describe('Des qu un lot existe, l ecran dit d ou vient la quantite', () => {
     expect(keptAmount.textContent).toMatch(/si vous supprimez tous les lots/);
     const keptFees = screen.getByText(/Vos frais saisis/);
     expect(keptFees.textContent).toContain('9.90');
-    expect(keptFees.textContent).toMatch(/si vous supprimez tous les lots/);
+    expect(keptFees.textContent).toMatch(/aucun lot ne porte de frais/);
   });
 
   it('n envoie plus ni quantite ni frais, et laisse corriger le reste de la ligne', async () => {
@@ -183,6 +191,38 @@ describe('Des qu un lot existe, l ecran dit d ou vient la quantite', () => {
     patch.mockResolvedValue({});
     form(true);
     await click(/enregistrer/i);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+/**
+ * The state of an imported line, which is the state most lines of a real portfolio are in.
+ *
+ * A broker export names the order, the quantity and the amount, and very often no fee at
+ * all. The lots then decide what the line holds and what it cost while saying nothing
+ * about brokerage, so the typed amount is the only fee figure anybody has and it stays a
+ * field. Locked on the quantity's own switch, this form showed a dash where the reader had
+ * typed the one number the fees page had to read, and offered no way of correcting it.
+ */
+describe('Des lots muets sur les frais laissent le champ des frais', () => {
+  it('garde la case des frais alors que la quantite est deja deduite', () => {
+    form(true, false);
+    expect(screen.queryByLabelText(/quantité/i)).toBeNull();
+    expect(screen.queryByLabelText(/montant investi/i)).toBeNull();
+    const fees = screen.getByLabelText(/frais payés/i) as HTMLInputElement;
+    expect(fees.value).toBe('9.90');
+    // And no sentence claiming the lots answered about a figure they never mentioned.
+    expect(screen.queryByText(/somme des frais de chaque ordre/)).toBeNull();
+  });
+
+  it('envoie les frais corriges sans envoyer la quantite ni le montant', async () => {
+    patch.mockResolvedValue({});
+    form(true, false);
+    await click(/enregistrer/i);
+    const body = patch.mock.calls[0]![1] as Record<string, unknown>;
+    expect(body.feesTotal).toBe('9.90');
+    expect('quantity' in body).toBe(false);
+    expect('costBasis' in body).toBe(false);
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });

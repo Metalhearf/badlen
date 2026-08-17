@@ -427,21 +427,26 @@ export class AccountsService {
     // answer; until then this route took the amount and stored it under a total nobody
     // read, which is the same editable-box-over-a-derived-value trap the form removed.
     //
+    // They are refused on a narrower condition than the other two, and the difference is
+    // the whole of it: a lot has to *state* a fee. A quantity and an amount are on every
+    // lot, so the existence of a lot answers for those; a fee is a column an import fills
+    // only when its file had one, and refusing the typed amount on a line whose lots are
+    // silent about fees is refusing to record the only figure anybody has. That is the
+    // state an imported portfolio is normally in, and it left the reader with a locked
+    // field over a total nothing read.
+    //
     // The other three fields are not derived from a purchase history and stay editable: the
     // fund's own charges, the day the line entered the portfolio, and the declaration that
     // it is worth nothing.
-    if (dto.quantity !== undefined || dto.costBasis !== undefined || dto.feesTotal !== undefined) {
+    if (dto.quantity !== undefined || dto.costBasis !== undefined) {
       if (await this.hasLots(holding)) {
         throw new BadRequestException(
-          msg(
-            dto.quantity !== undefined
-              ? 'holding.quantityFromLots'
-              : dto.costBasis !== undefined
-                ? 'holding.costBasisFromLots'
-                : 'holding.feesFromLots',
-          ),
+          msg(dto.quantity !== undefined ? 'holding.quantityFromLots' : 'holding.costBasisFromLots'),
         );
       }
+    }
+    if (dto.feesTotal !== undefined && (await this.hasStatedFees(holding))) {
+      throw new BadRequestException(msg('holding.feesFromLots'));
     }
     if (dto.ter !== undefined) {
       await this.prisma.asset.update({
@@ -789,6 +794,20 @@ export class AccountsService {
   private async hasLots(holding: { accountId: string; assetId: string }): Promise<boolean> {
     const found = await this.prisma.trade.findFirst({
       where: { accountId: holding.accountId, assetId: holding.assetId },
+      select: { id: true },
+    });
+    return found !== null;
+  }
+
+  /**
+   * Whether a lot of this line states a fee, which is what decides whether its brokerage is
+   * the lots' sum or the amount typed on the line. `hasLots` cannot answer it: a lot with a
+   * `fee` of null says nothing about what the order cost, and reading it as an answer is
+   * what made the typed column unreadable and uncorrectable at once.
+   */
+  private async hasStatedFees(holding: { accountId: string; assetId: string }): Promise<boolean> {
+    const found = await this.prisma.trade.findFirst({
+      where: { accountId: holding.accountId, assetId: holding.assetId, fee: { not: null } },
       select: { id: true },
     });
     return found !== null;

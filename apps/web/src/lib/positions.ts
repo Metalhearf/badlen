@@ -38,6 +38,10 @@ export interface PositionRow {
   gainAbs: number | null;
   gainPct: number | null;
   feesTotal: number | null;
+  // Whether that brokerage is the lots' own sum or the amount typed on the line. Its own
+  // flag beside `quantityFromLots`, because a lot states a fee only when whoever filed it
+  // had one: a line whose lots decide what it holds can still owe its fees to the box.
+  feesFromLots: boolean;
   spark: number[];
   // The stored values the correction form starts from, never the rounded ones above.
   editable: EditableHolding;

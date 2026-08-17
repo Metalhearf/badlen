@@ -91,11 +91,17 @@ interface PositionRow {
   gainPct: number | null;
   /**
    * The cumulative brokerage this line has paid, in euros; null when nothing states any.
-   * From the same source as the pair above and under the same rule: the fees on the line's
-   * dated lots as soon as it carries one, the amount typed on the line while it carries
-   * none. `quantityFromLots` says which, for this figure as for the other two, and the
-   * amount typed is kept intact underneath either way.
+   * From the same source as the pair above and under a rule that is the same one weakened
+   * by one word: the fees stated on the line's dated lots as soon as one of them states a
+   * fee, the amount typed on the line otherwise. `feesFromLots` says which, and the amount
+   * typed is kept intact underneath either way.
    *
+   * `quantityFromLots` cannot answer for this figure, which is why there are two flags. A
+   * lot always carries a quantity and an amount and only carries a fee when whoever filed
+   * it had one, so a line whose lots decide what it holds routinely owes its fees to the
+   * typed column: that is the state an import without a fee column leaves every line in.
+   *
+
    * Brokerage cost only: the fund's ongoing charges are the `ter` field above, a percentage
    * of the Asset, and the two are filled in through two distinct fields of the repair form
    * ("Frais payés" and "Frais courants (TER, %)"). This is not "TER + fees", as this said:
@@ -104,6 +110,8 @@ interface PositionRow {
    * already paid, the other multiplied by `value` into a forward annual cost.
    */
   feesTotal: number | null;
+  /** True when a lot of this line states a fee, so `feesTotal` is the lots' own sum. */
+  feesFromLots: boolean;
   spark: number[]; // quantity*price since acquisition, downsampled, oldest -> newest
   /**
    * What the correction form prefills with: the stored values, as the strings they are
@@ -387,7 +395,7 @@ export class PositionsService {
       // quantity and what it cost. Short of that the stated pair stands. `fromLots` travels
       // to the screen so it can say which of the two the row is made of, rather than leaving
       // the reader to notice numbers changing on their own.
-      const { quantity: qty, costBasis, fees, fromLots } = heldPosition(h, books);
+      const { quantity: qty, costBasis, fees, fromLots, feesFromLots } = heldPosition(h, books);
       const value = qty.mul(price);
       totalValue = totalValue.plus(value);
 
@@ -458,6 +466,7 @@ export class PositionsService {
         gainAbs: gainAbs ? round2(gainAbs) : null,
         gainPct,
         feesTotal: fees === null ? null : round2(fees),
+        feesFromLots,
         spark,
         editable: {
           // The stored columns and never the derived pair above, on a line whose lots

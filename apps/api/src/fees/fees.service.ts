@@ -12,7 +12,23 @@ export interface FeesResponse {
   holdingsFees: number;
   transactionFees: number;
   investedValue: number;
-  pctOfInvested: number;
+  /**
+   * `totalPaid` over `investedValue`, as a percentage, and null when there is no invested
+   * value to divide by.
+   *
+   * Null and not zero, which is the whole reason it is nullable. A reader holding coins and
+   * a livret pays brokerage and account fees and holds no fund: their `investedValue` is
+   * zero, and a tile reading "0,00 %" told them their portfolio costs them nothing, which
+   * is a claim, and a false one. There is no ratio to state and the screen says so.
+   *
+   * What it is, said here because the tile is one figure and the reader will take it for a
+   * rate: the numerator is every euro of fee on file since the beginning and the
+   * denominator is the value of the invested lines today. It is not an annual rate, and the
+   * two are not even over the same accounts, since a fee paid on a crypto or a crowdlending
+   * account counts above while that account's value counts nowhere below. The screen says
+   * both of those in its own words.
+   */
+  pctOfInvested: number | null;
   avgTer: number | null;
   projected: { years: number; amount: number; ter: number };
   byAccount: { accountId: string; name: string; category: string; fees: number }[];
@@ -40,9 +56,16 @@ export interface FeesResponse {
  * fund TER) into one view.
  *
  * The per-line fees arrive already resolved, on the position rows: each line's are the fees
- * of its dated lots as soon as it carries one and the amount typed on it while it carries
- * none. Reading Holding.feesTotal here instead is what let this page print one total while
- * the lot table of the same line printed its own, with nothing saying which counted.
+ * its dated lots state as soon as one of them states a fee, and the amount typed on the line
+ * otherwise. Reading Holding.feesTotal here instead is what let this page print one total
+ * while the lot table of the same line printed its own, with nothing saying which counted;
+ * reading "the line has lots" as "the lots answered" is what made this page print a total
+ * short of every euro of brokerage a fee-less import had left in the typed column, which on
+ * an imported portfolio is most of what it has paid.
+ *
+ * Those per-line figures are summed after each has been rounded, which is safe here and
+ * only here: both fee columns hold two decimals, so the rounding is a no-op and the sum is
+ * exact. Widen either column and this becomes the sum-of-rounded-parts it looks like.
  *
  * That resolution is also why `byYear` reads the orders itself. A line's fees arrive as one
  * cumulative figure and a bar needs a date, so the card that shows what each year cost used
@@ -173,7 +196,7 @@ export class FeesService {
       investedValue: round2(investedValue.toNumber()),
       pctOfInvested: investedValue.gt(0)
         ? round2(totalPaid.div(investedValue).mul(100).toNumber())
-        : 0,
+        : null,
       avgTer: avgTer != null ? round2(avgTer) : null,
       projected,
       byAccount: [...byAccount.entries()]

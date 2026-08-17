@@ -217,6 +217,7 @@ function HeldLines({ account }: { account: AccountRow }) {
           // the payload would be one more thing to keep in step.
           editable={{ ...onCorrection.editable, worthlessAt: onCorrection.worthlessAt }}
           fromLots={onCorrection.quantityFromLots}
+          feesFromLots={onCorrection.feesFromLots}
           heldQuantity={formatQty(onCorrection.quantity)}
           heldCostBasis={
             onCorrection.costBasis === null ? '\u2014' : formatEur(onCorrection.costBasis)

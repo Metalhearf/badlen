@@ -241,27 +241,53 @@ export interface HeldPosition {
   /** What the held units cost. Null only on a line with no lot whose amount was never stated. */
   costBasis: Decimal | null;
   /**
-   * Brokerage paid on the line. Null when whichever source is in charge states nothing: the
-   * lots' fees on a line carrying lots, the typed column otherwise.
+   * Brokerage paid on the line. Null only when neither source states anything: no lot of the
+   * line carries a fee and no amount was typed on it either.
    */
   fees: Decimal | null;
   /** True when the lots answered, so the screen can say the figures are no longer typed. */
   fromLots: boolean;
+  /**
+   * The same thing for the fees alone, and it is not always `fromLots`.
+   *
+   * A lot always states a quantity and an amount and only sometimes states a fee, so a line
+   * whose lots decide what it holds can still owe its fees to the column the reader typed.
+   * The screens that stop offering a field once the lots answer need this one to know
+   * whether the fee is such a field: told `fromLots`, they lock a box over a figure the
+   * lots never gave, and the reader can no longer correct the only fee anybody stated.
+   */
+  feesFromLots: boolean;
 }
 
 /**
- * The brokerage one line has paid: the fees on its lots as soon as it carries one, the
- * amount typed on it otherwise.
+ * The brokerage one line has paid: the fees its lots state as soon as one of them states
+ * any, the amount typed on the line otherwise.
  *
  * Its own function because the two callers that want nothing else from the line would
  * otherwise have to select a quantity and a cost basis to ask for a fee.
+ *
+ * The condition is that a lot *states* a fee, not that a lot exists, and the two are not
+ * the same line of portfolios. A quantity or a cost basis is on every lot ever recorded,
+ * so a line carrying lots always has a lot answer for those. A fee is a nullable column
+ * an import fills only when its file had one: broker statements and platform exports
+ * routinely carry the order without its brokerage, and the reader then types what the
+ * orders cost onto the line, which is the only place left to put it. Reading "this line
+ * has lots" as "the lots answered about fees" turns that typed figure into nothing, on a
+ * page whose whole subject is what the portfolio has cost. It is the case a real imported
+ * portfolio is normally in, and the case the demonstration seed is in on every one of its
+ * lines.
+ *
+ * What the rule protects against is two sources naming the same euros: as soon as one lot
+ * states a fee, the lots answer alone and the typed column stops being read, exactly as it
+ * does for the quantity and the cost basis. A lot stating `0` is stating a fee, and is
+ * therefore an answer: an order that cost nothing is a fact about the order, not silence.
  */
 export function heldFees(
   holding: { accountId: string; assetId: string; feesTotal?: { toString(): string } | null },
   books: Map<string, LotBook>,
 ): Decimal | null {
   const book = books.get(lotKey(holding.accountId, holding.assetId));
-  if (book) return book.fees;
+  if (book?.fees != null) return book.fees;
   return holding.feesTotal == null ? null : new Decimal(holding.feesTotal.toString());
 }
 
@@ -278,15 +304,17 @@ export function heldPosition(
 ): HeldPosition {
   const fees = heldFees(holding, books);
   const book = books.get(lotKey(holding.accountId, holding.assetId));
+  const feesFromLots = book?.fees != null;
   if (!book) {
     return {
       quantity: new Decimal(holding.quantity.toString()),
       costBasis: holding.costBasis === null ? null : new Decimal(holding.costBasis.toString()),
       fees,
       fromLots: false,
+      feesFromLots,
     };
   }
-  return { quantity: book.quantity, costBasis: book.cost, fees, fromLots: true };
+  return { quantity: book.quantity, costBasis: book.cost, fees, fromLots: true, feesFromLots };
 }
 
 /**

@@ -153,6 +153,7 @@ export function HeldLinesOverview() {
           // in the payload would be one more thing to keep in step.
           editable={{ ...onSheet.editable, worthlessAt: onSheet.worthlessAt }}
           fromLots={onSheet.quantityFromLots}
+          feesFromLots={onSheet.feesFromLots}
           heldQuantity={formatQty(onSheet.quantity)}
           heldCostBasis={onSheet.costBasis === null ? '\u2014' : formatEur(onSheet.costBasis)}
           heldFees={onSheet.feesTotal === null ? '\u2014' : formatEur(onSheet.feesTotal)}

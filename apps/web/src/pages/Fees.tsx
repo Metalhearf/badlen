@@ -20,7 +20,9 @@ interface FeesData {
   holdingsFees: number;
   transactionFees: number;
   investedValue: number;
-  pctOfInvested: number;
+  // Null when no invested line is valued: there is nothing to divide by, and a zero
+  // there reads as a portfolio that costs nothing.
+  pctOfInvested: number | null;
   avgTer: number | null;
   projected: { years: number; amount: number; ter: number };
   byAccount: { accountId: string; name: string; category: string; fees: number }[];
@@ -67,6 +69,11 @@ export function Fees() {
   /* Nothing declared and nothing to declare it on: no fee, no operation, no fund line
      and no invested value. Three large tiles reading 0,00 €, 0,00 % and a twenty-year
      projection of 0,00 € are three claims about a portfolio that does not exist. */
+  /* Whether any euro of what was paid carries no date, to the cent: the bars hold the
+     dated brokerage and the fees and taxes of the operations, the tile holds those plus
+     every amount typed on a line, and only the second knows about the difference. */
+  const undated = data.totalPaid - data.byYear.reduce((s, y) => s + y.fees, 0) >= 0.01;
+
   const blank =
     data.totalPaid === 0 &&
     data.byAccount.length === 0 &&
@@ -106,7 +113,21 @@ export function Fees() {
               sub={t('kpi.totalNote')}
               subClass="text-ink-faint"
             />
-            <StatTile card large label={t('kpi.pct')} value={`${num2(data.pctOfInvested)} %`} />
+            {/* A ratio with no base is a dash and a sentence, never a zero: a reader
+                holding coins and a livret has paid fees and holds no fund, and "0,00 %"
+                over that portfolio says their money costs them nothing. The note under
+                the figure says what the ratio is made of, because one percentage on a
+                tile reads as an annual rate and this one is years of fees over the value
+                of one day. */}
+            <StatTile
+              card
+              large
+              info={t('kpi.pctInfo')}
+              label={t('kpi.pct')}
+              value={data.pctOfInvested === null ? '—' : `${num2(data.pctOfInvested)} %`}
+              sub={data.pctOfInvested === null ? t('kpi.pctNoBase') : t('kpi.pctNote')}
+              subClass="text-ink-faint"
+            />
             <StatTile
               card
               large
@@ -177,6 +198,15 @@ export function Fees() {
                   </BarChart>
                 </ChartFrame>
               )}
+              {/* Why the bars do not add up to the figure at the top of the page, said
+                  only when they do not. A fee typed on a line is a cumulative amount
+                  carrying no date, so it counts in "Frais payés" and in no year; on an
+                  imported portfolio that is most of what has been paid, and the reader
+                  adding the bars up would otherwise find a total several times smaller
+                  with nothing on the page accounting for it. The gap is stated in words
+                  and never in euros: the amount is already on the tile above, and a
+                  second copy of it here would be one more figure to blur. */}
+              {undated && <p className="mt-3 text-xs text-ink-faint">{t('byYear.undated')}</p>}
             </Card>
           </div>
 

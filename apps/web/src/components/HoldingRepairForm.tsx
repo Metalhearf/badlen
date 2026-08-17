@@ -55,12 +55,20 @@ export interface HoldingRepairProps {
   holdingId: string;
   editable: EditableHolding;
   /**
-   * True when the line carries dated lots, which are then what it holds, what it cost and
-   * what it has paid in brokerage. All three are shown and not offered in that state:
-   * writing to any would land in a column nothing reads, and the API refuses all three
-   * outright rather than store a figure no total would pick up.
+   * True when the line carries dated lots, which are then what it holds and what it cost.
+   * Both are shown and not offered in that state: writing to either would land in a column
+   * nothing reads, and the API refuses both outright rather than store a figure no total
+   * would pick up.
    */
   fromLots: boolean;
+  /**
+   * The same, for the brokerage alone, and it is a second flag because it is a second
+   * question. A lot always carries a quantity and an amount and only carries a fee when
+   * whoever filed it had one, so a line whose lots decide what it holds can still owe its
+   * fees to the box below. Locked on `fromLots`, this form showed a dash where the reader
+   * had typed the only fee figure on file and gave them no way to correct it.
+   */
+  feesFromLots: boolean;
   /** The quantity, the amount and the fees the lots answer, ready to display. */
   heldQuantity: string;
   heldCostBasis: string;
@@ -93,6 +101,7 @@ export function HoldingRepairForm({
   holdingId,
   editable,
   fromLots,
+  feesFromLots,
   heldQuantity,
   heldCostBasis,
   heldFees,
@@ -228,7 +237,7 @@ export function HoldingRepairForm({
     if (!fromLots && cb !== '' && !AMOUNT.test(cb)) {
       return setError(t('positions.repair.badAmount'));
     }
-    if (!fromLots && ft !== '' && !AMOUNT.test(ft)) {
+    if (!feesFromLots && ft !== '' && !AMOUNT.test(ft)) {
       return setError(t('positions.repair.badAmount'));
     }
     if (tr !== '' && !PERCENT.test(tr)) return setError(t('positions.repair.badTer'));
@@ -237,13 +246,15 @@ export function HoldingRepairForm({
     if (entry !== '' && entryIso === null) return setError(t('positions.repair.badEntryDate'));
     save.mutate({
       // Omitted, not sent empty, on a line whose lots decide them: the API answers 400 to
-      // any of the three there, and it is right to — the reader has to see where those
-      // figures come from rather than watch a correction do nothing. Sending the fees
-      // would now be an error the reader reads, where it used to be a value stored where
-      // no total picks it up.
-      ...(fromLots
-        ? {}
-        : { quantity: q, costBasis: cb === '' ? null : cb, feesTotal: ft === '' ? null : ft }),
+      // either there, and it is right to: the reader has to see where those figures come
+      // from rather than watch a correction do nothing.
+      ...(fromLots ? {} : { quantity: q, costBasis: cb === '' ? null : cb }),
+      // The fees ask their own question and are sent under their own answer: the lots
+      // decide them only once one of them states a fee, and a line whose lots are silent
+      // about brokerage keeps this box because the typed amount is the figure every total
+      // reads. Sent as an error the reader reads when the lots do answer, never as a value
+      // stored where no total picks it up.
+      ...(feesFromLots ? {} : { feesTotal: ft === '' ? null : ft }),
       ter: tr === '' ? null : tr,
       // Sent in both states, like `worthless` below: an emptied box is how the reader
       // takes the statement back, and an omitted key would leave the old date in place.
@@ -260,13 +271,13 @@ export function HoldingRepairForm({
       <p className="text-xs text-ink-faint">{t('positions.repair.hint')}</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         {/* The fields of this form that can stop being fields. As soon as the line carries a
-            dated lot, the lots are what it holds, what it cost and what it paid in fees, so
-            each is shown with where it comes from and what became of the figure that was
-            typed, and the boxes are gone: an editable box over a value nothing would read is
-            the trap this replaces. The fees joined them last, when the fee stated on each lot
-            became the line's answer and the route stopped taking the typed amount; the TER,
-            the entry date and the worthless declaration
-            below come from no purchase history and stay fields whatever the lots say. */}
+            dated lot, the lots are what it holds and what it cost, so each is shown with
+            where it comes from and what became of the figure that was typed, and the boxes
+            are gone: an editable box over a value nothing would read is the trap this
+            replaces. The fees stop being a field on their own condition, one lot stating a
+            fee, because that is the only thing that makes the lots answer about brokerage;
+            the TER, the entry date and the worthless declaration below come from no purchase
+            history and stay fields whatever the lots say. */}
         {fromLots ? (
           <>
             <DerivedValue
@@ -319,7 +330,7 @@ export function HoldingRepairForm({
             </div>
           </>
         )}
-        {fromLots ? (
+        {feesFromLots ? (
           <DerivedValue
             label={t('positions.repair.feesTotal')}
             value={heldFees}

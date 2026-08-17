@@ -249,7 +249,7 @@ describe('Des qu un lot existe, la quantite se deduit des lots', () => {
     expect(db.rows('asset')[0]!.ter).toBe('0.20');
   });
 
-  it('les frais saisis ne s ecrivent plus non plus, et la colonne garde ce qui y etait', async () => {
+  it('les frais saisis ne s ecrivent plus des qu un lot en annonce, et la colonne garde ce qui y etait', async () => {
     // The fees are derived from the lots too, so this write is refused like the other two:
     // accepted, it would land in a column no total reads and the reader would watch their
     // correction change nothing anywhere. The repair form already shows the lots' figure
@@ -259,14 +259,38 @@ describe('Des qu un lot existe, la quantite se deduit des lots', () => {
     const { positions, accounts } = screens(db);
     await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '7.50' });
     await twelveInLots(positions);
+    await positions.addLot(me, 'hold-pea', {
+      date: '2026-04-02',
+      side: 'buy',
+      quantity: '1',
+      unitPrice: '400',
+      fee: '2.00',
+    });
     await expect(
       accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '9.90' }),
     ).rejects.toBeInstanceOf(BadRequestException);
     // Refusing the write leaves the stated column at what was typed before the lots, which
-    // is what comes back the day the last lot is deleted.
+    // is what comes back the day no lot states a fee any more.
     expect(db.rows('holding')[0]!.feesTotal).toBe('7.50');
-    // And the line still answers what its lots say, which is nothing: they carry no fee.
-    expect((await positions.list(me)).positions[0]!.feesTotal).toBeNull();
+    // And the line answers what its lots say, which is the two euros one of them states.
+    expect((await positions.list(me)).positions[0]!.feesTotal).toBe(2);
+  });
+
+  it('les frais saisis s ecrivent encore tant qu aucun lot n en annonce', async () => {
+    // The quantity and the amount are refused on this very line, because every lot states
+    // both. Not one of these lots states a fee, so the typed column is still the only
+    // source of that figure and still the one every total reads: refusing the correction
+    // here left the reader looking at a locked field over a number nobody could change.
+    const db = world();
+    const { positions, accounts } = screens(db);
+    await twelveInLots(positions);
+    await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '9.90' });
+    expect(db.rows('holding')[0]!.feesTotal).toBe('9.90');
+    const row = (await positions.list(me)).positions[0]!;
+    expect(row.feesTotal).toBe(9.9);
+    // The other two are still the lots', and the row says which of the two flags answered.
+    expect(row.quantityFromLots).toBe(true);
+    expect(row.feesFromLots).toBe(false);
   });
 
   it('une ligne que les lots disent soldee vaut zero, jamais moins', async () => {
@@ -554,9 +578,16 @@ describe('Positions et Performance disent le meme chiffre', () => {
  * So a reader who recorded their orders saw one fees total over their lot table and another
  * on their fees page, with nothing saying which one counted.
  *
- * The rule of this domain settles it: as soon as a lot exists the fees come from the lots,
- * the typed column stops being read without being erased, and deleting the last lot hands
- * the line back to what was typed.
+ * The rule of this domain settles it: as soon as a lot states a fee the fees come from the
+ * lots, the typed column stops being read without being erased, and the day no lot states
+ * one any more the line is back to what was typed.
+ *
+ * "States a fee", and not "exists", which is the one word this rule cannot lose. A lot
+ * always carries a quantity and an amount; its fee is a column an import fills only when
+ * its file had one. Read as "the line has lots", the rule threw away the typed figure of
+ * every line an ordinary broker export had created, which is to say most lines of most
+ * imported portfolios, and the page whose subject is what a portfolio costs printed a
+ * total that left them all out.
  *
  * Each case below types 30 on the line and its lots carry 4 and 6, so no assertion can pass
  * by accident.
@@ -614,18 +645,75 @@ describe('Les frais suivent les lots comme le reste de la ligne', () => {
     expect(db.rows('holding')[0]!.feesTotal).toBe('30.00');
   });
 
-  it('un lot sans frais laisse la ligne muette plutot que gratuite', async () => {
-    // The lots answer, and what they say is that no fee was stated on the orders on file.
-    // Falling back to the typed column here would put the two sources in competition on one
-    // line; answering zero would claim the reader paid nothing to buy.
+  it('des lots muets sur les frais laissent parler le montant saisi', async () => {
+    // The lots say nothing about brokerage here: not one of them carries a fee, which is
+    // what an import whose file had no fee column produces. There is no competition to
+    // settle, because only one source has spoken, and it is the reader's own figure. Read
+    // as "the line has lots, so the lots answer", this line went silent and the page it
+    // feeds printed a total without a euro of it.
     const db = world();
     const { positions, accounts } = screens(db);
     await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '30.00' });
     await twelveInLots(positions);
 
     const seen = await bothFees(db);
-    expect(seen.line).toBeNull();
+    expect(seen.line).toBe(30);
+    expect(seen.page).toBe(30);
+    expect(seen.total).toBe(30);
+  });
+
+  it('un seul lot portant des frais reprend la main sur le montant saisi', async () => {
+    // And the competition the rule exists for: one lot states a fee, so the lots answer
+    // alone from there and the typed column stops being read, exactly as it does for the
+    // quantity. The line's own lot table and the fees page then print the same number,
+    // which is the whole point.
+    const db = world();
+    const { positions, accounts } = screens(db);
+    await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '30.00' });
+    await twelveInLots(positions);
+    await positions.addLot(me, 'hold-pea', {
+      date: '2026-04-02',
+      side: 'buy',
+      quantity: '1',
+      unitPrice: '400',
+      fee: '7.00',
+    });
+
+    const seen = await bothFees(db);
+    expect(seen.line).toBe(7);
+    expect(seen.line).not.toBe(37); // never both sources added together
+    expect(seen.page).toBe(7);
+  });
+
+  it('un lot annoncant zero de frais est une reponse, pas un silence', async () => {
+    // A platform export stating the order cost nothing is stating something. The typed
+    // column stops being read against it, and the line reads free rather than unknown.
+    const db = world();
+    const { positions, accounts } = screens(db);
+    await accounts.patchHolding(me, 'acc-pea', 'hold-pea', { feesTotal: '30.00' });
+    await positions.addLot(me, 'hold-pea', {
+      date: '2026-02-02',
+      side: 'buy',
+      quantity: '6',
+      unitPrice: '380',
+      fee: '0',
+    });
+
+    const seen = await bothFees(db);
+    expect(seen.line).toBe(0);
     expect(seen.page).toBe(0);
+  });
+
+  it('une ligne sans le moindre chiffre de frais reste muette', async () => {
+    // Neither source has anything: no lot states a fee and nothing was typed. Null and
+    // not zero, because "nobody ever said" is not "it was free".
+    const db = world();
+    const { positions } = screens(db);
+    await twelveInLots(positions);
+
+    const seen = await bothFees(db);
+    expect(seen.line).toBeNull();
+    expect(seen.page).toBe(0); // a page total sums what it knows; the line stays unknown
   });
 
   it('le dernier lot supprime rend la ligne a ses frais saisis', async () => {
