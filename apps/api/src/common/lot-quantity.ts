@@ -45,14 +45,65 @@ import { Decimal } from 'decimal.js';
  */
 export const lotKey = (accountId: string, assetId: string): string => `${accountId} ${assetId}`;
 
+/**
+ * The order every read of the lot table asks the database for, and the reason it has three
+ * keys instead of two.
+ *
+ * An average cost depends on what came before it, so the walks below answer a different
+ * figure for a different order of the same lots. `date` alone leaves every same-day lot
+ * free, and `date, createdAt` still leaves the ones written in one statement free: a
+ * restore, an import and a seed all stamp their rows with a single `createdAt`. A real
+ * portfolio has such a day -- two sells and a buy of one coin, same date, same millisecond
+ * -- and there the database returns whichever order its scan happens to produce, so the
+ * cost basis, the realized gain and the unrealized gain of that line each had two possible
+ * values with nothing in the product choosing between them.
+ *
+ * `id` closes it. Not because a cuid means anything about when an order was passed, but
+ * because an arbitrary tie has to be broken the same way on every read: two screens reading
+ * one line have to describe one history, and the same screen twice has to as well.
+ *
+ * A read that walks the lots must use this. A read that only sums them does not depend on
+ * the order at all, and `lot-order.test.ts` lists which is which.
+ */
+export const LOT_ORDER = [
+  { date: 'asc' as const },
+  { createdAt: 'asc' as const },
+  { id: 'asc' as const },
+];
+
+/** The same total order newest first, for the reads that list the last orders passed. */
+export const LOT_ORDER_DESC = [
+  { date: 'desc' as const },
+  { createdAt: 'desc' as const },
+  { id: 'desc' as const },
+];
+
 /** A lot as the functions below read it. `amount` is the gross cost or the gross proceeds. */
 export interface LotRow {
   accountId: string;
   /** Null on a lot that never resolved to a security, which a restored file can carry. */
   assetId: string | null;
+  /**
+   * What such a lot still names its security by. Selected only by the read that answers the
+   * realized gain (see `bookKey`); everywhere else it is absent and an unresolved lot is
+   * simply skipped, which is what a quantity has to do with it.
+   */
+  isin?: string | null;
   date: Date;
   side: string; // buy|sell
   quantity: { toString(): string };
+  /**
+   * What the order really cost or really brought in, and the only column a cost basis is
+   * built from.
+   *
+   * Not the same thing as the quantity times the unit price, and the difference is not
+   * theoretical: thirty-one crypto buys of a real portfolio carry an amount 8.70 above
+   * that product in total, up to 2.16 on one order, because the exchange booked what left
+   * the account while the unit price it also recorded was the market's. The write path
+   * derives the amount from the pair, so a lot typed in the product always agrees with
+   * itself; a lot that arrived by restore or by import need not, and there the amount is
+   * the money and the unit price is the quote.
+   */
   amount: { toString(): string };
   /**
    * What that one order cost in brokerage, null when the reader stated nothing. Outside
@@ -106,6 +157,29 @@ export interface LotBook {
 }
 
 /**
+ * The book a lot is walked into, or null when it belongs to none.
+ *
+ * A held line is an account and a security, and that is the key of every book a holding can
+ * be looked up in. A lot that never resolved to a security has no such key, and for a
+ * quantity that is the end of it: there is no line to add units to, and `lotSeries` skips
+ * it for that reason.
+ *
+ * A realized gain is not a quantity. A round trip whose security was never matched to an
+ * `Asset` row -- an import that found no isin, a security sold out years ago -- is money the
+ * reader really made or really lost, and skipping it books a page total that is short by
+ * exactly that. Such lots are walked in a book of their own, keyed on the account and the
+ * isin they still carry, in a namespace no `assetId` can collide with. No holding can look
+ * that book up, so it reaches the realized total and nothing else: not a quantity, not a
+ * cost basis, not a line's fees.
+ *
+ * A lot naming neither is on no book at all: nothing left says what it was a lot of.
+ */
+function bookKey(lot: LotRow): string | null {
+  if (lot.assetId) return lotKey(lot.accountId, lot.assetId);
+  return lot.isin ? `${lot.accountId} isin:${lot.isin}` : null;
+}
+
+/**
  * The average-cost book of every line, walked once in date order.
  *
  * A buy adds its quantity and its gross cost. A sale books `proceeds - avgCost x sold`,
@@ -115,14 +189,15 @@ export interface LotBook {
  * capped at what is held with its proceeds prorated, which is the defence against a
  * restored file whose lots do not add up.
  *
- * `lots` must be ordered by date: an average cost depends on what came before it, so a
- * walk over shuffled rows would book a different gain for the same portfolio.
+ * `lots` must arrive in `LOT_ORDER`: an average cost depends on what came before it, so a
+ * walk over shuffled rows would book a different gain for the same portfolio, and two lots
+ * of one day left in whatever order a scan produced are shuffled rows.
  */
 export function lotBooks(lots: LotRow[]): Map<string, LotBook> {
   const books = new Map<string, LotBook>();
   for (const lot of lots) {
-    if (!lot.assetId) continue;
-    const key = lotKey(lot.accountId, lot.assetId);
+    const key = bookKey(lot);
+    if (key === null) continue;
     const book =
       books.get(key) ??
       ({

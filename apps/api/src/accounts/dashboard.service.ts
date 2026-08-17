@@ -11,6 +11,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { freshnessOf, ValuationService } from './valuation.service';
 import { isIncomplete, seriesGapOf, seriesAssumptionOf } from './snapshot-pricing';
 import { assetsByCat, categoriesHoldingAssets } from './snapshot-breakdown';
+import { LOT_ORDER } from '../common/lot-quantity';
 
 /** Builds the dashboard payload: valuation plus the net-worth series for the selected window/category. */
 @Injectable()
@@ -191,7 +192,7 @@ export class DashboardService {
     if (types.length === 0) return [];
     const trades = await this.prisma.trade.findMany({
       where: { userId, account: { type: { in: types } } },
-      orderBy: { date: 'asc' },
+      orderBy: LOT_ORDER,
       select: { date: true, side: true, amount: true },
     });
     // A buy is money in, a sell money out, and the stored amount is unsigned on both.

@@ -12,6 +12,7 @@ import { startOfUtcDay, utcToday, ymd } from '../common/date-utc';
 import { historyValuer } from '../common/history-valuation';
 import { toJson } from '../common/json';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
+import { LOT_ORDER } from '../common/lot-quantity';
 
 // CoinGecko id -> Binance EUR symbol, for long price history. Each pair reaches back
 // to the day it opened: 2020-01-03 for BTC and ETH, 2020-11-06 for LTC, 2021-05-28 for
@@ -287,7 +288,7 @@ export class SnapshotsService {
     // their own.
     const trades = await this.prisma.trade.findMany({
       where: { account: { userId }, assetId: { not: null } },
-      orderBy: { date: 'asc' },
+      orderBy: LOT_ORDER,
       select: { accountId: true, assetId: true, date: true, side: true, quantity: true },
     });
 

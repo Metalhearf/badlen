@@ -18,7 +18,7 @@ import {
   type WealthCategory,
 } from '../accounts/snapshot-breakdown';
 import { round2 } from '../common/num';
-import { heldFees, lotBooks, type LotRow } from '../common/lot-quantity';
+import { heldFees, lotBooks, LOT_ORDER, type LotRow } from '../common/lot-quantity';
 import {
   CASH_CATEGORIES,
   INVESTED_CATEGORIES,
@@ -219,7 +219,7 @@ export class AnalyticsService {
 
     const trades = (await this.prisma.trade.findMany({
       where: { userId },
-      orderBy: { date: 'asc' },
+      orderBy: LOT_ORDER,
       select: {
         accountId: true,
         assetId: true,

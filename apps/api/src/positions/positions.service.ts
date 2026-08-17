@@ -7,7 +7,15 @@ import {
 } from '../integrations/etf-composition.service';
 import { msg } from '../common/errors';
 import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-currency';
-import { heldPosition, lotAccumulator, lotBooks, lotKey, lotSeries } from '../common/lot-quantity';
+import {
+  heldPosition,
+  lotAccumulator,
+  lotBooks,
+  lotKey,
+  lotSeries,
+  LOT_ORDER,
+  LOT_ORDER_DESC,
+} from '../common/lot-quantity';
 
 // Composition is refreshed at most once a week (funds turn over slowly).
 const COMPOSITION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -156,6 +164,15 @@ export interface PositionsResponse {
    * in the product writes one, so a zero here would claim "you sold nothing at a
    * gain" to everybody who typed their lines by hand. With lots on file a zero is a
    * real zero (bought and never sold).
+   *
+   * `realized` is over every round trip the lots describe and not only over the lines the
+   * table below lists: a security bought and sold out years ago has no holding left, and
+   * one an import never matched to an `Asset` row has no line at all (see `bookKey`).
+   * Both are money that changed hands, and a total short of them is short of the truth.
+   *
+   * `unrealized` is the rounded sum of the per-line gains and not the sum of the rounded
+   * ones, so it does not always equal what the rows of the table add up to. Rounding on
+   * the way in drifts by half a cent a line.
    */
   summary: { unrealized: number; realized: number | null; total: number | null };
   positions: PositionRow[];
@@ -319,7 +336,7 @@ export class PositionsService {
     // acquisition day and matched a sale on one against purchases made on the other.
     const lots = await this.prisma.trade.findMany({
       where: { account: { userId } },
-      orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
+      orderBy: LOT_ORDER,
       select: {
         accountId: true,
         assetId: true,
@@ -327,6 +344,11 @@ export class PositionsService {
         side: true,
         quantity: true,
         amount: true,
+        // What a lot that never resolved to a security is still named by, and the only
+        // select in the product that asks for it: the realized total below is the one
+        // figure such a lot belongs in (see `bookKey`), and a page short of a sold-out
+        // round trip states a gain the reader never made.
+        isin: true,
         // The brokerage stated on each order, which is what the line's fees are made of as
         // soon as it carries a lot. Printed over the lot table since the table existed, and
         // read by nothing until it became the line's answer here.
@@ -337,8 +359,16 @@ export class PositionsService {
     const books = lotBooks(lots);
 
     // First pass: value each holding.
+    //
+    // Both figures the summary is made of are kept here as the Decimals they were computed
+    // in, beside the rounded ones the row carries. A total summed from rounded rows is not
+    // the rounded total: sixty lines each half a cent out give a figure thirty cents away
+    // from the one the same arithmetic answers in one go, and this page's own total was a
+    // cent off the sum of its lots for exactly that reason. The rule is the one the
+    // valuation holds: round once, at the end, never on the way in.
     interface Computed extends PositionRow {
       valueDec: Decimal;
+      gainDec: Decimal | null;
     }
     const computed: Computed[] = [];
     let totalValue = new Decimal(0);
@@ -441,6 +471,7 @@ export class PositionsService {
           entryDate: h.entryDate ? h.entryDate.toISOString().slice(0, 10) : null,
         },
         valueDec: value,
+        gainDec: gainAbs,
       });
     }
 
@@ -448,12 +479,12 @@ export class PositionsService {
     let unrealized = new Decimal(0);
     for (const c of computed) {
       c.weight = totalValue.gt(0) ? round2(c.valueDec.div(totalValue).mul(100)) : 0;
-      if (c.gainAbs !== null) unrealized = unrealized.plus(c.gainAbs);
+      if (c.gainDec !== null) unrealized = unrealized.plus(c.gainDec);
     }
 
     const positions = computed
       .sort((a, b) => b.valueDec.comparedTo(a.valueDec))
-      .map(({ valueDec: _valueDec, ...rest }) => rest);
+      .map(({ valueDec: _valueDec, gainDec: _gainDec, ...rest }) => rest);
 
     // Realized gains from dated sell lots, read off the very books the cost basis of each
     // line came from: one average-cost walk answers both, so the gain already taken and
@@ -516,13 +547,15 @@ export class PositionsService {
    * userId index, so it costs the same on a portfolio of three lots and on one of three
    * thousand.
    *
-   * `createdAt` breaks the tie so a day carrying several orders comes back in one
-   * order and not in whichever one the planner felt like.
+   * `LOT_ORDER_DESC` breaks the tie down to the row, so a day carrying several orders
+   * comes back in one order and not in whichever one the planner felt like. Here it also
+   * decides which orders are listed at all: `take` cuts the list, and a tie left open at
+   * the cut shows a different order on two loads of one page.
    */
   private async recentMovements(userId: string): Promise<Movement[]> {
     const trades = await this.prisma.trade.findMany({
       where: { userId },
-      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+      orderBy: LOT_ORDER_DESC,
       take: MOVEMENTS_SHOWN,
       select: {
         date: true,
@@ -581,7 +614,7 @@ export class PositionsService {
     const latest = prices.length ? new Decimal(prices[prices.length - 1]!.price.toString()) : null;
     const trades = await this.prisma.trade.findMany({
       where: { accountId: holding.accountId, assetId: holding.assetId },
-      orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
+      orderBy: LOT_ORDER,
       select: {
         id: true,
         date: true,

@@ -78,6 +78,17 @@ export class LotsService {
     // The four fields that make up the quantity and the amount are resolved together:
     // the gross amount is a product of two of them, so correcting either one alone
     // still has to rewrite it, and a body that names neither must not touch it.
+    //
+    // That last clause is the reason `rewritesAmount` exists rather than the amount being
+    // recomputed unconditionally. On a lot whose stored amount really is the product of
+    // its two columns, re-deriving it changes nothing and the distinction is invisible. A
+    // restored lot need not be such a lot: a real portfolio carries thirty-one crypto buys
+    // whose exchange booked an amount 8.70 above the product of the quantity and the unit
+    // price it also recorded, up to 2.16 on one order, and the cost basis of a line is
+    // walked from `amount`. Recomputing it while correcting the day of one of them would
+    // move that line's cost basis, and therefore its unrealized gain, on a form the reader
+    // opened to fix a date.
+    const rewritesAmount = dto.quantity !== undefined || dto.unitPrice !== undefined;
     const quantity = dto.quantity ?? lot.quantity.toString();
     const unitPrice = dto.unitPrice ?? lot.unitPrice.toString();
     const side = dto.side ?? lot.side;
@@ -95,7 +106,7 @@ export class LotsService {
         side,
         quantity,
         unitPrice,
-        amount: grossAmount(quantity, unitPrice),
+        ...(rewritesAmount ? { amount: grossAmount(quantity, unitPrice) } : {}),
         // Sent in both states: an emptied box is how the reader says no fee was paid,
         // and an omitted key would leave the old figure in place.
         ...(dto.fee === undefined ? {} : { fee: dto.fee }),

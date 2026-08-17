@@ -9,6 +9,7 @@ import {
 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
+import { LOT_ORDER_DESC } from '../common/lot-quantity';
 
 /**
  * What happened inside a perimeter, month by month.
@@ -90,7 +91,7 @@ export class MovementsService {
       }),
       this.prisma.trade.findMany({
         where: where.lots,
-        orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+        orderBy: LOT_ORDER_DESC,
         take: limit,
         select: {
           id: true,

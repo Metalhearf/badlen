@@ -16,7 +16,7 @@ import {
   type HistoryHolding,
   type HistoryPrice,
 } from '../common/history-valuation';
-import type { LotRow } from '../common/lot-quantity';
+import { LOT_ORDER, type LotRow } from '../common/lot-quantity';
 import { ymd } from '../common/date-utc';
 import { VALUATION_CURRENCY } from '../common/valuation-currency';
 import {
@@ -194,7 +194,7 @@ export class AccountPerformanceService {
     // account held on a past day, and how much money the reader moved through it and when.
     const lots = await this.prisma.trade.findMany({
       where: { accountId: { in: ids } },
-      orderBy: { date: 'asc' },
+      orderBy: LOT_ORDER,
       select: {
         accountId: true,
         assetId: true,

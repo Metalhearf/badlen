@@ -253,6 +253,21 @@ describe('Corriger et supprimer un lot', () => {
     });
   });
 
+  it('laisse le montant tel quel quand ni la quantite ni le prix ne sont corriges', async () => {
+    const db = world();
+    const { api, id } = await withLot(db);
+    // A lot as a restore can leave it: 5 units at 400, and an amount of 2010 because that
+    // is what really left the account. The product of the two columns says 2000, and the
+    // cost basis of the line is walked from the amount.
+    await db.client().trade.update({ where: { id }, data: { amount: '2010.00' } });
+
+    await api.patchLot(me, 'hold-pea', id, { date: '2026-05-20' });
+
+    // The reader came to fix a day. Re-deriving the amount here would have taken ten euros
+    // off their cost basis, silently, on a form that says nothing about money.
+    expect(lots(db)[0]).toMatchObject({ date: day('2026-05-20'), amount: '2010.00' });
+  });
+
   it('efface les frais avec un null, et les laisse quand la cle est absente', async () => {
     const db = world();
     const { api, id } = await withLot(db);

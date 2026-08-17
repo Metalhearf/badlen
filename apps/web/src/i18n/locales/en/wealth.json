@@ -401,7 +401,7 @@
   "positions": {
     "summaryUnrealized": "Unrealized gain",
     "summaryRealized": "Realized gain",
-    "summaryRealizedNote": "Since dated sells (average cost).",
+    "summaryRealizedNote": "From the dated sells: proceeds less the average cost of the units sold, brokerage fees apart on both sides.",
     "summaryRealizedUnknown": "No dated buy or sell lot is on file: what you realized by selling is unknown, not zero. Open a line from its account to enter its lots.",
     "summaryTotal": "Total gain",
     "colTrend": "Trend",
@@ -470,7 +470,7 @@
       "quantityFromLots": "Deduced from the dated lots of this line: it is no longer typed here. Correct the lot itself in the thread of lots above, or from the Transactions tab of this account.",
       "quantityStatedKept": "The quantity you typed ({{quantity}}) is kept: it becomes the truth again if you delete every lot.",
       "costBasisScaled": "Recomputed in proportion to the new quantity, from the amount on file ({{amount}}): your cost per unit does not change. Overwrite it if the amount invested was already right.",
-      "costBasisFromLots": "Deduced from the dated lots of this line: the average cost of the units still held. It is no longer typed here.",
+      "costBasisFromLots": "Deduced from the dated lots of this line: the average cost of the units still held, brokerage fees apart. It is no longer typed here.",
       "costBasisStatedKept": "The amount you typed ({{amount}}) is kept: it becomes the truth again if you delete every lot.",
       "feesFromLots": "Deduced from the dated lots of this line: the fees of each order added up. They are no longer typed here.",
       "feesStatedKept": "The fees you typed ({{amount}}) are kept: they become the truth again if you delete every lot."

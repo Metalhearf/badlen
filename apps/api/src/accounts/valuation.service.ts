@@ -15,7 +15,7 @@ import {
 } from '@badlen/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { VALUATION_CURRENCY, isValuationCurrency } from '../common/valuation-currency';
-import { heldPosition, lotBooks, type LotBook } from '../common/lot-quantity';
+import { heldPosition, lotBooks, LOT_ORDER, type LotBook } from '../common/lot-quantity';
 
 interface AccountValuation {
   id: string;
@@ -477,13 +477,14 @@ export class ValuationService {
    *
    * One statement whatever the portfolio holds, like everything else this service reads:
    * the lots of the whole reader come back at once and are walked per line in memory.
-   * Ordered by date because an average cost depends on what came before it, and
-   * `createdAt` breaks the tie so two lots on one day are always walked in one order.
+   * Ordered by date because an average cost depends on what came before it, then by
+   * `createdAt` and finally by `id`: two of these three keys are not a total order, and
+   * an order that is not total is no order at all (see LOT_ORDER in lot-quantity.ts).
    */
   private async lotBooks(userId: string): Promise<Map<string, LotBook>> {
     const lots = await this.prisma.trade.findMany({
       where: { account: { userId } },
-      orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
+      orderBy: LOT_ORDER,
       select: {
         accountId: true,
         assetId: true,
