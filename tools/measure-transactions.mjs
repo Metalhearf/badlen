@@ -10,6 +10,11 @@
  * a whole-list re-render costs (opening one row's note changes parent state, and no row
  * is memoised, so React walks every row).
  *
+ * `PHASE` chooses between three passes, because a reader waits on three different things
+ * and they do not answer to the same variable: `ladder` for scrolling, which follows the
+ * rows on screen; `load` for the wait before there are any, which follows the rows in the
+ * database; `interact` for a search and a filter, which have one half of each.
+ *
  * This is NOT part of `pnpm test`. It needs a live instance, a browser and minutes.
  * See tools/README.md for the recipe, the inflated database included.
  *
@@ -41,6 +46,13 @@
  * 681 616 at 5 200 rows) and that mounting it only when the reader reaches for the box
  * takes the page to 135 616 elements; and that this does nothing for scrolling, which is
  * the one grandeur only virtualising the list would reach.
+ *
+ * Then, on 2026-08-17, at how many rows this page becomes unpleasant and whether the reader
+ * gets there: the frame budget of a 60 Hz display is spent at 3 100 rows on screen, which is
+ * fifteen clicks, and nothing but those clicks takes anyone there, a reload and a search and
+ * a filter all answering with 200 rows. The gestures that freeze the page are not the
+ * scroll: at the owner's full list a search costs 2,6 s of which 0,12 s is the server, and
+ * opening one note 1,5 s. See section 32 of the project notes.
  */
 import { createRequire } from 'node:module';
 
@@ -58,6 +70,25 @@ const HEIGHT = Number(process.env.HEIGHT ?? 900);
 const CHROMIUM_PATH = process.env.CHROMIUM_PATH ?? undefined;
 /** The rungs, counted in pages of 200 already loaded. One click each between them. */
 const STEPS = (process.env.STEPS ?? '1,3,5,13,26').split(',').map(Number);
+/**
+ * Which pass to run.
+ *
+ * `ladder` walks the rungs and measures scrolling, which is the page's cost once it is
+ * there. `load` measures the wait before it is there at all. `interact` measures the two
+ * gestures that make a reader wait on purpose, a search and a filter. They are separate
+ * passes because they answer to different variables: scrolling to the rows on screen, the
+ * load and the server half of a search to the rows in the database.
+ */
+const PHASE = process.env.PHASE ?? 'ladder';
+/** Climbs per rung in the `interact` pass. Each one is a fresh page and all its clicks. */
+const REPEATS = Number(process.env.REPEATS ?? 3);
+/**
+ * The words a search looks for, in order. The first is the one measured from a full rung;
+ * the rest are measured from the 200 rows a filtered list holds, which is the same gesture
+ * with the teardown taken out. They have to differ: react-query keys by the filters, so
+ * the same word twice is answered from memory and measures nothing.
+ */
+const TERMS = (process.env.TERMS ?? 'carrefour,monoprix,amazon,decathlon,uniqlo,fnac').split(',');
 /** How many scroll passes each rung gets. One pass of this bench is not a number. */
 const PASSES = Number(process.env.PASSES ?? 5);
 /** Frames per pass. */
@@ -221,6 +252,179 @@ function spread(values) {
 }
 
 /**
+ * Loads /transactions and waits for the list, stamping two moments in page time: the
+ * first row, and the whole first page of 200.
+ *
+ * Page time's zero is the navigation, so what comes back is the reader's own wait and not
+ * this file's round trips. `commit` and not `load`: the load event fires long before
+ * react-query has answered, and a page with no rows in it is not a usable list.
+ *
+ * The marks are taken by the polling predicate itself, at raf resolution, because a
+ * `waitForFunction` that returns and is then asked for the time has already lost some.
+ */
+async function openList(page) {
+  await page.goto(`${BASE}/transactions`, { waitUntil: 'commit', timeout: 60_000 });
+  await page.waitForFunction(
+    () => {
+      const n = document.querySelectorAll('tbody tr, ul[aria-label] > li').length;
+      // The skeleton, if one is drawn: `ghost-word` is the span `GhostPage` wraps every
+      // text node in, so it exists if and only if the reader is looking at one.
+      if (document.querySelector('.ghost-word') && window.__ghost === undefined)
+        window.__ghost = performance.now();
+      if (n > 0 && window.__firstRow === undefined) window.__firstRow = performance.now();
+      if (n >= 200 && window.__allRows === undefined) window.__allRows = performance.now();
+      return window.__allRows !== undefined;
+    },
+    null,
+    { polling: 'raf', timeout: 120_000 },
+  );
+  return page.evaluate(() => {
+    const nav = performance.getEntriesByType('navigation')[0];
+    // The first one is the list's own page 1. Later ones are the reader asking for more,
+    // and there are none yet.
+    const req = performance
+      .getEntriesByType('resource')
+      .filter((r) => r.name.includes('/api/transactions'))[0];
+    return {
+      ghostMs: window.__ghost === undefined ? null : Math.round(window.__ghost),
+      firstRowMs: Math.round(window.__firstRow),
+      allRowsMs: Math.round(window.__allRows),
+      domMs: nav ? Math.round(nav.domContentLoadedEventEnd) : null,
+      apiMs: req ? Math.round(req.duration) : null,
+      apiStartMs: req ? Math.round(req.startTime) : null,
+    };
+  });
+}
+
+/** Asks for the next page until `rung` of them are in, and says how far it got. */
+async function climbTo(page, rung) {
+  let pages = 1;
+  let lastClickMs = null;
+  while (pages < rung) {
+    const before = await rowCount(page);
+    const button = moreButton(page);
+    if ((await button.count()) === 0) break;
+    const t0 = Date.now();
+    await button.click();
+    const grew = await page
+      .waitForFunction(
+        (n) => document.querySelectorAll('tbody tr, ul[aria-label] > li').length > n,
+        before,
+        { timeout: 120_000 },
+      )
+      .then(() => true)
+      .catch(() => false);
+    if (!grew) break;
+    lastClickMs = Date.now() - t0;
+    pages++;
+  }
+  return { pages, lastClickMs };
+}
+
+/**
+ * Tags every row on screen, then flushes, so a gesture measured afterwards is not charged
+ * for this file's own attribute writes. What the tag is for: the answer to a filter is
+ * also 200 rows, so a row count cannot say whether the new set has arrived, while a row
+ * the old set did not hold can only exist once React has committed the new one.
+ */
+const tagRows = (page) =>
+  page.evaluate(() => {
+    const rows = document.querySelectorAll('tbody tr, ul[aria-label] > li');
+    for (const r of rows) r.setAttribute('data-bench', '1');
+    // Read a geometry to make the browser pay for those writes now rather than inside the
+    // measurement below.
+    void document.body.offsetHeight;
+    return rows.length;
+  });
+
+/**
+ * How long the list takes to answer a word, from the keystroke that commits it to the
+ * frame that shows the first matching row.
+ *
+ * Enter and not the pause: the box waits `TYPING_PAUSE_MS` (300 ms) after the last
+ * keystroke before it asks, and that pause is a decision and not a cost. Add it to every
+ * figure here for the reader who types and waits rather than pressing Enter.
+ *
+ * The value is set through the prototype's own setter, which is how React is made to see a
+ * value it did not write; a plain assignment leaves its state holding the old one.
+ */
+const searchCost = (page, term) =>
+  page.evaluate(async (term) => {
+    const box = document.querySelector('input[type="search"]');
+    if (!box) return { note: 'no search box' };
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    setter.call(box, term);
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    const rows = () => document.querySelectorAll('tbody tr, ul[aria-label] > li');
+    const t0 = performance.now();
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    // The previous answer stays on screen while this one is fetched, so the signal is the
+    // word itself showing up at the top of the list and not the list changing size. Three
+    // rows and not one: the unfiltered list's own first row is a Carrefour row once in
+    // forty, and that reads as an answer that arrived before the request left.
+    const wanted = term.toLowerCase();
+    const done = await new Promise((resolve) => {
+      const deadline = performance.now() + 30_000;
+      const step = () => {
+        const top = [...rows()].slice(0, 3);
+        if (top.length === 3 && top.every((r) => r.textContent.toLowerCase().includes(wanted)))
+          resolve(true);
+        else if (performance.now() > deadline) resolve(false);
+        else requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+    return { ms: Math.round(performance.now() - t0), rows: rows().length, settled: done };
+  }, term);
+
+/**
+ * How long the list takes to answer a filter, from the click to the frame that shows rows
+ * the old set did not hold.
+ *
+ * The box for the operations nothing files is the one to click: it is one gesture with no
+ * dropdown to open, and it replaces about five rows in six, so the new set is unmistakable
+ * where a direction would have changed two rows out of 200.
+ *
+ * Two signals, because neither one covers both ends of the ladder. A rung above 200 rows
+ * answers with 200, so the count says it. At 200 rows the count cannot move, and the tag
+ * says it instead. And the tag alone is not enough either: the answer to this filter is
+ * drawn from rows the reader has already loaded, so above about 1 200 rows every row of
+ * the new set is one React keeps and no untagged row is ever created. That is what made a
+ * first run sit on this gesture for two minutes and call it unsettled.
+ */
+const filterCost = (page) =>
+  page.evaluate(async () => {
+    const box = document.querySelector('input[type="checkbox"]');
+    if (!box) return { note: 'no uncategorized box' };
+    const rows = () => document.querySelectorAll('tbody tr, ul[aria-label] > li');
+    // Scoped exactly as `rows` is: a bare `li:not([data-bench])` matches the navigation and
+    // would read as "the new set is here" before the click had done anything at all.
+    const fresh = () =>
+      document.querySelectorAll(
+        'tbody tr:not([data-bench]), ul[aria-label] > li:not([data-bench])',
+      );
+    const before = rows().length;
+    const t0 = performance.now();
+    box.click();
+    const done = await new Promise((resolve) => {
+      const deadline = performance.now() + 30_000;
+      const step = () => {
+        if (rows().length !== before || fresh().length > 0) resolve(true);
+        else if (performance.now() > deadline) resolve(false);
+        else requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+    return {
+      ms: Math.round(performance.now() - t0),
+      before,
+      rows: rows().length,
+      fresh: fresh().length,
+      settled: done,
+    };
+  });
+
+/**
  * A whole-list re-render, from the click to the frame that carries it. Opening a note
  * changes state on the page rather than on the row, and no row is memoised.
  */
@@ -233,6 +437,154 @@ const reRenderCost = (page) =>
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     return { ms: Math.round(performance.now() - t0), opened: !!document.querySelector('textarea') };
   });
+
+/** The scroll ladder: what the page costs once the rows are on screen. */
+async function ladderPhase(page, cdp) {
+  console.log(
+    `# ${BASE} at ${WIDTH}x${HEIGHT}, rungs ${STEPS.join(',')}, ` +
+      `${PASSES} passes of ${TICKS} frames each${UNTHROTTLED ? ', frame limiter off' : ''}`,
+  );
+  console.log(
+    'rows\telements\theapMB\tlisteners\tclickMs\t' +
+      'cpuMs/frame (med [min-max])\tlayout\trecalc\tscript\tlayouts\tticks/frame',
+  );
+
+  let pages = 1;
+  let clickMs = null;
+  for (const rung of STEPS) {
+    const climbed = await climbTo(page, rung - pages + 1);
+    pages += climbed.pages - 1;
+    clickMs = climbed.lastClickMs ?? clickMs;
+    if (pages < rung) {
+      console.log(`# out of rows before rung ${rung}: fewer than ${rung * 200} in the database`);
+      break;
+    }
+    const snap = await snapshot(page, cdp);
+    // Several passes, and the spread of them: one pass of this bench is not a number.
+    const passes = [];
+    for (let i = 0; i < PASSES; i++) passes.push(await scrollCost(page, cdp, TICKS));
+    if (passes[0].note) {
+      console.log(`${snap.rows}\t${passes[0].note}`);
+      continue;
+    }
+    const of = (key) => spread(passes.map((p) => p[key]));
+    const cpu = of('cpuMs');
+    console.log(
+      [
+        snap.rows,
+        snap.elements,
+        snap.heapMB,
+        snap.listeners,
+        clickMs ?? '-',
+        `${cpu.median} [${cpu.min}-${cpu.max}]`,
+        of('layoutMs').median,
+        of('recalcMs').median,
+        of('scriptMs').median,
+        of('layouts').median,
+        `${of('ticksPerFrame').median} [${of('ticksPerFrame').min}-${of('ticksPerFrame').max}]`,
+      ].join('\t'),
+    );
+  }
+
+  const last = await snapshot(page, cdp);
+  console.log(
+    `# category pickers: ${last.options} options across ${last.selects} selects ` +
+      `(${last.optionsPerSelect} each)`,
+  );
+  const reRender = await reRenderCost(page);
+  console.log(`# whole-list re-render (opening one note): ${JSON.stringify(reRender)}`);
+}
+
+/**
+ * The wait before the page is a list at all, `PASSES` times over.
+ *
+ * This one does not walk the ladder: a reload takes the reader back to 200 rows whatever
+ * they had asked for, the pagination living in the query and not in the address. So it is a
+ * function of the rows in the database, which is why it is measured once per volume.
+ *
+ * The first pass carries the cold HTTP cache for the bundle and the later ones do not, so
+ * every pass is printed rather than only the middle one.
+ */
+async function loadPhase(page) {
+  console.log(`# load of ${BASE}/transactions, ${PASSES} passes, page time (zero = navigation)`);
+  console.log('pass\tghostMs\tfirstRowMs\tallRowsMs\tdomMs\tapiMs\tapiStartMs');
+  const runs = [];
+  for (let i = 0; i < PASSES; i++) {
+    const t = await openList(page);
+    runs.push(t);
+    console.log(
+      [i + 1, t.ghostMs ?? 'none', t.firstRowMs, t.allRowsMs, t.domMs, t.apiMs, t.apiStartMs].join(
+        '\t',
+      ),
+    );
+  }
+  for (const key of ['firstRowMs', 'allRowsMs', 'domMs', 'apiMs']) {
+    const s = spread(runs.map((r) => r[key] ?? 0));
+    console.log(`# ${key}: median ${s.median} [${s.min}-${s.max}], spread ${s.range}`);
+  }
+}
+
+/**
+ * A search and a filter, at each rung, `REPEATS` climbs each.
+ *
+ * Both gestures throw the loaded list away: the filters are part of the query key, so the
+ * answer is a fresh first page and every row above it is unmounted. That is why each
+ * measurement needs its own climb, and why the same word measured again from the 200 rows
+ * a filtered list holds is the same request with the teardown taken out.
+ */
+async function interactPhase(page) {
+  console.log(
+    `# ${BASE}, search and filter, rungs ${STEPS.join(',')}, ${REPEATS} climbs per rung, ` +
+      `words ${TERMS.join('/')}`,
+  );
+  console.log('rows\tsearchMs (med [min-max])\tfilterMs (med [min-max])\tfromFilteredMs\tfresh');
+  for (const rung of STEPS) {
+    const search = [];
+    const filter = [];
+    const again = [];
+    let fresh = null;
+    let short = false;
+    for (let i = 0; i < REPEATS && !short; i++) {
+      for (const what of ['search', 'filter']) {
+        await openList(page);
+        const climbed = await climbTo(page, rung);
+        if (climbed.pages < rung) {
+          console.log(`# out of rows before rung ${rung}: fewer than ${rung * 200} in the base`);
+          short = true;
+          break;
+        }
+        await tagRows(page);
+        if (what === 'search') {
+          const first = await searchCost(page, TERMS[0]);
+          if (first.note || !first.settled) {
+            console.log(`# search did not settle at rung ${rung}: ${JSON.stringify(first)}`);
+            short = true;
+            break;
+          }
+          search.push(first.ms);
+          // Now on 200 filtered rows: the same gesture with nothing to tear down.
+          for (const term of TERMS.slice(1)) {
+            const next = await searchCost(page, term);
+            if (next.settled) again.push(next.ms);
+          }
+        } else {
+          const f = await filterCost(page);
+          if (f.note || !f.settled) {
+            console.log(`# filter did not settle at rung ${rung}: ${JSON.stringify(f)}`);
+            short = true;
+            break;
+          }
+          filter.push(f.ms);
+          fresh = f.fresh;
+        }
+      }
+    }
+    if (!search.length && !filter.length) continue;
+    const show = (xs) =>
+      xs.length ? `${spread(xs).median} [${spread(xs).min}-${spread(xs).max}]` : '-';
+    console.log([rung * 200, show(search), show(filter), show(again), fresh ?? '-'].join('\t'));
+  }
+}
 
 async function main() {
   const browser = await chromium.launch({
@@ -253,83 +605,15 @@ async function main() {
 
   try {
     await signIn(page);
-    await page.goto(`${BASE}/transactions`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-    // A real row, not the network: the list arrives through react-query, which answers
-    // after the load event.
-    await page.waitForFunction(
-      () => document.querySelectorAll('tbody tr, ul[aria-label] > li').length > 50,
-      { timeout: 30_000 },
-    );
+    await openList(page);
 
     const cdp = await context.newCDPSession(page);
     await cdp.send('Performance.enable');
 
-    console.log(
-      `# ${BASE} at ${WIDTH}x${HEIGHT}, rungs ${STEPS.join(',')}, ` +
-        `${PASSES} passes of ${TICKS} frames each${UNTHROTTLED ? ', frame limiter off' : ''}`,
-    );
-    console.log(
-      'rows\telements\theapMB\tlisteners\tclickMs\t' +
-        'cpuMs/frame (med [min-max])\tlayout\trecalc\tscript\tlayouts\tticks/frame',
-    );
+    if (PHASE === 'load') await loadPhase(page);
+    else if (PHASE === 'interact') await interactPhase(page);
+    else await ladderPhase(page, cdp);
 
-    let pages = 1;
-    let clickMs = null;
-    for (const rung of STEPS) {
-      while (pages < rung) {
-        const before = await rowCount(page);
-        const button = moreButton(page);
-        if ((await button.count()) === 0) break;
-        const t0 = Date.now();
-        await button.click();
-        await page
-          .waitForFunction(
-            (n) => document.querySelectorAll('tbody tr, ul[aria-label] > li').length > n,
-            before,
-            { timeout: 120_000 },
-          )
-          .catch(() => {});
-        clickMs = Date.now() - t0;
-        pages++;
-      }
-      if (pages < rung) {
-        console.log(`# out of rows before rung ${rung}: fewer than ${rung * 200} in the database`);
-        break;
-      }
-      const snap = await snapshot(page, cdp);
-      // Several passes, and the spread of them: one pass of this bench is not a number.
-      const passes = [];
-      for (let i = 0; i < PASSES; i++) passes.push(await scrollCost(page, cdp, TICKS));
-      if (passes[0].note) {
-        console.log(`${snap.rows}\t${passes[0].note}`);
-        continue;
-      }
-      const of = (key) => spread(passes.map((p) => p[key]));
-      const cpu = of('cpuMs');
-      console.log(
-        [
-          snap.rows,
-          snap.elements,
-          snap.heapMB,
-          snap.listeners,
-          clickMs ?? '-',
-          `${cpu.median} [${cpu.min}-${cpu.max}]`,
-          of('layoutMs').median,
-          of('recalcMs').median,
-          of('scriptMs').median,
-          of('layouts').median,
-          `${of('ticksPerFrame').median} [${of('ticksPerFrame').min}-${of('ticksPerFrame').max}]`,
-        ].join('\t'),
-      );
-    }
-
-    const last = await snapshot(page, cdp);
-    console.log(
-      `# category pickers: ${last.options} options across ${last.selects} selects ` +
-        `(${last.optionsPerSelect} each)`,
-    );
-    const reRender = await reRenderCost(page);
-    console.log(`# whole-list re-render (opening one note): ${JSON.stringify(reRender)}`);
     console.log(`# the page complained: ${complaints.length ? complaints.join(' | ') : 'nothing'}`);
   } finally {
     await browser.close();

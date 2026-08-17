@@ -51,6 +51,31 @@ the main thread in CPU milliseconds, and what a whole-list re-render costs.
 It answers one question: at how many rows does this page stop being affordable, and
 which of its costs grows. It states facts and never a verdict.
 
+### Three passes, three variables
+
+`PHASE` picks which one runs, because they do not answer to the same thing and mixing them
+in one table invites reading a volume effect into a row-count effect.
+
+| `PHASE`    | What it measures                             | What its numbers depend on                    |
+| ---------- | -------------------------------------------- | --------------------------------------------- |
+| `ladder`   | Scrolling, the click, a whole-list re-render | The rows on screen. The database's size, not. |
+| `load`     | The wait before the 200 first rows are there | The rows in the database, and the bundle.     |
+| `interact` | A search and a filter, at each rung          | Both, and the pass separates them.            |
+
+`load` does not walk the ladder on purpose: a reload takes the reader back to 200 rows
+whatever they had asked for, the pagination living in the query and not in the address. Its
+figures are page time, whose zero is the navigation, so they are the reader's own wait and
+not the harness's round trips. It also reports whether the skeleton was drawn at all, which
+on a local network it is not: `GhostPage` waits 200 ms and the list arrives sooner than
+that once the chunk is in.
+
+`interact` climbs once per measurement, which is why it is the slow pass. It has to: both
+gestures are part of the react-query key, so either one throws the loaded list away and
+answers with a fresh first page. The `fromFilteredMs` column is the same search repeated
+from the 200 rows a filtered list holds, which is the request with the teardown taken out:
+read the two columns together and you have the server's half and the page's half of one
+number.
+
 ### Running it
 
 The reader who owns 5 000 operations is the one worth measuring, and the seed holds 414,
@@ -76,16 +101,23 @@ docker run --rm --network host \
   node /badlen/tools/measure-transactions.mjs
 ```
 
-| Variable                         | Default                  | What it is                                      |
-| -------------------------------- | ------------------------ | ----------------------------------------------- |
-| `BASE`                           | `http://localhost:5173`  | The instance to measure.                        |
-| `STEPS`                          | `1,3,5,13,26`            | The rungs, in pages of 200 rows already loaded. |
-| `PASSES`                         | `5`                      | Scroll passes per rung, for the spread.         |
-| `TICKS`                          | `60`                     | Frames per pass.                                |
-| `UNTHROTTLED`                    | unset                    | `1` lifts Chromium's 60 Hz frame cap.           |
-| `WIDTH`, `HEIGHT`                | `1280`, `900`            | The viewport. Under 52rem the page draws cards. |
-| `CHROMIUM_PATH`                  | Playwright's own browser | A browser binary, when you need a specific one. |
-| `BADLEN_USER`, `BADLEN_PASSWORD` | `demo`, `demo`           | The account to sign in as.                      |
+| Variable                         | Default                  | What it is                                        |
+| -------------------------------- | ------------------------ | ------------------------------------------------- |
+| `BASE`                           | `http://localhost:5173`  | The instance to measure.                          |
+| `PHASE`                          | `ladder`                 | `ladder`, `load` or `interact`. See above.        |
+| `STEPS`                          | `1,3,5,13,26`            | The rungs, in pages of 200 rows already loaded.   |
+| `PASSES`                         | `5`                      | Scroll passes per rung, or loads, for the spread. |
+| `REPEATS`                        | `3`                      | Climbs per rung in `interact`, for the spread.    |
+| `TERMS`                          | six merchant names       | The words a search looks for. They must differ.   |
+| `TICKS`                          | `60`                     | Frames per pass.                                  |
+| `UNTHROTTLED`                    | unset                    | `1` lifts Chromium's 60 Hz frame cap.             |
+| `WIDTH`, `HEIGHT`                | `1280`, `900`            | The viewport. Under 52rem the page draws cards.   |
+| `CHROMIUM_PATH`                  | Playwright's own browser | A browser binary, when you need a specific one.   |
+| `BADLEN_USER`, `BADLEN_PASSWORD` | `demo`, `demo`           | The account to sign in as.                        |
+
+`TERMS` has to name words the database actually carries, and no two of them the same: the
+filters are the react-query key, so a word asked for twice is answered from memory and
+measures nothing. The defaults are labels `inflate-transactions.mjs` writes.
 
 ### Reading the report
 
@@ -132,6 +164,24 @@ the frame-time median could not.
 lifted, the trivial scroller's intervals drop to 6,6-7,8 ms, so the 16,7 ms was a ceiling
 and not a cost. Leave it off for real measurements, a browser without a vsync not being
 the browser the reader has.
+
+**And the cost is not in the row's contents.** Measured on 2026-08-17 at 5 200 rows, by
+hiding parts of the row with `visibility: hidden` so the scroller kept its height: the three
+action buttons are worth 3,1 ms of the 25,0, the category box 1,0 ms, and a row reduced to
+its date and its label still costs 20,9 ms. Whatever this column reports, it is the scroller
+as a whole and not what a row draws, so lightening a row buys about a sixth of it at best.
+
+#### The search and the filter settle on two signals, and need both
+
+A gesture is over when its rows are on screen, and neither obvious signal says so alone.
+The row count cannot: an answer is 200 rows and a rung of 200 rows is too. A tag on the
+old rows cannot either, above about 1 200 rows: this filter's answer is drawn from rows the
+reader has already loaded, React keeps their nodes under the same keys, and no untagged row
+is ever created. A first run sat on that for two minutes per rung and called it unsettled.
+The pass therefore watches the count _and_ the tag, and prints `# ... did not settle` rather
+than a number it cannot stand behind. The search settles on the word showing up in the first
+three rows, three and not one because an unfiltered list's own first row is a Carrefour row
+once in forty.
 
 The last lines report the whole taxonomy's option count, which is the page's own history:
 it used to be mounted once per row, 81,6 % of the document, and now reads 2 per row until
