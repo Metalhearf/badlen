@@ -44,10 +44,9 @@ running instance's ports are refused in the script rather than in a comment.
 ## `measure-transactions.mjs` — what the operations list costs
 
 Walks the Transactions page up its own pagination ladder and reports, at each rung: the
-elements the document holds and how many are `<option>`, the JS heap, the listeners, the
-layout and recalc spent since load, how long "load the next ones" takes to put rows on
-screen, the frame times of a scroll through the list's window, and what a whole-list
-re-render costs.
+elements the document holds, the JS heap, the listeners, how long "load the next ones"
+takes to put rows on screen, what one frame of scrolling through the list's window costs
+the main thread in CPU milliseconds, and what a whole-list re-render costs.
 
 It answers one question: at how many rows does this page stop being affordable, and
 which of its costs grows. It states facts and never a verdict.
@@ -81,6 +80,9 @@ docker run --rm --network host \
 | -------------------------------- | ------------------------ | ----------------------------------------------- |
 | `BASE`                           | `http://localhost:5173`  | The instance to measure.                        |
 | `STEPS`                          | `1,3,5,13,26`            | The rungs, in pages of 200 rows already loaded. |
+| `PASSES`                         | `5`                      | Scroll passes per rung, for the spread.         |
+| `TICKS`                          | `60`                     | Frames per pass.                                |
+| `UNTHROTTLED`                    | unset                    | `1` lifts Chromium's 60 Hz frame cap.           |
 | `WIDTH`, `HEIGHT`                | `1280`, `900`            | The viewport. Under 52rem the page draws cards. |
 | `CHROMIUM_PATH`                  | Playwright's own browser | A browser binary, when you need a specific one. |
 | `BADLEN_USER`, `BADLEN_PASSWORD` | `demo`, `demo`           | The account to sign in as.                      |
@@ -90,25 +92,50 @@ docker run --rm --network host \
 Compare two builds, never one against a number written down last month. This machine has
 two cores and is rarely idle, so absolute durations move by a third between two runs at
 different loads: measure both sides back to back in the same window, and take a timeout
-under load as contention rather than as a regression. Running the same build twice is
-the cheapest way to see the dispersion, and the scroll figures need it most (the same
-build gave p50 32,8 ms then 40,1 ms at 5 200 rows on 2026-08-15).
+under load as contention rather than as a regression.
 
-**The scroll column has a floor of 16,7 ms and it is the instrument's, not the page's.**
-Measured on 2026-08-17 in the pinned image: the same drive (60 `requestAnimationFrame`
-ticks, +400 px each) over a scroller of 5 000 plain `<div>` rows, which costs nothing to
-render, reads p50 16,7 ms on five passes out of five, spread 0,0 ms. Headless Chromium
-paces `requestAnimationFrame` off a 60 Hz fake vsync, so every frame time it reports is a
-multiple of one 16,7 ms tick and a p50 cannot mean anything finer. Launch it with
-`--disable-frame-rate-limit --disable-gpu-vsync` and the same trivial scroller drops to
-p50 6,6 to 7,8 ms, which is the proof that the default number is a ceiling and not a
-cost. Read the column as "how many vsync ticks a frame took" and never as milliseconds:
-32,8 and 40,1 at 5 200 rows are both two ticks with jitter, which is why the difference
-between them was never a signal.
+#### The scroll column is CPU time, and a frame time is not
 
-The `/select` column is the option count of one category picker, and it is the page's
-own history: the whole taxonomy used to be mounted once per row, which was 81,6 % of the
-document. It reads 2 on a page whose reader has reached for no box.
+**Do not read a frame interval as a duration.** Measured on 2026-08-17 in the pinned
+image: the same drive (60 `requestAnimationFrame` ticks, +400 px each) over a scroller of
+5 000 plain `<div>` rows, which costs nothing to render, reads p50 16,7 ms on five passes
+out of five, spread 0,0 ms. Headless Chromium paces `requestAnimationFrame` off a 60 Hz
+fake vsync, so every frame interval it reports is a multiple of one 16,7 ms tick, and a
+median of them cannot mean anything finer. That is why the same build read p50 32,8 ms
+then 40,1 ms at 5 200 rows on 2026-08-15: both are two ticks with jitter, and the
+difference was never a signal.
+
+`cpuMs/frame` is the column that carries one. It is the delta of the CDP `ThreadTime`
+counter across the drive, divided by the frames: the renderer main thread's own CPU time
+for one frame of scrolling, in microsecond resolution and not quantised by anything. It
+compares straight to the 16,7 ms a 60 Hz display allows a frame. `ticksPerFrame` is the
+same drive read the other way, as vsync intervals consumed per frame delivered: 1,0 is
+"kept up", 2,0 is "one frame in two". The two are independent and they agree.
+
+**The floor of `cpuMs/frame`, measured the same night**, on scrollers of the same geometry
+whose cost is known, five passes each:
+
+| Rows in the scroller | Bare `<div>` rows     | Rows shaped like the real ones |
+| -------------------- | --------------------- | ------------------------------ |
+| 200                  | 0,50 ms (spread 0,14) | 0,70 ms (spread 0,32)          |
+| 1 000                | 1,04 ms (spread 0,11) | 2,76 ms (spread 0,67)          |
+| 5 000                | 1,77 ms (spread 0,31) | 4,97 ms (spread 1,41)          |
+| 10 000               | 3,16 ms (spread 0,14) | 5,10 ms (spread 2,03)          |
+
+So a plain DOM list is not free either: scrolling 10 000 trivial rows already costs 3 ms
+of main thread. Subtract that floor before crediting anything to the framework. And note
+what those spreads make possible: with the effect running from 3 to 42 ms across the
+ladder and the spread of five passes under 1 ms, this instrument resolves the question
+the frame-time median could not.
+
+`UNTHROTTLED=1` exists for one purpose, proving the point above: with the frame cap
+lifted, the trivial scroller's intervals drop to 6,6-7,8 ms, so the 16,7 ms was a ceiling
+and not a cost. Leave it off for real measurements, a browser without a vsync not being
+the browser the reader has.
+
+The last lines report the whole taxonomy's option count, which is the page's own history:
+it used to be mounted once per row, 81,6 % of the document, and now reads 2 per row until
+the reader reaches for a box.
 
 A row count that stops climbing before your last rung means the database ran out, and
 the run says so instead of reporting the same rung twice.

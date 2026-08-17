@@ -24,9 +24,16 @@
  * This repo's machine has two cores and is rarely idle. Absolute durations move by a
  * third between two runs at different loads, so a figure here is a ceiling and a
  * comparison is only worth its name when both sides were taken back to back in the same
- * window. Two runs of the same build are the cheapest way to see that dispersion, and
- * the scroll numbers need it most: measured on 2026-08-15 at 5 200 rows, the same build
- * gave p50 32,8 ms then 40,1 ms.
+ * window. Every rung is therefore scrolled `PASSES` times and the report carries the
+ * spread of those passes next to the middle one: a figure whose spread covers the effect
+ * you are looking for is a figure to throw away.
+ *
+ * ## The scroll number is CPU time, not a frame time
+ *
+ * A frame interval measured in a headless browser is a multiple of one 16,7 ms vsync tick
+ * and says nothing finer. The column that carries the signal is `cpuMs/frame`, the
+ * renderer main thread's own CPU time per frame of scrolling, which is not quantised.
+ * See `scrollCost` for why, and `tools/README.md` for the calibration.
  *
  * ## What it has been used to settle
  *
@@ -51,6 +58,16 @@ const HEIGHT = Number(process.env.HEIGHT ?? 900);
 const CHROMIUM_PATH = process.env.CHROMIUM_PATH ?? undefined;
 /** The rungs, counted in pages of 200 already loaded. One click each between them. */
 const STEPS = (process.env.STEPS ?? '1,3,5,13,26').split(',').map(Number);
+/** How many scroll passes each rung gets. One pass of this bench is not a number. */
+const PASSES = Number(process.env.PASSES ?? 5);
+/** Frames per pass. */
+const TICKS = Number(process.env.TICKS ?? 60);
+/**
+ * Lifts Chromium's 60 Hz cap so frame intervals stop being multiples of 16,7 ms. Off by
+ * default: the CPU-per-frame counter needs no such help, and a browser without a vsync is
+ * not the browser the reader has.
+ */
+const UNTHROTTLED = process.env.UNTHROTTLED === '1';
 
 /** The button that asks for the next page, whichever of the two shapes is drawn. */
 const moreButton = (page) => page.locator('button', { hasText: /Charger|plus|more/i }).last();
@@ -97,8 +114,7 @@ async function snapshot(page, cdp) {
     selects: document.querySelectorAll('select').length,
     options: document.querySelectorAll('option').length,
   }));
-  const { metrics } = await cdp.send('Performance.getMetrics');
-  const m = Object.fromEntries(metrics.map((x) => [x.name, x.value]));
+  const m = await counters(cdp);
   return {
     ...dom,
     optionsPerSelect: dom.selects ? Math.round(dom.options / dom.selects) : 0,
@@ -110,15 +126,17 @@ async function snapshot(page, cdp) {
 }
 
 /**
- * Frame times through the list's own scroller, not the document's: the list lives in a
- * `max-h-[32rem]` window and the page around it barely moves.
+ * Drives the list's own scroller, not the document's: the list lives in a `max-h-[32rem]`
+ * window and the page around it barely moves. Returns the wall-clock interval of every
+ * frame, which on a headless browser is a multiple of one vsync tick and therefore only
+ * says how many ticks a frame took, never how much work it held.
  */
-const scrollCost = (page) =>
-  page.evaluate(async () => {
+const drive = (page, ticks) =>
+  page.evaluate(async (ticks) => {
     const box =
       document.querySelector('.max-h-\\[32rem\\]') ??
       document.querySelector('[class*="overflow-auto"], [class*="overflow-y-auto"]');
-    if (!box) return { note: 'no scroller found' };
+    if (!box) return null;
     box.scrollTop = 0;
     const frames = [];
     let last = performance.now();
@@ -129,21 +147,78 @@ const scrollCost = (page) =>
         frames.push(now - last);
         last = now;
         box.scrollTop += 400;
-        if (++i < 60) requestAnimationFrame(step);
+        if (++i < ticks) requestAnimationFrame(step);
         else done();
       };
       requestAnimationFrame(step);
     });
     // The first interval is the wait for the first frame, not a frame.
     frames.shift();
-    const sorted = [...frames].sort((a, b) => a - b);
-    return {
-      p50: +sorted[Math.floor(sorted.length / 2)].toFixed(1),
-      p95: +sorted[Math.floor(sorted.length * 0.95)].toFixed(1),
-      over50: frames.filter((f) => f > 50).length,
-      frames: frames.length,
-    };
-  });
+    return frames;
+  }, ticks);
+
+/**
+ * What one scroll frame costs the main thread, in CPU milliseconds.
+ *
+ * ## Why not the frame times
+ *
+ * Headless Chromium paces `requestAnimationFrame` off a simulated 60 Hz vsync, so every
+ * interval it reports is a multiple of 16,7 ms. A trivial scroller reads p50 16,7 ms on
+ * five passes out of five: that is the ruler, not the page. A median of frame intervals
+ * cannot resolve anything finer than one tick, which is why the same build read 32,8 ms
+ * then 40,1 ms at 5 200 rows and neither number meant anything.
+ *
+ * `Performance.getMetrics` counters are not quantised. `ThreadTime` is the renderer main
+ * thread's own CPU time, in seconds with microsecond resolution; its delta across a drive
+ * of `ticks` frames, divided by the frames, is the work one frame of scrolling costs. It
+ * compares straight to the 16,7 ms a 60 Hz display gives a frame, and it is additive, so
+ * `LayoutDuration` and `RecalcStyleDuration` say which part of it is which.
+ *
+ * The frame intervals are still reported, read as ticks rather than as milliseconds:
+ * `ticks` counts how many vsync intervals the whole drive consumed for the frames it got,
+ * so 1,0 means the scroller kept up and 2,0 means it delivered every other frame.
+ */
+async function scrollCost(page, cdp, ticks) {
+  const before = await counters(cdp);
+  const frames = await drive(page, ticks);
+  const after = await counters(cdp);
+  if (!frames) return { note: 'no scroller found' };
+  const n = frames.length;
+  const per = (name) => +(((after[name] - before[name]) * 1000) / n).toFixed(2);
+  const elapsed = frames.reduce((a, b) => a + b, 0);
+  const sorted = [...frames].sort((a, b) => a - b);
+  return {
+    frames: n,
+    /** Main thread CPU per frame, the number that is not quantised. */
+    cpuMs: per('ThreadTime'),
+    layoutMs: per('LayoutDuration'),
+    recalcMs: per('RecalcStyleDuration'),
+    scriptMs: per('ScriptDuration'),
+    layouts: +((after.LayoutCount - before.LayoutCount) / n).toFixed(2),
+    /** Vsync intervals consumed per frame delivered. 1,0 is "kept up". */
+    ticksPerFrame: +(elapsed / n / 16.667).toFixed(2),
+    p50Ms: +sorted[Math.floor(n / 2)].toFixed(1),
+    p95Ms: +sorted[Math.floor(n * 0.95)].toFixed(1),
+  };
+}
+
+/** The raw CDP counters, by name, as seconds and counts. */
+async function counters(cdp) {
+  const { metrics } = await cdp.send('Performance.getMetrics');
+  return Object.fromEntries(metrics.map((x) => [x.name, x.value]));
+}
+
+/** The middle value and the spread of a set of passes, so no single pass is a verdict. */
+function spread(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)];
+  return {
+    median: +median.toFixed(2),
+    min: +sorted[0].toFixed(2),
+    max: +sorted[sorted.length - 1].toFixed(2),
+    range: +(sorted[sorted.length - 1] - sorted[0]).toFixed(2),
+  };
+}
 
 /**
  * A whole-list re-render, from the click to the frame that carries it. Opening a note
@@ -162,7 +237,10 @@ const reRenderCost = (page) =>
 async function main() {
   const browser = await chromium.launch({
     executablePath: CHROMIUM_PATH,
-    args: ['--js-flags=--expose-gc'],
+    args: [
+      '--js-flags=--expose-gc',
+      ...(UNTHROTTLED ? ['--disable-frame-rate-limit', '--disable-gpu-vsync'] : []),
+    ],
   });
   const context = await browser.newContext({
     viewport: { width: WIDTH, height: HEIGHT },
@@ -186,9 +264,13 @@ async function main() {
     const cdp = await context.newCDPSession(page);
     await cdp.send('Performance.enable');
 
-    console.log(`# ${BASE} at ${WIDTH}x${HEIGHT}, rungs ${STEPS.join(',')}`);
     console.log(
-      'rows\telements\toptions\t/select\theapMB\tlisteners\tlayoutMs\trecalcMs\tclickMs\tscroll p50/p95/>50ms',
+      `# ${BASE} at ${WIDTH}x${HEIGHT}, rungs ${STEPS.join(',')}, ` +
+        `${PASSES} passes of ${TICKS} frames each${UNTHROTTLED ? ', frame limiter off' : ''}`,
+    );
+    console.log(
+      'rows\telements\theapMB\tlisteners\tclickMs\t' +
+        'cpuMs/frame (med [min-max])\tlayout\trecalc\tscript\tlayouts\tticks/frame',
     );
 
     let pages = 1;
@@ -215,23 +297,37 @@ async function main() {
         break;
       }
       const snap = await snapshot(page, cdp);
-      const scroll = await scrollCost(page);
+      // Several passes, and the spread of them: one pass of this bench is not a number.
+      const passes = [];
+      for (let i = 0; i < PASSES; i++) passes.push(await scrollCost(page, cdp, TICKS));
+      if (passes[0].note) {
+        console.log(`${snap.rows}\t${passes[0].note}`);
+        continue;
+      }
+      const of = (key) => spread(passes.map((p) => p[key]));
+      const cpu = of('cpuMs');
       console.log(
         [
           snap.rows,
           snap.elements,
-          snap.options,
-          snap.optionsPerSelect,
           snap.heapMB,
           snap.listeners,
-          snap.layoutMs,
-          snap.recalcMs,
           clickMs ?? '-',
-          scroll.note ?? `${scroll.p50}/${scroll.p95}/${scroll.over50} of ${scroll.frames}`,
+          `${cpu.median} [${cpu.min}-${cpu.max}]`,
+          of('layoutMs').median,
+          of('recalcMs').median,
+          of('scriptMs').median,
+          of('layouts').median,
+          `${of('ticksPerFrame').median} [${of('ticksPerFrame').min}-${of('ticksPerFrame').max}]`,
         ].join('\t'),
       );
     }
 
+    const last = await snapshot(page, cdp);
+    console.log(
+      `# category pickers: ${last.options} options across ${last.selects} selects ` +
+        `(${last.optionsPerSelect} each)`,
+    );
     const reRender = await reRenderCost(page);
     console.log(`# whole-list re-render (opening one note): ${JSON.stringify(reRender)}`);
     console.log(`# the page complained: ${complaints.length ? complaints.join(' | ') : 'nothing'}`);
