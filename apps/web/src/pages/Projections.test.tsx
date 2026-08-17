@@ -12,7 +12,7 @@ vi.mock('../lib/api', () => ({
   api: { get: (path: string) => get(path), post: vi.fn(), patch, del: vi.fn() },
 }));
 
-const { Projections, legShare } = await import('./Projections');
+const { Projections, legShare, projectionCurve } = await import('./Projections');
 const { adoptServerPreferences, clearPreferences } = await import('../lib/preferences');
 const i18n = (await import('../i18n')).default;
 
@@ -127,6 +127,22 @@ describe('Projections : les jalons disent ce qu ils valent', () => {
     await settle();
 
     expect(screen.getByText(/vous place devant 10 % des ménages/)).toBeTruthy();
+  });
+
+  it('parle au present : un palier franchi puis reperdu ne place plus le lecteur', async () => {
+    // `reached` est un fait sur le passe et le serveur ne le retire jamais : le mois ou
+    // l historique a touche le palier pour la premiere fois. Lu tel quel, un lecteur
+    // redescendu sous 148 100 s entendait dire, au present, qu il devance la moitie du
+    // pays. La coche sous le point dit toujours juin 2025 ; la phrase, elle, demande le
+    // chiffre d aujourd hui.
+    answer(payload([decile(4600, 10, '2019-03'), decile(148100, 50, '2025-06')], 120000));
+    renderPage();
+    await settle();
+
+    expect(screen.queryByText(/vous place devant la moitié des ménages/)).toBeNull();
+    expect(screen.getByText(/vous place devant 10 % des ménages/)).toBeTruthy();
+    // Le palier reste marque atteint, avec son mois : c est l autre moitie de la regle.
+    expect(screen.getByText(/juin 2025/)).toBeTruthy();
   });
 
   it('ne dit rien de la position quand aucun palier n est derriere le lecteur', async () => {
@@ -257,6 +273,35 @@ describe('La part du chemin entre deux jalons', () => {
       const done = Math.log(10_000 / 1000) / g;
       expect(legShare(1000, 1_000_000, 10_000)).toBeCloseTo(done / whole, 10);
     }
+  });
+
+  it('encadre le central par les deux scenarios, a n importe quel taux', () => {
+    // La legende annonce « ± 2 % ». Le taux prudent etait plafonne a zero et l optimiste
+    // ne l etait pas, donc la bande ne valait ± 2 qu au-dessus de 2 %/an. A 1 % elle
+    // valait + 2 / - 1 ; a - 3 % le prudent, ramene a 0 %, tracait une droite plate
+    // AU-DESSUS du central qui descend et de l optimiste qui descend moins vite : les
+    // trois scenarios sortaient dans l ordre inverse de leurs noms.
+    for (const rate of [12, 5, 2, 1, 0, -3, -20]) {
+      const curve = projectionCurve(100_000, rate, 1_000_000);
+      for (const point of curve) {
+        expect(point.low).toBeLessThanOrEqual(point.value);
+        expect(point.value).toBeLessThanOrEqual(point.high);
+      }
+    }
+    // Et la bande est bien de deux points de part et d autre, pas d un seul.
+    const at1 = projectionCurve(100_000, 1, 1_000_000)[10]!;
+    expect(at1.value).toBe(Math.round(100_000 * 1.01 ** 10));
+    expect(at1.low).toBe(Math.round(100_000 * 0.99 ** 10));
+    expect(at1.high).toBe(Math.round(100_000 * 1.03 ** 10));
+  });
+
+  it('ne fait pas changer de signe un patrimoine chaque annee', () => {
+    // En dessous de - 98 %/an le facteur prudent passerait sous zero et le patrimoine
+    // alternerait positif et negatif d une annee sur l autre. C est le facteur qui est
+    // tenu a zero, pas le taux : un portefeuille efface reste efface.
+    const curve = projectionCurve(100_000, -99, 1_000_000);
+    expect(curve.every((p) => p.low >= 0 && p.value >= 0 && p.high >= 0)).toBe(true);
+    expect(curve[1]!.low).toBe(0);
   });
 
   it('ne sort jamais de la portion, quoi qu il arrive au patrimoine', () => {

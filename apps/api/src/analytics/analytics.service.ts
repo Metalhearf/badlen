@@ -839,18 +839,55 @@ function computeMilestones(
     if (first) {
       return { ...shape, reached: ym(first.date), projected: null };
     }
-    // Project forward from the latest net at a continuous annual growth rate. A net worth
-    // at zero or in the red has no ratio to grow, so it gets no date rather than a
-    // division by zero or a logarithm of a negative.
-    let projected: string | null = null;
-    if (latestNet.gt(0) && rate > 0) {
-      const tYears = Math.log(rung.amount.div(latestNet).toNumber()) / Math.log(1 + rate / 100);
-      if (Number.isFinite(tYears) && tYears >= 0) {
-        projected = ym(addMonthsUtc(latestDate, Math.round(tYears * 12)));
-      }
-    }
+    // Project forward from the latest net at a constant annual growth rate. A net worth at
+    // zero or in the red has no ratio to grow, so it gets no date rather than a division by
+    // zero or a logarithm of a negative; `monthsToReach` holds that rule and the ceiling
+    // that keeps a near-zero rate from dating a rung past what a Date can hold.
+    const months = monthsToReach(latestNet, rung.amount, rate);
+    const projected = months === null ? null : ym(addMonthsUtc(latestDate, months));
     return { ...shape, reached: null, projected };
   });
+}
+
+/**
+ * A projection that lands further out than this gets no date at all.
+ *
+ * Not a taste: `rate` is any number the route accepts, and a rate a hair above zero sends
+ * the logarithm below to a hundred and sixty million years. `Date.UTC` overflows there,
+ * `toISOString` throws on the invalid date, and the whole of GET /analytics answered 500
+ * for `?rate=0.000001` -- one query parameter, every chart of the page gone. A thousand
+ * years is far past any figure worth printing and far inside what a Date can hold, so the
+ * rung says nothing, which the ladder already draws as a dash.
+ */
+const PROJECTION_MONTHS_MAX = 12_000;
+
+/**
+ * The months from today's net worth to a rung, at a constant annual rate: the first month
+ * the reader is **at or above** it, which is the same rule `reached` reads off the history.
+ *
+ * The rounding is the whole of this function. Read to the nearest month instead, a rung is
+ * dated the month before it is crossed roughly half the time -- on the owner's own ladder,
+ * two of the five projected rungs were: 317 400 euros was dated on a month the same model
+ * puts him at 316 782, and 750 400 on a month it puts him at 750 076. A date under a figure
+ * says "this is when you have it", and half a ladder saying it a month early is a promise
+ * the model itself does not make. So the crossing month is the first one at or above, and
+ * the two halves of that column now answer the same question.
+ *
+ * In Decimal and not in doubles, because `ln` of a ratio of two amounts is exactly where a
+ * double loses the last digits that decide which side of a month boundary the answer falls.
+ * The six-decimal rounding before the ceiling is for the rung that lands exactly on a month:
+ * without it a logarithm one ulp over an integer costs a whole month.
+ *
+ * Null when the rung is out of reach in any readable time (see `PROJECTION_MONTHS_MAX`).
+ */
+export function monthsToReach(net: Decimal, rung: Decimal, rate: number): number | null {
+  if (!net.gt(0) || rate <= 0) return null;
+  const growth = new Decimal(rate).div(100).plus(1);
+  const months = rung.div(net).ln().div(growth.ln()).mul(12);
+  if (!months.isFinite()) return null;
+  const whole = months.toDecimalPlaces(6, Decimal.ROUND_HALF_UP).ceil();
+  if (whole.lt(0) || whole.gt(PROJECTION_MONTHS_MAX)) return null;
+  return whole.toNumber();
 }
 
 /**

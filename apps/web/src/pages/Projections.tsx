@@ -123,6 +123,50 @@ export function legShare(from: number, to: number, net: number): number {
   return Math.min(Math.max(raw, 0), 1);
 }
 
+/** One year of the forward curve: the central line and the two dashed ones around it. */
+export interface ProjectedYear {
+  year: number;
+  value: number;
+  low: number;
+  high: number;
+}
+
+/**
+ * The forward curve, and the band the legend calls "±2 %".
+ *
+ * The three lines are the same model the ladder dates its rungs with -- today's net worth
+ * compounded at a constant annual rate, no new contribution -- run at the chosen rate and
+ * at two points either side of it.
+ *
+ * **Either side, and that is the fix this function exists for.** The prudent rate used to
+ * be `max(rate - 2, 0)` while the optimistic one was left alone, so the band was ±2 only
+ * above 2 %/year. At 1 % it was +2/-1. At any negative rate it was worse than lopsided: at
+ * -3 %, prudent was clamped to 0 % and drew a flat line *above* both the central line
+ * falling at -3 and the optimistic one falling at -1. The three scenarios came out in the
+ * reverse of their names, on a field that accepts -100. What has to stay non-negative is
+ * the growth *factor* and not the rate -- a factor below zero would flip the sign of the
+ * whole portfolio every year -- so that is what is held at zero, and it only ever binds
+ * below -98 %/year where every line is a portfolio wiped out anyway.
+ */
+export function projectionCurve(latestNet: number, rate: number, target: number): ProjectedYear[] {
+  if (latestNet <= 0) return [];
+  const startYear = new Date().getFullYear();
+  const factor = (r: number) => Math.max(1 + r / 100, 0);
+  const g = factor(rate);
+  const gLow = factor(rate - 2);
+  const gHigh = factor(rate + 2);
+  let horizon = 30;
+  if (rate > 0 && target > latestNet) {
+    horizon = Math.min(40, Math.ceil(Math.log(target / latestNet) / Math.log(g)) + 2);
+  }
+  return Array.from({ length: horizon + 1 }, (_, y) => ({
+    year: startYear + y,
+    value: Math.round(latestNet * g ** y),
+    low: Math.round(latestNet * gLow ** y),
+    high: Math.round(latestNet * gHigh ** y),
+  }));
+}
+
 /**
  * The background that draws one piece of rail: brand up to where the reader stands, the
  * untravelled line after it, both stops on the same percentage so the edge is hard and the
@@ -215,26 +259,17 @@ export function Projections() {
 
   // Forward projection of net worth: compound the latest value at the chosen
   // annual rate (mid), plus a prudent (rate-2) and optimistic (rate+2) band.
-  // The mid line matches the table's projected dates (same growth model).
+  // The mid line is the model the table dates its rungs with.
   const latestNet = data?.series?.length ? data.series[data.series.length - 1]!.total : 0;
-  const projection = useMemo(() => {
-    if (latestNet <= 0) return [];
-    const startYear = new Date().getFullYear();
-    const g = 1 + rate / 100;
-    const gLow = 1 + Math.max(rate - 2, 0) / 100;
-    const gHigh = 1 + (rate + 2) / 100;
-    const target = milestones[milestones.length - 1]?.threshold ?? latestNet * 4;
-    let horizon = 30;
-    if (rate > 0 && target > latestNet) {
-      horizon = Math.min(40, Math.ceil(Math.log(target / latestNet) / Math.log(g)) + 2);
-    }
-    return Array.from({ length: horizon + 1 }, (_, y) => ({
-      year: startYear + y,
-      value: Math.round(latestNet * g ** y),
-      low: Math.round(latestNet * gLow ** y),
-      high: Math.round(latestNet * gHigh ** y),
-    }));
-  }, [latestNet, rate, milestones]);
+  const projection = useMemo(
+    () =>
+      projectionCurve(
+        latestNet,
+        rate,
+        milestones[milestones.length - 1]?.threshold ?? latestNet * 4,
+      ),
+    [latestNet, rate, milestones],
+  );
   const endVal = projection.length ? projection[projection.length - 1]!.value : 0;
   const refLines = milestones.filter((m) => m.threshold > latestNet && m.threshold <= endVal);
 
@@ -260,12 +295,21 @@ export function Projections() {
    */
   const railShare = prevRung ? legDone : null;
 
-  // Where the reader stands in the distribution: the highest rung they have crossed that
-  // speaks for a share of it. A rung they set themselves says nothing about the country,
-  // so it is skipped here even when it is the last one behind them.
+  /**
+   * Where the reader stands in the distribution: the highest rung their net worth is at or
+   * above that speaks for a share of it. A rung they set themselves says nothing about the
+   * country, so it is skipped here even when it is the last one behind them.
+   *
+   * Read off today's figure and not off `reached`, which is a fact about the past: the
+   * server marks a rung reached at the first month the history ever touched it and never
+   * unmarks it, so a reader whose net worth has since fallen back below was told, in the
+   * present tense, that they stand ahead of half the country while they no longer do. The
+   * check under each dot is the right place for "you crossed this in June 2025"; this
+   * sentence says where they are now, so it has to ask today's figure.
+   */
   const standing = [...milestones]
     .reverse()
-    .flatMap((m) => (m.reached !== null && m.share !== null ? [m.share] : []))[0];
+    .flatMap((m) => (m.threshold <= latestNet && m.share !== null ? [m.share] : []))[0];
   const own = milestones.find((m) => m.custom);
   // Progress towards their own rung, capped: a rung already behind them is said in words
   // below rather than drawn as a bar past its own end.

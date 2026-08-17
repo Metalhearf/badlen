@@ -132,7 +132,7 @@
       "source": "Patrimoine brut médian selon l'âge de la personne de référence du ménage, Insee, même enquête, situation début 2024."
     },
     "curveTitle": "Projection du patrimoine",
-    "curveNote": "Projection à taux constant, sans nouveaux apports. Les pointillés marquent vos jalons.",
+    "curveNote": "Projection à taux constant, sans nouveaux apports. Chaque point est l'anniversaire du dernier relevé de votre patrimoine, pas le 1er janvier de l'année affichée. Les pointillés marquent vos jalons.",
     "scenarioMid": "Central",
     "scenarioLow": "Prudent",
     "scenarioHigh": "Optimiste",
@@ -142,14 +142,14 @@
       "subtitle": "Règle des 4 %",
       "passive": "Revenu passif",
       "perMonth": "mois",
-      "passiveInfo": "Ce que votre patrimoine peut verser par an sans se réduire (retrait de 4 %/an).",
+      "passiveInfo": "Ce que votre patrimoine peut verser par an sans se réduire (retrait de 4 %/an). Le retrait est appliqué à votre patrimoine net entier, résidence principale et biens qui ne versent rien compris : la part réellement mobilisable est plus petite.",
       "number": "Nombre FIRE",
       "numberInfo": "Capital cible = 25× vos dépenses annuelles (retrait sûr de 4 %).",
       "progress": "Progression",
       "years": "Indépendance dans",
       "yearsUnit": "ans",
       "reached": "Atteint",
-      "note": "Estimation depuis votre patrimoine et vos 12 derniers mois (dépenses et épargne). Années calculées au taux choisi ci-dessous, apports constants."
+      "note": "Estimation depuis votre patrimoine et le total réellement enregistré sur vos comptes courants ces douze derniers mois (dépenses et épargne) : un historique plus court se lit comme une année moins chère. Années calculées au taux choisi ci-dessous, apports constants."
     },
     "nothing": {
       "title": "Rien à projeter pour l'instant",

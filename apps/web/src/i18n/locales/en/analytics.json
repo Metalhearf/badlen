@@ -132,7 +132,7 @@
       "source": "Median gross wealth by the age of the household's reference person, Insee, same survey, situation at the start of 2024."
     },
     "curveTitle": "Wealth projection",
-    "curveNote": "Projection at a constant rate, without new contributions. The dashed lines mark your milestones.",
+    "curveNote": "Projection at a constant rate, without new contributions. Each point is the anniversary of your latest net worth reading, not 1 January of the year shown. The dashed lines mark your milestones.",
     "scenarioMid": "Central",
     "scenarioLow": "Conservative",
     "scenarioHigh": "Optimistic",
@@ -142,14 +142,14 @@
       "subtitle": "The 4 % rule",
       "passive": "Passive income",
       "perMonth": "mo",
-      "passiveInfo": "What your wealth can pay per year without shrinking (4 %/yr withdrawal).",
+      "passiveInfo": "What your wealth can pay per year without shrinking (4 %/yr withdrawal). The withdrawal is applied to your whole net worth, main home and anything else that pays nothing included: the part you could actually draw on is smaller.",
       "number": "FIRE number",
       "numberInfo": "Target capital = 25x your annual expenses (4 % safe withdrawal).",
       "progress": "Progress",
       "years": "Independence in",
       "yearsUnit": "yrs",
       "reached": "Reached",
-      "note": "Estimated from your net worth and last 12 months (expenses and savings). Years computed at the rate below, constant contributions."
+      "note": "Estimated from your net worth and the total actually recorded on your current accounts over the last twelve months (expenses and savings): a shorter history reads as a cheaper year. Years computed at the rate below, constant contributions."
     },
     "nothing": {
       "title": "Nothing to project yet",
