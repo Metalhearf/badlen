@@ -18,15 +18,15 @@ interface BalanceRow {
 
 /**
  * The dated balances of one account, and the two ways to repair one: its amount and its
- * date. Both are typed by hand and a balance entered on the wrong day used to be
- * permanent, which quietly moved a step of an account's history to a day it never had.
+ * date. Both are typed by hand, and a balance entered on the wrong day would otherwise be
+ * permanent, quietly moving a step of an account's history to a day it never had.
  *
  * Renders nothing when the account has no manual balance, which is the case of every
  * account valued from its held lines.
  *
  * The two gestures are the pencil and the bin every other list of this app draws, and the
- * bin asks before it writes: it used to delete on the first click, which a word could just
- * about carry and a silent glyph cannot.
+ * bin asks before it writes: a word could just about carry a deletion on the first click,
+ * a silent glyph cannot.
  */
 export function BalanceHistory({
   accountId,

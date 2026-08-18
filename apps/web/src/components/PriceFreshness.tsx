@@ -56,8 +56,7 @@ export const PRICE_STALE_AFTER_DAYS: Record<AssetKind, number> = {
 /**
  * Threshold for a date whose kind is not known: an aggregate rolled up from rows
  * that carry only one date, or a response from a build that predates the
- * breakdown. Deliberately the share and ETF figure, which is what the single
- * threshold used to be for everything.
+ * breakdown. Deliberately the share and ETF figure.
  */
 export const PRICE_STALE_AFTER_DAYS_DEFAULT = 5;
 
@@ -128,8 +127,7 @@ export interface StaleQuote {
  * between two equally late kinds from one render to the next.
  *
  * Falls back to `asOf` against the default threshold when no breakdown came with
- * the figure, which keeps every caller that only has one date working exactly as
- * it did.
+ * the figure, which keeps every caller that only has one date working.
  */
 export function stalestQuote(pricing: Pricing, now: Date = new Date()): StaleQuote | null {
   const entries = Object.entries(pricing.asOfByKind ?? {});

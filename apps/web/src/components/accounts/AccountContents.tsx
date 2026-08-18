@@ -106,13 +106,12 @@ export function AccountContents({ account }: { account: AccountRow }) {
  *
  * Read from the same `positions` answer the positions screen reads, filtered to this
  * account: one computation of what a line is worth, whichever screen is asking. A line
- * with no known price says so rather than showing a zero, in the words the older screen
- * already uses for it.
+ * with no known price says so rather than showing a zero.
  *
  * Two of the table's columns are answered differently here, and both are worth saying:
  *
  *  - the gain is what the units are worth against what they cost, from the same
- *    `positions` route the accounts table has always drawn that column from. It is not
+ *    `positions` route the accounts table draws that column from. It is not
  *    the account's performance, which is a rate over a period and belongs to the tab of
  *    that name;
  *  - there is no Var. YTD at all, and the column is absent rather than empty. The stored
@@ -123,10 +122,8 @@ export function AccountContents({ account }: { account: AccountRow }) {
  * The name of a line opens that line's own panel, and everything a reader does to a line
  * is behind it: the figures typed by hand, the day it entered the portfolio, the
  * declaration that it is worth nothing, its deletion, and the thread of its dated orders.
- * All of it opens here and nowhere else -- /positions offered the first four a second time
- * under the curve of a line and stopped, then the thread of orders moved here too, which
- * is what let it stop offering that as well. See `LinePanel` for why a line's orders
- * belong beside the line rather than on a page of every line.
+ * All of it opens here and nowhere else. See `LinePanel` for why a line's orders belong
+ * beside the line rather than on a page of every line.
  *
  * Under the table, what selling these lines would cost in tax, which is a fact about the
  * envelope before it is a fact about the lines: see `FiscalEstimate`.
@@ -294,7 +291,7 @@ function ValueQualifier({ line: p }: { line: PositionRow }) {
  * It is the form the accounts table already links to, with this account preselected,
  * rather than a second one written here: two forms writing the same lines would be two
  * sets of rules about what a quantity may be. Absent on an archived account, which is
- * a closed one, like the same link on the older screen.
+ * a closed one.
  */
 function AddLine({ account }: { account: AccountRow }) {
   const { t } = useTranslation('wealth');
@@ -317,9 +314,7 @@ function AddLine({ account }: { account: AccountRow }) {
  *
  * A current account, a livret, a loan, a property, an object: no source will ever
  * refresh any of them, so the only thing that keeps such an account true is a reader
- * stating the balance again. That is the act this tab exists for, and it had no home
- * before: the balance of a current account could only be re-stated through the edit
- * dialog of the older screen, which is a dialog about the account's name.
+ * stating the balance again. That is the act this tab exists for.
  */
 function StatedBalance({ account, onChanged }: { account: AccountRow; onChanged: () => void }) {
   const { t } = useTranslation('wealth');
@@ -357,16 +352,15 @@ function StatedBalance({ account, onChanged }: { account: AccountRow; onChanged:
  * It is drawn on every account whose type has a pocket (`hasCashPocket`), including the
  * ones holding none, because the reader having to invent the idea is the problem this
  * card exists to end: a PEA has a compte espèces whether or not there is a euro on it,
- * and before this the only way to say so was to type a figure into a card headed "Solde
- * de ce compte" -- a sentence that is true of a livret and false here, where the stated
- * figure is neither the account nor its value.
+ * and a card headed "Solde de ce compte" says something true of a livret and false here,
+ * where the stated figure is neither the account nor its value.
  *
  * Empty, it is one sentence and one button, and no figure: a pocket at zero is the
  * ordinary state of most envelopes and it must not read as something missing. With cash
  * in it, it shows the amount, how old the reader's statement of it is, and the dated
  * history the pencil and the bin repair, exactly as a stated balance is repaired
  * anywhere else -- because it IS one. Nothing about what an account is worth changes
- * here: the valuation has always added this balance to the lines.
+ * here: the valuation adds this balance to the lines.
  */
 function CashPocket({ account, onChanged }: { account: AccountRow; onChanged: () => void }) {
   const { t } = useTranslation('wealth');

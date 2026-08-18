@@ -9,8 +9,8 @@ import { Line, LineChart, ResponsiveContainer } from 'recharts';
  * `application` announces its name and never its contents. One per row, so the row's own
  * name is what tells them apart.
  *
- * `pointer-events-none` is the answer to the one touch-target question this app had left
- * open: at 96 x 28 it is under the 44px floor on a coarse pointer, and it is the height
+ * `pointer-events-none` is the answer to the touch-target question this row raises: at
+ * 96 x 28 it is under the 44px floor on a coarse pointer, and it is the height
  * of the row it is drawn in, so growing it grows every row. What a tap on it does was
  * measured rather than argued about: it opens nothing, navigates nowhere and changes no
  * text: there is no `Tooltip` here and no `onClick`, so the whole of it is recharts
@@ -20,10 +20,9 @@ import { Line, LineChart, ResponsiveContainer } from 'recharts';
  * anyway. The keyboard layer is untouched, and `pointer-events` says nothing about focus,
  * so the trend keeps the tab stop and the name it was given.
  *
- * It lives beside the table of assets rather than on the page it was written for: the
- * trend is the column the maintainer kept of `/positions`, and it is drawn wherever that
- * table lists held lines, which is now an account's own tab and the overview of every
- * line at once.
+ * It lives beside the table of assets: the trend is a column of that table, and it is
+ * drawn wherever the table lists held lines, which is an account's own tab and the
+ * overview of every line at once.
  */
 export function Sparkline({ data, up, name }: { data: number[]; up: boolean; name: string }) {
   const { t } = useTranslation('wealth');

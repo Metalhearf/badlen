@@ -5,8 +5,8 @@
  * percent, so a reader who counts four segments has read twenty percent without dividing
  * by anything. On the cards this bar is drawn on, the rail is 280 to 330 px wide, which
  * puts a segment at 14 to 16 px and leaves 11 to 13 px of colour once the gutter is taken
- * off. The bar it replaces drew 2 px of colour for 2 px of gutter: at that step the eye
- * reads a texture laid over a length, not a row of units, which is exactly the complaint.
+ * off. At 2 px of colour for 2 px of gutter the eye reads a texture laid over a length
+ * rather than a row of units, which is the whole of what this grid is against.
  *
  * The gutter is a share of the segment rather than a fixed number of pixels, because the
  * whole grid is expressed against the rail's own width and one absolute length among the

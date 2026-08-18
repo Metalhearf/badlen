@@ -18,7 +18,7 @@ export interface LotCoverage {
  * the demo seed. A reader who typed their lines by hand therefore has none, and a
  * contribution read as zero turns the whole value of the portfolio into a gain.
  *
- * Two absences, and they no longer cost the same thing. A book with no lot at all
+ * Two absences, and they do not cost the same thing. A book with no lot at all
  * still states what it cost, line by line, so the money-in and the gain are answered
  * off those amounts while everything that needs a date stays blank: that is the case
  * this has to name, because a derived figure sitting unannounced beside a dash invites

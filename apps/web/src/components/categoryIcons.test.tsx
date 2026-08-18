@@ -23,9 +23,9 @@ function drawing(Icon: Icon) {
 
 describe('category icons', () => {
   /**
-   * The icon is now the only thing that says which category a card is: the coloured dot
-   * that used to do it is gone, and the colour it carried moved to the bar. Two
-   * categories sharing a drawing therefore leaves two cards that differ by a word.
+   * The icon is the only thing that says which category a card is: the colour lives on
+   * the bar and not on a dot beside the name. Two categories sharing a drawing therefore
+   * leaves two cards that differ by a word.
    */
   it('gives every category an icon of its own', () => {
     const seen = new Map<string, string>();

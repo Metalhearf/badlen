@@ -43,7 +43,7 @@ const MEDALS = ['🥇', '🥈', '🥉'];
 // The breakdown answers with top-level categories, so these are the parents of the
 // default tree. The flat names underneath them are the ones an older account still
 // carries: they are its data, this podium is where the reader meets it, and dropping
-// them would have left every line of such an account on the fallback.
+// them would leave every line of such an account on the fallback.
 const CATEGORY_EMOJI: Record<string, string> = {
   'Abonnements et téléphonie': '📶',
   'Auto et moto': '🚗',
@@ -147,8 +147,8 @@ function Bar({ pct, color, title }: { pct: number; color: string; title?: string
  * which of these it is.
  *
  * A reader with no cushion is invited to state one. The tile never falls back to the
- * liquid cash it can see: that silent fallback is what made it answer 99 months where
- * /objectifs/matelas answered 66,2, and a figure nobody chose is worse than an
+ * liquid cash it can see: that silent fallback answers 99 months where
+ * /objectifs/matelas answers 66,2, and a figure nobody chose is worse than an
  * invitation on a tile that already links to the page where the choice is made. The
  * other three name what is missing, since the reader mends each in a different field of
  * that same page.

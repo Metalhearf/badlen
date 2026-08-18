@@ -34,8 +34,8 @@ describe('ProgressBlock', () => {
 
   // The chip sits on every page of the app: the ring and its mark, the word that
   // says what the chip is about, the share done as a figure, and the tier name.
-  // The old second line, "2/7 du palier 1", is not among them and does not come
-  // back: it drew the ring again in words and named the tier twice.
+  // A second line reading "2/7 du palier 1" is not among them and must not come
+  // back: it draws the ring again in words and names the tier twice.
   it('shows the ring, the label, the share done and the tier name', () => {
     const { container } = mount();
     expect(container.textContent).toBe('🌱Progression29 %Découverte');

@@ -24,8 +24,8 @@ interface Group {
  * marked seen straight away); after that, everything earned between two reads
  * arrives in one answer, and the answer is only refetched once a minute. So
  * finishing a tier, or just adding an account and giving it a value in the same
- * sitting, used to stack a card per criterion down the corner of the screen, seven
- * of them on a freshly completed tier, covering the page underneath.
+ * sitting, would otherwise stack a card per criterion down the corner of the screen,
+ * seven of them on a freshly completed tier, covering the page underneath.
  */
 export function AchievementToasts() {
   const { t } = useTranslation('progress');

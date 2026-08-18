@@ -126,13 +126,11 @@ const railTab = (isActive: boolean) =>
     //
     // `pointer-coarse:` is what turns that floor on, here and at every one of the
     // app's other forty-odd targets, and it is the whole rule: the floor protects a
-    // finger, and a finger is a pointing device, not a width. Under `max-lg:` it was
-    // a width, and a 900px window on a laptop, driven by a mouse, got the thumb size
-    // anyway: the time-window selector went from 24px to 44px the moment the window
-    // crossed 1024, which is what a reader saw and reported as the control suddenly
-    // thickening. The same rule was wrong in the other direction too, and more
-    // quietly: a tablet in landscape is 1366px wide, so it sat above `lg` and every
-    // one of these targets came back at its pointer size under a thumb.
+    // finger, and a finger is a pointing device, not a width. A breakpoint gets it
+    // wrong in both directions: a 900px window on a laptop, driven by a mouse, is
+    // narrow enough to be handed the thumb size, and a tablet in landscape is 1366px
+    // wide, so it sits above `lg` and every one of these targets comes back at its
+    // pointer size under a thumb.
     //
     // `pointer: coarse` is the browser's word for the primary pointing device, which
     // is exactly the question being asked. `any-pointer: coarse` was the other
@@ -762,26 +760,24 @@ export interface SelectOption<T extends string> {
  * outside click; `buttonClassName` lets callers restyle the trigger (e.g. the
  * large display variant used for net/gross).
  *
- * What it owes a visitor with no mouse, and did not give them until the overlay sweep
- * opened it (`tools/dialogs.mjs`, seven openings on four routes):
+ * What it owes a visitor with no mouse:
  *
  *  - The trigger says that it opens something and whether that something is open
  *    (`aria-haspopup`, `aria-expanded`). Without them a reader hears a button whose
  *    label is the current value and nothing about there being a list behind it
  *    (WCAG 4.1.2).
  *  - The list owns options. `role="listbox"` over a stack of plain buttons is a listbox
- *    with no options in it, which is what a screen reader announced here (WCAG 1.3.1).
- *  - `Escape` closes it and gives focus back to the trigger. Before, the only ways out
- *    were a mouse click outside and a `Tab` that walked into the page while the list
- *    stayed open on top of it.
+ *    with no options in it, which a screen reader announces as such (WCAG 1.3.1).
+ *  - `Escape` closes it and gives focus back to the trigger. Without it the only ways
+ *    out are a mouse click outside and a `Tab` that walks into the page while the list
+ *    stays open on top of it.
  *  - Focus moves to the chosen option when it opens, and the list closes when focus
- *    leaves it. The options are real buttons, so they were already in the tab order:
- *    what was missing was going in and coming back.
+ *    leaves it. The options are real buttons, so the tab order is not the difficulty:
+ *    going in and coming back is.
  *  - The list itself has a name. `listbox` is a role whose name comes from the author,
- *    so a caller that passes no `ariaLabel` used to open a list announced as "list box"
- *    and nothing else, sixteen call sites out of twenty-six (WCAG 4.1.2). It now falls
- *    back to being labelled by its own trigger, which is what a visitor reads to know
- *    what the list is for.
+ *    so a caller that passes no `ariaLabel` would open a list announced as "list box"
+ *    and nothing else (WCAG 4.1.2). It falls back to being labelled by its own
+ *    trigger, which is what a visitor reads to know what the list is for.
  */
 export function Select<T extends string>({
   value,
@@ -843,11 +839,11 @@ export function Select<T extends string>({
           buttonClassName ??
             clsx(
               'pointer-coarse:min-h-11',
-              // `field-border` where `border-line-strong` used to be. This trigger draws
+              // `field-border` rather than a border-colour utility. This trigger draws
               // a field box and stands beside native fields in the same form, and
               // index.css gives that class the one border colour with a contrast floor
               // (WCAG 1.4.11: the box is the whole statement that there is something to
-              // pick here). The utility it replaces painted `--line` and never
+              // pick here). A `border-line-strong` here paints `--line` and never
               // `--line-strong`, for the reason the Switch's own comment gives.
               fullWidth
                 ? 'field-border flex w-full items-center justify-between gap-1.5 rounded-[var(--radius-sm)] border bg-surface px-3.5 py-2.5 text-sm text-ink'
@@ -1046,10 +1042,10 @@ export function Switch({
  * distinction moves onto the box, where `--ink` on `--surface` is 5.61 at its floor
  * (solarized dark) and far over that 3:1. `chipContrast.test.ts` measures all of it.
  *
- * Legibility used to be half of that argument and no longer is: a `--surface-2` fill read
- * 3.94 in solarized dark, under the 4.5 the chosen label owes, until the accessibility
- * night of 16 August lifted every ink onto that ground to the floor. The pair is 4.53 now,
- * and the test above says so rather than letting the sentence rot.
+ * Legibility is not half of that argument: the label over a `--surface-2` fill reads 4.53
+ * at its worst of the twenty-four palettes (solarized dark), over the 4.5 it owes, and the
+ * test above measures it. What such a fill fails is the 3:1 it owes as a part of a control
+ * that carries meaning, which is the paragraph above.
  *
  * The box also settles the second question, which is what a reader who cannot separate
  * two hues has to go on: a box is a shape, and it is there or it is not. Nothing here

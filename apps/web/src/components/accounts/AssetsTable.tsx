@@ -137,9 +137,8 @@ export function AssetsTable({
   const grouped = canGroup && groupPref;
 
   // The totals of what is on screen and not of everything the perimeter holds. A heading
-  // claiming a figure its own rows do not add up to is the defect the older accounts
-  // table was repaired for; a reader who has narrowed the list down is asking what the
-  // narrowed list is worth.
+  // claiming a figure its own rows do not add up to is a defect; a reader who has
+  // narrowed the list down is asking what the narrowed list is worth.
   const totals = useMemo(() => totalsOf(shown), [shown]);
   const groups = useMemo(
     () => (grouped ? groupAssets(shown, (key) => labelOfType(shown, key)) : []),

@@ -164,9 +164,9 @@ test('the add hub separates accounts from lines', async ({ page }) => {
 // Achievements: the four tiers are listed, and the sidebar block shows where the
 // reader stands. The demo account is read-only, so the API reports it complete.
 //
-// Each tier is identified by its name, not by a "Palier N" prefix: the numbering
-// came off the cards since the name, the mark and the fixed order already place a
-// tier. The names come from the locale file rather than being spelled out here.
+// Each tier is identified by its name, not by a "Palier N" prefix: the cards carry no
+// numbering, the name, the mark and the fixed order already placing a tier. The names
+// come from the locale file rather than being spelled out here.
 test('the progression page lists the four tiers', async ({ page }) => {
   await page.goto('/progression');
   for (const key of TIER_KEYS) {
@@ -212,7 +212,7 @@ test('the sidebar shows the tier being worked on', async ({ page }) => {
 });
 
 // An account opened on its own tab links straight to its line form, with itself
-// preselected: the gesture moved from the row of a table to the account's own page.
+// preselected: the gesture lives on the account's own page, not in a row of a table.
 test('an account links to its add-a-line form', async ({ page }) => {
   await page.getByRole('link', { name: 'Comptes', exact: true }).click();
   await page

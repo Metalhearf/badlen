@@ -44,9 +44,8 @@ describe('AllocationCard', () => {
 
   afterEach(cleanup);
 
-  // Regression, defect C: the card dropped every non-positive account and divided
-  // by the remainder, so the overdraft vanished and the ring announced 240 000
-  // while the API's gross said 238 800.
+  // An overdraft dropped rather than counted is a ring announcing 240 000 while the
+  // API's gross says 238 800.
   it('draws the assets, and reports a red balance instead of dropping it', () => {
     render(<AllocationCard accounts={overdrawn} netWorth={netWorth} />);
 
@@ -56,7 +55,7 @@ describe('AllocationCard', () => {
       'Liquidités -0,5 % -1,2 k €',
     ]);
     // The ring's centre reads "assets", not "total", and holds gross assets: the
-    // same 240 000 the API serves, no longer 240 000 by the luck of a filter.
+    // same 240 000 the API serves, and not 240 000 by the luck of a filter.
     const centre = screen.getByText('Actifs');
     expect(plain(centre.nextElementSibling?.textContent ?? '')).toBe('240 k €');
   });

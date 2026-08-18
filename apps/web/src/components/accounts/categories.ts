@@ -121,9 +121,9 @@ export function isDefaultCategoryTab(tabSlug: string): boolean {
  * One tab of one category, as an address. The routes in `App.tsx` mirror this shape.
  *
  * The first tab writes no segment: `/comptes/investissement` is that category on its
- * Comptes tab, and `/comptes/investissement/comptes` -- which is what this used to
- * build -- carried the same word twice for no reader's benefit. Only the short form is
- * ever written now, so one address names that screen; the long one is still a valid
+ * Comptes tab, and `/comptes/investissement/comptes` would carry the same word twice
+ * for no reader's benefit. Only the short form is ever written, so one address names
+ * that screen; the long one is still a valid
  * address and `Accounts` redirects it here, because it is in bookmarks.
  */
 export function categoryTabPath(categoryKey: string, tabSlug: string): string {
@@ -153,7 +153,7 @@ export interface AccountCategoryGroup {
    * Every account filed under the category, archived ones included. What a reader
    * sees listed is this same array, so the total above the list always counts
    * exactly the rows under it: a subtotal answering for rows nobody can see is how
-   * the older table came to disagree with its own heading.
+   * a table comes to disagree with its own heading.
    */
   accounts: AccountRow[];
   /** To the cent, as a decimal string: these amounts never pass through a float. */
@@ -222,8 +222,7 @@ export interface AccountRailEntry {
  * The address is the category itself: `/comptes/crypto` is what stays matched while the
  * reader moves between that category's five tabs and into an account of it. It is also
  * that category's first tab, since `categoryTabPath` leaves the default tab's segment
- * off, so the rail now reaches the screen it points at with no redirect at all -- which
- * is the strongest form of the promise this entry used to keep with `replace`.
+ * off, so the rail reaches the screen it points at with no redirect at all.
  */
 export function accountsRail(
   split: CategorySplit,

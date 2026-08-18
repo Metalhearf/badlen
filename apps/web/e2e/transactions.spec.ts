@@ -5,9 +5,6 @@ import { hasDevCredentials, login, pagesFr } from './helpers';
  * The three one-line gestures on the transactions page, driven through the real forms:
  * entering an operation, editing one, deleting one.
  *
- * Until this suite, no test touched them for the plainest of reasons: the page had none
- * of them, and a transaction could only enter through the public API with a key.
- *
  * Every anchor is a role plus an accessible name, or a field id, never a rendered
  * amount's wording. The labels carry a timestamp so a run never collides with a previous
  * one, and each test removes what it created, which is what makes the file rejouable on a

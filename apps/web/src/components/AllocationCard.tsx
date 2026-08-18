@@ -50,10 +50,10 @@ const GROUP_LABEL_KEY: Record<Grouping, string> = {
  *
  * The rule (what an asset is, what the shares divide by, what happens to a
  * balance in the red) comes from `splitAllocation` in the shared package: the
- * same call the API makes to build the allocation it serves. This card used to
- * carry its own second implementation, which dropped every non-positive account
- * and divided by the remainder, so an overdrawn account vanished and the ring
- * announced a total the API disagreed with by the amount of the overdraft.
+ * same call the API makes to build the allocation it serves. A second
+ * implementation here would be free to disagree with it: an overdrawn account
+ * dropped rather than counted makes the ring announce a total the API does not
+ * serve, short by the amount of the overdraft.
  */
 function buildSegments(
   accounts: AllocAccount[],

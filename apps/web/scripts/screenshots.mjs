@@ -8,8 +8,7 @@
  * and because a @font-face whose src fails is *not* replaced by a same-named
  * local font, the fallback is a stranger: `system-ui` for the text, and for the
  * figures the fontconfig `monospace` default, Nimbus Mono PS on a stock Arch
- * box. That is what the set committed before this script was rendered in, glyph
- * for glyph. Every shot below therefore loads the faces, waits for
+ * box. Every shot below therefore loads the faces, waits for
  * `document.fonts`, and then asserts through CDP that the glyphs on screen
  * really came from the downloaded files. A capture that cannot prove it fails
  * instead of writing a wrong-looking PNG.
@@ -87,22 +86,20 @@ const LOCAL_STORAGE = {
   'badlen-skin': 'badlen',
   'badlen-theme-mode': 'dark',
   'badlen-sidebar': 'expanded',
-  // The first-run card covers the top of every page; the previous set had it
-  // dismissed, so dismiss it up front rather than clicking it away per shot.
+  // The first-run card covers the top of every page, so dismiss it up front rather
+  // than clicking it away per shot.
   'badlen:onboarding:dismissed': 'true',
 };
 
 /**
  * What the seeded preferences have to produce on the page, asserted rather than stated.
  *
- * The recipe used to write them a second time on the account, over
- * `PATCH /auth/me/preferences`, because an account holding none of them had its cached
- * copy cleared and the language select came back reading "Français" in an otherwise
- * English set. Two things have changed since. The demonstration account is read-only
- * for everything now, its own preferences included, so that write answers 403 and can
- * no longer be part of any recipe taken on it. And it no longer needs to be: the store
- * adopts only the keys the server actually holds, so a cached choice survives an
- * account that has never stated one (`adoptServerPreferences` in lib/preferences.ts).
+ * No second write of them on the account, over `PATCH /auth/me/preferences`: the
+ * demonstration account is read-only for everything, its own preferences included, so
+ * that write answers 403 and cannot be part of any recipe taken on it. It is not needed
+ * either: the store adopts only the keys the server actually holds, so a cached choice
+ * survives an account that has never stated one (`adoptServerPreferences` in
+ * lib/preferences.ts).
  *
  * What is left is the guarantee that mattered, kept the way the fonts are kept: rather
  * than state the language and the palette twice and hope, ask the page which ones it is
@@ -210,8 +207,8 @@ const PAGE_SHOTS = [
   { name: 'fees', route: '/frais' },
   { name: 'add-hub', route: '/ajouter' },
   { name: 'transactions', route: '/transactions' },
-  // /categories is a redirect since its donut moved to the dashboard: the tree and
-  // the rules that are left of it are a settings tab, which is the address to shoot.
+  // /categories is a redirect: its donut is on the dashboard, and the tree and the
+  // rules that are left of it are a settings tab, which is the address to shoot.
   { name: 'categories', route: '/reglages/categories' },
   { name: 'tools', route: '/outils/interets-composes' },
   // Settings deep-links its tabs, so the theme and appearance panel is a route.
@@ -386,10 +383,10 @@ async function signIn(page, overrides = {}) {
 
 /** Navigates, settles the view, proves the fonts, then shoots. */
 async function shoot(page, { route, prepare, storage, name }, file) {
-  // Only the intermediate captures a composite is built from are reused. The test used
-  // to be on REUSE alone, and since a page shot is written straight to OUT_DIR, setting
-  // KEEP_WORK to rework a composite quietly kept every committed page shot as it was:
-  // the run reported twenty names and retook two of them.
+  // Only the intermediate captures a composite is built from are reused. A test on
+  // REUSE alone would be wrong: a page shot is written straight to OUT_DIR, so setting
+  // KEEP_WORK to rework a composite would quietly keep every committed page shot as it
+  // is, and the run would report twenty names while retaking two of them.
   if (REUSE && file.startsWith(`${REUSE}/`) && existsSync(file)) {
     console.log(`  reusing ${file}`);
     return file;

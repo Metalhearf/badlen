@@ -9,13 +9,6 @@ import {
 /**
  * What the password has to be, said under the field and before anything is typed.
  *
- * The three screens where a password is chosen said nothing at all: sign-up drew a box
- * labelled "Mot de passe", the reset form the same, and the settings card put "(10 car.
- * min)" in its label — a figure typed into a translation string, already wrong, and the
- * only one of the three that said anything. A reader learned the rule by breaking it,
- * which on the settings card meant watching a button stay grey with no explanation
- * anywhere on screen.
- *
  * NIST SP 800-63B-4 makes the guidance itself normative — "Verifiers SHALL offer
  * guidance to the subscriber to help the subscriber choose a strong password" — and
  * attaches it to the moment a password is turned down. Showing it before rather than
@@ -28,12 +21,11 @@ import {
  * silently trimmed, which is why the field carries no `maxLength` attribute: that one
  * truncates the paste on the way in and says nothing.
  *
- * It says nothing else. Until 2026-08-17 it also named the four things the strength check
- * scored a password against and recommended a method for choosing one — "quatre mots sans
- * rapport entre eux font l'affaire" — and the maintainer cut both that day: a method is
- * advice, and advice belongs somewhere other than the middle of a form somebody is trying
- * to get through. What is left is the two bounds and the absence of a composition rule,
- * which is the whole of what the server will actually refuse a password for.
+ * It says nothing else: no method for choosing one, and no list of the things the
+ * strength check scores a password against. A method is advice, and advice belongs
+ * somewhere other than the middle of a form somebody is trying to get through. What is
+ * left is the two bounds and the absence of a composition rule, which is the whole of
+ * what the server will actually refuse a password for.
  *
  * The figures are the shared constants, interpolated, so this sentence cannot be the
  * copy that drifts. It carries an `id` so the field can point at it with
@@ -63,9 +55,8 @@ export function PasswordRule({
       {echo && (
         // A remark, not a refusal, and the sentence says so in its last four words. The
         // form does not read this: the button stays lit, the server accepts the password,
-        // and the reader decides. That is the whole of the maintainer's 2026-08-17 position
-        // on the four things this used to be a wall for — their username, their name, the
-        // product and the year: still bad, no longer his call.
+        // and the reader decides. That is the position on the four things it looks for —
+        // their username, their name, the product and the year: still bad, not refused.
         //
         // `aria-live` because it appears mid-typing on a field a screen reader user is
         // already inside; polite, because it must not interrupt what they are saying.

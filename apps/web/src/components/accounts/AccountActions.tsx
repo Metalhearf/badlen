@@ -9,11 +9,10 @@ import { ConfirmDeleteDialog } from '../ConfirmDeleteDialog';
 /**
  * What can be done to the account itself, as opposed to what it holds.
  *
- * Three gestures the accounts table carried on every row and this screen owed its
- * reader back: close an account, delete it, and -- on a wallet read off a chain --
- * fetch what it holds again. They are together in one card at the end of the account's
- * own tab, and not on its heading beside the figures, because all three act on the
- * envelope rather than on the money in it, and one of them cannot be undone.
+ * Three gestures on the envelope itself: close an account, delete it, and -- on a wallet
+ * read off a chain -- fetch what it holds again. They are together in one card at the end
+ * of the account's own tab, and not on its heading beside the figures, because all three
+ * act on the envelope rather than on the money in it, and one of them cannot be undone.
  *
  * Nothing here navigates. A deleted account is an account the list no longer answers
  * with, and `Accounts` already knows what that means: it sends an id it cannot find to
@@ -36,9 +35,9 @@ export function AccountActions({
 
   const fallback = (e: unknown, other: string) => (e instanceof ApiError ? e.message : other);
 
-  // A refresh whose source is down answers 503 naming it. That answer used to be dropped
-  // on the floor: the button spun, nothing changed, and nothing said why, which on a
-  // screen of totals reads as "your figures are up to date".
+  // A refresh whose source is down answers 503 naming it, and that answer has to reach
+  // the reader: a button that spins while nothing changes and nothing says why reads, on
+  // a screen of totals, as "your figures are up to date".
   const syncMut = useMutation({
     mutationFn: () => {
       setSyncError(null);

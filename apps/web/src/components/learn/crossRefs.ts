@@ -170,9 +170,9 @@ export const glossaryCrossRefs = (term: string): CrossRef[] =>
  * `withdrawal-rate` rather than a French word they never saw. The path stays French; this
  * is content, not a route.
  *
- * It used to name a row of `/apprendre/glossaire`, and it is unchanged: the glossary tab
- * became the vocabulary of the concept cards, the old address redirects with its query
- * intact, and `lexicon.ts` is what turns the slug back into the card it now sits in.
+ * The same slug names a row of `/apprendre/glossaire`, an address that redirects here
+ * with its query intact, and `lexicon.ts` is what turns the slug back into the card it
+ * sits in.
  */
 export function termSlug(term: string): string {
   return term

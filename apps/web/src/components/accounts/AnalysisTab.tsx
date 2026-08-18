@@ -25,9 +25,8 @@ const OPTIMISED_MAX_TER = 1;
 /**
  * How many sectors are named before the rest is folded into one line.
  *
- * Three, because that is the number a reader can hold: the maintainer asked for the top
- * three and the fourth onwards are what a fund is diversified into rather than what it
- * is made of. What is left is shown as one explicit "other sectors" bar and never
+ * Three, because that is the number a reader can hold: the fourth onwards are what a
+ * fund is diversified into rather than what it is made of. What is left is shown as one explicit "other sectors" bar and never
  * dropped, so the bars on screen still add up to the whole of what was analysed.
  */
 const SECTORS_NAMED = 3;
@@ -56,8 +55,8 @@ const SECTORS_NAMED = 3;
  * **Nothing, when there is nothing to say.** A crypto wallet holds lines that carry
  * neither an ongoing charge nor a sector, and a securities account can be open and
  * still hold nothing. The tab says which of those two it is looking at, in one
- * sentence, rather than drawing three zeros. What it no longer has to explain is a
- * balance somebody typed: a perimeter holding no securities at all is not shown this
+ * sentence, rather than drawing three zeros. It does not have to explain a balance
+ * somebody typed either: a perimeter holding no securities at all is not shown this
  * tab in the first place, which is `categoryTabs`/`accountTabs` in categories.ts, and
  * it is the same decision one step earlier. The empty sentence for a category is
  * therefore about a category that does have a PEA or an assurance vie, none of which
@@ -99,13 +98,12 @@ export function AnalysisTab({ scope }: { scope: AnalysisScope }) {
   return (
     // Two questions side by side once there is room for both, and stacked below it.
     //
-    // Three cards down a 1600 px column left every one of them four times wider than
-    // what it had to say: a projection curve does not need 1300 px, and four sector
-    // bars need it even less. Three fifths / two fifths rather than the 70/30 first
-    // asked for, because under the bars lives a sentence about what they cover, and at
-    // 30 % of this column that sentence falls back to forty characters a line, which is
-    // the very defect this pass is here to remove. At three fifths the fee curve still
-    // draws twenty years without dropping a tick.
+    // Three cards down a 1600 px column leave every one of them four times wider than
+    // what it has to say: a projection curve does not need 1300 px, and four sector
+    // bars need it even less. Three fifths / two fifths and not 70/30, because under
+    // the bars lives a sentence about what they cover, and at 30 % of this column that
+    // sentence falls back to forty characters a line. At three fifths the fee curve
+    // still draws twenty years without dropping a tick.
     //
     // `xl` and not `lg`: at 1024 px the sidebar is already out, the column is 730 px,
     // and two fifths of it is 280 px, which is narrower than a phone.

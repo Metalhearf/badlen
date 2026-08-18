@@ -136,8 +136,8 @@ export function Pill({ color, label, value }: { color: string; label: string; va
  * One line of a calculator's tooltip: coloured dot, label, amount pushed right.
  *
  * The three calculators that break a total down into its parts (compound interest,
- * mortgage, wealth simulation) drew this same line, so a decimal or a gap changed in
- * one of them was a hover that no longer matched the two others.
+ * mortgage, wealth simulation) draw this same line, so a decimal or a gap changed in
+ * one of them alone would be a hover that no longer matches the two others.
  *
  * It is close to Pill above without being it: a pill is a standalone badge with its
  * own background, this is a row inside a card that fills its width.

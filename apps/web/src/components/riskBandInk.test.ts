@@ -11,9 +11,9 @@ import { riskBand } from '../lib/profile';
  *
  * `riskBand` answers the asset-class ramp, which is right: the score is an exposure
  * computed from an allocation, so a measure gets a ramp and not a traffic light, and the
- * legend under the tile paints those same classes. What went with that decision, and
- * should not have, is the band's name: it was painted in the band's colour, so a
- * `--c-*` hue became the ink of a 20px line of text.
+ * legend under the tile paints those same classes. What must not go with that decision
+ * is the band's name: painted in the band's colour, a `--c-*` hue becomes the ink of a
+ * 20px line of text.
  *
  * Those hues are built for the opposite job. `index.css` says so in as many words —
  * chart hues stay vivid so curves read against any surface — and vivid against a surface
@@ -24,18 +24,15 @@ import { riskBand } from '../lib/profile';
  *
  * Measured across the twenty-four palettes and the four bands:
  *
- * - painted in the ramp, 43 of the 96 combinations sat under 4.5:1, worst `--c-bonds`
+ * - painted in the ramp, 43 of the 96 combinations sit under 4.5:1, worst `--c-bonds`
  *   in ayu light at 2.08;
- * - painted in `--positive` and `--negative`, as two of the four were before, 22 of 96,
- *   which is why swapping them was measured as a small regression rather than the
- *   category error it was: at the 3:1 floor that report used, the same change reads as
- *   8 to 15.
+ * - painted in `--positive` and `--negative`, 22 of 96.
  *
- * The ink is now `--ink`, the ink of every other headline, which clears the floor in all
- * twenty-four: 5.61 at its worst, in solarized dark. That figure is
- * the whole application's body text and not this tile's, which is why it is measured
- * here rather than chosen here. The ramp kept its place on the bar underneath, and that
- * bar is the one graphical object left in the tile. It carries nothing the text does not:
+ * The ink is `--ink`, the ink of every other headline, which clears the floor in all
+ * twenty-four: 5.61 at its worst, in solarized dark. That figure is the whole
+ * application's body text and not this tile's, which is why it is measured here rather
+ * than chosen here. The ramp keeps its place on the bar underneath, and that bar is the
+ * one graphical object in the tile. It carries nothing the text does not:
  * the band's name and the score sit directly above it, so a reader who cannot separate
  * its fill from its track has lost no information, which is the exemption WCAG 1.4.11
  * states for a graphic whose content is available in text. That is why nothing below

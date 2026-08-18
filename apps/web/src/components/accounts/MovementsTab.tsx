@@ -44,14 +44,13 @@ interface CategoryChoice {
 /**
  * What a perimeter of accounts has moved, month by month, and the way to correct it.
  *
- * The tab the maintainer asked for by shape: "séparé en mois, genre Mai 2026, puis Avril
- * 2026", each line carrying its label, its amount, its performance and the way to edit or
- * delete it. One component for the two levels, because a category and a compte differ only
- * in how many accounts they name: the category of a PEA, a CTO and an assurance vie is
+ * Separated by month -- Mai 2026, then Avril 2026 -- each line carrying its label, its
+ * amount, its performance and the way to edit or delete it. One component for the two
+ * levels, because a category and a compte differ only in how many accounts they name: the category of a PEA, a CTO and an assurance vie is
  * three ids, a compte is one, and both ask the same route the same question.
  *
- * Three decisions the description left open are settled here, and each one is visible on
- * screen rather than only in a comment:
+ * Three decisions are settled here, and each one is visible on screen rather than only
+ * in a comment:
  *
  * **What a movement is.** Both things the product records. A `Transaction` is a cash flow
  * on an account and a `Trade` is a dated order on a security; a current account brings back
@@ -74,9 +73,8 @@ interface CategoryChoice {
  * form and one set of rules about what an amount may be. An order opens the five fields of
  * a lot, from `lotEditing`, which is the same module the thread of lots under a line reads:
  * the reader who spots a price typed with one zero too many, in the month it happened in,
- * corrects it there and then. This tab used to link out to `/positions?ligne=<id>` for that
- * gesture, on the argument that a lot only means something beside the other lots of its
- * line. That is true of reading it and not of correcting it, and the walk cost a page.
+ * corrects it there and then. A lot only means something beside the other lots of its
+ * line, which is true of reading one and not of correcting it.
  */
 export function MovementsTab({ accounts }: { accounts: AccountRow[] }) {
   const { t } = useTranslation('wealth');
@@ -435,8 +433,8 @@ interface Columns {
  * A fixed minimum would be wrong at both ends. Sized for the eight columns a mixed category
  * draws, a current account of four columns would fall to the phone shape on a laptop it has
  * room on; sized for four, a PEA would keep a table that scrolls sideways with its amount
- * out of sight, which is the defect the whole mobile pass was about. So the threshold is the
- * sum of what is actually on screen, and it moves when the perimeter does.
+ * out of sight, which is the defect this threshold exists against. So it is the sum of
+ * what is actually on screen, and it moves when the perimeter does.
  */
 const COLUMN_REM = {
   date: 5.5,
@@ -839,10 +837,9 @@ function RowButtons({ row, actions }: { row: Movement; actions: RowActions }) {
  * pressed button does not announce that pressing it again undoes it.
  *
  * The name of each button says what the step was, dated and named after its account, and
- * it says the same thing pressed or not: the state belongs to `aria-pressed` and putting
- * it in the name as well made the two disagree about what the control is for. That was
- * found by driving the page rather than by reading it -- the button a walk had just
- * pressed stopped answering to the name it was found by.
+ * it says the same thing pressed or not: the state belongs to `aria-pressed`, and putting
+ * it in the name as well makes the two disagree about what the control is for and leaves
+ * a button that stops answering to the name a walk found it by.
  */
 function QualifyButtons({ row, actions }: { row: BalanceMovement; actions: RowActions }) {
   const { t } = useTranslation('wealth');

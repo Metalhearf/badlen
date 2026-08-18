@@ -88,12 +88,9 @@ const rule = () =>
  * The rule, said before anything is typed, on all three screens where a password is
  * chosen and on none of the screens where one is only proved.
  *
- * All three used to say nothing. Sign-up and the reset form drew a box labelled "Mot de
- * passe" and left the reader to discover the length by being refused; the settings card
- * put "(10 car. min)" in its own label, which was the only sentence anywhere and was
- * quoting a figure it had typed itself. That last one is the shape these tests are
- * really about: the numbers here come from `@badlen/shared`, so a policy change that
- * forgets a screen fails rather than leaving a stale promise on it.
+ * The numbers here come from `@badlen/shared`, so a policy change that forgets a screen
+ * fails rather than leaving a stale promise on it. A figure typed into a translation
+ * string is the shape these tests exist against.
  */
 describe('the password rule', () => {
   beforeEach(async () => {
@@ -123,8 +120,8 @@ describe('the password rule', () => {
 
   /**
    * Sign-in reads a password that already exists, so it carries no minimum and must not
-   * claim one: the accounts made under the older ten-character rule, and the
-   * four-character demo account, sign in as they always did.
+   * claim one: the accounts made under a shorter rule, and the four-character demo
+   * account, sign in all the same.
    */
   it('is absent from the sign-in screen, which imposes no minimum', async () => {
     inQueries(<Login />);
@@ -155,14 +152,11 @@ describe('the password rule', () => {
   });
 
   /**
-   * What the sentence stopped saying on 2026-08-17.
-   *
-   * It used to carry two more clauses: a method — "Quatre mots sans rapport entre eux font
-   * l'affaire" — and the list of four things that would get a password refused. The
-   * maintainer cut both, the first because advice in the middle of a form is noise and the
-   * second because three of those four stopped being refusals the same day. What is left
-   * is the two bounds and the absence of a composition rule, which is all the server will
-   * actually turn a password down for on length grounds.
+   * What the sentence does not say: no method for choosing a password — advice in the
+   * middle of a form is noise — and no list of things that would get one refused, since
+   * three of those four are not refusals. What is left is the two bounds and the absence
+   * of a composition rule, which is all the server will actually turn a password down for
+   * on length grounds.
    */
   it('states the bounds and recommends no method', async () => {
     for (const lang of ['fr', 'en'] as const) {
@@ -190,8 +184,8 @@ describe('the password rule', () => {
   });
 
   /**
-   * The change card gates its own button, and it used to gate it on `.length`, which
-   * counts UTF-16 units. Sixteen emoji measure thirty-two there and would have lit the
+   * The change card gates its own button, and it must not gate it on `.length`, which
+   * counts UTF-16 units. Sixteen emoji measure thirty-two there and would light the
    * button up on a password eight short of the minimum, for a refusal that arrives from
    * the server and lands in a different part of the card.
    */
@@ -216,10 +210,9 @@ describe('the password rule', () => {
   });
 
   /**
-   * The other half of the maintainer's 2026-08-17 decision. Until that day a password
-   * holding the reader's username was refused by the server; now it is accepted, and the
-   * only thing that happens is this sentence. So the assertion is in two parts and the
-   * second is the one that matters: the note is there, and it changes nothing.
+   * A password holding the reader's username is accepted by the server, and the only
+   * thing that happens is this sentence. So the assertion is in two parts and the second
+   * is the one that matters: the note is there, and it changes nothing.
    */
   it('remarks on the reader’s own username without standing in the way', async () => {
     await openSignUp();

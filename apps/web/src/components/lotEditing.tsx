@@ -188,13 +188,11 @@ export function LotFields({
  * Correcting one order where the reader met it, rather than sending them to find it.
  *
  * The Transactions tab of a compte lists orders beside cash flows, and a cash flow has been
- * correctable there from the start. The order used to be a link out to the lot table of its
- * line, on the argument that a lot only means something beside the other lots of the same
- * line. That argument holds for reading and not for correcting: a reader who has spotted a
- * price typed with one zero too many, in the month it happened in, is correcting that one
- * order, and walking them to the panel of its line to do it is the walk this dialog
- * removes -- a walk of one tab now, and a walk of one page when the thread lived
- * on /positions.
+ * correctable there from the start. A lot only means something beside the other lots of the
+ * same line, which is an argument for reading one and not for correcting it: a reader who
+ * has spotted a price typed with one zero too many, in the month it happened in, is
+ * correcting that one order, and walking them to the panel of its line to do it is the walk
+ * this dialog removes.
  *
  * A dialog and not an inline form, because a table row is not a place to put five boxes: at
  * 390px they would push the row's own figures out of the way, and the correction has to be

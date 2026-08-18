@@ -27,7 +27,7 @@ export const oneDecimal = (n: number) => formatNumber(n, { decimals: 1 });
  * into `--surface` walks the ground towards the middle of the luminance scale, which is
  * exactly where an ink holds least. A flat 50% put the strongest cell at 1.31:1 on the
  * twenty-four palettes. `--tint-max` is, per palette, the largest share that still leaves
- * `--ink` 4.5:1 on both accents, never above the 50% this used to be; ten palettes keep
+ * `--ink` 4.5:1 on both accents, never above 50%; ten palettes keep
  * that 50% untouched and solarized, whose ink has the least room, comes down to 13%.
  * `tintedCells.test.ts` holds the arithmetic.
  *

@@ -8,9 +8,8 @@ import { formatDate } from '../lib/prefs';
 import { Button, TextField } from './ui';
 
 /**
- * A figure the lots answer, where a field used to be: the value, why it is not typed here,
- * and what became of the one that was. The last sentence is the whole reason this reads as
- * information rather than as a loss.
+ * A figure the lots answer, in place of a field: the value, and why it is not typed here.
+ * That second half is the whole reason this reads as information rather than as a loss.
  */
 function DerivedValue({
   label,

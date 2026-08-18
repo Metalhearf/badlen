@@ -10,11 +10,10 @@ import { ChartFrame } from '../ChartFrame';
  * What one line has been worth, with its buys and its sells marked on the curve.
  *
  * The first thing inside a line's panel, and the reason it is: a reader opens a line to
- * look at it before they type anything into it. It is the block `/positions` drew when a
- * row of its table was clicked, moved to where the lines are listed now that the page has
- * gone -- an account's own Actifs tab, and the overview of every line at once.
+ * look at it before they type anything into it. It is drawn wherever the lines are
+ * listed: an account's own Actifs tab, and the overview of every line at once.
  *
- * The quantity that used to sit beside it is not here, and its absence is deliberate: the
+ * No quantity sits beside it, and that absence is deliberate: the
  * row the panel was opened from prints it under the name of the line, the correction form
  * further down carries it as a field or as a derived figure, and a number repeated a third
  * time is a number three places can disagree about.

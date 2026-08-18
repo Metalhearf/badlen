@@ -34,7 +34,7 @@ import { useDialogFocus } from '../../lib/useDialogFocus';
  * which is the same number the Synthèse tile targets and the same sentence it explains
  * it with; the monthly cost starts on the questionnaire's own answer. Nothing here
  * computes either one: a second scale beside the one in `lib/profile` is exactly how the
- * app would come to show two targets for one cushion, which is what it used to do.
+ * app would come to show two targets for one cushion.
  */
 export function CushionDialog({
   cushion,

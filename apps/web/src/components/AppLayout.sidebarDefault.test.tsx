@@ -10,10 +10,10 @@ import { achievementsFixture } from '../test/achievements';
 /**
  * Which sidebar the reader gets before they have said, and that saying so wins.
  *
- * The sidebar appears at Tailwind's `md`, 768 px, and used to keep its full 248 px there,
- * leaving a tablet in portrait 520 px of content for pages drawn for far more. A measured
- * sweep found ten families of cut text at that width against three at 390 px. The narrow
- * rail is therefore the default between `md` and `lg`, which is worth 176 px of content.
+ * The sidebar appears at Tailwind's `md`, 768 px, where its full 248 px leaves a tablet in
+ * portrait 520 px of content for pages drawn for far more: ten families of cut text are
+ * measured at that width against three at 390 px. The narrow rail is therefore the default
+ * between `md` and `lg`, which is worth 176 px of content.
  *
  * What a default must not do is overwrite a choice, and that is what these tests are for.
  * `sidebarCollapsed` is absent from the store until the toggle is worked; the viewport is

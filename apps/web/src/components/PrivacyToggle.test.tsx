@@ -67,9 +67,9 @@ async function shellModules() {
 
 /**
  * Runs that graph once here, at file load, and this is the larger half of what this file
- * used to cost. Transforming and first-running the shell's modules measured 1660 ms, and
- * it was billed to whichever test mounted first: 1762 ms inside the first test against
- * ~100 ms for each later run of the same bodies. Nothing is skipped by moving it, because
+ * costs. Transforming and first-running the shell's modules measures 1660 ms, and inside
+ * a test it is billed to whichever one mounts first: 1762 ms in that test against ~100 ms
+ * for each later run of the same bodies. Nothing is skipped by moving it, because
  * `vi.resetModules()` re-runs every body either way; only vite's transform and the first
  * execution are paid twice, and now they are paid where no test's clock is running.
  */

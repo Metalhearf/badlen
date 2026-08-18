@@ -33,10 +33,10 @@ test.describe('authentication', () => {
   });
 
   /**
-   * The demonstration is shared, and the account it hands out used to be editable:
-   * its name, its password (which the sign-in screen prints), its sessions and its
-   * second factor were all a `/auth/` path away, and any of them locks the
-   * demonstration for every visitor after you.
+   * The demonstration is shared, and everything the account could offer to change is a
+   * `/auth/` path away: its name, its password (which the sign-in screen prints), its
+   * sessions, its second factor. Any of them locks the demonstration for every visitor
+   * after you, so the server refuses all of it.
    *
    * What is walked here is the half no unit test can see: that the refusal reaches
    * the screen as a sentence a visitor can read, and that signing out, the one thing

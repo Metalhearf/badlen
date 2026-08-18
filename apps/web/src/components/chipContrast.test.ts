@@ -16,15 +16,12 @@ import { PALETTES, contrast } from '../test/paletteContrast';
  * not rest on hue alone, because a reader who cannot separate two colours still has to
  * see which period the curve is drawn over.
  *
- * A fill is the obvious answer and it is the one this measures away. It used to be
- * measured away on legibility: `--surface-2` is the app's own recessed grey and the
- * drawing the allocation card used to carry, and `--ink` on it read 3.94:1 in solarized
- * dark, under the floor in the palette the owner reads in. That half of the argument is
- * gone, and it was the accessibility night of 16 August that took it: it lifted every
- * ink onto `--surface-2` to the 4.5 floor, so the worst of that pair is now 4.53:1
- * (solarized light) and a fill would be readable.
+ * A fill is the obvious answer and it is the one this measures away. Legibility is not
+ * what rules it out: `--surface-2` is the app's own recessed grey, and `--ink` on it reads
+ * 4.53:1 at its worst of the twenty-four palettes (solarized light), over the 4.5 floor,
+ * so a fill would be readable.
  *
- * The other half stands untouched, and it is the one that decides. A fill has to be seen
+ * What rules it out is the other obligation. A fill has to be seen
  * to say anything, and none of the three grounds shows itself against the card: 1.06:1
  * for `--surface-2` on `--surface` at its widest, 1.00:1 for `--paper`, against the 3:1
  * a meaningful part of a control owes. So there is still no fill that both stays legible

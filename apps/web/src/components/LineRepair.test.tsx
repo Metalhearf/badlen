@@ -132,11 +132,11 @@ describe('Corriger une ligne detenue', () => {
   });
 
   /**
-   * The quantity and the amount invested used to be independent boxes, and that is what
-   * put a false loss at the top of the positions page: a quantity divided by ten with
-   * the amount left alone multiplies the cost per unit by ten. The maintainer's answer is
-   * neither a silent adjustment nor one more warning to read, so what follows is a
-   * value in the box and a sentence explaining it.
+   * The quantity and the amount invested are not independent boxes: a quantity divided
+   * by ten with the amount left alone multiplies the cost per unit by ten, which is a
+   * false loss at the top of the page. The answer is neither a silent adjustment nor one
+   * more warning to read, so what follows is a value in the box and a sentence
+   * explaining it.
    */
   describe('le montant investi propose avec la quantite corrigee', () => {
     const openForm = (over: { quantity?: string; costBasis?: string | null } = {}) =>
@@ -548,7 +548,7 @@ describe('Corriger un solde manuel', () => {
   });
 
   // Two rows, two bins, and each one says which balance it would take: the icons carry
-  // the date the link used to sit beside.
+  // the date.
   it('nomme la ligne dans chaque icone', async () => {
     get.mockResolvedValue(history);
     wrap(<BalanceHistory accountId="acc-1" onChanged={() => {}} />);

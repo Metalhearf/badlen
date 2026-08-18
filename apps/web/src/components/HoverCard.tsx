@@ -20,18 +20,16 @@ interface Placed {
  * every place that explains something in passing (metric definitions, glossary
  * terms, table headers), so they all read the same.
  *
- * The card places itself. It used to take the side it opened toward from the call
- * site, which meant every new hint near an edge was one more chance to open off
- * the screen, and one did: the `i` on "Repli maximal" sits near the right edge of
- * the Évolution page and its card ran 44 pixels past the window. So the caller no
- * longer decides: on opening, the card measures its trigger against the viewport
- * and clamps itself inside it, above the trigger when there is room and below it
- * when there is not. `align` survives as a preference (which side of the trigger
- * to hang off, all else being equal); it is no longer what correctness rests on.
+ * The card places itself, and the caller does not decide the side: on opening, the
+ * card measures its trigger against the viewport and clamps itself inside it, above
+ * the trigger when there is room and below it when there is not. A hint near an edge
+ * would otherwise open off the screen, which a call site cannot know about. `align`
+ * is a preference only (which side of the trigger to hang off, all else being
+ * equal), and it is not what correctness rests on.
  *
- * It is rendered only while open rather than hidden with `display: none`, for the
- * reason the old comment gave for preferring `display` over `visibility`: an
- * absolutely positioned card still takes part in the page's scrollable area, and a
+ * It is rendered only while open rather than hidden with `display: none`, which is
+ * also why `display` is preferred over `visibility`: an absolutely positioned card
+ * still takes part in the page's scrollable area, and a
  * 288px bubble near the right edge would widen the whole page on a phone. Not
  * being there at all is the stronger version of the same guarantee, and the clamp
  * keeps the card inside the viewport while it is there.
@@ -190,18 +188,16 @@ function HoverCard({
 /**
  * The small information mark next to a label, explaining the number it sits on.
  *
- * It used to be a 14 by 14 circle drawn with a border, holding the letter `i` at
- * 9 pixels: a text glyph in a box, which is why it never sat right beside the real
- * icons around it. It is the line set's own information mark now. The trigger keeps
- * its `tabIndex` and its `aria-label`, which are what make the card reachable
- * without a mouse and what gives the mark a name; the icon itself is decoration on
+ * It is the line set's own information mark, and not the letter `i` drawn at 9 pixels
+ * inside a bordered circle: a text glyph in a box never sits right beside the real
+ * icons around it. The trigger carries a `tabIndex` and an `aria-label`, which are
+ * what make the card reachable without a mouse and what gives the mark a name; the icon itself is decoration on
  * top of that name, so it is hidden from the accessibility tree.
  *
- * `role="img"` is what lets the name survive the change. A bare `span` maps to the
- * generic role, which is not allowed to carry a name: while the letter was there
- * the name came from the text and the `aria-label` merely replaced it, but with the
- * text gone the label was the only name and axe rightly called it prohibited on 15
- * nodes across five pages. The mark is a graphic that means something, so it says so.
+ * `role="img"` is what lets that name exist at all. A bare `span` maps to the generic
+ * role, which is not allowed to carry a name, and with no text inside the trigger the
+ * `aria-label` is the only name there is: axe calls that prohibited, on every one of
+ * these marks. The mark is a graphic that means something, so it says so.
  */
 export function InfoDot({
   text,
@@ -264,11 +260,11 @@ export function HintText({
            phrase is the whole of its block, its own inline test finds no other text and
            reports the mark as a small target. */
         data-touch-exempt="inline: a phrase inside running text, as tall as the line it is set in (WCAG 2.5.5 inline exception)"
-        /* Focused, it draws the ring its sibling trigger above draws, and not the wash of
-           `--brand` it used to: the phrase is set in the page's own faint ink, that ink is
-           at its floor against the grounds it is written on, and ten percent of anything
-           behind it took the margin away -- 3.79:1 on ten of the twenty-four palettes, in
-           the focus state only, which is why five sweeps at rest never saw it. */
+        /* Focused, it draws the ring its sibling trigger above draws, and never a wash of
+           `--brand`: the phrase is set in the page's own faint ink, that ink is at its
+           floor against the grounds it is written on, and ten percent of anything behind
+           it takes the margin away -- 3.79:1 on ten of the twenty-four palettes, in the
+           focus state only, which is why a sweep at rest does not see it. */
         className="cursor-help underline decoration-dotted decoration-brand/70 underline-offset-[3px] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
         {children}

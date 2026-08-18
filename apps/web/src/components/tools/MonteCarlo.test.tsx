@@ -90,9 +90,9 @@ const settle = async () => {
  * than open, and asserted rather than merely exhausted, so a page that never arrives
  * fails on the missing text with the library's own message instead of on a clock.
  *
- * The lookup is the same document sweep `findByText` would have run. Text queries are
- * cheap here, 2-3 ms, unlike the role queries the two sibling fixes had to move off, so
- * nothing about what is looked for had to change.
+ * The lookup is the same document sweep `findByText` would run. Text queries are cheap
+ * here, 2-3 ms, unlike the role queries, so nothing about what is looked for has to
+ * change.
  */
 async function drawn(text: string) {
   for (let turn = 0; turn < 20 && screen.queryByText(text) === null; turn++) await settle();

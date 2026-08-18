@@ -12,17 +12,16 @@ const { IconPicker } = await import('./IconPicker');
 /**
  * The mark a goal wears, and the gesture that sets it.
  *
- * The picker opened and closed correctly and never set anything: a pointer click on an
- * option closed the panel from the label's own click handler, React took the input out
- * of the document while that click was still being dispatched, and the `change` the
- * selection was waiting on was then emitted, if at all, on a node the group could no
- * longer hear. Measured in Chromium on 2026-08-07: the radio's `checked` flipped, no
- * `change` listener fired at all, and the trigger still said `Icône : aucune` after
- * five presses.
+ * A picker can open and close correctly and set nothing at all: if a pointer click on an
+ * option closes the panel from the label's own click handler, React takes the input out of
+ * the document while that click is still being dispatched, and the `change` the selection
+ * waits on is then emitted, if at all, on a node the group can no longer hear. Measured in
+ * Chromium: the radio's `checked` flips, no `change` listener fires at all, and the trigger
+ * still says `Icône : aucune` after five presses.
  *
- * So these tests read the trigger, not the radios. The radio's own visual state is
- * exactly what fooled the reader who reported this: it looked chosen inside the panel
- * and did not survive the panel closing. The trigger's name is what the form keeps.
+ * So these tests read the trigger, not the radios. The radio's own visual state is exactly
+ * what hides that failure: it looks chosen inside the panel and does not survive the panel
+ * closing. The trigger's name is what the form keeps.
  */
 function Harness({ initial = null }: { initial?: string | null }) {
   const [icon, setIcon] = useState<string | null>(initial);
@@ -149,9 +148,9 @@ describe('choosing the mark a goal wears', () => {
     expect(controls).toBeTruthy();
     expect(document.getElementById(controls as string)).not.toBeNull();
 
-    // The square is a disclosure: its own press closes what it opened. In a browser
-    // the outside-click backdrop used to sit over it, so this press landed on the
-    // backdrop instead; the trigger now carries the z-index that keeps it reachable.
+    // The square is a disclosure: its own press closes what it opened. In a browser the
+    // outside-click backdrop would sit over it and take this press, so the trigger carries
+    // the z-index that keeps it reachable.
     fireEvent.click(trigger());
     expect(trigger()).toHaveProperty('ariaExpanded', 'false');
     expect(screen.queryAllByRole('radio')).toHaveLength(0);

@@ -38,15 +38,12 @@ const sliceKey = (r: SummaryRow) => r.categoryId ?? 'none';
 /**
  * Where the reader's money went, over the window the page is already set to.
  *
- * This card used to be the top third of a `/categories` page and carried a second
- * period selector of its own, offering 1M/3M/6M/1A/2A/5A/Tout beside a page already
- * offering 24h/7J/1M/3M/YTD/1A/Tout. Two selectors disagreeing on one screen is what
- * removing it settles: the window is a prop, the page owns it, and 2A and 5A are
- * gone with the selector that held them.
+ * The window is a prop and the page owns it: a period selector of its own here would be
+ * two selectors disagreeing on one screen, and the page offers 24h/7J/1M/3M/YTD/1A/Tout.
  *
- * That trade hands the ring two windows it had never been asked to draw, 24h and 7J,
- * where the honest answer is often "not enough happened to divide". Hence the two
- * branches below and the note: a window with nothing in it says so in words, and a
+ * That hands the ring windows as short as 24h and 7J, where the honest answer is often
+ * "not enough happened to divide". Hence the two branches below and the note: a window
+ * with nothing in it says so in words, and a
  * window with a handful of operations draws its ring but refuses to let it pass for
  * a description of the reader's spending.
  */

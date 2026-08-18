@@ -10,8 +10,8 @@ import { dateLocale, formatDate } from '../lib/prefs';
  *
  * A page that already holds its data keeps it when the API stops answering: throwing
  * away a portfolio because one request failed is the worse of the two mistakes, and
- * every page here does the right thing. What none of them did was say so, and a net
- * worth from twenty minutes ago is indistinguishable from a net worth from now. This
+ * every page here does the right thing. Saying so is the other half, and without it a
+ * net worth from twenty minutes ago is indistinguishable from a net worth from now. This
  * is that sentence, once for the whole app rather than on each of the twenty-six
  * pages, and it names the moment the figures were last true.
  *
@@ -34,8 +34,8 @@ function isServerDown(error: unknown): boolean {
  *
  * The question is not "is any query in error" but "was the last thing we heard from
  * the server a failure": a query that failed and was then left behind by a route
- * change keeps its error state for ever, and asking the first question kept the
- * banner up over an app that had been answering happily for minutes. Comparing the
+ * change keeps its error state for ever, and asking the first question keeps the
+ * banner up over an app that has been answering happily for minutes. Comparing the
  * newest failure against the newest success answers the second, and clears itself the
  * moment anything succeeds.
  *
@@ -99,7 +99,7 @@ export function ServerOutageBanner() {
         // the reader the filters they had typed, and the queries are what failed.
         // `type: 'all'` and not the default `active`: the query that failed is often
         // the one the reader has since navigated away from, and leaving it errored is
-        // what used to keep this banner up over an app that was answering again.
+        // what keeps this banner up over an app that is answering again.
         onClick={() => void client.refetchQueries({ type: 'all' })}
         className="shrink-0 rounded-[var(--radius-sm)] border border-line-strong px-3 py-1.5 text-sm text-ink hover:bg-surface pointer-coarse:min-h-11"
       >

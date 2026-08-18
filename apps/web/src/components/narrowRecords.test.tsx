@@ -40,21 +40,20 @@ const i18n = (await import('../i18n')).default;
 /**
  * The money grids, at a width that cannot hold them.
  *
- * The defect these guard is one a screenshot showed and no test could: on a phone the
- * accounts, positions and operations tables were served at their desktop width inside a
- * card that scrolled sideways, so the amount column sat past the right edge and the
- * demonstration account read "285 0". Nothing said a swipe was needed. Measured before
- * the repair, 135 amounts were drawn outside the window across the three pages at 390px
- * and 768px. The accounts table of the three is gone -- the categories screen took its
- * address -- and `AssetsTable`, the table that lists a category's accounts and an
- * account's lines on that screen, answers for it here.
+ * The defect these guard is one a screenshot shows and no test can: a table served at
+ * its desktop width inside a card that scrolls sideways puts the amount column past the
+ * right edge, so the demonstration account reads "285 0" and nothing says a swipe is
+ * needed. Measured across the positions and operations tables and the table of a
+ * category's accounts, 135 amounts were drawn outside the window at 390px and 768px.
+ * `AssetsTable`, which lists a category's accounts and an account's lines, answers for
+ * that last one here.
  *
- * The analysis pages carried the same defect and kept it three months longer, because
- * the sweep that finds it could not yet look inside a scrolling card. At 390px the
- * monthly calendar of /performance hid 638px of itself and severed thirteen figures
- * mid-character; the annual summary, the Monte-Carlo calibration table and the milestone
- * strip of /projections each hid their own. They take the same shape here, and the four
- * describes below check the same two things the first three do.
+ * The analysis pages carry the same defect, and a sweep only finds it there when it
+ * looks inside a scrolling card. At 390px the monthly calendar of /performance hides
+ * 638px of itself and severs thirteen figures mid-character; the annual summary, the
+ * Monte-Carlo calibration table and the milestone strip of /projections each hide their
+ * own. They take the same shape here, and the four describes below check the same two
+ * things the first three do.
  *
  * What is checked here is what a browser cannot be asked in jsdom — there is no layout,
  * so there is no width and no truncation to observe. What jsdom *can* answer is which of
@@ -198,7 +197,7 @@ describe('Les comptes sur un ecran trop etroit pour le tableau', () => {
   /**
    * The repair itself. The amount has to reach the reader as one whole text node, so the
    * assertion is on a node equal to it and not on a page that merely contains it: "285 0"
-   * is a substring of "285 000,00 €", and a substring is exactly what the defect showed.
+   * is a substring of "285 000,00 €", and a substring is exactly what the defect draws.
    */
   it('ecrit le solde en entier, dans un seul noeud', async () => {
     restore = layOut(PHONE);
@@ -432,8 +431,8 @@ const PERFORMANCE = {
 };
 
 /**
- * The monthly calendar is the one the sweep measured, and the worst of the four: twelve
- * columns of compact euros ask for 954px, so at 390px it hid 638 of them.
+ * The monthly calendar is the worst of the four: twelve columns of compact euros ask
+ * for 954px, so at 390px it hides 638 of them.
  */
 describe('Le calendrier mensuel sur un ecran trop etroit pour la grille', () => {
   beforeAll(() => {
@@ -653,7 +652,7 @@ describe('La frise des jalons quand la rangee ne tient pas', () => {
  *
  * That is not a detail of the hook, it is what keeps every other test in this app
  * unchanged: jsdom measures every box at zero, and reading zero as "narrower than
- * anything" would have quietly put seventy test files in front of a record list.
+ * anything" would quietly put seventy test files in front of a record list.
  */
 describe('Quand rien ne mesure rien', () => {
   it('laisse le tableau en place', async () => {

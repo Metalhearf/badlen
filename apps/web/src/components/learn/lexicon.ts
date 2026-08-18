@@ -3,20 +3,20 @@ import { termSlug } from './crossRefs';
 /**
  * Which idea each word of the vocabulary belongs to.
  *
- * The Learn area used to carry two lists of the same subject: eleven concept cards that
- * explained an idea, and sixty alphabetical glossary rows that defined a word. A reader
- * who met "assurance-vie" on a card had to go and find it under A on another tab, and a
- * reader browsing the glossary met "duration" between "droits de mutation" and "écart de
- * suivi", which is an order that carries no meaning at all. The alphabet is only a good
- * order when you already know the word you are looking for, and someone learning what a
- * PEA is does not.
+ * The vocabulary is filed under the ideas and not under the alphabet. Two lists of the
+ * same subject -- concept cards that explain an idea, alphabetical rows that define a
+ * word -- send a reader who meets "assurance-vie" on a card off to find it under A on
+ * another tab, and put "duration" between "droits de mutation" and "écart de suivi",
+ * which is an order that carries no meaning at all. The alphabet is only a good order
+ * when you already know the word you are looking for, and someone learning what a PEA is
+ * does not.
  *
- * So the two lists became one page, and this file is the join: each concept card carries
- * the terms that belong under it, and every one of the sixty is filed exactly once.
- * Nothing was dropped in the move, which is what `lexicon.test.ts` is there to keep true:
- * a term added to `learn.json` and forgotten here fails the build rather than quietly
- * ceasing to exist on screen. Five cards were written for the terms that had no idea to
- * sit under, rather than leaving them in a leftovers pile.
+ * So one page, and this file is the join: each concept card carries the terms that belong
+ * under it, and every one of the sixty is filed exactly once. Nothing is left out, which
+ * is what `lexicon.test.ts` is there to keep true: a term added to `learn.json` and
+ * forgotten here fails the build rather than quietly ceasing to exist on screen. Five of
+ * the cards exist for the terms that had no idea to sit under, rather than leaving them
+ * in a leftovers pile.
  *
  * Written in code and not in the locale files, and keyed by the term in both languages,
  * for the two reasons `crossRefs.ts` gives next door: what belongs under what is a fact

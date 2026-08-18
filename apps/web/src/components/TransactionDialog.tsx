@@ -60,9 +60,9 @@ function toDecimal(text: string, signed: boolean): string | null {
 }
 
 /**
- * Enter an operation, or edit one that already exists. Same form both ways: the maintainer
- * chose the full field set over a reduced one for imported rows, so an imported line is
- * as editable as a hand-entered one.
+ * Enter an operation, or edit one that already exists. Same form both ways: the full
+ * field set rather than a reduced one for imported rows, so an imported line is as
+ * editable as a hand-entered one.
  *
  * Two fields are not here and cannot be reached from here: the fingerprint, frozen at
  * birth so a re-import still recognises an edited row, and the provenance, which keeps
@@ -100,11 +100,11 @@ export function TransactionDialog({
 
   /* ---- Remembering the merchant --------------------------------------------
    *
-   * Filing an operation by hand teaches the app something, and until now that
-   * knowledge died with the one row: the owner's account holds 495 distinct
-   * merchants among its uncategorized operations and 490 of them appear exactly
-   * once, so no keyword ruleset will ever reach that tail. What reaches it is that a
-   * merchant filed once stays filed.
+   * Filing an operation by hand teaches the app something, and that knowledge must
+   * not die with the one row: the owner's account holds 495 distinct merchants among
+   * its uncategorized operations and 490 of them appear exactly once, so no keyword
+   * ruleset will ever reach that tail. What reaches it is that a merchant filed once
+   * stays filed.
    *
    * Two rules on this block, and neither is negotiable:
    *

@@ -185,7 +185,7 @@ describe('Des qu un lot existe, l ecran dit d ou vient la quantite', () => {
   });
 
   it('ne refuse pas la sauvegarde a cause de la quantite qu il n affiche plus', async () => {
-    // The client-side shape checks used to run whatever the state: on a line whose lots
+    // The client-side shape checks must not run whatever the state: on a line whose lots
     // decide those two figures the boxes are gone and there is nothing to check, so a
     // correction to the fees alone has to go through.
     patch.mockResolvedValue({});

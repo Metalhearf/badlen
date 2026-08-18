@@ -20,21 +20,20 @@ import { LineValueOverTime } from './LineValueOverTime';
  * door, opened by the name of the security, and the four gestures behind it -- correcting
  * the figures typed by hand, dating the entry into the portfolio, declaring the line worth
  * nothing, deleting it -- are gestures on the same object as adding, correcting and
- * deleting an order. A second door onto one line is the duplication the previous pass
- * removed from /positions, and it would come straight back as a lot icon in the row.
+ * deleting an order. A second door onto one line is a duplication, and it would come
+ * straight back as a lot icon in the row.
  *
  * **What that placement buys.** The link a lot has with the quantity is on screen in one
  * glance. First the orders, then the quantity, the amount invested and the fees they add
  * up to -- either three fields or three read-only figures, and which of the two they are
  * is decided by whether this line carries a single lot. The sentence explaining the second
  * -- "deduced from the dated lots of this line, correct the lot itself in the thread
- * above" -- named nothing on screen for as long as the thread lived on another page.
+ * above" -- names something on this same screen.
  *
  * **What the line is, then what was done to it.** The curve and the composition come
- * first: they are what a reader opens a line to look at, and they are the two things the
- * maintainer kept when /positions was retired. On that page the composition was last, under
- * a hundred and twenty-one rows of a monthly ETF purchase, so "what does my World fund
- * hold" was ten years of orders away.
+ * first: they are what a reader opens a line to look at. Putting the composition after
+ * the orders would leave it under a hundred and twenty-one rows of a monthly ETF
+ * purchase, so "what does my World fund hold" would be ten years of orders away.
  *
  * **Then the orders, and the correction last.** Recording an order is the ordinary act on
  * a line and this is the only place in the product that does it; correcting a figure typed
@@ -43,8 +42,8 @@ import { LineValueOverTime } from './LineValueOverTime';
  * the deletion on the way out rather than on the way in.
  *
  * **Width.** The lot table asks for 44rem before it starts scrolling sideways, which is
- * why this dialog is wider than the form alone needed: at `max-w-lg` it would have opened
- * on a table scrolled off its own right edge. The composition adds a donut beside two
+ * why this dialog is wider than the form alone needs: at `max-w-lg` it would open on a
+ * table scrolled off its own right edge. The composition adds a donut beside two
  * columns of names to that, which is what takes it to `max-w-4xl`. It scrolls inside
  * itself, because the sections plus what each of them explains are taller than a phone.
  *

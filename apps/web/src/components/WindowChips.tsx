@@ -7,7 +7,7 @@ import { windowLabelsShort } from '../lib/windows';
  * The time-window selector: 24h, 7J, 1M, 3M, YTD, 1A, Tout, in that order.
  *
  * One component because it is one control. It sits at the top of the dashboard, at the
- * top of the rebuilt accounts screen, and inside the Performance tab of a category and
+ * top of the accounts screen, and inside the Performance tab of a category and
  * of an account, and a reader meets two of those on one screen: the wealth curve's bar
  * and, two hundred pixels below it, the bar of the category they opened. Written twice,
  * the day one of them gained or lost a window would be the day the two stopped agreeing

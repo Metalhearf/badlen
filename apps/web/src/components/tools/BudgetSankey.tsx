@@ -62,20 +62,20 @@ type Tab = 'income' | 'investments' | 'expenses';
 /**
  * The four nodes this diagram names, in four colours no palette makes equal.
  *
- * `--brand` used to carry two of them, so the budget trunk and the leftover were one
- * colour in all twenty-four palettes, and it also equals `--c-cash` in four of them
- * (tokyo-night dark, catppuccin dark, github light and dark), which put the income
- * nodes in that same colour too: three of the four names, one hue. `--brand` is the
- * product's own accent, on buttons and links; a data node is not the product speaking,
- * so none of these reach for it any more. The trunk takes the neutral residual grey
- * because it is a sum and not a category; the leftover takes the savings-book hue,
- * which is where money not spent goes.
+ * `--brand` is not among them, and cannot be: carrying two of them, it would give the
+ * budget trunk and the leftover one colour in all twenty-four palettes, and it equals
+ * `--c-cash` in four of them (tokyo-night dark, catppuccin dark, github light and dark),
+ * which would put the income nodes in that same colour too -- three of the four names,
+ * one hue. It is also the product's own accent, on buttons and links, and a data node is
+ * not the product speaking. The trunk takes the neutral residual grey because it is a
+ * sum and not a category; the leftover takes the savings-book hue, which is where money
+ * not spent goes.
  *
  * `PALETTE` rotates over the expense groups underneath, so any colour named here has to
  * come out of that rotation or a group will wear a named node's colour. It is filtered
- * rather than offset: `PALETTE[(gi + 2) % ...]` was that same intent written as a
- * number, and it skipped the first two entries while `--c-crypto` at index 3 went on
- * landing on the second group, next to the investment bucket it matched exactly.
+ * rather than offset: `PALETTE[(gi + 2) % ...]` is that same intent written as a
+ * number, and it skips the first two entries while `--c-crypto` at index 3 goes on
+ * landing on the second group, next to the investment bucket it matches exactly.
  * `tokenRoles.test.ts` measures the whole set against index.css.
  */
 const COL_INCOME = 'var(--c-cash)';

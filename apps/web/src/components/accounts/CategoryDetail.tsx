@@ -103,12 +103,12 @@ function CategoryPanel({
 }
 
 /**
- * The accounts of the category, as the table of assets the maintainer asked for.
+ * The accounts of the category, as a table of assets.
  *
  * What each account carries is here rather than one line down: its share of the category,
  * its value, what it has gained since it was bought and what it has done since January.
- * A list of names and amounts made the reader open five accounts to learn what one screen
- * could say, which is the same argument the category cards one level up are built on.
+ * A list of names and amounts would make the reader open five accounts to learn what one
+ * screen can say, which is the same argument the category cards one level up are built on.
  *
  * Archived accounts are listed with the rest, faded and badged, because the total above
  * counts them: hiding them would leave a heading claiming a figure the rows below do not

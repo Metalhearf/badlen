@@ -12,8 +12,8 @@ import type { CategoryTabKey } from './categories';
  * the tabs it answers on.
  *
  * One component and not two, because the two levels are the same screen a level apart.
- * The maintainer's shape has an account carrying "its own tabs 1 to 5", which only works
- * if a tab bar means the same thing wherever it is: same order, same folder look, and a
+ * An account carries its own tabs 1 to 5, which only works if a tab bar means the same
+ * thing wherever it is: same order, same folder look, and a
  * figure in the same corner. Written twice, the two would drift the first time one of
  * them gained a tab.
  *
@@ -39,10 +39,10 @@ export function TabbedDetail({
   /**
    * The immediate parent, named: an account goes back to its category.
    *
-   * Optional because a category no longer carries one. The rail beside this frame
-   * lists the categories with the section's home at its head, so from a category the
-   * home is one click away already, and a second link to it directly above the tabs
-   * was a second control for a reader to weigh. The account keeps its own, which is
+   * Optional because a category carries none. The rail beside this frame lists the
+   * categories with the section's home at its head, so from a category the home is one
+   * click away already, and a second link to it directly above the tabs would be a
+   * second control for a reader to weigh. The account keeps its own, which is
    * the step the rail names but does not make: back to *this* category by name.
    */
   back?: { to: string; label: string };

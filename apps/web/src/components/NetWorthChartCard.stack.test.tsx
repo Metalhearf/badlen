@@ -133,7 +133,7 @@ describe('NetWorthChartCard: la bascule courbe / composition', () => {
    * 44px for a thumb, and 28px square for a pointer, which is what the allocation
    * card's view pair is drawn at. Asked for unconditionally, the floor made this the
    * tallest control in a header a mouse reads, so the variant is the assertion: a bare
-   * `min-h-11` still contains the string this used to look for.
+   * `min-h-11` also contains the string a looser check looks for.
    */
   it('demande ses 44 px au pointeur, et reste carre a 28 px sans lui', () => {
     render(card(['courant', 'investissement', 'immobilier']));

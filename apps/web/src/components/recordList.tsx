@@ -9,8 +9,8 @@ import { IconArrowUp, IconArrowDown } from './icons';
  * a table.
  *
  * The rule the whole thing exists to keep: **the amount is readable in full**. A
- * table with a minimum width put the figure past the right edge of a phone, inside
- * a card that scrolled sideways with nothing on screen saying so, and a reader met
+ * table with a minimum width puts the figure past the right edge of a phone, inside
+ * a card that scrolls sideways with nothing on screen saying so, and a reader meets
  * their own balance as "285 0". So the record turns the row on its side. The name
  * and the amount share the first line, the name taking whatever is left and the
  * amount taking exactly what it needs; everything the table said in its other
@@ -86,7 +86,7 @@ export function RecordCard({
 }
 
 /**
- * A figure that used to sit under a column header, now carrying that header with
+ * A figure the table would put under a column header, carrying that header with
  * it where only a screen reader hears it. "Valeur 285 000,00 €" rather than a
  * number in a run of numbers: the card can afford to show the name of every
  * column, but showing them would turn a glance into a form.

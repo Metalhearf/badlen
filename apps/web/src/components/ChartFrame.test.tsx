@@ -44,9 +44,9 @@ function frameOf(props: Parameters<typeof ChartFrame>[0]): ReactElement {
 }
 
 /**
- * The twenty-seven charts that now go through <ChartFrame> used to write the box and
- * the container by hand. This holds the two spellings side by side and asserts they
- * render the same thing, so the deduplication stays a rewrite of the source and not a
+ * The twenty-seven charts that go through <ChartFrame> would each otherwise write the box
+ * and the container by hand. This holds the two spellings side by side and asserts they
+ * render the same thing, so the shared frame stays a rewrite of the source and not a
  * change on the reader's screen.
  */
 describe('ChartFrame', () => {

@@ -33,10 +33,9 @@ import { ChartFrame } from '../ChartFrame';
  *
  * A whole made of one part is still drawn, and the full disc is the answer: it says at
  * a glance that this reader has one account open in the category, which is a thing
- * worth knowing and is exactly what the maintainer asked to see. It is what this tab used
- * to replace with a sentence, on the argument that a disc of one slice teaches nothing.
- * It teaches the count, and a reader comparing categories reads a full disc against a
- * split one faster than they read two paragraphs.
+ * worth knowing. A disc of one slice teaches that count, and a reader comparing
+ * categories reads a full disc against a split one faster than they read two
+ * paragraphs.
  *
  * What this tab still refuses to draw is what would be a lie rather than a triviality:
  * a whole worth nothing has no shares to divide, and a share of a debt cannot be a

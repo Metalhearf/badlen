@@ -6,8 +6,8 @@ import i18n from '../../i18n';
 import './bundles';
 
 /**
- * The Learn chunk used to import both languages of the course text, 48% of 433 kB
- * the reader was not reading. It now fetches the language in use, which is only
+ * The Learn chunk fetches the language in use rather than both languages of the
+ * course text, which would be 48% of 433 kB the reader is not reading. That is only
  * safe if two things hold: the text is registered before the page renders, and
  * switching language brings the other one in rather than showing raw keys.
  *

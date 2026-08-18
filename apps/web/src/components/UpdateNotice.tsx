@@ -12,10 +12,9 @@ import {
  * One quiet line saying the interface on screen has been replaced on the server.
  *
  * A self-hosted instance is updated by rebuilding the image under whoever is using it.
- * Nothing told them: the tab kept the build it had loaded, talking to an API that had
- * moved on, and the first thing most people saw was the error screen a stale chunk
- * produces. What follows is the maintainer's decision on that, in his words: offer the
- * reload, never force it.
+ * A tab that keeps the build it loaded talks to an API that has moved on, and the first
+ * thing the reader sees is the error screen a stale chunk produces. The rule is to offer
+ * the reload and never force it.
  *
  * Which is a constraint on every detail here, because this can appear while somebody is
  * halfway through typing an operation:

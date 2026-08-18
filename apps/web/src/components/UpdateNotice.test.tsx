@@ -7,8 +7,8 @@ import { APP_VERSION } from '../lib/version';
 /**
  * The offer to reload after an update, and the four promises it makes.
  *
- * The maintainer's decision was to propose the reload and never force it, because this can
- * appear while somebody is typing an operation. So what is held here is not "a banner
+ * The reload is proposed and never forced, because this can appear while somebody is
+ * typing an operation. So what is held here is not "a banner
  * appears": it is that it appears only when the server really is serving something else,
  * that it can be waved away, that waving it away is remembered for that version rather
  * than for that page, and that a check the server could not answer says nothing at all.

@@ -38,11 +38,11 @@ const { AddObjectCard } = await import('./add/AddObjectCard');
 /**
  * What the add forms put on the wire.
  *
- * Every one of these cards used to call `Number()` on what was typed before posting it.
- * On a balance in euros that is invisible; on a quantity of coins it is the difference
- * between the line the reader entered and the line they then have to repair. These
- * tests read the body that reaches `api.post`, which is the only place the loss is
- * still visible from the browser.
+ * A card that calls `Number()` on what was typed before posting it loses precision. On a
+ * balance in euros that is invisible; on a quantity of coins it is the difference between
+ * the line the reader entered and the line they then have to repair. These tests read the
+ * body that reaches `api.post`, which is the only place that loss is visible from the
+ * browser.
  */
 
 const accounts = [
@@ -130,15 +130,15 @@ describe('Ce qu un formulaire d ajout met sur le fil', () => {
     wrap(<AddManualCard onDone={() => {}} presetType="savings" />);
     fill({ name: 'Livret vide' });
     await submit();
-    // `Number('')` is 0, not NaN, so an untouched field used to open the account with a
+    // `Number('')` is 0, not NaN, so an untouched field would open the account with a
     // dated balance of zero euros: a point in the history the reader never entered.
     expect(post.mock.calls.map((c) => c[0])).toEqual(['/accounts']);
   });
 
   it('multiplie la quantite par la valeur unitaire sans passer par un flottant', async () => {
     wrap(<AddObjectCard onDone={() => {}} presetCategory="metaux" />);
-    // 3 x 0.1 is 0.30000000000000004 through doubles, and that is what used to be
-    // posted as the opening balance of a collection.
+    // 3 x 0.1 is 0.30000000000000004 through doubles, and that is what a double would
+    // post as the opening balance of a collection.
     fill({ name: 'Pieces', quantity: '3', unitValue: '0.1', purchasePrice: '0.29' });
     await submit();
     expect(bodyOf('/accounts/acc-new/balance')).toEqual({ balance: '0.3' });
@@ -172,13 +172,13 @@ describe('La normalisation de ce qui a ete tape', () => {
 });
 
 /**
- * The notice that sends a reader off to create a container, and the wait it was printed
- * over.
+ * The notice that sends a reader off to create a container, and the wait it must not be
+ * printed over.
  *
- * `Add` reads the accounts with a query and used to hand the cards `accounts ?? []`,
- * which is the reader who owns no envelope and the reader whose envelopes have not
- * arrived, told apart nowhere. So opening "Ajouter des titres" answered, for as long as
- * `GET /accounts` took, that a PEA had to be created first, to a reader holding one.
+ * `Add` reads the accounts with a query, and handing the cards `accounts ?? []` tells the
+ * reader who owns no envelope apart from the reader whose envelopes have not arrived
+ * nowhere: opening "Ajouter des titres" would answer, for as long as `GET /accounts`
+ * takes, that a PEA has to be created first, to a reader holding one.
  *
  * The prop is the list or nothing, and nothing means the answer is still on the wire.
  */

@@ -12,10 +12,10 @@ import { readFileSync } from 'node:fs';
  * file's contents (apps/api/src/version/version.ts), so a page that has been open across
  * an update can tell that it has by comparing the two.
  *
- * This used to be `git rev-parse --short HEAD`, which is fine on a checkout and useless
- * everywhere the product is actually installed: `.dockerignore` keeps `.git` out of the
- * build context, so the call failed and every image ever built called itself `dev`. A
- * committed file works from a source archive too, where there is no history to ask.
+ * Not `git rev-parse --short HEAD`, which is fine on a checkout and useless everywhere
+ * the product is actually installed: `.dockerignore` keeps `.git` out of the build
+ * context, so the call fails and the image calls itself `dev`. A committed file works
+ * from a source archive too, where there is no history to ask.
  *
  * Read rather than guarded: a build with no `VERSION` beside it is a build whose About
  * screen would lie, and failing here is cheaper than shipping it.

@@ -18,8 +18,7 @@ import { LinePanel } from './LinePanel';
 import { linesAsAssets } from './assets';
 
 /**
- * Every held line at once, whichever account holds it: the overview that used to be the
- * whole of /positions.
+ * Every held line at once, whichever account holds it.
  *
  * It sits under /comptes rather than beside it because a line is held in an account, and
  * this section is the only reading of them that crosses the envelopes. The account's own
@@ -28,10 +27,9 @@ import { linesAsAssets } from './assets';
  * filter over it, and the three figures below -- a plus-value is a fact about the whole
  * book, and the realized half of it is not attributable to one envelope at all.
  *
- * **The three tiles are here and nowhere else, and that is why they moved rather than
- * being dropped.** The unrealized gain of one account is the Gain total of its own table,
- * from these very rows; the realized gain and their sum are answered by `summary` on the
- * positions route and by nothing else in the product. `/performance` names a figure called
+ * **The three tiles are here and nowhere else.** The unrealized gain of one account is
+ * the Gain total of its own table, from these very rows; the realized gain and their sum
+ * are answered by `summary` on the positions route and by nothing else in the product. `/performance` names a figure called
  * "plus-value latente" and it is a different subtraction -- what the invested accounts are
  * worth minus what was paid into them -- so it could never have stood in for this one.
  */

@@ -66,20 +66,19 @@ test.describe('routing', () => {
       // into three siblings and the hub they pointed at is gone.
       ['/patrimoine', '/comptes'],
       ['/patrimoine/positions', '/positions'],
-      // The address the accounts screen was built at before it took /comptes. The
-      // deep one is the point: a bookmark on a tab of one account has to come out on
-      // that same tab, not on the top of the list.
+      // An older address of the accounts screen, still in bookmarks. The deep one is
+      // the point: a bookmark on a tab of one account has to come out on that same
+      // tab, not on the top of the list.
       ['/comptes-v2', '/comptes'],
-      // Two redirects end to end: the old root, then the first tab's own slug, which
-      // the address no longer writes now that a category alone is that tab.
+      // Two redirects end to end: the older root, then the first tab's own slug, which
+      // the canonical address does not write, a category alone being that tab.
       ['/comptes-v2/investissement/comptes', '/comptes/investissement'],
       ['/outils', '/outils/simulateur-patrimoine'],
       ['/patrimoine/ajouter', '/ajouter'],
       ['/apprendre/cours', '/apprendre'],
-      // The categories page was three unrelated blocks: its donut is on the
-      // dashboard now and its tree and rules are a settings tab. The sidebar entry
-      // went with it, so this address is all that is left of it, and it is in
-      // bookmarks.
+      // The categories page is a redirect: its donut is on the dashboard and its tree
+      // and rules are a settings tab. There is no sidebar entry, so this address is
+      // all that is left of it, and it is in bookmarks.
       ['/categories', '/reglages/categories'],
     ] as const) {
       await page.goto(from);
@@ -110,8 +109,8 @@ test.describe('routing', () => {
 
   test('the ?tab= links of the old layout still land somewhere', async ({ page }) => {
     await loginDemo(page);
-    // Those URL are in bookmarks, and ?tab=administration was the account menu's
-    // own link. Every one of them reaches the tab its content moved to.
+    // Those URL are in bookmarks, ?tab=administration among them as the account
+    // menu's own link. Every one of them reaches the tab that holds its content.
     for (const [from, to] of [
       ['/reglages?tab=profil', '/reglages'],
       ['/reglages?tab=compte', '/reglages'],
@@ -186,7 +185,7 @@ test.describe('routing', () => {
     await expect(page).toHaveURL('/comptes/investissement');
     await expect(page.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeVisible();
 
-    // The bookmark the maintainer already has: same screen, canonical address.
+    // A bookmark on the long form: same screen, canonical address.
     await page.goto('/comptes/investissement/comptes');
     await expect(page).toHaveURL('/comptes/investissement');
     await expect(page.getByRole('heading', { name: 'Actions & Fonds', level: 1 })).toBeVisible();

@@ -174,9 +174,9 @@ describe('Les gestes qui portent sur le compte lui-meme', () => {
   });
 
   /**
-   * The defect this guards: the 503 naming the explorer was dropped on the floor, so a
-   * refresh that changed nothing looked exactly like one that worked, on a screen whose
-   * whole job is to say how current a figure is.
+   * A 503 naming the explorer, dropped on the floor, makes a refresh that changed
+   * nothing look exactly like one that worked, on a screen whose whole job is to say
+   * how current a figure is.
    */
   it('dit pourquoi une synchronisation a echoue, a voix haute', async () => {
     post.mockRejectedValue(new FakeApiError(503, 'Explorateur indisponible.'));

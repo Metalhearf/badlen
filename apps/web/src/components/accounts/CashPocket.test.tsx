@@ -15,7 +15,7 @@ const i18n = (await import('../../i18n')).default;
 /**
  * The cash an envelope holds beside its lines, as the account's first tab draws it.
  *
- * The distinction being checked is the one a single `ManualBalance` column used to hide:
+ * The distinction being checked is the one a single `ManualBalance` column would hide:
  * the same row is the whole account on a passbook, the cash beside the securities on a
  * PEA, and neither on an assurance-vie, whose euro fund is a support and not a waiting
  * room. Three types, three sentences, one column.
