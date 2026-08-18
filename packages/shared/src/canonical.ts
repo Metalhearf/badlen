@@ -6,9 +6,9 @@ import { TRANSACTION_TYPES } from './domain.js';
  * Canonical import schema: the shape a batch of transactions has to be in before the API takes
  * it. `POST /v1/import` and `POST /v1/import/reconcile` parse their payload against this and
  * against nothing else, so it is the whole of what an MCP client, a script or anyone else has to
- * target. Turning a raw bank or broker file into it is the caller's work, not this server's: the
- * deterministic CSV parser and the AI adapter that used to feed this schema went on 31 July 2026
- * with the routes that were their only callers, and nothing here reads a file any more.
+ * target. Turning a raw bank or broker file into it is the caller's work, not this server's:
+ * nothing on this side reads a file, and there is no CSV parser and no extractor behind the two
+ * routes.
  *
  * This is the only module of the package that pulls in zod, and it belongs to the
  * server: importing it from the web app would carry zod into the browser bundle, where
@@ -72,8 +72,8 @@ export function dedupKey(tx: Pick<CanonicalTransaction, 'date' | 'amount' | 'lab
  * operation twice on the same day is not a mistake, though: two card payments to the same
  * merchant for the same amount is an ordinary thing to happen, and a July BoursoBank
  * statement did exactly that (`CARTE 26/07/26 NUAGEBOX.COM CB*0000`, 12.36 EUR, twice on
- * the 30th, the printed balance proving both were real). The import kept one of them, and
- * the ledger read 12.36 EUR above the bank from then on.
+ * the 30th, the printed balance proving both are real). Without the rank below, the import
+ * keeps one of them and the ledger reads 12.36 EUR above the bank from then on.
  *
  * So the identity of a line is its fingerprint plus its rank among the identical lines of
  * the same batch. Nothing is added to the label: this is somebody's ledger, and a `#2`

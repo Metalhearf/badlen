@@ -114,11 +114,10 @@ export const TRANSACTION_SEARCH_MAX_LENGTH = 120;
  * guess which of the two spellings their bank chose.
  *
  * That last step is a per-character map over the output of the first three, which is what
- * makes it cheap to retrofit: the rows already stored by an earlier version of this
- * function are brought level by the same map applied to the stored value, and that is
- * exactly what the `20260814090000_search_text_separators` migration does. It is also why
- * the step stays last. Move it earlier and the stored column can no longer be repaired
- * without recomputing it from `label` and `note`.
+ * makes it cheap to retrofit: a row folded under an older set of rules is brought level by
+ * applying the same map to the stored value. It is also why the step stays last. Move it
+ * earlier and the stored column can no longer be repaired without recomputing it from
+ * `label` and `note`.
  *
  * Deliberately NOT the database's job. Postgres folds accents with the `unaccent`
  * extension, and `CREATE EXTENSION` needs superuser: a self-hosted Badlen on a managed
@@ -613,8 +612,8 @@ export function contributionCapEur(type: string): number | null {
  * The account types whose opening date the application actually reads.
  *
  * `openedAt` is a column on every account, and the criterion that asks the reader to
- * fill it used to ask for all eleven types. Three of them are the ones where the answer
- * changes something computed:
+ * fill it names three of the eleven types: the ones where the answer changes something
+ * computed.
  *
  * - `pea`: five years from the opening is when a withdrawal stops costing income tax,
  *   read by `RecommendationsService.tax` and by the positions page's fiscal estimate.

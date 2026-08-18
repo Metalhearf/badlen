@@ -3,18 +3,15 @@
  *
  * Sign-up, the change card and the reset form each draw a field, each pre-check it in
  * the browser, and each state the rule to the reader; the API refuses the same three
- * bodies plus the four that only carry a password as proof. Before this file the two
- * bounds were literals repeated across `dto.ts` and three components, and one of the
- * copies had already drifted: the settings label read "Nouveau (10 car. min)" while
- * nothing outside that string knew the figure. A rule the reader is told and a rule the
- * server applies have to be the same rule, so both now read these constants.
+ * bodies plus the four that only carry a password as proof. A rule the reader is told
+ * and a rule the server applies have to be the same rule, so `dto.ts` and the three
+ * components all read these constants rather than repeating the figures.
  *
  * ## The minimum: 12
  *
- * It was 15 until 2026-08-17, on the reading below, and the maintainer lowered it to 12
- * that day. Both figures are defensible and the sources say so themselves, which is why
- * the old reading is kept rather than deleted: it is the argument that has to be
- * reopened if anybody wants 15 back.
+ * Both 12 and 15 are defensible and the sources say so themselves, which is why the
+ * reading that arrives at 15 is set out below rather than dropped: it is the argument
+ * that has to be reopened if anybody wants 15 back.
  *
  * NIST SP 800-63B-4 (26 August 2025, §3.1.1.1) draws the line at the second factor:
  * "verifiers SHALL require passwords that are used as a single-factor authentication
@@ -36,11 +33,10 @@
  * between 12 characters and "motdepasse12".
  *
  * What no length does is make a password good: "motdepasse1234!" is fifteen characters
- * and worthless, and was refused under the old minimum by the same check that refuses it
- * now. Length is the only thing a bound can check, so it was never the only check: NIST
- * makes a comparison against known and guessable secrets a SHALL, and that file answers
- * it with a score rather than with a blocklist. It says why, and what each of its
- * settings was measured against.
+ * and worthless, and the strength check is what refuses it. Length is the only thing a
+ * bound can check, so it was never the only check: NIST makes a comparison against known
+ * and guessable secrets a SHALL, and that file answers it with a score rather than with a
+ * blocklist. It says why, and what each of its settings was measured against.
  *
  * ## The maximum: 200
  *
@@ -106,7 +102,7 @@ export const PASSWORD_MAX_LENGTH = 200;
  * through validator.js, which subtracts surrogate pairs before comparing and so already
  * counts what NIST asks for. `password-policy.test.ts` pins that down, because it is a
  * property of a dependency and nothing else would notice it changing. This function
- * exists for the browser, where the pre-check is hand-written and was counting wrong.
+ * exists for the browser, where the pre-check is hand-written.
  *
  * Iterating a string yields code points, which is exactly the unit asked for. Grapheme
  * clusters were the alternative and were rejected: a flag emoji is one thing a reader
@@ -130,11 +126,9 @@ export interface PasswordOwner {
  * The pieces of a password that a stranger would try first because they are written on
  * the page: the reader's own identity, the product's name, the year.
  *
- * Until 2026-08-17 these were a refusal. The strength check scored the password against
- * this context and turned it down, so "ada" inside `ada`'s password was a wall. The
- * maintainer removed the wall that day and said why: the reader is responsible for their own
+ * Nothing refuses a password for holding them: the reader is responsible for their own
  * password, and a product that refuses what a person has decided to type is arguing with
- * them. What it kept is the other half of that sentence — a password holding the
+ * them. The other half of that sentence still holds, though: a password holding the
  * reader's username is still a bad password, and the product has no reason to pretend
  * otherwise. So this says so, next to the field, while there is still time to change it,
  * and nothing anywhere acts on it.

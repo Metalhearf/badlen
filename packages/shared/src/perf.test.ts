@@ -50,9 +50,8 @@ describe('windowStart: cas limites', () => {
     );
   });
 
-  // Stepping a month back off a 31st used to land in the following month, because
-  // a 31 February does not exist: 31 March - 1 month read 3 March. The day is now
-  // clamped to the length of the month it lands in.
+  // Stepping a month back off a 31st lands in the following month unless the day is
+  // clamped, because a 31 February does not exist: 31 March - 1 month reads 3 March.
   it('clamps to the last day of the month it lands in', () => {
     expect(windowStart(new Date('2026-03-31T12:00:00Z'), '1m')).toEqual(
       new Date('2026-02-28T12:00:00Z'),
@@ -69,9 +68,9 @@ describe('windowStart: cas limites', () => {
     );
   });
 
-  // Walked one day at a time over a whole year, because the days the overflow used
-  // to touch are not the ones a reader guesses: not every 31st, and fewer of them in
-  // a leap year than in an ordinary one. This one only asserts the clamp holds on all
+  // Walked one day at a time over a whole year, because the days the overflow touches
+  // are not the ones a reader guesses: not every 31st, and fewer of them in a leap year
+  // than in an ordinary one. This one only asserts the clamp holds on all
   // 365; the test below names the days themselves.
   it('lands on the same day of the month for every day of a year', () => {
     for (const [w, months] of [
@@ -99,13 +98,13 @@ describe('windowStart: cas limites', () => {
     }
   });
 
-  // The exact days the unclamped walk used to land late, replayed against the clamped
-  // one. Named rather than counted, and asserted as a whole list, so the claim fails in
+  // The exact days the unclamped walk lands late, replayed against the clamped one.
+  // Named rather than counted, and asserted as a whole list, so the claim fails in
   // both directions: a day that stops overflowing drops out of it, and a day that starts
   // joins it. The count in monthsBefore's docblock is this list's length.
   it('names the days the unclamped walk landed late: nine in an ordinary year, eight in a leap one', () => {
-    // What `windowStart` used to do, kept alive only here: a day of the month that the
-    // target month does not have rolls forward into the month after it.
+    // The unclamped walk, kept alive only here: a day of the month that the target
+    // month does not have rolls forward into the month after it.
     const rolledForward = (now: Date, months: number): Date => {
       const d = new Date(now.getTime());
       d.setUTCMonth(d.getUTCMonth() - months);
@@ -242,7 +241,7 @@ describe('computeWindowChange: cas limites', () => {
     expect(change.pct).toBe(0);
   });
 
-  // Net worth in the red: the euros gained and the ratio now agree in sign, which
+  // Net worth in the red: the euros gained and the ratio agree in sign, which
   // is what the dashboard shows side by side. Same convention as pctChange.
   it('reports a net worth in the red climbing as a gain in both euros and percent', () => {
     const change = computeWindowChange(
@@ -284,10 +283,10 @@ describe('computeWindowChange: cas limites', () => {
 });
 
 /**
- * The shape the defect was reported on, with the owner's own figures: an invested
- * bucket worth 82 089,30 on 1 January and 105 168,85 on 6 August, into which he paid
- * 5 008,64 on 5 February and 5 001,48 on 20 May. The page read +23 079,55 and +28 %,
- * which is his own two transfers counted as a performance.
+ * The owner's own figures: an invested bucket worth 82 089,30 on 1 January and
+ * 105 168,85 on 6 August, into which he paid 5 008,64 on 5 February and 5 001,48 on
+ * 20 May. Counting those two transfers as a gain reads +23 079,55 and +28 %, which is
+ * the answer this fixture exists to rule out.
  *
  * The two contributions land at different points of the period on purpose. All three
  * conventions agree when everything is paid in on the first day, so a fixture built
@@ -342,8 +341,8 @@ describe('computeWindowChange: la variation ne compte pas les versements du lect
     expect(pct).toBeLessThan(overStart);
   });
 
-  // Regression: the figure a reader who paid nothing in saw yesterday is the figure
-  // they see today. Same series, same window, no flow: +23 079,55 over 82 089,30.
+  // A series nothing was paid into is left exactly as it is: same series, same window,
+  // no flow, +23 079,55 over 82 089,30.
   it('laisse une periode sans versement exactement ou elle etait', () => {
     const before = computeWindowChange(points, 'ytd', NOW_YTD)!;
     const withEmpty = computeWindowChange(points, 'ytd', NOW_YTD, [])!;

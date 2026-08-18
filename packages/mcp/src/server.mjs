@@ -42,10 +42,10 @@ const ok = (data) => ({ content: [{ type: 'text', text: JSON.stringify(data, nul
 
 // Account types Badlen accepts (kept in sync with packages/shared ACCOUNT_TYPES).
 // This list is a z.enum below, so a name missing here is a name create_account refuses
-// before the request is even made: 'object' was absent and a model asking for a gold or
-// watch account got a schema error from this process, while the same body posted by hand
-// to POST /v1/accounts went through. This package carries no test of its own, so the two
-// lists are held equal from the other end, in packages/shared/src/account-type-copies.test.ts.
+// before the request is even made: a model asking for an account of that type gets a
+// schema error from this process, while the same body posted by hand to POST /v1/accounts
+// goes through. This package carries no test of its own, so the two lists are held equal
+// from the other end, in packages/shared/src/account-type-copies.test.ts.
 const ACCOUNT_TYPES = [
   'checking',
   'savings',
@@ -62,8 +62,8 @@ const ACCOUNT_TYPES = [
 
 // Every amount this server sends is a decimal string, never a JSON number: a number
 // is a double by the time the API reads it, and a quantity of coins loses its last
-// digits on the way in. The API refuses a JSON number outright since 2026-08-03, so
-// this is no longer only the better of two accepted forms: it is the accepted form.
+// digits on the way in. The API refuses a JSON number outright, so this is not merely
+// the better of two accepted forms: it is the only accepted form.
 const DECIMAL = 'Decimal string, dot decimal separator, no thousands separator';
 
 const transactionSchema = z.object({

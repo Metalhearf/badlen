@@ -7,9 +7,8 @@ import {
 } from './password.js';
 
 /**
- * The two halves of what the maintainer decided on 2026-08-17: the minimum came down, and
- * the four things that used to make a password be refused became something the browser
- * merely remarks on.
+ * The two halves of the policy: the minimum a chosen password has to clear, and the four
+ * things the browser merely remarks on next to the field rather than refusing.
  */
 describe('the password policy', () => {
   /**
@@ -37,9 +36,8 @@ const ADA = {
 
 /**
  * What the browser says next to the field, and — the part that matters — what nothing
- * does about it. These four used to be a refusal from the server; they are now a sentence
- * with no consequence, which is why the assertions here are about what is *recognised*
- * and never about what is allowed.
+ * does about it. These four are a sentence with no consequence, which is why the
+ * assertions here are about what is *recognised* and never about what is allowed.
  */
 describe('the pieces of a password that give it away', () => {
   it('recognises the reader’s own identity, the product and the year', () => {

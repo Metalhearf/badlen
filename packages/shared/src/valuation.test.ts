@@ -21,8 +21,8 @@ describe('computeNetWorth', () => {
     expect(nw.net).toBe('14000');
   });
 
-  // Regression, defect C: an overdrawn current account is not a loan, so nothing
-  // flags it, and it used to be added to gross assets as a negative amount.
+  // An overdrawn current account is not a loan, so nothing flags it: without the rule
+  // in `isAsset` it lands inside gross assets as a negative amount.
   it('counts a red non-loan balance as a debt, not as a negative asset', () => {
     const nw = computeNetWorth([
       { assetClass: 'real_estate', valueEur: '240000' },
@@ -31,7 +31,7 @@ describe('computeNetWorth', () => {
     ]);
     expect(nw.gross).toBe('240000');
     expect(nw.liabilities).toBe('124523.87');
-    // Net worth is what it always was: the overdraft is subtracted either way.
+    // Net worth is the same under either rule: the overdraft is subtracted either way.
     expect(nw.net).toBe('115476.13');
   });
 });
@@ -56,8 +56,9 @@ describe('computeAllocation', () => {
     expect(slices[0]!.pct).toBe(100);
   });
 
-  // Regression, defect C: this exact shape returned real_estate 100.5 % next to
-  // cash -0.5 %, which a ring cannot draw and which read as "101 %" on two tiles.
+  // Count the red balance as an asset and this exact shape returns real_estate 100.5 %
+  // next to cash -0.5 %, which a ring cannot draw and which reads as "101 %" on two
+  // tiles.
   it('never returns a share outside 0-100 when a balance is in the red', () => {
     const slices = computeAllocation([
       { assetClass: 'real_estate', valueEur: '240000' },
@@ -88,8 +89,8 @@ describe('splitAllocation', () => {
     expect(split.overdrawn).toEqual([]);
   });
 
-  // Defect C, the visible half: the ring used to filter the overdraft out and the
-  // account disappeared from the screen. It is now reported, out of the ring.
+  // The visible half: filtering the overdraft out of the ring drops the account off the
+  // screen altogether. It is reported instead, beside the ring rather than inside it.
   it('keeps a red non-loan balance out of the ring but still reports it', () => {
     const split = splitAllocation([
       { key: 'immobilier', valueEur: '240000' },
@@ -267,10 +268,9 @@ describe('apportionPercents', () => {
   const plain = (xs: number[], d = 1) => xs.map((x) => Math.round(x * 10 ** d) / 10 ** d);
 
   /**
-   * The shape of the case that was measured on whole portfolios: four shares, each of
-   * them six tenths of a tenth or more short of the figure above it, so every one of the
-   * four is rounded up. Exact at two decimals, so every figure below can be checked by
-   * hand.
+   * The shape the rule exists for: four shares, each of them six tenths of a tenth or
+   * more short of the figure above it, so every one of the four is rounded up. Exact at
+   * two decimals, so every figure below can be checked by hand.
    */
   const RING = [48.36, 31.06, 14.98, 5.6];
 
@@ -401,12 +401,12 @@ describe('dedupKey', () => {
 });
 
 /**
- * The July BoursoBank statement, which is where this function comes from: two card
+ * The July BoursoBank statement, which is the case this function exists for: two card
  * payments to NUAGEBOX.COM for 12.36 EUR on the 30th, identical down to the label. The
- * printed balance proves both were real (49638.00 - 1524.42 + 3998.25 = 52111.83, which
- * only adds up counting the two), and an identity made of date, amount and label could
- * not name them apart, so the import kept one and the account read 12.36 EUR above the
- * bank.
+ * printed balance proves both are real (49638.00 - 1524.42 + 3998.25 = 52111.83, which
+ * only adds up counting the two), and an identity made of date, amount and label cannot
+ * name them apart, so without the rank the import keeps one and the account reads 12.36
+ * EUR above the bank.
  */
 describe('batchDedupKeys', () => {
   const nuagebox = { date: '2026-07-30', amount: '-12.36', label: 'CARTE 26/07/26 NUAGEBOX.COM' };

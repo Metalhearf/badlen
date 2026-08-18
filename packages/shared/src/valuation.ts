@@ -25,9 +25,9 @@ export interface NetWorth {
  * positive value. An account in the red owes money whatever its type: an
  * overdrawn current account is a debt, not an asset worth minus something.
  *
- * Counting it inside gross assets is what used to divorce three totals on the
- * dashboard: with a checking account at -1200, `gross` read 238 800, the ring
- * drew 240 000 and the allocation returned `real_estate 100.5 %` next to
+ * Counting it inside gross assets is what divorces three totals on the
+ * dashboard: with a checking account at -1200, `gross` reads 238 800, the ring
+ * draws 240 000 and the allocation returns `real_estate 100.5 %` next to
  * `cash -0.5 %`, a share no ring can draw. Net worth is unchanged by this rule
  * (the euro is subtracted either way), only the split moves.
  */
@@ -131,8 +131,8 @@ export function splitAllocation(items: AllocationItem[]): AllocationSplit {
  * `splitAllocation` divides exactly and leaves the rounding to whoever shows the
  * figures, which is right: a share is stored at full precision and rounded once, at
  * the last moment. But rounding each one on its own is not the same as rounding the
- * total, and a legend of four shares is a column a reader can add. Measured over two
- * whole portfolios, the legend added up to a hundred and one tenth on both, under a
+ * total, and a legend of four shares is a column a reader can add. Rounded one by one,
+ * that legend adds up to a hundred and one tenth as readily as to a hundred, under a
  * ring that is the whole of the wealth by construction. Four shares at one decimal is
  * enough for that: each is off by up to half a tenth, and the errors do not cancel.
  *
@@ -194,14 +194,13 @@ export interface ArchivedShare {
  *
  * Archiving an account does not destroy its value: every total in the product
  * keeps summing it, which is the right answer, because a net worth that drops the
- * day an account is archived is not what archiving means. What was wrong is the
+ * day an account is archived is not what archiving means. What this answers is the
  * silence around it, since the accounts list hides those rows by default: the
- * reader adds up what is on screen, misses, and has nothing to tell them why.
+ * reader adds up what is on screen, misses, and without this has nothing to tell
+ * them why.
  *
- * Signed, and one figure rather than two. A gross variant existed for the
- * dashboard, which named the same share under a gross figure an archived loan is
- * absent from; the dashboard no longer carries the sentence at all, and the
- * accounts table it is left on states a signed total.
+ * Signed, and one figure rather than two: the accounts table it is shown on states
+ * a signed total.
  *
  * Returns null when nothing is archived, so the sentence built from this exists
  * only when it has something to say.

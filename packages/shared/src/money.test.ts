@@ -93,8 +93,8 @@ describe('money: cas limites', () => {
 
   it('drops the sign of an amount that rounds away to zero', () => {
     expect(plain(formatEur('0'))).toBe('0,00 €');
-    // Below half a cent there is nothing left to carry a sign, and the minus was
-    // doing real damage: see the render test below.
+    // Below half a cent there is nothing left to carry a sign, and the minus does
+    // real damage: see the render test below.
     expect(plain(formatEur('-0.004'))).toBe('0,00 €');
     expect(plain(formatEur(-0))).toBe('0,00 €');
     // The precision decides what counts as zero: one decimal in compact, whole
@@ -111,10 +111,10 @@ describe('money: cas limites', () => {
     expect(plain(formatPct(-0, { sign: true }))).toBe('0,0 %');
   });
 
-  // The bug the rule above exists for. `round2` in the API is `Math.round(n * 100)
+  // What the rule above exists for. `round2` in the API is `Math.round(n * 100)
   // / 100`, which hands back JS negative zero for a sub-cent loss. `-0 >= 0` is
-  // true, so NetWorthChartCard added a plus to a text that already began with a
-  // minus: the card read `+-0,00 €`.
+  // true, so NetWorthChartCard puts a plus in front of a text that already begins
+  // with a minus, and the card reads `+-0,00 €`.
   it('lets the dashboard variation card read a sub-cent loss as a flat period', () => {
     const changeAbs = Math.round(-0.004 * 100) / 100;
     expect(Object.is(changeAbs, -0)).toBe(true);

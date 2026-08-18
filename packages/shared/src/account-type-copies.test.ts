@@ -4,15 +4,13 @@ import { join } from 'node:path';
 import { ACCOUNT_TYPES } from './domain.js';
 
 /**
- * ACCOUNT_TYPES is copied three times outside this package, and every copy had fallen
- * behind it.
+ * ACCOUNT_TYPES is copied three times outside this package: the Prisma comment on
+ * `Account.type`, the list in docs/architecture.md, and the MCP server's own enum.
  *
- * The list grew twice after the copies were written: `real_estate` and `loan` arrived
- * together (commit 4ad1b34), `object` later (d2adb77). The Prisma comment on
- * `Account.type` still named eight of the eleven, docs/architecture.md ten, and the MCP
- * server ten. The first two are prose and cost a reader their bearings; the third is a
- * `z.enum`, so its omission refused `object` at the tool boundary while the same body
- * posted to POST /v1/accounts by hand went through, since that route validates against
+ * A copy that falls behind costs differently depending on which one it is. The first two
+ * are prose and cost a reader their bearings; the third is a `z.enum`, so an omission
+ * refuses the missing type at the tool boundary while the same body posted to
+ * POST /v1/accounts by hand goes through, since that route validates against
  * ACCOUNT_TYPES itself.
  *
  * Nothing else can catch these. Prisma and prettier accept any comment, a markdown list
@@ -36,8 +34,8 @@ function quotedNames(prose: string): string[] {
 
 describe('the copies of ACCOUNT_TYPES elsewhere in the repo', () => {
   it('is eleven values, real_estate, loan and object among them', () => {
-    // Spelled out rather than derived: the three the copies dropped are the point, and
-    // a test that reads the list to check the list would have stayed green throughout.
+    // Spelled out rather than derived: a test that reads the list to check the list
+    // stays green whatever the three copies say.
     expect([...ACCOUNT_TYPES]).toEqual([
       'checking',
       'savings',

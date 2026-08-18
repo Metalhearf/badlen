@@ -143,8 +143,8 @@ export function unitsToCover(amount: Decimal.Value, perUnit: Decimal.Value): num
  *
  * The ratio is taken over `|base|` so the sign always belongs to the move, never
  * to the baseline: a net worth climbing from -1000 to -500 reads +50%, matching
- * the euros gained shown beside it. Dividing by a signed base flipped that pair
- * apart, and a debt being repaid displayed as a loss.
+ * the euros gained shown beside it. Dividing by a signed base flips that pair
+ * apart, and a debt being repaid displays as a loss.
  */
 export function pctChange(base: Decimal.Value, current: Decimal.Value): number {
   const b = new Decimal(base);
@@ -155,8 +155,8 @@ export function pctChange(base: Decimal.Value, current: Decimal.Value): number {
 /**
  * A value that rounds away to nothing at the precision being displayed must not
  * keep its sign. `round2(-0.004)` is JS negative zero, which Intl writes as
- * `-0,00 €` — and because `-0 >= 0` is true, the dashboard's variation card put a
- * plus in front of that minus and rendered `+-0,00 €`. Collapsing to positive zero
+ * `-0,00 €` — and because `-0 >= 0` is true, the dashboard's variation card puts a
+ * plus in front of that minus and renders `+-0,00 €`. Collapsing to positive zero
  * makes a sub-cent move read exactly like the flat period it is.
  *
  * The precision is passed in because it differs per call: cents in a table, one
@@ -173,9 +173,8 @@ function withoutPhantomSign(value: Decimal.Value, digits: number): number {
  * Such a formatter is expensive to build and free to reuse, and the helpers below are
  * called once per amount a screen shows: the operations table formats one per row, and
  * every axis tick and every tooltip goes through here too. Measured in chromium on the
- * 5 200 amounts that table can hold, building one per call cost 176 ms against 5 ms for
- * a kept one, and those 176 ms came back on every re-render. On the whole path through
- * here, the Decimal below included, 5 000 amounts went from 309 to 23 ms.
+ * 5 200 amounts that table can hold, building one per call costs 176 ms against 5 ms for
+ * a kept one, and those 176 ms come back on every re-render.
  *
  * The key is the whole request rather than a list of the fields that matter today: a
  * key spelling out the tag, the notation and the two digit bounds would keep answering
