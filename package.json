@@ -31,6 +31,7 @@
     "keyboard": "node tools/keyboard.mjs",
     "keyboard:overlays": "OVERLAYS=1 node tools/keyboard.mjs",
     "dialogs": "node tools/dialogs.mjs",
+    "roundtrip": "node tools/roundtrip.mjs",
     "measure:transactions": "node tools/measure-transactions.mjs",
     "inflate:transactions": "node tools/inflate-transactions.mjs",
     "ghost-fixtures": "node tools/ghost-fixtures.mjs",

@@ -41,6 +41,55 @@ running instance's ports are refused in the script rather than in a comment.
 | `PG_NAME` | `badlen-db-live-<port>` | The container name, if you want another.    |
 | `KEEP`    | unset                   | `1` leaves the container up to look inside. |
 
+## `roundtrip.mjs` — the reader's own backup, taken and given back
+
+```sh
+node tools/roundtrip.mjs \
+  --db 'postgresql://ar:ar@127.0.0.1:55440/ar?schema=public' \
+  --api http://127.0.0.1:3055/api \
+  --user someone@example.test --password '...' \
+  --scope full --label demo
+```
+
+Signs in, takes `GET /api/data/export`, registers a reader who has never existed,
+restores the file into them with `POST /api/data/import`, and then counts both readers in
+the database. Exit code 0 means every gap was zero. About twenty seconds on a base with
+5 000 operations.
+
+The point is the census, and it is not the one next door in
+`apps/api/src/data-io/roundtrip.live.test.ts`. That suite calls `DataIoService` in
+process and compares a list of columns typed by hand, which is why `iban`, `bic`,
+`contributionsEur`, `contributionsStatedAt` and `changeKind` could all be lost without it
+going red: a column nobody wrote into the list is a column nobody compares. Here the list
+comes out of `schema.prisma`, and a column that is on neither `NOT_COMPARED` nor the
+compared set stops the run before it measures anything. It also compares the whole
+instant of every date rather than the day, which is how the trade dates were found coming
+back at midnight.
+
+It never destroys anything. A restore merges into whoever is signed in, so the target is
+a reader registered for the run: an account nobody has touched is the empty instance the
+comparison needs, and getting one costs a registration rather than a wipe.
+
+`EXPECTATION` at the top of the file is the other half of the promise, and it is the
+inventory of what a backup does not hold, kept as an assertion rather than as a
+paragraph: `carried` has to come back whole, `never` has to come back empty, `scope` is
+carried at `full` only, `sealed` only under a passphrase. A table that comes back when it
+was not entitled to fails the run exactly like one that comes back short.
+
+| Flag           | Default                       | What it is                                          |
+| -------------- | ----------------------------- | --------------------------------------------------- |
+| `--db`         | `DATABASE_URL`                | The database both readers live in.                  |
+| `--api`        | `http://127.0.0.1:3055/api`   | The API of your own instance, never 3001.           |
+| `--user`       | none, and required            | The reader whose backup is being taken.             |
+| `--password`   | none, and required            | Their password, on your copy.                       |
+| `--scope`      | `full`                        | `full` or `personal`.                               |
+| `--passphrase` | none                          | Set it to take and restore a sealed file.           |
+| `--out`        | `/tmp/badlen-roundtrip-bench` | Where the file, both censuses and the gaps land.    |
+| `--label`      | the user                      | Names the files, so several runs can share `--out`. |
+
+It needs `apps/api/dist` built, because it borrows the generated Prisma client the way
+`inflate-transactions.mjs` does.
+
 ## `measure-transactions.mjs` — what the operations list costs
 
 Walks the Transactions page up its own pagination ladder and reports, at each rung: the
