@@ -18,10 +18,8 @@ removes the container. About a minute. `KEEP=1` leaves the container up.
 
 Why it exists: those suites open `LIVE_DB_URL` themselves and call `describe.skipIf` when
 it is unset, so `pnpm test` reports them as skipped and says nothing further. A red one
-therefore stays green on this machine until CI says otherwise, and it has twice: once a
-suite that ran in no job at all for 81 commits, once an expectation a change had made
-stale, found on a push rather than before it. Both times the arrangement existed only in
-`.github/workflows/ci.yml`, and rebuilding it by hand cost more than pushing and waiting.
+therefore stays green on this machine until CI says otherwise, and the arrangement that
+runs them exists only in `.github/workflows/ci.yml`.
 
 It mirrors that job rather than approximating it: one server and three databases, the
 file list found on disk instead of written down, `--no-file-parallelism` because two of
@@ -63,8 +61,8 @@ process and compares a list of columns typed by hand, which is why `iban`, `bic`
 going red: a column nobody wrote into the list is a column nobody compares. Here the list
 comes out of `schema.prisma`, and a column that is on neither `NOT_COMPARED` nor the
 compared set stops the run before it measures anything. It also compares the whole
-instant of every date rather than the day, which is how the trade dates were found coming
-back at midnight.
+instant of every date rather than the day, which is what catches a date coming back at
+midnight.
 
 It never destroys anything. A restore merges into whoever is signed in, so the target is
 a reader registered for the run: an account nobody has touched is the empty instance the
@@ -211,9 +209,7 @@ image: the same drive (60 `requestAnimationFrame` ticks, +400 px each) over a sc
 5 000 plain `<div>` rows, which costs nothing to render, reads p50 16,7 ms on five passes
 out of five, spread 0,0 ms. Headless Chromium paces `requestAnimationFrame` off a 60 Hz
 fake vsync, so every frame interval it reports is a multiple of one 16,7 ms tick, and a
-median of them cannot mean anything finer. That is why the same build read p50 32,8 ms
-then 40,1 ms at 5 200 rows on 2026-08-15: both are two ticks with jitter, and the
-difference was never a signal.
+median of them cannot mean anything finer.
 
 `cpuMs/frame` is the column that carries one. It is the delta of the CDP `ThreadTime`
 counter across the drive, divided by the frames: the renderer main thread's own CPU time
@@ -222,7 +218,7 @@ compares straight to the 16,7 ms a 60 Hz display allows a frame. `ticksPerFrame`
 same drive read the other way, as vsync intervals consumed per frame delivered: 1,0 is
 "kept up", 2,0 is "one frame in two". The two are independent and they agree.
 
-**The floor of `cpuMs/frame`, measured the same night**, on scrollers of the same geometry
+**The floor of `cpuMs/frame`**, measured the same way, on scrollers of the same geometry
 whose cost is known, five passes each:
 
 | Rows in the scroller | Bare `<div>` rows     | Rows shaped like the real ones |
@@ -255,15 +251,13 @@ A gesture is over when its rows are on screen, and neither obvious signal says s
 The row count cannot: an answer is 200 rows and a rung of 200 rows is too. A tag on the
 old rows cannot either, above about 1 200 rows: this filter's answer is drawn from rows the
 reader has already loaded, React keeps their nodes under the same keys, and no untagged row
-is ever created. A first run sat on that for two minutes per rung and called it unsettled.
-The pass therefore watches the count _and_ the tag, and prints `# ... did not settle` rather
-than a number it cannot stand behind. The search settles on the word showing up in the first
-three rows, three and not one because an unfiltered list's own first row is a Carrefour row
-once in forty.
+is ever created. The pass therefore watches the count _and_ the tag, and prints
+`# ... did not settle` rather than a number it cannot stand behind. The search settles on
+the word showing up in the first three rows, three and not one because an unfiltered list's
+own first row is a Carrefour row once in forty.
 
-The last lines report the whole taxonomy's option count, which is the page's own history:
-it used to be mounted once per row, 81,6 % of the document, and now reads 2 per row until
-the reader reaches for a box.
+The last lines report the whole taxonomy's option count, which reads 2 per row until the
+reader reaches for a box.
 
 A row count that stops climbing before your last rung means the database ran out, and
 the run says so instead of reporting the same rung twice.
@@ -292,10 +286,10 @@ this writes, and the running instance holds real operations.
 
 ### Why it generates rather than copies
 
-The recipe it replaces was thirteen SQL copies of the demonstration account's 414 rows,
-each shifted thirty days back. That produces the right row count and the wrong page: the
-whole list draws forty-three distinct labels, a search matches in multiples of thirteen,
-and every filter selects a thirteenth of the table. A list is measured for what it draws,
+Thirteen SQL copies of the demonstration account's 414 rows, each shifted thirty days back,
+produce the right row count and the wrong page: the whole list draws forty-three distinct
+labels, a search matches in multiples of thirteen, and every filter selects a thirteenth of
+the table. A list is measured for what it draws,
 so what it draws has to look like a statement. This writes a monthly spine (salary, rent,
 loan, energy, subscriptions, insurance, the standing order to the PEA) and around it a
 spread drawn from forty merchants, each with its own amount band and its own category out
@@ -371,9 +365,8 @@ to the seeded database. The discovered ones are printed before the sweep starts.
 
 `/outils/:slug` is one route in `App.tsx` and eight pages to a reader, each around a chart
 of its own, so the eight slugs are written out one by one (they live in
-`components/tools/registry.tsx` and stay French). Only Monte-Carlo was listed at first, and
-the other seven were in no sweep at all: a route that a router calls one page and a reader
-calls eight has to be counted the reader's way.
+`components/tools/registry.tsx` and stay French). A route that a router calls one page and
+a reader calls eight has to be counted the reader's way.
 
 ### Reading the report
 
@@ -425,36 +418,21 @@ component repeated forty times reads as one defect rather than forty.
 
 ### Its two noise rules
 
-Both were learned from false positives:
-
 - an element narrower than 4 px is a screen-reader label, clipped by construction, and is
   not a defect;
 - one component repeated forty times is one defect, not forty, so nothing is counted flat.
 
-### Where it was wrong before
+### What one of its reports is evidence of
 
-It lived outside the repository until it was ported here, and it carried five defects that
-the file's own header documents in detail. In short: it measured at `networkidle`, which is
-before a `useQuery` has answered, so it once measured a loading skeleton and reported "no
-defect" on an account view it had never seen; it asked whether the _document_ overflowed, so
-it stayed silent while amounts were painted outside a scrolling card; it signed in at every
-width until the rate limiter refused it; its sign-in click was itself racy, counting the demo
-button before React had drawn it, so some runs measured the login form under all forty route
-names and called it clean; and it watched only `pageerror`, so a page whose module failed to
-import was measured as a short page with text on it.
+Signing in is a chain of assertions ending in a call to `/api/auth/me`, and a route that
+lands on `/connexion` mid-run stops the whole sweep with a message and a non-zero exit
+rather than measuring what it finds there. **A report this tool prints is evidence that it
+signed in.** A run that could not stops without printing one.
 
-That last one is why signing in here is a chain of assertions ending in a call to
-`/api/auth/me`, and why a route that lands on `/connexion` mid-run stops the whole sweep
-with a message and a non-zero exit rather than measuring what it finds there. **A report
-this tool prints is evidence that it signed in.** A run that could not stops without
-printing one.
-
-A sixth defect came from the same family and was found while sharing this code with the
-contrast sweep: link discovery still walked `/comptes-v2`, months after that subtree had
-moved to `/comptes` and the old address had become a redirect. It came back with zero
-addresses, so no category, no tab and no account was in any run, and the report looked
-exactly like one that had visited them all. It now walks `/comptes` and prints a loud
-`NONE` when it finds nothing, since the count is the only place that silence shows.
+Link discovery walks `/comptes` and prints a loud `NONE` when it finds nothing. A discovery
+that comes back with zero addresses puts no category, no tab and no account in the run, and
+the report then reads exactly like one that visited them all: the count is the only place
+that silence shows.
 
 ## `contrast.mjs`: every page on all twenty-four palettes
 
@@ -530,23 +508,15 @@ measured, and printing it is what keeps that difference visible.
 
 ### Why `STATES=rest,hover,focus` is not a luxury
 
-A state is a rendering like any other, and two of the defects of this night were only ever
-drawn in one. Both are the same mechanism: a translucent wash has no ground of its own, and
-every ink of this app now sits at its exact floor against `--surface-2`, so a wash that ends
-up over that ground has already spent a margin that no longer exists.
+A state is a rendering like any other, and a defect can be drawn in one and in no other. The
+mechanism is a translucent wash having no ground of its own: every ink of this app sits at
+its exact floor against `--surface-2`, so a wash that ends up over that ground has already
+spent a margin that no longer exists. A chip inside a button that paints itself
+`--surface-2` on hover, and a phrase asking for `focus-visible:bg-brand/10`, are both that
+shape, and neither is reachable at rest.
 
-- The demonstration chip is inside the account button, and that button paints itself
-  `--surface-2` on hover and for as long as its menu is open. Its 15 % wash of `--c-cash`
-  therefore changed ground under the pointer, and the word read 3.85:1 on three palettes.
-  Mixing the wash towards `var(--surface)` instead of `transparent` makes the chip the same
-  colour in every state, and the colour it already was at rest.
-- The dotted phrase of a hover card asked for its focus state as `focus-visible:bg-brand/10`.
-  Focused, its faint ink read 3.79:1 on ten palettes. It now draws the ring its sibling
-  trigger draws, which is also a stronger focus indicator than a wash.
-
-Neither is reachable at rest, so the five full runs before this one could not see them. The
-cost is one run instead of three: 54 routes, 24 palettes and 3 states take about 25 minutes,
-because a state re-measures only what can hold it.
+The cost is one run instead of three: 54 routes, 24 palettes and 3 states take about 25
+minutes, because a state re-measures only what can hold it.
 
 One caution that costs a whole run: **write nothing under `apps/web/src` while a sweep is
 running**. Vite's watcher reloads the page under the browser, and a reload in the middle of a
@@ -557,7 +527,7 @@ Creating and deleting a scratch test file was enough to end a run at its thirtee
 
 Everything above measures a page nobody has touched, and a dialog is not in the document
 until a control is pressed. So the eight modal windows, the drawers and the home-made
-dropdown were in no contrast run at all, on any palette, until this switch existed.
+dropdown are in no contrast run at all, on any palette, without this switch.
 
 ```sh
 BASE=http://localhost:5173 pnpm contrast:overlays
@@ -566,8 +536,7 @@ BASE=http://localhost:5173 pnpm contrast:overlays
 It presses the controls of each route the way `dialogs.mjs` does, and measures the colours
 _inside_ whatever opens on top, on the same twenty-four palettes and against the same
 floors. The pressing itself is `tools/lib/badlen-overlays.mjs`, imported by both sweeps:
-one walk, so that the two of them open the same things the same way, and so that this one
-inherits the four measurement defects the overlay sweep has already paid for.
+one walk, so that the two of them open the same things the same way.
 
 Three things about it are worth knowing before reading its report:
 
@@ -592,8 +561,8 @@ colours too, at twice the run time.
 
 Every run above starts by signing in, and `/connexion` sends a signed-in browser away by
 itself. So the first screen an unknown reader ever sees, and the two password screens
-beside it, were in no contrast run at all on any palette. The sweep was not skipping them:
-with a session it could not reach them.
+beside it, are in no signed-in run at all on any palette: with a session the sweep cannot
+reach them.
 
 ```sh
 BASE=http://localhost:5173 SIGNED_OUT=1 pnpm contrast
@@ -613,22 +582,20 @@ you measure one of the three on its own.
 
 - **Colour is animated.** Thirty-six components carry a `transition-colors`, so swapping a
   palette starts hundreds of 160 ms fades at once and `getComputedStyle` returns whatever
-  frame it lands on. The first run reported `#1b1b17` ink on a `#1a1a16` surface at 1.01:1
-  on nine dark palettes: the light palette's ink, caught halfway to the dark one. It now
-  injects `transition: none` rather than waiting, which is a guess at the longest fade on
-  the page.
+  frame it lands on: read mid-fade, one palette's ink is measured against another's
+  surface, which reads around 1.01:1. It injects `transition: none` rather than waiting,
+  which is a guess at the longest fade on the page.
 - **`opacity: 0` is not a contrast defect.** The rail's collapse handle is invisible until
   the rail is hovered; composited, it read as a white icon on white on all twenty-four
   palettes. Its hover state is real and is what `STATES=hover` is for; at rest there is
   nothing on screen to measure.
-- **A background image is not a reason to give up.** A first version filed everything over
-  one as unmeasurable, which on one page was 168 components, because of the paper texture
-  above. Giving up there is giving up on everything.
+- **A background image is not a reason to give up.** Filing everything over one as
+  unmeasurable costs 168 components on a single page, the paper texture being above all of
+  them. Giving up there is giving up on everything.
 - **A colour is painted, not parsed.** Tailwind v4 writes every colour-with-opacity as a
   `color-mix(in oklab, …)` and Chrome hands it back in that space:
   `oklab(0.945947 -0.000286 0.0124 / 0.4)`. Read as three numbers that is black, so a 40 %
-  card tint over white became a `#999999` backdrop and twenty-six of the fifty-five
-  findings of the first full run were that one mistake. Colours are now painted onto a 1x1
+  card tint over white reads as a `#999999` backdrop. Colours are painted onto a 1x1
   canvas over white and over black, which gives the alpha from the distance between the two
   readings and the colour from the black one, and works in every space a browser accepts.
 - **An `<svg>` paints nothing.** `fill` and `stroke` on the root only matter because the
@@ -636,24 +603,22 @@ you measure one of the three on its own.
   `stroke="currentColor"` and its four paths draw with it. A chart is the other shape —
   every recharts mark sets its own `fill`, nothing inherits, and the root's computed `fill`
   stays at the CSS initial value, `rgb(0, 0, 0)`. Read regardless, that initial black
-  became the ink of every chart and reported a sparkline at 1.08:1 on sixteen dark
-  palettes: the loudest finding of the first full run, in a colour painted nowhere on the
-  page. The root's colour is now only ink when a visible painting descendant actually draws
-  with it, and the drawings that fail that test are printed under
+  becomes the ink of every chart and reports a sparkline at 1.08:1 on dark palettes, in a
+  colour painted nowhere on the page. The root's colour is only ink when a visible painting
+  descendant actually draws with it, and the drawings that fail that test are printed under
   `NOT MEASURED, THEIR MARKS CARRY THEIR OWN COLOUR` rather than dropped. Their marks are
   the `--c-*` hues and this tool says nothing about them.
 - **Inside an `<svg>`, `color` is not the ink.** The letters of an axis label are painted by
   `fill`, and recharts sets that per element; `color` is only what `currentColor` would
-  resolve to. Read as `color`, every tick on every chart was measured in the ink of the
+  resolve to. Read as `color`, every tick on every chart is measured in the ink of the
   page rather than in its own.
 - **A `Range` measures the box the text wants, not the box it gets.** `sr-only` is one
   pixel of box with `overflow: hidden` over it, and the words inside overflow it silently;
   a `Range` around them comes back a hundred pixels wide, so a screen-reader label read as
-  ordinary text in a colour no eye receives. The 4 px rule only caught the short ones.
-  Three of the twelve findings left on the fourth full run were the same `span.sr-only`
-  under a tinted cell. Text is now skipped when it or an ancestor is clipped to under 4 px,
-  and the run counts them at the end: WCAG 1.4.3 is about perceiving text visually, and
-  text that is not rendered visually has no ratio to clear.
+  ordinary text in a colour no eye receives. The 4 px rule only catches the short ones.
+  Text is therefore skipped when it or an ancestor is clipped to under 4 px, and the run
+  counts them at the end: WCAG 1.4.3 is about perceiving text visually, and text that is
+  not rendered visually has no ratio to clear.
 
 It measures twenty-four palettes on one page load: `ThemeProvider` writes `data-theme` and
 `data-skin` on `<html>` and every token is an attribute selector, so a palette change is
@@ -772,9 +737,7 @@ directions, which is this app's own rule (`pointer-coarse:min-h-11`, spelt out i
 It exists because `apps/web/src/test/touchFloor.test.ts` reads the sources. That test proves
 the floor is _spelt_ right and cannot prove it is _reached_: jsdom resolves no media query,
 so a `pointer-coarse:` class that never applies renders exactly like one that does, and a
-control that was never given the class at all is invisible to it in both senses. The first
-full run of this found 1 276 targets under the floor across 34 components, on pages whose
-sources that test passes.
+control that was never given the class at all is invisible to it in both senses.
 
 ### Running it
 
@@ -823,15 +786,14 @@ apart: that figure is a floor on the truth, never an overstatement.
 
 What the sweep counts as a target is anything focusable or clickable, which is a proxy and
 not the definition: WCAG calls a target a region that **accepts a pointer action**, and a
-focusable thing that answers no pointer is not one. This app has ten of them, and they cost
-four iterations of report: recharts makes every chart a `<svg role="application" tabindex=0>`,
-so the ten trend sparklines of `/positions`, 96 × 28, came back under the floor every run.
-Only a measurement settles that kind of line, and it is not a measurement this tool can take
-what a tap does has to be tried. Tried here: nothing opens, nothing navigates, no text
-changes, and the whole of the effect is a `recharts-active-dot` of 4 px carrying nothing,
-since that chart has no `Tooltip`. The fix was therefore to stop accepting the pointer
-(`pointer-events-none`, which leaves focus and the accessible name alone) rather than to grow
-the chart, and the ten readings left the report by the `pointer-events:none` door.
+focusable thing that answers no pointer is not one. This app has ten of them: recharts makes
+every chart a `<svg role="application" tabindex=0>`, and a trend sparkline of 96 × 28 is
+under the floor on its box alone. Only a measurement settles that kind of line, and it is not
+a measurement this tool can take: what a tap does has to be tried. Tried on those charts,
+nothing opens, nothing navigates, no text changes, and the whole of the effect is a
+`recharts-active-dot` of 4 px carrying nothing, since they carry no `Tooltip`. They therefore
+carry `pointer-events-none`, which stops them accepting a pointer and leaves focus and the
+accessible name alone, rather than being grown to 44 px.
 
 The page is walked down **twice**, and the first pass asks for 44 px of room on every side of
 the box rather than for the box alone. Outside the viewport `elementFromPoint` answers
@@ -877,9 +839,9 @@ inside `inert`), `pointer-events: none`, elements drawn nowhere, and targets inl
 sentence — a link inside a paragraph is as tall as its line, and both target-size criteria
 exempt it by name rather than push the words of the paragraph apart.
 
-**"Inline in a sentence" takes three conditions, and the third one was missing.** Inline
-display is the obvious one and it is almost useless alone: a Tailwind button is
-`inline-flex`, so every icon button in this app answers yes. "The block it sits in holds
+**"Inline in a sentence" takes three conditions.** Inline display is the obvious one and it
+is almost useless alone: a Tailwind button is `inline-flex`, so every icon button in this
+app answers yes. "The block it sits in holds
 words that are not its own" is the second, and it is not enough either, because the block of
 a button in a card header is the header and a header holds a title. Between them they
 exempted six of the eight controls of the page this sweep is proven on, planted defect
@@ -965,8 +927,8 @@ Without Docker, `BASE=http://localhost:5173 pnpm keyboard`. `BASE`, `ROUTES`, `W
 `BADLEN_PASSWORD` mean what they mean in the sweeps above. One is its own: `MAX_STOPS`
 (1 500), the ceiling on a single walk. A route that hits it is printed under
 `WALKS CUT SHORT`, because a walk that stopped early and a walk that finished otherwise
-print the same clean lines — and its unreached controls are then not a finding either, for
-the reason `OVERLAYS=1` below paid for.
+print the same clean lines, and its unreached controls are then not a finding either, for
+the reason `OVERLAYS=1` below gives.
 
 ### How "the focus is visible" is measured
 
@@ -981,8 +943,8 @@ photographed again, and handed its focus back; two identical images are a focus 
 that does not exist (WCAG 2.4.7). It cannot say a ring is _good enough_ — 3:1 against its
 surroundings is `contrast.mjs`'s business — only that there is one.
 
-The first version compared computed styles instead, hashing the element, its ancestors, its
-descendants and their pseudo-elements, and it reported nothing at all over thirty routes.
+Comparing computed styles instead, however deeply the element, its ancestors, its
+descendants and their pseudo-elements are hashed, answers a different question here.
 Tailwind v4 writes `outline-none` as `--tw-outline-style: none` over a registered property
 whose initial value is `solid`: taking focus changes a custom property, paints nothing, and
 every style hash of every stop differs. **A style that changes is not a pixel that
@@ -1002,16 +964,16 @@ the same four controls.
 the run does not know.
 
 **`STOPS WHERE TAKING FOCUS CHANGES NOTHING ON SCREEN`** is the two photographs above,
-identical. The shape that produced all thirteen of the first run's findings was a field
-asking for its ring with `focus:border-brand focus:outline-none`: the border half is dead
-here (an unlayered rule in `index.css` beats every border-colour utility) and the outline
-half worked, so the browser's own ring was removed and nothing replaced it.
+identical. The shape to look for is a field asking for its ring with
+`focus:border-brand focus:outline-none`: the border half is dead here (an unlayered rule in
+`index.css` beats every border-colour utility) and the outline half works, so the browser's
+own ring is removed and nothing replaces it.
 
 **`STOPS DRAWN NOWHERE A VISITOR CAN SEE`** is a stop whose box is empty or entirely
 outside the viewport _after_ the browser has scrolled to it. **`STOPS BEHIND SOMETHING
 ELSE`** is WCAG 2.4.11: every point of its visible box answers with another element. An
-ancestor answering is a scroller clipping it and not an overlay — the touch sweep paid for
-that distinction and this one inherits it.
+ancestor answering is a scroller clipping it and not an overlay, which is the distinction
+the touch sweep makes.
 
 **`KEYBOARD TRAPS AND DEAD ENDS`** is a walk that returned to a stop it had already visited
 before reaching the end of the document, or a `Tab` that left focus where it was. Coming
@@ -1045,9 +1007,9 @@ to fix.
 Two things are done differently inside a panel, and the panel forces both:
 
 - **The second photograph moves focus, it does not blur.** The home-made dropdown closes
-  when focus leaves it, which is the fix of iteration 11 and not a bug to work around: a
-  `blur()` between the two shots photographs the page where the list used to be and calls
-  every option's ring visible. So focus goes to another control of the same panel, at least
+  when focus leaves it, which is deliberate and not a bug to work around: a `blur()`
+  between the two shots photographs the page where the list used to be and calls every
+  option's ring visible. So focus goes to another control of the same panel, at least
   24 px clear of the frame being photographed (a ring is drawn _outside_ its control, so a
   neighbour 8 px away lights up in the picture), or else to the panel itself, lent a
   `tabindex="-1"` for the length of one shot. Only when both fail is it a `blur()`, and the
@@ -1066,21 +1028,20 @@ Proven on a hand-written page carrying four panels: a dialog that does everythin
 dialog holding a button with no ring at all, one drawn at `left: -9999px`, one under a
 cover and one its own trap never reaches, a three-option list whose last option has no
 ring, and a one-option list. It names the five planted defects in the five right sections
-and leaves the good dialog and the good options out of all of them. Two of those five were
-invisible to the first version: pressing `Tab` before reading the stop focus was already on
-left the **first** option of every dropdown unmeasured, and the one-option list unmeasured
-entirely.
+and leaves the good dialog and the good options out of all of them. The stop focus is
+already on is read before any `Tab` is pressed: pressing first leaves the **first** option
+of every dropdown unmeasured, and a one-option list unmeasured entirely.
 
 Proven a second time against the app itself, because a probe page proves the tool and not
 the reading of a real panel: `style={{ outline: 'none' }}` on the Cancel button of
 `goals/ConfirmDialog.tsx` comes back as one component, in the right dialog, on `/objectifs`;
 removed, the same run is clean again.
 
-**A ceiling is not a finding.** `MAX_PANEL_STOPS` was 60 on the first full run, the two
-category lists of this app are 107 options long, and the options the walk had been stopped
-before reaching were filed as options a `Tab` cannot reach: 93 elements, two components,
-none of them real. A walk that was cut short no longer answers that question at all — in
-either mode — and the panel is named under `PANELS CUT SHORT`.
+**A ceiling is not a finding.** `MAX_PANEL_STOPS` defaults to 60 and the two category lists
+of this app are 107 options long, so the options a walk is stopped before reaching would
+otherwise be filed as options a `Tab` cannot reach. A walk that was cut short no longer
+answers that question at all, in either mode, and the panel is named under
+`PANELS CUT SHORT`.
 
 ### What it cannot see, and how it was proved
 
@@ -1097,9 +1058,9 @@ its text, and that highlight is a change on screen — the browser's, not the ap
 blinking caret is suppressed for the photographs (two shots 500 ms apart would differ by the
 phase of a blink), the selection is not.
 
-A clean report from an unproven sweep is the failure mode this repository has paid for
-seven times, so this one is pointed at a hand-written page carrying one planted defect of
-each kind: a button with `:focus { outline: none }` and nothing else, a button that removes
+A clean report from an unproven sweep is the failure mode that matters here, so this one is
+pointed at a hand-written page carrying one planted defect of each kind: a button with
+`:focus { outline: none }` and nothing else, a button that removes
 its ring the way Tailwind v4 does (a registered custom property that changes and paints
 nothing), a button under a fixed banner, a button at `left: -9999px`, a `tabindex="1"` at
 the end of the document, and a field whose `keydown` handler swallows every `Tab`. It names
@@ -1112,12 +1073,12 @@ which is the second measurement bug below.
 - **The frame of a photograph is in page coordinates.** `Page.captureScreenshot` counts its
   clip from the corner of the _document_ and `getBoundingClientRect` answers from the corner
   of the _viewport_: handing one to the other photographs, twice and identically, a region
-  the walk has already scrolled past. Fifteen components of the first credible run were that
-  single mistake, and every one of them was below the first screenful.
+  the walk has already scrolled past. Everything below the first screenful reads as a stop
+  whose focus changes nothing.
 - **A radio group is one tab stop, not one per radio.** The tab order holds the checked
   radio, or the first when none is, and the arrow keys move within the group. Listing them
   all as focusable turns a correctly built group into a "never reached by a tab" finding,
-  which is what the sealed-backup radio of `/reglages/donnees` was.
+  which is what the sealed-backup radio of `/reglages/donnees` would be.
 
 ## `dialogs.mjs` — every dialog, drawer and menu opened, and keys pressed at it
 
@@ -1160,9 +1121,8 @@ overlay) and `MAX_CANDIDATES` (80, controls pressed per route). Twenty-five minu
 There is no list of "click this on that page". On each route every enabled control that is
 not a link is pressed, one at a time, and whatever appears on top is measured; a control
 that opens nothing costs one click, and the page is reloaded only when something opened or
-when the click navigated. A list would be a second inventory to keep, and this directory
-has already paid for one that went quietly wrong: `/comptes-v2` became a redirect and
-twenty pages sat in no sweep at all, with every report reading exactly like a complete one.
+when the click navigated. A list would be a second inventory to keep, and an inventory that
+goes quietly wrong leaves every report reading exactly like a complete one.
 
 Two controls are left alone. Links, because a link is a page and not an overlay. And
 anything named like signing out, because every route after it would be the login form
@@ -1175,8 +1135,8 @@ collapsed stays collapsed for the rest of the run.
 
 This walk lives in `tools/lib/badlen-overlays.mjs` and not in this file, because the
 contrast sweep needs the same one to reach the same panels (`OVERLAYS=1`). Two copies of
-it would drift, and this directory knows what that costs: the sign-in was duplicated once
-and the copy went on reporting the login form under forty route names.
+it would drift, and a copied sign-in that stops working reports the login form under every
+route name.
 
 ### Reading the report
 
@@ -1202,19 +1162,19 @@ already opened, and no single press reaches it. Anything the demo account is not
   explaining it is false. The trigger is focused and then clicked, which is also exactly
   what a visitor without a mouse does.
 - **New means newly drawn, not newly in the document.** React mounts this app's dialogs
-  when they open, so comparing node lists works here — and the probe page, which hides its
-  dialogs with an attribute instead, made the sweep report four planted defects as a clean
-  page. The snapshot taken before each click is of what is _visible_; `checkVisibility()`
-  over five thousand nodes costs five milliseconds.
+  when they open, so comparing node lists works here, but the probe page hides its dialogs
+  with an attribute instead and a node-list comparison reports its four planted defects as
+  a clean page. The snapshot taken before each click is of what is _visible_;
+  `checkVisibility()` over five thousand nodes costs five milliseconds.
 - **Closed means no longer drawn.** Asking `isConnected` of an overlay closed by a class
-  says every one of them stayed open, and the probe's good dialog came back as a keyboard
+  says every one of them stayed open, and the probe's good dialog comes back as a keyboard
   trap for it.
 - **A walk that tabbed its way out did not drop focus.** A non-modal list that closes when
   focus leaves it hands focus to wherever `Tab` was going, and on the last stop of a
   document that is `<body>` — the browser cycling out of the page, not the app losing
   anything. Only a close by a key, with focus inside, is asked "where did focus go". The
   "1 an" list of `/reglages/apparence`, whose trigger is the thirty-fifth and last stop of
-  that page, is the one finding that survived the fix until this was understood.
+  that page, is the shape of it.
 
 ### The page that proves it
 
