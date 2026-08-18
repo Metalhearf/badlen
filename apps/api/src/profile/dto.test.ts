@@ -15,12 +15,12 @@ const champs = (payload: Record<string, unknown>) => errorsFor(payload).map((e) 
  * The emergency-fund target in months is not a field of this questionnaire.
  *
  * It is the safety cushion's, stated on /objectifs and read back onto GET /profile from
- * that row. It used to be here too, and `saveSituation` replaces the stored blob
- * wholesale: since the form never carried the key, saving a birth date erased the
- * figure, and the Synthèse tile fell back to a derived target while the cushion page
- * still showed the reader's own. So the form that cannot state it also cannot contradict
- * it, and `forbidNonWhitelisted` makes a client that sends it anyway fail loudly instead
- * of having it dropped in silence.
+ * that row. Declared here as well, it would not survive: `saveSituation` replaces the
+ * stored blob wholesale and the form does not carry the key, so saving a birth date
+ * erases the figure and the Synthèse tile falls back to a derived target while the
+ * cushion page still shows the reader's own. So the form that cannot state it also cannot
+ * contradict it, and `forbidNonWhitelisted` makes a client that sends it anyway fail
+ * loudly instead of having it dropped in silence.
  */
 describe('SituationDto : la cible du matelas ne passe pas par le questionnaire', () => {
   it('accepte le questionnaire sans elle', () => {

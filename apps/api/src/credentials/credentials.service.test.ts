@@ -63,14 +63,14 @@ afterEach(() => vi.unstubAllGlobals());
 /**
  * Which of the three stored provider keys the app actually reads.
  *
- * The list used to be introduced as the providers "the app knows how to use", two lines
- * above a paragraph giving the rule that made `claude` leave: a provider nobody reads is
- * an invitation to paste a key for nothing. Two of the three break that rule. Only the
- * Moralis row is ever reopened; the keys CoinGecko and OpenFIGI really receive come from
- * the environment, and no method of either service takes a per-user key, so a CoinGecko
- * key pasted into the settings screen is encrypted, stored and sent to nobody.
+ * The list reads as the providers "the app knows how to use", two lines above a
+ * paragraph giving the rule a provider has to meet: one nobody reads is an invitation to
+ * paste a key for nothing. Two of the three break that rule. Only the Moralis row is ever
+ * reopened; the keys CoinGecko and OpenFIGI really receive come from the environment, and
+ * no method of either service takes a per-user key, so a CoinGecko key pasted into the
+ * settings screen is encrypted, stored and sent to nobody.
  *
- * The comment now says so, which makes it a claim worth holding down from both ends: the
+ * The comment says so, which makes it a claim worth holding down from both ends: the
  * one read that exists is watched end to end, and the two that do not exist are pinned by
  * showing where the key those APIs receive really comes from. A twin case for each half
  * keeps the pair from passing on an empty sync.
@@ -125,10 +125,10 @@ describe('the provider keys this service stores, against the ones something read
    *
    * This is the shape of a `pg_dump` restored into an instance running on another
    * SECRET_ENCRYPTION_KEY: the rows come back byte for byte, the hint beside them is
-   * in the clear, and the plaintext is gone. The listing used to answer `configured`
-   * on the strength of the row existing, so the screen printed `configured ••••3456`
-   * about a key nothing can use, and the reader learnt otherwise only from a wallet
-   * sync that blamed the provider.
+   * in the clear, and the plaintext is gone. A listing that answers `configured` on the
+   * strength of the row existing prints `configured ••••3456` about a key nothing can
+   * use, and the reader learns otherwise only from a wallet sync that blames the
+   * provider.
    */
   it('reports a row it cannot open as unreadable, hint and all', async () => {
     const db = new FakePrisma();

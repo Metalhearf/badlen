@@ -15,13 +15,11 @@ describe('normalizeLabel', () => {
 /**
  * Every rule names a category the default tree actually has.
  *
- * This is the failure the whole re-accord was about. The table used to name the ten
- * flat categories plus four it invented on the spot, and eleven of those thirteen
- * name nothing a new account is given any more. A rule pointing at a missing name
- * does not fail loudly: `resolveCategoryIds` creates what it cannot find, so the
- * operations were filed away perfectly well, into a top-level category off the tree,
- * next to the one they belonged in. This test is what makes the next such drift a
- * red suite instead of a quiet second taxonomy.
+ * A rule pointing at a name the tree does not carry does not fail loudly:
+ * `resolveCategoryIds` creates what it cannot find, so the operations are filed away
+ * perfectly well, into a top-level category off the tree, next to the one they belonged
+ * in. This test is what makes such a drift a red suite instead of a quiet second
+ * taxonomy.
  */
 describe('the rule table against the default tree', () => {
   const childrenOf = new Map(DEFAULT_TAXONOMY.map((n) => [n.name, n.children ?? []]));
@@ -177,8 +175,8 @@ describe('matchCategory', () => {
     // Subscriptions, split by what is subscribed to (AMAZON PRIME before AMAZON)
     ['CB SPOTIFY FRANCE FACT 090120', 'Numérique > Contenus en ligne'],
     ['CB AMAZON PRIME FR 2', 'Numérique > Contenus en ligne'],
-    // The streaming service, and the amusement park that the streaming pattern used to
-    // catch three groups before the rule written for it.
+    // The streaming service, and the amusement park the streaming pattern would catch
+    // three groups earlier without the rule written for it.
     ['CB DISNEY PLUS FR', 'Numérique > Contenus en ligne'],
     ['CARTE 12/07/25 DISNEYLAND PARIS CB*0000', 'Loisirs et sorties'],
     ['PRLV FREE TELECOM', 'Abonnements et téléphonie > Téléphonie'],

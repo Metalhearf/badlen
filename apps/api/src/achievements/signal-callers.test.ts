@@ -224,7 +224,7 @@ describe('le navigateur et le registre nomment les memes signaux', () => {
     // apps/web cannot import from apps/api, so its fixture restates the four tiers by
     // hand. Every web test that reads the progression screen or a celebration is built
     // on that copy, and a copy that quietly falls behind makes those tests pass while
-    // agreeing about an app that no longer exists.
+    // agreeing about an app nobody ships.
     const fixture = readFileSync(join(WEB_SRC, 'test', 'achievements.ts'), 'utf8');
     const layout = /const TIERS[^=]*=\s*\[([\s\S]*?)\n\];/.exec(fixture)?.[1] ?? '';
     const copied = [...layout.matchAll(/\[([\s\S]*?)\]/g)].flatMap((group, i) =>

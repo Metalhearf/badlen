@@ -16,7 +16,7 @@ import { collectRoutes } from './controller-routes';
  *
  * This is that whole category swept at once rather than one sentence at a time. Every
  * `VERB /path` written in a comment of either app, in the shared package, or in the
- * markdown the maintainer hands to somebody scripting against the API, is looked up in
+ * markdown handed to somebody scripting against the API, is looked up in
  * `collectRoutes()`, which reads the decorators themselves. A citation that matches no
  * declaration fails here, and so does a route renamed out from under a citation that
  * was correct.
@@ -44,11 +44,10 @@ const SCANNED = [
 ];
 
 /**
- * What the repository tracks, which is not what the working directory holds. A run of
- * this mission leaves large untracked notes at the root, full of sentences quoting
- * routes as they were being discussed rather than as they are, and a walk of the disk
- * reads them as prose the maintainer published. The tracked set is the honest boundary,
- * and asking git costs one spawn.
+ * What the repository tracks, which is not what the working directory holds. Untracked
+ * notes at the root quote routes as they were being discussed rather than as they are,
+ * and a walk of the disk reads them as published prose. The tracked set is the honest
+ * boundary, and asking git costs one spawn.
  */
 const TRACKED = new Set(
   execFileSync('git', ['ls-files', '-z'], { cwd: REPO, encoding: 'utf8' })

@@ -25,11 +25,10 @@ import { localeContext } from '../common/request-locale';
  * The stored TOTP secret is encrypted with `SECRET_ENCRYPTION_KEY`. Restore a backup
  * into an instance whose key is not the one that wrote it and the secret is still
  * there, still enabled, and unopenable: the authenticator paired with the account
- * produces codes nothing can check. Before this, `POST /auth/2fa/disable` asked for a
- * code in that state and refused every one of them for ever, so the account stayed on
- * a second factor with nothing but recovery codes left, one spent per sign-in. The
- * maintainer's decision of 2026-08-14: when, and only when, the stored secret cannot be
- * decrypted, the password turns it off.
+ * produces codes nothing can check. A `POST /auth/2fa/disable` that asks for a code in
+ * that state refuses every one of them for ever, and the account stays on a second factor
+ * with nothing but recovery codes left, one spent per sign-in. So: when, and only when,
+ * the stored secret cannot be decrypted, the password turns it off.
  *
  * Both halves of that sentence are load-bearing, so both are proved here, and proved
  * end to end rather than by calling the service: a real HTTP request, the global
@@ -37,8 +36,8 @@ import { localeContext } from '../common/request-locale';
  * AES-GCM service. What a unit test cannot say is exactly what matters here, that the
  * route in front of a session is what refuses.
  *
- * The lost key is played the way the night pass played it, and the only way it can
- * honestly be played: the rows are written by an application holding one key, then the
+ * The lost key is played the only way it can honestly be played: the rows are written by
+ * an application holding one key, then the
  * same rows are met by an application holding another. Two Nest applications over one
  * database, which is a restore under a different `SECRET_ENCRYPTION_KEY` with the
  * `pg_dump` left out.

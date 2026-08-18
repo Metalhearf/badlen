@@ -17,10 +17,10 @@ import { PrismaClient } from '../generated/prisma/client';
  * neither, since the statement is SQL and PostgreSQL is what runs it.
  *
  * The statement is read out of the file that carried it rather than retyped here. A second
- * copy would agree with itself forever and prove nothing about the one that ran on the
- * maintainer's database and on every self-hoster's. That file left `prisma/migrations` when
- * the history was flattened into `0_init` and lives in `prisma/retired-backfills`: no
- * database created from now on runs it, and every database created before that day did.
+ * copy would agree with itself forever and prove nothing about the one that runs on an
+ * existing database. That file is not in `prisma/migrations`, whose history is flattened
+ * into `0_init`: it lives in `prisma/retired-backfills`, so a database created today never
+ * runs it and one that predates the flattening already has.
  *
  * Ignored until `LIVE_DB_URL` is set. From the repository root, with a free port and a
  * container of your own so the running instance is never touched:

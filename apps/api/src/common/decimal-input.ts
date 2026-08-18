@@ -11,17 +11,13 @@ import { msg, msgWith, type ParameterizedKey } from './errors';
  * decimal string, the string travels to the column untouched, and a JSON number
  * is refused rather than spelled out into the decimal that double really is.
  *
- * That refusal is the decision of 2026-08-03, taken while the application was
- * still private and its only user sent strings from both shipped callers (the
- * browser and the MCP server): every change a self-hoster would have had to make
- * was free on that day, and stopped being free the day the repository went
- * public. What it replaced was a `@DecimalInput` decorator that quantized an
- * incoming number to the column's decimals, which kept a pre-string script
- * working at the price of writing a rounded figure nobody could see was rounded.
+ * Refused and not quantized: a decorator that rounds an incoming number to the
+ * column's decimals keeps an old caller working at the price of writing a rounded
+ * figure nobody can see is rounded.
  *
  * The digit counts are the columns' own (see schema.prisma). A value wider than
- * its column used to reach PostgreSQL and come back as a numeric overflow, which
- * is a 500 for what is plainly a bad request; bounding the pattern answers 400.
+ * its column reaches PostgreSQL and comes back as a numeric overflow, which is a
+ * 500 for what is plainly a bad request; bounding the pattern answers 400.
  */
 
 /**

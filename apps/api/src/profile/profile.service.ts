@@ -35,13 +35,13 @@ export interface Situation {
    * cushion's own `monthsCovered`, read off the goal row below on the way out. The
    * figure therefore has one home, and the one screen that edits it is the cushion.
    *
-   * It used to be mirrored here by the cushion route, and `saveSituation` replaces the
-   * blob wholesale: since the questionnaire form does not carry the key, every save of
-   * a birth date or a salary dropped the mirror, and the Synthèse tile fell back to a
-   * derived target while /objectifs still showed the reader's own. Two screens, two
-   * numbers for one fact. A leftover value from that era is ignored rather than read as
-   * a fallback: no screen has been able to edit it since the cushion moved, and the
-   * cushion the reader states on /objectifs is a figure they can still change.
+   * Mirrored here by the cushion route, it would not survive: `saveSituation` replaces
+   * the blob wholesale and the questionnaire form does not carry the key, so every save
+   * of a birth date or a salary drops the mirror, the Synthèse tile falls back to a
+   * derived target and /objectifs still shows the reader's own. Two screens, two numbers
+   * for one fact. A value left in this key is ignored rather than read as a fallback: no
+   * screen can edit it, and the cushion the reader states on /objectifs is a figure they
+   * can still change.
    */
   targetMonthsOverride?: number;
 }
@@ -51,9 +51,9 @@ export interface Situation {
  *
  * No months of cover, and no liquid total to divide into one. That figure belongs to the
  * cushion, which names the account funding it, and the web app computes it there from
- * that account: this response used to answer it too, from every liquid account the
- * reader owns, and the Synthèse tile reading it showed 99 months where /objectifs/matelas
- * showed 66,2 for the same reader. One question cannot have two endpoints.
+ * that account. Answered here as well, from every liquid account the reader owns, it
+ * puts 99 months on the Synthèse tile where /objectifs/matelas shows 66,2 for the same
+ * reader. One question cannot have two endpoints.
  */
 export interface ProfileResponse {
   risk: { score: number; byClass: { assetClass: string; pct: number }[] };

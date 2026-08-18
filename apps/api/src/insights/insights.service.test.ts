@@ -94,8 +94,8 @@ describe('insight cards resting on an understated total', () => {
 });
 
 /**
- * The biggest-expenses card used to be the three largest single transactions, and on a
- * property tax paid in two instalments it spent two of its three lines on the same word.
+ * Three largest single transactions rather than three largest groups, and a property tax
+ * paid in two instalments spends two of the card's three lines on the same word.
  * Grouping is done in the database; what is checked here is what the card then says
  * about a line that stands for several payments rather than one.
  */

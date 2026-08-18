@@ -11,10 +11,9 @@ import type { PrismaService } from '../prisma/prisma.service';
  * Every figure below was worked out on the side, from the rows the case states, and is
  * written here as the arithmetic that produced it rather than as a number somebody once
  * saw the service answer. A suite that calls the service and freezes whatever comes back
- * proves the service has not changed; it cannot say the service is right, and this page
- * had two figures that were wrong for as long as its suite had existed.
+ * proves the service has not changed; it cannot say the service is right.
  *
- * What the hand recomputation caught, and what these cases exist to keep caught:
+ * What only a hand recomputation catches, and what these cases exist to keep caught:
  *   - a page that dropped every euro of brokerage a fee-less import had left in the
  *     line's typed column, which on an imported portfolio is nearly all of it (the
  *     resolution rule itself is held one file away, in common/lot-quantity.test.ts);
@@ -23,7 +22,7 @@ import type { PrismaService } from '../prisma/prisma.service';
  * The two figures the reader can put side by side and find different are pinned here as
  * that difference, because both are right and neither is obvious: the bars of the annual
  * chart add up to less than the total paid, and the funds table's annual costs add up to
- * less than the projection they sit under. The screen now says why in both places.
+ * less than the projection they sit under. The screen says why in both places.
  */
 
 /** The page built over one portfolio, stated row by row. */

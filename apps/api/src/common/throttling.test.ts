@@ -272,10 +272,9 @@ describe('the real authentication routes carry the strict limits', () => {
 });
 
 /**
- * What the bearer-key surface is metered by, which `api-key.guard.ts` used to answer
- * with "no throttler wired yet". One is, and it is the global one only, so both halves
- * of that sentence need holding down: that /v1 is counted at all, and that it is
- * counted no more tightly than an ordinary read.
+ * What the bearer-key surface is metered by: the global throttler and nothing else. Two
+ * halves need holding down, that /v1 is counted at all, and that it is counted no more
+ * tightly than an ordinary read.
  *
  * The guard order is the reason the first half matters. A global APP_GUARD runs before
  * a controller-scoped one, and ApiKeyGuard is controller-scoped on PublicApiController,

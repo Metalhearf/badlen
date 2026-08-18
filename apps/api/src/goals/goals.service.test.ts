@@ -72,10 +72,10 @@ describe('le matelas de sécurité', () => {
 
   /**
    * The Synthèse tile targets the same number of months, and reads it off this row
-   * through GET /profile. It used to be handed a copy to keep on the user's
-   * investorProfile blob, which the questionnaire then erased on its next save. So the
-   * cushion writes its own row and nothing else: with no copy there is nothing to fall
-   * out of step, and `profile.service.test.ts` covers the reading end.
+   * through GET /profile. Handed a copy to keep on the user's investorProfile blob, it
+   * would lose it to the questionnaire's next save. So the cushion writes its own row and
+   * nothing else: with no copy there is nothing to fall out of step, and
+   * `profile.service.test.ts` covers the reading end.
    */
   it('garde ses mois sur sa propre ligne, sans rien écrire sur le lecteur', async () => {
     const { db, goals } = world();

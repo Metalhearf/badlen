@@ -376,10 +376,10 @@ describe('FeesService: quand le taux par defaut entre dans la projection', () =>
 /**
  * `feesTotal` and `ter` are disjoint on the row they arrive on.
  *
- * Three comments used to present the euro figure of a line as the cost of ownership with
- * the TER folded in (positions.service.ts on the row itself, analytics dto and service on
- * the sum of them). This page is where the two are consumed side by side, so it is where
- * the folding would show as a double count: what the reader has paid comes from
+ * The euro figure of a line is not the cost of ownership with the TER folded in, whatever
+ * a comment on positions.service.ts or on the analytics dto might make it sound like. This
+ * page is where the two are consumed side by side, so it is where a folding would show as
+ * a double count: what the reader has paid comes from
  * `feesTotal` alone, and what the fund charges is `value` times `ter`, forward-looking.
  * No case above puts both on one line, which is exactly the case that tells them apart.
  */

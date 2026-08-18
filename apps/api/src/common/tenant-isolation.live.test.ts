@@ -833,7 +833,7 @@ describe.skipIf(!LIVE_DB_URL)('le cloisonnement contre une vraie base', () => {
  *     is verified through AuthService the way a login does it, against the hash the
  *     erasure left behind.
  *
- * And the assertion the maintainer asked for above all the others: erasing one reader's data
+ * And the assertion this file exists for above all the others: erasing one reader's data
  * touches nothing of another's, compared row by row and not table count by table count.
  */
 describe.skipIf(!LIVE_DB_URL)('DELETE /data/financial contre une vraie base', () => {

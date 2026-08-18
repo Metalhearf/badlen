@@ -2,14 +2,14 @@ import { IsBoolean, IsOptional, IsString } from 'class-validator';
 import { says } from '../common/dto-message';
 
 /**
- * One transaction as `commit` takes it. The only DTO left here: the CSV mapping, the AI
- * preview payload and the triage file list went with the routes that read them, none of
- * which had a caller.
+ * One transaction as `commit` takes it, and the only DTO here: there is no CSV mapping,
+ * no AI preview payload and no triage file list, because there is no route that reads
+ * one.
  *
- * No `dedupHash`, and that is a decision rather than an omission. `commit` used to take
- * one and prefer it over the one it computes, which gave a caller a way to name a line
- * itself; the dry run never honoured it, so a batch reviewed before writing did not
- * necessarily describe what got written. Identity is the import's to decide now, out of
+ * No `dedupHash`, and that is a decision rather than an omission. A `commit` that took
+ * one and preferred it over the one it computes would give a caller a way to name a line
+ * itself, and the dry run does not honour it, so a batch reviewed before writing would
+ * not necessarily describe what got written. Identity is the import's to decide, out of
  * the batch alone (`batchDedupKeys` in @badlen/shared), which is also what lets a
  * statement carrying the same operation twice keep both lines without either the caller
  * or the ledger inventing anything to tell them apart.

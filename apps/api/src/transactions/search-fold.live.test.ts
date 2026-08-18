@@ -13,14 +13,13 @@ import { TransactionsService } from './transactions.service';
  * `search.test.ts` proves the half that belongs to us: the query folds the reader's term,
  * the write paths fold what they store, and the two meet. It cannot prove either of these:
  *
- * - The migrations' backfills. They are SQL, and the rows they repaired on the maintainer's
- *   database and on every self-hoster's were folded by that SQL rather than by
- *   `foldForSearch`. If the two ever disagree, those rows stop answering to the terms a
- *   reader types, silently and only on data nobody re-saves. So the shipped statements are
- *   run here, verbatim and in the order a database runs them, and their answer held
- *   against the shared function character for character. There are two of them now, and
- *   the second one exists because the first one shipped before the fold learned to space
- *   out a hyphen: that is the shape every later change to the fold has to take.
+ * - The migrations' backfills. They are SQL, so the rows they repair on an existing
+ *   database are folded by that SQL rather than by `foldForSearch`. If the two ever
+ *   disagree, those rows stop answering to the terms a reader types, silently and only on
+ *   data nobody re-saves. So the shipped statements are run here, verbatim and in the
+ *   order a database runs them, and their answer held against the shared function
+ *   character for character. There are two of them, the second one folding a separator the
+ *   first one did not: that is the shape every later change to the fold has to take.
  * - The `contains`. Prisma turns it into a `LIKE` and PostgreSQL runs it; a fake that calls
  *   `String.includes` agrees with that today and is not what ships.
  *
@@ -43,10 +42,10 @@ const LIVE_DB_URL = process.env.LIVE_DB_URL;
  * Every migration that wrote `searchText`, oldest first.
  *
  * Two of them, and the order is the point: the first one folded the column out of `label`
- * and `note`, the second one maps the separators of what the first one left. A database
- * installed before 2026-08-17 has run both, in this order, and so does this test. Both
- * files left `prisma/migrations` that day, when the history was flattened into `0_init`,
- * and are kept in `prisma/retired-backfills` for exactly this reading.
+ * and `note`, the second one maps the separators of what the first one left. An existing
+ * database has run both, in this order, and so does this test. Neither is in
+ * `prisma/migrations`, whose history is flattened into `0_init`: they are kept in
+ * `prisma/retired-backfills` for exactly this reading.
  */
 const MIGRATIONS = [
   '20260803120000_transaction_search_text',

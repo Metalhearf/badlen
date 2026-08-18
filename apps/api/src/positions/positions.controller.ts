@@ -44,10 +44,9 @@ export class PositionsController {
   }
 
   /**
-   * The dated lots of one line: add, correct, delete. The three routes the product
-   * never had, and the reason a reader who typed their lines by hand was shown a zero
-   * realized gain, a curve starting at the first price known rather than at their
-   * purchase, and a performance page of dashes.
+   * The dated lots of one line: add, correct, delete. Without them a reader who typed
+   * their lines by hand is shown a zero realized gain, a curve starting at the first
+   * price known rather than at their purchase, and a performance page of dashes.
    *
    * All three rewrite the stored history from the day the change reached, like the
    * repair routes on the account do: a lot is what the reconstruction reads to know

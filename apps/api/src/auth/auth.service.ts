@@ -652,11 +652,11 @@ export class AuthService {
     const user = await this.prisma.user.findFirst({
       where: { resetTokenHash: hashToken(token), resetTokenExpiresAt: { gt: new Date() } },
     });
-    // 410 and not 400, so that the screen can tell the two refusals apart. Both used to
-    // be 400 and the reset form showed the same sentence for either: a password refused
-    // for its length or its weakness told the reader their link had expired and to ask
-    // for another one, which sent them to fix the one thing that was working. The status
-    // is the only signal that survives translation.
+    // 410 and not 400, so that the screen can tell the two refusals apart. With both at
+    // 400 the reset form shows the same sentence for either, and a password refused for
+    // its length or its weakness tells the reader their link has expired and to ask for
+    // another one, which sends them to fix the one thing that was working. The status is
+    // the only signal that survives translation.
     if (!user) throw new GoneException(msg('auth.resetLinkInvalid'));
     // Same order as above, and for the same reason: the token is what proves the asker is
     // the account, so it is checked before the expensive estimate runs.
@@ -712,7 +712,7 @@ export class AuthService {
    * `plainToInstance`, which materialises every optional field the DTO declares as a
    * property holding `undefined`. Those properties are present, so a plain spread
    * overwrites the stored value with nothing, and the JSON column then loses the key
-   * altogether since `JSON.stringify` drops it. `{ themeMode: 'dark' }` used to wipe
+   * altogether since `JSON.stringify` drops it: unfiltered, `{ themeMode: 'dark' }` wipes
    * every other preference. Filtering here rather than at the pipe keeps the guarantee
    * with the method that promises it, whatever calls it and however the body arrived.
    */

@@ -48,7 +48,7 @@ import type { RequestHandler } from 'express';
  *   - `style-src` has to allow inline styles, because 52 `style={{...}}` attributes
  *     across 22 components set computed values (chart geometry, progress widths,
  *     category colours) that no stylesheet can hold. Rewriting all 52 to reach the
- *     stricter value would be a large refactor for a much smaller prize: an attacker
+ *     stricter value is a large change for a much smaller prize: an attacker
  *     who can only inject CSS can restyle a page, not run code or read data. The
  *     trade keeps the part worth having.
  *

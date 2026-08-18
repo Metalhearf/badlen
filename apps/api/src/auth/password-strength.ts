@@ -11,40 +11,36 @@ import { msg, msgWith, type ParameterizedKey } from '../common/errors';
  * NIST SP 800-63B-4 makes this one normative — verifiers "SHALL compare the prospective
  * secret against a blocklist that contains known commonly used, expected, or compromised
  * passwords", listing breach corpuses, dictionary words and context-specific words. The
- * maintainer's decision of 2026-08-15 was the scoring option rather than a blocklist:
- * zxcvbn-ts, embedded, no network call on any path.
+ * option taken here is the scoring one rather than a blocklist: zxcvbn-ts, embedded, no
+ * network call on any path.
  *
- * ## What this refuses, and what it stopped refusing
+ * ## What this refuses, and what it does not
  *
- * Two different things were refused here until 2026-08-17, and the maintainer released one
- * of them that day: the password that is **weak as a string** ("motdepasse1234!") stays
- * refused, and the password that merely **resembles the reader** (their username, their
- * name, "badlen", the year) does not.
+ * Two separable things, and only the first is refused: the password that is **weak as a
+ * string** ("motdepasse1234!"), and not the password that merely **resembles the reader**
+ * (their username, their name, "badlen", the year).
  *
- * They were separable, which was the question worth answering before touching anything.
  * zxcvbn takes the context as `userInputs` and lowers the score of whatever matches it;
- * scoring against no context at all leaves every other verdict untouched. Measured on
- * this repository on 2026-08-17, over the sample below and 27 more passwords: dropping
- * the context changed the score of exactly the six context cases (all of them from 1–3 up
- * to 4, so all six now pass) and of none of the fourteen weak ones. `motdepasse1234!`
- * scores 3 with the context and 3 without.
+ * scoring against no context at all leaves every other verdict untouched. Measured over
+ * the sample below and 27 more passwords: dropping the context changes the score of
+ * exactly the six context cases (all of them from 1–3 up to 4, so all six pass) and of
+ * none of the fourteen weak ones. `motdepasse1234!` scores 3 with the context and 3
+ * without.
  *
- * The half that was released is not gone, it moved: `passwordEchoes` in
+ * The resemblance half is not refused but it is said out loud: `passwordEchoes` in
  * `@badlen/shared` tells the reader, next to the field and while they are typing, that
  * their password holds their username or the year. It warns, it does not refuse, and
  * nothing on the server reads it. A bad password the reader chose knowingly is theirs.
  *
  * ## Where it runs
  *
- * In the service and not in a DTO decorator. It no longer needs the identity a decorator
- * cannot see, so that reason has expired; what remains is that it is expensive and must
- * run after the cheap length bounds have refused what they can, which is an ordering a
- * decorator does not give.
+ * In the service and not in a DTO decorator: it is expensive and must run after the cheap
+ * length bounds have refused what they can, which is an ordering a decorator does not
+ * give.
  *
  * ## The settings, each one measured rather than assumed
  *
- * Measured on this repository on 2026-08-15, over 10 legitimate passwords of fifteen
- * characters or more and 49 weak ones:
+ * Measured over 10 legitimate passwords of fifteen characters or more and 49 weak ones:
  *
  *   - `useLevenshteinDistance` is **off**. It multiplied the time by 10 to 60 (up to
  *     6 s for one password, against 16 ms without) and changed no decision at all.
@@ -62,34 +58,31 @@ import { msg, msgWith, type ParameterizedKey } from '../common/errors';
  */
 
 /**
- * The score below which a password is refused, and why it is still 4 and not the 3 that
- * most products use, now that the argument that put it there has been retired.
+ * The score below which a password is refused, and why it is 4 and not the 3 that most
+ * products use.
  *
  * zxcvbn's own scale calls 3 "safely unguessable" (10^8 guesses) and 4 "very
  * unguessable" (10^10). Both readings are about an offline attack on a slow hash, which
  * is the right scenario here since the hash is argon2id and the stored rows are what a
  * breach would carry.
  *
- * 4 was chosen on 2026-08-15 because 3 let the context cases through: `badlen2026badlen`
- * and `AdaLovelace2026!` both score 3. That reason expired on 2026-08-17 with the context
- * itself, so the figure was re-measured from scratch against the only thing it is now
- * asked to do — refuse a password that is weak as a string, at the new minimum of twelve
- * characters rather than the old fifteen.
+ * 4 is measured against the only thing this check is asked to do: refuse a password that
+ * is weak as a string, at a minimum of twelve characters.
  *
- * It survives on one case, which happens to be the one the maintainer named: `motdepasse1234!`
- * scores 3, so a threshold of 3 would accept it. So would `jetaimemonamour`. Every one of
- * the fourteen weak twelve-to-fifteen character passwords measured scores 3 or below, and
- * every generated password of twelve characters measured scores 4.
+ * It survives on one case: `motdepasse1234!` scores 3, so a threshold of 3 would accept
+ * it. So would `jetaimemonamour`. Every one of the fourteen weak twelve-to-fifteen
+ * character passwords measured scores 3 or below, and every generated password of twelve
+ * characters measured scores 4.
  *
  * What 4 costs at twelve characters is a two-word French passphrase: `girafe cuivre` and
  * `quatre chevaux` score 3 and are refused, where `trois girafes` and `petit dejeuner`
- * score 4 and are not. That price is paid knowingly, and it is smaller than it was: the
- * sign-up text no longer recommends a method, so nothing in the product tells a reader to
- * choose a password this check will turn down.
+ * score 4 and are not. That price is paid knowingly, and the sign-up text recommends no
+ * method, so nothing in the product tells a reader to choose a password this check will
+ * turn down.
  *
  * This check refuses what is *guessable*; it does not certify what is left.
  * `Ada.Lovelace.1815` (10^11.5) and `bonjourlemonde12` both clear the bar on the estimate
- * itself and always did.
+ * itself.
  */
 export const PASSWORD_MIN_SCORE = 4;
 
@@ -133,9 +126,9 @@ const LEAKED = new Set(['passwords-common']);
 /**
  * What to say about a pattern, as a message key and the fragment it is about.
  *
- * One sentence per shape rather than one generic sentence, because the maintainer asked for
- * a refusal that says what is wrong with *this* password. "Trop faible" tells a reader to
- * add an exclamation mark; "vous répétez badlen" tells them what to stop doing.
+ * One sentence per shape rather than one generic sentence: a refusal says what is wrong
+ * with *this* password. "Trop faible" tells a reader to add an exclamation mark; "vous
+ * répétez badlen" tells them what to stop doing.
  */
 function explain(match: MatchExtended): { key: ParameterizedKey; fragment: string } {
   const token = match.token;
@@ -167,9 +160,9 @@ function explain(match: MatchExtended): { key: ParameterizedKey; fragment: strin
 /**
  * The estimate itself, exported so a test can assert scores without going through a throw.
  *
- * No context parameter any more, and that absence is the rule: a caller that could pass
- * one would be a caller that could bring back the refusal the maintainer removed on
- * 2026-08-17.
+ * No context parameter, and that absence is the rule: a caller that could pass one would
+ * be a caller that could refuse a password for resembling its owner, which this check
+ * does not do.
  */
 export function scorePassword(password: string): ZxcvbnResult {
   return strengthChecker().check(password);
@@ -182,11 +175,9 @@ export function scorePassword(password: string): ZxcvbnResult {
  * before argon2: the length rules are cheap and this one is not, and a password already
  * refused for its length has nothing to be scored.
  *
- * The sentence thrown is the reason alone. It used to carry a second half — "take four
- * unrelated words instead" — and the maintainer removed it on 2026-08-17 along with the same
- * advice on the sign-up form: a refusal says what is wrong with *this* password, and a
- * method for choosing a different one is a lecture delivered to somebody who is trying to
- * get in.
+ * The sentence thrown is the reason alone, with no advice on how to choose a better
+ * password: a refusal says what is wrong with *this* password, and a method for choosing
+ * a different one is a lecture delivered to somebody who is trying to get in.
  */
 export function assertPasswordStrength(password: string): void {
   const result = scorePassword(password);

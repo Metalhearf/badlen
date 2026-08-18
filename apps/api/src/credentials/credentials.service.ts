@@ -19,15 +19,14 @@ import { msg, msgWith } from '../common/errors';
 // it raises their rate limits.
 //
 // That is a gap rather than a rule, and it is written down rather than smoothed over,
-// because this list used to be introduced as the providers the app knows how to use, and
-// the paragraph below states the rule that made `claude` leave. Two of the three break
-// that rule today. Nothing structural stands in the way of closing it: both services are
+// because this list reads as the providers the app knows how to use, and the paragraph
+// below states the rule a provider has to meet to be here. Two of the three break that
+// rule today. Nothing structural stands in the way of closing it: both services are
 // reached from per-user paths, the 2am walk in SnapshotsService.runForAll included, since
 // that one iterates users one at a time. It simply was never wired.
 //
-// `claude` was here for the statement extraction, which had no caller and went with the
-// import surface. A provider nobody reads is an invitation to paste a key for nothing, so
-// it left too; it comes back with the extraction if imports ever ship.
+// The rule: a provider nobody reads is an invitation to paste a key for nothing, so it
+// does not belong on this list.
 export const CREDENTIAL_PROVIDERS = ['moralis', 'coingecko', 'openfigi'] as const;
 type CredentialProvider = (typeof CREDENTIAL_PROVIDERS)[number];
 

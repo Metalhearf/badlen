@@ -17,15 +17,14 @@ export interface EncryptedSecret {
  * of `CREDENTIAL_PROVIDERS` (moralis, coingecko, openfigi) or whatever provider name a
  * restored export happens to carry. That is the whole list, and it is worth keeping
  * exact, because it is also the answer to what a leaked `SECRET_ENCRYPTION_KEY`
- * exposes; the 2FA secret is the expensive half of it and used to go unmentioned here.
+ * exposes, and the 2FA secret is the expensive half of it.
  *
  * A crypto wallet's chain and address are not on the list. They are written in the
  * clear on `Account.connectorMeta` by `AccountsService.create`, because an address is
  * public by construction, and the sync reads it on every run. There is no per-account
- * credential behind it either: the `Account.connectorId` column that would have pointed
- * at one was dropped on 15 August 2026 for never having been written. Neither is a
- * Claude key on the list: the `claude` provider left with the statement extraction, as
- * credentials.service.ts says above the list it left.
+ * credential behind it either: there is no `Account.connectorId` column to point at one.
+ * Neither is a Claude key on the list: there is no `claude` provider, as
+ * credentials.service.ts says above its own list.
  *
  * The 32-byte master key comes from SECRET_ENCRYPTION_KEY (base64) in the environment.
  */

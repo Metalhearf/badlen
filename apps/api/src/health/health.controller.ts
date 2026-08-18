@@ -13,12 +13,11 @@ import { PrismaService } from '../prisma/prisma.service';
  * here. So the status code carries the answer and not just the body: `200` when the
  * database answers, `503` when it does not.
  *
- * It used to answer `200` either way, with `db: 'down'` in a body nothing read. The
- * container's health check calls this route and looks at the status, so the
- * application container reported `healthy` throughout an outage of the database it
- * cannot serve a single page without. A check that is believed and wrong is worse
- * than no check at all, which is why the status code moved rather than the comment
- * in docker-compose.yml.
+ * Answering `200` either way, with `db: 'down'` in a body nothing reads, is the trap:
+ * the container's health check calls this route and looks at the status, so the
+ * application container would report `healthy` throughout an outage of the database it
+ * cannot serve a single page without. A check that is believed and wrong is worse than
+ * no check at all.
  */
 @Controller('health')
 export class HealthController {

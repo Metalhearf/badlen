@@ -1009,9 +1009,9 @@ describe('Cloisonnement: DELETE /data/financial', () => {
   /**
    * The fixture, with a password both readers can be asked for, and with the three tables
    * the shared `world()` only gives Alice. Bob needs one of everything here, and that is
-   * not a detail: a `deleteMany` that forgot its `userId` is invisible on a table where
-   * the neighbour owns nothing, which is how a mutation test found this file lying about
-   * the credentials the first time it was run.
+   * not a detail: a `deleteMany` that forgets its `userId` is invisible on a table where
+   * the neighbour owns nothing, so the fixture rather than the assertion is what decides
+   * whether this file can see the credentials at all.
    */
   function ready() {
     const db = world();

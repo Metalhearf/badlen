@@ -32,8 +32,8 @@ const STATEMENTS = {
   dashboard: 5,
   // holdings + assets, price rows, the dated lots (one read answers the quantity per line,
   // its cost, the realized gain and the quantity at each drawn day), then the ten most
-  // recent orders listed under the table. One statement fewer than before the lots decided
-  // what a line is made of: the realized gain used to be a second walk of the same table.
+  // recent orders listed under the table. The realized gain is not a second walk of the
+  // same table: one read answers all of it.
   positions: 4,
   // the valuation's four reads, then the point written.
   snapshot: 5,
@@ -152,8 +152,8 @@ function portfolio(size: Size) {
       groupBy: counted(priceReads.groupBy),
       findMany: counted(priceReads.findMany),
     },
-    // No `groupBy`: the positions page used to aggregate the earliest buy per asset and
-    // reads the lots themselves now, because it needs the quantity at each drawn day.
+    // No `groupBy`: the positions page reads the lots themselves rather than aggregating
+    // the earliest buy per asset, because it needs the quantity at each drawn day.
     trade: { findMany: counted(async () => trades) },
     netWorthSnapshot: {
       findMany: counted(async () => snapshots),
@@ -249,9 +249,9 @@ describe('the heavy pages send a fixed number of statements', () => {
 
   it('le tableau de bord ne lit que le dernier cours de chaque titre', async () => {
     // The other half of the same cost: not how many statements, but how much each one
-    // brings back. The valuation used to read every price ever stored to keep the first
-    // row per asset; what it must ask for now is the newest date per asset and then
-    // those rows alone.
+    // brings back. Reading every price ever stored to keep the first row per asset is
+    // the shape to avoid: what the valuation asks for is the newest date per asset and
+    // then those rows alone.
     const { prisma } = portfolio({ accounts: 3, pricesPerAsset: 500, snapshots: 1 });
     const rows = vi.spyOn(prisma.priceHistory, 'findMany');
     await new ValuationService(prisma as never).computeForUser('u1');

@@ -34,9 +34,9 @@ function makeService() {
 /**
  * What the sanitizer lets through, asserted against the docblock above it.
  *
- * The claim under test is the one about keys: the docblock used to say unknown ones are
- * dropped, and a chapter slug is never checked at all, because the course text lives in
- * the web bundle and this process holds no list to measure a slug against.
+ * The claim under test is the one about keys: an unknown chapter slug is not dropped and
+ * is never checked at all, because the course text lives in the web bundle and this
+ * process holds no list to measure a slug against.
  */
 describe('CourseService.put, ce que le nettoyage garde', () => {
   it('garde un slug de chapitre dont le serveur n a jamais entendu parler', async () => {

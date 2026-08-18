@@ -66,10 +66,10 @@ export const CROWD_NOW = 5_300;
 /**
  * What waits on the PEA's compte espèces, and since when.
  *
- * A PEA is two accounts, and the demonstration used to show only one of them: five lines
- * of securities and not a euro of the cash every one of those lines was bought with. A
- * visitor could therefore see the screen where cash is stated without ever seeing what it
- * is for. This is an ordinary, modest amount -- a transfer made and not yet placed, which
+ * A PEA is two accounts, and showing only one of them leaves five lines of securities
+ * and not a euro of the cash every one of those lines was bought with, so a visitor sees
+ * the screen where cash is stated without ever seeing what it is for. This is an
+ * ordinary, modest amount -- a transfer made and not yet placed, which
  * is exactly the state the pocket exists to hold -- dated a few days back rather than
  * today, so its age reads as a real statement made on a real day.
  */
@@ -246,9 +246,9 @@ export const FUND_TER = 1.6;
  *
  * It is stated per order and not as a total typed on the line, and that is the whole
  * point rather than a detail of shape. A line carrying dated orders is read off those
- * orders and the typed column is ignored, so the 205 euros the seeding used to type
- * there were shown on no screen at all: the fees page opened on "0,00 EUR paid" while
- * the database held an answer nobody could reach.
+ * orders and the typed column is ignored, so 205 euros typed there would be shown on no
+ * screen at all: the fees page opens on "0,00 EUR paid" while the database holds an
+ * answer nobody can reach.
  */
 export const ORDER_FEE_PCT = 0.5;
 export const ORDER_FEE_MIN = 1;

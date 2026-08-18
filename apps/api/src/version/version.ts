@@ -5,11 +5,11 @@ import { dirname, join } from 'node:path';
  * Which version of Badlen this installation is running, read off the `VERSION` file at
  * the root of the repository.
  *
- * It used to be `git rev-parse --short HEAD`, evaluated by the web app's vite config at
- * build time. That works on a checkout and nowhere else: `.dockerignore` leaves `.git`
- * out of the build context on purpose, so every image ever built from this repository
- * called itself `dev`, and so did every instance anybody self-hosts. The one screen that
- * answers "which version are you running" answered the same thing on all of them.
+ * Not `git rev-parse --short HEAD` evaluated at build time: that works on a checkout and
+ * nowhere else, because `.dockerignore` leaves `.git` out of the build context on
+ * purpose. Every image built from this repository would call itself `dev`, and so would
+ * every instance anybody self-hosts, on the one screen that answers "which version are
+ * you running".
  *
  * A file that is committed is what a downloaded archive carries too, which a build
  * argument passed by compose is not: somebody who unpacks a source tarball has no git

@@ -4,9 +4,8 @@ import type { RecurringRow } from './dto';
 /**
  * What makes a charge recurring, and what does not.
  *
- * The card this feeds used to ask one question: has this merchant been seen in three
- * different calendar months of the displayed period? Measured on two datasets, that
- * question answers wrong twice over.
+ * One question is not enough: "has this merchant been seen in three different calendar
+ * months of the displayed period?" answers wrong twice over on real data.
  *
  * It never fires on the page's own opening view. The web app opens `/budget` on the
  * one-month window, and a one-month period straddles at most two calendar months, so
@@ -14,10 +13,10 @@ import type { RecurringRow } from './dto';
  * over eighteen months of monthly direct debits.
  *
  * And where it does fire, it names the wrong rows. On an owner-sized account -- 5 609
- * lines, sixty months, sixteen real monthly debits -- the twelve rows it produced were
- * twelve bakeries, supermarkets and a petrol station, and not one of the sixteen debits.
- * A merchant visited weekly is seen in every month of any window, and the list was
- * ordered by occurrence count, so frequency alone decided both membership and rank.
+ * lines, sixty months, sixteen real monthly debits -- it produces twelve bakeries,
+ * supermarkets and a petrol station, and not one of the sixteen debits. A merchant
+ * visited weekly is seen in every month of any window, and a list ordered by occurrence
+ * count lets frequency alone decide both membership and rank.
  *
  * So recurrence is asked as a question about the history rather than about the chart's
  * window, and it is asked of the shape of the series rather than of its size:

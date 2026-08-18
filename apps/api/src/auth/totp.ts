@@ -5,8 +5,8 @@ import * as QRCode from 'qrcode';
 const ISSUER = 'Badlen';
 
 // Allow one step (30s) of clock drift on each side when verifying a code.
-// otplib 13 counts tolerance in seconds where 12 counted it in steps, so this
-// is the same window the previous `{ window: 1 }` gave.
+// otplib 13 counts tolerance in seconds where 12 counted it in steps, so a `1`
+// here would be one second of drift rather than one step of it.
 const DRIFT_TOLERANCE_SECONDS = 30;
 
 // otplib 13 refuses secrets shorter than RFC 4226's recommended 128 bits. The

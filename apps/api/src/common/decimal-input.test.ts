@@ -7,16 +7,8 @@ import { describe, expect, it } from 'vitest';
  *
  * Money is stored as Decimal and never floats, and the one place that promise can be
  * broken without anybody noticing is a DTO: `@IsNumber() balance!: number` compiles,
- * validates, reads correctly and quietly hands Prisma a double. It happened on ten
- * fields across four DTOs, three of them on the account edit route, while the routes
- * that repair a line and the transaction routes beside them were taking decimal
- * strings, and nothing in the build could tell the two apart.
- *
- * Those ten then spent a while accepting BOTH forms, a decimal string and a JSON number
- * quantized on the way in, so no script written before the string existed would break.
- * That ended on 2026-08-03: the application was private, its only two shipped callers
- * (the browser and the MCP server) already sent strings, and every change a self-hoster
- * would one day have had to make was free on that day and on no later one.
+ * validates, reads correctly and quietly hands Prisma a double. Nothing in the build can
+ * tell such a field apart from the one declared beside it that takes a decimal string.
  *
  * So every field of every request body whose NAME says it carries money or a quantity
  * carries `@DecimalString(SHAPE)`, which takes the string form and nothing else.
@@ -124,14 +116,12 @@ function everyField(): Field[] {
 }
 
 /**
- * The ten fields that used to accept a JSON number as well, by name.
+ * The ten money fields most at risk of drifting back to a JSON number, by name: the list
+ * is what a reader checks a change against rather than "the tests pass".
  *
- * Kept after they stopped, because the list is what a reader checks the change against:
- * these are the ten that were declared `@IsNumber` until the decimal string arrived, and
- * the sentence that used to describe them was wrong for months. It read as "creation
- * routes tolerate a number, repair routes refuse one", and three of these ten are on
- * `PATCH /accounts/:id`, which repairs. The case below asserts none of them is tolerant
- * any more, which is the only thing this list is still for.
+ * They are not the creation routes and the others the repair ones: three of the ten are
+ * on `PATCH /accounts/:id`, which repairs. The case below asserts none of them is
+ * tolerant, which is the only thing this list is for.
  */
 const ONCE_TOLERATED_A_JSON_NUMBER = [
   'accounts/dto.ts:AddBalanceDto.balance',
@@ -184,15 +174,15 @@ describe('La garde : aucun montant n entre en nombre', () => {
     // reintroduced under that name would have to survive this line to land.
     expect(everyField().filter((f) => f.decorators.includes('@DecimalInput(')).length).toBe(0);
 
-    // The ten that used to are on the string path now, like every other amount.
+    // All ten are on the string path, like every other amount.
     const guarded = moneyFields()
       .filter((f) => takesADecimalString(f.decorators))
       .map((f) => f.key);
     for (const key of ONCE_TOLERATED_A_JSON_NUMBER) expect(guarded).toContain(key);
     expect(guarded).toContain('transactions/dto.ts:CreateTransactionDto.amount');
     // Not a creation-versus-repair split, in either direction: three of the ten repair
-    // an account already created, and the route that creates an operation refused one
-    // from the night it was written.
+    // an account already created, and the route that creates an operation refuses a JSON
+    // number too.
     expect(ONCE_TOLERATED_A_JSON_NUMBER.filter((k) => k.includes('PatchAccountDto.'))).toHaveLength(
       3,
     );

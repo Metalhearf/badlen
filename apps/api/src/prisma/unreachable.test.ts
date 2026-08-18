@@ -7,10 +7,9 @@ import { isDatabaseUnreachable } from './unreachable';
  * It decides whether a failure is "the database is not there" — in which case the
  * hook logs a line and lets the API come up — or a real fault to raise. Getting it
  * wrong the generous way swallows genuine bugs at startup; getting it wrong the
- * strict way brings back the crash loop it was written for: with Postgres a few
- * seconds behind, the API used to die in `DemoSeedService.onApplicationBootstrap`
- * and the container restarted for ever, with a Prisma stack trace as its only word
- * to the operator.
+ * strict way is a crash loop: with Postgres a few seconds behind, the API dies in
+ * `DemoSeedService.onApplicationBootstrap` and the container restarts for ever, with a
+ * Prisma stack trace as its only word to the operator.
  */
 
 describe('a failure that means the database was not there', () => {

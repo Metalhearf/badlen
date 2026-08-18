@@ -47,11 +47,11 @@ export class ImportService {
 
   /**
    * Write a batch. The fingerprints are computed here, from the batch, by
-   * `batchDedupKeys`, and the caller has no say in them: it used to be allowed to hand
-   * one over, which is the only way the dry run below could announce something other
-   * than what this writes. The dry run calls the same function on the same batch, so the
-   * two now name every line identically, and a caller that reviewed a batch reads back
-   * exactly what it reviewed.
+   * `batchDedupKeys`, and the caller has no say in them: a caller allowed to hand one
+   * over is the only way the dry run below could announce something other than what this
+   * writes. The dry run calls the same function on the same batch, so the two name every
+   * line identically, and a caller that reviewed a batch reads back exactly what it
+   * reviewed.
    */
   async commit(userId: string, accountId: string, items: StagedItemDto[]) {
     await this.ownedAccount(userId, accountId);
@@ -248,7 +248,7 @@ export class ImportService {
    * The hashes come from `batchDedupKeys`, the same call the commit makes on the same
    * batch, which is what keeps the dry run's report and the write in step. It also means
    * no two lines of one batch can share a fingerprint: identical lines are ranked apart,
-   * so there is no such thing as an intra-batch duplicate any more. A statement carrying
+   * so there is no such thing as an intra-batch duplicate. A statement carrying
    * the same operation twice carries it twice on purpose, and the account has to show it
    * twice or it no longer matches the bank.
    */

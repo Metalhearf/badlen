@@ -199,9 +199,9 @@ describe('properties and their loans', () => {
     for (const s of model.snapshots) expect(s.byCat.immobilier).toBeGreaterThanOrEqual(0);
   });
 
-  // The demonstration account used to carry property net of its loan, with no debt
-  // line at all. It was the only account shaped that way, and it is why the same
-  // holding read 77.8 % on the dashboard ring and 59.6 % on the drift chart.
+  // Property net of its loan, with no debt line at all, is a shape no other account
+  // has, and it makes the same holding read 77.8 % on the dashboard ring and 59.6 % on
+  // the drift chart.
   it('carries property at its gross value with the loans on their own line', () => {
     const last = model.snapshots[model.snapshots.length - 1]!;
     expect(near(last.byCat.immobilier!, SCPI_NOW + HOUSE_VALUE_NOW + STUDIO_VALUE_NOW, 1)).toBe(
@@ -254,8 +254,8 @@ describe('history sampling', () => {
   // Once a month, today minus DAILY_DAYS lands on a first of month, and that day the
   // month-start sat on the edge of the daily window: it counted as more than
   // DAILY_DAYS old (by the hours elapsed since midnight) and was published twice.
-  // The seed then died on the price history's unique index. Anchors here on such a
-  // day, at a time of day that used to trigger it.
+  // The seed then dies on the price history's unique index. Anchors here on such a
+  // day, at a time of day that triggers it.
   it('publishes each date once even when the daily window starts on a month', () => {
     const boundary = buildDemoModel(new Date('2026-07-30T00:15:00Z'));
     const keys = boundary.snapshots.map((s) => s.date.toISOString().slice(0, 10));
@@ -468,7 +468,7 @@ describe('the days a livret balance was typed on', () => {
       const januaries = run
         .map((b, i) => ({ ...b, from: run[i - 1]?.balance ?? null }))
         .filter((b) => b.from !== null && b.date.getUTCMonth() === 0 && b.date.getUTCDate() === 1);
-      // One a year, over the whole window, and the maintainer's own example.
+      // One a year, over the whole window.
       expect(januaries.length, name).toBe(BALANCE_YEARS);
       for (const b of januaries) {
         expect(b.changeKind, `${name} ${b.date.toISOString()}`).toBe('earnings');

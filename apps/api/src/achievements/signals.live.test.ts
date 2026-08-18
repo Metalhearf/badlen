@@ -58,7 +58,7 @@ describe.skipIf(!LIVE_DB_URL)('les signaux contre une vraie base', () => {
     const first = await service.build(userId);
     // Only "you are here" is earned, and on an account registered a second ago it is
     // dated and left unseen: it is the one celebration that means something on day one,
-    // and it used to be dated and silenced in the same breath.
+    // and dating it must not silence it in the same breath.
     expect(first.unseen).toEqual(['account_created']);
     expect(first.done).toBe(1);
     const rows = await prisma.userAchievement.findMany({ where: { userId } });

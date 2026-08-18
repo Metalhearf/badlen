@@ -636,9 +636,9 @@ describe('Les frais suivent les lots comme le reste de la ligne', () => {
 
     const seen = await bothFees(db);
     expect(seen.line).toBe(10); // 4 + 6, the fees of the two orders
-    expect(seen.line).not.toBe(30); // the typed amount, no longer read
-    // The one figure this was all about: the fees page and the lot table now say the same
-    // number, because they are the same sum.
+    expect(seen.line).not.toBe(30); // the typed amount, which this line does not read
+    // The one figure at stake: the fees page and the lot table say the same number,
+    // because they are the same sum.
     expect(seen.page).toBe(10);
     expect(seen.total).toBe(10);
     // And the typed column is intact underneath, exactly as the quantity and the amount are.

@@ -232,13 +232,12 @@ describe('RecommendationsService.build', () => {
   });
 
   /**
-   * The share is rounded once, here, and it was rounded twice.
+   * The share is rounded once, here, and never twice.
    *
-   * `PositionsService` used to round `weight` to two decimals before serving it, and
-   * this card formats it to one. A line really worth 60.349 % of the book therefore
-   * became 60.35, and 60.35 became 60.4: a tenth of a point invented on the one number
-   * this card exists to state. Measured on a whole portfolio, on its largest line,
-   * which is exactly the line this card names.
+   * With `PositionsService` rounding `weight` to two decimals before serving it and this
+   * card formatting it to one, a line really worth 60.349 % of the book becomes 60.35 and
+   * 60.35 becomes 60.4: a tenth of a point invented on the one number this card exists to
+   * state, on the largest line of the book, which is exactly the line it names.
    */
   it('states the share the line really has, not one rounded on the way here', async () => {
     const { svc } = makeService();

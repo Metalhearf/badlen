@@ -46,11 +46,11 @@ const cushion = (monthsCovered: number) => ({
 /**
  * Where the emergency-fund target in months comes from.
  *
- * One row holds it, the cushion's, and this response reads it off that row. It used to
- * be mirrored onto the user's investorProfile blob by the cushion route, and
- * `saveSituation` replaces that blob wholesale: since the questionnaire form does not
- * carry the key, saving a birth date erased the mirror and the Synthèse tile fell back
- * to a derived target while /objectifs still showed the reader's own figure.
+ * One row holds it, the cushion's, and this response reads it off that row. Mirrored
+ * onto the user's investorProfile blob, it would not survive: `saveSituation` replaces
+ * that blob wholesale, the questionnaire form does not carry the key, so saving a birth
+ * date erases the mirror and the Synthèse tile falls back to a derived target while
+ * /objectifs still shows the reader's own figure.
  */
 describe('la cible du matelas en mois, sur GET /profile', () => {
   it('vient de la ligne du matelas', async () => {

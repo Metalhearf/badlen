@@ -7,8 +7,7 @@ import { runWithLocale } from '../common/request-locale';
 /**
  * What the sealed envelope is able to tell a reader, and what it deliberately is not.
  *
- * The docblock on `open` used to end on "it says which of the two things it was", while
- * the comment on its own catch said nothing there can tell those two apart and the
+ * Nothing at the tag can tell a wrong passphrase from a damaged file apart, and the
  * sentence the reader gets names both. These cases hold the two halves apart: the tag
  * failure is one single answer whatever caused it, and the refusals that come from
  * somewhere other than the tag each keep their own sentence.

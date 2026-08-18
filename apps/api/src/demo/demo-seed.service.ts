@@ -107,10 +107,10 @@ export class DemoSeedService implements OnApplicationBootstrap {
    * Seeding is bookkeeping, and bookkeeping does not get to decide whether the API
    * comes up.
    *
-   * It used to: `isEnabled()` reads a row, and with the database not yet accepting
-   * connections that read threw out of the bootstrap hook and killed the process. A
-   * self-hoster whose Postgres was a few seconds behind got a container that
-   * restarted for ever and a Prisma stack trace for an explanation. The API is
+   * `isEnabled()` reads a row, and with the database not yet accepting connections that
+   * read throws out of the bootstrap hook. Left to escape, it kills the process, and a
+   * self-hoster whose Postgres is a few seconds behind gets a container that restarts for
+   * ever and a Prisma stack trace for an explanation. The API is
    * perfectly able to come up without a database — `/api/health` says `db: down`,
    * and the web app has a stated wait for exactly that — so a database that is not
    * there is one line in the log, and the seeding happens on the next start.
@@ -428,11 +428,11 @@ export class DemoSeedService implements OnApplicationBootstrap {
     };
 
     // --- holdings: quantity and cost basis are the sum of the dated lots ---
-    // `feesTotal` is left unstated on purpose, and it used to carry 120, 60 and 25 euros.
-    // A line carrying dated orders is read off those orders, so that column was ignored
-    // everywhere and its figures were shown on no screen: the fees page printed "0,00 EUR
-    // paid" while the correction form prefilled a total nothing agreed with. The brokerage
-    // is stated on each order below, which is where it is really paid.
+    // `feesTotal` is left unstated on purpose. A line carrying dated orders is read off
+    // those orders, so a figure in that column is ignored everywhere and shown on no
+    // screen: the fees page prints "0,00 EUR paid" while the correction form prefills a
+    // total nothing agrees with. The brokerage is stated on each order below, which is
+    // where it is really paid.
     for (const key of Object.keys(assetId) as PriceKey[]) {
       await this.prisma.holding.create({
         data: {
@@ -475,8 +475,8 @@ export class DemoSeedService implements OnApplicationBootstrap {
      * The two livrets carry every day their balance was typed on, not today's alone.
      *
      * One figure is no movement: the Mouvements tab reads a step between two typed
-     * balances, so an account read once has nothing to show there, and the demonstration
-     * used to be exactly that account. The run comes from the model, ends on today's
+     * balances, so an account read once has nothing to show there, which is exactly what
+     * the demonstration must not be. The run comes from the model, ends on today's
      * figure -- the same one every other screen already shows, so no total moves -- and
      * carries what each step was where the schedule knows it.
      *

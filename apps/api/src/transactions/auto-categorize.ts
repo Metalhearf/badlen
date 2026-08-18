@@ -12,12 +12,10 @@
  * parent alone is exactly the "other" case, which is why the tree carries no
  * "Autres" child.
  *
- * The thirteen names this table used to give were the flat ten plus four the
- * categorization invented on the spot ("Restauration", "Achats", "Retraits",
- * "Informatique"). Ten of the thirteen name nothing in the tree, and an eleventh,
- * "Alimentation", is a child now and so is no longer a top-level name the resolver
- * would find: 178 of the 206 patterns pointed at a category a new account no longer
- * has, and each of them would have had one created, off-tree, on first use.
+ * Every name here has to exist in the tree, at the level the rule names it. A pattern
+ * pointing at a category a new account does not carry gets one created off-tree on first
+ * use, silently, and a name that is a child in the tree ("Alimentation") is not a
+ * top-level name the resolver finds.
  *
  * Ruleset intentionally exported and readable: adding a merchant = adding a
  * pattern in the right group.

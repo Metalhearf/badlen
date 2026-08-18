@@ -23,14 +23,14 @@ interface HistoryPoint {
 }
 
 /**
- * Closes always travel with the currency they are quoted in. They used to be
- * returned bare, and the caller storing them assumed EUR: a US listing's dollars
- * and an LSE listing's pence were written to price history labelled EUR, and the
- * valuation — which selects EUR rows — took them for euros.
+ * Closes always travel with the currency they are quoted in. Returned bare, a caller
+ * storing them assumes EUR: a US listing's dollars and an LSE listing's pence land in
+ * price history labelled EUR, and the valuation — which selects EUR rows — takes them
+ * for euros.
  *
  * `currency` is null when Yahoo did not state one, and `points` is then empty:
  * closes we cannot label are closes we refuse to hand back, because the only
- * thing the caller could do with them is guess, and the guess used to be EUR.
+ * thing the caller could do with them is guess, and the guess would be EUR.
  */
 export interface EtfHistory {
   currency: string | null;
@@ -75,7 +75,7 @@ export class EtfPriceService {
   /**
    * Daily closes over a range (e.g. "1y", "2y", "max") for backfilling price history,
    * with the currency the symbol is quoted in — the same `meta.currency` getQuote
-   * reads, which this used to drop on the floor.
+   * reads.
    */
   async getHistory(yahooSymbol: string, range = '1y'): Promise<EtfHistory> {
     const data = await fetchJson<YahooChart>(

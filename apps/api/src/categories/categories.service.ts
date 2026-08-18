@@ -178,9 +178,8 @@ export class CategoriesService {
   }
 
   async remove(userId: string, id: string): Promise<void> {
-    // A deletion that matched nothing used to answer a success, so a category belonging
-    // to somebody else and a category that never existed both read as "deleted". Both
-    // now say the same thing, and it is the truthful one.
+    // A deletion that matched nothing must not answer a success: a category belonging to
+    // somebody else and a category that never existed would both read as "deleted".
     const res = await this.prisma.category.deleteMany({ where: { id, userId } });
     if (res.count === 0) throw new NotFoundException(msg('category.notFound'));
   }

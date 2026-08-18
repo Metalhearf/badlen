@@ -146,8 +146,7 @@ describe('normalizeIncomeSource', () => {
 /**
  * The budget page mixes two kinds of label: the categories and counterparties the
  * reader named, which stay in whatever language they wrote, and five buckets the
- * page invents. Only the second kind can be translated, and only the second kind
- * used to be French for everyone.
+ * page invents. Only the second kind can be translated, and only the second kind is.
  */
 describe('the buckets the budget invents', () => {
   const build = async (locale: 'fr' | 'en') => {

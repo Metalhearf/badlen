@@ -695,19 +695,15 @@ const PARAMETERIZED = {
   /**
    * Why a password was refused, naming the piece of it that gives it away.
    *
-   * The maintainer's requirement when the strength check was approved: the refusal says what
-   * is wrong with *this* password rather than a score. A score tells a reader to add an
-   * exclamation mark; "« motdepasse » est un mot courant" tells them what to stop doing.
-   * The entries below are one sentence per shape zxcvbn can name, chosen in
-   * auth/password-strength.ts from the longest pattern in the estimate.
+   * The refusal says what is wrong with *this* password rather than a score. A score tells
+   * a reader to add an exclamation mark; "« motdepasse » est un mot courant" tells them
+   * what to stop doing. The entries below are one sentence per shape zxcvbn can name,
+   * chosen in auth/password-strength.ts from the longest pattern in the estimate.
    *
-   * There is no wrapper any more. Each of these used to be followed by "Prenez plutôt
-   * quatre mots sans rapport entre eux", added by an `auth.passwordRefused` entry that
-   * took a reason and returned a sentence; the maintainer deleted that advice on 2026-08-17,
-   * here and on the sign-up form, on the grounds that a method for choosing passwords is
-   * not what a refusal is for. `auth.passwordFromYourDetails` went at the same time, with
-   * the refusal it belonged to: a password that holds the reader's own name is no longer
-   * turned down, it is remarked upon by the browser while it is still being typed.
+   * There is no wrapper: nothing appends a method for choosing a password, here or on the
+   * sign-up form, because that is not what a refusal is for. Nor is there an entry for a
+   * password that holds the reader's own name: that is not turned down at all, it is
+   * remarked upon by the browser while it is still being typed.
    *
    * The fragment is quoted, in guillemets in French, because it is the reader's own text
    * appearing inside a sentence and the boundary has to be visible: a password may end in
@@ -1311,9 +1307,8 @@ export function msg(key: MessageKey, locale: Locale = currentLocale()): string {
  *
  * One value is by far the common case and stays a bare string. The few sentences that
  * quote two (a decimal shape names both its digit counts) pass an array instead, which
- * is why the renderers are variadic and why the lookup below needs a cast: every entry
- * used to have the same one-argument signature, so indexing the table by a union of
- * keys resolved to a callable type on its own, and a mixed-arity table does not.
+ * is why the renderers are variadic and why the lookup below needs a cast: indexing a
+ * mixed-arity table by a union of keys does not resolve to a callable type on its own.
  */
 type Renderer = (...values: string[]) => string;
 

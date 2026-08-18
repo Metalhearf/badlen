@@ -6,11 +6,11 @@ import { msg } from '../common/errors';
 /**
  * What the demonstration account may do, route by route.
  *
- * The guard used to let through every path holding `/auth/`, which was written so a
- * visitor could sign out and in fact opened the whole account: the name, the password
- * (asked for the current one, and the sign-in screen prints `demo` / `demo`), the
- * sessions of the other visitors, the second factor, the preferences. Any of those is
- * enough to lock a public demonstration for everyone, permanently.
+ * A guard that lets through every path holding `/auth/` reads as "so a visitor can sign
+ * out" and in fact opens the whole account: the name, the password (asked for the current
+ * one, and the sign-in screen prints `demo` / `demo`), the sessions of the other visitors,
+ * the second factor, the preferences. Any of those is enough to lock a public
+ * demonstration for everyone, permanently.
  *
  * So this file names each of them and expects a refusal, and it names the routes that
  * must keep working beside them, because a guard that also blocks signing out or a real
@@ -39,7 +39,7 @@ function guard(): ReadOnlyGuard {
   return new ReadOnlyGuard(prisma as never);
 }
 
-/** Every mutation the demonstration used to be able to perform on its own account. */
+/** Every mutation the demonstration must not be able to perform on its own account. */
 const CLOSED: [string, string, string][] = [
   ['renaming the shared account, for every visitor after them', 'PATCH', '/auth/me'],
   ['changing its preferences, which outlive the visit', 'PATCH', '/auth/me/preferences'],

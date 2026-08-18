@@ -12,10 +12,10 @@ import { describe, expect, it } from 'vitest';
  * banner above the form, verbatim. So a decorator with no `message` option is an English
  * sentence in front of a French reader, and the compiler cannot see one.
  *
- * The second half is the part that matters more over time. The maintainer was offered a
- * central `exceptionFactory` reformulating by constraint type, which is a tenth of the
- * text and loses the field name, and chose to translate them one by one instead. The
- * cost he accepted is that a sentence and its constraint can come apart: a `@MaxLength`
+ * The second half is the part that matters more over time. A central `exceptionFactory`
+ * reformulating by constraint type is a tenth of the text and loses the field name, so
+ * the sentences are translated one by one instead. The cost of that is that a sentence
+ * and its constraint can come apart: a `@MaxLength`
  * whose column grows to 120 while its sentence still says eighty is worse than English,
  * because a reader who obeys it is still refused. `saysLimit` closes that by reading the
  * figure off the decorator, and this file makes using it the only way to land.
@@ -170,10 +170,10 @@ describe('Les refus de schema', () => {
   });
 
   it('ne repassent pas par un exceptionFactory global', () => {
-    // The route the maintainer turned down, named so a later "this would be so much
-    // shorter" has to argue with the decision rather than rediscover it. Reformulating
-    // by constraint type in one place cannot name the field in French, and the field
-    // name is what a reader with six boxes on screen needs first.
+    // The route not taken, named so a later "this would be so much shorter" has to argue
+    // with the decision rather than rediscover it. Reformulating by constraint type in
+    // one place cannot name the field in French, and the field name is what a reader with
+    // six boxes on screen needs first.
     const main = readFileSync(join(API_SRC, 'main.ts'), 'utf8');
     expect(main).toContain('new ValidationPipe(');
     expect(main).not.toContain('exceptionFactory');

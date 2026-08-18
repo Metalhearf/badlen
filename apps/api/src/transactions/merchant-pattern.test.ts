@@ -6,10 +6,9 @@ import { suggestMerchantPattern } from './merchant-pattern';
 /**
  * What the offer proposes, on the labels the account really carries.
  *
- * The table is the specification: `merchant-pattern.ts` was written against these
- * rows and not against a description of them. They come from the corpus
- * `auto-categorize.test.ts` already holds, plus the shapes the owner reported, and
- * every one of them is a real bank label.
+ * The table is the specification: `merchant-pattern.ts` answers to these rows and not to
+ * a description of them. They come from the corpus `auto-categorize.test.ts` already
+ * holds, plus a handful of other shapes, and every one of them is a real bank label.
  */
 const CASES: Array<[label: string, pattern: string | null]> = [
   // The two shapes that cover most of a card statement: the date and the terminal

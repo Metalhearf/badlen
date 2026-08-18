@@ -7,10 +7,10 @@ import { TransactionsService } from './transactions.service';
  * Reading a page of the list, against a fake that orders and filters the way PostgreSQL
  * would.
  *
- * The route used to read 200 rows, take no parameter for more, and answer with a bare
- * array, so the page printed the slice's length as though it were the table: 200 shown to
- * a reader holding 5304. What is under test here is the three things that fixed it and the
- * one thing that must not change.
+ * A route that reads 200 rows, takes no parameter for more and answers with a bare array
+ * lets the page print the slice's length as though it were the table: 200 shown to a
+ * reader holding 5304. What is under test here is the three things that keep that from
+ * happening and the one thing that must not change.
  *
  * - `total` counts the whole set, not the slice.
  * - `after` resumes strictly behind the row it names, so walking the pages visits every

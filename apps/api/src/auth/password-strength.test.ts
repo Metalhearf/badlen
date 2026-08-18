@@ -5,23 +5,16 @@ import { assertPasswordStrength, scorePassword, PASSWORD_MIN_SCORE } from './pas
 import { runWithLocale } from '../common/request-locale';
 
 /**
- * The rule the length bound cannot express, and what the maintainer asked of it: the
- * threshold is argued rather than picked, and the refusal names what is wrong with *this*
- * password.
+ * The rule the length bound cannot express: the threshold is argued rather than picked,
+ * and the refusal names what is wrong with *this* password.
  *
- * ## What changed on 2026-08-17, and why two of these tests read the other way round
+ * ## The two things this check keeps apart
  *
- * When this check was approved on 2026-08-15 it refused two different things: a password
- * that is weak as a string, and a password that resembles the reader — their username,
- * their name, "badlen", the year. The maintainer released the second that day, on the
- * grounds that the reader owns their own password, and the first stays.
- *
- * So `refuses a password built out of the reader's own context` became `accepts` and the
- * blind-spot test went with it: the blind spot was a hole in a wall that no longer
- * exists. What replaced them is the assertion that matters now — that releasing the
- * context released nothing else. Every weak password in this file was refused before the
- * change and is refused after it, `motdepasse1234!` included, and that is the whole claim
- * separability rests on.
+ * A password that is weak as a string is refused; a password that merely resembles the
+ * reader (their username, their name, "badlen", the year) is not, because the reader owns
+ * their own password. The separability of the two is what this file holds: every weak
+ * password here is refused whether or not the context is scored, `motdepasse1234!`
+ * included.
  *
  * The threshold is the reason this file is long. `PASSWORD_MIN_SCORE` is one number in
  * one file and nothing else in the repository would notice it moving, so the sample that
@@ -42,8 +35,8 @@ describe('the password strength check', () => {
   /**
    * Passwords of at least the minimum length that a reader would actually type, from a
    * password manager's twelve-character output up to a four-word French passphrase. The
-   * last five sit at the new minimum of twelve and were out of this check's reach when it
-   * was fifteen; they are here because lowering the length bound is what put them in it.
+   * last five sit at the minimum of twelve, which is the length where this check bites
+   * hardest: everything shorter is already refused by the bound.
    */
   it('accepts every password a reader would reasonably choose', async () => {
     const legitimate = [
@@ -70,15 +63,13 @@ describe('the password strength check', () => {
   });
 
   /**
-   * The maintainer's decision of 2026-08-17, and the inversion of what this file used to
-   * assert. Each of these was refused for resembling the reader — `ada`, `Ada Lovelace`,
-   * `ada@exemple.fr` — or for naming the product and the year, and each is now accepted.
+   * Each of these resembles the reader: `ada`, `Ada Lovelace`, `ada@exemple.fr`, or the
+   * product name and the year. None is weak as a string, which is exactly why they are
+   * here: with no context scored, zxcvbn has no reason to mark them down and the score
+   * reflects what they are.
    *
-   * None of them is weak as a string, which is exactly why they are here: with the context
-   * gone, zxcvbn has no reason to mark them down and the score reflects what they are.
    * `badlenbadlenbadlen` is deliberately absent: it is refused, but as a repeat, and no
-   * relaxation of the context was ever going to save a password that says one word three
-   * times.
+   * relaxation of the context would save a password that says one word three times.
    */
   it('no longer refuses a password for resembling the reader', () => {
     const fromContext = [
@@ -95,10 +86,9 @@ describe('the password strength check', () => {
   });
 
   /**
-   * The half that was not released, held on its own. This is the assertion that would
-   * have failed if the two had not been separable: every one of these was refused before
-   * the context went and is refused after it, and the first is the case the maintainer named
-   * when he asked for the rest to be relaxed.
+   * The half that is refused, held on its own. This is the assertion separability rests
+   * on: not one of these owes its refusal to the reader's context, so none of them can be
+   * let through by relaxing it.
    */
   it('still refuses a password that is weak as a string', () => {
     const weak = [
@@ -122,9 +112,8 @@ describe('the password strength check', () => {
   });
 
   /**
-   * The threshold, held from both sides, on the sample it was re-measured against once
-   * the context left. Lower it to the 3 most products use and `motdepasse1234!` — the one
-   * password the maintainer named as having to stay refused — is accepted.
+   * The threshold, held from both sides. Lower it to the 3 most products use and
+   * `motdepasse1234!` is accepted.
    */
   it('sits at the score that separates the sample, and not one below', () => {
     expect(PASSWORD_MIN_SCORE).toBe(4);
@@ -141,8 +130,8 @@ describe('the password strength check', () => {
   /**
    * What 4 costs at twelve characters, recorded rather than discovered later: a two-word
    * French passphrase is refused where a three-word one is not. It is the price of keeping
-   * `motdepasse1234!` out, and nothing in the product recommends the shape that pays it
-   * any more — the sign-up text stopped naming a method on 2026-08-17.
+   * `motdepasse1234!` out, and nothing in the product recommends the shape that pays it:
+   * the sign-up text names no method.
    */
   it('refuses a two-word passphrase at the new minimum, knowingly', () => {
     expect(scorePassword('girafe cuivre').score).toBe(3);
@@ -152,9 +141,9 @@ describe('the password strength check', () => {
   });
 
   /**
-   * The maintainer's third requirement. Each of these is refused for a different reason, and
-   * the refusal has to quote the offending piece of the reader's own password: a score, or
-   * "trop faible", sends a reader off to add an exclamation mark.
+   * Each of these is refused for a different reason, and the refusal has to quote the
+   * offending piece of the reader's own password: a score, or "trop faible", sends a
+   * reader off to add an exclamation mark.
    */
   it('says which part of the password gives it away', () => {
     const cases: Array<[string, string]> = [
@@ -173,15 +162,10 @@ describe('the password strength check', () => {
   });
 
   /**
-   * The refusal is the reason and nothing else, in both languages.
-   *
-   * It used to end with "Prenez plutôt quatre mots sans rapport entre eux", and this test
-   * used to assert exactly that. The maintainer deleted the sentence on 2026-08-17, here and
-   * from the sign-up form, calling the method advice on the form "nul": a refusal says
-   * what is wrong with the password in the box, and a reader who has just been turned down
-   * is not in the mood for a lesson. So the test now holds the opposite — that no general
-   * rule is appended — and the actionable half is the part it always was, the piece of
-   * their own password quoted back to them.
+   * The refusal is the reason and nothing else, in both languages: no general rule is
+   * appended, here or on the sign-up form. A refusal says what is wrong with the password
+   * in the box, and a reader who has just been turned down is not in the mood for a
+   * lesson. The actionable half is the piece of their own password quoted back to them.
    */
   it('says the reason and does not append a method for choosing another', () => {
     for (const [locale, word] of [

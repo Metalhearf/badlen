@@ -82,9 +82,9 @@ export class OpenFigiService {
         source: OPENFIGI,
       },
     );
-    // A listing with no ticker cannot become a Yahoo symbol. It used to fall back
-    // to the ISIN itself, which produced an asset Yahoo will never price and a
-    // line stuck at no price forever, with nothing saying why.
+    // A listing with no ticker cannot become a Yahoo symbol. Falling back to the ISIN
+    // itself produces an asset Yahoo will never price and a line stuck at no price
+    // forever, with nothing saying why.
     const data = (Array.isArray(body) ? (body[0]?.data ?? []) : []).filter(
       (d) => typeof d.ticker === 'string' && d.ticker.trim() !== '',
     );

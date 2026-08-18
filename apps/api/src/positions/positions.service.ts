@@ -59,8 +59,8 @@ interface PositionRow {
   quantityFromLots: boolean;
   /**
    * What the held units cost in total, and what one of them cost. The total is what the
-   * correction form shows where its box used to be, so it is sent rather than reconstructed
-   * from the rounded unit cost: a product of two rounded figures is not the figure.
+   * correction form's box holds, so it is sent rather than reconstructed from the rounded
+   * unit cost: a product of two rounded figures is not the figure.
    */
   costBasis: number | null;
   costBasisUnit: number | null; // PRU = costBasis / quantity
@@ -353,10 +353,10 @@ export class PositionsService {
     // with the purchases instead of holding today's quantity over a past where the reader
     // owned a fraction of it.
     //
-    // One read where there used to be three: a groupBy on the first buy per asset, a
-    // second pass for the realized gain, and this one. All three were keyed on the asset
-    // rather than on the line, so a security held on two accounts gave both lines the same
-    // acquisition day and matched a sale on one against purchases made on the other.
+    // One read and not three: a groupBy on the first buy per asset and a second pass for
+    // the realized gain would both be keyed on the asset rather than on the line, which
+    // gives a security held on two accounts the same acquisition day on both lines and
+    // matches a sale on one against purchases made on the other.
     const lots = await this.prisma.trade.findMany({
       where: { account: { userId } },
       orderBy: LOT_ORDER,
@@ -473,9 +473,9 @@ export class PositionsService {
         value: latest || worthless ? round2(value) : null,
         priceDate: latest ? latest.date.toISOString().slice(0, 10) : null,
         worthlessAt: h.worthlessAt ? h.worthlessAt.toISOString().slice(0, 10) : null,
-        // Silent on a declared-dead line: the currency it used to quote in is not
-        // why it is worth nothing today, and naming it would send the reader after
-        // a conversion that would change nothing.
+        // Silent on a declared-dead line: the currency it quotes in is not why it is
+        // worth nothing, and naming it would send the reader after a conversion that
+        // would change nothing.
         quoteCurrency: worthless || isValuationCurrency(h.asset.currency) ? null : h.asset.currency,
         weight: null, // filled below once the total is known
         gainAbs: gainAbs ? round2(gainAbs) : null,
@@ -605,13 +605,12 @@ export class PositionsService {
     }));
   }
 
-  /* The realized gain used to be walked here, in a second read of the lot table keyed on
-   * the asset. It is `lotBooks` in common/lot-quantity.ts now, keyed on the line, and it is
-   * the same walk that answers what each line still holds and what it cost: a cost basis
-   * derived one way and a gain derived another would be the two-answers problem again, one
-   * level below the one this work removed. The `where` was on `userId` and the key on
-   * `assetId`, so a sale on a PEA was matched against purchases made on a CTO whenever the
-   * same fund was held twice, and the two lines shared one average cost.
+  /* The realized gain is not walked here. It is `lotBooks` in common/lot-quantity.ts,
+   * keyed on the line, and it is the same walk that answers what each line still holds and
+   * what it cost: a cost basis derived one way and a gain derived another is the
+   * two-answers problem one level down. A second read keyed on `assetId` under a `where`
+   * on `userId` matches a sale on a PEA against purchases made on a CTO whenever the same
+   * fund is held twice, and gives the two lines one average cost.
    */
 
   async getPosition(userId: string, holdingId: string): Promise<PositionDetail> {
@@ -655,10 +654,10 @@ export class PositionsService {
     //
     // On a line with lots the curve begins at the first of them and each month is valued
     // at the quantity the lots say was held then, which is what makes it start at the
-    // purchase instead of at the first price ever stored for the security. It used to
-    // multiply today's quantity by every price in the table, so a line bought last month
-    // was drawn back to the fund's inception at a quantity its owner never held: a rise
-    // of several hundred percent on a portfolio that did not exist.
+    // purchase instead of at the first price ever stored for the security. Multiplying
+    // today's quantity by every price in the table draws a line bought last month back to
+    // the fund's inception at a quantity its owner never held: a rise of several hundred
+    // percent on a portfolio that did not exist.
     //
     // A line with no lot keeps that shape, because nothing says when it was bought. It is
     // an assumption, and the page names it as one.

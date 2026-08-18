@@ -33,9 +33,9 @@ export class TransactionsController {
   /**
    * A page of operations, and how many there are.
    *
-   * The answer is an object and no longer a bare array, because a bare array could not
-   * carry the second number and the page printed the first one as if it were both: 200
-   * shown to a reader holding 5304. The public route keeps its array shape, on purpose;
+   * The answer is an object and not a bare array, because a bare array cannot carry the
+   * second number and the page then prints the first one as if it were both: 200 shown to
+   * a reader holding 5304. The public route keeps its array shape, on purpose;
    * see `PublicApiController.recentTransactions`.
    */
   @Get()

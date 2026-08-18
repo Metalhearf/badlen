@@ -8,14 +8,9 @@ import { collectRoutes } from '../common/controller-routes';
 /**
  * What this file covers, and what covers the rest.
  *
- * The sentence that stood here said the web app had no way to create a transaction at
- * all, no manual form, and that the one surface that ingests was the public API. Both
- * halves were true on 31 July 2026, when it was written, and both stopped being true
- * inside a day. The four import routes it contrasted itself with went that same evening
- * (b5b85ce), so this module has no controller left for the browser to not call; and the
- * next day `POST /transactions` arrived (4a26e76) with the form that calls it,
- * `apps/web/src/components/TransactionDialog.tsx`, opened from the transactions page
- * (dbba057).
+ * This module has no controller: nothing in the browser reaches it directly. The manual
+ * form is `apps/web/src/components/TransactionDialog.tsx`, opened from the transactions
+ * page, and it calls `POST /transactions`.
  *
  * Three routes put an operation in the store today, and one pair of them reaches the
  * service below. `POST /transactions` takes a single operation behind the reader's
@@ -95,8 +90,8 @@ function makeService(opts: { account?: { id: string; name: string } | null; rows
       return target[key as keyof typeof prisma];
     },
   });
-  // Prisma and nothing else: the credentials and extractor arguments this call used to
-  // carry went with the parser, and the arity is asserted at the foot of the file.
+  // Prisma and nothing else: no credentials and no extractor argument, and the arity is
+  // asserted at the foot of the file.
   const svc = new ImportService(watched as never);
   return { svc, prisma, rows, touched };
 }
@@ -225,8 +220,8 @@ describe("ImportService : le parcours d'ingestion", () => {
   });
 
   it('n ecrit aucun point d historique, meme sur dix ans de releves', async () => {
-    // The achievement catalogue used to say that importing ten years of statements
-    // gave the reader ten years of curve to look at. It does not: the evolution chart
+    // The achievement catalogue must not promise that importing ten years of statements
+    // gives the reader ten years of curve. It does not: the evolution chart
     // is drawn from NetWorthSnapshot, whose past is reconstructed from PriceHistory,
     // ManualBalance and Trade, and an import reaches none of the four. Ten yearly
     // statements here, and the models touched are still only the three below.
@@ -285,11 +280,11 @@ describe('ImportService.reconcile : la revue avant ecriture', () => {
   });
 
   /**
-   * The totals used to be summed as floats — `Number(amount)`, `+=`, `.toFixed(2)`
-   * — while `canonicalTransactionSchema` accepts any number of decimals. Past two,
+   * Summed as floats — `Number(amount)`, `+=`, `.toFixed(2)` — the totals go wrong,
+   * because `canonicalTransactionSchema` accepts any number of decimals. Past two,
    * the exact sum often lands on a half-cent, and there `toFixed(2)` on a float
    * arbitrates by the float's bits rather than rounding up. A random sweep over
-   * three-decimal batches had 4 of 39 reporting a total a cent out; this is one of
+   * three-decimal batches finds 4 of 39 reporting a total a cent out; this is one of
    * them, and it fails on the float version.
    */
   it('somme les totaux au centime exact, meme au-dela de deux decimales', async () => {
@@ -354,16 +349,15 @@ describe('ImportService.reconcile : la revue avant ecriture', () => {
 /**
  * What this module is, held against what the repository says it is.
  *
- * The bank-CSV parser and the extractor that read statements with the reader's own
- * Claude API key were deleted on 31 July 2026, with the four routes that were their
- * only callers. The prose did not follow. A year of a reader's trust was resting on
- * sentences that still described a two-stage pipeline with delimiter detection and an
- * AI path: the architecture doc's whole import section, the README's feature table and
- * its promise about what leaves the machine, SECURITY.md's in-scope list (which invited
- * a researcher to go looking for a parser that is not there), CONTRIBUTING's adapter
- * list (which named a file that no longer exists), the canonical schema's own docblock
- * in the shared package, the body-limit comment in main.ts, the Transactions page's
- * pointer to an Import page with no route, and the bug template's area picker.
+ * There is no bank-CSV parser here, and no extractor that reads statements with the
+ * reader's own Claude API key. Prose does not follow a deletion on its own, and a
+ * sentence describing a two-stage pipeline with delimiter detection and an AI path can
+ * sit in a dozen places at once: the architecture doc's import section, the README's
+ * feature table and its promise about what leaves the machine, SECURITY.md's in-scope
+ * list (which would send a researcher looking for a parser that is not there),
+ * CONTRIBUTING's adapter list, the canonical schema's own docblock in the shared
+ * package, the body-limit comment in main.ts, the Transactions page's pointer to an
+ * Import page with no route, and the bug template's area picker.
  *
  * A deletion is exactly the change that leaves this kind of wreckage, because nothing
  * it removed is left to contradict the sentence. So the guard is on the absence: the
@@ -427,9 +421,9 @@ describe('the import surface, against the prose that describes it', () => {
   it('mentions a CSV nowhere but where it is denied, inventoried or a fixture name', () => {
     expect(matching(/\bcsv\b/i)).toEqual([
       'SECURITY.md', // what a researcher may report: the JSON restore, no parser
-      'apps/api/prisma/schema.prisma', // Transaction.source, and the tables dropped on 15 August 2026
-      'apps/api/src/import/dto.ts', // the DTOs that went with the routes
-      'apps/api/src/import/import.module.ts', // the four routes, and why they went
+      'apps/api/prisma/schema.prisma', // Transaction.source, and no table behind an import
+      'apps/api/src/import/dto.ts', // the one DTO there is, and the ones there are not
+      'apps/api/src/import/import.module.ts', // the routes it does not expose
       'apps/api/src/main.ts', // what the 25 MB body limit is really for
       'apps/web/src/i18n/locales/en/wealth.json', // the hub note: through MCP, not the web
       'apps/web/src/i18n/locales/fr/wealth.json',
@@ -442,10 +436,8 @@ describe('the import surface, against the prose that describes it', () => {
 /**
  * The three ways an operation gets into the store, held against the head of this file.
  *
- * The sentence corrected up there was not wrong about a number or a name: it was wrong
- * about a whole surface, and it named the absence of one. An absence is the claim that
- * rots in the most expensive direction, because a reader who believes it stops looking
- * for the form, and there has been a form since the day after the sentence was written.
+ * An absence is the claim that rots in the most expensive direction, because a reader
+ * who believes it stops looking for the form.
  *
  * So both directions are pinned. The browser side asserts the exact set of files that
  * post a single operation, which empties if the form goes and lengthens if a second one

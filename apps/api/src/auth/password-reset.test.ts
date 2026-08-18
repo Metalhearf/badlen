@@ -149,10 +149,10 @@ describe('password reset', () => {
   });
 
   /**
-   * 410 and not the 400 this asserted until 2026-08-17. Both refusals this route can
-   * produce were 400, so the screen could not tell them apart and showed "this link has
-   * expired, ask for a new one" over a password refused for its length or its weakness.
-   * The status is the only signal that survives translation, so it is what separates them.
+   * 410 and not 400. With both refusals this route can produce at 400, the screen cannot
+   * tell them apart and shows "this link has expired, ask for a new one" over a password
+   * refused for its length or its weakness. The status is the only signal that survives
+   * translation, so it is what separates them.
    */
   it('rejects an invalid or expired token as gone', async () => {
     const service = makeService([makeUser()]);

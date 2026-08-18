@@ -120,18 +120,18 @@ export class AchievementsService {
       const now = new Date();
       // An existing reader can satisfy a dozen criteria the first time the page opens,
       // and being greeted by a burst of celebrations for their own past is what this
-      // guards against. Two things had to be told apart, and a row count told neither.
+      // guards against. Two things have to be told apart, and a row count tells neither.
       //
       // A first read is what a stored *derived* key answers. It cannot be `stored.size`:
       // `record` writes a signal row before this method has ever run whenever the reader
-      // picks a theme on their way in, and one such row made the very first read look
-      // like a later one, so the whole retroactive burst fired after all. Only this
+      // picks a theme on their way in, and one such row makes the very first read look
+      // like a later one, so the whole retroactive burst fires after all. Only this
       // method writes a derived key, and it always writes at least `account_created`,
       // so one derived key on file is exactly "this has run before".
       //
       // And a genuinely new account is welcomed rather than silenced. It walks the same
-      // path as an old one, which is why "create your account" was never celebrated on
-      // the one day it means something. The registration date is what separates an
+      // path as an old one, so without the second test "create your account" is silenced
+      // on the one day it means something. The registration date is what separates an
       // account created minutes ago from an old one being read for the first time, and
       // on a new one nothing found here is retroactive: it all happened today.
       const firstRead = ![...stored.keys()].some((key) => !SIGNAL_KEYS.has(key));

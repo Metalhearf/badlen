@@ -66,17 +66,14 @@ describe('locale middleware', () => {
 /**
  * Where each of the middleware's two sources really comes from.
  *
- * The docblock on `localeContext` used to call the query parameter what the web app
- * sends and `Accept-Language` the browser's own guess, which is the wrong way round in
- * both halves: the app sends `?lang=` on three calls and could not send it on the two
- * whose query DTO does not declare it, and it sets the header itself, on every request,
- * from the language the reader picked. These cases hold the corrected sentence to the
- * sources it names.
+ * `Accept-Language` is not the browser's own guess and `?lang=` is not what the web app
+ * sends: the app sets the header itself, on every request, from the language the reader
+ * picked, and it sends `?lang=` on three calls only, since the two whose query DTO does
+ * not declare it could not. These cases hold that sentence to the sources it names.
  *
- * Getting that sentence right is what showed the header had no reader. Five handlers
- * narrowed the parameter themselves and stopped there, so the source that actually
- * carries the language was the one being ignored, and `/conseils` was a French page in
- * an English interface for it. `currentLocale()` is now the only door.
+ * A handler that narrows the parameter itself and stops there ignores the source that
+ * actually carries the language, which makes a page French in an English interface.
+ * `currentLocale()` is the only door.
  */
 describe('what the request locale is really resolved from', () => {
   const REPO = join(__dirname, '..', '..', '..', '..');

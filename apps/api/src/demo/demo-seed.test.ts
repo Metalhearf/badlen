@@ -148,10 +148,10 @@ describe('Trade.source, what the application writes into it', () => {
     }
     // Not an empty guard: several readers, all but one naming their columns.
     expect(reads.length).toBeGreaterThanOrEqual(5);
-    // No aggregate on this table any more. The positions page used to group it to find the
-    // earliest buy per asset; it reads the lots themselves now, because it needs the
-    // quantity at each drawn day and not only the day the line began, and the group was
-    // keyed on the asset, which credited two lines of one security with each other's lots.
+    // No aggregate on this table. The positions page reads the lots themselves rather than
+    // grouping them to find the earliest buy per asset, because it needs the quantity at
+    // each drawn day and not only the day the line began, and a group keyed on the asset
+    // credits two lines of one security with each other's lots.
     expect(reads.filter((r) => r.body.includes('prisma.trade.groupBy'))).toEqual([]);
     // A `count` brings back no column at all, so it is narrow by construction rather than
     // by naming its columns: the financial erasure counts the lots it is about to take, and
@@ -174,10 +174,10 @@ describe('Trade.source, what the application writes into it', () => {
 });
 
 /**
- * Which accounts of the sample portfolio really carry dated lots. AnalyticsService used to
- * explain the crypto side's absence from its return math by "they have no Trade lots", and
- * this is the counter-example: the coins are the second-best covered accounts of the only
- * portfolio the product ever lays lots into. Their absence is a matter of which breakdown
+ * Which accounts of the sample portfolio really carry dated lots. The crypto side's
+ * absence from AnalyticsService's return math is not "they have no Trade lots": the coins
+ * are the second-best covered accounts of the only portfolio the product ever lays lots
+ * into. Their absence is a matter of which breakdown
  * bucket their value sits in, which analytics.service.test.ts holds from the other end.
  */
 describe('the accounts the seeded lots land on', () => {
@@ -206,12 +206,12 @@ describe('the accounts the seeded lots land on', () => {
 /**
  * What the fees screen has to read on the demonstration account.
  *
- * The seeding wrote no ongoing charge at all until 16 August 2026, so `/frais` opened on
- * its own fallback: the average was null, every fund line printed a dash, and the copy
- * told the visitor that no ongoing charge had been entered, on the page whose whole
- * argument is showing what a portfolio costs to hold. The rates alone would go unnoticed
- * again the day one is dropped, so the case below rebuilds the page's own reading from
- * the rows the seeding wrote and asserts it says something.
+ * With no ongoing charge in the seeding, `/frais` opens on its own fallback: the average
+ * is null, every fund line prints a dash, and the copy tells the visitor that no ongoing
+ * charge has been entered, on the page whose whole argument is showing what a portfolio
+ * costs to hold. The rates alone would go unnoticed the day one is dropped, so the case
+ * below rebuilds the page's own reading from the rows the seeding wrote and asserts it
+ * says something.
  */
 describe('the ongoing charges of the demonstration portfolio', () => {
   it('declares a rate on the two funds and on nothing else', async () => {
@@ -289,18 +289,18 @@ describe('the ongoing charges of the demonstration portfolio', () => {
 /**
  * The brokerage the fees page adds up, and the column it does not read.
  *
- * The seeding used to type 120, 60 and 25 euros into `Holding.feesTotal` and state nothing
- * on the orders. A line carrying dated orders is read off those orders, so those three
- * figures reached no screen: the page's first number was "0,00 EUR paid" on a portfolio
- * with sixteen years of buys behind it.
+ * A line carrying dated orders is read off those orders, so a figure typed into
+ * `Holding.feesTotal` reaches no screen: state the brokerage there and nowhere else and
+ * the page's first number is "0,00 EUR paid" on a portfolio with sixteen years of buys
+ * behind it.
  */
 describe('the brokerage of the demonstration portfolio', () => {
   it('states a fee on every order and a typed total on no line', async () => {
     const rows = await seed();
     expect(rows.trade!.every((t) => t.fee != null)).toBe(true);
     const paid = rows.trade!.reduce((s, t) => s + Number(t.fee), 0);
-    // The order of magnitude the typed column used to claim, now reachable: a couple of
-    // hundred euros of brokerage over the portfolio's whole life.
+    // The order of magnitude the page has to reach: a couple of hundred euros of
+    // brokerage over the portfolio's whole life.
     expect(paid).toBeGreaterThan(150);
     expect(paid).toBeLessThan(400);
     // And the column the reading ignores stays unstated rather than holding a second answer.
@@ -395,9 +395,8 @@ describe('Transaction.source, what the application writes into it', () => {
     // The restore names none: it carries back whatever the file said, unvalidated, which
     // is why the column can hold a string no writer in this repository produces.
     expect(byFile.get('data-io/data-io.service.ts')).toEqual([]);
-    // And no writer anywhere hands the column a parser or mapping-profile id: the
-    // mapping profiles it would have named were dropped on 15 August 2026, for never
-    // having been written.
+    // And no writer anywhere hands the column a parser or mapping-profile id: there are
+    // no mapping profiles in the schema for it to name.
     expect([...byFile.values()].flat().sort()).toEqual(['demo', 'import', 'manual']);
   });
 });

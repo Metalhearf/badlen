@@ -7,13 +7,11 @@ import { VALUATION_CURRENCY, isValuationCurrency } from './valuation-currency';
  * Which reads of `PriceHistory` keep a non-euro row out of their answer, and which one
  * deliberately does not.
  *
- * The docblock of `valuation-currency.ts` used to say that a price arriving in dollars,
- * pence or francs was "read by nobody: every reader of `PriceHistory` filters on this
- * constant". The first half of that is what the totals do and the second half was a
- * claim about the whole table, and the export falsifies it: `DataIoService.exportPrices`
- * reads every row of the assets a reader reaches, whatever currency it is filed in, and
- * carries the currency into the file. That is the right behaviour for a backup, so the
- * sentence was the side that was wrong.
+ * "Every reader of `PriceHistory` filters on this constant" is a claim about the whole
+ * table, and the export falsifies it: `DataIoService.exportPrices` reads every row of the
+ * assets a reader reaches, whatever currency it is filed in, and carries the currency
+ * into the file. That is the right behaviour for a backup, so what a price arriving in
+ * dollars, pence or francs is kept out of is the totals, not the table.
  *
  * This file pins both halves against the sources rather than against a memory of them:
  * every read call is listed with whether its argument names the constant, and every

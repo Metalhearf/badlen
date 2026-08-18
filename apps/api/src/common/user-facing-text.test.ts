@@ -89,13 +89,13 @@ describe('user-facing sentences', () => {
   });
 
   it('let no controller resolve the reader language for itself', () => {
-    // Five handlers used to narrow a bare `@Query('lang')` into a locale, and a
-    // parameter is not what the app sends: `lib/api.ts` puts the language on screen
-    // into `Accept-Language`, on every call. Two of the five were sent no parameter
-    // at all, and answered in French whatever the reader had picked, /recommendations
-    // for the whole of the advice page. `currentLocale()` reads the parameter first
-    // and the header after it, so it is the only correct answer and this keeps it the
-    // only one written. `request-locale.ts` is where it is defined.
+    // A handler that narrows a bare `@Query('lang')` into a locale reads the wrong
+    // source: a parameter is not what the app sends, `lib/api.ts` puts the language on
+    // screen into `Accept-Language`, on every call. A route sent no parameter at all
+    // then answers in French whatever the reader picked, /recommendations for the whole
+    // of the advice page. `currentLocale()` reads the parameter first and the header
+    // after it, so it is the only correct answer and this keeps it the only one written.
+    // `request-locale.ts` is where it is defined.
     const offenders: string[] = [];
 
     for (const file of tsFiles(API_SRC)) {

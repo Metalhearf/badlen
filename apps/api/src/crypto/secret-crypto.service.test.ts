@@ -65,13 +65,11 @@ function stripComments(text: string): string {
 /**
  * What this key really protects, checked rather than recited.
  *
- * The docblock above used to answer "crypto addresses, provider API keys, Claude key",
- * and all three parts were wrong in a different way. A wallet address never goes near
- * this cipher: it is written in the clear on `Account.connectorMeta`, because it is
- * public by construction. There is no Claude key, since the `claude` provider left with
- * the statement extraction. And the omission was the expensive part: the TOTP secret is
- * encrypted with this key and was not on the list, so a reader asking what a leaked
- * `SECRET_ENCRYPTION_KEY` costs them got an answer that left out the 2FA secret.
+ * A wallet address never goes near this cipher: it is written in the clear on
+ * `Account.connectorMeta`, because it is public by construction. There is no Claude key,
+ * because there is no `claude` provider. What a list of this key's contents must not
+ * leave out is the TOTP secret, which is encrypted with it: a reader asking what a leaked
+ * `SECRET_ENCRYPTION_KEY` costs them is asking about their 2FA secret too.
  *
  * The sentence is the answer to a security question, so the two halves are pinned from
  * both sides: behaviourally, by watching what a real 2FA setup and a real wallet
@@ -174,8 +172,8 @@ describe('what SECRET_ENCRYPTION_KEY really protects', () => {
 
     expect(declared).toEqual(['moralis', 'coingecko', 'openfigi']);
     expect(cited).toEqual(declared);
-    // The three names the schema used to offer as examples are not providers this
-    // build accepts, and two of them stood for a secret it never stores.
+    // Three names the schema must not offer as examples: they are not providers this
+    // build accepts, and two of them stand for a secret it never stores.
     expect(schema).not.toMatch(/btc_address|eth_address|\bclaude\b/);
   });
 });

@@ -16,11 +16,10 @@ import { runWithLocale } from '../common/request-locale';
 /**
  * The password policy, one test per rule.
  *
- * The three screens where a password is chosen used to be three copies of the same pair
- * of decorators, and the four places one arrives as proof carried between them one bound
- * and three nothings. This file is the proof that there is now one policy: each rule is
- * asserted on every route that should carry it, and — the half that is easy to forget —
- * on the routes that should not.
+ * Three screens choose a password and four places read one as proof, which is seven
+ * chances for a rule to be copied wrong or left out. This file is the proof that there is
+ * one policy: each rule is asserted on every route that should carry it, and — the half
+ * that is easy to forget — on the routes that should not.
  *
  * The figures are read from `@badlen/shared` rather than typed, so lowering the minimum
  * cannot leave a green suite asserting the old one. What the sentences quote is checked
@@ -79,9 +78,9 @@ describe('the password policy', () => {
   });
 
   /**
-   * The bound that was missing everywhere it mattered most. Sign-in had no ceiling at
-   * all, so the body parser's 25 MB was the real one and argon2 was handed whatever
-   * arrived — on the one route an unauthenticated caller can reach at will.
+   * The bound that matters most where it is easiest to forget. Without a ceiling on
+   * sign-in the body parser's 25 MB is the real one and argon2 is handed whatever
+   * arrives — on the one route an unauthenticated caller can reach at will.
    */
   it('refuses an oversized password wherever one is read as proof', async () => {
     for (const [where, body] of Object.entries(PROOFS)) {

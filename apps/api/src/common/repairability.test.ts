@@ -7,8 +7,8 @@ import { collectRoutes } from './controller-routes';
  * Everything a reader can create, and for each one what can be corrected, what can be
  * deleted, and what cannot.
  *
- * The maintainer puts it this way: a line already added must be repairable. This file is
- * that sentence held against the schema. Every model schema.prisma declares appears
+ * The rule: a line already added must be repairable. This file is that sentence held
+ * against the schema. Every model schema.prisma declares appears
  * below with the route that creates it, the route that corrects it and the route that
  * deletes it, or with the reason there is none. A model added tomorrow makes this test
  * red until somebody answers the three questions for it, which is the only mechanism
@@ -230,7 +230,7 @@ describe('ce qu un lecteur cree, et ce qui peut etre repare', () => {
   /**
    * The three lines a reader types most often and gets wrong most often. They are
    * asserted by name rather than by count: this is the promise of the point, and a
-   * refactor that dropped one of these routes would otherwise only make the inventory
+   * change that dropped one of these routes would otherwise only make the inventory
    * disagree with itself, quietly, in the direction of "no correction available".
    */
   it('les trois lignes saisies a la main se corrigent et se suppriment', () => {

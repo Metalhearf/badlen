@@ -98,9 +98,9 @@ export class PriceService {
 
   /**
    * Long daily EUR history from Binance klines (paginated), reaching back further than the
-   * CoinGecko free tier. Measured against the live endpoint on 2026-08-01: BTCEUR and
-   * ETHEUR both start 2020-01-03, LTCEUR 2020-11-06, SOLEUR 2021-05-28, which is the
-   * day each pair opened rather than a limit of the endpoint.
+   * CoinGecko free tier. BTCEUR and ETHEUR both start 2020-01-03, LTCEUR 2020-11-06,
+   * SOLEUR 2021-05-28, which is the day each pair opened rather than a limit of the
+   * endpoint.
    *
    * Best-effort by design: a page that fails or a budget that runs out stops the
    * walk and keeps what came back, because the caller falls back to CoinGecko

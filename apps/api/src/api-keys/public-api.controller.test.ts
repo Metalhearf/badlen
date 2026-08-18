@@ -61,11 +61,10 @@ const user = { id: 'u1', email: 'a@b.c', username: 'u' } as never;
 /**
  * The surface is not read-only, and this is where that is written down.
  *
- * The docblocks used to call `/v1` read-only long after the MCP import tools added
- * four POSTs to it, so a reader deciding how much a leaked key was worth was reading
- * a sentence about a surface that no longer existed. These cases name the write
- * routes one by one and pin each to the scope that gates it: turning one of them
- * public, or dropping its scope, fails here rather than in production.
+ * A reader deciding how much a leaked key is worth has to be able to see the four POSTs
+ * the MCP import tools reach. These cases name the write routes one by one and pin each
+ * to the scope that gates it: turning one of them public, or dropping its scope, fails
+ * here rather than in production.
  */
 describe('PublicApiController write surface', () => {
   it('gates each of the four writing routes behind a write scope', () => {
@@ -136,11 +135,11 @@ describe('PublicApiController phase-2 routes', () => {
 /**
  * Where the global ValidationPipe reaches on this controller, and where it does not.
  *
- * `parseRate` used to justify itself with "no ValidationPipe here", which is false:
- * `main.ts` installs one globally and it covers /v1 like everything else. A reader who
- * trusted that sentence would think the five POST bodies arrive unchecked, and would
- * also think declaring `rate` as a `number` was all it took to be rid of the hand-parse.
- * These cases run the real pipe, with the real options, on both sides of that line.
+ * `main.ts` installs a ValidationPipe globally and it covers /v1 like everything else,
+ * so `parseRate` cannot justify itself with "no ValidationPipe here". A reader who
+ * believed that would think the five POST bodies arrive unchecked, and would also think
+ * declaring `rate` as a `number` was all it took to be rid of the hand-parse. These cases
+ * run the real pipe, with the real options, on both sides of that line.
  */
 describe('PublicApiController against the pipe main.ts really installs', () => {
   const pipe = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true });

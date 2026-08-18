@@ -68,13 +68,12 @@ class TooSoonException extends HttpException {
 /**
  * Refreshing one security's price, from its own row.
  *
- * Until now the only way out of a stale price was to resynchronise the whole account,
- * while the warning that the price was stale sat on the row: the reader had to guess
- * which of the two things to do. This is the door the warning was missing.
+ * The warning that a price is stale sits on the row, so the way out of it has to be on
+ * the row too: without this route the reader can only resynchronise the whole account.
  *
  * It is deliberately narrow. It refreshes the quote of one asset and writes nothing
  * else: no chain sync, no TER backfill, no snapshot re-run. Those belong to the account
- * refresh, which still exists and still does all of it.
+ * refresh, which does all of it.
  *
  * The wait is held in memory, per asset, like the rate-limiter counters in
  * `throttling.ts` and for the same reason: one process, no Redis to run, and a restart

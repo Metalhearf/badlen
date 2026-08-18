@@ -225,8 +225,8 @@ describe('refreshing one price from its row', () => {
     // into a two-minute countdown for a call that never left the process.
     expect(res.cooldownSeconds).toBe(0);
 
-    // And the next click is not refused. It used to come back 429 "This price was just
-    // refreshed", which was untrue twice over: nothing was refreshed and nothing was hit.
+    // And the next click is not refused. A 429 "This price was just refreshed" here
+    // would be untrue twice over: nothing was refreshed and nothing was hit.
     await expect(refresh(svc, 'hold-fund')).resolves.toMatchObject({ cooldownSeconds: 0 });
   });
 

@@ -95,9 +95,9 @@ export interface TransactionPage {
   rows: TransactionRow[];
   /**
    * Every operation the filter matches, cursor or not. This is the number the page puts
-   * beside its count, and the reason the route stopped answering with a bare array: a
-   * slice alone cannot tell a reader whether it is the whole table or the first 200 rows
-   * of it, and the browser used to print its length as though it were the table.
+   * beside its count, and the reason the route does not answer with a bare array: a slice
+   * alone cannot tell a reader whether it is the whole table or the first 200 rows of it,
+   * and a browser printing its length announces the slice as the table.
    */
   total: number;
 }
@@ -479,8 +479,8 @@ export class TransactionsService {
    * carries. An absent key leaves its column alone; an explicit null clears the columns
    * that are allowed to stand empty. On `date`, `amount` and `label` a null never
    * arrives here: the form refuses it (see PatchTransactionDto), because those three are
-   * NOT NULL and the two ways a null used to end were a 500 from the column and, for
-   * `date`, a silent move to the epoch.
+   * NOT NULL and the two ways a null ends are a 500 from the column and, for `date`, a
+   * silent move to the epoch.
    *
    * Four columns are missing from what this can reach. Three of them are rules, and this
    * is where those rules live; the fourth is not a rule and is named at the end.

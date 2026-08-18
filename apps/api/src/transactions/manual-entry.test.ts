@@ -400,12 +400,12 @@ describe("TransactionsService.update : l'edition d'une ligne importee", () => {
   });
 
   /**
-   * The other half of that sentence, and the half that was not true. `date`, `amount`
-   * and `label` are NOT NULL, so there is no such thing as clearing them; a null on one
-   * of the three used to pass the form untouched, because `@IsOptional` skips its rules
-   * on a null as well as on an absent key. `amount` and `label` then reached the column
-   * and came back a 500, and `date` did not even get that far: `new Date(null)` is
-   * 1970-01-01, so the operation left the month it belonged to without a word.
+   * The other half of that sentence. `date`, `amount` and `label` are NOT NULL, so there
+   * is no such thing as clearing them; a null on one of the three passes `@IsOptional`
+   * untouched, because it skips its rules on a null as well as on an absent key. `amount`
+   * and `label` then reach the column and come back a 500, and `date` does not even get
+   * that far: `new Date(null)` is 1970-01-01, so the operation leaves the month it
+   * belonged to without a word.
    */
   it('refuse un null sur les trois colonnes qui ne peuvent pas etre videes', async () => {
     expect(await refusedFields({ date: null })).toEqual(['date']);
@@ -435,10 +435,10 @@ describe("TransactionsService.update : l'edition d'une ligne importee", () => {
   });
 
   /**
-   * The count the docblocks used to give was two, and it named `dedupHash` and `source`.
-   * Two others are just as unreachable and were not mentioned: `accountId`, frozen
-   * because every dedup lookup and every gravestone is the pair `(accountId, dedupHash)`,
-   * and `currency`, which `create` accepts and nothing here can correct afterwards.
+   * Four columns are unreachable here, not two: `dedupHash` and `source`, and also
+   * `accountId`, frozen because every dedup lookup and every gravestone is the pair
+   * `(accountId, dedupHash)`, and `currency`, which `create` accepts and nothing here can
+   * correct afterwards.
    *
    * Unreachable here means refused, not dropped, because the pipe runs with
    * `forbidNonWhitelisted`: a body naming one of the four comes back a 400. That is what
