@@ -14,10 +14,9 @@ import {
 /**
  * What a route that CREATES a line accepts as an amount, and what reaches the column.
  *
- * One form, since 2026-08-03: the decimal string, which lands in its column exactly as
- * typed. A JSON number is refused rather than accepted and quantized, which is what these
- * ten fields did until then; the measurement kept below says what that cost, and it is
- * the reason the repair form existed to correct a line the add form had already rounded.
+ * One form: the decimal string, which lands in its column exactly as typed. A JSON number
+ * is refused rather than accepted and quantized across these ten fields; the measurement
+ * kept below says what accepting one costs.
  *
  * The account's own three amounts are on `PATCH /accounts/:id`, which repairs rather than
  * creates, and they are held to the same rule: this was never a creation-versus-repair
@@ -108,8 +107,8 @@ describe('Ce qu une route de creation accepte comme montant', () => {
 
   it('refuse le meme solde ecrit en nombre JSON', async () => {
     // The form a script written against this API before the string arrived would send.
-    // It used to be accepted and spelled out as the decimal that double really is; it is
-    // refused now, while the application is private and every caller is the maintainer's own.
+    // Accepted, it lands in the column as the decimal a double really is. It is refused
+    // instead, and the caller hears about it at the door.
     expect(await accepted(AddBalanceDto, { balance: 12345.67 })).toEqual(['balance']);
     expect(await accepted(AddBalanceDto, { balance: 0.0000001 })).toEqual(['balance']);
     expect(await accepted(AddBalanceDto, { balance: -250 })).toEqual(['balance']);
@@ -130,8 +129,8 @@ describe('Ce qu une route de creation accepte comme montant', () => {
     expect(await accepted(AddBalanceDto, { balance: '12 345.67' })).toEqual(['balance']);
     expect(await accepted(AddBalanceDto, { balance: '1,50' })).toEqual(['balance']);
     expect(await accepted(AddBalanceDto, { balance: true })).toEqual(['balance']);
-    // Decimal(38,2) holds 36 integer digits. Wider than that used to travel all the way
-    // to PostgreSQL and come back as a numeric overflow, which is a 500 for a bad body.
+    // Decimal(38,2) holds 36 integer digits. Without this bound, wider than that travels
+    // all the way to PostgreSQL and comes back as a numeric overflow: a 500 for a bad body.
     expect(await accepted(AddBalanceDto, { balance: '9'.repeat(36) })).toEqual([]);
     expect(await accepted(AddBalanceDto, { balance: '9'.repeat(37) })).toEqual(['balance']);
   });
@@ -147,8 +146,8 @@ describe('Ce qu une route de creation accepte comme montant', () => {
   });
 
   it('refuse la meme quantite en nombre, et montre ce qu elle aurait perdu', async () => {
-    // The measurement, kept as a test rather than as a sentence: this is exactly what
-    // the add form used to store, and what the repair form existed to correct. Read
+    // The measurement, kept as a test rather than as a sentence: this is exactly what a
+    // form that accepted the number would store. Read
     // through JSON.parse because the literal itself is what eslint's no-loss-of-precision
     // refuses to let anybody type, which is the whole point being made here.
     const asNumber = JSON.parse('{"q":0.123456789012345678}').q as number;

@@ -5,22 +5,20 @@ import { join } from 'node:path';
 /**
  * What every figure computed from the dated buy/sell lots answers when there are none.
  *
- * The `Trade` table holds a dated lot per purchase and per sale, and the reader now types
- * them: `LotsService` adds, corrects and deletes one from the positions screen, which is
- * the writer this file used to say the product did not have. An empty table is therefore
- * no longer a dead end but a starting point — the state of a reader who has not typed a
- * lot yet — and every figure below still has to say what it does in that state, because
+ * The `Trade` table holds a dated lot per purchase and per sale, and the reader types
+ * them: `LotsService` adds, corrects and deletes one from the positions screen. An empty
+ * table is a starting point rather than a dead end, the state of a reader who has not
+ * typed a lot yet, and every figure below has to say what it does in that state, because
  * that state is where every reader begins and where anyone who never wants to type a lot
- * stays. Each of them used to answer a figure rather than an absence:
+ * stays. Left to itself, each of them answers a figure rather than an absence:
  *
- *   - the performance page read zero money in, so the whole value of the portfolio
- *     became an unrealized gain (measured: 47 000 EUR of value announced as
- *     47 000 EUR of gain), the annual table booked every euro deposited as a market
- *     gain, and the volatility tile read 0.0 %;
- *   - worse when the lots covered only part of the lines, because the machinery then
- *     ran on flows that were real but incomplete: measured on one covered line out of
- *     two, an IRR of 16 742 %, a TWR of 163 % and a Sharpe of 8.17;
- *   - the positions page announced a realized gain of exactly 0 EUR, which is a
+ *   - the performance page reads zero money in, so the whole value of the portfolio
+ *     becomes an unrealized gain, euro for euro, the annual table books every euro
+ *     deposited as a market gain, and the volatility tile reads 0.0 %;
+ *   - worse when the lots cover only part of the lines, because the machinery then
+ *     runs on flows that are real but incomplete: on one covered line out of two, an
+ *     IRR of 16 742 %, a TWR of 163 % and a Sharpe of 8.17;
+ *   - the positions page announces a realized gain of exactly 0 EUR, which is a
  *     statement about sells that were never recorded.
  *
  * The last part of this file is the guard for the reader added tomorrow: every read

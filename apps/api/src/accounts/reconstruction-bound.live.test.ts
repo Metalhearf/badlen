@@ -159,14 +159,14 @@ describe.skipIf(!LIVE_DB_URL)('the rebuilt history of a line with no dated lot',
         `  pill ${String(bounded.changePct).padStart(8)} %\n`,
     );
 
-    // What the reader used to be shown: a portfolio on 1 January 2019, and a rise of
-    // the whole price appreciation of the fund since.
+    // What an unbounded walk shows: a portfolio on 1 January 2019, and a rise of the
+    // whole price appreciation of the fund since.
     expect(unbounded.firstDate).toBe('2019-01-01');
     // Through `Decimal.toString()`, which is how the dashboard hands the column over.
     expect(new Decimal(unbounded.firstNet)).toEqual(UNITS.mul(FIRST_PRICE));
     expect(unbounded.changePct).toBeGreaterThan(150);
 
-    // What the reader is shown now: a curve that starts when the line did.
+    // What the bound shows: a curve that starts when the line did.
     expect(bounded.firstDate).toBe(ENTERED.toISOString().slice(0, 10));
     expect(bounded.points).toBeLessThan(unbounded.points / 10);
     // The last point is the same figure either way: the bound moves the left end of

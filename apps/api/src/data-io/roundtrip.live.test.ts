@@ -75,10 +75,9 @@ const backupCrypto = new BackupCryptoService();
  * The one table no export carries, in any shape. Named here so the diff below can
  * expect it.
  *
- * Credentials used to be one of three. They are not any more: they travel inside a
- * sealed file, so their absence is a property of the plain file rather than of the
- * format, and each shape below states its own expectation. The mapping profiles were the
- * third, and they went with the table on 15 August 2026.
+ * Credentials are not one of them: they travel inside a sealed file, so their absence is
+ * a property of the plain file rather than of the format, and each shape below states its
+ * own expectation.
  */
 const NEVER_CARRIED = ['apiKeys'] as const;
 

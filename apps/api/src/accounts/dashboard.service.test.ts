@@ -75,9 +75,9 @@ const history = () => [
 ];
 
 describe('DashboardService.build', () => {
-  // Regression, defect A: the net value was copied into the gross field of every
-  // point, so switching the header to "gross" changed the headline to a number the
-  // curve underneath never reached, and the curve did not move a pixel.
+  // The net value copied into the gross field of every point makes switching the header
+  // to "gross" change the headline to a number the curve underneath never reaches, while
+  // the curve does not move a pixel.
   it('serves the stored gross column, not a second copy of the net one', async () => {
     const res = await makeService(history()).build('user-1', 'all', null);
 
@@ -87,8 +87,8 @@ describe('DashboardService.build', () => {
     expect(res.series[res.series.length - 1]!.gross).toBe(res.netWorth.gross.replace('.00', ''));
   });
 
-  // Same defect, its other half: the change pill was computed on the net series
-  // whatever the header was showing.
+  // The other half of the same shape: a change pill computed on the net series whatever
+  // the header is showing.
   it('computes one change per curve so the pill matches what is drawn', async () => {
     const res = await makeService(history()).build('user-1', 'all', null);
 
@@ -117,8 +117,8 @@ describe('DashboardService.build', () => {
   });
 
   // The debt category is the one where "a category holds no debt of its own" stops
-  // being true. Its total used to land in the gross field, so the gross column read
-  // negative while liabilities read zero. The dashboard's own selector does not
+  // being true. Its total landing in the gross field makes the gross column read
+  // negative while liabilities reads zero. The dashboard's own selector does not
   // offer this category, but the API takes any string, so the columns have to hold
   // up on their own.
   it('puts the debt category in the liabilities column, not in a negative gross', async () => {
@@ -131,10 +131,10 @@ describe('DashboardService.build', () => {
     expect(res.accounts.map((a) => a.id)).toEqual(['a3']);
   });
 
-  // The reachable half of the same defect: an overdrawn current account is a debt
-  // sitting inside an asset category the selector does offer. The category used to
-  // report the signed sum as its gross, which disagreed with the whole-portfolio
-  // gross computed from the very same two accounts.
+  // The reachable half of the same shape: an overdrawn current account is a debt
+  // sitting inside an asset category the selector does offer. Reporting the signed sum
+  // as the category's gross disagrees with the whole-portfolio gross computed from the
+  // very same two accounts.
   it('counts an overdraft as a liability of its category, matching the whole portfolio', async () => {
     const valuation = {
       computeForUser: vi.fn().mockResolvedValue({
@@ -189,10 +189,11 @@ describe('DashboardService.build', () => {
 });
 
 /**
- * The defect the owner reported, on his own figures. His invested bucket was worth
- * 82 089,30 on 1 January and 105 168,85 on 6 August, and he had paid 5 008,64 into it
- * on 5 February and 5 001,48 on 20 May. The card read +23 079,55 and +28 %, which is
- * his own two transfers presented to him as a performance.
+ * A real book, and what a variation blind to the flows makes of it. The invested bucket
+ * is worth 82 089,30 on 1 January and 105 168,85 on 6 August, with 5 008,64 paid into it
+ * on 5 February and 5 001,48 on 20 May. Counted as a plain difference the card reads
+ * +23 079,55 and +28 %, which is the reader's own two transfers presented as a
+ * performance.
  */
 describe('DashboardService: la variation ne compte pas les versements du lecteur', () => {
   const ytd = () => [
@@ -215,7 +216,7 @@ describe('DashboardService: la variation ne compte pas les versements du lecteur
     // 105 168,85 - 82 089,30 - 10 010,12, and not the 23 079,55 that was on screen.
     expect(res.change!.abs).toBe('13069.43');
     // Modified Dietz over the capital really at work: 82 089,30 + 5 008,64 x 182/217
-    // + 5 001,48 x 78/217 = 88 087,86. Not the 28,1 % the old ratio gave.
+    // + 5 001,48 x 78/217 = 88 087,86. Not the 28,1 % an unweighted denominator gives.
     expect(res.change!.pct).toBeCloseTo(14.8368, 4);
     // The gross curve of a category is the same number, so it gets the same answer.
     expect(res.changeGross!.abs).toBe('13069.43');
@@ -246,7 +247,8 @@ describe('DashboardService: la variation ne compte pas les versements du lecteur
     ).not.toHaveBeenCalled();
   });
 
-  // Regression: a category nothing was paid into reads exactly what it read before.
+  // With no flow at all, Dietz is the plain variation: a category nothing was paid into
+  // reads exactly what it read before.
   it('laisse une categorie sans mouvement exactement ou elle etait', async () => {
     const res = await makeService(ytd(), []).build('user-1', 'ytd', 'investissement');
     expect(res.change!.contributions).toBe('0');

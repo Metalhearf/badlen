@@ -70,8 +70,8 @@ describe('the month a rung is dated', () => {
   });
 
   it('refuses a date a Date cannot hold rather than throwing on the whole page', () => {
-    // 165 370 522 years at this rate. The old arithmetic handed Date.UTC 1 984 446 274
-    // months, and the invalid date it built threw on toISOString.
+    // 165 370 522 years at this rate. Unguarded, the arithmetic hands Date.UTC
+    // 1 984 446 274 months, and the invalid date it builds throws on toISOString.
     expect(monthsToReach(d(191_339), d(1_000_000), 0.000001)).toBeNull();
     // A thousand years is the ceiling, and a projection just inside it still gets a date.
     expect(monthsToReach(d(100_000), d(200_000), 0.07)).toBe(11_887);
@@ -91,11 +91,11 @@ describe('the ladder as the page receives it', () => {
     expect(at(77_900).reached).toBe('2026-06');
     // 148 100 is ln(1,481)/ln(1,05) = 96,5894 months from August 2026, so the 97th:
     // September 2034. Nearest and first-at-or-above agree here, and the case is in to
-    // show the change moves only the months it has to.
+    // show the rule moves only the months it has to.
     expect(at(148_100).projected).toBe('2034-09');
     // The million is 566,3236 months away. The nearest is 566, where the same model puts
     // the reader at 998 685,18, and the first month at or above is 567, worth
-    // 1 002 753,95: November 2073 rather than the October the old rule printed.
+    // 1 002 753,95, so November 2073 and not the October the nearest month names.
     expect(at(1_000_000).projected).toBe('2073-11');
   });
 

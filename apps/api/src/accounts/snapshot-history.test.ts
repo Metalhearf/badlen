@@ -14,13 +14,12 @@ import { AnalyticsService } from '../analytics/analytics.service';
 /**
  * The freshness a stored point recorded is read back before its figure is drawn.
  *
- * `SnapshotsService.runForUser` has written the valuation freshness of the day into
- * every point it takes since the price-freshness work: a line with no known price
- * weighs zero, so a point taken while Yahoo or CoinGecko was down is understated for
- * good and no later refresh goes back to fix a past day. The record existed and
- * nothing read it, so every curve drawn from the history showed the hole a source
- * left exactly as it shows a real drop, and the volatility, the Sharpe and the
- * drawdown were computed on a fall that never happened.
+ * `SnapshotsService.runForUser` writes the valuation freshness of the day into every
+ * point it takes: a line with no known price weighs zero, so a point taken while Yahoo
+ * or CoinGecko was down is understated for good and no later refresh goes back to fix a
+ * past day. A record nothing reads leaves every curve drawn from the history showing the
+ * hole a source left exactly as it shows a real drop, with the volatility, the Sharpe
+ * and the drawdown computed on a fall that never happened.
  *
  * The last part of this file is the guard for the reader added tomorrow: every read
  * of `netWorthSnapshot` in the sources has to state what it does with the recorded

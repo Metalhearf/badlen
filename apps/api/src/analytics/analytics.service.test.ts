@@ -111,9 +111,9 @@ describe('AnalyticsService.build', () => {
     expect(res.drift[0]!.byCat.livret).toBeCloseTo(40, 2);
   });
 
-  // The drift used to divide by the sum of the categories present, which is gross
-  // assets for a real user and net worth for the demonstration account (property
-  // carried net of its loan). One denominator now: gross assets.
+  // Dividing the drift by the sum of the categories present gives gross assets for a real
+  // user and net worth for the demonstration account (property carried net of its loan).
+  // One denominator instead: gross assets.
   it('divides the drift by gross assets, with the loan line out of the sum', async () => {
     const svc = makeService([
       mk(
@@ -134,8 +134,8 @@ describe('AnalyticsService.build', () => {
     expect(res.categories.map((c) => c.key)).toEqual(['courant', 'immobilier']);
   });
 
-  // Regression, defect C: a checking account at -1200 returned `courant -0.5 %` and
-  // `immobilier 100.5 %`, which a 100 % stacked chart cannot draw.
+  // A checking account at -1200 gives `courant -0.5 %` beside `immobilier 100.5 %` unless
+  // it is held out of the shares, and a 100 % stacked chart can draw neither.
   it('never returns a negative share when a category is in the red', async () => {
     const svc = makeService([
       mk(
@@ -217,8 +217,8 @@ describe('AnalyticsService.build', () => {
     expect(res.milestones.map((m) => m.share)).toEqual([10, 20, 30, 40, 50, 60, 70, 80, 90, null]);
     // The median rung is the median of the distribution and not a rounded neighbour.
     expect(res.milestones.find((m) => m.share === 50)!.threshold).toBe(148100);
-    // And nothing above the million, which is where the old ladder spent three rungs on
-    // an answer almost nobody needs.
+    // And nothing above the million, which is where three rungs would go on an answer
+    // almost nobody needs.
     expect(Math.max(...res.milestones.map((m) => m.threshold))).toBe(1000000);
     expect(res.milestones.some((m) => m.custom)).toBe(false);
   });
@@ -508,8 +508,8 @@ describe('AnalyticsService.performance', () => {
     });
 
     it('keeps the volatility apart from a portfolio that never moved', async () => {
-      // Two chained returns is the least that measures a dispersion. Below that the
-      // tile used to read 0.0 %, which is a claim of perfect stability.
+      // Two chained returns is the least that measures a dispersion. Below that, a tile
+      // reading 0.0 % is claiming perfect stability.
       const { snapshots, trades } = perfFixtures();
       // Three month ends chain two returns: there is a dispersion, and it is stated.
       const measured = await makePerfService(snapshots, trades).performance('user-1');
@@ -521,11 +521,11 @@ describe('AnalyticsService.performance', () => {
   });
 
   /**
-   * Why the crypto side of a portfolio is out of these figures. The comment on `titres`
-   * used to answer "they have no Trade lots", and the annual table used to call crypto a
-   * "non-equity move that lacks dated lots". Both are the wrong reason and, for crypto,
-   * the wrong fact: the only portfolio in the product that carries lots at all gives its
-   * two coins three dated buys each. The real reason is the bucket the value sits in,
+   * Why the crypto side of a portfolio is out of these figures. Neither "they have no
+   * Trade lots" nor "a non-equity move that lacks dated lots" is the reason, and for
+   * crypto the second is not even a fact: the only portfolio in the product that carries
+   * lots at all gives its two coins three dated buys each. The real reason is the bucket
+   * the value sits in,
    * `crypto` rather than `investissement`, and the contributions are scoped to the same
    * bucket so that flows and value always describe the same accounts.
    */
@@ -747,13 +747,12 @@ describe('AnalyticsService.performance', () => {
   });
 
   /**
-   * What summary.feesTotal is made of. The line above it, and the field comment in dto.ts,
-   * used to call it the real cost of ownership "TER included". It is the brokerage of the
-   * invested lines and nothing else: the fund's ongoing charges are a percentage on the
-   * Asset, which this query does not even select, and no code anywhere turns one into euros
-   * already paid. The first case gives the holding double a nested asset carrying a TER, so
-   * a reducer that read it would show; the second reads the query itself, since a figure
-   * cannot include a column it never asked for.
+   * What summary.feesTotal is made of. Not the real cost of ownership, "TER included": it
+   * is the brokerage of the invested lines and nothing else, because the fund's ongoing
+   * charges are a percentage on the Asset, which this query does not even select, and no
+   * code anywhere turns one into euros already paid. The first case gives the holding double
+   * a nested asset carrying a TER, so a reducer that read it would show; the second reads
+   * the query itself, since a figure cannot include a column it never asked for.
    *
    * Per line the brokerage comes from the line's dated lots as soon as it carries one, which
    * is what the first case is on: two lots at 5 against 12 typed on the same line.

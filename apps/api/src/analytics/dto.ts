@@ -40,10 +40,10 @@ export interface MilestoneStep {
  * figure a reader carries in their head whether or not they will ever hold it, and the
  * ninth decile above already says what the top of the distribution looks like.
  *
- * What the ladder no longer holds is 1.5, 2 and 3 million. Under the old list a reader
- * worth 8 200 euros was shown eight dates between 2063 and 2110 and one within reach:
- * every rung past the ninth decile was answering someone who did not need answering, and
- * the low end, where nearly everyone starts, had three rungs for its whole range.
+ * The ladder stops there rather than climbing to 1.5, 2 and 3 million. With those rungs a
+ * reader worth 8 200 euros is shown eight dates between 2063 and 2110 and one within
+ * reach: every rung past the ninth decile answers someone who does not need answering,
+ * while the low end, where nearly everyone starts, has three rungs for its whole range.
  *
  * Two things this ladder is not, and the screen says both rather than leaving a reader to
  * find out. The figures are per *household*, one or several people, against a net worth

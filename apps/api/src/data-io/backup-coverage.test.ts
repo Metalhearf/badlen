@@ -146,8 +146,8 @@ const INVENTORY: Record<string, { carried: Carried; leftOut: LeftOut }> = {
   },
   Asset: {
     carried: {
-      // On its own since version 4, and no longer only inside the held lines and the
-      // lots that happen to name one: an asset nothing points at used to be in no file.
+      // On its own since version 4, rather than only inside the held lines and the
+      // lots that happen to name one: an asset nothing points at is otherwise in no file.
       kind: 'assets[].kind',
       isin: '',
       ticker: '',

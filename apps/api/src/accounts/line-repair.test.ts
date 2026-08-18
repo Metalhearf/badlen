@@ -337,7 +337,7 @@ describe('Reparer une ligne detenue', () => {
   /**
    * And rewrites what came after. Taking the point of the day is not enough: the value
    * of a held line was written into every stored point since the line existed, so a
-   * quantity typed with one zero too many stayed in the curve until it was corrected
+   * quantity typed with one zero too many stays in the curve until it is corrected
    * here and nowhere else.
    */
   it('reecrit l histoire depuis le debut de la ligne, pas seulement le jour', async () => {
@@ -585,7 +585,7 @@ describe('La forme de ce que les deux formulaires acceptent', () => {
 
   // Through the pipe the server actually installs, because that is where the answer's
   // status is decided: a refusal here is the 400 the caller reads, and the value never
-  // reaches the service that used to throw on it.
+  // reaches the service, which would throw on it.
   it('rend un 400 sur ce null plutot que de laisser passer un 500', async () => {
     const pipe = new ValidationPipe({
       whitelist: true,

@@ -21,7 +21,7 @@ export class DashboardController {
       : '1y';
     // Filtered like `window` above, and falling back the same way: an unknown value
     // means "everything" rather than a dashboard of silent zeros, which is what a
-    // typo used to return since no account could match the string.
+    // typo gets when no account can match the string.
     //
     // The set is ACCOUNT_CATEGORY's values, not the six the dashboard's own selector
     // offers: `passif`, `immobilier` and `objets` hold real accounts and stay

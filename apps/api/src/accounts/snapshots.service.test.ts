@@ -195,7 +195,7 @@ describe('SnapshotsService: reconstruction historique', () => {
       liabilities: '180000.00',
       net: '121500.00',
     });
-    // The regression this column split fixed: gross used to be written as net.
+    // Gross and net are two columns, and not one figure written twice.
     expect(first.gross).not.toBe(first.net);
   });
 
@@ -343,9 +343,9 @@ describe('SnapshotsService: reconstruction historique', () => {
   /**
    * Where a line without dated lots is allowed to begin.
    *
-   * The reconstruction has no idea when such a line was bought and used to value
-   * today's quantity at every price it could find, back to the fund's inception: one
-   * line entered two months ago produced a curve reaching back seven years and a
+   * The reconstruction has no idea when such a line was bought. Unbounded, it values
+   * today's quantity at every price it can find, back to the fund's inception: one
+   * line entered two months ago produces a curve reaching back seven years and a
    * change pill measured from a day the reader owned nothing. The bound is the day
    * the reader says the line entered the portfolio, and the day the line was created
    * when they say nothing.
@@ -482,9 +482,9 @@ describe('SnapshotsService: reconstruction historique', () => {
     expect(prisma.netWorthSnapshot.createMany).not.toHaveBeenCalled();
   });
 
-  // Someone underwater has a history like anyone else. The guard used to read
-  // `net.lte(0)`, which threw those dates away and started their curve the day
-  // they surfaced, while the live daily point recorded their net as it was.
+  // Someone underwater has a history like anyone else. A guard reading `net.lte(0)`
+  // throws those dates away and starts their curve the day they surfaced, while the
+  // live daily point records their net as it is.
   it('ecrit les points d un patrimoine net negatif', async () => {
     const { svc, prisma } = makeService({
       ...fixtures(),
@@ -576,12 +576,11 @@ describe('SnapshotsService: reconstruction historique', () => {
 });
 
 /**
- * The currency a backfilled close is stored under. It used to be hard-coded to EUR
- * whatever Yahoo said, so a US listing's dollars and an LSE listing's pence were
- * written as euros — and ValuationService, which selects EUR rows, took them at
- * face value. The daily-quote path in AccountsService always stored the real
- * currency, so the two writers disagreed about the same asset and the nightly
- * backfill won.
+ * The currency a backfilled close is stored under. Hard-coded to EUR whatever Yahoo
+ * says, it writes a US listing's dollars and an LSE listing's pence as euros, and
+ * ValuationService, which selects EUR rows, takes them at face value. The daily-quote
+ * path in AccountsService stores the real currency, so the two writers would disagree
+ * about the same asset and the nightly backfill would win.
  */
 describe('SnapshotsService: devise des cours reconstruits', () => {
   const etfAsset = [{ id: 'a-etf', kind: 'etf', ticker: 'CW8.PA', coingeckoId: null }];
@@ -736,10 +735,10 @@ describe('la reconstruction part du plus ancien cours, pas du plus recent depart
 /**
  * Correcting a past figure, and what happens to the days that were computed from it.
  *
- * The four repair routes used to take the point of the day and leave the history as it
- * had been taken, so a balance corrected on 15 January left the point of 20 January
- * computed from the wrong figure; `backfillForUser` never touched it either, because it
- * only fills dates that are absent. A reader who corrects an error means the error is
+ * A repair route that takes the point of the day and leaves the history as it was taken
+ * leaves a balance corrected on 15 January with the point of 20 January still computed
+ * from the wrong figure, and `backfillForUser` does not touch it either, because it only
+ * fills dates that are absent. A reader who corrects an error means the error is
  * corrected, so every stored point from that day on is recomputed.
  */
 describe('SnapshotsService.rewriteFrom', () => {
@@ -889,12 +888,12 @@ describe('SnapshotsService.rewriteFrom', () => {
  * The history of a line the reader declared worth nothing.
  *
  * Today's value was never in question: the valuation and the positions page have both
- * zeroed a declared line since the state existed. What was wrong is everything before
+ * zeroed a declared line since the state existed. What is at stake is everything before
  * today. The stored prices of a dead security stop on the last day it traded, and the
- * walk answers the last price at or before each date, so the rebuilt curve held that
- * final price flat for every day after it. A share that fell to nothing in March kept
- * weighing its pre-crash value through the spring, and the drop appeared in August,
- * on the day the reader got round to saying so.
+ * walk answers the last price at or before each date, so without the declaration the
+ * rebuilt curve holds that final price flat for every day after it: a share that fell to
+ * nothing in March keeps weighing its pre-crash value through the spring, and the drop
+ * appears in August, on the day the reader gets round to saying so.
  *
  * That is the whole reason the line is kept rather than deleted, so it is what the
  * tests below take a snapshot of: not the figure of today, but the figures of the days
@@ -989,8 +988,8 @@ describe('la courbe reconstruite d une ligne declaree sans valeur', () => {
   });
 
   it('laisse la ligne peser tant qu elle n est pas declaree', async () => {
-    // The same fixture without the declaration, which is what the old behaviour was
-    // on every line: the last quote held flat for ever.
+    // The same fixture without the declaration, which is what happens on any line
+    // nobody declares: the last quote held flat for ever.
     const { svc, prisma } = makeService(portfolio(null));
     await svc.backfillForUser('u1');
     expect(on(prisma, '2026-04-15').gross).toBe('1900.00');

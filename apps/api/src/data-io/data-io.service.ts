@@ -54,11 +54,10 @@ export interface DataExport {
   categoryRules: Array<{ pattern: string; categoryName: string; priority: number }>;
   /**
    * Every security, fund and coin this reader has named, whether or not anything still
-   * points at one. Added in version 4, and the reason is a reader with seven of them of
-   * which one was neither held nor traded: an asset used to travel only inside the
-   * holdings and the trades that reached it, so that one, its hand-typed TER and its
-   * whole price series were in no file at all and nothing said so. A fund sold last year
-   * is exactly the fund whose charge nobody remembers.
+   * points at one. Added in version 4, because without this list an asset travels only
+   * inside the holdings and the trades that reach it: one that is neither held nor traded,
+   * its hand-typed TER and its whole price series are in no file at all and nothing says
+   * so. A fund sold last year is exactly the fund whose charge nobody remembers.
    */
   assets: ExportedAsset[];
   /**
@@ -178,7 +177,7 @@ export interface DataExport {
       currency: string;
       label: string;
       type: string | null;
-      /** Fee and withheld tax, both money the reader entered, both absent until now. */
+      /** Fee and withheld tax, both money the reader entered, both absent from an older file. */
       fee: string | null;
       tax: string | null;
       categoryName: string | null;
@@ -196,7 +195,7 @@ export interface DataExport {
        * The row's identity, carried rather than recomputed on the way back. A row
        * entered by hand holds `manual:<uuid>`, which hashes nothing on purpose so two
        * identical operations can both exist; recomputing it from date, amount and label
-       * gave the pair one fingerprint and the unique index kept one of the two.
+       * gives the pair one fingerprint, and the unique index keeps one of the two.
        */
       dedupHash: string;
     }>;
@@ -252,9 +251,9 @@ export interface DataExport {
  * The `Credential` rows, decrypted out of their columns so they depend on the passphrase
  * alone and never on `SECRET_ENCRYPTION_KEY`.
  *
- * **This is provider API keys, and not wallet addresses.** It used to say both, and that
- * sentence was copied onto the export screen, where it told readers a plain file did not
- * contain their addresses. It does: `AccountsService.create` writes `connectorMeta` in
+ * **This is provider API keys, and not wallet addresses.** Do not let that sentence grow
+ * to cover both, and above all not on the export screen: a plain file does contain the
+ * reader's addresses. `AccountsService.create` writes `connectorMeta` in
  * the clear (accounts.service.ts), `secret-crypto.service.ts` lists an address out of
  * what it encrypts because an address is public by construction, and `export()` copies
  * the column into `accounts` for both shapes of file. Nothing here adds an address to a
@@ -297,7 +296,7 @@ type ExportedAccount = DataExport['accounts'][number];
  * is this shape minus the keys added since, which is why everything past the version is
  * optional here: a version 1 file carries neither `investorProfile` nor `preferences`, a
  * version 2 one neither `categoryRules` nor `courseProgress`, and a version 3 one no
- * `assets` list, since an asset used to travel only inside the lines that held it.
+ * `assets` list, because in that shape an asset travels only inside the lines that hold it.
  *
  * That optionality only covers the gaps that sit at this level, and most of what
  * version 3 added does not: the TER of an asset, `feesTotal` on a holding, `fee`, `tax`
@@ -425,9 +424,9 @@ function jsonColumn(v: unknown): Prisma.InputJsonValue | typeof Prisma.DbNull | 
  * readable and hand-editable, and `new Date` reads it back to the same instant.
  *
  * But nothing in the schema forces those columns to midnight, and a real database has
- * rows that are not: 47 of one reader's 428 lots carry noon, written there by an
- * importer years ago. Cutting an instant to ten characters silently moved those 47 lots
- * back twelve hours on every restore. So the day form is used only when the instant is
+ * rows that are not: lots carrying noon, written there by an importer. Cutting such an
+ * instant to ten characters moves the lot back twelve hours on every restore, without a
+ * word. So the day form is used only when the instant is
  * exactly midnight UTC, and anything else is written whole.
  */
 function dayOrInstant(d: Date): string {
@@ -465,8 +464,8 @@ function readVersion(file: ImportableExport): number {
  * This route takes no DTO. `ImportBody` is an interface, so the global pipe has no
  * decorator metadata to run and nothing here is validated beyond the version: the
  * `string` in the type above says what an export writes, never what a hand-edited file
- * holds. Every other route that takes an amount refuses a JSON number outright since
- * 2026-08-03 (common/decimal-input.ts); without this list, the one door left open would
+ * holds. Every other route that takes an amount refuses a JSON number outright
+ * (common/decimal-input.ts); without this list, the one door left open would
  * be the widest of them, since a restore writes to fourteen Decimal columns at once.
  *
  * Held to the schema by `data-io.service.test.ts`, which reads schema.prisma and fails
@@ -859,8 +858,8 @@ export class DataIoService {
    * findMany would hand out every other reader's asset list along with a payload nobody
    * wants to download; the ids come from the asset list of the file instead.
    *
-   * That list used to be gathered from the holdings and the trades, which is how one
-   * reader's untouched fund lost its 8 387th price point along with the fund itself.
+   * Gathering that list from the holdings and the trades instead drops an untouched
+   * fund's whole price series along with the fund itself.
    */
   private async exportPrices(userAssets: AssetRow[]): Promise<NonNullable<DataExport['prices']>> {
     const assets = new Map<string, ExportedAsset>(
@@ -975,9 +974,7 @@ export class DataIoService {
     // own is not in the file. POST /api-keys writes a row, the browser lists it, and
     // since the column keeps a SHA-256 and a prefix rather than the token, no restore
     // could put back a key anyone still holds even if the export carried it, so a client
-    // that used one needs a new one.
-    // `mappingProfiles` was named here beside it until 15 August 2026, when the table it
-    // stood for was dropped for never having been written: a line about a table that no
+    // that used one needs a new one. Nothing else belongs in this line: a table that no
     // longer exists sends a reader looking for something they never had.
     note('apiKeys', 0, msg('restore.neverCarried'));
     // And the second factor, for the same reason and with the same silence to break: the
@@ -1236,9 +1233,8 @@ export class DataIoService {
 
   /**
    * Categories, roots before children so a child can point at a parent this same
-   * restore just created. The tree used to be flattened here: every category came back
-   * at the root and `parentName`, which the export has always written, was dropped
-   * without a word.
+   * restore just created. Flattening the tree here brings every category back at the root
+   * and drops `parentName`, which the export has always written, without a word.
    *
    * Returns the name-to-id map the transactions resolve their category through. That
    * lookup is by name alone because a transaction names its category by name alone,
@@ -1297,11 +1293,11 @@ export class DataIoService {
    *
    * **Each row of the database is taken by at most one line of the file.** Nothing
    * anywhere makes an account's name unique, and two of the same product at two banks is
-   * an ordinary thing to own: one reader has two `Livret A` and two `PEL`. Matching each
-   * file line against the whole table by name and type used to hand all of them the same
-   * row, so the second `Livret A` merged into the first and its balances landed on the
-   * wrong account. Fourteen accounts came back as twelve, `restored.accounts` said 12,
-   * and `skipped` was empty. A row already taken is passed over here, so the second line
+   * an ordinary thing to own: two `Livret A` and two `PEL` on one file. Matching each
+   * file line against the whole table by name and type hands all of them the same row, so
+   * the second `Livret A` merges into the first and its balances land on the wrong
+   * account, while `restored.accounts` counts a success and `skipped` stays empty. A row
+   * already taken is passed over here, so the second line
    * either finds the second row or creates it, and a second restore of the same file
    * pairs them the same way round: the candidates come back in a fixed order, and the
    * institution decides between them when the file names one.
@@ -1534,9 +1530,9 @@ export class DataIoService {
       currency: t.currency,
       label: t.label,
       type: t.type,
-      // The provenance the file names, including none. This used to be forced to
-      // 'import', which made a restored line claim it came from a bank statement it
-      // never came from: a field the export writes, quietly rewritten on the way back.
+      // The provenance the file names, including none. Forcing it to 'import' makes a
+      // restored line claim it came from a bank statement it never came from: a field the
+      // export writes, quietly rewritten on the way back.
       fee: t.fee ?? null,
       tax: t.tax ?? null,
       // The hand-written annotation, put back verbatim. Nothing recomputes it, so a file
@@ -1551,8 +1547,8 @@ export class DataIoService {
       categoryId: t.categoryName ? (catByName.get(t.categoryName) ?? null) : null,
       // The fingerprint the file carries, and only a recomputed one when the file is
       // too old to carry it. A hand-entered row's fingerprint is a uuid that hashes
-      // nothing, so recomputing it from the content collapsed two identical operations
-      // into one and left every gravestone naming a manual row pointing at nothing.
+      // nothing, so recomputing it from the content collapses two identical operations
+      // into one and leaves every gravestone naming a manual row pointing at nothing.
       dedupHash: t.dedupHash ?? dedupKey({ date: t.date, amount: t.amount, label: t.label }),
     }));
     const rows = all.filter((r) => !buried.has(r.dedupHash));

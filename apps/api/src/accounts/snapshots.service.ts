@@ -156,11 +156,11 @@ export class SnapshotsService {
   /**
    * Recompute every stored point from a corrected day onward.
    *
-   * A balance corrected on 15 January used to leave the point of 20 January computed
-   * from the wrong figure: the four repair routes took the point of the day and left
-   * the history as it had been taken, and `backfillForUser` only ever fills dates that
-   * are absent. So a reader who corrected an error kept seeing it, on the curve and in
-   * every figure drawn from the curve, with nothing to tell them why.
+   * Without this, a balance corrected on 15 January leaves the point of 20 January
+   * computed from the wrong figure: a repair route takes the point of the day and leaves
+   * the history as it was taken, and `backfillForUser` only ever fills dates that are
+   * absent. A reader who corrected an error keeps seeing it, on the curve and in every
+   * figure drawn from the curve, with nothing to tell them why.
    *
    * The first cost is the recomputation of every point from that day on, which is the
    * same work as a backfill: one ordered pass over the price history rather than a
@@ -172,7 +172,7 @@ export class SnapshotsService {
    * statements whatever the length of the history it walks, so a read added per date
    * reddens the ordinary suite instead of waiting for somebody to run the live file.
    *
-   * The second is the loss of what a rewritten point used to record about the day it
+   * The second is the loss of what the rewritten point recorded about the day it
    * was taken. That loss is not blind: the rewritten point records the freshness of the
    * *recomputation* instead, so a line the stored price history still cannot reach at
    * that date keeps a mark, freshly earned and true, and one the history can now price
@@ -186,8 +186,8 @@ export class SnapshotsService {
 
   /**
    * Yahoo history for one symbol. A history whose currency Yahoo did not state
-   * is dropped rather than stored: the label used to default to EUR, and a
-   * dollar close filed as a euro one is read as a euro one by the valuation.
+   * is dropped rather than stored: defaulting the label to EUR files a dollar close as a
+   * euro one, and the valuation reads it as a euro one.
    *
    * No caller chooses that label: this method takes a symbol and nothing else, reads
    * the currency off Yahoo's own answer, and hands it down to `storePrices`.
@@ -206,11 +206,11 @@ export class SnapshotsService {
   }
 
   /**
-   * The currency is passed in rather than assumed. It used to be hard-coded to EUR,
-   * which mislabelled the history of anything not quoted in euros — and the
-   * valuation, which reads EUR rows, then took dollars or pence for euros. The
-   * daily-quote path stores the real currency, so the two disagreed about the very
-   * same asset, and the nightly backfill won.
+   * The currency is passed in rather than assumed. Hard-coded to EUR, it mislabels the
+   * history of anything not quoted in euros, and the valuation, which reads EUR rows,
+   * then takes dollars or pence for euros. The daily-quote path stores the real
+   * currency, so the two would disagree about the very same asset and the nightly
+   * backfill would win.
    *
    * The two callers say it two different ways, and both are inside this file: the
    * crypto branch of `backfillForUser` names `VALUATION_CURRENCY` outright, because
@@ -278,14 +278,11 @@ export class SnapshotsService {
     // hold qty(date) = cumulative signed lots up to that date, so history ramps up with
     // purchases instead of assuming today's quantity was always held.
     //
-    // Keyed by line — one account, one security — and not by security alone, which is
-    // what it was until the reader could type a lot. A fund held on a PEA and on a
-    // securities account is two lines, and the series of the security gave each of them
-    // the sum of both: two lines of ten shares each were drawn as two lines of twenty,
-    // and the rebuilt history of that fund read double for as long as the reader held it
-    // twice. Unreachable while lots only arrived by restore or with the demonstration
-    // seed, whose portfolio holds nothing twice; reachable the moment a reader types
-    // their own.
+    // Keyed by line, one account and one security, and never by security alone. A fund
+    // held on a PEA and on a securities account is two lines, and a series keyed by the
+    // security alone gives each of them the sum of both: two lines of ten shares each are
+    // drawn as two lines of twenty, and the rebuilt history of that fund reads double for
+    // as long as the reader holds it twice.
     const trades = await this.prisma.trade.findMany({
       where: { account: { userId }, assetId: { not: null } },
       orderBy: LOT_ORDER,
@@ -303,8 +300,8 @@ export class SnapshotsService {
     // one holding come to disagree.
     //
     // The parts come back keyed by account and are filed under the category of *that*
-    // account here. It used to be the category of the last account found holding the
-    // security, which was the wrong one for a fund held on a PEA and on a CTO at once.
+    // account here. The category of the last account found holding the security is the
+    // wrong one for a fund held on a PEA and on a CTO at once.
     const valueDay = historyValuer({
       holdings,
       balances: balances.map((b) => ({ ...b, accountType: b.account.type })),
@@ -357,9 +354,9 @@ export class SnapshotsService {
       const day = valueDay(t);
       let net = new Decimal(0);
       // Assets and debts are tracked apart, so a reconstructed point stores the same
-      // three honest columns as a live one. They used to be written gross = net,
-      // which made the header's gross curve read the net worth over the whole
-      // reconstructed history of anyone holding a loan.
+      // three honest columns as a live one. Written gross = net, they make the header's
+      // gross curve read the net worth over the whole reconstructed history of anyone
+      // holding a loan.
       let assets = new Decimal(0);
       let debts = new Decimal(0);
       const byCat: Record<string, Decimal> = {};
@@ -383,11 +380,11 @@ export class SnapshotsService {
         else assets = assets.plus(part.value);
         byCat[cat] = (byCat[cat] ?? new Decimal(0)).plus(part.value);
       }
-      // Nothing to record: no holding priced yet at that date and no balance. This
-      // used to read `net.lte(0)`, which also threw away every date where the net
-      // was genuinely negative — the reconstructed history of anyone carrying more
-      // debt than assets began the day they surfaced, while the live daily point
-      // above has no such threshold and records their net as it is.
+      // Nothing to record: no holding priced yet at that date and no balance. Read as
+      // `net.lte(0)`, this also throws away every date where the net is genuinely
+      // negative: the reconstructed history of anyone carrying more debt than assets
+      // begins the day they surfaced, while the live daily point above has no such
+      // threshold and records their net as it is.
       if (assets.isZero() && debts.isZero()) continue;
       const byCatStr = Object.fromEntries(Object.entries(byCat).map(([k, v]) => [k, v.toFixed(2)]));
       rows.push({

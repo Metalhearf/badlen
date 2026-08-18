@@ -16,9 +16,9 @@ export class DataIoController {
   /**
    * The default is `full`, and the restricted scope has to be asked for by name.
    *
-   * It used to be the other way round: anything the caller did not spell as `full`
-   * silently produced a `personal` file, so a reader taking what they called their
-   * backup left without their daily snapshots, their price history and their
+   * Defaulting the other way round, so that anything the caller does not spell as `full`
+   * silently produces a `personal` file, sends a reader taking what they call their
+   * backup away without their daily snapshots, their price history and their
    * achievement dates. A backup has to be a backup, and a scope nobody typed is a
    * scope nobody chose. A misspelt one lands on `full` for the same reason: of the two
    * ways to be wrong, carrying too much is the one that loses nothing.

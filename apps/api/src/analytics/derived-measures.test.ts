@@ -6,25 +6,24 @@ import { AnalyticsService, trailingMonthIsPartial } from './analytics.service';
  * The measures derived from the chained monthly returns: the volatility, the Sharpe, the
  * year of the monthly grid, and the fall below the running peak.
  *
- * Every figure below was first recomputed outside this repository, on a copy of a real
- * book: the month-end invested values and the dated flows pulled out of the tables in
- * SQL, the deviations, the products and the two drawdown series rebuilt in a second
- * language at fifty digits. The two drawdown series and the 384 cells of the monthly
- * grids came back identical to the cent. Three figures did not, and they are what these
- * cases hold:
+ * Every figure below is recomputable outside this repository, on a copy of a real book:
+ * the month-end invested values and the dated flows pulled out of the tables in SQL, the
+ * deviations, the products and the two drawdown series rebuilt in a second language at
+ * fifty digits. Three conventions are what these cases hold, and each of them is a way
+ * the arithmetic goes quietly wrong:
  *
- *   1. The volatility scaled a part of a month by the square root of twelve as though it
- *      were a whole one. The last sampled point is today, so on every day of the month
- *      but the last the deviation was measured over a set of long observations with one
- *      short one thrown in, which always lowers it.
- *   2. The year of the monthly grid compounded the cells, which are rounded to a
- *      hundredth of a point for display, instead of the returns those cells stand for.
- *   3. The Sharpe divided a return already cut to two decimals by a volatility that was
- *      not, so the numerator carried a rounding the denominator did not.
+ *   1. The volatility must not scale a part of a month by the square root of twelve as
+ *      though it were a whole one. The last sampled point is today, so on every day of
+ *      the month but the last the deviation is measured over a set of long observations
+ *      with one short one thrown in, which always lowers it.
+ *   2. The year of the monthly grid must not compound the cells, which are rounded to a
+ *      hundredth of a point for display, but the returns those cells stand for.
+ *   3. The Sharpe must not divide a return already cut to two decimals by a volatility
+ *      that is not, or the numerator carries a rounding the denominator does not.
  *
- * And a fourth that no real book could show, because neither of them was ever under
- * water: a drawdown answered 0 % while the running peak was not positive, which is a
- * ratio that does not exist printed as "at your high".
+ * And a fourth no real book can show, because neither of the two was ever under water: a
+ * drawdown answering 0 % while the running peak is not positive is a ratio that does not
+ * exist printed as "at your high".
  */
 
 function makeSvc(snapshots: unknown[], trades: unknown[]) {

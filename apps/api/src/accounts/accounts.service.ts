@@ -49,9 +49,9 @@ function entryDay(value: string | null | undefined): Date | null {
 /**
  * A repair, and the day the stored history has to be recomputed from.
  *
- * The four routes that correct a line used to take the point of the day and leave the
- * history as it had been taken, so a balance corrected on 15 January left the point of
- * 20 January computed from the wrong figure. Correcting an error means the error is
+ * A route that corrects a line and leaves the stored history as it was taken leaves a
+ * balance corrected on 15 January with the point of 20 January still computed from the
+ * wrong figure. Correcting an error means the error is
  * corrected, everywhere it was used, which needs one thing the caller cannot work out
  * on its own: the earliest day the repair changed. A balance moved from one day to
  * another changed both, so it is the earlier of the two; a held line changed every day
@@ -140,9 +140,9 @@ export class AccountsService {
   ) {}
 
   async create(userId: string, dto: CreateAccountDto) {
-    // An account currency other than the one every total is expressed in used to be
-    // accepted, stored, copied onto every dated balance of the account, and then read
-    // by nobody: a balance of 10 000 filed as dollars was added to the net worth as
+    // Accepting an account currency other than the one every total is expressed in means
+    // storing it, copying it onto every dated balance of the account, and then reading it
+    // nowhere: a balance of 10 000 filed as dollars is added to the net worth as
     // 10 000 euros. That is a wrong figure and not a missing one, so the field is
     // refused at the door rather than honoured in name only. Converting it needs an
     // exchange-rate source this build does not have.
@@ -423,9 +423,9 @@ export class AccountsService {
     // them instead. The three stated columns stay exactly as they were typed, which is what
     // comes back the day the last lot is deleted.
     //
-    // The fees joined the other two when the fee stated on each lot became the line's
-    // answer; until then this route took the amount and stored it under a total nobody
-    // read, which is the same editable-box-over-a-derived-value trap the form removed.
+    // The fees are in that set for the same reason: the fee stated on each lot is the
+    // line's answer, so a typed total lands under a column nobody reads, which is the
+    // editable-box-over-a-derived-value trap again.
     //
     // They are refused on a narrower condition than the other two, and the difference is
     // the whole of it: a lot has to *state* a fee. A quantity and an amount are on every
@@ -609,8 +609,8 @@ export class AccountsService {
   async addCryptoHolding(userId: string, id: string, dto: AddCryptoHoldingDto) {
     await this.ownedAccount(userId, id);
     const symbol = dto.symbol.trim().toUpperCase();
-    // "Yahoo has no such ticker" and "Yahoo is down" used to arrive here as the
-    // same null, and the reader was told their ticker was wrong either way.
+    // "Yahoo has no such ticker" and "Yahoo is down" arrive here as the same null, so the
+    // outage is raised as one rather than blamed on the reader's ticker.
     const quote = await this.etfPrice.getQuote(`${symbol}-EUR`).catch((err: unknown) => {
       throw this.asOutage(err);
     });
@@ -755,7 +755,7 @@ export class AccountsService {
    * The currency is the answer rather than a boolean because a stored quote and a
    * usable quote are two different things: nothing converts money here, so a close in
    * dollars is filed correctly and then read by no valuation. The caller has to be
-   * able to tell those two outcomes apart, and it used to get `true` for both.
+   * able to tell those two outcomes apart.
    */
   private async priceEtf(assetId: string, yahooSymbol: string | null): Promise<string | null> {
     if (!yahooSymbol) return null;
@@ -851,11 +851,11 @@ export class AccountsService {
   /**
    * The day a line stopped being worth anything, deduced rather than asked for.
    *
-   * The declaration used to carry the moment the reader wrote it, and that moment is
-   * almost never the one the security died: a share delisted in March and declared in
-   * August dropped the curve in August, five months after the fall. Today's value was
-   * right either way; the history was wrong, and the history is the whole reason the
-   * line was kept instead of deleted.
+   * The moment the reader writes the declaration is almost never the one the security
+   * died: a share delisted in March and declared in August would drop the curve in
+   * August, five months after the fall. Today's value is right either way; the history
+   * would be wrong, and the history is the whole reason the line is kept instead of
+   * deleted.
    *
    * The last day a quote exists for is the closest thing the product knows to that
    * day, and it errs in the right direction: a source stops answering when the
@@ -865,8 +865,8 @@ export class AccountsService {
    *
    * A line with no stored price at all has no such day, and inventing one would be a
    * fabrication rather than a deduction: it takes today, the one day that is a fact —
-   * the reader really did say so today — and the same day the column used to hold for
-   * everybody. At UTC midnight like every deduced day, because the reconstruction
+   * the reader really did say so today. At UTC midnight like every deduced day, because
+   * the reconstruction
    * compares it against price days stored at UTC midnight.
    */
   private async deathDayOf(assetId: string): Promise<Date> {
@@ -919,8 +919,8 @@ export class AccountsService {
    * Store (or update) today's price for an asset in a given currency, and file the
    * currency on the asset itself.
    *
-   * `Asset.currency` used to be written `EUR` by all three creation paths and read by
-   * nobody, so the one column that could have named a dollar line said euro about it.
+   * `Asset.currency` written `EUR` by the creation paths and read by nobody leaves the
+   * one column that can name a dollar line saying euro about it.
    * The quote is the only place the truth is known, so it is recorded here, at the
    * single funnel every daily quote goes through. The write is conditional, so a line
    * already filed in the right currency costs nothing.

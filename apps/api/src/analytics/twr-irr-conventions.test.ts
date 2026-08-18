@@ -6,24 +6,23 @@ import { AnalyticsService, ttwrSpanDays } from './analytics.service';
  * The two conventions the performance page rests on, each recomputed by hand next to
  * the assertion.
  *
- * Both figures were re-derived from the owner's real history by a path that shares no
- * code with this service (the month-end invested values and the dated flows pulled
- * straight out of the tables in SQL, the returns and the rate solved again in a second
- * language, the IRR by Newton with an analytic derivative rather than by bisection).
- * The rate agreed to the cent. The two returns did not, and this file is what the
- * difference turned out to be:
+ * Both figures are re-derivable from a real history by a path that shares no code with
+ * this service (the month-end invested values and the dated flows pulled straight out of
+ * the tables in SQL, the returns and the rate solved again in a second language, the IRR
+ * by Newton with an analytic derivative rather than by bisection). Two of the conventions
+ * decide the returns rather than the rate:
  *
- *   1. A flow was weighed at half a month whatever day it was paid in. On a book being
- *      built, where the starting value is small and the flow is large, that halves a
+ *   1. A flow must not be weighed at half a month whatever day it was paid in. On a book
+ *      being built, where the starting value is small and the flow is large, that halves a
  *      denominator that has nothing else in it. Four points of cumulated return.
- *   2. The chain was annualized over its NUMBER of returns rather than over the time it
- *      spans, so a running last month counted as a whole one and a dropped month removed
- *      time that the reader had lived through.
+ *   2. The chain must not be annualized over its NUMBER of returns rather than over the
+ *      time it spans, or a running last month counts as a whole one and a dropped month
+ *      removes time the reader lived through.
  *
- * A third case here never moved a figure on the real data and is a trap rather than a
- * defect found: the IRR walked the stored points instead of the calendar, so a month
- * with no point compressed every later flow by one month and a flow paid in such a month
- * vanished from the rate entirely.
+ * A third case moves no figure on real data and is a trap rather than a defect: the IRR
+ * walking the stored points instead of the calendar compresses every flow after a month
+ * with no point by one month, and a flow paid in such a month vanishes from the rate
+ * entirely.
  */
 
 function makeSvc(snapshots: unknown[], trades: unknown[]) {
@@ -79,8 +78,8 @@ describe('the weight a monthly return gives a flow', () => {
     // Paid in on the 25th: 5 days of 30, so 1000 x 5/30 = 166.67.
     // (2100 - 1000 - 1000) / (1000 + 166.67) = 100/1166.67 = 8.57%.
     expect(rLate).toBeCloseTo(8.57, 2);
-    // Half the month for both was the old answer, and it is the answer to neither:
-    // 100/1500 = 6.67%, between the two, right for a flow paid on the 15th alone.
+    // Half the month for both is the answer to neither: 100/1500 = 6.67%, between the
+    // two, and right for a flow paid on the 15th alone.
     expect(rEarly).not.toBeCloseTo(6.67, 1);
     expect(rLate).not.toBeCloseTo(6.67, 1);
   });

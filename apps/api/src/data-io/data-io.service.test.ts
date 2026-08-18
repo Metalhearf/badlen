@@ -296,9 +296,9 @@ const ACCOUNTS = [
       // Asset-less lot (a fully sold line keeps only its ISIN), plus a crypto lot whose
       // asset is reachable through a trade and nothing else.
       // Stamped at noon, and not by accident: nothing in the schema pins these columns
-      // to midnight, and one reader really has 47 lots at 12:00, written there by an
-      // importer years ago. The export cut every date to ten characters, so those 47 came
-      // back twelve hours early on every restore and no count anywhere moved.
+      // to midnight, and a lot at 12:00, written there by an importer, is ordinary. An
+      // export that cuts every date to ten characters brings it back twelve hours early on
+      // every restore, without a count anywhere moving.
       {
         id: 'tr2',
         asset: ASSET_BTC,
@@ -702,8 +702,9 @@ describe('DataIoService.export', () => {
     const out = await service.export(MINE, 'full');
 
     // Asked for by the reader's asset list rather than gathered from the lines and lots
-    // that reach one: `asset-untouched` is reached by neither, and its series used to be
-    // in no file at all. `asset-orphan` belongs to somebody else and still is not here.
+    // that reach one: `asset-untouched` is reached by neither, so a list gathered that way
+    // leaves its series in no file at all. `asset-orphan` belongs to somebody else and
+    // still is not here.
     const asked = prisma.priceHistory.findMany.mock.calls[0]![0].where.assetId.in;
     expect([...asked].sort()).toEqual(['asset-btc', 'asset-etf', 'asset-untouched']);
 
@@ -1354,8 +1355,8 @@ describe('DataIoService.import, what it restores', () => {
     const { service, rows } = fakeDb();
     await restore(service, await exportedFile('personal'));
 
-    // It used to be forced to 'import', which made a restored line claim a bank
-    // statement it never came from.
+    // Forcing it to 'import' makes a restored line claim a bank statement it never came
+    // from.
     expect(rows.transaction[0]!.source).toBeNull();
   });
 
@@ -1397,7 +1398,8 @@ describe('DataIoService.import, what it restores', () => {
     // The asset-less side of the same table: a lot reachable only through its asset key.
     expect(rows.trade).toHaveLength(2);
     // Three assets for two reached through a line or a lot: the third is the fund the
-    // file now carries on its own, and its name is the whole of defect two.
+    // file now carries on its own, and its name is the whole of what a list gathered from
+    // the lines and the lots leaves behind.
     expect(rows.asset.map((a) => a.name).sort()).toEqual([
       'Bitcoin',
       'Fund sold last year',
@@ -1617,10 +1619,10 @@ describe('DataIoService.import, the tombstones', () => {
 /* ------------------------------------------------- what a round trip lost -- */
 
 /**
- * Each test below names one column an export used to leave behind. They were found by
- * running the real thing against a real PostgreSQL: a garnished account exported, the
- * volume destroyed, the file restored, and the two databases compared column by column.
- * What follows is that comparison, one line of it per test.
+ * Each test below names one column a round trip has to carry. The list comes from running
+ * the real thing against a real PostgreSQL: a garnished account exported, the volume
+ * destroyed, the file restored, and the two databases compared column by column, one line
+ * of that comparison per test.
  */
 describe('DataIoService, the columns a round trip used to lose', () => {
   it('carries the hand-entered money an export used to leave behind', async () => {
@@ -1761,8 +1763,7 @@ describe('DataIoService, the columns a round trip used to lose', () => {
     // The key is the half a reader really loses, and the gesture is a new key rather
     // than a re-entry: the column keeps a hash, so no token comes back from anywhere.
     expect(line.reason).toMatch(/new key has to be created/i);
-    // The mapping profiles were named here beside the keys until the table went on 15
-    // August 2026. The sentence must not come back: a remark about a table that no
+    // The mapping profiles have no place beside the keys: a remark about a table that no
     // longer exists sends a reader looking for something they never had.
     expect(line.reason).not.toMatch(/mapping/i);
     expect(line.reason).not.toMatch(/entered again/i);
@@ -1992,8 +1993,8 @@ describe('DataIoService, the sealed backup', () => {
     const line = report.skipped.find((s) => s.what === 'credentials')!;
     expect(line.reason).toMatch(/no provider API key/i);
     expect(line.reason).toMatch(/passphrase/i);
-    // What it costs is the provider keys and nothing wider. The sentence used to call
-    // a wallet address one of the secrets a plain file leaves behind, and a plain file
+    // What it costs is the provider keys and nothing wider. Calling a wallet address one
+    // of the secrets a plain file leaves behind would be false, because a plain file
     // carries every one of them: `connectorMeta` travels in `accounts`, which the next
     // test measures on a real export rather than on this wording.
     expect(line.reason).toMatch(/in the clear with your accounts/i);
@@ -2108,12 +2109,11 @@ function stripComments(text: string): string {
 /**
  * The table the restore names on every restore, against what a reader can really own.
  *
- * The line used to promise that the API keys and the import mapping profiles "have to be
- * entered again after a restore", which read as two losses of the same weight. Only one of
- * them ever existed: a key is created from the browser and lives in ApiKey, while a mapping
- * profile was never written by anything, so a reader told to enter their mappings again was
- * sent looking for a screen that has never existed. The message dropped that half first,
- * and the table itself went on 15 August 2026.
+ * The line names the API keys and nothing beside them. Promising that the import mapping
+ * profiles "have to be entered again after a restore" too reads as two losses of the same
+ * weight, and only one of them ever existed: a key is created from the browser and lives in
+ * ApiKey, while no mapping profile was ever written by anything, so a reader told to enter
+ * their mappings again is sent looking for a screen that has never existed.
  *
  * What is left is the half that is real, pinned to the file that fills it: the day some
  * other file starts creating keys, this reddens and the message has to be read again with
@@ -2138,12 +2138,12 @@ describe('the table an export never carries', () => {
 });
 
 /**
- * The three ways this path lost or bent something, each one measured on a copy of a real
- * database on the night of 18 August 2026 and none of them visible in any count.
+ * The three ways this path can lose or bend something, each one measured on a copy of a
+ * real database and none of them visible in any count.
  *
- * They are together here because they share one shape: the file was short, or wrong, and
- * `restored` said a number that looked right while `skipped` stayed empty. A restore that
- * comes back short has to say so, and none of these three did.
+ * They are together here because they share one shape: the file comes back short, or wrong,
+ * and `restored` says a number that looks right while `skipped` stays empty. A restore that
+ * comes back short has to say so.
  */
 describe('what a roundtrip used to lose without saying so', () => {
   it('carries an asset nothing holds and nothing traded, in both scopes', async () => {
@@ -2188,8 +2188,8 @@ describe('what a roundtrip used to lose without saying so', () => {
   /**
    * Two accounts of the same name, which nothing forbids and one reader really owns
    * twice over: the same regulated product at two banks. The file names an account by
-   * its name, so both lines used to find the same row, and the second merged into the
-   * first with its balances. Fourteen accounts came back as twelve.
+   * its name, so a match on the name alone hands both lines the same row and the second
+   * merges into the first with its balances.
    */
   const sameName = () => ({
     schemaVersion: 4,

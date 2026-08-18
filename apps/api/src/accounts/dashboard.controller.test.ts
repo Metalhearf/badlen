@@ -2,11 +2,11 @@ import { describe, it, expect, vi } from 'vitest';
 import { DashboardController } from './dashboard.controller';
 
 /**
- * The two query parameters, and the asymmetry that used to sit between them:
- * `window` was filtered against TIME_WINDOWS while `category` was passed through
- * untouched, so any string reached the service. No account could match it, so the
- * response was a dashboard of zeros rather than an error — silent, and impossible
- * to tell from an account with nothing in it.
+ * The two query parameters, and the asymmetry they must not fall back into: filtering
+ * `window` against TIME_WINDOWS while passing `category` through untouched lets any
+ * string reach the service. No account can match it, so the response is a dashboard of
+ * zeros rather than an error, silent and impossible to tell from an account with nothing
+ * in it.
  */
 function makeController() {
   const dashboard = { build: vi.fn().mockResolvedValue({}) };
