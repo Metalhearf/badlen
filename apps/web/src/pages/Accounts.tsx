@@ -118,10 +118,34 @@ export function Accounts() {
       <TabsRail
         layout="wrap"
         label={t('accounts.railLabel')}
+        /* The icon accompanies the name, it never replaces it: the label is the same
+           string in the column and in the row of chips this becomes below `xl`. Sized
+           and marked here rather than in `accountsRail`, which is a list of places and
+           holds no markup, and `aria-hidden` because the word beside it already says
+           the entry -- a mark read out after its own label is one thing announced
+           twice. No colour class, so the icon of the selected entry turns with its
+           text instead of staying grey beside it.
+
+           What it costs the fold, measured rather than reasoned: nothing at all from
+           640px up, where the chips already sat two to a row and still do (105px at
+           768px, 89px at 1024px, the 208px column above `xl`), and two rows on a
+           phone, where the rail goes from 153px to 249px at 390px and from 153px to
+           201px at 430px. The 190px this component's own `RAIL_LAYOUTS` refuses is
+           about the tablet and laptop widths it names, and those are exactly the ones
+           that do not move here. Every entry stays visible and nothing scrolls
+           sideways, which is what that shape exists to keep. */
         items={accountsRail(split, {
           home: t('accounts.railHome'),
           lines: t('accounts.lines.title'),
-        })}
+        }).map(({ icon: Icon, label, ...entry }) => ({
+          ...entry,
+          label: (
+            <>
+              <Icon aria-hidden width={17} height={17} className="shrink-0" />
+              {label}
+            </>
+          ),
+        }))}
         /* A line between the rail and what it opens, on whichever side the rail is:
            beside the panel from `xl` up, and under the strip below it, where the page
            it sits on already carries a bar of tabs of its own and the two would

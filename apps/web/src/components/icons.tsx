@@ -63,6 +63,7 @@ import {
   Building2,
   Gem,
   Shapes,
+  ListTree,
   type LucideProps,
 } from 'lucide-react';
 
@@ -175,6 +176,43 @@ export const IconNote = make(StickyNote);
 export const IconSearch = make(Search);
 
 /**
+ * What a table of icons hands out: a drawing, at whatever size and colour the caller
+ * paints it. Narrower than `LucideProps` on purpose -- the tables below are read by
+ * `categoryIcons.test.tsx` and by the accounts rail, and neither has any business
+ * setting a viewBox -- and wider than the size alone, because an icon drawn beside a
+ * word it repeats is decorative and says so with `aria-hidden`.
+ */
+export type AppIcon = ComponentType<{
+  width?: number;
+  height?: number;
+  className?: string;
+  'aria-hidden'?: boolean;
+}>;
+
+/**
+ * The entry of the accounts rail that crosses every envelope: every line held, wherever
+ * it is held, and what each has gained.
+ *
+ * A spine with three staggered dashes hanging off it, which is that table row for row:
+ * every line names the account holding it ("IWDA.AS - PEA", "BTC - Portefeuille
+ * crypto"), so items under their containers is the picture, not a decoration.
+ *
+ * Chosen against four others by drawing the whole rail at the 17px it paints and looking
+ * at the column, which is the only way this particular mistake shows itself. `Rows3` was
+ * the first choice and is the one that fails there: a rounded box with two rules inside
+ * it sits three entries above `CreditCard`, a rounded box with one, and in a list the
+ * reader is choosing from, the two nearest neighbours are the pair that must not
+ * rhyme. `Boxes` is the busiest glyph of the nine at that size and says packages;
+ * `GalleryVerticalEnd` is a third rounded box; `SquareStack` is two vague offset squares
+ * and repeats the stack of `Layers` one entry above. This is the only drawing in the
+ * rail with an open left spine and no closed body, so nothing else in the column reads
+ * like it. Against `List`, which is /transactions in the sidebar: that one is a column
+ * of round bullets beside three dashes of equal length, and this one has no bullets and
+ * no dash the same length as its neighbour.
+ */
+export const IconLines = make(ListTree);
+
+/**
  * Projections, in the sidebar: what the figures become further out, not what they
  * have done. Chosen against three others at the size the sidebar actually paints
  * (18px, looked at as pixels rather than assumed). `LineChart` and `Sunrise` both
@@ -226,10 +264,7 @@ const IconShapes = make(Shapes);
  * It lives here rather than beside the colours because this is where lucide is imported:
  * `lib/` reaching into `components/` for a value would be the wrong way round.
  */
-export const CATEGORY_ICON: Record<
-  string,
-  ComponentType<{ width?: number; height?: number; className?: string }>
-> = {
+export const CATEGORY_ICON: Record<string, AppIcon> = {
   investissement: IconCandlestick,
   courant: IconCreditCard,
   livret: IconPassbook,

@@ -1,6 +1,7 @@
 import { ACCOUNT_CATEGORY, compareAmounts, isLiabilityCategory, sumAmounts } from '@badlen/shared';
 import { holdsLines, type AccountRow } from '../../lib/accounts';
 import { categoryLabel } from '../../lib/assetClasses';
+import { CATEGORY_ICON, IconLayers, IconLines, type AppIcon } from '../icons';
 
 /** Account category key + its label in the reader's language, from the type. */
 function accountCategory(type: string): { key: string; label: string } {
@@ -196,6 +197,13 @@ export interface AccountRailEntry {
   key: string;
   label: string;
   to: string;
+  /**
+   * The drawing beside the label, never instead of it: the name stays, in the column
+   * and in the row of chips the rail becomes below `xl` alike. The component rather
+   * than an element, so the one caller decides the size and marks it `aria-hidden` --
+   * this file is read by tests that never render a thing.
+   */
+  icon: AppIcon;
   /** True of the home entry alone: every other address hangs off it. */
   end?: boolean;
 }
@@ -230,18 +238,29 @@ export function accountsRail(
 ): AccountRailEntry[] {
   const holders = [...split.assets, ...split.liabilities].flatMap((g) => g.accounts);
   return [
-    { key: ACCOUNTS_HOME_KEY, label: labels.home, to: ACCOUNTS_PATH, end: true },
+    // `IconLayers` is the sidebar's own /comptes drawing, and that is the reason for it
+    // rather than an objection to it: this entry is that same address, so the reader who
+    // clicked the menu finds the mark they clicked at the top of the rail. The rule
+    // `categoryIcons.test.tsx` holds is about a *different* thing borrowing a sidebar
+    // drawing, which is the opposite case.
+    { key: ACCOUNTS_HOME_KEY, label: labels.home, to: ACCOUNTS_PATH, icon: IconLayers, end: true },
     // Only once there is a line to list, on the rule this file already states one level
     // down: an entry drawn over nothing promises an answer and hands back an apology. A
     // reader whose accounts are all livrets never sees it; the day they open a PEA and
     // buy their first ETF it is there on the same render.
     ...(holdsAnyLine(holders)
-      ? [{ key: ACCOUNTS_LINES_KEY, label: labels.lines, to: ACCOUNTS_LINES_PATH }]
+      ? [{ key: ACCOUNTS_LINES_KEY, label: labels.lines, to: ACCOUNTS_LINES_PATH, icon: IconLines }]
       : []),
     ...[...split.assets, ...split.liabilities].map((group) => ({
       key: group.key,
       label: group.label,
       to: `${ACCOUNTS_PATH}/${group.key}`,
+      // Exactly the drawing this category's card carries a few centimetres to the right,
+      // read from the one table that holds them. A second choice made here would leave
+      // the rail and the card naming the same category with two marks, which costs the
+      // reader more than no mark at all. Same fallback as the card's: a category the API
+      // grows before the web app hears about it is "something else", and drawn as such.
+      icon: CATEGORY_ICON[group.key] ?? CATEGORY_ICON.autre!,
     })),
   ];
 }
