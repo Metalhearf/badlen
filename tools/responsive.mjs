@@ -16,50 +16,46 @@
  * This is NOT part of `pnpm test`. It needs a live instance and a browser, and it takes
  * minutes. It is a tool you run when you want to know, not a gate. See tools/README.md.
  *
- * ## Two noise rules, both learned the hard way
+ * ## Two noise rules
  *
  * An element narrower than 4 px is a screen-reader label, clipped by construction: not
  * a defect. And one component repeated forty times is ONE defect, not forty, so every
  * list below is grouped by signature (tag plus its first classes) with a count of the
  * pages it appears on, rather than counted flat.
  *
- * ## What the first version of this got wrong
+ * ## Four things it refuses to do, because each of them makes a blind run read as clean
  *
- * It measured at `networkidle`, which on this app is *before* a `useQuery` started
- * during the first render has answered. On an account view it therefore measured the
- * loading skeleton and reported "no defect" on a page it had never seen. A measuring
- * tool that reassures wrongly is worse than no tool, so this one waits for content that
- * is really there and, when it never arrives, says so in a section of its own instead
- * of counting the page as clean.
+ * It does not measure at `networkidle`, which on this app is *before* a `useQuery` started
+ * during the first render has answered: on an account view that is the loading skeleton, and
+ * a measuring tool that reassures wrongly is worse than no tool. It waits for content that is
+ * really there and, when it never arrives, says so in a section of its own instead of
+ * counting the page as clean.
  *
- * It also asked whether the *document* overflows, and a `min-w-[52rem]` table inside an
- * `overflow-x-auto` card widens the document by nothing at all. So it stayed silent
- * while euro amounts were drawn outside the card, cut mid-figure: the reader saw
- * "285 0". Amounts are now measured where they are actually painted, with a `Range`.
+ * It does not ask whether the *document* overflows. A `min-w-[52rem]` table inside an
+ * `overflow-x-auto` card widens the document by nothing at all while euro amounts are drawn
+ * outside the card, cut mid-figure: the reader sees "285 0". Amounts are measured where they
+ * are actually painted, with a `Range`.
  *
- * And it signed in at every width, which got it refused by the rate limiter on the
- * eighth demo login. It signs in once now and replays that storage state.
+ * It does not sign in at every width, which the rate limiter refuses on the eighth demo
+ * login: it signs in once and replays that storage state. Nor does it choose its sign-in path
+ * with `if (await demo.count())` right after `networkidle`, because the demo button only
+ * exists once `GET /auth/config` has answered: a count of 0 means no click, every route
+ * measured as the login form, and a report shaped exactly like a good one. Signing in is a
+ * chain of assertions ending in a call to the API, and a session that is not there stops the
+ * run instead of being measured around.
  *
- * The sign-in click was subject to the same race as the measure, and worse. It chose its
- * path with `if (await demo.count())` right after `networkidle`, and the demo button only
- * exists once `GET /auth/config` has answered, so the count was sometimes 0, the click
- * never happened, and every route was then measured as the login form and reported as
- * having no defect. Intermittently, so a good run and a blind one printed the same shape
- * of report. Signing in is now a chain of assertions ending in a call to the API, and a
- * session that is not there stops the run instead of being measured around.
- *
- * And it watched only `pageerror`, which is the half of a broken page that a browser
- * happens to raise as an exception. A stale bundle serves its document with HTTP 200 and
- * then fails to import a chunk: a status-code check calls that page fine, React draws
- * "Une erreur est survenue", and a measure reads a short page with real text on it. So
- * console errors, requests that never landed and 4xx/5xx responses are collected too, and
- * a route showing the error boundary is filed as never measured rather than as clean.
+ * It does not watch `pageerror` alone, which is the half of a broken page that a browser
+ * happens to raise as an exception. A stale bundle serves its document with HTTP 200 and then
+ * fails to import a chunk: a status-code check calls that page fine, React draws "Une erreur
+ * est survenue", and a measure reads a short page with real text on it. So console errors,
+ * requests that never landed and 4xx/5xx responses are collected too, and a route showing the
+ * error boundary is filed as never measured rather than as clean.
  */
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 // The browser, the sign-in and the wait for a rendered page are shared with the other
-// tools here; the header above still tells what the sign-in cost to get right.
+// tools here.
 import {
   chromium,
   discoverRoutes,
@@ -332,9 +328,8 @@ try {
       // floor now asks that query rather than a breakpoint (see `railTab` in ui.tsx),
       // so a context that answers `fine` draws the mouse sizes: at 1024, the width this
       // file itself calls "tablet landscape", the run would measure a page no tablet is
-      // ever shown and report its own targets as too small. The cutoff this replaces was
-      // `vp.w < 900`, which had no observable effect while the floor followed the width
-      // and became a blind spot the moment it stopped.
+      // ever shown and report its own targets as too small. A cutoff on the width instead
+      // (`vp.w < 900`) is a blind spot the moment the floor stops following the width.
       hasTouch: true,
       isMobile: true,
     });

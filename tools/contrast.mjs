@@ -66,8 +66,8 @@
  *
  * Every run above starts by signing in, and a signed-in browser is sent away from
  * `/connexion` by the page itself. So the first screen an unknown reader sees, and the two
- * password screens beside it, were in no contrast run at all on any palette: the sweep did
- * not skip them, it could not reach them. With `SIGNED_OUT=1` there is no sign-in and no
+ * password screens beside it, are in no signed-in run at all on any palette: the sweep does
+ * not skip them, it cannot reach them. With `SIGNED_OUT=1` there is no sign-in and no
  * link discovery, the redirect check is off (landing on the login form is the run working
  * rather than a dead session), and `PUBLIC_ROUTES` is what gets measured.
  *
@@ -172,9 +172,8 @@ function installMeasure() {
    * Colour is animated here, and a measure taken mid-animation is a colour nobody ever
    * sees. Thirty-six components carry a `transition-colors`, so swapping the palette
    * starts hundreds of 160 ms fades at once and `getComputedStyle` faithfully returns
-   * whatever frame it lands on: the first run of this file reported `#1b1b17` ink on a
-   * `#1a1a16` surface at 1.01:1 on nine dark palettes, which is the light palette's ink
-   * caught halfway to the dark one. Killed rather than waited out: a wait is a guess at
+   * whatever frame it lands on: a dark surface under the light palette's ink caught halfway
+   * to the dark one reads as 1.01:1. Killed rather than waited out: a wait is a guess at
    * the longest transition on the page, and this is the same fact with no guess in it.
    */
   if (!document.getElementById('contrast-sweep-still')) {
@@ -192,9 +191,8 @@ function installMeasure() {
    * Tailwind v4 writes every colour-with-opacity as a `color-mix(in oklab, …)`, and Chrome
    * hands that back in the space it was mixed in: `oklab(0.945947 -0.000286 0.0124 / 0.4)`.
    * Read as three numbers that is `rgb(0.95, -0.0003, 0.012)`, black, and a 40 % card tint
-   * over white surfaced as a `#999999` backdrop with ink measured against it at 1.63:1 on
-   * twelve palettes. Twenty-six of the fifty-five findings of the first full run were that
-   * one mistake.
+   * over white surfaces as a `#999999` backdrop with ink measured against it at 1.63:1 on
+   * twelve palettes.
    *
    * So the browser converts, which is the only thing that knows every space it accepts:
    * the colour is painted once over white and once over black, and the two readings give
@@ -288,14 +286,14 @@ function installMeasure() {
    *
    * The base is white, which is what a browser paints when nothing else does.
    *
-   * A background *image* has no single colour, and a first version filed every element
-   * under one as unmeasurable. On this app that was 168 components on one page, because
-   * the paper texture is a `radial-gradient` of half-pixel dots over the whole document:
-   * a measure that gives up there gives up on everything. So the composited colour stands
-   * (the dots cover a fraction of a percent of the surface), and the image's own colour
-   * stops come back as `alternatives`, measured separately and reported as a risk rather
-   * than as a finding. A half-pixel dot is not what a reader reads a letter against; a
-   * hero gradient covering a card is, and that is the case this keeps visible.
+   * A background *image* has no single colour, and filing every element under one as
+   * unmeasurable files 168 components on one page: the paper texture is a `radial-gradient`
+   * of half-pixel dots over the whole document, and a measure that gives up there gives up
+   * on everything. So the composited colour stands (the dots cover a fraction of a percent
+   * of the surface), and the image's own colour stops come back as `alternatives`, measured
+   * separately and reported as a risk rather than as a finding. A half-pixel dot is not what
+   * a reader reads a letter against; a hero gradient covering a card is, and that is the case
+   * this keeps visible.
    */
   const backdrop = (el) => {
     const chain = [];
@@ -358,8 +356,8 @@ function installMeasure() {
    * inactive component has no contrast requirement, and neither does its border. Greying
    * a control out is precisely how a product says "not now", and a floor that refused it
    * would ask the product to stop saying it. `disabled:opacity-50` is what this app uses,
-   * and unexempted it reported a disabled Save button at 1.33:1 on twenty-four palettes
-   * across nine routes: the loudest finding of the first full run, and not a defect.
+   * and without this exemption every control greyed out that way is a finding: a disabled
+   * Save button reads 1.33:1 on all twenty-four palettes, and it is not a defect.
    */
   const inactive = (el) => {
     for (let p = el; p; p = p.parentElement) {
@@ -382,8 +380,7 @@ function installMeasure() {
    * short.
    *
    * WCAG 1.4.3 is about perceiving text visually; text that is not rendered visually has
-   * no ratio to clear. Three of the twelve findings left on the last full run were the
-   * same `span.sr-only` under a tinted cell.
+   * no ratio to clear.
    */
   const clippedAway = (el) => {
     for (let p = el; p && p !== document.body; p = p.parentElement) {

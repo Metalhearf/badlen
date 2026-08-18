@@ -201,7 +201,7 @@ function measureTargets([floor, scoped]) {
    * A target inside a sentence, which both target-size criteria exempt by name: it is as
    * tall as its line, and a floor on it would space the words of the paragraph apart.
    *
-   * Three things, and the third one was missing at first. Inline display is the first, and
+   * Three things, and none of them is enough alone. Inline display is the first, and
    * it is nowhere near enough on its own: a Tailwind button is `inline-flex`, so every
    * icon button in this app answers yes. The block holding words that are not the target's
    * own is the second, and it is not enough either, because "the block" of a button in a
@@ -346,8 +346,8 @@ function measureTargets([floor, scoped]) {
     if (!hits(el, cx, cy)) return null;
     // One pixel at a time, and that is not a detail: at two, a hit area of exactly 44px
     // reads as 42 and every control given the floor by an overlay comes back a defect.
-    // The first run of this file measured the 14px information mark's 44px square that
-    // way and reported all forty-one of them as too small on one page.
+    // The 14px information mark, whose square is exactly 44px, is forty-one of those on
+    // one page.
     const STEP = 1;
     const LIMIT = floor;
     let left = box.left;

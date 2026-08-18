@@ -4,17 +4,16 @@
  *
  * These suites are the half of the gate `pnpm test` cannot reach: without `LIVE_DB_URL`
  * each one calls `describe.skipIf` on itself, reports as skipped and says nothing
- * further, so a red one stays green locally until CI says otherwise. That has happened
- * twice — once for 81 commits on a suite nothing invoked, once on an expectation a
- * change had made stale — and both times the missing piece was the same: the arrangement
- * lived only in ci.yml, and reconstructing it by hand cost more than pushing and waiting.
+ * further, so a red one stays green locally until CI says otherwise. The arrangement that
+ * runs them lives in ci.yml, and reconstructing it by hand costs more than pushing and
+ * waiting.
  *
  * So this is that arrangement, executable. It mirrors ci.yml step for step:
  *
  *   - one server, three databases, each created by the `prisma migrate deploy` pointed
  *     at it (cheaper than a container apiece, and it needs no client tool here);
  *   - the suite list is found on disk rather than written down, because a list written
- *     down is how a suite came to run nowhere at all;
+ *     down is how a suite comes to run nowhere at all;
  *   - `--no-file-parallelism`, since two of these files hold wall-clock budgets and this
  *     machine has two cores;
  *   - `src/data-io/roundtrip.live.test.ts` twice, into two databases, because its

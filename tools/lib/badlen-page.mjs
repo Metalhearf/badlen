@@ -2,10 +2,8 @@
  * What every tool in this directory needs before it can measure anything: a browser, a
  * signed-in session, and a page that has really rendered.
  *
- * It lives here because the sign-in in `responsive.mjs` cost five defects to get right
- * (its header tells the story) and a second copy of it in the next tool would start that
- * history over. A tool that fails to sign in does not fail: it measures the login form
- * under forty route names and reports nothing wrong. So this is written once.
+ * It lives here because a tool that fails to sign in does not fail: it measures the login
+ * form under forty route names and reports nothing wrong. So this is written once.
  */
 import { createRequire } from 'node:module';
 
@@ -111,13 +109,13 @@ export async function waitForContent(page, timeout) {
  * of a full sweep.
  *
  * Every step here is an assertion, because a run that failed to sign in does not fail:
- * it measures the login form under every route name and reports nothing wrong. An earlier
- * version chose its path with `if (await demo.count())` immediately after `networkidle`,
- * and the demo button only exists once `GET /auth/config` has answered, so the count was
- * sometimes 0 and the click never happened. Intermittently, which is the worst kind: a run
- * that measured real pages and a run that measured the login form printed the same shape
- * of report. The tell was that every page came back exactly as tall as the viewport with
- * "Mot de passe oublié ?" among its small targets.
+ * it measures the login form under every route name and reports nothing wrong. Choosing the
+ * path with `if (await demo.count())` immediately after `networkidle` cannot do it: the demo
+ * button only exists once `GET /auth/config` has answered, so the count is sometimes 0 and
+ * the click never happens. Intermittently, which is the worst kind: a run that measures real
+ * pages and a run that measures the login form print the same shape of report, and the only
+ * tell is that every page comes back exactly as tall as the viewport with "Mot de passe
+ * oublié ?" among its small targets.
  *
  * So the button is waited for rather than counted, and the session is then proved against
  * the API instead of inferred from the URL: a URL leaving /connexion says React routed,
@@ -202,9 +200,9 @@ export const STATIC_ROUTES = [
   'apprendre/concepts',
   'apprendre/pyramide',
   // The eight tools, one address each: `/outils/:slug` is a single route in App.tsx
-  // and every slug draws a different page, most of them around a chart of their own.
-  // Only Monte-Carlo was listed here at first, so seven pages and eight charts were in
-  // no sweep at all. The slugs are `components/tools/registry.tsx` and stay French.
+  // and every slug draws a different page, most of them around a chart of their own, so
+  // a slug missing from this list is a page in no sweep at all. The slugs are
+  // `components/tools/registry.tsx` and stay French.
   'outils',
   'outils/simulateur-patrimoine',
   'outils/interets-composes',
@@ -252,17 +250,15 @@ async function linksUnderAccounts(page, base, from, timeout) {
  * tabs of the first one, and the first account of each.
  *
  * Followed rather than written down because they carry account ids. One account per
- * category on purpose: a first attempt walked breadth-first from the landing page and came
- * back with three accounts of the same category and none of the one holding lines, which
- * is the screen the skeleton bug was caught on.
+ * category on purpose: walking breadth-first from the landing page comes back with three
+ * accounts of the same category and none of the one holding lines.
  *
  * Bounded to `limit` addresses: this is a sweep, not a crawl.
  *
- * Returning nothing is a fact worth printing, and the caller prints it: the first version
- * of this walked `/comptes-v2` long after that subtree had moved to `/comptes`, so it came
- * back with zero addresses and no category, no tab and no account was ever measured. A
- * sweep that visits fewer pages than it believes prints exactly the same clean report as
- * one that visited them all.
+ * Returning nothing is a fact worth printing, and the caller prints it: a walk aimed at an
+ * address that has become a redirect comes back with zero addresses, and no category, no tab
+ * and no account is then measured at all. A sweep that visits fewer pages than it believes
+ * prints exactly the same clean report as one that visited them all.
  */
 export async function discoverRoutes(page, base, { timeout = 20_000, limit = 20 } = {}) {
   const isAccount = (href) => href.includes('/compte/');

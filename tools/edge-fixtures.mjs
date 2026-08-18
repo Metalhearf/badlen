@@ -233,8 +233,8 @@ async function main() {
   const noTrade = await prisma.asset.create({
     data: { userId, kind: 'stock', isin: null, ticker: '', name: TEXT.blank, currency: 'USD' },
   });
-  // A support nothing points at at all: no holding, no lot. It came back missing before
-  // 18 August 2026, and it is here so it cannot go missing again in silence.
+  // A support nothing points at at all: no holding, no lot. It is here so a restore that
+  // drops it cannot do so in silence.
   const unreferenced = await prisma.asset.create({
     data: {
       userId,
@@ -293,8 +293,9 @@ async function main() {
   planted('Comptes: un immobilier daté de 1900 avec sa fiche JSON, un prêt qui le pointe');
   planted('Compte: un établissement à chaîne vide, distinct d’un établissement absent');
 
-  // Two accounts of the same name, told apart by their establishment alone. The restore
-  // wrote twelve of the owner's fourteen accounts before 18 August 2026.
+  // Two accounts of the same name, told apart by their establishment alone: the export
+  // identifies an account by its name, so a restore that matches on the name alone merges
+  // these two.
   const twinA = await prisma.account.create({
     data: { userId, name: 'Livret A', type: 'savings', institution: 'Banque A', currency: 'EUR' },
   });

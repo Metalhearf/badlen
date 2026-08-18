@@ -13,8 +13,7 @@
  * `<label>` by `for` or by ancestry, an `alt`, a `<title>` child of an `<svg>`, the text
  * content, a `title` attribute as the last resort, each with its own rules about hidden
  * subtrees). Every hand-rolled version of it is a source of findings that are not defects
- * and of defects that are not findings, and this run has already paid for seven
- * measurement bugs of that shape in the contrast sweep.
+ * and of defects that are not findings.
  *
  * So nothing here computes a name. `Accessibility.getFullAXTree` is asked for the tree
  * the browser hands to assistive technology, and the names in it are the names announced.

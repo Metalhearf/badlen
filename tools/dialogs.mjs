@@ -23,17 +23,16 @@
  *
  * ## Why the openers are discovered and not written down
  *
- * A list of "click this on that page" would be a second inventory to keep, and this
- * repository has already paid for one list that was quietly wrong: `/comptes-v2` became a
- * redirect and twenty pages sat in no sweep at all for months, with every report looking
- * exactly as clean as a complete one. So nothing is written down here. On each route every
+ * A list of "click this on that page" would be a second inventory to keep, and a list that
+ * goes quietly wrong leaves pages in no sweep at all while every report reads exactly as
+ * clean as a complete one. So nothing is written down here. On each route every
  * enabled control that is not a link is pressed, one at a time, and whatever appears on
  * top of the page is measured. A control that opens nothing costs one click and the page
  * is reloaded only when something opened or when the click navigated.
  *
  * Links are left alone because a link is a page and not an overlay, and the signing-out
  * control is left alone because every route after it would be the login form measured
- * under another name — the failure this directory has paid for six times.
+ * under another name.
  *
  * ## What counts as an overlay
  *

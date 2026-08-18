@@ -4,9 +4,8 @@
  * Two sweeps need this. `dialogs.mjs` asks what the keyboard can do once an overlay is
  * open; `contrast.mjs`, with `OVERLAYS=1`, asks what its colours read at on the
  * twenty-four palettes. Both have to press the same controls in the same way to get
- * there, and a second copy of that walk would start over the history this directory has
- * already paid for once: the sign-in was duplicated, drifted, and reported the login form
- * under forty route names. So the walk is written here, once.
+ * there, and a second copy of that walk would drift from this one. So the walk is written
+ * here, once.
  *
  * What is here is only the opening: marking the controls worth pressing, pressing one,
  * and saying what appeared. What to ask of what appeared belongs to the caller.
@@ -72,9 +71,9 @@ export function installOverlayProbe() {
    * Closed, for an overlay.
    *
    * Not "removed from the document": a panel closed by an attribute or a class is still
-   * connected, and asking `isConnected` says every one of them stayed open. The probe page
-   * closes its dialogs that way and this sweep reported its good dialog as a keyboard trap
-   * until the question became "is it still drawn".
+   * connected, and asking `isConnected` says every one of them is still open. The probe page
+   * closes its dialogs that way, so the question has to be "is it still drawn": on
+   * `isConnected` alone its good dialog reads as a keyboard trap.
    */
   const gone = (overlay) => !overlay || !overlay.isConnected || !overlay.checkVisibility();
 
@@ -167,7 +166,7 @@ export function installOverlayProbe() {
       el.focus?.();
       // `click()` belongs to HTMLElement. An `<svg>` or a `<g>` carrying `role="button"`
       // or `aria-expanded` is a control this sweep has to press and has no such method,
-      // and calling it stopped the first full run seventeen routes in.
+      // so calling it throws and ends the run.
       if (typeof el.click === 'function') el.click();
       else el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
       return { gone: false };

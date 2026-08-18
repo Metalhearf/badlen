@@ -32,12 +32,11 @@
  * focus indicator that does not exist. It cannot say a ring is *good enough* (3:1 against
  * its surroundings is the contrast sweep's business) — only that there is one.
  *
- * The first version of this file compared computed styles instead, hashing the element,
- * its ancestors, its descendants and their pseudo-elements, and it reported nothing at all
- * over thirty routes. Tailwind v4 writes `outline-none` as `--tw-outline-style: none` over
- * a registered property whose initial value is `solid`, so taking focus changes a custom
- * property, paints nothing, and every style hash of every stop differs. A style that
- * changes is not a pixel that changes, and only one of the two is the criterion.
+ * A computed style cannot answer it. Tailwind v4 writes `outline-none` as
+ * `--tw-outline-style: none` over a registered property whose initial value is `solid`, so
+ * taking focus changes a custom property, paints nothing, and every style hash of every stop
+ * differs, on every stop of every route. A style that changes is not a pixel that changes,
+ * and only one of the two is the criterion.
  *
  * The blur happens between the two shots, in the same task, rather than in a second pass
  * over the page: between two passes React re-renders, a query answers and a number
@@ -50,8 +49,7 @@
  *    viewport after the browser has scrolled to it.
  *  - **A stop behind something else**: every point of its visible box answers with an
  *    element that is neither itself, nor one of its descendants, nor one of its ancestors.
- *    An ancestor answering is a scroller clipping it, not an overlay (the touch sweep paid
- *    for that distinction).
+ *    An ancestor answering is a scroller clipping it, not an overlay.
  *  - **A trap or a dead end**: the walk returns to a stop it has already visited before
  *    reaching the end of the document, or `Tab` leaves focus where it was.
  *  - **A stop that goes backwards**: the next stop precedes the previous one in the
@@ -321,8 +319,7 @@ function inspectFocus() {
     box.left < innerWidth;
 
   // Who answers for the visible part of its box. An ancestor answering is a scroller with
-  // the element clipped out of its visible part, which is not an overlay: the touch sweep
-  // reported those as covered targets until it learned the difference.
+  // the element clipped out of its visible part, which is not an overlay.
   let coveredBy = null;
   if (onScreen) {
     const left = Math.max(box.left, 0) + 1;
@@ -361,7 +358,7 @@ function inspectFocus() {
   // the top-left of the *document*, and `getBoundingClientRect` answers from the top-left
   // of the *viewport*: handing one to the other photographs a region the walk has already
   // scrolled past, twice, identically, and reports every control below the first screenful
-  // as having no focus indicator. Fifteen of the first run's findings were that.
+  // as having no focus indicator.
   const PAD = 12;
   const clip = {
     x: Math.max(0, Math.min(...frame.map((r) => r.left)) - PAD) + scrollX,
@@ -451,13 +448,13 @@ function neverReached() {
  * Two photographs of the same region, one with the stop focused and one without, and
  * whether they are the same image.
  *
- * A photograph rather than a computed style, and the difference is not academic. The
- * first version of this file hashed the whole computed style of the element, its
- * ancestors, its descendants and their pseudo-elements, and reported nothing at all on
- * thirty routes. Tailwind v4 writes `outline-none` as `--tw-outline-style: none` over a
- * registered property whose initial value is `solid`: taking focus changes a custom
- * property, paints nothing, and every hash of every style says something changed. A style
- * that changes is not a pixel that changes, and only one of the two is the criterion.
+ * A photograph rather than a computed style, and the difference is not academic. A hash of
+ * the whole computed style of the element, its ancestors, its descendants and their
+ * pseudo-elements reports nothing at all on any route: Tailwind v4 writes `outline-none` as
+ * `--tw-outline-style: none` over a registered property whose initial value is `solid`, so
+ * taking focus changes a custom property, paints nothing, and every hash of every style says
+ * something changed. A style that changes is not a pixel that changes, and only one of the
+ * two is the criterion.
  *
  * The two images are compared as the browser encodes them. Identical pixels give
  * identical PNG bytes from the same encoder in the same process, and anything else counts
@@ -488,10 +485,10 @@ async function photographFocus(client, page, clip) {
  * focus goes to `<body>`, which is exactly the state being compared against.
  *
  * Inside a panel it usually cannot be. The home-made dropdown closes when focus leaves it,
- * and that is not a bug to work around — it is the fix of iteration 11, the reason a list
- * no longer floats over a page a visitor has tabbed back into. A `blur()` between the two
- * shots would photograph the page where the list used to be and call every option's ring
- * visible. So focus is moved somewhere else *inside the same panel*, in this order:
+ * and that is not a bug to work around — it is the reason a list does not float over a page
+ * a visitor has tabbed back into. A `blur()` between the two shots would photograph the page
+ * where the list used to be and call every option's ring visible. So focus is moved
+ * somewhere else *inside the same panel*, in this order:
  *
  *  1. Another control of the panel, far enough from the frame being photographed that its
  *     own ring cannot walk into the picture. Twice the frame's padding, because a ring is
@@ -661,7 +658,7 @@ async function openRouteForOverlays(page, route) {
  *
  * The walk ends the moment a `Tab` leaves the panel or comes back to a stop it has already
  * seen. Neither is a finding here: a modal that cycles is a modal doing its job, and a
- * dropdown that lets a `Tab` out and closes behind it is the shape iteration 11 gave it.
+ * dropdown that lets a `Tab` out and closes behind it is the shape it is meant to have.
  * What is asked of each stop on the way is what is asked of a stop on a page.
  */
 async function walkPanel(page, client) {
@@ -978,8 +975,8 @@ if (cutPanels.length) {
   );
   for (const name of new Set(cutPanels)) console.log(`  ${name}`);
 }
-// Not a finding about the app: a panel that closes when focus leaves it is the fix of
-// iteration 11, and this run had no control out of frame to hand its focus to instead.
+// Not a finding about the app: a panel that closes when focus leaves it is doing its job,
+// and this run had no control out of frame to hand its focus to instead.
 // Printed because a panel walked halfway leaves the same clean lines below as one walked
 // to the end.
 const closedByMeasure = measured.flatMap((r) => r.closedByMeasure ?? []);

@@ -39,20 +39,6 @@
  * and says nothing finer. The column that carries the signal is `cpuMs/frame`, the
  * renderer main thread's own CPU time per frame of scrolling, which is not quantised.
  * See `scrollCost` for why, and `tools/README.md` for the calibration.
- *
- * ## What it has been used to settle
- *
- * That the category picker's option list was 81,6 % of the document (556 400 elements of
- * 681 616 at 5 200 rows) and that mounting it only when the reader reaches for the box
- * takes the page to 135 616 elements; and that this does nothing for scrolling, which is
- * the one grandeur only virtualising the list would reach.
- *
- * Then, on 2026-08-17, at how many rows this page becomes unpleasant and whether the reader
- * gets there: the frame budget of a 60 Hz display is spent at 3 100 rows on screen, which is
- * fifteen clicks, and nothing but those clicks takes anyone there, a reload and a search and
- * a filter all answering with 200 rows. The gestures that freeze the page are not the
- * scroll: at the owner's full list a search costs 2,6 s of which 0,12 s is the server, and
- * opening one note 1,5 s. See section 32 of the project notes.
  */
 import { createRequire } from 'node:module';
 
@@ -389,8 +375,8 @@ const searchCost = (page, term) =>
  * answers with 200, so the count says it. At 200 rows the count cannot move, and the tag
  * says it instead. And the tag alone is not enough either: the answer to this filter is
  * drawn from rows the reader has already loaded, so above about 1 200 rows every row of
- * the new set is one React keeps and no untagged row is ever created. That is what made a
- * first run sit on this gesture for two minutes and call it unsettled.
+ * the new set is one React keeps and no untagged row is ever created, and a run waiting for
+ * one sits on this gesture until it gives up and calls the gesture unsettled.
  */
 const filterCost = (page) =>
   page.evaluate(async () => {
